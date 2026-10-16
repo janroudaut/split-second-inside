@@ -363,4 +363,4 @@ branche réduite, démarrage (CRT → `WinMain` → `Init::Main` → boucle d'é
 accumulateur unique.
 
 ## Faux pas liés à ce chapitre
-Voir `docs/erreurs.md`, n° 66 à 71.
+Voir `docs/erreurs.md`, n° 76 à 81.
