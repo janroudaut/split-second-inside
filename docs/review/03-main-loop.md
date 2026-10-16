@@ -345,14 +345,14 @@ inputs not established) → audio → dictionary.
 
 ## What is not known yet
 
-1. **Which call is `hkpWorld::stepDeltaTime`** and the value of the mode `+0xc034` of the physics world holder (`0x53a390`).
+1. ~~**Which call is `hkpWorld::stepDeltaTime`** and the value of the mode `+0xc034`~~ — refined in [chapter 5](05-physics.md) §4.3: `0x53a390` resets the TOI counters, wakes one Havok worker thread (`0x673e80`) and waits for it (`0x673ee0`); the mode `+0xc034` is the start mode 0..3 of §3.2 (0 in shipping).
 2. ~~Where and how the audio is updated~~ — answered in [chapter 9](09-audio.md): commands are posted during the substeps, flushed right after `0x4b4f90` (`0x4af6a0` → `cApu::Flush`, `0x7ec270`), and a dedicated thread (`0x7ec9b0`) runs `cAudioManager::Update` and `LLAudio2::Update`.
 3. **How a state designates its successor** (return value of *Run*, globals `0xd660bc`/`0xd66af4`) and whether `InGameMovie` has a successor.
 4. **The complete conditions** of the `0x4b2670` / `0x4b2120` choice, the flag `[this+0x10]`, and the meaning of the predicate `0x7990b0` (`+8` ∈ {2, 3}).
 5. **The content of `0x410380`**: where DirectInput/XInput is actually polled (the rest of the exe imports a single XInput call only).
 6. **Where the screen is presented** (`Present`) and whether vertical synchronization is awaited: the 30 frames/s limit is in the loop, the presentation is not located.
 7. **The detail of the post-processing of `0x4b2670`** after the substeps (≈ 140 direct calls after the loop) and the exact order cameras / score / interface within it.
-8. **The role of each of the 18 substep calls**: only the order and a few functions are measured.
+8. **The role of each of the 18 substep calls**: only the order and a few functions are measured. The physics calls are detailed in [chapter 5](05-physics.md) §11.
 9. **Slots 1 and 2 of `Init::cSystem`** (`0xa13120`, `0xa13200`) are not read.
 
 ## Checks that lock this chapter
