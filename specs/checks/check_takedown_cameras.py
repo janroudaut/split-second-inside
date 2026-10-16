@@ -157,10 +157,21 @@ while i >= 0:
 check("only 9 functions touch the queue singleton (ctor, dtor, producer, reset, 5 consumers)",
       users == {0x4AD500, 0x4AE4F0, 0x587770, 0x587930, 0xA99F40, 0xA9F520, 0xA9B4B0, 0xAA8500, 0xAB2A20, 0xAB2C60}
       or len(users) == 10, sorted(map(hex, users)))
-off = [m.start() for m in re.finditer(re.escape(struct.pack("<I", 0x17E8)), TEXT)]
-st = [o for o in off if TEXT[o - 2:o - 1] in (b"\x89", b"\xc7") or TEXT[o - 3:o - 2] in (b"\x89", b"\xc7")]
-check("no store to singleton field +0x17e8 (read-only 'marker frame', never written by a direct displacement)",
-      len(st) == 0, [hex(0x401000 + o) for o in st])
+ins = instrs(0x7C1160, 0x136)
+tail = [i for i in ins if i.address >= 0x7C1283]
+check("0x7c1160 ends by copying the chosen record into the 'current marker' scratch record at +0x1784 (ecx+0x1784 -> 0x7c0bf0)",
+      [t.op_str for t in tail[:3]] == ["esi", "ecx, 0x1784", "0x7c0bf0"] and 0x1784 + 0x178 == 0x18FC,
+      [(hex(t.address), t.mnemonic, t.op_str) for t in tail[:3]])
+check("scratch-record fields: +0x17e0 = rec+0x5c (camera-name CRC), +0x17e8 = rec+0x64 (creation frame), +0x17ec = rec+0x68 (name), +0x18f4 = rec+0x170",
+      (0x1784 + 0x5C, 0x1784 + 0x64, 0x1784 + 0x68, 0x1784 + 0x170) == (0x17E0, 0x17E8, 0x17EC, 0x18F4))
+ins = instrs(0x7C0DA0, 0x180)
+k = [n for n, i in enumerate(ins) if i.mnemonic == "call" and i.operands[0].type == X86_OP_IMM and i.operands[0].imm == 0x7BDCE0]
+check("the producer stamps record+0x64 with the current frame counter (0x7bdce0)",
+      len(k) == 1 and any("+ 0x64]" in j.op_str for j in ins[k[0]:k[0] + 4]), [ins[x].op_str for x in range(k[0], k[0] + 4)])
+raw = [0x401000 + m.start() - 2 for m in re.finditer(re.escape(struct.pack("<I", 0x17E8)), TEXT)]
+own = lambda a: fns[bisect.bisect_right(fns, a) - 1]
+check("the marker's creation frame (+0x17e8) is read by 3 functions: rewind start 0xa9b4b0, camera lookup 0xaa8500, enter 0xab2a20",
+      {own(a) for a in raw} - {0x5927A0} == {0xA9B4B0, 0xAA8500, 0xAB2A20}, sorted(hex(own(a)) for a in raw))
 
 # ---------------------------------------------------------------- rewind amount
 K = f32(RDATA, RBASE, 0xC5C124)
