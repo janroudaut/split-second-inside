@@ -151,11 +151,11 @@ for _, tags in parsed.values():
         if t == 1001:
             n = d[9 + d[8]:]
             ext[os.path.splitext(n[1:1 + n[0]].decode("latin1"))[1].lower()] += 1
-check("external image names are .tga (and .dds/.png at most)", set(ext) <= {".tga", ".dds", ".png"} and ext[".tga"] > 1400, dict(ext))
+check("all 1,466 external images are named *.tga", dict(ext) == {".tga": 1466}, dict(ext))
 check("ActionScript bytecode is present: 232 DoAction (12), 26 DoInitAction (59); 1,556 ExportAssets (56)",
       tagc[12] == 232 and tagc[59] == 26 and tagc[56] == 1556, (tagc[12], tagc[59], tagc[56]))
-imp = sum(1 for _, tags in parsed.values() for t, d in tags if t == 71 and b"gfxfontlib.swf" in d)
-check("ImportAssets2 (71) pulls the shared font library '../Fonts/gfxfontlib.swf' in several files", imp >= 40, imp)
+imp = sum(any(t == 71 and b"gfxfontlib.swf" in d for t, d in tags) for _, tags in parsed.values())
+check("ImportAssets2 (71) pulls the shared font library '../Fonts/gfxfontlib.swf' in 106 of the 136 files", imp == 106, imp)
 
 # literal paths in the exe
 lit = sorted(set(m.group().decode("latin1") for m in re.finditer(rb"[ -~]{3,100}?\.gfx", exe, re.I)))
