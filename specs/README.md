@@ -12,6 +12,7 @@ garde) le code que si l'hypothèse tient. Un check qui échoue est une informati
 | `check_collision_matrix.py` | le rejeu de `0x7d9b20` donne la matrice de collision documentée (symétrique, 30 paires, 17 types) |
 | `check_rewind_structure.py` | 11 sous-systèmes de rembobinage, un seul appelant (`0x4ab900`), 4 slots virtuels chacun |
 | `check_params_format.py` | grammaire des 1 302 fichiers `.params` (492 992 lignes, 0 écart) |
+| `check_params_exe_names.py` | seuls 6 des 25 réglages `Mods/Collisions` existent comme chaînes dans l'exe (les 19 autres sont liés autrement) |
 | `check_git_safety.py` | dépôt git local : aucun remote, aucun fichier suivi de plus de 5 Mo, rien de suivi sous `out/`, `tools/dds_out/`, projet Ghidra |
 | `check_no_unsafe.py` | `#![forbid(unsafe_code)]` dans chaque crate, aucun `unsafe`, et un test négatif qui prouve que la règle mord |
 

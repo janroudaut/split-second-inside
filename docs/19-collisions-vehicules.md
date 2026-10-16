@@ -131,15 +131,17 @@ flowchart LR
     CFG --> FI["Filtre 0x8c67f0<br/>et listener de raycast"]
 ```
 
-**[inf] Liens entre code et données** (la correspondance décalage par décalage reste à établir) :
-- `CarCarMassRatioWhenShunting` = 20 correspond au **facteur de masse** appliqué dans les contacts véhicule contre
+**[inf] Liens supposés entre code et données** (aucun n'est établi ; la mesure de la section suivante montre que 19 des 25 noms
+ne sont pas dans l'exe, donc ces rapprochements viennent des valeurs et du sens, pas d'un nom commun) :
+- `CarCarMassRatioWhenShunting` = 20 ressemble au **facteur de masse** appliqué dans les contacts véhicule contre
   véhicule : un véhicule en « shunt » compte 20 fois plus de masse que l'autre.
-- `HorizontaliseCollisionNormalYLimit` (0,7) correspond au **seuil d'aplatissement de la normale** du traitement
+- `HorizontaliseCollisionNormalYLimit` (0,7) ressemble au **seuil d'aplatissement de la normale** du traitement
   d'événement.
 - Les frottements et restitutions de `CarToEnvironment` correspondent aux valeurs que la réponse écrit dans le
   contact (frottement multiplié par 128 dans un octet) ; la variante « crash » est choisie quand le véhicule est à
   l'état `0x1d`.
-- `MinRaycastCosAngleToCollide` correspond au filtre de `cRejectRaycastChassisListener`.
+- `MinRaycastCosAngleToCollide` ressemble au filtre de `cRejectRaycastChassisListener` (une chaîne voisine de l'exe,
+  `MGF/CarWheelRaycasts/RejectWheelRaycastWithNonVerticalSurfacesCosLimit`, va dans ce sens).
 
 ### Le format `.params` (observé sur plusieurs fichiers)
 Texte : `!directory: /Chemin`, puis des groupes `/Chemin/Du/Groupe:` suivis de lignes
@@ -156,6 +158,33 @@ niveaux de **solidité** (`Feeble` 10, `Medium` 50, `Tough` 100), et des réglag
 masse d'export de 1 kg : ces familles s'y appliquent au chargement (une action `Physics/RigidBodies/Families/Apply`
 existe dans les réglages), ce qui explique la valeur par défaut.
 
+### Comment le moteur relie ces réglages au code (T2, état des mesures)
+
+**[obs]** Sur les 25 réglages de `Mods/Collisions`, **6 seulement** existent à l'identique comme chaînes dans l'exe : les
+limites de vitesse angulaire de `CarToWallLikeGeometry` (tangage, roulis, lacet, et leurs variantes `…CrashState`). Les 19
+autres (`CarCarFriction`, `CarCarMassRatioWhenShunting`, `HorizontaliseCollisionNormalYLimit`, `CarEnvFrictionStandard`,
+`MinRaycastCosAngleToCollide`…) n'y sont ni en ASCII ni en UTF-16, ni sous forme de hash `h*31` testé. Le code ne les
+cherche donc pas par ce nom : ils sont liés par position, par un autre hash, ou sous un autre nom (check
+`check_params_exe_names.py`).
+
+**[obs]** La fonction `0x8df100` (2 920 octets, un seul appelant, `0x8da2e0`) enregistre une structure de réglages du véhicule
+avec, entre autres, ces noms :
+- **huit facteurs de masse entre catégories** : « Inverse mass scale if *crashed drone / drone / standard / demolition boss*
+  vs … » (six combinaisons) et deux réglages « Make shunted cars lighter on collisions by this amount » / « Make remote
+  cars lighter on collisions by this amount » ;
+- un groupe `CarCarCollisions` (`TorqueMagnitude`, `MinThrottle`, `MinSteer`, `MaxSpeed`, `GreasedWall`,
+  `CarCarYawVelocityLimit`), les limites angulaires citées plus haut, `LimitAngVelInCollisions`, `YVelocityDamping` ;
+- des réglages d'inertie (`InertiaScale`, `ChassisHeight/Width/LengthForInertia`, `BodyHeightOffset`).
+
+**[inf]** Les huit facteurs de masse correspondent aux huit emplacements `+0x1180…+0x119c` lus par la réponse de contact
+(`0x8c6e10`), dans l'ordre des noms ; les catégories (0, 1, 2) sont donc *standard*, *drone* et *boss de démolition*, avec
+une variante « drone crashé ». Les noms de ce registre (« mass scale… ») et ceux du fichier (`CarCarMassRatioWhenShunting`)
+sont probablement deux vues du même réglage, mais **rien ne l'établit** : le lien est une hypothèse à tester en
+comparant les valeurs.
+
+**[?]** Comment les 19 réglages absents de l'exe parviennent à la structure du véhicule (liaison par position ? hash d'un chemin
+complet ?). Piste : suivre l'appelant `0x8da2e0` et la fonction qui lit `Vehicles/Handling/Configs/…`.
+
 ## 5. Pourquoi c'est important pour le port
 - **Le comportement des chocs est de la donnée + des règles locales**, pas du solveur : la table de types, les
   facteurs de masse et les seuils de normale peuvent être reproduits tels quels au-dessus de n'importe quel moteur
@@ -164,7 +193,7 @@ existe dans les réglages), ce qui explique la valeur par défaut.
 
 ## 6. Ce qui reste (T2)
 - **[?]** Correspondance **décalage par décalage** entre la configuration du véhicule (`+0x1158…+0x11c0`) et les
-  réglages du fichier : il faut trouver la fonction qui charge ce groupe dans la structure.
+  réglages du fichier : 6 noms sur 25 seulement sont dans l'exe (voir plus haut) ; le chargeur reste à trouver.
 - **[?]** Nommer les couches (filtre de collision `cCollisionFilter`, `0x7d9d10` et voisines) et les rattacher aux
   données de niveau.
 - **[?]** `cRejectRaycastChassisListener` et les camions « keyframed » (`cKeyframedTruckCollisionCallbackInstance`).

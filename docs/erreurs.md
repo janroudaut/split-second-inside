@@ -116,3 +116,7 @@ Chronologique. Format : *ce qui s'est passé → cause → correction*.
 43. **Hypothèse « 4 espaces de tabulation » oubliée** : le premier passage du check avait la tabulation pour seule
     indentation ; un fichier (`defaulttweakcamera.params`) utilise 4 espaces. Même cause que n° 42 : un échantillon
     qui paraissait représentatif.
+44. **Liens code ↔ données affirmés avant mesure** : `docs/19` §4 écrivait que `CarCarMassRatioWhenShunting` et
+    `HorizontaliseCollisionNormalYLimit` « correspondent » à des champs du code. Marqués `[inf]`, mais la formulation
+    laissait croire à un lien établi ; la mesure suivante (6 noms sur 25 seulement dans l'exe) a montré que le lien par le
+    nom n'existe pas. → formulation corrigée (« ressemble à »), mesure verrouillée dans `check_params_exe_names.py`.
