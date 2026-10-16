@@ -19,6 +19,7 @@ garde) le code que si l'hypothèse tient. Un check qui échoue est une informati
 | `check_formats_links.py` | liens entre fichiers : IRDS→RDHS, textures→SXET, clés de matériau r0108→IRDS (agent B) |
 | `check_vehicle_configs.py` | deux arborescences de réglages de véhicule : config du jeu liée par nom (71 fichiers), données du kit véhicule Havok (13 classes liées, 6/7 noms de membres identiques) |
 | `check_vehicle_registry.py` | registre `0x8df100` : 2 053 occurrences dans le groupe enregistré, plages données = plages code, valeurs dans la plage ; 9 emplacements de masse consécutifs `+0x60…+0x80` |
+| `check_main_loop.py` | démarrage (CRT → WinMain → Init::Main → états), boucle d'image `0x558880` (1/30 s, 2 ticks, `TickRateMax`), pas fixe 1/60, ordre du sous-pas de `0x4b2670`, amorçage `Bootup` (63 assertions) |
 | `check_params_exe_names.py` | seuls 6 des 25 réglages `Mods/Collisions` existent comme chaînes dans l'exe (les 19 autres sont liés autrement) |
 | `check_git_safety.py` | dépôt git local : aucun remote, aucun fichier suivi de plus de 5 Mo, rien de suivi sous `out/`, `tools/dds_out/`, projet Ghidra |
 | `check_no_unsafe.py` | `#![forbid(unsafe_code)]` dans chaque crate, aucun `unsafe`, et un test négatif qui prouve que la règle mord |

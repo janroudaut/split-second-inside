@@ -344,7 +344,7 @@ check("engine core 0x4122b0 -> 0x78f2f0: shader combos, pools, input 0x4033a0, t
       core[:2] == [0x78F180, 0x78F2F0] and ok_c and b"ParticleStreamer\0" in d and b"WorkerStreamer\0" in d
       and b"Resident|global_shader_combos/global_shader_combos.fxc\0" in d, miss)
 check("Init::cSystem vtable 0xc4a618 (RTTI) slot 0 = 0xa13880, stored by the ctor 0xa12ce0; the global instance 0xd646b4 is set there",
-      vtable(0xC4A618, 3)[0] == 0xA13880 and "mov    DWORD PTR [esi],0xc4a618" in [t for _, t in body(0xA12CE0)]
+      len(vtable(0xC4A618, 12)) == 3 and vtable(0xC4A618, 3)[0] == 0xA13880 and "mov    DWORD PTR [esi],0xc4a618" in [t for _, t in body(0xA12CE0)]
       and "mov    ds:0xd646b4,eax" in [t for _, t in body(0xA12CE0)]
       and ".?AVcSystem@Init@@" in open(os.path.join(ROOT, "analysis/rtti-all.txt")).read()
       and any(l.split()[0] == ".?AVcSystem@Init@@" and l.split()[3] == "0xc4a618" for l in open(os.path.join(ROOT, "analysis/rtti-all.txt"))))
@@ -356,8 +356,8 @@ wcl = body(0xA13880)
 check("slot 0 (0xa13880): CreateWindowExA, class name 'SplitSecond', Direct3D9 object via 0x50d340 -> 0x89f0d0 -> Direct3DCreate9 stub 0xb189ba",
       f"call   DWORD PTR ds:{IMP['CreateWindowExA']:#x}" in [t for _, t in wcl] and 0x50D340 in calls(wcl)
       and callers.get(0x89F0D0) == {0x50D340} and 0xB189BA in reach(0xA13880) and b"SplitSecond\0" in d)
-check("the D3D device itself (0x50e190, 'Unable to create D3D device') is created later, from the Bootup Enter (0x412360), not from slot 0",
-      0x50E190 in reach(0x412360) and 0x50E190 not in reach(0xA13880) and b"Unable to create D3D device\0" in d)
+check("the D3D device itself (0x50e190, 'Unable to create D3D device') is created later, inside the engine core 0x4122b0 of the Bootup Enter, not from slot 0",
+      0x50E190 in reach(0x4122B0) and 0x50E190 in reach(0x412360) and 0x50E190 not in reach(0xA13880) and b"Unable to create D3D device\0" in d)
 st = {hex(0x401000 + m.start()) for m in re.finditer(rb"\xa3\xc8\x46\xd6\x00|\x89[\x05\x0d\x15\x1d\x25\x2d\x35\x3d]\xc8\x46\xd6\x00", tx)}
 check("input: 0xd646c8 is written only at 0x40f56f / 0x40f89e (functions 0x40f540, 0x40f7e0, neighbours of 0x410380); the frame loop passes it as ecx to the pump; 0x7bdf30 and 0x53a390 query it via vtable+4",
       st == {"0x40f56f", "0x40f89e"} and [t for _, t in dis(0x55898B, 11)] == ["mov    ecx,DWORD PTR ds:0xd646c8", "call   0x410380"]
@@ -384,6 +384,9 @@ check("0x4b4f90: tweak 'TrackTivity/Replay/Force Num Ticks from Replay Inputs' (
       "one local player (+0x9c == 1) and a flag force 1 tick",
       "cmp    BYTE PTR ds:0xd71238,0x0" in ds and "cmp    DWORD PTR [eax+0x9b4],0x0" in ds and "mov    edi,DWORD PTR [eax+0x9b4]" in ds
       and ds.count("cmp    DWORD PTR [ecx+0x9c],ebp") == 2 and "cmp    BYTE PTR [ecx+0x2a0],0x0" in ds)
+acc_sites = [0x401000 + m.start() for pat in (0xD747F4, 0xD747F0) for m in re.finditer(re.escape(struct.pack("<I", pat)), tx)]
+check("the frame accumulator 0xd747f4 and late-frame counter 0xd747f0 are touched only inside 0x558880 (never reset by a state change)",
+      acc_sites and all(0x558880 <= x < 0x558880 + sizes[0x558880] for x in acc_sites), f"n={len(acc_sites)}")
 # audio: no static edge from the per-frame roots to the LLAudio2 methods that touch the audio-system global
 aud = {0x8633A0, 0x8634C0, 0x8637A0, 0x864D10, 0x8664C0, 0x8665B0, 0x866970, 0x867140, 0x8674F0, 0x867920, 0x8681B0, 0x868470}
 hit = [hex(x) for root in (0x417940, 0x417E70, 0x558810, 0x4B2120, 0xA15020) for x in reach(root) & aud]

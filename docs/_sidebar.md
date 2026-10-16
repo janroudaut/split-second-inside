@@ -25,6 +25,7 @@
 - Revue
   - [Plan de la revue](revue/00-plan.md)
   - [Fouilles (faits datables)](revue/fouilles.md)
+  - [Ch. 3 — Boucle principale](revue/03-boucle-principale.md)
   - [Caméras](revue/cameras.md)
   - [Style guide caméra](revue/camera-style-guide.md)
   - [Chap. 4 — Rendu](revue/04-rendu.md)

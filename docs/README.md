@@ -28,6 +28,7 @@ Journal tenu au fil de l'eau (réussites **et** erreurs). Le billet de synthèse
 | [22-usage-des-middlewares.md](22-usage-des-middlewares.md) | Plan : fonctions liées vs utilisées (Havok, FMOD, D3D, XInput), code mort |
 | [revue/00-plan.md](revue/00-plan.md) | **Revue d'architecture à la Sanglard** : charte, chapitres, état, ordre de travail |
 | [revue/fouilles.md](revue/fouilles.md) | Fouilles : faits datables mesurés, règles des encadrés d'époque |
+| [revue/03-boucle-principale.md](revue/03-boucle-principale.md) | Chapitre 3 : démarrage, états de jeu, boucle d'image 30 Hz, pas fixe 1/60 s, ordre du sous-pas |
 | [revue/cameras.md](revue/cameras.md) | Caméras : Tripod/Cameras, données `Cameras/Data`, grammaire du réalisateur |
 | [revue/camera-style-guide.md](revue/camera-style-guide.md) | Style guide de production tiré des mesures |
 | [revue/04-rendu.md](revue/04-rendu.md) | Chap. 4 de la revue : projection (FOV), shaders SM3, tone mapper, chaîne HDR, particules, secteurs |
