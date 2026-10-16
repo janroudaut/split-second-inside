@@ -66,3 +66,12 @@ Un lecteur Rust (`hkx/`, `docs/16`) parse et décode les **193** packfiles sans 
 distinctes, `hkpRigidBody` en tête avec 7 389 occurrences). Les classes `hkClass` sont embarquées dans les fichiers :
 la réflexion suffit à décoder les objets. La majorité des corps dynamiques a une masse de 1 kg, valeur d'export par
 défaut probable (à confirmer).
+
+## Mise à jour (T2) : le kit véhicule de Havok est lié, et ses données sont présentes
+Le moteur lie **13 classes du kit véhicule** (`hkpVehicleData`, `…DefaultSuspension`, `…DefaultTransmission`, `…DefaultEngine`,
+`…DefaultBrake`, `…DefaultSteering`, `…DefaultAerodynamics`, `…DefaultVelocityDamper`, `…RaycastWheelCollide`,
+`…AnalogDriverInput`, `…Instance`, …), et un fichier de réglages communs (`/Vehicles/Handling/Default`) reprend les noms de leurs
+membres (6 sur 7 testés identiques à la casse près). **[inf]** La conduite de base serait donc celle du kit véhicule de Havok,
+avec la couche du jeu par-dessus (`docs/19`). C'est important pour la fidélité : il faudra reproduire le comportement des
+composants de ce kit (suspension à raycast, transmission, freins), pas seulement le solveur de contacts. À confirmer par
+l'atteignabilité des fonctions de ces classes (T12, T5).

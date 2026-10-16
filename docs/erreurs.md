@@ -143,3 +143,20 @@ Chronologique. Format : *ce qui s'est passé → cause → correction*.
 60. **Recherche de constantes XInput sans vérifier les imports** : j'ai cherché 7 849 et 8 689 dans l'exe pour trouver les
     zones mortes ; le bon réflexe était de lire d'abord la table d'imports (un seul import XInput, l'ordinal 3), ce qui a
     changé la question. → table d'imports d'abord, constantes ensuite.
+61. **Noms du code rattachés au mauvais fichier de données** : j'ai écrit (`docs/19`) que `0x8df100` enregistrait des réglages du
+    fichier de handling `90cdaf0b`, parce que j'avais lu ce fichier et que `CarToCar` y ressemblait ; en réalité les noms enregistrés
+    sont dans `/Vehicles/Config/<nom>` (71 fichiers, dont `Default` = `974adf53`), une autre arborescence. Cause : j'ai cherché un
+    fichier « qui ressemble » au lieu de **résoudre le chemin que le code construit** (`Vehicles/Handling/Configs/%s%s.params`,
+    puis `Vehicles/Config/`). Le fichier `90cdaf0b` est, lui, une sérialisation des données du kit véhicule de Havok. →
+    résolution par hash de chemin, check `check_vehicle_configs.py`, `docs/19` §4 réécrite.
+62. **Comptage de « 0 occurrence » pris pour une absence réelle** : « les noms n'existent pas dans le fichier » (0 sur 10) venait
+    d'une recherche dans le **mauvais** fichier ; le résultat négatif était exact mais ne disait pas ce que je croyais. →
+    avant de conclure à une absence, vérifier que le fichier cherché est bien celui que le code charge.
+63. **Frottement et restitution inversés** (`docs/19` §3) : j'avais écrit que l'octet ×128 du contact portait le frottement. Le registre
+    `0x8df100` place `Friction` à `+0x58` et `Restitution` à `+0x5c` ; le code lit `0x1178` (flottant) et `0x117c` (octet ×128) : l'octet
+    est la restitution. Cause : déduit de l'allure du code, sans les noms du registre. → corrigé ; `check_vehicle_registry.py` verrouille
+    les décalages.
+64. **Premier check de registre trop large** : `check_vehicle_registry.py` appariait par nom seul (« 3 033 occurrences », plage identique
+    partout) alors que 980 de ces occurrences étaient dans d'autres groupes (`Friction` des roues…). L'assertion de groupe, présente dans
+    le docstring mais pas dans le code, a révélé le problème. → appariement par (groupe, nom) : **2 053** occurrences, 980 collisions à part.
+    Leçon : un docstring qui promet une propriété sans l'asserter est une hypothèse non testée.

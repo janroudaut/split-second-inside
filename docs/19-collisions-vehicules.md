@@ -85,105 +85,130 @@ branche sur le type :
 | 6 | simple | `0x11` |
 | 9 | objet de genre `0x12` : compteur dédié (`+0x28`) | `0x1f` |
 
-**Réponse (`0x8c6e10`) [obs]** : selon le type, règle le **frottement** (valeur ×128 stockée dans un octet du contact)
-et la **restitution**, avec des valeurs lues dans la configuration du véhicule (`+0x1158` à `+0x117c`), différentes
-selon l'état du véhicule (`0x1d`, mode `+0x186c` valant 2, 4 ou 5). Pour les contacts véhicule contre véhicule, elle
-applique des **facteurs de mise à l'échelle des masses** choisis dans un tableau (`+0x1180` à `+0x119c`) indexé par les
-catégories des deux véhicules (`iVar4`, `iVar2`). **[inf]** C'est le réglage « arcade » des chocs : un véhicule peut être
-rendu plus ou moins lourd selon qu'il heurte un adversaire de telle ou telle catégorie.
+**Réponse (`0x8c6e10`)** règle deux valeurs du contact selon le type : **un flottant** passé à `0x665a10` et **un octet** égal à une valeur
+multipliée par 128, lues dans la configuration du véhicule. **[inf]** D'après le registre de la configuration (§4, `Friction` à
+`+0x58` et `Restitution` à `+0x5c` du sous-bloc `CarCarCollisions`, soit `0x1178` et `0x117c`), pour un contact véhicule contre
+véhicule **le flottant est le frottement et l'octet ×128 est la restitution** : j'avais écrit l'inverse (erreur n° 63). Pour les contacts
+véhicule contre véhicule elle applique aussi des **facteurs de masse** choisis selon les catégories des deux véhicules (§4, A.2).
 
 **Filtre (`0x8c67f0`) [obs]** : rejette le contact (met un drapeau à 1) dans plusieurs cas, dont : un drapeau global de
 débogage ; un véhicule dont un compteur de protection (`+0x189c`) est positif ; certains contacts de type 1 selon des
 seuils (0,3 et 0,75) ; des contacts de type 2 selon la vitesse (`+0x17fc`) et des constantes de réglage.
 
-## 4. Les réglages sont des données : fichiers `.params`
+## 4. Les réglages sont des données : deux arborescences de réglages de véhicule
 
-**[obs]** Les valeurs que lisent les trois traitements ne sont pas dans le code : elles viennent de fichiers de réglage
-texte. Le fichier de handling des véhicules (`out/resident/_unnamed/90cdaf0b.txt`, 37 826 octets, 64 groupes, nom
-d'origine non résolu) contient, sous `/Vehicles/Handling/Default/Mods/Collisions/`, exactement les réglages
-de collision du châssis :
+*Correction (voir erreur n° 61)* : la première version de cette section attribuait au fichier `Handling` les noms enregistrés par le
+code. Il existe en fait **deux arborescences distinctes**, mesurées par `check_vehicle_configs.py` :
+
+| | A. `/Vehicles/Config/<nom>` | B. `/Vehicles/Handling/Default` |
+|---|---|---|
+| Fichiers | **71** (un par configuration de véhicule) ; `Default` = `974adf53` (hash de `vehicles/handling/configs/default.params`) | un fichier de réglages communs (`90cdaf0b`, nom d'origine non résolu) |
+| Nature | réglages **propres au jeu** | **données du kit véhicule de Havok** plus des modificateurs (`Mods/…`) |
+| Liaison au code | **par nom** : les 33 noms enregistrés par `0x8df100` existent dans les fichiers (25 dans `Default`, 33 dans l'ensemble) | **absente par nom** : 281 des 312 noms ordinaux (`NNN;Nom`) ne sont pas dans l'exe |
+| Chargeur | `0x8da2e0` (18 fonctions d'enregistrement, une par groupe) appelé par `0x8c3120` et `0x8c3590`, qui construisent `Vehicles/Handling/Configs/<nom>.params` (et un compagnon `.rdata` absent des archives) | non tracé **[?]** |
+
+```mermaid
+flowchart TB
+    subgraph A["A. /Vehicles/Config/nom : 71 fichiers [obs]"]
+        A1["Chassis, CarCarCollisions, GreasedWall,<br/>LimitAngVelInCollisions, Collision, Drift,<br/>Engine, Suspension, WeightTransfer…<br/>24 groupes dans Default"]
+    end
+    subgraph B["B. /Vehicles/Handling/Default : réglages communs [obs]"]
+        B1["Standard : Aerodynamics, Braking, Engine,<br/>Steering, Suspension, Transmission,<br/>VelocityDamping, Wheels, RigidBody"]
+        B2["Mods : Collisions, AreaOfEffect,<br/>CrashStates…"]
+    end
+    LOAD["0x8da2e0 : 18 enregistreurs de groupes<br/>appelé par 0x8c3120 / 0x8c3590 [obs]"] -->|"liaison par nom"| A
+    HK["Kit véhicule Havok lié<br/>13 classes hkpVehicle* [obs]"] -.->|"mêmes noms de membres [obs]"| B1
+    B2 -.->|"lecture non tracée [?]"| GAME["Code du jeu"]
+```
+
+### A. La configuration propre au jeu **[obs]**
+Dans `Default` : `Chassis` (masse 1 200, centre de gravité, inertie…), `Chassis/CarCarCollisions` (**restitution 0,2, frottement
+0,025**), `Chassis/GreasedWall` (`MaxSpeed` 2,5, `MinSteer` 0,5, `MinThrottle` 0,5, `TorqueMagnitude` 0,3),
+`Chassis/LimitAngVelInCollisions` (tangage et roulis 0,05, lacet 20 ; en état de crash 15 ; `CarCarYawVelocityLimit` 0,2),
+puis `Collision` et `Collision/CrashCriterion`, `Drift` (couple supplémentaire, vitesses de glissement), `Engine/TractionControl`,
+`VelocityAssist`, `WeightTransfer`. Les huit facteurs « Inverse mass scale if … » et les deux « Make … lighter on collisions »
+sont dans **d'autres** de ces 71 fichiers que `Default` (ils y manquent).
+
+### A.1 Le plan du sous-bloc `Chassis` (registre `0x8df100`) **[obs]**
+La fonction `0x8df100` enregistre 30 réglages scalaires (plus un vecteur, le centre de gravité, à `+0x10`) avec leur **décalage dans le sous-bloc** et leur **plage** ; la table complète est
+`analysis/vehicle-chassis-registry.tsv`. Les groupes : `Chassis` (amortissements `+0x30`/`+0x34`, inertie `+0x20…+0x2c`,
+`YVelocityDamping` `+0xd8`, `BodyHeightOffset` `+0xa4`), `LimitAngVelInCollisions` (`+0xac…+0xc4`), `GreasedWall` (`+0xc8…+0xd4`) et
+`CarCarCollisions` (`+0x58…+0x80`). **Mesure** (`check_vehicle_registry.py`) : sur **2 053** occurrences situées dans le groupe
+enregistré, la plage `(min, max)` écrite dans les fichiers de données est **identique** à celle enregistrée par le code, et toutes les
+valeurs sont dans la plage. Les fichiers de réglages sont donc produits à partir du schéma du code. 980 autres occurrences de ces
+noms sont des **collisions** avec d'autres groupes (`Friction` des roues…), exclues.
+
+### A.2 Les facteurs de masse entre catégories de véhicules **[obs sur le plan et les valeurs, inf sur la lecture]**
+Six « Inverse mass scale » (`+0x60…+0x74`) et trois « lighter » (`+0x78`, `+0x7c`, `+0x80`) occupent neuf emplacements consécutifs. Avec
+une base de `0x1120` pour le sous-bloc, ils tombent sur `0x1180…0x11a0` : **exactement les emplacements lus par la réponse de contact**
+(`0x8c6e10`). La lecture du code de sélection recoupe trois fois les noms : les catégories du véhicule valent
+**0 = standard, 1 = drone, 2 = boss de démolition**, et l'état `5` (champ `+0x186c`) = drone « crashé ».
+
+| Facteur (« inverse mass scale if … ») | Emplacement | Plage (code) | Valeurs dans les 71 fichiers |
+|---|---|---|---|
+| boss vs drone | `0x1180` | 0 à 1 | 0,1 (66 fichiers) |
+| standard vs drone | `0x1184` | 0 à 1 | 0,1 ou 0,3 (66) |
+| standard vs crashed drone | `0x1188` | 0 à 1 | 0,1 (57) |
+| drone vs boss | `0x118c` | 1 à 100 | 10 (66) |
+| drone vs standard | `0x1190` | 1 à 100 | 3 (66) |
+| crashed drone vs standard | `0x1194` | 1 à 100 | 10 (57) |
+| shunted cars lighter | `0x1198` | 1 à 100 | 4 ou 20 (66) |
+| this car lighter if AI | `0x119c` | 1 à 100 | 1 (54) |
+| remote cars lighter | `0x11a0` | 1 à 20 | 1,5 (66) |
+
+**[inf]** Un « inverse mass scale » multiplie la masse inverse du véhicule dans le contact : sous 1 il devient **plus lourd**, au-dessus de 1
+**plus léger**. La règle d'origine est donc asymétrique : au contact d'un drone, le véhicule standard compte 3 à 10 fois plus de masse
+(×0,1 ou ×0,3) et le drone 3 fois moins (×3) ; face à un boss, le boss est 10 fois plus lourd (×0,1) et le drone 10 fois plus léger (×10) ;
+un drone crashé est 10 fois plus léger. C'est le réglage « arcade » des chocs, et il est **entièrement dans les données**.
+
+### B. Le kit véhicule de Havok **[obs sur les noms, inf sur l'usage]**
+Les groupes `Standard/…` portent les noms des composants du kit véhicule de Havok : `Aerodynamics`, `Braking`, `Engine`,
+`Steering`, `Suspension`, `Transmission`, `VelocityDamping`, `Wheels`, `InputRates` (dont un sous-groupe `Havok_Specific`),
+`RigidBody`. Le moteur lie 13 classes `hkpVehicle*` (`hkpVehicleData`, `…DefaultSuspension`, `…DefaultTransmission`,
+`…DefaultEngine`, `…DefaultBrake`, `…DefaultSteering`, `…DefaultAerodynamics`, `…DefaultVelocityDamper`,
+`…RaycastWheelCollide`, `…AnalogDriverInput`, `…Instance`…), et **six noms de champs réfléchis de Havok** (`maxFrictionSolverMassRatio`,
+`maxVelocityForPositionalFriction`, `downshiftRPM`, `clutchDelayTime`, `springLength`, `frictionEqualizer`) sont identiques,
+à la casse près, à des noms du fichier. **[inf]** Le fichier est donc une sérialisation des données du kit véhicule, et la
+conduite de base (suspension, roues, transmission) est celle de Havok, avec par-dessus la couche du jeu (config A et `Mods`).
+Cela reste à **confirmer par l'atteignabilité** (tâche T12) : lier une classe ne prouve pas qu'on l'utilise.
+
+Valeurs de ce fichier, pour mémoire **[obs]** : masse 1 200 kg, `MaxFrictionSolverMassRatio` 30, `Friction` 0,25,
+`RestituationCoeff` 0,1, amortissements linéaire et angulaire (`LinearDampingStandard` 0, `AngularDampingStandard` 0,05),
+suspension à courbes de 10 points, rapports de boîte, `DownshiftRPM` 3 500 et `UpshiftRPM` 6 500.
+
+### Les modificateurs `Mods/Collisions` du fichier B **[obs sur les valeurs, ? sur la lecture]**
 
 | Groupe | Réglages (valeur d'origine) |
 |---|---|
 | `CarToCar` | `CarCarTorqueModifier` 0,1 ; `CarCarFriction` 0,025 ; `CarCarMassRatioWhenShunting` **20** ; `YVelocityDampingWhenShunting` 0,95 |
-| `CarToEnvironment` | frottement standard 0,02 ; frottement en frottant un mur 0,15 ; restitution 0,2 ; frottement en état de crash 0,5 ; restitution en crash 0 ; hauteur de roue max et angle max (45°) pour supprimer un contact |
-| `CarToKeyframedObject` | frottement 0,025 et 0,15 ; restitution 0,2 ; **`HorizontaliseCollisionNormalYLimit` 0,7** |
+| `CarToEnvironment` | frottement standard 0,02 ; en frottant un mur 0,15 ; restitution 0,2 ; frottement en état de crash 0,5 ; restitution en crash 0 ; hauteur de roue max et angle max (45°) pour supprimer un contact |
+| `CarToKeyframedObject` | frottement 0,025 et 0,15 ; restitution 0,2 ; `HorizontaliseCollisionNormalYLimit` 0,7 |
 | `CarToSmallObjects` | restitution 0,1 ; frottement 0 |
-| `CarToWallLikeGeometry` | limites de vitesse angulaire en tangage, roulis et lacet : 0,2 / 0,2 / 2,0, et 15 en état de crash |
+| `CarToWallLikeGeometry` | limites angulaires 0,2 / 0,2 / 2,0 (15 en crash) |
 | `WheelRaycast` | `MinRaycastCosAngleToCollide` 0,5 |
 
-Le même fichier contient les amortissements de collision (`VelocityDamping`, `InCrashState` : `CollisionSpinDamping` 10,
-`CollisionThreshold` 12,57) et tout le modèle de conduite : aérodynamique, freins, moteur, direction, suspension,
-transmission, roues, vitesses de réaction des entrées (`InputRates`).
+Ces noms n'existent pas dans l'exe (sauf six limites angulaires, présentes dans le registre `0x8df100` **et** dans les deux
+fichiers) : le code ne les lit donc pas par nom. Les valeurs ressemblent à celles que lisent les traitements de collision
+(§3), mais **aucune liaison n'est établie** ; les rapprochements ci-dessous restent des hypothèses.
 
-```mermaid
-flowchart LR
-    subgraph DATA["Fichier de réglage /Vehicles/Handling/…/Mods/Collisions [obs]"]
-        G1["CarToCar<br/>masse x20 en choc frontal, frottement 0,025"]
-        G2["CarToEnvironment<br/>frottements, restitution 0,2"]
-        G3["CarToKeyframedObject<br/>normale horizontalisée à 0,7"]
-        G4["CarToWallLikeGeometry<br/>limites de rotation"]
-        G5["WheelRaycast<br/>cosinus minimum 0,5"]
-    end
-    DATA -->|"chargés dans la configuration du véhicule<br/>décalages +0x1158 à +0x11c0 [inf]"| CFG["Configuration du véhicule"]
-    CFG --> R["Réponse 0x8c6e10<br/>frottement, restitution, masses"]
-    CFG --> EV["Événement 0x8c7570<br/>aplatissement de la normale"]
-    CFG --> FI["Filtre 0x8c67f0<br/>et listener de raycast"]
-```
+**[inf] Rapprochements supposés** : `CarCarMassRatioWhenShunting` = 20 ressemble au facteur de masse appliqué dans les contacts
+véhicule contre véhicule ; `HorizontaliseCollisionNormalYLimit` (0,7) au seuil d'aplatissement de la normale ;
+`MinRaycastCosAngleToCollide` au filtre de `cRejectRaycastChassisListener` (la chaîne
+`MGF/CarWheelRaycasts/RejectWheelRaycastWithNonVerticalSurfacesCosLimit` va dans ce sens).
 
-**[inf] Liens supposés entre code et données** (aucun n'est établi ; la mesure de la section suivante montre que 19 des 25 noms
-ne sont pas dans l'exe, donc ces rapprochements viennent des valeurs et du sens, pas d'un nom commun) :
-- `CarCarMassRatioWhenShunting` = 20 ressemble au **facteur de masse** appliqué dans les contacts véhicule contre
-  véhicule : un véhicule en « shunt » compte 20 fois plus de masse que l'autre.
-- `HorizontaliseCollisionNormalYLimit` (0,7) ressemble au **seuil d'aplatissement de la normale** du traitement
-  d'événement.
-- Les frottements et restitutions de `CarToEnvironment` correspondent aux valeurs que la réponse écrit dans le
-  contact (frottement multiplié par 128 dans un octet) ; la variante « crash » est choisie quand le véhicule est à
-  l'état `0x1d`.
-- `MinRaycastCosAngleToCollide` ressemble au filtre de `cRejectRaycastChassisListener` (une chaîne voisine de l'exe,
-  `MGF/CarWheelRaycasts/RejectWheelRaycastWithNonVerticalSurfacesCosLimit`, va dans ce sens).
+**[obs/inf]** Les facteurs de masse du registre `0x8df100` correspondent aux emplacements `0x1180…0x11a0` lus par la réponse de contact :
+voir A.2 (le lien est désormais recoupé par la lecture du code de sélection).
 
-### Le format `.params` (observé sur plusieurs fichiers)
-Texte : `!directory: /Chemin`, puis des groupes `/Chemin/Du/Groupe:` suivis de lignes
-`'nom' = valeur (min, max);` (valeurs : nombre, booléen, ou tableau `[ … ]` ; `(min, max)` est la plage d'édition).
-C'est la sérialisation des **variables de réglage** (`Oats::cSerialiseTweakVar`, voir `docs/15`). Les préfixes
-numériques (`'000;…'`) fixent l'ordre d'affichage. Un fichier est donc éditable à la main, ce qui sert directement
-l'objectif « modifs » du projet.
+### Le format `.params` (observé sur 1 302 fichiers, 0 ligne hors grammaire)
+Texte : `!directory: /Chemin`, groupes `/Chemin/Du/Groupe:`, lignes `'nom' = valeur (min, max);` (valeur : nombre, booléen,
+chaîne, tableau `[ … ]` ou vide ; plage facultative). C'est la sérialisation des **variables de réglage**
+(`Oats::cSerialiseTweakVar`). Les préfixes `NNN;` fixent l'ordre. Éditable à la main : cela sert l'objectif « modifs ».
 
 ### Les familles de corps rigides (`generic/params/rigidbodies.params`) **[obs]**
-Ce fichier (nom résolu) définit des **familles** de corps (`Heavy` 50 kg, `Medium` 10 kg, `Light` 2 kg, `Static`,
-`TruckBarrel_Bouncy`…) avec masse, frottement, restitution, amortissements et influence des explosions, plus trois
-niveaux de **solidité** (`Feeble` 10, `Medium` 50, `Tough` 100), et des réglages globaux d'amortissement
-(`Global Speed limit` 15, `Global damping` 0,15). **[inf]** Les corps des packfiles Havok (`docs/16`) ont souvent une
-masse d'export de 1 kg : ces familles s'y appliquent au chargement (une action `Physics/RigidBodies/Families/Apply`
-existe dans les réglages), ce qui explique la valeur par défaut.
-
-### Comment le moteur relie ces réglages au code (T2, état des mesures)
-
-**[obs]** Sur les 25 réglages de `Mods/Collisions`, **6 seulement** existent à l'identique comme chaînes dans l'exe : les
-limites de vitesse angulaire de `CarToWallLikeGeometry` (tangage, roulis, lacet, et leurs variantes `…CrashState`). Les 19
-autres (`CarCarFriction`, `CarCarMassRatioWhenShunting`, `HorizontaliseCollisionNormalYLimit`, `CarEnvFrictionStandard`,
-`MinRaycastCosAngleToCollide`…) n'y sont ni en ASCII ni en UTF-16, ni sous forme de hash `h*31` testé. Le code ne les
-cherche donc pas par ce nom : ils sont liés par position, par un autre hash, ou sous un autre nom (check
-`check_params_exe_names.py`).
-
-**[obs]** La fonction `0x8df100` (2 920 octets, un seul appelant, `0x8da2e0`) enregistre une structure de réglages du véhicule
-avec, entre autres, ces noms :
-- **huit facteurs de masse entre catégories** : « Inverse mass scale if *crashed drone / drone / standard / demolition boss*
-  vs … » (six combinaisons) et deux réglages « Make shunted cars lighter on collisions by this amount » / « Make remote
-  cars lighter on collisions by this amount » ;
-- un groupe `CarCarCollisions` (`TorqueMagnitude`, `MinThrottle`, `MinSteer`, `MaxSpeed`, `GreasedWall`,
-  `CarCarYawVelocityLimit`), les limites angulaires citées plus haut, `LimitAngVelInCollisions`, `YVelocityDamping` ;
-- des réglages d'inertie (`InertiaScale`, `ChassisHeight/Width/LengthForInertia`, `BodyHeightOffset`).
-
-**[inf]** Les huit facteurs de masse correspondent aux huit emplacements `+0x1180…+0x119c` lus par la réponse de contact
-(`0x8c6e10`), dans l'ordre des noms ; les catégories (0, 1, 2) sont donc *standard*, *drone* et *boss de démolition*, avec
-une variante « drone crashé ». Les noms de ce registre (« mass scale… ») et ceux du fichier (`CarCarMassRatioWhenShunting`)
-sont probablement deux vues du même réglage, mais **rien ne l'établit** : le lien est une hypothèse à tester en
-comparant les valeurs.
-
-**[?]** Comment les 19 réglages absents de l'exe parviennent à la structure du véhicule (liaison par position ? hash d'un chemin
-complet ?). Piste : suivre l'appelant `0x8da2e0` et la fonction qui lit `Vehicles/Handling/Configs/…`.
+Familles (`Heavy` 50 kg, `Medium` 10 kg, `Light` 2 kg, `Static`, `TruckBarrel_Bouncy`…) avec masse, frottement, restitution,
+amortissements, influence des explosions ; trois niveaux de solidité (`Feeble` 10, `Medium` 50, `Tough` 100) ;
+amortissements globaux (`Global Speed limit` 15, `Global damping` 0,15). **[inf]** Elles s'appliquent aux corps des packfiles
+Havok au chargement (action `Physics/RigidBodies/Families/Apply`), ce qui explique les masses d'export de 1 kg.
 
 ## 5. Pourquoi c'est important pour le port
 - **Le comportement des chocs est de la donnée + des règles locales**, pas du solveur : la table de types, les
@@ -192,8 +217,8 @@ complet ?). Piste : suivre l'appelant `0x8da2e0` et la fonction qui lit `Vehicle
 - Les chiffres à reprendre en priorité sont dans les `.params` ci-dessus, lisibles et modifiables sans outil.
 
 ## 6. Ce qui reste (T2)
-- **[?]** Correspondance **décalage par décalage** entre la configuration du véhicule (`+0x1158…+0x11c0`) et les
-  réglages du fichier : 6 noms sur 25 seulement sont dans l'exe (voir plus haut) ; le chargeur reste à trouver.
+- **[?]** Correspondance **décalage par décalage** entre la structure du véhicule (`+0x1158…+0x11c0`) et les réglages : la
+  configuration A est liée par nom (33/33), il reste à relier chaque nom à son décalage (fonctions d'enregistrement).
 - **[?]** Nommer les couches (filtre de collision `cCollisionFilter`, `0x7d9d10` et voisines) et les rattacher aux
   données de niveau.
 - **[?]** `cRejectRaycastChassisListener` et les camions « keyframed » (`cKeyframedTruckCollisionCallbackInstance`).

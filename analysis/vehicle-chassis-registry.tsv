@@ -1,0 +1,31 @@
+group	name	offset	min	max
+Chassis	BodyHeightOffset	0xa4	-2.0	2.0
+Chassis	LinearDamping	0x30	0.0	10.0
+Chassis	AngularDamping	0x34	0.0	10.0
+Chassis	ChassisLengthForInertia	0x20	0.1	10.0
+Chassis	ChassisWidthForInertia	0x24	0.1	10.0
+Chassis	ChassisHeightForInertia	0x28	0.1	10.0
+Chassis	InertiaScale	0x2c	0.1	20.0
+Chassis	YVelocityDamping	0xd8	0.0	1.0
+Chassis/LimitAngVelInCollisions	PitchAngularVelocityLimit	0xb8	0.0	20.0
+Chassis/LimitAngVelInCollisions	RollAngularVelocityLimit	0xbc	0.0	20.0
+Chassis/LimitAngVelInCollisions	YawAngularVelocityLimit	0xc0	0.0	20.0
+Chassis/LimitAngVelInCollisions	PitchAngularVelocityLimitCrashState	0xac	0.0	20.0
+Chassis/LimitAngVelInCollisions	RollAngularVelocityLimitCrashState	0xb0	0.0	20.0
+Chassis/LimitAngVelInCollisions	YawAngularVelocityLimitCrashState	0xb4	0.0	20.0
+Chassis/LimitAngVelInCollisions	CarCarYawVelocityLimit	0xc4	0.0	10.0
+Chassis/GreasedWall	MaxSpeed	0xc8	0.0	5.0
+Chassis/GreasedWall	MinSteer	0xcc	0.0	1.0
+Chassis/GreasedWall	MinThrottle	0xd0	0.0	1.0
+Chassis/GreasedWall	TorqueMagnitude	0xd4	0.0	1.0
+Chassis/CarCarCollisions	Friction	0x58	0.0	1.0
+Chassis/CarCarCollisions	Restitution	0x5c	0.0	1.0
+Chassis/CarCarCollisions	Inverse mass scale if demolition boss vs drone	0x60	0.0	1.0
+Chassis/CarCarCollisions	Inverse mass scale if standard vs drone	0x64	0.0	1.0
+Chassis/CarCarCollisions	Inverse mass scale if standard vs crashed drone	0x68	0.0	1.0
+Chassis/CarCarCollisions	Inverse mass scale if drone vs demolition boss	0x6c	1.0	100.0
+Chassis/CarCarCollisions	Inverse mass scale if drone vs standard	0x70	1.0	100.0
+Chassis/CarCarCollisions	Inverse mass scale if crashed drone vs standard	0x74	1.0	100.0
+Chassis/CarCarCollisions	Make shunted cars lighter on collisions by this amount	0x78	1.0	100.0
+Chassis/CarCarCollisions	Make this car lighter on collisions by this amount if it is AI	0x7c	1.0	100.0
+Chassis/CarCarCollisions	Make remote cars lighter on collisions by this amount	0x80	1.0	20.0

@@ -19,6 +19,9 @@ annoncé ici, sauf deux mesures d'amorce ci-dessous.
 - **D3DX** : parmi les fonctions de `d3dx9_42.dll`, l'exe n'en importe que 7 (chargement de textures, compilation de
   shaders, copie de surface) : aucune fonction de matrice ou de projection n'est utilisée, le moteur calcule les siennes.
 
+- **Havok, kit véhicule** : 13 classes `hkpVehicle*` sont liées et le fichier de réglages communs reprend les noms de leurs membres
+  (`check_vehicle_configs.py`) : **probablement utilisé**, à confirmer par l'atteignabilité (`docs/19`).
+
 ## Méthode proposée (chaque étape produira un check dans `specs/checks/`)
 
 ```mermaid

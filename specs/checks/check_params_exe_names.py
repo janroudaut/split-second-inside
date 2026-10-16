@@ -2,7 +2,8 @@
 
   The six are the CarToWallLikeGeometry angular velocity limits (also referenced by FUN_008df100); the other 19
   (CarToCar, CarToEnvironment, CarToKeyframedObject, CarToSmallObjects, WheelRaycast) are absent, so the code does not
-  look them up by name: they are bound by position, hashed, or renamed. This check pins the measurement.
+  look them up by name. They belong to the second tree (the Havok vehicle kit data plus game modifiers, see
+  check_vehicle_configs.py), not to the name-bound game config. This check pins the measurement.
 """
 import re
 from common import GAME, ROOT, check, done
