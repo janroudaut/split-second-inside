@@ -1,0 +1,228 @@
+registrar	vehicle_offset	group	name	kind	field_offset	min	max	extra
+0x8e6830	0xac	WeightTransfer/LongSensitivity	MinLongSensitivity	float	0x8	0	5	
+0x8e6830	0xac	WeightTransfer/LongSensitivity	MaxLongSensitivity	float	0xc	0	5	
+0x8e6830	0xac	WeightTransfer/LongSensitivity	LongDecelSensitivityFromSteering	float	0x10	0	200	
+0x8e6830	0xac	WeightTransfer/LongSensitivity	LongDecelSensitivityFromNoSteering	float	0x14	-200	0	
+0x8e6830	0xac	WeightTransfer/LongSensitivity	LongAccelSensitivity	float	0x18	0	20	
+0x8e6830	0xac	WeightTransfer/LatSensitivity	LatSensitivity	float	0x1c	0	5	
+0x8e6830	0xac	WeightTransfer	WeightTransferYOffset	float	0x0	0	2	
+0x8e6830	0xac	WeightTransfer	WeightTransferZOffset	float	0x4	0	2	
+0x8e5130	0xcc	Drift/Side Speed	SkidAngleToLatAdhesiveLimitScaleCurve	curve	0x0			cols=SkidAngleToLatAdhesiveLimitScaleCurve|Angle|AdhesiveLimit v=0,1,0,90,0,1,2
+0x8e5130	0xcc	Drift/Side Speed	SkidAngleToSideDampeningForce	curve	0x48			cols=SkidAngleToSideDampeningForce|Angle|Acceleration v=0,1,0,90,0,60,2
+0x8e5130	0xcc	Drift/Side Speed	SkidAngleToSideDampeningWithoutGasCurve	curve	0x90			cols=SkidAngleToSideDampeningWithoutGasCurve|Angle|Acceleration v=0,1,0,90,0,60,2
+0x8e5130	0xcc	Drift/Side Speed	SkidAngleToSideDampeningWithSteeringIn	curve	0xd8			cols=SkidAngleToSideDampeningWithSteeringIn|Angle|Acceleration v=0,1,0,90,0,60,2
+0x8e5130	0xcc	Drift/Side Speed	AtSpeedToMaxSideSpeed	curve	0x120			cols=AtSpeedToMaxSideSpeed|AtSpeed|MaxSideSpeed v=0,1,0,180,0,180,2
+0x8e5130	0xcc	Drift/Speed Maintain	SpeedToMaxMaintainAccel	curve	0x168			cols=SpeedToMaxMaintainAccel|Speed (MPH)|Accel (MPH) v=0,1,0,180,0,180,2
+0x8e5130	0xcc	Drift/Speed Maintain	SpeedToExtraDriftAccel	curve	0x1b0			cols=SpeedToExtraDriftAccel|Speed (MPH)|Accel (MPH) v=0,1,0,180,0,180,2
+0x8e5130	0xcc	Drift/Extra Torque	SkidAngleToGasTorqueCurve	curve	0x1f8			cols=SkidAngleToGasTorqueCurve|Angle|Acceleration v=0,1,0,90,0,100,2
+0x8e5130	0xcc	Drift/Extra Torque	SkidAngleToNoGasTorqueCurve	curve	0x240			cols=SkidAngleToNoGasTorqueCurve|Angle|Acceleration v=-1,1,0,90,-100,100,2
+0x8e5130	0xcc	Drift/Extra Torque	SkidAngleToSteeringTorqueCurve	curve	0x288			cols=SkidAngleToSteeringTorqueCurve|Angle|Acceleration v=0,1,0,90,0,100,2
+0x8e5130	0xcc	Drift/Extra Torque	SkidAngleToSteeringAndBrakeTorqueCurve	curve	0x2d0			cols=SkidAngleToSteeringAndBrakeTorqueCurve|Angle|Acceleration v=0,1,0,90,0,100,2
+0x8e5130	0xcc	Drift/Extra Counter Torque	SkidAngleToCounterSteeringTorqueCurve	curve	0x318			cols=SkidAngleToCounterSteeringTorqueCurve|Angle|Acceleration v=0,1,0,90,0,100,2
+0x8e5130	0xcc	Drift/Extra Counter Torque	SkidAngleToCounterSteeringAndBrakeTorqueCurve	curve	0x360			cols=SkidAngleToCounterSteeringAndBrakeTorqueCurve|Angle|Acceleration v=0,1,0,90,0,100,2
+0x8e5130	0xcc	Drift/SlipSpeedsToApplyEffects	RearLatSlipToApplyAdhesiveLimitScale	float	0x3a8	0	10	
+0x8e5130	0xcc	Drift/SlipSpeedsToApplyEffects	RearLatSlipToApplyExtraAcceleration	float	0x3b0	0	10	
+0x8e5130	0xcc	Drift/SlipSpeedsToApplyEffects	RearLatSlipToApplyExtraTorque	float	0x3ac	0	10	
+0x8e5130	0xcc	Drift/SlipSpeedsToApplyEffects	RearLatSlipToApplyDampening	float	0x3b4	0	10	
+0x8e5130	0xcc	Drift/GameLogicDrifingState	MinSpeed	float	0x3b8	0	150	
+0x8e5130	0xcc	Drift/GameLogicDrifingState	RearLatSlipThreshold	float	0x3bc	0	20	
+0x8e3bc0	0x48c	Engine	000;AccelerationVsSpeed	curve	0x50			cols=AccelerationVsSpeed|Speed(mph)|Acceleration(mph per sec) v=0,1,0,140,0,40,10
+0x8e3bc0	0x48c	Engine	001;SkidAccelerationVsSpeed	curve	0xc0			cols=SkidAccelerationVsSpeed|Speed(mph)|Acceleration(mph per sec) v=0,1,0,140,0,40,10
+0x8e3bc0	0x48c	Engine	002;RearSlipToApplySkidAccelCurve	curve	0x130			cols=RearSlipToApplySkidAccelCurve|Slip|Ratio v=0,1,0,1,0,40,10
+0x8e3bc0	0x48c	Engine	003;EngineBrakingVsSpeed	curve	0x1a0			cols=EngineBrakingVsSpeed|Speed(mph)|EngineBraking(mph per sec) v=0,1,0,140,0,40,10
+0x8e3bc0	0x48c	Engine	004;ReversingVsSpeed	curve	0x210			cols=ReversingVsSpeed|Speed(mph)|Reversing(mph per sec) v=0,1,0,50,0,40,10
+0x8e3bc0	0x48c	Engine	005;RearWheelPower	float	0x280	0	1	
+0x8e3bc0	0x48c	Engine	006;FrontWheelPower	float	0x284	0	1	
+0x8e3bc0	0x48c	Engine/TractionControl	000;StandardDrivingWheelSpinTractionControlCurve	curve	0x288			cols=StandardDrivingWheelSpinTractionControlCurve|WheelSpin|TractionControl v=0,1,0,20,0,1,2
+0x8e3bc0	0x48c	Engine/TractionControl	001;StabaliseWheelSpinTractionControlCurve	curve	0x2d0			cols=StabaliseWheelSpinTractionControlCurve|WheelSpin|TractionControl v=0,1,0,20,0,1,2
+0x8e3bc0	0x48c	Engine/TractionControl	002;TimeToStabaliseDriftExit	float	0x318	0	5	
+0x8e3bc0	0x48c	Engine/TractionControl	003;TimeToStabaliseJumpLanding	float	0x31c	0	5	
+0x8e3bc0	0x48c	Engine/TractionControl	004;TimeToStabaliseCollision	float	0x320	0	5	
+0x8e3bc0	0x48c	Engine/HammerOn	000;HammerOnEngineTorque	float	0x324	0	1	
+0x8e3bc0	0x48c	Engine/HammerOn	002;HammerOnYawTorque	float	0x328	0	100000	
+0x8e3bc0	0x48c	Engine/HammerOn	003;ExtraHammerOnSteeringGrip	float	0x32c	0	400	
+0x8e3bc0	0x48c	Engine/HammerOn	004;ThresholdForLettingOff	float	0x330	0	1	
+0x8e3bc0	0x48c	Engine/HammerOn	005;TimeToHammerOn	float	0x334	0	1	
+0x8e3bc0	0x48c	Engine/GasTurningTorque	000;Increment	float	0x338	0	30	
+0x8e3bc0	0x48c	Engine/GasTurningTorque	002;Decrement	float	0x33c	0	30	
+0x8e3bc0	0x48c	Engine/GasTurningTorque	003;Torque	float	0x340	0	40000	
+0x8e3bc0	0x48c	Engine/GasTurningTorque	004;GasThreshold	float	0x344	0	1	
+0x8e3bc0	0x48c	Engine/GasTurningTorque	005;MaxYaw	float	0x348	0	2	
+0x8e3340	0x7d8	Brake	BrakingVsSpeed	curve	0x50			cols=BrakingVsSpeed|Speed(mph)|Braking(mph per sec) v=0,1,0,140,0,400,10
+0x8e3340	0x7d8	Brake	FrontAxleBrakePercent	float	0x130	0	1	
+0x8e3340	0x7d8	Brake	HandBrakeAccel	float	0x134	0	400	
+0x8e3340	0x7d8	Brake	SpeedToExtraBrakeTurningTorque	curve	0xc0			cols=SpeedToExtraBrakeTurningTorque|Speed(mph)|Torque v=0,1,0,140,0,30000,10
+0x8e29b0	0x910#0	Rear Wheels	WheelInertia	float	0xe4	0	2000	
+0x8e29b0	0x910#0	Rear Wheels	LongSlipRatioToGripCurve	curve	0x0			cols=Wheel Slip To Grip|Slip Ratio|Grip v=0,1,0,1,0,100,2
+0x8e29b0	0x910#0	Rear Wheels	LatSlipAngleToGripCurve	curve	0x70			cols=Wheel Slip To Grip|Slip Ratio|Grip v=0,1,0,1,0,100,2
+0x8e29b0	0x910#0	Rear Wheels	LongAdhesiveLimit	float	0xec	0	2	
+0x8e29b0	0x910#0	Rear Wheels	LatAdhesiveLimit	float	0xe8	0	2	
+0x8e29b0	0x910#0	Rear Wheels	ForceApplicationOffset	float	0xf4	-1	1	
+0x8e29b0	0x910#0	Rear Wheels	VerticalLoadToLateralForce	curve	0xf8			cols=VerticalLoadToLateralForce|Load(newtons)|LateralForce v=0,10000,0,10000,0,1,2
+0x8e29b0	0x910#0	Rear Wheels	SpeedToFrictionDownforceFactorCurve	curve	0x140			cols=SpeedToFrictionDownforceFactorCurve|SpeedMPH|DownForceFactor v=0,1,0,200,0,10000,2
+0x8e29b0	0x910#0	Rear Wheels	DriftAngleToDownforceScale	curve	0x188			cols=DriftAngleToDownforceScale|Angle|Scale v=0,1,0,90,0,1,2
+0x8e29b0	0xae0#1	Front Wheels	WheelInertia	float	0xe4	0	2000	
+0x8e29b0	0xae0#1	Front Wheels	LongSlipRatioToGripCurve	curve	0x0			cols=Wheel Slip To Grip|Slip Ratio|Grip v=0,1,0,1,0,100,2
+0x8e29b0	0xae0#1	Front Wheels	LatSlipAngleToGripCurve	curve	0x70			cols=Wheel Slip To Grip|Slip Ratio|Grip v=0,1,0,1,0,100,2
+0x8e29b0	0xae0#1	Front Wheels	LongAdhesiveLimit	float	0xec	0	2	
+0x8e29b0	0xae0#1	Front Wheels	LatAdhesiveLimit	float	0xe8	0	2	
+0x8e29b0	0xae0#1	Front Wheels	ForceApplicationOffset	float	0xf4	-1	1	
+0x8e29b0	0xae0#1	Front Wheels	VerticalLoadToLateralForce	curve	0xf8			cols=VerticalLoadToLateralForce|Load(newtons)|LateralForce v=0,10000,0,10000,0,1,2
+0x8e29b0	0xae0#1	Front Wheels	SpeedToFrictionDownforceFactorCurve	curve	0x140			cols=SpeedToFrictionDownforceFactorCurve|SpeedMPH|DownForceFactor v=0,1,0,200,0,10000,2
+0x8e29b0	0xae0#1	Front Wheels	DriftAngleToDownforceScale	curve	0x188			cols=DriftAngleToDownforceScale|Angle|Scale v=0,1,0,90,0,1,2
+0x8e1ed0	0xcb0	Suspension/FrontAxle	HardPoint	vec3	0x0	-5	5	
+0x8e1ed0	0xcb0	Suspension/FrontAxle	SuspensionSpringLength	float	0x20	0	5	
+0x8e1ed0	0xcb0	Suspension/FrontAxle	WheelRadius	float	0x28	0	2	
+0x8e1ed0	0xcb0	Suspension/FrontAxle	RaycastNormalClippingAngle	float	0x170	0	1	
+0x8e1ed0	0xcb0	Suspension/FrontAxle	MaxSuspensionVelocity	float	0x30	0	15	
+0x8e1ed0	0xcb0	Suspension/FrontAxle	SuspensionForceVsExtension	curve	0x50			cols=SuspensionForceVsExtension|Extension(metres)|SuspensionForce v=0,1,0,1,0,50,10
+0x8e1ed0	0xcb0	Suspension/FrontAxle	SuspensionRelaxVsSuspVelocity	curve	0xe0			cols=SuspensionRelaxVsSuspVelocity|Velocity(m per s)|SuspensionRelax v=0,1,0,15,0,20,10
+0x8e1ed0	0xcb0	Suspension/FrontAxle	MinSuspensionLength	float	0x38	0	1	
+0x8e1ed0	0xcb0	Suspension/FrontAxle	MaxSuspensionLength	float	0x40	0	1	
+0x8e1ed0	0xcb0	Suspension/FrontAxle	Ride height adjustment	float	0x178	-1	1	
+0x8e1ed0	0xcb0	Suspension/FrontAxle	MinGraphicalSuspensionLengths	float	0x18c	-1	1	
+0x8e1ed0	0xcb0	Suspension/FrontAxle	MaxGraphicalSuspensionLengths	float	0x194	-1	1	
+0x8e1ed0	0xcb0	Suspension	WheelRayCastDisallowCosAngle	float	0x188	0	1	
+0x8e1ed0	0xcb0	Suspension/RearAxle	HardPoint	vec3	0x10	-5	5	
+0x8e1ed0	0xcb0	Suspension/RearAxle	SuspensionSpringLength	float	0x24	0	5	
+0x8e1ed0	0xcb0	Suspension/RearAxle	WheelRadius	float	0x2c	0	2	
+0x8e1ed0	0xcb0	Suspension/RearAxle	RaycastNormalClippingAngle	float	0x174	0	1	
+0x8e1ed0	0xcb0	Suspension/RearAxle	MaxSuspensionVelocity	float	0x34	0	15	
+0x8e1ed0	0xcb0	Suspension/RearAxle	SuspensionForceVsExtension	curve	0x98			cols=SuspensionForceVsExtension|Extension(metres)|SuspensionForce v=0,1,0,1,0,50,10
+0x8e1ed0	0xcb0	Suspension/RearAxle	SuspensionRelaxVsSuspVelocity	curve	0x128			cols=SuspensionRelaxVsSuspVelocity|Velocity(m per s)|SuspensionRelax v=0,1,0,15,0,20,10
+0x8e1ed0	0xcb0	Suspension/RearAxle	MinSuspensionLength	float	0x3c	0	1	
+0x8e1ed0	0xcb0	Suspension/RearAxle	MaxSuspensionLength	float	0x44	0	1	
+0x8e1ed0	0xcb0	Suspension/RearAxle	Ride height adjustment	float	0x17c	-1	1	
+0x8e1ed0	0xcb0	Suspension/RearAxle	MinGraphicalSuspensionLengths	float	0x190	-1	1	
+0x8e1ed0	0xcb0	Suspension/RearAxle	MaxGraphicalSuspensionLengths	float	0x198	-1	1	
+0x8e0130	0xea0	NudgeInBehaviour	Total Multiplier (multiplies all the below parameters)	float	0x220	0	10	
+0x8e0130	0xea0	NudgeInBehaviour	Steer away angle	float	0x224	0	45	
+0x8e0130	0xea0	NudgeInBehaviour	Kick away (change speed)	float	0x228	0	5	
+0x8e0130	0xea0	NudgeInBehaviour	Spin away (change angular velocity)	float	0x22c	0	5	
+0x8e0130	0xea0	NudgeInBehaviour	Repositions away (change position)	float	0x230	0	1	
+0x8e0130	0xea0	NudgeInBehaviour	Rotate away (change orientation, rad)	float	0x234	0	0.1	
+0x8e0130	0xea0	NudgeInBehaviour/TimeDependence	Effect hold time, s	float	0x238	0	1	
+0x8e0130	0xea0	NudgeInBehaviour/TimeDependence	Effect decay time, s (after holding it decays with this time constant)	float	0x23c	0.01	1	
+0x8e0130	0xea0	NudgeInBehaviour/AzimuthDependence	This car is hit exactly at front	float	0x240	0	1	
+0x8e0130	0xea0	NudgeInBehaviour/AzimuthDependence	... at 60 deg front	float	0x244	0	1	
+0x8e0130	0xea0	NudgeInBehaviour/AzimuthDependence	... at 30 deg side-front	float	0x248	0	1	
+0x8e0130	0xea0	NudgeInBehaviour/AzimuthDependence	... exactly at side	float	0x24c	0	1	
+0x8e0130	0xea0	NudgeInBehaviour/AzimuthDependence	... at 30 deg side-rear	float	0x250	0	1	
+0x8e0130	0xea0	NudgeInBehaviour/AzimuthDependence	... at 60 deg rear	float	0x254	0	1	
+0x8e0130	0xea0	NudgeInBehaviour/AzimuthDependence	... exactly at rear	float	0x258	0	1	
+0x8e0130	0xea0	NudgeInBehaviour/PersistentSteeringDependence	Effect when no persistent steering detected	float	0x25c	0	1	
+0x8e0130	0xea0	NudgeInBehaviour/PersistentSteeringDependence	Effect when max persistent steering detected (after the max-out time below)	float	0x260	0	1	
+0x8e0130	0xea0	NudgeInBehaviour/PersistentSteeringDependence	Persistence steering max-out time	float	0x264	0	10	
+0x8e0130	0xea0	NudgeInBehaviour/CollisionSpeedDependence	Effect with no collision speed	float	0x268	0	1	
+0x8e0130	0xea0	NudgeInBehaviour/CollisionSpeedDependence	Effect with max collisions speed (below)	float	0x26c	0	1	
+0x8e0130	0xea0	NudgeInBehaviour/CollisionSpeedDependence	Relative lateral collision speed for max effect, mps	float	0x270	0	10	
+0x8e0130	0xea0	NudgeInBehaviour/MassDifference	Mass difference effect (0 - mass difference is disregarded, 1 - mass difference effect is physical, more - exaggerated)	float	0x274	0	10	
+0x8e0130	0xea0	Steering	SpeedToAdditionalSteeringAngle(mph to deg)	curve	0x0			cols=SpeedToMaxSteeringAngle|Speed|SteeringAngle v=0,1,10,180,0,50,2
+0x8e0130	0xea0	Steering	MaxSteeringAngle(deg)	float	0x1f8	0	200	
+0x8e0130	0xea0	Steering	mMaxDriftBaseSteeringAngle(deg)	float	0x1fc	0	200	
+0x8e0130	0xea0	Steering	MaxSteeringRate(deg per second)	float	0x200	0	300	
+0x8e0130	0xea0	Steering	MaxCounterSteeringRate(deg per second)	float	0x204	0	300	
+0x8e0130	0xea0	Steering	TimeSteeringToSensitivity	curve	0x48			cols=TimeSteeringToSensitivity|Time|Sensitivity v=0,1,0,1,,1,2
+0x8e0130	0xea0	Steering	MaxSteeringGrip	float	0x20c	0	1000	
+0x8e0130	0xea0	Steering/OverSteer	SkidAngleToReduceSteering	float	0x210	0	100	
+0x8e0130	0xea0	Steering/OverSteer	SkidAngleToReduceSteering	float	0x214	0	100	
+0x8e0130	0xea0	Steering/OverSteer	SkidAngleRatioToSteeringInFactor	curve	0x90			cols=SkidAngleRatioToSteeringInFactor|SkidAngleRatio|Factor v=0,1,0,1,0,5,2
+0x8e0130	0xea0	Steering/OverSteer	SkidAngleRatioToCounterSteeringFactor	curve	0xd8			cols=SkidAngleRatioToCounterSteeringFactor|SkidAngleRatio|Factor v=0,1,0,1,0,5,2
+0x8e0130	0xea0	Steering/OverSteer	MinSkidAngleToAlignToVelocity	float	0x218	0	100	
+0x8e0130	0xea0	Steering/OverSteer	MaxSkidAngleToAlignToVelocity	float	0x21c	0	100	
+0x8e0130	0xea0	Steering/OverSteer	SkidAngleRatioToMatchVelocityCurve	curve	0x120			cols=SkidAngleRatioToMatchVelocityCurve|SkidAngleRatio|MatchVelocity v=0,1,0,1,0,1,2
+0x8e0130	0xea0	Steering/OverSteer	OnlyAlignWheelsOnceCountersteered	bool	0x278			
+0x8e0130	0xea0	Steering/SteeringDrag	SpeedToMaxSteeringDragCurve	curve	0x168			cols=SpeedToMaxSteeringDragCurve|Speed|Drag v=0,1,0,200,0,50,2
+0x8e0130	0xea0	Steering/SteeringDrag	TimeSteeringToSteeringDragScaleCurve	curve	0x1b0			cols=TimeSteeringToSteeringDragScaleCurve|Time|Scale v=0,1,0,5,0,1,2
+0x8df100	0x1120	Chassis	Mass	float	0x0	1	4000	
+0x8df100	0x1120	Chassis	COM	vec3	0x10	-2	2	
+0x8df100	0x1120	Chassis	BodyHeightOffset	float	0xa4	-2	2	
+0x8df100	0x1120	Chassis	LinearDamping	float	0x30	0	10	
+0x8df100	0x1120	Chassis	AngularDamping	float	0x34	0	10	
+0x8df100	0x1120	Chassis	ChassisLengthForInertia	float	0x20	0.1	10	
+0x8df100	0x1120	Chassis	ChassisWidthForInertia	float	0x24	0.1	10	
+0x8df100	0x1120	Chassis	ChassisHeightForInertia	float	0x28	0.1	10	
+0x8df100	0x1120	Chassis	InertiaScale	float	0x2c	0.1	20	
+0x8df100	0x1120	Chassis	YVelocityDamping	float	0xd8	0	1	
+0x8df100	0x1120	Chassis/LimitAngVelInCollisions	PitchAngularVelocityLimit	float	0xb8	0	20	
+0x8df100	0x1120	Chassis/LimitAngVelInCollisions	RollAngularVelocityLimit	float	0xbc	0	20	
+0x8df100	0x1120	Chassis/LimitAngVelInCollisions	YawAngularVelocityLimit	float	0xc0	0	20	
+0x8df100	0x1120	Chassis/LimitAngVelInCollisions	PitchAngularVelocityLimitCrashState	float	0xac	0	20	
+0x8df100	0x1120	Chassis/LimitAngVelInCollisions	RollAngularVelocityLimitCrashState	float	0xb0	0	20	
+0x8df100	0x1120	Chassis/LimitAngVelInCollisions	YawAngularVelocityLimitCrashState	float	0xb4	0	20	
+0x8df100	0x1120	Chassis/LimitAngVelInCollisions	CarCarYawVelocityLimit	float	0xc4	0	10	
+0x8df100	0x1120	Chassis/GreasedWall	MaxSpeed	float	0xc8	0	5	
+0x8df100	0x1120	Chassis/GreasedWall	MinSteer	float	0xcc	0	1	
+0x8df100	0x1120	Chassis/GreasedWall	MinThrottle	float	0xd0	0	1	
+0x8df100	0x1120	Chassis/GreasedWall	TorqueMagnitude	float	0xd4	0	1	
+0x8df100	0x1120	Chassis/CarCarCollisions	Restitution	float	0x5c	0	1	
+0x8df100	0x1120	Chassis/CarCarCollisions	Friction	float	0x58	0	1	
+0x8df100	0x1120	Chassis/CarCarCollisions	Make remote cars lighter on collisions by this amount	float	0x80	1	20	
+0x8df100	0x1120	Chassis/CarCarCollisions	Make shunted cars lighter on collisions by this amount	float	0x78	1	100	
+0x8df100	0x1120	Chassis/CarCarCollisions	Inverse mass scale if demolition boss vs drone	float	0x60	0	1	
+0x8df100	0x1120	Chassis/CarCarCollisions	Inverse mass scale if standard vs drone	float	0x64	0	1	
+0x8df100	0x1120	Chassis/CarCarCollisions	Inverse mass scale if standard vs crashed drone	float	0x68	0	1	
+0x8df100	0x1120	Chassis/CarCarCollisions	Inverse mass scale if drone vs demolition boss	float	0x6c	1	100	
+0x8df100	0x1120	Chassis/CarCarCollisions	Inverse mass scale if drone vs standard	float	0x70	1	100	
+0x8df100	0x1120	Chassis/CarCarCollisions	Inverse mass scale if crashed drone vs standard	float	0x74	1	100	
+0x8df100	0x1120	Chassis/CarCarCollisions	Make this car lighter on collisions by this amount if it is AI	float	0x7c	1	100	
+0x8ded40	0x1200	VelocityAssist	MaxSideSpeedAtZeroScale	float	0x0	0	20	
+0x8ded40	0x1200	VelocityAssist	MaxSideSpeedAtFullScale	float	0x4	0	20	
+0x8ded40	0x1200	VelocityAssist	GasToLatSpeedControlScale	float	0x8	0	20	
+0x8ded40	0x1200	VelocityAssist	GasLetOffToLatSpeedControlScale	float	0xc	-20	0	
+0x8de980	0x1210	AeroDynamics	SpeedToDownforceAccelerationCurve	curve	0x0			cols=SpeedToDownforceAccelerationCurve|Speed MPH|Downforce acceleration MPS v=0,1,0,180,0,100,2
+0x8de980	0x1210	AeroDynamics	SpeedToLinearDragCurve	curve	0x48			cols=SpeedToLinearDragCurve|Speed MPH|Drag acceleration MPH v=0,1,0,180,0,100,2
+0x8dde80	0x12a0	Collision	FrictionSpeedLossPerSecond	curve	0x0			cols=SpeedToMaxDecelerationCurve|Speed MPH|deceleration MPH v=0,1,0,180,0,100,2
+0x8dde80	0x12a0	Collision	TimeToApplyYawCorrectionOnWorldCollisions	float	0x48	0	1	
+0x8dde80	0x12a0	Collision	TimeToApplyYawCorrectionOnCarCollisions	float	0x4c	0	1	
+0x8dde80	0x12a0	Collision	UndersteerOnWorldCollisions	float	0x50	0	1	
+0x8dde80	0x12a0	Collision	UndersteerOnCarCollisions	float	0x54	0	1	
+0x8dde80	0x12a0	Collision	MinSpeedToApplySpeedLossAndYawCorrection	float	0x58	0	50	
+0x8dde80	0x12a0	Collision/CrashCriterion	Area of affect increases crash vulnerability by	float	0x5c	1	10	
+0x8dde80	0x12a0	Collision/CrashCriterion	Below this speed Keyframed Bodies are considered to be Environment	float	0x68	0	20	
+0x8dde80	0x12a0	Collision/CrashCriterion	Speed Change On Collision For Crash - Forward - Keyframed bodies	float	0x60	0	200	
+0x8dde80	0x12a0	Collision/CrashCriterion	Speed Change On Collision For Crash - Lateral - Keyframed bodies	float	0x64	0	200	
+0x8dde80	0x12a0	Collision/CrashCriterion	Speed Change On Collision For Crash - Forward - Custom bodies	float	0x6c	0	200	
+0x8dde80	0x12a0	Collision/CrashCriterion	Speed Change On Collision For Crash - Lateral - Custom bodies	float	0x70	0	200	
+0x8dde80	0x12a0	Collision/CrashCriterion	Speed Change On Collision For Crash - Forward - Environment	float	0x74	0	200	
+0x8dde80	0x12a0	Collision/CrashCriterion	Speed Change On Collision For Crash - Lateral - Environment	float	0x78	0	200	
+0x8dde80	0x12a0	Collision/Object Collisions	SpeedToMaxDecelerationCurve	curve	0x7c			cols=SpeedToMaxDecelerationCurve|Speed MPH|deceleration MPH v=0,1,0,180,0,100,2
+0x8dde80	0x12a0	Collision/Object Collisions	LightObjectEffectForFullDeceleration	float	0xc4	0.1	100	
+0x8dde80	0x12a0	Collision/Object Collisions	MediumObjectEffectForFullDeceleration	float	0xc8	0.1	100	
+0x8dde80	0x12a0	Collision/Object Collisions	HeavyObjectEffectForFullDeceleration	float	0xcc	0.1	100	
+0x8dde80	0x12a0	Collision/CollisionsWithNemesis	TimeToApplyIncreasedDampingOnNemesisCollision	float	0xd0	0	3	
+0x8dde80	0x12a0	Collision/CollisionsWithNemesis	DampingOnNemesisCollision	float	0xd4	0.8	1	
+0x8dda10	0x1378	Draft	SpeedToDraftAccelerationCurve	curve	0x0			cols=SpeedToDraftAccelerationCurve|Speed MPH|acceleration MPH v=0,1,0,180,0,100,2
+0x8dda10	0x1378	Draft	TimeForFullDraftAcceleration	float	0x48	0.01	10	
+0x8dd790	0x13c4	AreaOfEffect	ForcedDriftSpeedMaintain	float	0x0	0	1	
+0x8dd790	0x13c4	AreaOfEffect	SideAcceleration	float	0x4	0	10	
+0x8dd790	0x13c4	AreaOfEffect	ForceDriftTime	float	0x8	0	5	
+0x8dd790	0x13c4	AreaOfEffect	DriftYaw	float	0xc	0	1	
+0x8dd3a0	0x13d4	HandlingModifiers/SurfaceMaterials/_	Friction	float	0x0	0	1	x12 materials, stride 8
+0x8dd3a0	0x13d4	HandlingModifiers/SurfaceMaterials/_	Drag	float	0x4	0	50	x12 materials, stride 8
+0x8dd3a0	0x13d4	HandlingModifiers/SlowDown Boxes	DecelerationRate	float	0x60	0	10	
+0x8dd3a0	0x13d4	HandlingModifiers/Acceleration Boxes	AccelerationRate	float	0x64	0	10	
+0x8dd220	0x143c	HighSpeedEffects	mHighSpeedMPH	float	0x0	0	160	
+0x8dd220	0x143c	HighSpeedEffects	mTimeAtHighSpeedForFullScale	float	0x4	0.05	10	
+0x8dd220	0x143c	HighSpeedEffects	mDecreaseScale	float	0x8	0	10	
+0x8dd000	0x1448	LowSpeed	GasToFakeWheelSpin	curve	0x0			cols=SpeedToGasWheelSpinCurve|Speed MPH|Gas v=0,1,0,180,0,1,2
+0x8dc800	0x1490	BodyRoll/Roll	001;SpringStrength	float	0x0	0	100	
+0x8dc800	0x1490	BodyRoll/Roll	002;SpringDampening	float	0x4	0	1	
+0x8dc800	0x1490	BodyRoll/Roll	003;InputScale	float	0x8	0	1	
+0x8dc800	0x1490	BodyRoll/Roll	004;MaxVelocity	float	0xc	0	100	
+0x8dc800	0x1490	BodyRoll/Roll	005;MaxAngle	float	0x10	0	10	
+0x8dc800	0x1490	BodyRoll/Roll	006;DriftSpringStrength	float	0x14	0	100	
+0x8dc800	0x1490	BodyRoll/Roll	007;DriftSpringDampening	float	0x18	0	1	
+0x8dc800	0x1490	BodyRoll/Roll	008;DriftInputScale	float	0x1c	0	1	
+0x8dc800	0x1490	BodyRoll/Roll	009;MaxVelocity	float	0x20	0	100	
+0x8dc800	0x1490	BodyRoll/Roll	010;DriftMaxAngle	float	0x24	0	10	
+0x8dc800	0x1490	BodyRoll/Pitch	001;SpringStrength	float	0x28	0	100	
+0x8dc800	0x1490	BodyRoll/Pitch	002;SpringDampening	float	0x2c	0	1	
+0x8dc800	0x1490	BodyRoll/Pitch	003;InputScale	float	0x30	0	1	
+0x8dc800	0x1490	BodyRoll/Pitch	004;MaxVelocity	float	0x34	0	100	
+0x8dc800	0x1490	BodyRoll/Pitch	005;MaxAngle	float	0x38	0	10	
+0x8dc800	0x1490	BodyRoll/Pitch	006;DriftSpringStrength	float	0x3c	0	100	
+0x8dc800	0x1490	BodyRoll/Pitch	007;DriftSpringDampening	float	0x40	0	1	
+0x8dc800	0x1490	BodyRoll/Pitch	008;DriftInputScale	float	0x44	0	1	
+0x8dc800	0x1490	BodyRoll/Pitch	009;MaxVelocity	float	0x48	0	100	
+0x8dc800	0x1490	BodyRoll/Pitch	010;DriftMaxAngle	float	0x4c	0	10	

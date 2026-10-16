@@ -13,7 +13,7 @@ par défaut.
 | C1 | `Storage` synchrone via Worker ? | **décidé** | non : async seulement, plus un cache de streaming à interrogation non bloquante |
 | C2 | Tester `ss-web` dans un navigateur ; `wasm-bindgen` ? | **en cours** | installé **dans le projet** (`ss/.tools/`, pas global) ; test dans le Chromium local à faire |
 | C3 | Chaîne couleur à reproduire | **décidé, valeurs à finir** | HDR → tone mapper « filmic » → conversion de sortie choisie ; réglages lus dans les données |
-| C4 | FOV vertical ou horizontal constant ? | **provisoire** | vertical constant (inféré), à confirmer dans le code de projection |
+| C4 | FOV vertical ou horizontal constant ? | **décidé** | largeur constante (calculée pour 16:9) ; FoV donné = angle vertical à 16:9 [obs] |
 | C5 | Lien `ss-render` → `ssark` ? | **décidé** | non : une crate `ss-assets` s'intercale |
 | C6 | Seuils et mapping des manettes | **résultat important** | le jeu lit les manettes par **DirectInput 8** ; XInput ne sert **qu'aux vibrations** |
 | B1 | Que hashent les clés `0x…` ? | ouvert | — |
@@ -88,17 +88,16 @@ flowchart LR
   **écrite dans le shader** (pas de dépendance à un format sRGB de surface), rampe de gamma émulée en option désactivée.
   Les formules seront tirées du bytecode `CXF` (désassemblage) : tâche de rendu (T14).
 
-### C4 — FOV vertical ou horizontal constant ? **Provisoire : vertical**
+### C4 — FOV vertical ou horizontal constant ? **Décidé : largeur constante, FoV = angle vertical à 16:9** (chap. 4 de la revue)
 - **[obs]** Les caméras ont des FoV en **degrés**, de 5 à 90 (`FoVStart` 45 / 60, `FoVEnd` 5 à 60…), pilotés par des
   comportements (`FoVOnSpeedBehavior`, `AutoAdjustPositionForFoVBehavior`, `Cameras/Data/<nom>/DefaultFoV`). L'exe
   n'importe **aucune** fonction de projection D3DX : le moteur construit sa propre matrice.
 - **[inf]** Des FoV de 45 à 60° ont un sens comme angle **vertical** (≈ 76 à 91° horizontaux en 16:9) ; comme angle horizontal
   ils seraient très étroits. Convention D3D : vertical.
-- **Décision provisoire** : FOV vertical constant (donc « Hor+ » quand l'image s'élargit) comme comportement de référence ;
-  ultra-wide = élargissement de l'image à FOV vertical constant, en **option**.
+- **[obs]** Dans le chemin vue[0] (`0x4513e0` → `0x50aaf0`) la largeur de vue vaut `2·tan(fov/2)·16/9` **quel que soit le ratio** ; la hauteur en découle (`/ aspect`). Le FoV de la donnée est donc l'angle vertical d'un écran 16:9 et l'étendue horizontale reste fixe (4:3 : plus de hauteur, 21:9 : moins de hauteur). Détails, portée et inconnues : `docs/revue/04-rendu.md` §1 (`check_render_chain.py`).
+- **Décision** : reproduire cette formule comme comportement de référence ; « Hor+ » (largeur × `aspect/(16/9)`) = **option désactivée par défaut**. Inconnu : le choix entre `FieldOfView4To3` et `FieldOfView16To9` à l'exécution.
 - **Faux départ à retenir** : `pixelAspectRatio` (chaîne de l'exe) est un champ de la bibliothèque Flash (Scaleform), pas de la
   caméra 3D (erreur n° 59).
-- **Reste à faire** : lire la fonction qui construit la matrice de projection pour confirmer vertical ou horizontal (T14).
 
 ### C5 — Lien `ss-render` → `ssark` ? **Décision : non, via `ss-assets`**
 - Le rendu ne doit pas connaître le format d'archive. Les lecteurs de formats (`ssark`, `hkx`, parseurs d'`IRDS`/`RDHS`/`r0108`)

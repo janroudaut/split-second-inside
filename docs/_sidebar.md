@@ -27,6 +27,7 @@
   - [Fouilles (faits datables)](revue/fouilles.md)
   - [Caméras](revue/cameras.md)
   - [Style guide caméra](revue/camera-style-guide.md)
+  - [Chap. 4 — Rendu](revue/04-rendu.md)
 - Suivi
   - [Erreurs](erreurs.md)
   - [Questions](QUESTIONS.md)

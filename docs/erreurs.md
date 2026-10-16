@@ -161,3 +161,36 @@ Chronologique. Format : *ce qui s'est passé → cause → correction*.
     le docstring mais pas dans le code, a révélé le problème. → appariement par (groupe, nom) : **2 053** occurrences, 980 collisions à part.
     Leçon : un docstring qui promet une propriété sans l'asserter est une hypothèse non testée.
 65. **Chiffres de grammaire de plans non reproductibles** : une première mesure (139 scénarios, 1 431 plans, 408 actifs, médiane 1,70 s) venait d'un script jeté sans être gardé ; le script versionné `tools/cameras/build_dataset.py` donne 108 scénarios dédupliqués (1 310 plans, 333 actifs, médiane 1,8 s). Les anciens chiffres sont abandonnés, ceux du check font foi. Leçon : une mesure citée doit sortir d'un script commité. Dans la même passe, un `find /` a dépassé le périmètre de recherche (projet ou `~/projects` au plus) → règle `search-scope`.
+
+### Erreurs relevées par T14 (chapitre 4, rendu)
+66. **Verdict de FOV trop large** : la formule de `0x4513e0` (largeur fixe calculée pour 16:9) était prête à renverser la décision C4
+    alors que `0x50b180` (`H = 2 tan(fov/2)`, `W = H × aspect`) et `0x50aac0` suivent la convention verticale classique, et que les
+    données portent deux FoV (4:3 et 16:9). Cause : une fonction trouvée, portée non bornée. → conclusion limitée à la vue[0] mise à
+    jour par `0x4513e0`, les deux autres usages du 16/9 codé en dur relevés (`0x4b2670`, `0xa59950`), la sélection 4:3/16:9 laissée `[?]`.
+67. **Libellés de checks plus forts que leur code** (même leçon que le n° 64) : des lignes « fov 37,5/50/60 : angle vertical… »
+    évaluaient ma propre fonction `extents()` (aucune mesure de l'exe) et une ligne « défaut 60°, 16/9 » n'assertait ni 60° ni 16/9. →
+    relabellisé « illustration », immédiats vérifiés à l'appel (`0x794950`).
+68. **Pseudo-code Ghidra pris pour le binaire** : j'ai écrit le check de `0x50aaf0` d'après le x87 du décompilateur (`fdiv`), alors que
+    la fonction est en SSE (`divss`/`movss`), et la fenêtre de désassemblage était trop courte (0x59 octets pour 0xb5). Les deux échecs du
+    check l'ont montré. → toujours désassembler (capstone) avant d'écrire un check d'instructions.
+69. **Signe faux dans l'hypothèse `ExpLuminance`** : j'avais modélisé le texel précédent comme `ln(dernier)` ; le shader lit son inverse
+    (`−ln(dernier)`, sortie = `1/L'`). Le check a échoué, l'hypothèse a été corrigée, pas le check.
+70. **Débit de contexte et mémoire** : `batch_decompile` de trois grosses fonctions a renvoyé 65 000 caractères (fonctions de sérialisation
+    sans rapport) ; `q.py` importé avec 8 Go déjà pris a échoué (`Cannot allocate memory`) ; un `cd` avec glob dans le répertoire du
+    scratchpad a échoué (« too many arguments »). → décompiler de petites fonctions ciblées par lot de 5 au plus, chemins absolus sans glob.
+71. **`Mass` oublié dans le plan du sous-bloc `Chassis`** (`docs/19` A.1 : « 30 réglages ») : le premier réglage de `0x8df100` (`Mass`, `+0x0`, 1 à 4 000)
+    a son nom dans une donnée (`&DAT_00c23ce4`), pas dans une chaîne reconnue ; l'extraction à la main était partie des chaînes. Le nouvel extracteur,
+    qui suit les appels et non les chaînes, en trouve 31 + le vecteur `COM`. → A.1 corrigée, `check_vehicle_registrars.py` compare les deux tables (30 + `Mass`).
+72. **Taille de fonction devinée** : j'ai désassemblé `0x8df100` sur 1 500 octets au lieu de 2 920 (`functions.tsv`) ; les groupes `GreasedWall` et
+    `CarCarCollisions` manquaient, sans erreur visible. Repéré en comparant à la table déjà publiée. → les tailles viennent de `functions.tsv`.
+73. **Extracteur de réglages : offsets et plages faux, trouvés par recoupement** (trois causes) : (a) un registre de pointeur gardait sa valeur d'un réglage à
+    l'autre (faux `+0x0`, repérés par le test « deux champs au même décalage ») ; (b) le registre de base peut être incrémenté sur place (`add edi,0x78`) ;
+    (c) les plages de courbes étaient lues aux mauvais emplacements de pile tant que je ne suivais pas les `push`/`ret N` (décalage de 8 octets), puis un
+    registre d'adresse périmé était pris pour le pointeur de l'enregistrement. Aucun de ces défauts n'était visible dans la sortie ; seuls le chevauchement
+    des champs, l'égalité avec les trois lignes de données de chaque courbe et la comparaison avec A.1 les ont montrés. → ces trois mesures sont dans le check.
+74. **Libellés de checks plus forts que leur code (encore, cf. n° 67)** : « sauf Suspension » alors que l'assertion tolérait deux autres vides de 4 octets ;
+    « les plages ne sont pas des clamps » alors que je n'avais mesuré que des valeurs hors plage dans les fichiers ; « version plus ancienne du schéma » sans test.
+    → libellés alignés mot à mot sur l'assertion ; la lecture du setter (`0x487540`, sans comparaison) est un check à part ; les causes restent `[inf]`/`[?]`.
+75. **Coût de contexte des lectures REA** : `procedure_pseudo_code` renvoie le texte deux fois (brut et normalisé), ≈ 20 000 jetons par fonction de 2 500 octets ;
+    trois lectures m'ont suffi pour comprendre le motif, les 17 fonctions sont ensuite passées par un extracteur sur le désassemblage. → pour des fonctions
+    en série du même motif : lire une ou deux, puis scripter.

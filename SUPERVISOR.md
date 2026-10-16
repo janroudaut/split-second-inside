@@ -65,7 +65,7 @@ bilan dans `docs/QUESTIONS.md`, puis **supprimer la relance** (`CronDelete`).
 | T11 | Caméras de takedown : `RewindTimeMarker` (qui le pose), `Cameras::cTakeDownCameraMode`, `cGameEventSequenceCameraMode`, directeur de séquences, reprise de contrôle (`ai_to_human…`) | todo | 0 | fonctions 0xab2140, 0xab2c60, 0xa9b4b0, 0xa98820, 0xa9b7e0 ; strings.tsv |
 | T12 | Usage des middlewares : fonctions liées vs utilisées (Havok, FMOD, D3D/D3DX, DirectInput/XInput, Scaleform, Quazal), code mort ; plan et limites dans docs/22 ; nécessite d'étendre `ExportAnalysis.java` (plages d'adresses, références de données) | todo | 0 | amorces mesurées : XInput = 1 import (ordinal 3 = XInputSetState), D3DX = 7 imports ; borne basse et haute, jamais un chiffre unique |
 | T13 | Chap. 3 de la revue : démarrage, boucle principale, pas fixe à 60 Hz, sous-pas, ordre des mises à jour (point de départ : `0x4b2670`, `docs/13` §5) | todo | 0 | fil conducteur de la revue |
-| T14 | Chap. 4 : rendu (Crayon2), post-traitement, tone mapper (formules dans le bytecode CXF), construction de la projection (FOV vertical ou horizontal ?), particules, secteurs | todo | 0 | décisions C3 et C4 de docs/21 |
+| T14 | Chap. 4 : rendu (Crayon2), post-traitement, tone mapper (formules dans le bytecode CXF), construction de la projection (FOV vertical ou horizontal ?), particules, secteurs | done | 1 | décisions C3 et C4 de docs/21 |
 | T15 | Chap. 9 : audio (FMOD, `LLAudio2`, `DynamicMixer`, `AudioStateMachine`) | todo | 0 | |
 | T16 | Chap. 8 : IA (`SSAI`, `AIBase`, pilotes Nemesis) | todo | 0 | |
 | T17 | Chap. 10 : interface (Scaleform, commandes `Gfx…_T`, front-end) | todo | 0 | |
@@ -138,3 +138,4 @@ Règles communes :
 
 
 - 2026-10-16 22:55 — T21/T22 faits : `tools/cameras/build_dataset.py` → `analysis/camera-knowledge.json` (2 791 sections, 49 signatures, 108 scénarios/1 310 plans), check `check_camera_dataset.py`, `docs/revue/{cameras,camera-style-guide}.md`, `resources/alta-camera/`, artefact privé https://claude.ai/artifact/Vjspku9UrAQDabCfY7CDY9. Serveur MCP supprimé sur demande. Reste : appariement section→classe `*Data`, CrashMode, FoV vertical/horizontal. Règle : aucune recherche hors projet/`~/projects`.
+- 2026-10-16 23:20 — T14 faite (agent) : `docs/revue/04-rendu.md`, `check_render_chain.py` (50 vérifications), `tools/shaders/{d3d9dis,sm3sim}.py` ; C4 décidée : FoV de la donnée = angle vertical à 16:9 (largeur de vue 2·tan(fov/2)·16/9). Reste : choix 4:3/16:9 à l'exécution, écran partagé, sortie sRGB, ordre des passes. T13 et T2 en cours (agents).

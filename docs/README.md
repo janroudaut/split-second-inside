@@ -30,6 +30,7 @@ Journal tenu au fil de l'eau (réussites **et** erreurs). Le billet de synthèse
 | [revue/fouilles.md](revue/fouilles.md) | Fouilles : faits datables mesurés, règles des encadrés d'époque |
 | [revue/cameras.md](revue/cameras.md) | Caméras : Tripod/Cameras, données `Cameras/Data`, grammaire du réalisateur |
 | [revue/camera-style-guide.md](revue/camera-style-guide.md) | Style guide de production tiré des mesures |
+| [revue/04-rendu.md](revue/04-rendu.md) | Chap. 4 de la revue : projection (FOV), shaders SM3, tone mapper, chaîne HDR, particules, secteurs |
 | [erreurs.md](erreurs.md) | Journal chronologique de tous les faux pas |
 | [QUESTIONS.md](QUESTIONS.md) | Questions en attente pour l'utilisateur (non bloquantes pour le superviseur) |
 

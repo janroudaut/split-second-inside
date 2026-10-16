@@ -11,6 +11,7 @@ garde) le code que si l'hypothèse tient. Un check qui échoue est une informati
 | `check_ark_hash.py` | hash de chemin `h*31 + c` : les 19 chemins de `frontendpowerplays.ark` retrouvent leurs entrées |
 | `check_collision_matrix.py` | le rejeu de `0x7d9b20` donne la matrice de collision documentée (symétrique, 30 paires, 17 types) |
 | `check_rewind_structure.py` | 11 sous-systèmes de rembobinage, un seul appelant (`0x4ab900`), 4 slots virtuels chacun |
+| `check_render_chain.py` | projection (`0x4513e0`, `0x50aaf0`), conteneurs `.fxc` (394 + 294 combinaisons), 16 shaders de tone mapper = formule, luminance, 75 262 bytecodes sans constante sRGB, RTTI du rendu (50 vérifications) |
 | `check_params_format.py` | grammaire des 1 302 fichiers `.params` (492 992 lignes, 0 écart) |
 | `check_irds_format.py` | 3 899 fichiers IRDS, 42 947 enregistrements : structure et invariants (agent B) |
 | `check_rdhs_format.py` | 1 274 fichiers RDHS, 36 987 blocs, 4 650 noms distincts (agent B) |

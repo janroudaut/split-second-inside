@@ -12,5 +12,5 @@ Régénération : `python3 tools/cameras/build_dataset.py` (check : `specs/check
 ## Pistes d'intégration (à décider côté alta)
 
 - Vocabulaire : le jeu a des durées de plan (médiane 1,8 s) et des mouvements (rail 0,5–20 s, rampe de FoV 45° → 38° en 0,84 s, roulis ≈ 14°, tremblement) qui peuvent nourrir `camera_move` (durée, amplitude) ou un outil de lecture du type `camera_reference(type)`.
-- `CameraFraming::SHOTS` raisonne en focale ; le jeu en champ de vision (médiane 50°, plage 5°–90°). `[?]` on ignore si `FieldOfView16To9` est vertical ou horizontal : à vérifier avant de convertir (avec `SENSOR_HALF_H = 12`, 50° vertical ≈ 26 mm, 50° horizontal en 16:9 ≈ 46 mm).
+- `CameraFraming::SHOTS` raisonne en focale ; le jeu en champ de vision (médiane 50°, plage 5°–90°). `[obs]` `FieldOfView16To9` est l’angle vertical à 16:9 (docs/revue/04-rendu.md, C4) ; à utiliser tel quel pour convertir (avec `SENSOR_HALF_H = 12`, 50° vertical ≈ 26 mm, 50° horizontal en 16:9 ≈ 46 mm).
 - Les noms de styles du réalisateur (Powerplay Detonation, Tumble Cam, Drive By Cam, Barrier Collision…) sont du vocabulaire de plan de course, sans équivalent direct dans le cadrage « sans coordonnées » d'alta.

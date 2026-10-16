@@ -54,6 +54,7 @@ flowchart LR
 
 ## Ce que je ne sais pas encore
 
+- `[obs]` Le FoV est l’angle vertical à 16:9 (voir `04-rendu.md`, décision C4).
 - `[?]` Appariement exact signature → classe ; ordre de pile des comportements.
 - `[?]` Chiffres CrashMode : les scénarios nommés (Backward flip…) vivent dans `out/resident/cameras/params`, non inclus dans le dataset.
 - `[?]` L'ancienne mesure (139 scénarios, médiane 1,7 s) est abandonnée, voir `docs/erreurs.md` n° 65.
