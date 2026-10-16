@@ -28,7 +28,7 @@ flowchart TB
         HAV["Havok 5.5<br/>physics<br/>288 hk* classes"]
         SCA["Scaleform GFx<br/>Flash interface"]
         FMOD["FMOD Ex + FMOD Event<br/>audio"]
-        QUA["Quazal<br/>online networking<br/>398 classes"]
+        QUA["Quazal<br/>online networking<br/>414 classes"]
         BINK["Bink<br/>videos"]
     end
 
@@ -76,7 +76,7 @@ flowchart TB
     NET --> GAME
 ```
 
-**Relative weight** (RTTI classes, templates included): global 579 · Quazal 398 · Hud 243 · GameLogicNew 165 · Tripod 134 ·
+**Relative weight** (RTTI classes, templates included): global 579 · Quazal 414 · Hud 243 · GameLogicNew 165 · Tripod 134 ·
 InGameUI 117 · Cameras 100 · Frontend 81 · Audio 74 · Net 56 · InGame 55 · SplitSecondNemesis 55 · SSAI 44 ·
 LLAudio2 38 · SplitSecondTimeline 26 · Physics 25. The code specific to the game (modes, logic, AI, timelines) weighs less
 than the interface and the middlewares.
@@ -417,7 +417,7 @@ flowchart LR
 
 ## 10. Network
 
-**[obs]** `Quazal` (398 classes) is a third-party online middleware; `Net` (56 classes) is the in-house layer:
+**[obs]** `Quazal` (414 classes) is a third-party online middleware; `Net` (56 classes) is the in-house layer:
 `cCreateRoom`, `cFindRoom`, `cFoundRoomInfo`, `cCompetition_RegisterCompetitionEvent`, asynchronous tasks
 (`cAsyncTask`, `cAsyncTaskPool`). The original servers no longer exist; **for the port, the online part
 is not in the immediate scope** **[inf]**.

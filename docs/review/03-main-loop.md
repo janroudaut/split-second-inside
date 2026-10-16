@@ -189,7 +189,7 @@ flowchart LR
 of `0x4b2120`.
 
 Before the step, `0x4b4f90` executes (order [obs]): `0x7a9f40`, `0x78ad10` (debug toggle, see below), `0x7a68e0`,
-`0x537d00` (neighbour of `AppGfx::cCommandManager`: interface command queue **[inf]**), applies the tick overrides,
+`0x537d00` (one-byte setter to `0xd186fe`, never read; earlier taken for an interface command queue, corrected in [chapter 10](10-interface.md)), applies the tick overrides,
 accumulates the game time `+0x1a740` **[inf]**.
 
 **"With steps" or "without steps" branch.** **[obs]** The flag `0xd1135c` is **1 in the file**; it is read only in
