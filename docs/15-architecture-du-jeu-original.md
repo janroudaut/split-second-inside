@@ -117,8 +117,8 @@ Détails confirmés par les décompilations :
 - aucune signature de format (`IRDS`, `SXET`, …) n'est testée comme constante dans l'exe (voir `docs/08`) : les
   lecteurs de ressources ne se repèrent pas par leurs magies **[obs]**.
 
-**[?]** Le détail de la désérialisation des fichiers `IRDS` et `r0108` reste à trouver, en partant des
-`cResourceManager<T>`.
+**[obs]** Les fichiers `IRDS` (instances de matériau), `RDHS` (schémas de programmes de shader) et `r0108` (modèles) sont
+décodés côté données (`docs/17`) ; **[?]** leur lecture dans l'exe (les `cResourceManager<T>`) n'est pas encore tracée.
 
 ### Le format du conteneur (rappel de `docs/02`)
 
@@ -438,7 +438,7 @@ n'est pas dans le périmètre immédiat** **[inf]**.
 
 1. **[?]** Boucle principale : ordre des mises à jour par image (entrées, IA, physique, timelines, rendu).
 2. **[?]** Emplacement et format de l'historique du rembobinage.
-3. **[?]** Désérialisation des fichiers `IRDS`, `r0108`, `RDHS` (via les `cResourceManager<T>`).
+3. **[?]** Lecture de `IRDS`, `r0108`, `RDHS` dans l'exe (via les `cResourceManager<T>`) : les formats eux-mêmes sont décodés (`docs/17`).
 4. **[?]** Contenu réel de `cMapMakerMode`.
 5. **[?]** Où se trouvent les archives `.Static` et `.Stream` des niveaux sur cette installation.
 

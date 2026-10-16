@@ -56,7 +56,7 @@ bilan dans `docs/QUESTIONS.md`, puis **supprimer la relance** (`CronDelete`).
 | T3 | Reste de `Physics::` : filtres, triggers, break-off, activation, TOI, pools | todo | 0 | |
 | T4 | Lecteur `.hkx` Havok 5.5 en Rust (crate `hkx/`, docs/16) : 193 fichiers, 102 058 objets, 0 erreur, `cargo test` 4/4, wasm OK (recoupé) | done | 1 | reste : suivi des pointeurs, blobs MOPP et animations spline, comparaison avec `cSSHavokBinaryPackfileReader` de l'exe (REA) ; sens de `userTag` ; 3 582 corps à masse 1 kg (valeur d'export par défaut ?) |
 | T5 | Havok utilisé par le jeu : monde, corps rigides, broadphase, solveur (partir des appels de T1–T3) | todo | 0 | seulement ce que le jeu appelle |
-| T6 | (agent B, analyse des données seulement) Formats `IRDS` / `r0108` / `RDHS` : partir de `cResourceManager<…>` et `cSSHavokBinaryPackfileReader` | doing (agent B) | 0 | signatures absentes de l'exe (docs/08) ; 42 archives extraites (`out/`, `out/levels/`), géométrie des niveaux = `.static/.stream.ark` |
+| T6 | Formats `IRDS` / `RDHS` / `r0108` (agent B, docs/17, 4 checks) : IRDS 3 899/3 899, RDHS 1 274/1 274, r0108 variante A 11 385/12 346 (recoupé : `specs/run.sh` 16/16 PASS) | done | 1 | reste : variante B (961), uv/normales/tangentes, `.bin` orphelins, rôle des `.cxf`, clés de passe ; lecture dans l'exe (`cResourceManager<T>`) non tracée ; géométrie exportable en OBJ (3 exemples) |
 | T7 | Noms de fichiers : exploiter `analysis/strings.tsv` + chemins construits à l'exécution | todo | 0 | 594/15 199 résolus |
 | T8 | Squelette workspace Rust `ss/` (ss-engine, ss-render wgpu 30, ss-native winit 0.30, ss-web) : `cargo check` natif et wasm, 2 tests, règle « pas d'E/S » vérifiée (recoupé) | done | 1 | limites : lancement natif intermittent sous WSLg et aucun pixel vérifié ; ss-web non testé dans un navigateur (wasm-bindgen CLI absent) ; ss-render sans lien avec ss-engine ; questions dans docs/QUESTIONS.md |
 | T9 | Plan manettes Xbox (gilrs) + résolutions arbitraires : [plan fait dans docs/18] ; [reste] implémentation `gilrs` de `Input`, seuils d'origine (PlayerInput dans l'exe), cibles de rendu redimensionnables | todo | 0 | dépend de T8 (fait) |
@@ -87,7 +87,7 @@ superviseur. Les chantiers sans exe ni Ghidra peuvent tourner en parallèle dans
 | Agent | Tâche | Périmètre d'écriture exclusif |
 |---|---|---|
 | A | T4 — lecteur `.hkx` Havok 5.5 en Rust (TERMINÉ) | `hkx/` (crate autonome, sans workspace racine), `tools/hkx/`, `docs/16-havok-packfiles.md` |
-| B | T6 — formats `r0108` / `IRDS` / `RDHS` (analyse des données, sans exe) | `tools/formats/`, `analysis/formats/`, `docs/17-formats-irds-r0108.md` |
+| B | T6 — formats `r0108` / `IRDS` / `RDHS` (TERMINÉ) | `tools/formats/`, `analysis/formats/`, `docs/17-formats-irds-r0108.md` |
 | C | T8 — squelette Rust natif + wasm (TERMINÉ) (`ss-engine`, `ss-render` wgpu, `ss-native`, `ss-web`) | `ss/` (son propre workspace, dépend de `../ssark`), `docs/18-squelette-rust.md` |
 
 Règles communes :
@@ -113,4 +113,5 @@ Règles communes :
 - 2026-10-16 21:18 — conventions — commentaires de code en anglais (traduits, rétroactif) + diagrammes ASCII « paquet » pour les formats (ssark, hkx, reflect, sxet_dds) ; specs/ créé (7 checks + run.sh, tout PASS en 1 min 32) ; forbid(unsafe_code) sur 8 racines ; docs/20 ; erreurs n° 42–43 — suite : T2 (chargeur de Mods/Collisions) ; agent B (T6) reçoit les nouvelles règles
 - 2026-10-16 21:21 — dépôt git local créé (2 commits, 112 fichiers, jamais de remote) + snapshot.sh + check_git_safety ; agent B (T6) : 1er rapport reçu, IRDS 3899/3899 et RDHS 1274/1274 recoupés par moi, contrôle r0108 en cours ; B relancé avec les règles specs/anglais, second rapport attendu avant fusion de docs/17
 - 2026-10-16 21:24 — T2 — réglages de collision : 6/25 noms dans l'exe (check_params_exe_names), registre 0x8df100 (facteurs de masse par catégorie, noms exacts), docs/19 §5 ; erreur n° 44 (formulation trop forte) — suite : appelant 0x8da2e0 et chargeur des Configs ; agent B (T6) toujours actif (checks en cours), docs/17 non fusionné
+- 2026-10-16 21:28 — T6 terminée (agent B) — rapport recoupé par `specs/run.sh` (16/16 PASS dont ses 4 checks, 2 min 53) et par mes propres runs des parseurs ; docs/17 + index/sidebar, 14 erreurs (n° 45–58) et 6 questions fusionnées ; docs 04/15 et FORMATS.md corrigés — tous les agents sont terminés ; suite : T2 (chargeur 0x8da2e0), puis T3/T5/T7/T9/T11
 

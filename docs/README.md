@@ -20,6 +20,7 @@ Journal tenu au fil de l'eau (réussites **et** erreurs). Le billet de synthèse
 | [14-superviseur.md](14-superviseur.md) | Superviseur autonome : fichier de pilotage + relance + reprise sur erreur |
 | [15-architecture-du-jeu-original.md](15-architecture-du-jeu-original.md) | Architecture du jeu d'origine, avec diagrammes Mermaid |
 | [16-havok-packfiles.md](16-havok-packfiles.md) | Lecteur Rust des packfiles Havok 5.5 (agent A) : 193 fichiers, 102 058 objets |
+| [17-formats-irds-r0108.md](17-formats-irds-r0108.md) | Formats IRDS, RDHS, r0108 (agent B) : matériaux, shaders, modèles ; 4 checks |
 | [18-squelette-rust.md](18-squelette-rust.md) | Squelette Rust natif + wasm (agent C) : wgpu 30, winit 0.30, plan manettes et résolutions |
 | [19-collisions-vehicules.md](19-collisions-vehicules.md) | Collisions du châssis : table de types 32×32, filtre, réponse, événements |
 | [20-specs-et-verifications.md](20-specs-et-verifications.md) | Méthode specs/checks avant le code, règle `unsafe`, ce que les checks ont corrigé |

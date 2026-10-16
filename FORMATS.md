@@ -8,8 +8,8 @@ Noms : seule `frontendpowerplays.ark` embarque ses chemins ; 594 autres résolus
 ## Types de contenu (magie des 4 premiers octets)
 | Magie | Ext | Nb | Notes |
 |---|---|---|---|
-| `IRDS` | irds | ~3560 | petits (≤43 Ko), chaînes `SSNI`, ids `0x…` ; format de sérialisation, à décoder |
-| `01 00 08 00` | r0108 | ~3560 | 180 o – 9 Mo, probablement géométrie/buffers, à décoder |
+| `IRDS` | irds | ~3560 | instances de matériau ; **décodé** : 3 899/3 899 fichiers (`docs/17`, `specs/checks/check_irds_format.py`) |
+| `01 00 08 00` | r0108 | ~3560 | modèles (nœuds, tirages, tampons) ; **variante A décodée** : 11 385/12 346 ; variante B (961) non décodée (`docs/17`) |
 | `RDHS` / `CXF\0` | rdhs / cxf | ~930 chacun | CXF jusqu'à 3,2 Mo, ids `0x…` en en-tête |
 | `SXET` | sxet | 716 | conteneur de textures ; DDS standard embarqués (DXT1/4/5, `tools/sxet_dds.py`, 2592 DDS) |
 | `GFX` | gfx | 136 | Scaleform (Flash) UI |

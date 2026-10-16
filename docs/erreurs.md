@@ -120,3 +120,19 @@ Chronologique. Format : *ce qui s'est passé → cause → correction*.
     `HorizontaliseCollisionNormalYLimit` « correspondent » à des champs du code. Marqués `[inf]`, mais la formulation
     laissait croire à un lien établi ; la mesure suivante (6 noms sur 25 seulement dans l'exe) a montré que le lien par le
     nom n'existe pas. → formulation corrigée (« ressemble à »), mesure verrouillée dans `check_params_exe_names.py`.
+
+### Erreurs relevées par l'agent B (T6, `docs/17-formats-irds-r0108.md` §10), fusionnées ici
+45. **`python3 -I` sur mes scripts : `ModuleNotFoundError: common`** → cause : `-I` retire le dossier du script du chemin ; correction : `-I` réservé aux scripts qui lisent des données non fiables ; mes parseurs sont lancés sans.
+46. **IRDS : « 11 octets nuls » après un nom, puis lecture fausse** → cause : le remplissage n'est pas fixe ; correction : remplissage = `longueur % 4` (vérifié, 100 %).
+47. **IRDS : groupes lus `(n, n)` : 500 fichiers en échec** → cause : le second mot est le nombre de vec4, pas un doublon ; correction : lecture `(n, nvec)`, invariant mesuré à 100 %.
+48. **RDHS : 5 groupes + 2 listes de samplers, puis terminateur `END\0` inversé** → cause : mauvais décompte, mauvais sens de lecture ; correction : 4 groupes + 4 listes ; terminateur `DNE\0` : 0 → 1 274 fichiers.
+49. **r0108 : taille de tampon lue en petit-boutiste, `u64` lu en gros-boutiste** → cause : champs mixtes, mots échangés ; correction : taille en gros-boutiste ; `u64` = deux mots, poids fort d'abord.
+50. **r0108 : positions « à l'octet 10 » du sommet** → cause : limites de tampon fausses, tirages mal décodés ; correction : positions à l'offset de la déclaration (≥ 99 % dans la boîte).
+51. **r0108 : tampon de sommets choisi par stride puis par score de boîte** → cause : liaison explicite non trouvée ; correction : liaison du noeud (+0x40) ; le score devient une validation indépendante.
+52. **r0108 : une seule entrée de « bornes » lue, 4 232 fichiers sans membre** → cause : l'élément peut être répété (compte > 1) ; correction : tous les éléments lus.
+53. **SXET : table vide, constante `0xffff0000`** → cause : mauvais mot (c'est `0x0000ffff`) ; correction : corrigée : 99,8 % de références retrouvées.
+54. **Lien `.static` → `.stream` par la taille : 1 103 cas ambigus** → cause : taille non discriminante ; correction : règle de nom `hash(chemin + '.stream')` : 100 %.
+55. **Check r0108 : « tirage == indice du noeud » échoue (299 261 / 299 444)** → cause : hypothèse trop forte ; correction : affirmation corrigée à 99,94 % (183 exceptions), check non affaibli.
+56. **`common.py` des parseurs en conflit avec `specs/checks/common.py`** → cause : même nom de module ; correction : parseurs : `fcommon.py`.
+57. **Fichiers temporaires `rdhs/cxf/irds.txt` écrits dans `/home/jroudaut/tmp_dir` (hors zones autorisées)** → cause : commande de comparaison de listes ; correction : supprimés aussitôt (le `refl.txt` voisin n'est pas à moi, non touché).
+58. **Sortie JSON de `link_streams.py` redirigée dans `mesures.txt` (825 Ko)** → cause : argument `/dev/stdout` ; correction : log régénéré avec le JSON dans son propre fichier.

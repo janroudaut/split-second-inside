@@ -4,9 +4,9 @@ Après extraction complète (15 466 entrées, 2 Go, 0 échec) : classement par l
 
 | Magie | Ext | Nb | Ce que c'est (état des connaissances) |
 |---|---|---|---|
-| `IRDS` | irds | ~3 560 | petits fichiers sérialisés (`SSNI`, ids `0x…`) — **non décodé** |
-| `01 00 08 00` | r0108 | ~3 560 | tables d'offsets + flottants de boîtes englobantes — **non décodé** |
-| `RDHS` / `CXF\0` | rdhs / cxf | ~930 chacun | ids `0x…` en en-tête, CXF jusqu'à 3,2 Mo — **non décodé** |
+| `IRDS` | irds | ~3 560 | **instances de matériau** (valeurs des paramètres d'un shader) — **décodé** (`docs/17`) |
+| `01 00 08 00` | r0108 | ~3 560 | **modèles** (nœuds, tirages, tampons de sommets) — **décodé à 92 %** (variante A, `docs/17`) |
+| `RDHS` / `CXF\0` | rdhs / cxf | ~930 chacun | `rdhs` = **schéma d'un programme de shader**, **décodé** (`docs/17`) ; `cxf` = bytecode de shaders vs_3_0/ps_3_0 |
 | `SXET` | sxet | 716 | conteneur de textures ; DDS standard embarqués |
 | `GFX` | gfx | 136 | Scaleform (Flash) pour l'interface |
 | `57 E0 E0 57 10 C0 C0 10` | w57 | 91 | **packfiles Havok 5.5** (identifié grâce à la magie connue) |

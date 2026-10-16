@@ -16,6 +16,7 @@
   - [14 — Superviseur](14-superviseur.md)
   - [15 — Architecture du jeu original](15-architecture-du-jeu-original.md)
   - [16 — Packfiles Havok](16-havok-packfiles.md)
+  - [17 — Formats IRDS, RDHS, r0108](17-formats-irds-r0108.md)
   - [18 — Squelette Rust](18-squelette-rust.md)
   - [19 — Collisions des véhicules](19-collisions-vehicules.md)
   - [20 — Specs et checks](20-specs-et-verifications.md)
