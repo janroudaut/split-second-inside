@@ -1,0 +1,8 @@
+Common/Base/Memory/Memory/FreeList/hkFreeListMemory.cpp
+Common/Base/Memory/hkThreadMemory.cpp
+Common/Base/Reflection/hkClass.h
+Common/Base/Reflection/hkInternalClassMember.h
+Common/Base/System/Error/hkError.cpp
+Common/Base/System/Io/Socket/Bsd/hkBsdSocket.cpp
+Common/Compat/hkHavokAllClasses.h
+c:\projects\ss_dev_quick_tests\contrib\Havok\Havok550\Common/Base/Memory/StackTracer/Impl/hkStackTracerWin32.cxx

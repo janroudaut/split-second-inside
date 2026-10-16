@@ -1,0 +1,51 @@
+class	vtable	nslots	slots
+cCOCORewindTimeManager@Physics	0xc19a6c	4	7cc120 7cb900 7cb850 7cc530
+cCOCORewindTimeManager@Physics	0xc948e0	0	
+cCOCTLRewindTimeManager@Physics	0xc19a1c	4	7ca910 7ca900 7ca8e0 7cb560
+cCOCTLRewindTimeManager@Physics	0xc94894	0	
+cChassisCollisionCallbackInstance@VehiclePhysics	0xc362e8	6	8c6520 8c6e10 8c7570 8881c0 8c6760 8c67f0
+cChassisCollisionCallbackInstance@VehiclePhysics	0xc9e104	0	
+cCollisionCallbackInstance@Physics	0xc6723c	6	af48d0 8881c0 8881c0 8881c0 8881c0 4f1ef0
+cCollisionCallbackManager@Physics	0xbcace8	5	53cbd0 53ce90 53c9d0 53cf60 53c6d0
+cCollisionFilter@Physics	0xc1ca1c	2	7d9d10 606170
+cCollisionFilter@Physics	0xc1ca28	2	606130 7d9d00
+cCollisionFilter@Physics	0xc1ca34	4	7da120 606350 6056c0 7d9cf0
+cCollisionFilter@Physics	0xc1ca48	2	7d9ce0 6060c0
+cCollisionFilter@Physics	0xc1ca54	4	7d9d20 661450 6614a0 a36c90
+cCollisionTimelineListener@Physics	0xbcb0c0	5	53fbe0 56a680 56a680 56a680 540570
+cCompoundBodiesActivationListener@Physics	0xc27d78	3	84a070 84a0b0 84a090
+cCompoundBodiesActivationListener@Physics	0xc9a0b8	0	
+cConeAndTwistConstraintData@HavokExtensions	0xc70190	12	632aa0 661450 6614a0 b24020 b24950 b24140 645640 645620 8881c0 6324f0 56a680 b24120
+cFixRigidBodiesPhantom@Physics	0xc22024	13	8171a0 630580 6614a0 6355e0 a36c90 630070 630080 816d00 630480 816da0 630910 7d8120 630aa0
+cHavokBreakOffPartsListener@Physics	0xc22a4c	2	822420 822590
+cHavokBreakOffPartsListener@Physics	0xc995d8	0	
+cHavokMemoryWatchdog@Physics	0xbcad10	4	53d140 661450 6614a0 53d110
+cHavokPhantomCallbackShape@Physics	0xc21734	11	810260 b0a8a0 6614a0 5f6e00 b0a890 a36c90 5f6df0 b0a860 b0a880 8100f0 810130
+cHavokToiResourceManager@Physics	0xbcb0f8	7	540890 5405a0 6614a0 540a90 9c3b40 a473c0 5408c0
+cHavokTrigger@Physics	0xc1460c	1	79ce00
+cKeyframedTruckCollisionCallbackInstance@VehicleKeyframedPhysics	0xc23fa0	6	831380 8881c0 8313b0 8881c0 8881c0 4f1ef0
+cKeyframedTruckCollisionCallbackInstance@VehicleKeyframedPhysics	0xc99bf0	0	
+cNemesisObjectPool@Physics	0xbcc470	8	54ccb0 54c250 54c2b0 aefcc0 54c2e0 54c4f0 56a680 8881c0
+cNemesisObjectPool@Physics	0xc80e44	0	
+cNonCriticalObjectRewindTimeManager@Physics	0xc19a08	4	7ca730 7ca6b0 7ca690 7ca6a0
+cNonCriticalObjectRewindTimeManager@Physics	0xc94848	0	
+cObjectPool@Physics	0xbcc4e4	8	54d2c0 75660c 75660c aefcc0 75660c 75660c 75660c 75660c
+cRejectRaycastChassisListener@VehicleKeyframedPhysics	0xc23e34	3	8c4c00 56a680 82f390
+cRejectRaycastChassisListener@VehicleKeyframedPhysics	0xc23e44	3	82fb20 661450 6614a0
+cRejectRaycastChassisListener@VehiclePhysics	0xc35f84	3	8c4c00 56a680 8c4cc0
+cRejectRaycastChassisListener@VehiclePhysics	0xc35f94	3	8c4cd0 661450 6614a0
+cSICORewindTimeManager@Physics	0xc19a80	4	7cc9b0 7cb900 7cb850 7cc530
+cSICORewindTimeManager@Physics	0xc9492c	0	
+cSSHavokBinaryPackfileReader@Physics	0xc1629c	15	7a91b0 661450 6614a0 73b0e0 73a280 73ce00 739680 73a010 73a930 73cda0 73d060 739490 73b160 7394d0 739660
+cSingleBodiesActivationListener@Physics	0xc27d68	3	84a070 848cc0 848ca0
+cSingleBodiesActivationListener@Physics	0xc9a06c	0	
+cThreadMemoryNoOverflow@Physics	0xbcab08	7	660220 660270 65fea0 660190 53b480 53b570 53b580
+cThreadMemoryNoOverflow@Physics	0xc805f4	0	
+cUndoArtificialGravityAction@Physics	0xc16a04	8	672790 661450 6614a0 7aec00 6e2f40 56a680 6e2e60 a3bc80
+cUniversalJointData@HavokExtensions	0xc701c8	12	632aa0 661450 6614a0 b246f0 b24950 b24980 645640 645620 8881c0 6324f0 56a680 b24960
+cVehicleRewindTimeManager@Physics	0xc19a94	4	7ccd20 7cca70 7ccd40 7ccd80
+cVehicleRewindTimeManager@Physics	0xc94978	0	
+cWorldPostCollideListener@Physics	0xbcaf18	2	53e160 8881c0
+cWorldPostCollideListener@Physics	0xbcaf24	3	53e280 661450 6614a0
+cWorldPostSimulationListener@Physics	0xbcaef8	3	53e150 56a680 56a680
+cWorldPostSimulationListener@Physics	0xbcaf08	3	53e230 661450 6614a0

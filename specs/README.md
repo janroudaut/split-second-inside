@@ -1,0 +1,24 @@
+# specs/ — hypothèses vérifiables avant le code
+
+Règle de travail : **une affirmation sur un format, une structure ou un comportement n'est marquée `[obs]` que si un
+check exécutable la mesure sur les données réelles.** On écrit le check d'abord, on le lance, et on n'écrit (ou on ne
+garde) le code que si l'hypothèse tient. Un check qui échoue est une information : il corrige la spec.
+
+| Check | Affirmation mesurée |
+|---|---|
+| `check_ark_header.py` | squelette d'en-tête identique et table cohérente sur les 42 archives (37 113 entrées) ; préfixe = taille de la table, sauf dans les `.stream.ark` |
+| `check_ark_decode.py` | toutes les entrées de toutes les archives se décodent (via `ssark verify`) |
+| `check_ark_hash.py` | hash de chemin `h*31 + c` : les 19 chemins de `frontendpowerplays.ark` retrouvent leurs entrées |
+| `check_collision_matrix.py` | le rejeu de `0x7d9b20` donne la matrice de collision documentée (symétrique, 30 paires, 17 types) |
+| `check_rewind_structure.py` | 11 sous-systèmes de rembobinage, un seul appelant (`0x4ab900`), 4 slots virtuels chacun |
+| `check_params_format.py` | grammaire des 1 302 fichiers `.params` (492 992 lignes, 0 écart) |
+| `check_no_unsafe.py` | `#![forbid(unsafe_code)]` dans chaque crate, aucun `unsafe`, et un test négatif qui prouve que la règle mord |
+
+Lancer tout : `specs/run.sh` (≈ 1 min 30 ; checks, builds wasm32, tests Rust). Sortie non nulle si quelque chose échoue.
+
+## Écrire un check
+1. Énoncer l'affirmation en une phrase dans le docstring (`SPEC <domaine>-<n>: ...`).
+2. Utiliser `specs/checks/common.py` : `check(claim, ok, detail)` affiche PASS/FAIL avec les chiffres, `done()` fixe le code de sortie.
+3. Mesurer sur **toutes** les données concernées, pas sur un échantillon choisi ; afficher les effectifs.
+4. Ajouter une ligne au tableau ci-dessus. Si le check échoue, ne pas l'affaiblir pour qu'il passe : corriger l'hypothèse et
+   garder l'historique dans le docstring.

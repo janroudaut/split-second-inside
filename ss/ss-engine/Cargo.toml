@@ -1,0 +1,10 @@
+[package]
+name = "ss-engine"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ssark.workspace = true
+
+[dev-dependencies]
+pollster = "1"

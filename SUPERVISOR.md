@@ -1,0 +1,113 @@
+# SUPERVISEUR — pilotage autonome du projet Split/Second
+
+Ce fichier est la **source de vérité** pour travailler sans relance humaine. Une relance planifiée (cron de session)
+rouvre ce fichier ; chaque passe lit l'état, avance, met à jour l'état, puis s'arrête.
+
+## Mission
+Reconstruire le moteur de Split/Second en Rust, usage **strictement personnel** (voir `docs/12-havok.md`) :
+formats de données, physique (couche maison + Havok), rendu wgpu compilable en wasm, manettes Xbox, hautes
+résolutions, éditeur de niveaux. Objectif final de documentation : `docs/blog.md`.
+
+## Garde-fous (jamais, même en autonomie)
+1. **SecuROM** : ne pas retirer la protection, ne pas dumper un processus du jeu, ne pas lancer le jeu pour en
+   extraire du code. Analyse statique du fichier sur disque uniquement.
+2. **Ne pas modifier** le dossier d'installation du jeu (lecture seule). Ne rien supprimer hors `out/`, `analysis/`,
+   dossiers temporaires du projet.
+3. **Rien de publié** : pas de `git push`, pas de téléversement, pas d'artefact public. Les données du jeu et le code
+   issu de Havok restent locaux.
+4. **Pas de nouvelle installation globale** ni de modification de `~/.claude.json`, `settings.json`, du cron ou des
+   MCP sans demande explicite de l'utilisateur (Ghidra + REA sont déjà en place).
+5. **Machine partagée** : Ghidra headless ≤ `MAXMEM=3G`, `nice`, une seule instance ; ne pas annuler une requête
+   REA en cours (cela détruit la session Ghidra).
+6. Rien d'irréversible ni d'externe sans accord : en cas de doute, écrire la question dans `docs/QUESTIONS.md` et
+   **passer à la tâche suivante** (ne jamais bloquer en attendant une réponse).
+
+## Protocole d'une passe
+1. `tools/supervisor/health.sh` → lire l'état (processus, fichiers d'analyse, dernière activité).
+2. Choisir la **première tâche `doing`**, sinon la première `todo` du backlog ci-dessous.
+3. Travailler par **tranches courtes** (une question précise à la fois) ; privilégier `tools/q.py` et les TSV
+   (`analysis/`) avant d'appeler REA (chaque appel REA ≈ 3 Ko de métadonnées) ; décompiler en lots (`batch_decompile`).
+4. À chaque résultat utile : mettre à jour `docs/` (fichier de l'étape + `erreurs.md` si faux pas) et la mémoire projet.
+   Docs visuelles : un diagramme Mermaid dès qu'il dit mieux que le texte (flux, états, hiérarchies, dispositions
+   mémoire, répartitions). Nouveau fichier → ligne dans `docs/README.md` **et** dans `docs/_sidebar.md`.
+   Vérifier les blocs : `tools/mermaid-check.sh docs/<fichier>.md` (≈ 4 s par bloc ; sans argument : tous les docs).
+5. Mettre à jour le backlog (statut, tentatives, notes d'une ligne), puis s'arrêter proprement.
+
+## Gestion d'erreur (reprise sans attendre l'utilisateur)
+- Toute erreur est **journalisée** dans `docs/erreurs.md` (quoi / cause / correction), même corrigée.
+- Une approche qui échoue → **changer de méthode** (pas de répétition à l'identique). Max **2 tentatives** par
+  approche, **3 approches** par tâche ; ensuite statut `blocked` + raison dans le backlog + question dans
+  `docs/QUESTIONS.md`, et passer à la tâche suivante.
+- Outil indisponible (REA/Ghidra) : repli sur Python (`tools/q.py`, `tools/rtti.py`), sur `objdump`, ou sur le projet
+  Ghidra sauvegardé (`tools/ghidra/run_script.sh`, **sans ré-analyse**). Session REA perdue : `open_binary` de nouveau
+  (analyse ≈ 8–25 min, délai déjà réglé à 1 h) ou rester sur les TSV.
+- Dépassement de délai : lancer en arrière-plan (`nohup`/tâche de fond) et reprendre à la notification.
+- Aucune passe ne doit se terminer sans avoir écrit son état dans ce fichier.
+
+## Condition d'arrêt
+Backlog entièrement `done` ou `blocked` : rédiger `docs/blog.md` (billet de synthèse, erreurs comprises), faire le
+bilan dans `docs/QUESTIONS.md`, puis **supprimer la relance** (`CronDelete`).
+
+## Backlog (ordre de priorité) — statuts : todo / doing / done / blocked
+| # | Tâche | Statut | Essais | Notes |
+|---|---|---|---|---|
+| T1 | Rewind du temps (docs/13) : structure, anneaux, relecture cinématique, boucle, machine d'états, **déclencheur = caméras de takedown** | done | 3 | reste secondaire : anneaux des 10 autres sous-systèmes ; fonctions de pose position/vitesse 0x8bf030, 0x8bd600, 0x8bba80, 0x8bc700, 0x8bc730 = jonction avec T5 |
+| T2 | Véhicules : [fait] callback de collision du châssis, table de types 32×32 (docs/19), **lien avec les réglages `.params`** (handling `90cdaf0b` : Mods/Collisions, CarToCar masse ×20, normale 0,7…) ; [reste] décalages +0x1158…+0x11c0 ↔ réglages (chercher le chargeur), noms des couches, `cRejectRaycastChassisListener`, camions keyframed | doing | 2 | écrivain de la table : 0x7d9b20 ; table = BSS ; format .params documenté (FORMATS.md) |
+| T3 | Reste de `Physics::` : filtres, triggers, break-off, activation, TOI, pools | todo | 0 | |
+| T4 | Lecteur `.hkx` Havok 5.5 en Rust (crate `hkx/`, docs/16) : 193 fichiers, 102 058 objets, 0 erreur, `cargo test` 4/4, wasm OK (recoupé) | done | 1 | reste : suivi des pointeurs, blobs MOPP et animations spline, comparaison avec `cSSHavokBinaryPackfileReader` de l'exe (REA) ; sens de `userTag` ; 3 582 corps à masse 1 kg (valeur d'export par défaut ?) |
+| T5 | Havok utilisé par le jeu : monde, corps rigides, broadphase, solveur (partir des appels de T1–T3) | todo | 0 | seulement ce que le jeu appelle |
+| T6 | (agent B, analyse des données seulement) Formats `IRDS` / `r0108` / `RDHS` : partir de `cResourceManager<…>` et `cSSHavokBinaryPackfileReader` | doing (agent B) | 0 | signatures absentes de l'exe (docs/08) ; 42 archives extraites (`out/`, `out/levels/`), géométrie des niveaux = `.static/.stream.ark` |
+| T7 | Noms de fichiers : exploiter `analysis/strings.tsv` + chemins construits à l'exécution | todo | 0 | 594/15 199 résolus |
+| T8 | Squelette workspace Rust `ss/` (ss-engine, ss-render wgpu 30, ss-native winit 0.30, ss-web) : `cargo check` natif et wasm, 2 tests, règle « pas d'E/S » vérifiée (recoupé) | done | 1 | limites : lancement natif intermittent sous WSLg et aucun pixel vérifié ; ss-web non testé dans un navigateur (wasm-bindgen CLI absent) ; ss-render sans lien avec ss-engine ; questions dans docs/QUESTIONS.md |
+| T9 | Plan manettes Xbox (gilrs) + résolutions arbitraires : [plan fait dans docs/18] ; [reste] implémentation `gilrs` de `Input`, seuils d'origine (PlayerInput dans l'exe), cibles de rendu redimensionnables | todo | 0 | dépend de T8 (fait) |
+| T11 | Caméras de takedown : `RewindTimeMarker` (qui le pose), `Cameras::cTakeDownCameraMode`, `cGameEventSequenceCameraMode`, directeur de séquences, reprise de contrôle (`ai_to_human…`) | todo | 0 | fonctions 0xab2140, 0xab2c60, 0xa9b4b0, 0xa98820, 0xa9b7e0 ; strings.tsv |
+| T10 | Rédiger `docs/blog.md` + bilan, supprimer la relance | todo | 0 | après T1–T9 |
+
+## Conventions de code (demande de l'utilisateur, rétroactives)
+- **Commentaires de code en anglais** (commentaires, docstrings, `//!`, `///`). Les documents `docs/` restent en français ;
+  les messages affichés par les programmes ne sont pas des commentaires.
+- **Format de fichier ⇒ diagramme ASCII « paquet »** dans le commentaire du module qui le lit : une ligne par mot de
+  4 octets, décalages à gauche, champs nommés, tailles et champs non lus signalés. Dans un `//!` Rust, mettre le
+  diagramme dans un bloc ```` ```text ```` (sinon rustdoc le compile). Ne documenter que ce que le code lit ou ce qui a
+  été vérifié sur les données, et le dire.
+- **Specs / checks avant le code (demande de l'utilisateur)** : une affirmation sur un format ou un comportement n'est
+  marquée `[obs]` que si un check de `specs/checks/` la mesure sur toutes les données concernées ; on écrit le check, on le
+  lance, puis seulement le code. Un check qui échoue corrige l'hypothèse, on ne l'affaiblit pas. `specs/run.sh` doit passer
+  avant de fusionner le travail d'un agent et à la fin de toute passe qui a touché au code.
+- **Pas de `unsafe`** dans nos crates Rust (cible wasm) : `#![forbid(unsafe_code)]` à chaque racine, vérifié par
+  `specs/checks/check_no_unsafe.py` (test négatif inclus). Un besoin d'`unsafe` est une question pour l'utilisateur
+  (`docs/QUESTIONS.md`), jamais une exception silencieuse.
+- Les règles de commentaires de `~/.claude/CLAUDE.md` restent valables hors diagrammes (pas de commentaire qui narre le
+  code, pas d'historique).
+
+## Mode parallèle (agents)
+Le goulot est la session Ghidra (une seule, ≤ 3 Go) : **T1, T2, T3, T5 restent en série** et sont faites par le
+superviseur. Les chantiers sans exe ni Ghidra peuvent tourner en parallèle dans des agents de fond.
+
+| Agent | Tâche | Périmètre d'écriture exclusif |
+|---|---|---|
+| A | T4 — lecteur `.hkx` Havok 5.5 en Rust (TERMINÉ) | `hkx/` (crate autonome, sans workspace racine), `tools/hkx/`, `docs/16-havok-packfiles.md` |
+| B | T6 — formats `r0108` / `IRDS` / `RDHS` (analyse des données, sans exe) | `tools/formats/`, `analysis/formats/`, `docs/17-formats-irds-r0108.md` |
+| C | T8 — squelette Rust natif + wasm (TERMINÉ) (`ss-engine`, `ss-render` wgpu, `ss-native`, `ss-web`) | `ss/` (son propre workspace, dépend de `../ssark`), `docs/18-squelette-rust.md` |
+
+Règles communes :
+- **Interdit aux agents** : éditer `SUPERVISOR.md`, `docs/README.md`, `docs/_sidebar.md`, `docs/erreurs.md`,
+  `docs/QUESTIONS.md`, la mémoire, le cron, les MCP ; appeler REA/Ghidra (session unique, réservée au superviseur).
+  Ils consignent erreurs et questions **dans leur propre doc** (sections « Erreurs » et « Questions ») ; le superviseur
+  fusionne (backlog, `erreurs.md`, index, sidebar) quand l'agent a terminé.
+- Mêmes garde-fous que ci-dessus (SecuROM, rien de publié, jeu en lecture seule).
+- Machine partagée : `nice`, `cargo -j 3`, pas plus de 2 Go de mémoire par agent (la session Ghidra ne doit pas être
+  tuée par un manque de mémoire).
+
+## Journal du superviseur (une ligne par passe : date — tâche — résultat — suite)
+- 2026-10-16 19:25 — mise en place — fichier + health.sh + relance — T1
+- 2026-10-16 ~19:40 — correction : 33 archives de niveaux manquantes extraites, bug de taille des .stream.ark corrigé (erreurs n° 19–21), docs/15 architecture ajouté — T1
+- 2026-10-16 ~19:55 — T1 — système RewindTime cartographié (interface 3 méthodes, 11 sous-systèmes, historique 1024×360), erreur n° 24 (sens inversé) corrigée, docs 13 et 15 réécrits — T1 : décompiler les méthodes de sauvegarde/restitution de cVehicleRewindTimeManager
+- 2026-10-16 ~20:13 — parallélisation — agents A (T4), B (T6), C (T8) lancés en fond, périmètres exclusifs ; superviseur reste sur T1 (Ghidra) — fusionner leurs docs à leur retour
+- 2026-10-16 20:20 — T1 — anneaux (360×0x400, 800×0x4c), relecture cinématique (vitesse = écart×60 Hz), ordre restaurer→simuler→enregistrer, machine d'états centrale (+0x100 mode…) ; erreurs n° 25–26 ; docs/13 réécrit, diagrammes validés — suite : déclencheur (0x7bdf30/0x4c2130/0xa9b4b0/0xab2140) puis T2 ; agents A/B/C toujours en cours (fusion à leur retour)
+- 2026-10-16 20:22 — T1 terminée — déclencheur du rembobinage = caméras de takedown (chaînes du moteur : RewindTimeMarker, critères Rewind/SlowMo/Cut, options RaceSetup) ; actions 0x32/0x33 = commande de debug ; docs/13 §7 + diagramme de séquence validé ; T11 ajoutée — suite : T2 (véhicules) ; agents A/B/C encore en cours
+- 2026-10-16 20:27 — T4 terminée (agent A) — rapport recoupé : 193 .w57, cargo test 4/4, wasm OK, docs/16 + mermaid OK ; erreurs fusionnées (n° 28–32), README/sidebar à jour ; docs/12 corrigé (91 → 193) — T2 en cours (collisions châssis), agents B et C encore actifs
+- 2026-10-16 20:28 — T8 terminée (agent C) — rapport recoupé : check natif+wasm OK, 2 tests, règle E/S OK, docs/18 + mermaid OK ; erreurs n° 33–37 et 6 questions fusionnées ; T9 : plan fait — T2 (collisions châssis) en cours ; agent B (T6) encore actif
+- 2026-10-16 20:29 — T2 — callback de collision du châssis décortiqué (4 méthodes), table de types 32×32 reconstituée en rejouant 0x7d9b20 (analysis/collision-type-matrix.tsv, 30 paires, 17 types), docs/19 ; erreurs n° 38–40 — suite : couches de cCollisionFilter, config véhicule ↔ .params ; agent B (T6) encore actif
+- 2026-10-16 20:54 — T2 — réglages de collision retrouvés en données (.params : handling véhicules, rigidbodies), format .params documenté, docs/19 §4 ; erreur n° 41 — suite : fonction qui charge Mods/Collisions dans la config véhicule (+0x1158…), couches ; agent B (T6) toujours sans rapport
+- 2026-10-16 21:18 — conventions — commentaires de code en anglais (traduits, rétroactif) + diagrammes ASCII « paquet » pour les formats (ssark, hkx, reflect, sxet_dds) ; specs/ créé (7 checks + run.sh, tout PASS en 1 min 32) ; forbid(unsafe_code) sur 8 racines ; docs/20 ; erreurs n° 42–43 — suite : T2 (chargeur de Mods/Collisions) ; agent B (T6) reçoit les nouvelles règles

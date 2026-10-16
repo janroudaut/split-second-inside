@@ -1,0 +1,118 @@
+# Journal des erreurs
+
+Chronologique. Format : *ce qui s'est passé → cause → correction*.
+
+1. **Installation du skill bloquée** → copie vers `~/.claude/skills/` refusée par le classificateur du mode auto
+   (source communautaire non vérifiée, dépôt amont en 404) → je me suis arrêté et j'ai expliqué au lieu de contourner.
+2. **Brute-force LZ n°1 sans résultat** → hypothèse « distance relative » fausse → observation des jetons successifs,
+   passage à des positions absolues (LZSS Okumura).
+3. **`python3 -I` + import local** → `-I` retire le répertoire du script du chemin d'import (`ModuleNotFoundError`)
+   → relancé sans `-I` (scripts à moi, pas des données non fiables).
+4. **Remplissage de l'anneau LZSS à `0x20`** → invisible sur du XML, faux sur du binaire (`seclusion.ark` plein
+   d'espaces) → `0x00`.
+5. **Hash classiques sans résultat** → mauvaise famille → `h*31 + c` trouvé à la deuxième salve.
+6. **Hypothèse « table de noms = entrée à l'offset minimum »** → fausse pour 8 archives sur 9, et les entrées vides
+   (offset 0) faussaient le minimum → exclues ; il n'y a pas de table de noms dans ces archives.
+7. **Fausse piste `!directory:`** → ce sont des dumps de variables de tweak, pas des listes de fichiers.
+8. **Radare2 `/ ` + `axt` sur tout le binaire** → sortie énorme et inutilisable → remplacé par une recherche Python
+   des `push imm32`.
+9. **Incohérence SecuROM** → proposé un dump mémoire après avoir dit refuser de contourner la protection → retiré,
+   voir `05-securom-et-limites.md`.
+10. **`setup` sans filtre** → aurait configuré 3 agents → limité à `--client claude_code` après dry-run.
+11. **`claude mcp add -e … rea`** → `-e` a absorbé le nom, et l'entrée avait déjà été retirée → rajoutée avec la bonne
+    syntaxe.
+12. **Timeouts Ghidra à 330 s** → auto-analyse trop longue pour le délai par défaut → `REA_GHIDRA_STARTUP_TIMEOUT_MS`
+    à 1 h + redémarrage.
+13. **Recherche des signatures de format dans l'exe** (`01 00 08 00`, `IRDS`, `SXET`) → 0 résultat sur 3 : le jeu ne
+    les teste pas comme constantes ; piste abandonnée, voir `08-impasse-signatures.md`.
+14. **Remonter depuis le décodeur LZSS** → méthode virtuelle d'une classe de flux générique (aucun appelant direct,
+    une seule référence de données dans une vtable) : trop d'appelants potentiels → remplacé par le RTTI (09).
+15. **`analyzeHeadless -max-memory 3G`** → option inexistante (`InvalidInputException: Bad argument`) → variable
+    d'environnement `MAXMEM=3G`.
+16. **`tools/rtti.py`** : regex compilée en `bytes` appliquée à un `str` (`TypeError`) → regex en `str`.
+17. **`ExportAnalysis.java` ne compile pas** (2 erreurs successives) → `DefinedDataIterator` non importé, puis
+    `definedStrings()` inexistante dans cette version → import + itération sur `getDefinedData(true)` filtrée par
+    `hasStringValue()`. Le projet Ghidra avait pourtant été sauvegardé : relancé via `-process -noanalysis`, sans
+    ré-analyse (script `tools/ghidra/run_script.sh`).
+18. **Mauvaise lecture d'un statut** : j'ai annoncé plusieurs fois que l'analyse « tournait encore » alors qu'elle
+    était finie depuis ~8 minutes ; mon `pgrep -af analyzeHeadless` se comptait lui-même (et comptait le Ghidra de la
+    session REA). → motif `[a]nalyze…` et vérification du journal (`Analysis succeeded`) avant de conclure.
+19. **Extraction incomplète présentée comme complète** : ma première extraction ne prenait que `data/*.ark` (9
+    archives, 15 466 entrées) alors que l'installation en compte **42** (33 de plus dans `data/environments/levels/`,
+    contenant la géométrie des niveaux). Je l'ai présentée comme « les 9 archives s'extraient en entier » et j'ai
+    même rédigé une section d'architecture affirmant que les archives `.Static/.Stream` étaient absentes. Cause :
+    glob non récursif, jamais recoupé avec un `find`. Découvert en ouvrant le dossier `environments/` pour vérifier
+    une affirmation avant de la publier dans `docs/15`. → `find -name '*.ark'` systématique + bilan en nombre de
+    fichiers ; section corrigée.
+20. **Taille décompressée de la table non fiable dans les `.stream.ark`** : 202 entrées sur 376 (par ex.
+    `nem_training.stream.ark`) échouaient. Cause : la table y recopie la **taille stockée** dans les deux champs de
+    taille ; la vraie taille décompressée est le préfixe de 4 octets des données. Vérifié : les 376 entrées se
+    décodent exactement avec le préfixe et consomment tout le flux. → `ssark::decode` utilise désormais le préfixe.
+    Les anciennes archives ne sont pas affectées (préfixe = taille de la table).
+21. **Dossiers de sortie en double** : deux boucles d'extraction ont nommé différemment les dossiers de niveaux
+    (`nem_training…` vs `environments__levels__nem_training…`) ; les anciens contenaient des extractions
+    incomplètes. → suppression des 33 anciens dossiers (uniquement sous `out/levels/`), renommage des complets.
+    Au passage, j'avais aussi confondu « flag 0 = entrée vide » : c'est vrai dans les `powerplays` mais dans les
+    `.static.ark` le flag 0 désigne des données stockées sans compression.
+22. **Horodatage inventé** : j'ai écrit « 20:05 » dans le journal du superviseur sans consulter l'horloge ; l'heure réelle
+    était ≈ 19:40 (l'utilisateur avait modifié `SUPERVISOR.md` à 19:45). → heure lue avec `date` à chaque entrée du
+    journal, jamais estimée.
+23. **`tools/q.py` plantait** sur `calls.tsv` : le fichier contient des adresses `EXTERNAL:0000007c` (appels vers des
+    fonctions externes) que j'analysais comme de l'hexadécimal. → ces arêtes sont ignorées (`hx()` renvoie `None`).
+24. **Sens inversé de deux méthodes** : dans `docs/13` j'avais nommé `0x7ccd40` « démarrer le rembobinage » et
+    `0x7ccd80` « arrêter ». Indice négligé : le constructeur appelle `0x7ccd40`. Les chaînes du sous-système audio
+    (`RewindTimeResumeRecording`, `RewindTimeResetForPlayingBack`) ont montré que c'est « reprendre l'enregistrement »
+    et « passer en relecture ». Leçon : une étiquette déduite de flags n'est qu'une hypothèse ; chercher d'abord les
+    chaînes de message du même objet, et regarder qui appelle la méthode, avant de nommer.
+25. **Anneau d'historique mal dimensionné** : j'avais écrit « 1 024 images de 360 octets » (docs 13 et 15). Cause :
+    lecture inversée des arguments de `_eh_vector_constructor_iterator_(ptr, taille, nombre)` (taille avant nombre).
+    La relecture (`0x7ccdc0`) a montré le stride réel (0x400 octets par image, 360 images, 60 Hz). → corrigé dans
+    les docs ; leçon : recouper une taille déduite d'un constructeur avec le code qui indexe la structure.
+26. **Diagramme Mermaid invalide** : une étiquette de transition d'`stateDiagram-v2` contenait un second `:`
+    (« sous-systèmes : ResetForPlayingBack »), ce qui casse l'analyse. Détecté par `tools/mermaid-check.sh` avant
+    publication. → pas de `:` supplémentaire dans les étiquettes d'automates ; toujours valider.
+27. **Récidive de l'erreur n° 22 (horodatage inventé)** : j'ai noté « 20:50 » dans le journal alors que `date`
+    donnait 20:20, ~30 minutes plus tard que la réalité, juste après avoir écrit une leçon contre cela. Cause : je
+    rédige l'entrée avant de lire l'horloge. → la ligne de journal est désormais produite par une commande qui lit
+    `date` elle-même (`date '+%F %H:%M'` intégré à l'écriture), et non saisie à la main.
+
+### Erreurs relevées par l'agent A (T4, `docs/16-havok-packfiles.md`), fusionnées ici
+28. **Nombre de fichiers `.w57` faux (« 295 »)** : c'était un chiffre de mon propre comptage, fait quand `out/` contenait
+    encore des dossiers de niveaux en double (erreur n° 21) ; le vrai nombre est **193** (`find out -name '*.w57'`), et
+    les « 91 » de `docs/12` ne comptaient que le dossier `resident`. Recoupé indépendamment par le superviseur.
+29. **`hkClassMember` : 24 octets, pas 20** (agent A) → structure corrigée dans le lecteur.
+30. **Lecture hors tampon** d'un script d'exploration en fin de table de fixups (agent A) → bornes corrigées.
+31. **Mauvaises colonnes dans les premières statistiques de frottement** (agent A) → recalculé.
+32. **Lignes d'en-tête de `hkx-dump` mélangées à la sortie TSV** (agent A) → séparées.
+
+### Erreurs relevées par l'agent C (T8, `docs/18-squelette-rust.md`), fusionnées ici
+33. **Backends natifs de `wgpu` non activés** : le binaire paniquait au lancement alors que `cargo check` passait (un
+    `check` ne prouve pas qu'un programme démarre). → features `vulkan`, `gles`, `dx12`, `metal` activées.
+34. **`frame.present()` n'existe plus dans `wgpu` 30** → `queue.present`.
+35. **Commandes qui dépassent ou tuent le shell** (agent C) : un `find /` a dépassé 120 s ; un `pkill` a tué son propre
+    shell. Sans effet sur le projet. (Même famille que mon n° 18 : un motif `pkill`/`pgrep` qui se retrouve lui-même.)
+36. **Pic mémoire de compilation non mesuré** (`/usr/bin/time` n'a rien affiché) : aucune compilation n'a posé de
+    problème mais le risque pour la session Ghidra n'est pas chiffré ; `ss/target` pèse 2,8 Go.
+37. **Dépendance `gilrs` déclarée sans être utilisée** → retirée ; elle reste prévue pour T9.
+38. **Table lue au mauvais endroit (BSS)** : j'ai lu la table de types de collision `0xd830c0` dans le fichier de
+    l'exe alors qu'elle se trouve **après la fin de `.data` stockée sur disque** (zone initialisée à zéro au chargement) :
+    j'ai obtenu le contenu d'une autre section, d'abord lu en octets (faux), puis en mots (toujours du bruit).
+    Indice manqué : l'adresse dépassait `.data` + sa taille brute. → vérifier qu'une adresse est dans la partie
+    stockée (`.data` : 0xcf5000 + 0x70000) avant de la lire dans le fichier ; sinon chercher qui la **remplit**
+    (ici `0x7d9b20`) et rejouer cette fonction.
+39. **Octets au lieu de mots** : la table est indexée `(&DAT_00d830c0)[a*0x20+b]` avec un type `int` (4 octets) ; mon
+    premier décodage en octets 32×32 était donc faux. → lire le type de l'élément dans le pseudo-code avant de décoder.
+40. **Cas d'un `switch` lus comme des flottants** : Ghidra affiche les valeurs d'un `switch` comme des flottants
+    dénormalisés (`1.4013e-45` = 1, `2.8026e-45` = 2, …) ; j'ai failli les prendre pour des constantes réelles.
+41. **Recherche d'un fichier par son hash alors qu'il est extrait sous son nom** : `RigidBodies.params` n'était pas
+    introuvable, il était sous `out/resident/generic/params/rigidbodies.params` (nom déjà résolu dans
+    `ssark/names.tsv`) ; ma recherche `out/**/<hash>.*` ne pouvait donc pas le trouver. → chercher aussi par nom
+    (`find out -iname`) dès qu'un nom est résolu.
+42. **Grammaire des `.params` supposée trop étroite, quatre fois** : mon hypothèse initiale (valeur obligatoire, groupe en
+    `/…`, nom entre apostrophes simples) était fausse sur 17 009 lignes sur 492 992 ; chaque raffinement (valeur vide, chemin
+    de groupe sans `/`, apostrophe échappée, indentation et tabulations) est sorti d'un nouveau passage du check, pas de la
+    lecture de quelques fichiers. Je documentais ce format sans l'avoir mesuré (`docs/19`, `FORMATS.md`), avec un
+    exemple qui avait l'air représentatif. → `specs/checks/check_params_format.py`, et règle « pas de `[obs]` sans check ».
+43. **Hypothèse « 4 espaces de tabulation » oubliée** : le premier passage du check avait la tabulation pour seule
+    indentation ; un fichier (`defaulttweakcamera.params`) utilise 4 espaces. Même cause que n° 42 : un échantillon
+    qui paraissait représentatif.

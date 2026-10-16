@@ -1,0 +1,11 @@
+[workspace]
+resolver = "3"
+members = ["ss-engine", "ss-render", "ss-native", "ss-web"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[workspace.dependencies]
+wgpu = { version = "30", default-features = false, features = ["wgsl", "webgpu", "webgl"] }
+ssark = { path = "../ssark" }

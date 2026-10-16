@@ -1,0 +1,52 @@
+### python3 tools/formats/irds.py
+analysés 3899/3899, octets tous consommés 3899, invariants respectés 3899
+### python3 tools/formats/rdhs.py
+analysés 1274/1274, octets tous consommés 1274, invariants respectés 1274, blocs 36987
+### python3 tools/formats/r0108.py
+A ok 11385 B 961 A échec 0
+### python3 tools/formats/cover_all.py
+fichiers variante A 11385  hors variante A 961
+octets 1240560498 {'inconnu': 9674, 'décodé': 74890444, 'flux interne': 1154280942, 'descripteur reconnu': 9581984, 'zéros': 1797454}
+fichiers sans octet inconnu 8998  <=64 octets inconnus 11385  médiane inconnus 0
+### python3 tools/formats/validate_bbox.py
+{'comparés': 11265, 'écart<0.5%': np.int64(11021), 'écart<5%': np.int64(11254), 'non_chargé': 1042, 'sans_maillage': 39}
+médiane écart relatif 0.0  p95 0.00015451710850668566
+### python3 tools/formats/relations.py
+irds_records: 42947
+irds->rdhs (même archive): 42947
+g0 == groupe B: 42947
+g1 == groupe D: 42947
+g2 == samplers S4: 42931
+irds_textures: 51334
+texture -> entrée SXET: 51240
+texture -> SXET (même archive): 27249
+refs matériau (powerplays): 16362
+  retrouvées dans un IRDS (powerplays): 16362
+  dans l'archive du niveau/powerplays/resident (powerplays): 16362
+refs matériau (niveau): 30840
+  retrouvées dans un IRDS (niveau): 30840
+  dans l'archive du niveau/powerplays/resident (niveau): 30840
+refs matériau (static): 251501
+  retrouvées dans un IRDS (static): 251123
+  dans l'archive du niveau/powerplays/resident (static): 251123
+refs matériau (resident): 8323
+  retrouvées dans un IRDS (resident): 8317
+  dans l'archive du niveau/powerplays/resident (resident): 8317
+nom: rdhs -> irds (niveaux+resident): 1260
+  sur: 1268
+nom: irds -> r0108 (powerplays): 2624
+  sur : 2635
+nom: r0108 -> irds (resident): 915
+  sur  : 923
+### python3 tools/formats/link_streams.py ../../analysis/formats/r0108_stream_links.json
+bins_sans_r0108 5751
+bins_total 10010
+externe 4229
+externe_avec_bin 4220
+fichiers_valides>80% 4219
+interne 4915
+interne_avec_bin 39
+maillages 169385
+maillages_valides 169385
+taille_flux_ok 4220
+variante_B 203

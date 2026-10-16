@@ -1,0 +1,19 @@
+# Game data and anything extracted from it in bulk (6.6 GB; regenerate with `ssark extract`)
+/out/
+/tools/dds_out/
+
+# Build output
+target/
+
+# Analysis databases (regenerable; the Ghidra analysis takes ~8 minutes)
+/analysis/ghidra-project/
+/analysis/ssark-nested-git.bak/
+/analysis/tmp/
+/analysis/ghidra-export*.log
+
+# Local tooling
+__pycache__/
+*.pyc
+node_modules/
+.venv/
+/.claude/
