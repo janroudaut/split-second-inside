@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Local safety-net snapshot: commits everything that is not ignored. Never pushes; refuses large files (game data).
+# Local safety-net snapshot: usage snapshot.sh "<message>" [path...]; commits the given paths, or everything not ignored. Never pushes; refuses large files (game data).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-git add -A
+if [ "$#" -gt 1 ]; then git add -A -- "${@:2}"; else git add -A; fi
 big=$(git diff --cached --name-only -z | xargs -0 -r du -k 2>/dev/null | awk '$1 > 5120 {print $2}' || true)
 if [ -n "$big" ]; then
   echo "REFUSED: staged files over 5 MB (game data?):"; echo "$big"

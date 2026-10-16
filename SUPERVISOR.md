@@ -33,7 +33,7 @@ résolutions, éditeur de niveaux. Objectif final de documentation : `docs/blog.
    Docs visuelles : un diagramme Mermaid dès qu'il dit mieux que le texte (flux, états, hiérarchies, dispositions
    mémoire, répartitions). Nouveau fichier → ligne dans `docs/README.md` **et** dans `docs/_sidebar.md`.
    Vérifier les blocs : `tools/mermaid-check.sh docs/<fichier>.md` (≈ 4 s par bloc ; sans argument : tous les docs).
-5. Mettre à jour le backlog (statut, tentatives, notes d'une ligne), puis **`tools/supervisor/snapshot.sh "<message court>"`** (commit local ; le script refuse tout fichier de plus de 5 Mo), puis s'arrêter proprement.
+5. **Commits fréquents et atomiques** (demande utilisateur : timeline Gource) : un commit par modification logique pendant le travail (`tools/supervisor/snapshot.sh "docs: …" chemin…`, préfixes `docs:`, `specs:`, `tools:`, `analysis:`, `supervisor:`), pas seulement en fin de passe. Mettre à jour le backlog (statut, tentatives, notes d'une ligne), puis **`tools/supervisor/snapshot.sh "<message court>"`** (commit local ; le script refuse tout fichier de plus de 5 Mo), puis s'arrêter proprement.
 
 ## Gestion d'erreur (reprise sans attendre l'utilisateur)
 - Toute erreur est **journalisée** dans `docs/mistakes.md` (quoi / cause / correction), même corrigée.
