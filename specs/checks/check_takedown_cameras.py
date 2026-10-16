@@ -243,4 +243,39 @@ us = [h for h in hel if h[1] == "true"]
 check("13 helpers use UseAsSequenceName; 12 of them name an existing TakeDownSequences scenario, none of the 69 others does",
       len(us) == 13 and sum(h[2].lower() in seq for h in us) == 12
       and sum(h[2].lower() in seq for h in hel if h[1] != "true") == 0, (len(us), len(seq)))
+
+# ---------------------------------------------------------------- slow motion = half-speed playback flag (+0x10c)
+check("0x7bd7f0 (half-speed flag setter) is called from race start, shot start/update, event-sequence shot, and both mode exits",
+      C(0x7BD7F0) == {0x4C2130, 0xA9B4B0, 0xA9B710, 0xAB2140, 0xAB2800, 0xAB38A0}, sorted(map(hex, C(0x7BD7F0))))
+ins = instrs(0x7BDF30, 0x100)
+rt = [i for i in ins if i.operands and any(o.type == X86_OP_MEM and o.mem.disp == 0xD82674 for o in ins[ins.index(i):ins.index(i) + 1] for o in i.operands)]
+st = [i for i in ins if i.mnemonic == "mov" and "+ 0x10c]" in i.op_str and i.op_str.startswith("dword ptr")]
+check("debug function 0x7bdf30 copies the tweak 'RewindTime/HalfSpeedPlayback' (0xd82674) into object field +0x10c",
+      len(rt) == 1 and len(st) == 1 and struct.pack("<I", 0xD82674) + b"\x68" + struct.pack("<I", 0xC188B0) in TEXT
+      and cstr(0xC188B0) == "RewindTime/HalfSpeedPlayback", (rt, st))
+ins = instrs(0xAB2800, 0x40)
+check("exit slot 0xab2800 of the takedown mode (vtable slot 2) calls 0x7bd7f0 with 0",
+      TD[2] == 0xAB2800 and any(a.mnemonic == "push" and a.op_str == "0" and b.mnemonic == "call" and b.operands[0].imm == 0x7BD7F0
+                                for a, b in zip(ins, ins[1:])))
+
+# ---------------------------------------------------------------- the timeline format around the markers
+n_files = n_entries = 0
+types = {}
+for f in glob.glob(ROOT + "/out/*powerplays/powerplays/**/*.xml", recursive=True):
+    n_files += 1
+    for e in ET.parse(f).getroot().iter("TimeLine_Effect"):
+        n_entries += 1
+        types[e.get("Effect_Type")] = types.get(e.get("Effect_Type"), 0) + 1
+check("587 powerplay/vehicle timeline files hold 15,231 entries; Effect_Type 12 (camera helper) is 82 of them",
+      (n_files, n_entries, types["12"]) == (587, 15231, 82), (n_files, n_entries, types["12"]))
+nm = sum(1 for l in open(ROOT + "/analysis/rtti-hierarchy.tsv") if l.split("\t")[0].endswith("@SplitSecondNemesis"))
+tl = sum(1 for l in open(ROOT + "/analysis/rtti-hierarchy.tsv") if l.split("\t")[0].endswith("@SplitSecondTimeline"))
+check("RTTI: 55 classes in SplitSecondNemesis, 26 in SplitSecondTimeline", (nm, tl) == (55, 26), (nm, tl))
+
+import datetime
+ts = [int(e.get("Effect_EventIDString").split(".")[0]) for f in glob.glob(ROOT + "/out/*powerplays/powerplays/**/*.xml", recursive=True)
+      for e in ET.parse(f).getroot().iter("TimeLine_Effect") if e.get("Effect_Name") == "CameraHelper"]
+day = lambda t: datetime.datetime.fromtimestamp(t, datetime.timezone.utc).date().isoformat()
+check("period: the 82 camera-helper entries carry id stamps from 2009-09-16 to 2010-04-09 (executable linked 2010-05-05)",
+      (len(ts), day(min(ts)), day(max(ts))) == (82, "2009-09-16", "2010-04-09"), (day(min(ts)), day(max(ts))))
 done()
