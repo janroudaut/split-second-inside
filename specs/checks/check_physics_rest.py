@@ -812,4 +812,20 @@ check("the retail exe still carries Havok's licence-check messages (Physics and 
 body = [f"{i.mnemonic} {i.op_str}".strip() for i in ins(0x4B2DD0, 0x4B3190)]
 check("inside the substep, when the byte [game+0xda8] is set the body calls only 0x8c3ed0(dt) and jumps to the end of the substep (0x4b3186)",
       order(body, ["cmp byte ptr [ebx + 0xda8], 0", "je 0x4b2e24", "call 0x8c3ed0", "jmp 0x4b3186"]))
+
+# --- constructor-only replay (the "constructor default" column of the chapter) and the gravity vector
+emu0 = Emu()
+emu0.reg.update(eax=0x10, ecx=0x10, esp=-8)
+emu0.run(0x634190, fn_end(0x634190), lambda *a: None)
+D = {MEM[o][0]: emu0.mem.get(0x10 + o) for o in MEM}
+dflt = {k: (fl(D[k]) if k in ("collisionTolerance", "expectedMaxLinearVelocity", "expectedMinPsiDeltaTime", "solverTau", "solverDamp", "deactivationReferenceDistance",
+                              "iterativeLinearCastEarlyOutDistance", "toiCollisionResponseRotateNormal") else D[k]) for k in D if D[k] is not None and not isinstance(D[k], tuple)}
+check("constructor defaults of 0x634190 (the baseline the game overrides): simulation type 2, tolerance 0.1, AABB +-500, TOI queue 250, solver 0.6 / 1.0 / 4 iterations, min island 64, deactivation distance 0.02, weld rejection off, early-out 0.01, response rotate-normal 0.2, border behaviour 0",
+      dflt["simulationType"] == 2 and abs(dflt["collisionTolerance"] - 0.1) < 1e-6 and fl(emu0.mem[0x10 + 0x30]) == -500.0 and fl(emu0.mem[0x10 + 0x40]) == 500.0 and dflt["sizeOfToiEventQueue"] == 250
+      and abs(dflt["solverTau"] - 0.6) < 1e-6 and dflt["solverDamp"] == 1.0 and dflt["solverIterations"] == 4 and dflt["minDesiredIslandSize"] == 64 and abs(dflt["deactivationReferenceDistance"] - 0.02) < 1e-6
+      and dflt["enableToiWeldRejection"] == 0 and abs(dflt["iterativeLinearCastEarlyOutDistance"] - 0.01) < 1e-6 and abs(dflt["toiCollisionResponseRotateNormal"] - 0.2) < 1e-6 and dflt["broadPhaseBorderBehaviour"] == 0
+      and dflt["enableDeactivation"] == dflt["enableSimulationIslands"] == dflt["processToisMultithreaded"] == dflt["processActionsInSingleThread"] == 1 and abs(dflt["expectedMinPsiDeltaTime"] - 1 / 30) < 1e-6,
+      {k: dflt[k] for k in ("simulationType", "sizeOfToiEventQueue", "solverIterations", "minDesiredIslandSize")})
+check("the cinfo gravity is (0, -G, 0, 0) with G read through the holder pointer 0xd710ac: x, z, w are 0 and y is the negation of the loaded value",
+      emu.mem[0x10 + 0x10] == 0 and emu.mem[0x10 + 0x18] == 0 and emu.mem[0x10 + 0x1C] == 0 and emu.mem[0x10 + 0x14] == ("NEG", ("PTR", 0xD710AC)))
 done()

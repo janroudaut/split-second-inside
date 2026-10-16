@@ -5,7 +5,7 @@ and stepped, what decides that two bodies collide, what happens on a contact, ho
 (TOI) events handled, and how much memory and how many objects does each of these use? And, for a port: which of it is Havok's default
 behaviour (to be taken from a physics engine) and which is the game's own (to be reproduced exactly)?
 
-**Marks.** **[obs]** = measured by [`specs/checks/check_physics_rest.py`](../../specs/checks/check_physics_rest.py) (112 assertions, under
+**Marks.** **[obs]** = measured by [`specs/checks/check_physics_rest.py`](../../specs/checks/check_physics_rest.py) (114 assertions, under
 2 s) or by one of the older checks named in the text; **[inf]** = inferred from decompiler output, Havok's known structure or names, not locked
 by a check; **[?]** = unknown. Pseudo-code is decompiler output (Ghidra), not original source. Function names are the ones Ghidra invents
 (`FUN_…`) except where RTTI or a string gives a class. Names such as `hkpWorld::setCollisionFilter` are *Havok 5.5 API names assigned from
@@ -22,7 +22,7 @@ rest of the `Physics::` layer.
 
 | Question | Answer | Mark |
 |---|---|---|
-| Where does physics start? | `0x4a9200` (game bring-up): a config of mode 0 (shipping), a **Havok heap** (`0x53b760`, 12,062,719 bytes by default), a 4-byte **gravity holder** (`0x7aecd0`), then the 0xc0d0-byte **`cPhysicsManager`** (`0x53a040`, init `0x53b0d0`) | [obs] |
+| Where does physics start? | `0x4a9200` (game bring-up): a config of mode 0 (shipping), a **Havok heap** (`0x53b760`, 12,062,719 bytes by default), a 4-byte **gravity holder** (`0x7aecd0`), then the 0xc0d0-byte **`cPhysicsManager`** (`0x53a040`, init `0x53b0d0`) | [obs] order and sizes, [inf] that mode 0 is the shipping mode |
 | What is the Havok world? | an `hkpWorld` built from an `hkpWorldCinfo` whose 42-member reflection table is in the exe: **multithreaded simulation type (3)**, broad phase ±3500, collision tolerance 0.05, solver **8 iterations, tau 0.9, damping 1.1**, TOI queue 100, deactivation and islands on | [obs] values, [inf] "multithreaded = 3" from the enum order |
 | What is the gravity? | the **shipped file sets 16.0**, not 9.81 (the variable's default); each vehicle gets an action that adds `(G − 9.81) × mass` upward | [obs] formula and file, [inf] net effect on a vehicle |
 | Who steps the world? | not the game thread: `0x53a390` releases a semaphore (`0x673e80`) that wakes **one Havok worker thread** (`0x674250`) and waits for it (`0x673ee0`); a step is therefore **synchronous** for the game | [obs] structure, [inf] the Havok names |
@@ -32,8 +32,8 @@ rest of the `Physics::` layer.
 | Triggers? | **256 `cHavokTrigger` of 0xb0 bytes**; phantoms built at level load from the packfile's `HavokTrigger…ExportUserData` objects, wrapped in a callback shape (type 0x1d) that queues **128 enter + 128 leave** pairs; triggers sit on filter layer **10** | [obs] |
 | Breakable furniture? | single / compound body managers (0x2458 / 0x28d0 bytes), an `hkpBreakOffPartsListener`, activation listeners that flip a **byte per body** (paged table, ids of 26 bits), and a memory watchdog that makes the substep **reclaim up to 50 pieces** | [obs] |
 | TOI? | an `hkpToiResourceMgr` of the game: 16 per-body histories, a 128 KiB budget per solve, a **rejection test** (≤ 4 per body, dot > 0.8, time epsilon 0.004) and a **solver-effort schedule** (above 18 TOIs per step: (0,1); above 12: (1,2); else (3,4)) | [obs] |
-| Pools and sizes? | see §10: 32 vehicles, 256 contact events, 1024 timeline records, 256 triggers, 128+128 phantom events, 100 fix-phantom slots, 16 barrels, 16 TOI histories, 12 MB Havok heap… | [obs] |
-| What is dead? | the three `HavokThreads` counts, the whole VDB / profiler machinery in shipping mode, three profiler stubs, the ray-cast worker group (0 threads) | [obs] |
+| Pools and sizes? | see §10: 32 vehicles, 256 contact events, 1024 timeline records, 256 triggers, 128+128 phantom events, 100 fix-phantom slots, 16 barrels, 16 TOI histories, an 11.5 MiB Havok heap… | [obs] |
+| What is dead? | the three `HavokThreads` counts, the whole VDB / profiler machinery in shipping mode, three profiler stubs, the ray-cast worker group (0 threads) | [obs] guards and counts, [inf] "shipping mode" |
 
 ---
 
@@ -52,7 +52,7 @@ contain `hk`. The figures 288 / 241 of docs/12 are not reproduced by this rule (
 carry them).
 
 > **Dig: the evaluation-key messages.** The retail exe still contains Havok's licence strings (`Havok Physics evaluation key has expired or is
-> invalid`, `0xbfde30`; the same for Animation, `0xbfd348`) *[obs, `check_physics_rest.py` I]*. Statically linked middleware of the time
+> invalid`, `0xbfde30`; the same for Animation, `0xbfd348`) *[obs, `check_physics_rest.py`]*. Statically linked middleware of the time
 > carried its licence check even in a licensed build, behind a flag *[ctx?]*.
 
 ### 2.2 The in-house layer
@@ -657,7 +657,7 @@ callbacks, TOI selection, gravity, pools.
 
 ## Checks that lock this chapter
 
-`specs/checks/check_physics_rest.py` (112 assertions): A bring-up, start modes, heap object, manager layout and init order; B world cinfo (replayed with a small emulator) and
+`specs/checks/check_physics_rest.py` (114 assertions): A bring-up, start modes, heap object, manager layout and init order; B world cinfo (replayed with a small emulator) and
 gravity; C the group filter, the replay of the 112 operations, flags and the cross-check with the type matrix; D callback manager, dispatch offsets, event pool, timeline
 listener; E triggers, phantom callback shape, fix phantom, break-off, activation handlers, memory watchdog, levels' export classes; F TOI manager, rejection, effort schedule,
 tweak table; G step thread, job pool, pools, dead tweaks, debug-only code, `.params` overrides; H the 38 calls of the substep; I smaller facts (gravity action, `Run physics` gate,
