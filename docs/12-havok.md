@@ -201,8 +201,8 @@ flowchart TD
   (`0x673e80` -> `0x667480`) and **joins** them with `WaitForSingleObject` (`0x673ee0` -> `0x667470`) [obs]. The pool
   object (`manager+0xc024`, built by `0x53ec60`) holds the thread count at `+0x178`. The calls into
   `hkpWorld::stepMultithreaded` itself happen in the worker threads [inf]; the thread procedure is not traced [?].
-- **Queries.** `hkpSimpleWorldRayCaster` is built by `0x79e890` only, which is called by 13 game functions (camera,
-  vehicle, AI, the inspection ray `0x53a580` with its log lines "inspection raycast: ..."). Two functions
+- **Queries.** `hkpSimpleWorldRayCaster` is built by `0x79e890` only, which is called by 13 game functions (among them
+  `0x4c1360` and the inspection ray `0x53a580` with its log lines "inspection raycast: ..."; roles of the others [?]). Two functions
   (`0xaab140`, `0xaaf180`) build an `hkpClosestCdPointCollector` on the stack [obs].
 
 ### 5. Rigid bodies, broadphase, solver
@@ -239,7 +239,7 @@ This corrects the inference of the T2 update above and in `docs/19` §4.B.
 - None of the 14 class names appears in the class-name section of any of the 193 packfiles, not even as reflection [obs].
 - The game's `cRejectRaycastChassisListener` (two namespaces) derives from `hkpPhantomOverlapListener`, not from the kit's
   `hkpRejectRayChassisListener` [obs]: the chassis-raycast filter is the studio's.
-- The 17th visual-debugger switch, `Physics/HavokVDB/Vehicles`, would register an `hkpVehicleViewer` for objects that are
+- The visual-debugger switch `Physics/HavokVDB/Vehicles` would register an `hkpVehicleViewer` for objects that are
   never built.
 
 **Conclusion [obs for the code, inf for the reading]:** the vehicle model is not run by Havok's kit. The tuning file
