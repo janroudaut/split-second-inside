@@ -789,4 +789,27 @@ cls = {b"HavokTriggerPhantomExportUserDataContainer": 14, b"HavokTriggerSystemEx
 got = {k: sum(1 for b in blobs if k in b) for k in cls}
 check("the 193 level packfiles carry the export classes the runtime consumes, in this many files: trigger phantom containers 14, trigger systems 19, AoE containers 19, furniture objects 16, respot boxes 10, animated systems 14, SingleBody_UD 27, CompoundBody_UD 16",
       len(W57) == 193 and got == cls, {k.decode(): v for k, v in got.items()})
+
+# ============================================================ J. substep details used by section 11 of the chapter
+print("== J. substep details")
+a47 = fn(0x7D4740)
+check("0x7d4740 (arcade model, group 15) contains the literal 9.81, an fsin, and writes the body's motion through virtual slots +0x40 and +0x44 of the object at body+0xd0",
+      "mulss xmm3, dword ptr [0xbe9ba4]" in a47 and abs(f32(0xBE9BA4) - 9.81) < 1e-5 and "fsin" in a47 and order(a47, ["mov edx, dword ptr [ecx + 0xd0]", "mov eax, dword ptr [edx + 0x44]", "call eax"])
+      and order(a47, ["mov edx, dword ptr [ebx + 0xd0]", "mov eax, dword ptr [edx + 0x40]", "call eax"]) and 0x7D4740 in calls(0x7BE400) and 0x7BE390 in calls(0x7BE400))
+wr = fn(0x8C0BF0)
+check("0x8c0bf0 (group 9) builds one ray per wheel with the length 50 (constant 0xc35238) and submits it through 0x79e890; 0x8c0a20 casts through 0x79e900 then flushes 0x540c50, or posts through 0x540cd0, depending on the first word at 0xd73ebc",
+      "movss xmm7, dword ptr [0xc35238]" in wr and f32(0xC35238) == 50.0 and 0x79E890 in calls(0x8C0BF0) and {0x79E900, 0x540C50, 0x540CD0} <= set(calls(0x8C0A20)) and any("[0xd73ebc]" in x for x in fn(0x8C0A20)))
+pl = {"cWorldPostCollideListener": [[0x53E160, 0x8881C0], [0x53E280, 0x661450, 0x6614A0]], "cWorldPostSimulationListener": [[0x53E150, 0x56A680, 0x56A680], [0x53E230, 0x661450, 0x6614A0]]}
+check("the post-collide and post-simulation listeners are registered but empty: their callback slots are the shared empty stubs (0x8881c0 / 0x56a680) and the other slots are destructor thunks (0x53e150 / 0x53e160 -> 0x53e230 / 0x53e280)",
+      all(sorted(sl for v, sl in VT[k] if sl) == sorted(w) for k, w in pl.items()) and fn(0x53E150) == ["sub ecx, 8", "jmp 0x53e230"] and fn(0x53E160) == ["sub ecx, 8", "jmp 0x53e280"]
+      and HIER["cWorldPostCollideListener@Physics"][-1] == "hkpWorldPostCollideListener" and HIER["cWorldPostSimulationListener@Physics"][-1] == "hkpWorldPostSimulationListener")
+check("break-off handler: it calls the compound handlers 0x820b90 / 0x81fed0 / 0x81d1b0, the single handler 0x81b270 and the sub-part owner lookup 0x821e00",
+      {0x820B90, 0x81FED0, 0x81D1B0, 0x81B270, 0x821E00} <= set(calls(0x822590)))
+check("the world object is 0x310 bytes (allocated in 0x53a110 before the constructor 0x62c5c0)", order(fn(0x53A110), ["push 0x2f", "push 0x310", "call 0x65fd80"]) and "call 0x62c5c0" in fn(0x53A110))
+check("the retail exe still carries Havok's licence-check messages (Physics and Animation evaluation keys) and Havok's own source paths",
+      cstr(0xBFDE30).startswith("Havok Physics evaluation key has expired") and cstr(0xBFD348).startswith("Havok Animation evaluation key has expired")
+      and cstr(0xBE7CA0).startswith("c:/projects/ss_dev_quick_tests/contrib/Havok/Havok550/Physics/Collide/Dispatch/hkpCollisionDispatcher.cpp"))
+body = [f"{i.mnemonic} {i.op_str}".strip() for i in ins(0x4B2DD0, 0x4B3190)]
+check("inside the substep, when the byte [game+0xda8] is set the body calls only 0x8c3ed0(dt) and jumps to the end of the substep (0x4b3186)",
+      order(body, ["cmp byte ptr [ebx + 0xda8], 0", "je 0x4b2e24", "call 0x8c3ed0", "jmp 0x4b3186"]))
 done()
