@@ -186,6 +186,10 @@ idx = [i for i, (a, m, o) in enumerate(upd) if m == "mov" and "[0xd64e18]" in o]
 cmps = [(m, o) for a, m, o in upd[idx[0]:idx[0] + 16]] if idx else []
 check("main Update 0x4b2670 loads the manager (0xd64e18), reads its mode (+8) and compares it with 3, then with 2: the 'networked' flag (modes 3 = LAN and 2 = ONLINE)",
       cmps[:3] == [("mov", "eax, dword ptr [0xd64e18]"), ("mov", "eax, dword ptr [eax + 8]"), ("cmp", "eax, 3")] and ("cmp", "eax, 2") in cmps, str(cmps[:8]))
+bk = collections.Counter(u >> 16 for u in users)
+check("the 193 users of the manager: 68 in the front end (0x43-0x48), 19 in 0x41 (application), 15 in gameplay (0x4a-0x4d), 5 in 0x51, 30 in HUD/UI (0x78-0x80), 48 in the ATV layer (0x87-0x88), 8 in 0xab",
+      (sum(bk[k] for k in range(0x43, 0x49)), bk[0x41], sum(bk[k] for k in (0x4A, 0x4B, 0x4C, 0x4D)), bk[0x51], bk[0x78] + bk[0x7D] + bk[0x80], bk[0x87] + bk[0x88], bk[0xAB]) == (68, 19, 15, 5, 30, 48, 8),
+      str(sorted((hex(k << 16), v) for k, v in bk.items())))
 ctor = dis(0x872C40, 0x2A0)
 check("ctor 0x872c40 ends with cNetworkManager::Init (0xa2b080) with 6 arguments and stores DAT 0xd64e18 first; vtable ATVNet::cATVNetManager = 0xc2bf48",
       any(m == "mov" and o == "dword ptr [0xd64e18], eax" for _, m, o in ctor) and any(m == "call" and o == "0xa2b080" for _, m, o in ctor)
@@ -287,4 +291,23 @@ check("the two NetTemp variables are the frame-loop tick controls (chapter 3): r
       [(m, o) for _, m, o in dis(0xB67650, 16)][:4] == [("push", "0xa"), ("push", "0"), ("push", "0xd66b38"), ("push", "0xba3700")]
       and [(m, o) for _, m, o in dis(0xB72940, 16)][:4] == [("push", "0xa"), ("push", "0"), ("push", "0xd199d8"), ("push", "0xbce414")]
       and 0xD66B38 >= 0xCF5000 + 0x70000 and u32(0xD199D8) == 10, "")
+def registered(name_va):
+    """(variable address, static value) of a tweak variable: the variable address is pushed just before its name string."""
+    i = text.find(struct.pack("<I", name_va))
+    var = struct.unpack_from("<I", text, i - 5)[0]
+    return var, (u32(var) if var < 0xCF5000 + 0x70000 else 0)
+
+
+names = {"race end countdown": 0xBB8B18, "return to lobby countdown": 0xBB8B4C, "idle message time": 0xBB8BA8, "idle kick time": 0xBB8BC8,
+         "worst race form": 0xC2C6E8, "best race form": 0xC2C710, "beaten": 0xC2C734, "lost to": 0xC2C764, "cheat penalty": 0xC2C794,
+         "update interval": 0xC2C3C0, "bundle delay": 0xC4EC2C}
+vals = {n: registered(a) for n, a in names.items()}
+f32 = lambda x: struct.unpack("<f", struct.pack("<I", x))[0]
+check("static values of online tweak variables: race end countdown 60 s, return-to-lobby 30 s, idle message 15 s, idle kick 45 s, in-game update 0.2 s; race form worst 99, best 1, beaten -1, lost-to +1, cheat penalty 10; bundle max delay 75",
+      [f32(vals[k][1]) for k in ("race end countdown", "return to lobby countdown", "idle message time", "idle kick time")] == [60.0, 30.0, 15.0, 45.0]
+      and round(f32(vals["update interval"][1]), 4) == 0.2
+      and [vals[k][1] for k in ("worst race form", "best race form", "lost to", "cheat penalty", "bundle delay")] == [99, 1, 1, 10, 75]
+      and vals["beaten"][1] == 0xFFFFFFFF, str({k: hex(v[0]) for k, v in vals.items()}))
+check("'Enable Idle Kick' variable 0xd719f0 lies in .bss: idle kick is off unless something enables it",
+      0xD719F0 >= 0xCF5000 + 0x70000 and registered(0xBB8BE4)[0] == 0xD719F0, "")
 done()
