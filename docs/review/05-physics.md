@@ -126,7 +126,7 @@ objects, the world table and the path buffers, bracketed by the profiler markers
 | `+0xc010` | listener holder (8 bytes): post-collide and post-simulation listeners (`0x53e170`) | [obs] |
 | `+0xc014` | `cCollisionTimelineListener` (0x18040 bytes) | [obs] |
 | `+0xc018` | the `hkpWorld` | [obs] |
-| `+0xc01c`, `+0xc020` | physics context (0x84) and visual debugger (0x90), debug modes only | [obs] built, [inf] names |
+| `+0xc01c`, `+0xc020` | physics context (0x84 bytes) and visual debugger (0x90 bytes), built in debug modes only | [inf] sizes read from the decompiled allocations, [obs] mode guard |
 | `+0xc024` | job pool (0x500 bytes) holding the step-thread pool at `[+0xc024][0]` | [obs] |
 | `+0xc028` | 0x1144-byte object built only when cfg+0x10 = 1 (profiler mode) | [obs] |
 | `+0xc02c` | `cCollisionFilter` | [obs] |
