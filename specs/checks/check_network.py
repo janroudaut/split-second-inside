@@ -266,8 +266,9 @@ check("leaderboard_def.xml: 40 live leaderboards (61 tags counting commented one
       (len(tags), len(re.findall(r"<Leaderboard\s", lb))) == (40, 61) and collections.Counter(t["Values"] for t in tags) == {"TIME": 27, "POINTS": 13}
       and {t["Type"] for t in tags} == {"BEST"} and len(re.findall(r'<Column Type="RATING"', lb2)) == 40 and len(re.findall(r'<Column Type="USER"', lb2)) == 40, "")
 modes = collections.Counter(re.sub(r"^.*?_(A|B|C|D)_", "", t["Name"]) for t in tags)
-check("leaderboard names are <TRACK>_<SUB>_<MODE>; no RVID attribute is present (the Rendez-Vous name is not given in this file)",
-      all(re.fullmatch(r"[A-Z0-9_]+_[A-D]_[A-Z]+", t["Name"]) for t in tags) and "RVID=" not in lb2, str(dict(modes)))
+check("leaderboard names are <TRACK>_<SUB>_<MODE> (QUICKRACE 11, TIMETRIAL 11, NEMESIS 4, NEMESISMULTI 4, HELICOPTERSURVIVAL 5, HELICOPTERREVENGE 5); no RVID attribute is present (the Rendez-Vous name is not given in this file)",
+      all(re.fullmatch(r"[A-Z0-9_]+_[A-D]_[A-Z]+", t["Name"]) for t in tags) and "RVID=" not in lb2
+      and dict(modes) == {"QUICKRACE": 11, "TIMETRIAL": 11, "NEMESIS": 4, "HELICOPTERSURVIVAL": 5, "HELICOPTERREVENGE": 5, "NEMESISMULTI": 4}, str(dict(modes)))
 tf = open(OUT + "/ui/logic/trackfiltration.xml", encoding="latin-1").read()
 pm = {m.group(1): re.findall(r'PlayableGameMode Name="(\w+)"', m.group(2)) for m in re.finditer(r'<PlayMode Name="(\w+)">(.*?)</PlayMode>', tf, re.S)}
 check("trackfiltration.xml: SinglePlayer offers 6 modes, MultiPlayer (online) and SplitScreen offer QuickRace, Nemesis, Elimination",
@@ -310,4 +311,13 @@ check("static values of online tweak variables: race end countdown 60 s, return-
       and vals["beaten"][1] == 0xFFFFFFFF, str({k: hex(v[0]) for k, v in vals.items()}))
 check("'Enable Idle Kick' variable 0xd719f0 lies in .bss: idle kick is off unless something enables it",
       0xD719F0 >= 0xCF5000 + 0x70000 and registered(0xBB8BE4)[0] == 0xD719F0, "")
+def refs_of(text_):
+    return sorted({int(r, 16) for v, rr in strings.values() if v == text_ for r in rr})
+
+
+check("Quazal NetZ/Rendez-Vous is the 1998-2008 branch ('Copyright (C) 1998-2008, Quazal Technologies Inc.'), game code uses the prefix ATV (cATVNetManager, 'ATV/Online/...')",
+      "Copyright (C) 1998-2008, Quazal Technologies Inc." in all_strings and "ATV Net Manager: Update" in all_strings, "")
+check("offline messages: TEXT_NOT_ALLOWED_ONLINE_CABLE_DISCONNECTED and _NO_LIVE_CONNECTION are used by 0x47ec70; TEXT_WIN32_RENDEZ_VOUS_ERROR by 0x452f40 (the connection-lost handler)",
+      refs_of("TEXT_NOT_ALLOWED_ONLINE_CABLE_DISCONNECTED") == [0x47EC70] and refs_of("TEXT_NOT_ALLOWED_ONLINE_NO_LIVE_CONNECTION") == [0x47EC70]
+      and refs_of("TEXT_WIN32_RENDEZ_VOUS_ERROR") == [0x452F40], "")
 done()
