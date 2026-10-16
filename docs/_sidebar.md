@@ -25,6 +25,8 @@
 - Revue
   - [Plan de la revue](revue/00-plan.md)
   - [Fouilles (faits datables)](revue/fouilles.md)
+  - [Caméras](revue/cameras.md)
+  - [Style guide caméra](revue/camera-style-guide.md)
 - Suivi
   - [Erreurs](erreurs.md)
   - [Questions](QUESTIONS.md)

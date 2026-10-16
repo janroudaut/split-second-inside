@@ -72,8 +72,8 @@ bilan dans `docs/QUESTIONS.md`, puis **supprimer la relance** (`CronDelete`).
 | T18 | Chap. 11 : réseau (Quazal, `Net`) | todo | 0 | |
 | T19 | Chap. 12 : mémoire, `JobStream`, streaming des secteurs | todo | 0 | |
 | T20 | Chap. 13 : outils internes (TweakVar, `.params`, mise à jour en direct) | todo | 0 | |
-| T21 | Caméras : documenter les mouvements de caméra (vocabulaire Tripod/Cameras, données `Cameras/Data`, grammaire de plans du `CameraDirector`), **style guide** de production, jeu de données JSON, **artefact** | doing | 1 | demande utilisateur : livrables maintenant ; matière en mémoire (`camera-knowledge-idea`) |
-| T22 | Serveur MCP de connaissances de caméra (stdio, Python stdlib) à interfacer avec Fast Track Studio — livrables autonomes ici ; l'autre dépôt peut être **lu** (pas écrit) pour aligner les conventions | todo | 0 | dépend de T21 |
+| T21 | Caméras : documenter les mouvements de caméra (vocabulaire Tripod/Cameras, données `Cameras/Data`, grammaire de plans du `CameraDirector`), **style guide** de production, jeu de données JSON, **artefact** | done | 1 | demande utilisateur : livrables maintenant ; matière en mémoire (`camera-knowledge-idea`) |
+| T22 | Ressources caméra pour Fast Track Studio (`resources/alta-camera/` : JSON, style guide, README) ; **pas de serveur MCP de ce côté** (consigne utilisateur) | done | 1 | alta lu en lecture seule |
 | T10 | **Revue complète « à la Sanglard »** (docs/revue/, plan 00-plan.md, encadrés d'époque hors fil) puis `docs/blog.md` (résumé) ; supprimer la relance en fin | todo | 0 | après T1–T9 et T11–T20 ; rédaction des chapitres « prêts » parallélisable |
 
 ## Conventions de code (demande de l'utilisateur, rétroactives)
@@ -136,3 +136,5 @@ Règles communes :
 - 2026-10-16 22:23 — règle mise à jour : autres dépôts locaux en **lecture seule** autorisée (garde-fou n° 7) ; T21/T22 réactivées (livrables caméra : documentation, style guide, JSON, MCP, artefact) ; trouvé : données de caméra = sections `Cameras/Data/<id>.params` (id = horodatage Unix 2009-2010) + grammaire de plans `CameraDirector` (CrashMode, TakeDownSequences, PowerplaySequenceDirector)
 - 2026-10-16 22:25 — point de reprise avant /compact : chantier caméra T21/T22 en cours, état détaillé et prochaines étapes dans la mémoire `camera-knowledge-idea` ; `tools/cameras/params.py` écrit ; grammaire de plans mesurée (139 scénarios, 408 plans actifs, médiane de coupe 1,70 s) ; T2 en pause (registre Chassis fait, 17 enregistreurs restants) ; T13 à venir
 
+
+- 2026-10-16 22:55 — T21/T22 faits : `tools/cameras/build_dataset.py` → `analysis/camera-knowledge.json` (2 791 sections, 49 signatures, 108 scénarios/1 310 plans), check `check_camera_dataset.py`, `docs/revue/{cameras,camera-style-guide}.md`, `resources/alta-camera/`, artefact privé https://claude.ai/artifact/Vjspku9UrAQDabCfY7CDY9. Serveur MCP supprimé sur demande. Reste : appariement section→classe `*Data`, CrashMode, FoV vertical/horizontal. Règle : aucune recherche hors projet/`~/projects`.

@@ -28,6 +28,8 @@ Journal tenu au fil de l'eau (réussites **et** erreurs). Le billet de synthèse
 | [22-usage-des-middlewares.md](22-usage-des-middlewares.md) | Plan : fonctions liées vs utilisées (Havok, FMOD, D3D, XInput), code mort |
 | [revue/00-plan.md](revue/00-plan.md) | **Revue d'architecture à la Sanglard** : charte, chapitres, état, ordre de travail |
 | [revue/fouilles.md](revue/fouilles.md) | Fouilles : faits datables mesurés, règles des encadrés d'époque |
+| [revue/cameras.md](revue/cameras.md) | Caméras : Tripod/Cameras, données `Cameras/Data`, grammaire du réalisateur |
+| [revue/camera-style-guide.md](revue/camera-style-guide.md) | Style guide de production tiré des mesures |
 | [erreurs.md](erreurs.md) | Journal chronologique de tous les faux pas |
 | [QUESTIONS.md](QUESTIONS.md) | Questions en attente pour l'utilisateur (non bloquantes pour le superviseur) |
 

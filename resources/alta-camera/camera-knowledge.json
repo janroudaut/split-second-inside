@@ -1,0 +1,2916 @@
+{
+ "sections": 2791,
+ "signatures": [
+  {
+   "label": "fixed-camera",
+   "params": [
+    "FieldOfView16To9",
+    "FieldOfView4To3",
+    "InitFromPreviousCam",
+    "Orientation.qs",
+    "Orientation.qx",
+    "Orientation.qy",
+    "Orientation.qz",
+    "Position.x",
+    "Position.y",
+    "Position.z",
+    "Range",
+    "UseSetOrientation",
+    "UseSetPosition"
+   ],
+   "count": 483,
+   "examples": [
+    "1232109454.8.params",
+    "1232109859.10.params",
+    "1242383255.-174118677.params"
+   ],
+   "stats": {
+    "FieldOfView16To9": {
+     "n": 483,
+     "min": 5.8944998,
+     "median": 50.0,
+     "max": 90.0
+    },
+    "FieldOfView4To3": {
+     "n": 483,
+     "min": 18.741899,
+     "median": 37.5,
+     "max": 96.959702
+    },
+    "Orientation.qs": {
+     "n": 483,
+     "min": -0.4969979,
+     "median": 0.5269706,
+     "max": 1.0
+    },
+    "Orientation.qx": {
+     "n": 483,
+     "min": -0.5409815,
+     "median": 0.0,
+     "max": 0.6577659
+    },
+    "Orientation.qy": {
+     "n": 483,
+     "min": -0.8631624,
+     "median": 0.7071068,
+     "max": 1.0
+    },
+    "Orientation.qz": {
+     "n": 483,
+     "min": -0.7071068,
+     "median": -0.0036274,
+     "max": 0.4511868
+    },
+    "Position.x": {
+     "n": 483,
+     "min": -1833.6688,
+     "median": -153.50109,
+     "max": 1843.2441
+    },
+    "Position.y": {
+     "n": 483,
+     "min": -28.514874,
+     "median": 4.8549752,
+     "max": 1094.1119
+    },
+    "Position.z": {
+     "n": 483,
+     "min": -1997.7169,
+     "median": -0.2796909,
+     "max": 3810.4634
+    },
+    "Range": {
+     "n": 483,
+     "min": 0.0,
+     "median": 10.0,
+     "max": 1679.2974
+    }
+   }
+  },
+  {
+   "label": "noise",
+   "params": [
+    "Amplitude",
+    "Frequency",
+    "NumberOfOctaves",
+    "Persistence"
+   ],
+   "count": 304,
+   "examples": [
+    "1232110129.12.params",
+    "1232109978.11.params",
+    "1242383256.-174118676.params"
+   ],
+   "stats": {
+    "Amplitude": {
+     "n": 304,
+     "min": 0.001,
+     "median": 0.012,
+     "max": 0.1121999
+    },
+    "Frequency": {
+     "n": 304,
+     "min": 0.0351999,
+     "median": 3.0442000499999997,
+     "max": 10.0
+    },
+    "NumberOfOctaves": {
+     "n": 304,
+     "min": 2,
+     "median": 4.0,
+     "max": 8
+    },
+    "Persistence": {
+     "n": 304,
+     "min": 0.0469999,
+     "median": 1.52469995,
+     "max": 7.9033999
+    }
+   }
+  },
+  {
+   "label": "rail",
+   "params": [
+    "Animate",
+    "PosOnSpline",
+    "PositionAlongSpline",
+    "PositionAlongSpline_AbscissaMax",
+    "PositionAlongSpline_NumValues",
+    "PositionAlongSpline_OrdinateScale",
+    "RenderSpline",
+    "SplineID",
+    "TimeToTraverse",
+    "UsePosOnSpline"
+   ],
+   "count": 289,
+   "examples": [
+    "1267617216.1143364596.params",
+    "1267641581.-1604685260.params",
+    "1267642855.-1604685248.params"
+   ],
+   "stats": {
+    "PosOnSpline": {
+     "n": 289,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 1.0
+    },
+    "PositionAlongSpline_AbscissaMax": {
+     "n": 289,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "PositionAlongSpline_NumValues": {
+     "n": 289,
+     "min": 2,
+     "median": 10,
+     "max": 10
+    },
+    "PositionAlongSpline_OrdinateScale": {
+     "n": 289,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "SplineID": {
+     "n": 289,
+     "min": -2103516566,
+     "median": -19499794,
+     "max": 2113634318
+    },
+    "TimeToTraverse": {
+     "n": 289,
+     "min": 0.5,
+     "median": 2.0,
+     "max": 20.0
+    }
+   }
+  },
+  {
+   "label": "fov-ramp",
+   "params": [
+    "EndTime",
+    "FoVEnd",
+    "FoVStart",
+    "StartTime"
+   ],
+   "count": 230,
+   "examples": [
+    "1267641665.-1604685254.params",
+    "1267640179.-1604685273.params",
+    "1267644604.-1604685217.params"
+   ],
+   "stats": {
+    "EndTime": {
+     "n": 230,
+     "min": 0.2,
+     "median": 0.83796,
+     "max": 7.0
+    },
+    "FoVEnd": {
+     "n": 230,
+     "min": 8.5554705,
+     "median": 37.951431,
+     "max": 79.40876
+    },
+    "FoVStart": {
+     "n": 230,
+     "min": 5.4064898,
+     "median": 45.0,
+     "max": 65.0
+    },
+    "StartTime": {
+     "n": 230,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 4.0
+    }
+   }
+  },
+  {
+   "label": "fixed-camera",
+   "params": [
+    "FieldOfView16To9",
+    "FieldOfView4To3",
+    "FixToWorldOnInit",
+    "IgnoreSubjectOrientation",
+    "InitFromPreviousCam",
+    "JustUseSubjectOrientationAroundYAxis",
+    "LockUpDirection",
+    "Offset.x",
+    "Offset.y",
+    "Offset.z",
+    "OffsetScale",
+    "Orientation.qs",
+    "Orientation.qx",
+    "Orientation.qy",
+    "Orientation.qz",
+    "Range",
+    "SubjectID",
+    "UseSubjectVelocityForOrientation"
+   ],
+   "count": 174,
+   "examples": [
+    "1232712717.14.params",
+    "1241098239.596312666.params",
+    "1253873788.1102077243.params"
+   ],
+   "stats": {
+    "FieldOfView16To9": {
+     "n": 174,
+     "min": 4.6753001,
+     "median": 51.6413,
+     "max": 97.212699
+    },
+    "FieldOfView4To3": {
+     "n": 174,
+     "min": 29.440099,
+     "median": 37.5,
+     "max": 65.0
+    },
+    "Offset.x": {
+     "n": 174,
+     "min": -1228.9811,
+     "median": -0.0105741,
+     "max": 647.8562
+    },
+    "Offset.y": {
+     "n": 174,
+     "min": -19.053461,
+     "median": 0.22416395,
+     "max": 166.00006
+    },
+    "Offset.z": {
+     "n": 174,
+     "min": -956.12811,
+     "median": 0.18411105,
+     "max": 794.42206
+    },
+    "OffsetScale": {
+     "n": 174,
+     "min": 0.1,
+     "median": 1.0,
+     "max": 20.177099
+    },
+    "Orientation.qs": {
+     "n": 174,
+     "min": -0.4686165,
+     "median": 0.0,
+     "max": 1.0
+    },
+    "Orientation.qx": {
+     "n": 174,
+     "min": -0.2575003,
+     "median": 0.0,
+     "max": 0.7071068
+    },
+    "Orientation.qy": {
+     "n": 174,
+     "min": -0.7387351,
+     "median": 0.7071068,
+     "max": 1.0
+    },
+    "Orientation.qz": {
+     "n": 174,
+     "min": -0.7071068,
+     "median": -0.0450276,
+     "max": 0.5728752
+    },
+    "Range": {
+     "n": 174,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 270.51685
+    },
+    "SubjectID": {
+     "n": 174,
+     "min": 0,
+     "median": 0.0,
+     "max": 28
+    }
+   }
+  },
+  {
+   "label": "depth-of-field",
+   "params": [
+    "Far",
+    "Near"
+   ],
+   "count": 118,
+   "examples": [
+    "1267786975.1475157801.params",
+    "1257525325.-1680562329.params",
+    "1257763756.-197920935.params"
+   ],
+   "stats": {
+    "Far": {
+     "n": 118,
+     "min": 1000.0,
+     "median": 1000.0,
+     "max": 2365.2771
+    },
+    "Near": {
+     "n": 118,
+     "min": 0.0099999,
+     "median": 0.0669999,
+     "max": 1.0
+    }
+   }
+  },
+  {
+   "label": "timed-shake",
+   "params": [
+    "EndTime",
+    "MaxShakeDistance",
+    "PitchYawRollAmplitude.x",
+    "PitchYawRollAmplitude.y",
+    "PitchYawRollAmplitude.z",
+    "PitchYawRollFrequency.x",
+    "PitchYawRollFrequency.y",
+    "PitchYawRollFrequency.z",
+    "PositionAmplitude.x",
+    "PositionAmplitude.y",
+    "PositionAmplitude.z",
+    "PositionFrequency.x",
+    "PositionFrequency.y",
+    "PositionFrequency.z",
+    "ProximityShake",
+    "ProximitySubjectID",
+    "Relative",
+    "Smoothed",
+    "StartDistance",
+    "StartTime",
+    "TimeBasedShake",
+    "TimeBasedShakeFalloff"
+   ],
+   "count": 107,
+   "examples": [
+    "1267537323.-62074150.params",
+    "1267537185.-62074151.params",
+    "1267615532.1143364586.params"
+   ],
+   "stats": {
+    "EndTime": {
+     "n": 107,
+     "min": 0.5,
+     "median": 2.0,
+     "max": 163.83485
+    },
+    "MaxShakeDistance": {
+     "n": 107,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 49.250481
+    },
+    "PitchYawRollAmplitude.x": {
+     "n": 107,
+     "min": 0.0,
+     "median": 1.0,
+     "max": 39.155998
+    },
+    "PitchYawRollAmplitude.y": {
+     "n": 107,
+     "min": 0.0,
+     "median": 1.0,
+     "max": 46.683998
+    },
+    "PitchYawRollAmplitude.z": {
+     "n": 107,
+     "min": 0.0,
+     "median": 2.5111001,
+     "max": 31.006599
+    },
+    "PitchYawRollFrequency.x": {
+     "n": 107,
+     "min": 0.0099999,
+     "median": 3.0,
+     "max": 15.906
+    },
+    "PitchYawRollFrequency.y": {
+     "n": 107,
+     "min": 0.0099999,
+     "median": 3.0,
+     "max": 14.2523
+    },
+    "PitchYawRollFrequency.z": {
+     "n": 107,
+     "min": 0.0099999,
+     "median": 6.6507001,
+     "max": 23.069099
+    },
+    "PositionAmplitude.x": {
+     "n": 107,
+     "min": 0.0,
+     "median": 0.4875999,
+     "max": 8.8526001
+    },
+    "PositionAmplitude.y": {
+     "n": 107,
+     "min": 0.0,
+     "median": 0.5131,
+     "max": 11.725199
+    },
+    "PositionAmplitude.z": {
+     "n": 107,
+     "min": 0.0,
+     "median": 0.0149999,
+     "max": 9.1078997
+    },
+    "PositionFrequency.x": {
+     "n": 107,
+     "min": 0.0099999,
+     "median": 7.4436998,
+     "max": 21.842599
+    },
+    "PositionFrequency.y": {
+     "n": 107,
+     "min": 0.0099999,
+     "median": 7.2698002,
+     "max": 50.0
+    },
+    "PositionFrequency.z": {
+     "n": 107,
+     "min": 0.0099999,
+     "median": 3.0,
+     "max": 13.352499
+    },
+    "ProximitySubjectID": {
+     "n": 107,
+     "min": 0,
+     "median": 0,
+     "max": 5
+    },
+    "StartDistance": {
+     "n": 107,
+     "min": 10.0,
+     "median": 10.0,
+     "max": 350.11209
+    },
+    "StartTime": {
+     "n": 107,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 2.2999999
+    }
+   }
+  },
+  {
+   "label": "subject",
+   "params": [
+    "IgnoreOrientation",
+    "SubjectID"
+   ],
+   "count": 98,
+   "examples": [
+    "1268996822.-1331730401.params",
+    "1268997107.-1331730400.params",
+    "1268998295.-1331730389.params"
+   ],
+   "stats": {
+    "SubjectID": {
+     "n": 98,
+     "min": 0,
+     "median": 0.0,
+     "max": 27
+    }
+   }
+  },
+  {
+   "label": "blur-ramp",
+   "params": [
+    "BlurEndAmount",
+    "BlurEndTime",
+    "BlurStartAmount",
+    "BlurStartTime",
+    "DebugStart"
+   ],
+   "count": 97,
+   "examples": [
+    "1267645281.-1604685214.params",
+    "1267645310.-1604685213.params",
+    "1267529065.-62074194.params"
+   ],
+   "stats": {
+    "BlurEndAmount": {
+     "n": 97,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 10.0
+    },
+    "BlurEndTime": {
+     "n": 97,
+     "min": 0.31,
+     "median": 1.0,
+     "max": 12.0
+    },
+    "BlurStartAmount": {
+     "n": 97,
+     "min": 0.0,
+     "median": 10.0,
+     "max": 10.0
+    },
+    "BlurStartTime": {
+     "n": 97,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 11.0
+    }
+   }
+  },
+  {
+   "label": "subject",
+   "params": [
+    "DOFBlendAmount",
+    "DOFBlurAmount",
+    "DOFDistance",
+    "DOFEnabled",
+    "DOFInnerRange",
+    "DOFOuterRange",
+    "SubjectID",
+    "UseSubjectForDistance",
+    "Visualise"
+   ],
+   "count": 87,
+   "examples": [
+    "1267539909.-62074149.params",
+    "1267646457.-1604685212.params",
+    "1258635806.-1529546026.params"
+   ],
+   "stats": {
+    "DOFBlendAmount": {
+     "n": 87,
+     "min": 0.9879999,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "DOFBlurAmount": {
+     "n": 87,
+     "min": 0.165,
+     "median": 1.0,
+     "max": 2.4630001
+    },
+    "DOFDistance": {
+     "n": 87,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 254.20899
+    },
+    "DOFInnerRange": {
+     "n": 87,
+     "min": 0.141,
+     "median": 5.0,
+     "max": 232.93499
+    },
+    "DOFOuterRange": {
+     "n": 87,
+     "min": 2.0450001,
+     "median": 10.0,
+     "max": 402.53699
+    },
+    "SubjectID": {
+     "n": 87,
+     "min": 0,
+     "median": 0,
+     "max": 12
+    }
+   }
+  },
+  {
+   "label": "vignette",
+   "params": [
+    "VignetteColour.b",
+    "VignetteColour.g",
+    "VignetteColour.r",
+    "VignetteInnerDistance",
+    "VignetteOuterDistance",
+    "VignetteUScale",
+    "VignetteVScale"
+   ],
+   "count": 79,
+   "examples": [
+    "1258645079.111721861.params",
+    "1258645032.111721855.params",
+    "1258645039.111721856.params"
+   ],
+   "stats": {
+    "VignetteColour.b": {
+     "n": 79,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 0.0
+    },
+    "VignetteColour.g": {
+     "n": 79,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 0.0
+    },
+    "VignetteColour.r": {
+     "n": 79,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 0.0
+    },
+    "VignetteInnerDistance": {
+     "n": 79,
+     "min": 0.6499999,
+     "median": 1.0,
+     "max": 1.1900001
+    },
+    "VignetteOuterDistance": {
+     "n": 79,
+     "min": 2.0,
+     "median": 2.0,
+     "max": 3.2799999
+    },
+    "VignetteUScale": {
+     "n": 79,
+     "min": 1.7699999,
+     "median": 2.0,
+     "max": 4.6500001
+    },
+    "VignetteVScale": {
+     "n": 79,
+     "min": 3.3900001,
+     "median": 4.0,
+     "max": 4.0
+    }
+   }
+  },
+  {
+   "label": "noise-scaled",
+   "params": [
+    "Amplitude.x",
+    "Amplitude.y",
+    "Amplitude.z",
+    "EndScale",
+    "EndTime",
+    "Frequency",
+    "Lacunarity",
+    "Octaves",
+    "Roughness",
+    "ScaleFrequency",
+    "Seed",
+    "StartScale",
+    "StartTime",
+    "ZoomCorrected"
+   ],
+   "count": 76,
+   "examples": [
+    "1269872396.1427885924.params",
+    "1267641094.-1604685267.params",
+    "1267640635.-1604685270.params"
+   ],
+   "stats": {
+    "Amplitude.x": {
+     "n": 76,
+     "min": 0.1491,
+     "median": 1.2879,
+     "max": 20.0
+    },
+    "Amplitude.y": {
+     "n": 76,
+     "min": 0.0,
+     "median": 0.5474999,
+     "max": 20.0
+    },
+    "Amplitude.z": {
+     "n": 76,
+     "min": 0.0,
+     "median": 0.6448999,
+     "max": 20.0
+    },
+    "EndScale": {
+     "n": 76,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 4.0798001
+    },
+    "EndTime": {
+     "n": 76,
+     "min": 0.25,
+     "median": 1.70315005,
+     "max": 4.5906
+    },
+    "Frequency": {
+     "n": 76,
+     "min": 0.1017,
+     "median": 1.72909995,
+     "max": 6.6166
+    },
+    "Lacunarity": {
+     "n": 76,
+     "min": 2.0,
+     "median": 2.0,
+     "max": 2.0
+    },
+    "Octaves": {
+     "n": 76,
+     "min": 6,
+     "median": 6.0,
+     "max": 8
+    },
+    "Roughness": {
+     "n": 76,
+     "min": 0.4345,
+     "median": 1.04115,
+     "max": 2.0
+    },
+    "Seed": {
+     "n": 76,
+     "min": 0,
+     "median": 0.0,
+     "max": 0
+    },
+    "StartScale": {
+     "n": 76,
+     "min": 0.0,
+     "median": 1.7866001,
+     "max": 6.2680001
+    },
+    "StartTime": {
+     "n": 76,
+     "min": 0.0,
+     "median": 0.1269,
+     "max": 3.2927999
+    }
+   }
+  },
+  {
+   "label": "subject",
+   "params": [
+    "Delay",
+    "EnableLimits",
+    "HorizontalLimit",
+    "Offset",
+    "SubjectID",
+    "Transition",
+    "VerticalLimit"
+   ],
+   "count": 75,
+   "examples": [
+    "1232714027.21.params",
+    "1267702025.1288058401.params",
+    "1241099420.596312672.params"
+   ],
+   "stats": {
+    "Delay": {
+     "n": 75,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 5.0
+    },
+    "HorizontalLimit": {
+     "n": 75,
+     "min": 116.41999,
+     "median": 180.0,
+     "max": 180.0
+    },
+    "Offset": {
+     "n": 75,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 0.0
+    },
+    "SubjectID": {
+     "n": 75,
+     "min": 0,
+     "median": 0,
+     "max": 15
+    },
+    "Transition": {
+     "n": 75,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 3.0
+    },
+    "VerticalLimit": {
+     "n": 75,
+     "min": 0.0,
+     "median": 180.0,
+     "max": 180.0
+    }
+   }
+  },
+  {
+   "label": "time-warp",
+   "params": [
+    "CameraTimeMultiplier",
+    "ContinueAfterGameDuration",
+    "GameTimeDuration",
+    "GameVsCameraTime",
+    "GameVsCameraTime_AbscissaMax",
+    "GameVsCameraTime_NumValues",
+    "GameVsCameraTime_OrdinateScale"
+   ],
+   "count": 74,
+   "examples": [
+    "1258634761.-1529546040.params",
+    "1254482756.-1947821830.params",
+    "1254408466.-1947821837.params"
+   ],
+   "stats": {
+    "CameraTimeMultiplier": {
+     "n": 74,
+     "min": 1.0,
+     "median": 1.5,
+     "max": 20.0
+    },
+    "GameTimeDuration": {
+     "n": 74,
+     "min": 1.0,
+     "median": 1.5,
+     "max": 11.336999
+    },
+    "GameVsCameraTime_AbscissaMax": {
+     "n": 74,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "GameVsCameraTime_NumValues": {
+     "n": 74,
+     "min": 3,
+     "median": 4.0,
+     "max": 12
+    },
+    "GameVsCameraTime_OrdinateScale": {
+     "n": 74,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.0
+    }
+   }
+  },
+  {
+   "label": "rail",
+   "params": [
+    "EndEase",
+    "RenderGraph",
+    "RenderSpline",
+    "SplineID",
+    "StartEase",
+    "TimeToTraverse"
+   ],
+   "count": 70,
+   "examples": [
+    "1269608720.1346175356.params",
+    "1270471317.-43196954.params",
+    "1268396486.683741870.params"
+   ],
+   "stats": {
+    "EndEase": {
+     "n": 70,
+     "min": -1.0,
+     "median": -1.0,
+     "max": 1.0
+    },
+    "SplineID": {
+     "n": 70,
+     "min": -2147279950,
+     "median": 304973785.0,
+     "max": 2143065669
+    },
+    "StartEase": {
+     "n": 70,
+     "min": -1.0,
+     "median": -1.0,
+     "max": 0.6
+    },
+    "TimeToTraverse": {
+     "n": 70,
+     "min": 0.6,
+     "median": 1.0,
+     "max": 11.0
+    }
+   }
+  },
+  {
+   "label": "screen-space-motion-blur",
+   "params": [
+    "SSMotionBlurAmount",
+    "SSMotionBlurEnabled",
+    "SSMotionBlurMaxSampleBiasDepth",
+    "SSMotionBlurMaxTextureLOD",
+    "SSMotionBlurSamplingLevel",
+    "SSMotionBlurTextureLODMultiplier",
+    "SSMotionBlurVelocityMultiplier"
+   ],
+   "count": 67,
+   "examples": [
+    "1242314302.-174118711.params",
+    "1242314045.-174118712.params",
+    "1242313604.-200660166.params"
+   ],
+   "stats": {
+    "SSMotionBlurAmount": {
+     "n": 67,
+     "min": 0.0,
+     "median": 0.316,
+     "max": 3.0
+    },
+    "SSMotionBlurMaxSampleBiasDepth": {
+     "n": 67,
+     "min": 10.0,
+     "median": 10.0,
+     "max": 10.0
+    },
+    "SSMotionBlurMaxTextureLOD": {
+     "n": 67,
+     "min": 0.0,
+     "median": 2.25,
+     "max": 2.25
+    },
+    "SSMotionBlurSamplingLevel": {
+     "n": 67,
+     "min": 0,
+     "median": 0,
+     "max": 0
+    },
+    "SSMotionBlurTextureLODMultiplier": {
+     "n": 67,
+     "min": 0.0,
+     "median": 0.0049999,
+     "max": 0.0049999
+    },
+    "SSMotionBlurVelocityMultiplier": {
+     "n": 67,
+     "min": 0.0,
+     "median": 2.1909999,
+     "max": 10.0
+    }
+   }
+  },
+  {
+   "label": "fade",
+   "params": [
+    "FadeColour.b",
+    "FadeColour.g",
+    "FadeColour.r",
+    "FadeEndAmount",
+    "FadeEndTime",
+    "FadeStartAmount",
+    "FadeStartTime"
+   ],
+   "count": 65,
+   "examples": [
+    "1258645839.111721867.params",
+    "1258644803.111721854.params",
+    "1258987730.-2065965579.params"
+   ],
+   "stats": {
+    "FadeColour.b": {
+     "n": 65,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 5.0
+    },
+    "FadeColour.g": {
+     "n": 65,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 5.0
+    },
+    "FadeColour.r": {
+     "n": 65,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 5.0
+    },
+    "FadeEndAmount": {
+     "n": 65,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 1.0
+    },
+    "FadeEndTime": {
+     "n": 65,
+     "min": 0.07,
+     "median": 0.5,
+     "max": 9.0
+    },
+    "FadeStartAmount": {
+     "n": 65,
+     "min": 0.0,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "FadeStartTime": {
+     "n": 65,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 8.5
+    }
+   }
+  },
+  {
+   "label": "drift",
+   "params": [
+    "Direction.x",
+    "Direction.y",
+    "Direction.z",
+    "MaxDistance",
+    "Relative",
+    "Speed"
+   ],
+   "count": 43,
+   "examples": [
+    "1232124629.2.params",
+    "1242379368.-174118684.params",
+    "1258651284.409332671.params"
+   ],
+   "stats": {
+    "Direction.x": {
+     "n": 43,
+     "min": -9.8267002,
+     "median": 0.0,
+     "max": 9.1427002
+    },
+    "Direction.y": {
+     "n": 43,
+     "min": -1.2589999,
+     "median": 0.0,
+     "max": 4.6771002
+    },
+    "Direction.z": {
+     "n": 43,
+     "min": -9.3872004,
+     "median": 0.0,
+     "max": 1.1713999
+    },
+    "MaxDistance": {
+     "n": 43,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 193.60001
+    },
+    "Speed": {
+     "n": 43,
+     "min": -6.4721098,
+     "median": 0.69629,
+     "max": 63.784161
+    }
+   }
+  },
+  {
+   "label": "subject",
+   "params": [
+    "EnableLimits",
+    "SubjectID",
+    "ThirdIntersectNum"
+   ],
+   "count": 41,
+   "examples": [
+    "1267646558.-1604685211.params",
+    "1267699690.1288058393.params",
+    "1267787818.1475157808.params"
+   ],
+   "stats": {
+    "SubjectID": {
+     "n": 41,
+     "min": 0,
+     "median": 0,
+     "max": 19
+    },
+    "ThirdIntersectNum": {
+     "n": 41,
+     "min": 1,
+     "median": 1,
+     "max": 4
+    }
+   }
+  },
+  {
+   "label": "subject",
+   "params": [
+    "FOV",
+    "FOVTau",
+    "InitFromPreviousCam",
+    "Orientation",
+    "OrientationTau",
+    "Pos",
+    "PosTau",
+    "SubjectID"
+   ],
+   "count": 32,
+   "examples": [
+    "1267702074.1288058402.params",
+    "1242382180.-174118678.params",
+    "1242142009.485507888.params"
+   ],
+   "stats": {
+    "FOVTau": {
+     "n": 32,
+     "min": 0.1048,
+     "median": 0.5,
+     "max": 0.5616999
+    },
+    "OrientationTau": {
+     "n": 32,
+     "min": 0.0458999,
+     "median": 0.28400000000000003,
+     "max": 0.5105
+    },
+    "PosTau": {
+     "n": 32,
+     "min": 0.0186,
+     "median": 0.5,
+     "max": 0.7685999
+    },
+    "SubjectID": {
+     "n": 32,
+     "min": 0,
+     "median": 0.0,
+     "max": 5
+    }
+   }
+  },
+  {
+   "label": "rail",
+   "params": [
+    "Animate",
+    "FieldOfView16To9",
+    "FieldOfView4To3",
+    "Loop",
+    "OffsetAmount",
+    "Orientation.qs",
+    "Orientation.qx",
+    "Orientation.qy",
+    "Orientation.qz",
+    "PosOnSpline",
+    "Range",
+    "RenderSpline",
+    "SplineID",
+    "SubjectID",
+    "TimeToTraverse",
+    "UsePosOnSpline",
+    "UseSubject"
+   ],
+   "count": 25,
+   "examples": [
+    "1251915274.-1946592391.params",
+    "1254149478.-1320129056.params",
+    "1254153585.-1320129035.params"
+   ],
+   "stats": {
+    "FieldOfView16To9": {
+     "n": 25,
+     "min": 18.641599,
+     "median": 50.789398,
+     "max": 78.908089
+    },
+    "FieldOfView4To3": {
+     "n": 25,
+     "min": 37.5,
+     "median": 37.5,
+     "max": 44.446701
+    },
+    "OffsetAmount": {
+     "n": 25,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 60.0
+    },
+    "Orientation.qs": {
+     "n": 25,
+     "min": -0.4090674,
+     "median": 0.0,
+     "max": 0.9763868
+    },
+    "Orientation.qx": {
+     "n": 25,
+     "min": -0.3686689,
+     "median": 0.0,
+     "max": 0.6999328
+    },
+    "Orientation.qy": {
+     "n": 25,
+     "min": -0.5973399,
+     "median": 0.7071068,
+     "max": 1.0
+    },
+    "Orientation.qz": {
+     "n": 25,
+     "min": -0.7071068,
+     "median": -0.1462289,
+     "max": 0.6160063
+    },
+    "PosOnSpline": {
+     "n": 25,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 1.0
+    },
+    "Range": {
+     "n": 25,
+     "min": 0.0,
+     "median": 31.52,
+     "max": 788.70898
+    },
+    "SplineID": {
+     "n": 25,
+     "min": -1880124524,
+     "median": 293972355,
+     "max": 2109855518
+    },
+    "SubjectID": {
+     "n": 25,
+     "min": 0,
+     "median": 0,
+     "max": 11
+    },
+    "TimeToTraverse": {
+     "n": 25,
+     "min": 0.0,
+     "median": 5.4559999,
+     "max": 60.0
+    }
+   }
+  },
+  {
+   "label": "roll",
+   "params": [
+    "RollAngle"
+   ],
+   "count": 22,
+   "examples": [
+    "1267702777.1288058404.params",
+    "1267793576.1177686810.params",
+    "1267798645.1177686812.params"
+   ],
+   "stats": {
+    "RollAngle": {
+     "n": 22,
+     "min": -11.107299,
+     "median": 13.84552,
+     "max": 26.765029
+    }
+   }
+  },
+  {
+   "label": "noise",
+   "params": [
+    "Amplitude.x",
+    "Amplitude.y",
+    "Amplitude.z",
+    "Frequency",
+    "Lacunarity",
+    "Octaves",
+    "Roughness",
+    "Seed",
+    "ZoomCorrected"
+   ],
+   "count": 18,
+   "examples": [
+    "1267787041.1475157802.params",
+    "1267786875.1475157800.params",
+    "1267788405.1475157813.params"
+   ],
+   "stats": {
+    "Amplitude.x": {
+     "n": 18,
+     "min": 0.0410999,
+     "median": 0.9287999,
+     "max": 2.4395001
+    },
+    "Amplitude.y": {
+     "n": 18,
+     "min": 0.0,
+     "median": 0.5892999,
+     "max": 3.4475999
+    },
+    "Amplitude.z": {
+     "n": 18,
+     "min": 0.0,
+     "median": 0.3395,
+     "max": 3.9484999
+    },
+    "Frequency": {
+     "n": 18,
+     "min": 0.3804,
+     "median": 1.55174995,
+     "max": 4.3502998
+    },
+    "Lacunarity": {
+     "n": 18,
+     "min": 2.0,
+     "median": 2.0,
+     "max": 2.0
+    },
+    "Octaves": {
+     "n": 18,
+     "min": 6,
+     "median": 6.0,
+     "max": 6
+    },
+    "Roughness": {
+     "n": 18,
+     "min": 0.1,
+     "median": 0.8101,
+     "max": 1.8000999
+    },
+    "Seed": {
+     "n": 18,
+     "min": 0,
+     "median": 0.0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "label": "track-height",
+   "params": [
+    "MaxHeight",
+    "MinHeight",
+    "RayCastFromHeight",
+    "RayCastToHeight"
+   ],
+   "count": 18,
+   "examples": [
+    "1267885488.766582297.params",
+    "1238751163.0.params",
+    "1238751175.1.params"
+   ],
+   "stats": {
+    "MaxHeight": {
+     "n": 18,
+     "min": 1.5,
+     "median": 20.0,
+     "max": 20.0
+    },
+    "MinHeight": {
+     "n": 18,
+     "min": 0.172,
+     "median": 0.5,
+     "max": 1.0
+    },
+    "RayCastFromHeight": {
+     "n": 18,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 3.0
+    },
+    "RayCastToHeight": {
+     "n": 18,
+     "min": -20.0,
+     "median": -20.0,
+     "max": -2.0
+    }
+   }
+  },
+  {
+   "label": "noise",
+   "params": [
+    "Amplitude",
+    "AngularAcceleration",
+    "ArcX",
+    "ArcY",
+    "Frequency",
+    "NumberOfOctaves",
+    "Persistence",
+    "PivotDistance",
+    "RenderDebug",
+    "Shake"
+   ],
+   "count": 15,
+   "examples": [
+    "1264601403.666510369.params",
+    "1261051503.833229698.params",
+    "1254407815.-629980269.params"
+   ],
+   "stats": {
+    "Amplitude": {
+     "n": 15,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.5312999
+    },
+    "AngularAcceleration": {
+     "n": 15,
+     "min": 45.0,
+     "median": 50.0,
+     "max": 120.0
+    },
+    "ArcX": {
+     "n": 15,
+     "min": 5.0,
+     "median": 10.0,
+     "max": 30.0
+    },
+    "ArcY": {
+     "n": 15,
+     "min": 15.0,
+     "median": 15.0,
+     "max": 175.0
+    },
+    "Frequency": {
+     "n": 15,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.3351001
+    },
+    "NumberOfOctaves": {
+     "n": 15,
+     "min": 1,
+     "median": 1,
+     "max": 1
+    },
+    "Persistence": {
+     "n": 15,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.1152
+    },
+    "PivotDistance": {
+     "n": 15,
+     "min": 0.0,
+     "median": 5.0,
+     "max": 13.199999
+    }
+   }
+  },
+  {
+   "label": "subject",
+   "params": [
+    "DebugCorrectZoom",
+    "DebugZoomInSize",
+    "DebugZoomOutSize",
+    "DelayTimer",
+    "MaxFOV",
+    "MinFOV",
+    "SetupDistance",
+    "SetupFOV",
+    "SubjectID",
+    "ZoomInSizeThreshold",
+    "ZoomInTime",
+    "ZoomOutSizeThreshold",
+    "ZoomOutTime"
+   ],
+   "count": 11,
+   "examples": [
+    "1268142365.632574076.params",
+    "1269270113.1217223099.params",
+    "1269271365.1217223126.params"
+   ],
+   "stats": {
+    "DelayTimer": {
+     "n": 11,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 1.0
+    },
+    "MaxFOV": {
+     "n": 11,
+     "min": 90.0,
+     "median": 90.0,
+     "max": 90.0
+    },
+    "MinFOV": {
+     "n": 11,
+     "min": 0.1,
+     "median": 0.1,
+     "max": 20.0
+    },
+    "SetupDistance": {
+     "n": 11,
+     "min": 9.5757399,
+     "median": 10.0,
+     "max": 19.0
+    },
+    "SetupFOV": {
+     "n": 11,
+     "min": 14.4776,
+     "median": 22.0,
+     "max": 42.784698
+    },
+    "SubjectID": {
+     "n": 11,
+     "min": 0,
+     "median": 0,
+     "max": 12
+    },
+    "ZoomInSizeThreshold": {
+     "n": 11,
+     "min": 0.3499999,
+     "median": 0.5,
+     "max": 0.5
+    },
+    "ZoomInTime": {
+     "n": 11,
+     "min": 0.4,
+     "median": 0.4,
+     "max": 0.5
+    },
+    "ZoomOutSizeThreshold": {
+     "n": 11,
+     "min": 2.4574799,
+     "median": 2.75,
+     "max": 3.0
+    },
+    "ZoomOutTime": {
+     "n": 11,
+     "min": 0.25,
+     "median": 0.25,
+     "max": 0.25
+    }
+   }
+  },
+  {
+   "label": "overlay-flash",
+   "params": [
+    "Delay",
+    "OverlayID"
+   ],
+   "count": 10,
+   "examples": [
+    "1268243815.-1572075861.params",
+    "1268056124.-1089603824.params",
+    "1268053221.-1089603834.params"
+   ],
+   "stats": {
+    "Delay": {
+     "n": 10,
+     "min": 0.0,
+     "median": 0.185,
+     "max": 4.8899999
+    },
+    "OverlayID": {
+     "n": 10,
+     "min": 0,
+     "median": 1.0,
+     "max": 2
+    }
+   }
+  },
+  {
+   "label": "rail-timed",
+   "params": [
+    "Delay",
+    "RenderSpline",
+    "SplineID",
+    "SplineStartTime",
+    "SplineTraversalTime",
+    "Transition"
+   ],
+   "count": 10,
+   "examples": [
+    "1270581116.-52920601.params",
+    "1269338796.651740897.params",
+    "1269339166.651740907.params"
+   ],
+   "stats": {
+    "Delay": {
+     "n": 10,
+     "min": 0.0,
+     "median": 0.05499995,
+     "max": 3.0
+    },
+    "SplineID": {
+     "n": 10,
+     "min": -2045774998,
+     "median": -1512490673.0,
+     "max": 701999270
+    },
+    "SplineStartTime": {
+     "n": 10,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 0.17
+    },
+    "SplineTraversalTime": {
+     "n": 10,
+     "min": 0.6999999,
+     "median": 1.5,
+     "max": 4.0
+    },
+    "Transition": {
+     "n": 10,
+     "min": 0.0,
+     "median": 0.25,
+     "max": 1.0199999
+    }
+   }
+  },
+  {
+   "label": "noise",
+   "params": [
+    "Amplitude.x",
+    "Amplitude.y",
+    "Amplitude.z",
+    "Frequency",
+    "Lacunarity",
+    "Octaves",
+    "Roughness",
+    "Seed"
+   ],
+   "count": 8,
+   "examples": [
+    "1267787453.1475157804.params",
+    "1267788405.1475157814.params",
+    "1267713389.1288058420.params"
+   ],
+   "stats": {
+    "Amplitude.x": {
+     "n": 8,
+     "min": 0.0,
+     "median": 0.18609995000000001,
+     "max": 7.9433999
+    },
+    "Amplitude.y": {
+     "n": 8,
+     "min": 0.0993999,
+     "median": 0.1405999,
+     "max": 4.5862002
+    },
+    "Amplitude.z": {
+     "n": 8,
+     "min": 0.0,
+     "median": 0.0496999,
+     "max": 1.0
+    },
+    "Frequency": {
+     "n": 8,
+     "min": 0.2417999,
+     "median": 1.02439995,
+     "max": 1.6819
+    },
+    "Lacunarity": {
+     "n": 8,
+     "min": 2.0,
+     "median": 2.0,
+     "max": 2.2514999
+    },
+    "Octaves": {
+     "n": 8,
+     "min": 6,
+     "median": 6.0,
+     "max": 6
+    },
+    "Roughness": {
+     "n": 8,
+     "min": 0.0917,
+     "median": 1.0700001,
+     "max": 1.2791999
+    },
+    "Seed": {
+     "n": 8,
+     "min": 0,
+     "median": 0.0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "label": "subject",
+   "params": [
+    "DOFBlendAmount",
+    "DOFBlurAmount",
+    "DebugStart",
+    "EndTime",
+    "FocusDistanceEndAmount",
+    "FocusDistanceStartAmount",
+    "FocusInnerRangeEndAmount",
+    "FocusInnerRangeStartAmount",
+    "FocusOuterRangeEndAmount",
+    "FocusOuterRangeStartAmount",
+    "OffsetDistanceFromSubject",
+    "StartTime",
+    "SubjectID",
+    "Visualise"
+   ],
+   "count": 7,
+   "examples": [
+    "1258636130.-1529546018.params",
+    "1258110029.1440688237.params",
+    "1256823208.-133336601.params"
+   ],
+   "stats": {
+    "DOFBlendAmount": {
+     "n": 7,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "DOFBlurAmount": {
+     "n": 7,
+     "min": 1.0,
+     "median": 1.597,
+     "max": 4.2839999
+    },
+    "EndTime": {
+     "n": 7,
+     "min": 0.9169999,
+     "median": 1.0,
+     "max": 4.0
+    },
+    "FocusDistanceEndAmount": {
+     "n": 7,
+     "min": 2.7934301,
+     "median": 26.82023,
+     "max": 167.83981
+    },
+    "FocusDistanceStartAmount": {
+     "n": 7,
+     "min": 0.001,
+     "median": 18.43745,
+     "max": 128.12178
+    },
+    "FocusInnerRangeEndAmount": {
+     "n": 7,
+     "min": 0.97917,
+     "median": 9.8123302,
+     "max": 80.025337
+    },
+    "FocusInnerRangeStartAmount": {
+     "n": 7,
+     "min": 1.0,
+     "median": 10.235269,
+     "max": 35.651329
+    },
+    "FocusOuterRangeEndAmount": {
+     "n": 7,
+     "min": 2.8611299,
+     "median": 22.642709,
+     "max": 206.22765
+    },
+    "FocusOuterRangeStartAmount": {
+     "n": 7,
+     "min": 2.3691101,
+     "median": 22.944389,
+     "max": 94.380707
+    },
+    "StartTime": {
+     "n": 7,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 0.0
+    },
+    "SubjectID": {
+     "n": 7,
+     "min": 0,
+     "median": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "label": "spin",
+   "params": [
+    "Pitch",
+    "Roll",
+    "Speed",
+    "Yaw"
+   ],
+   "count": 4,
+   "examples": [
+    "1258562703.-781135157.params",
+    "1254408268.-1947821838.params",
+    "1254408876.-1947821836.params"
+   ],
+   "stats": {
+    "Speed": {
+     "n": 4,
+     "min": -0.1,
+     "median": 0.012499999999999999,
+     "max": 0.10858
+    }
+   }
+  },
+  {
+   "label": "noise-scaled",
+   "params": [
+    "Amplitude.x",
+    "Amplitude.y",
+    "Amplitude.z",
+    "EndScale",
+    "EndTime",
+    "Frequency",
+    "Lacunarity",
+    "Octaves",
+    "Roughness",
+    "ScaleFrequency",
+    "Seed",
+    "StartScale",
+    "StartTime"
+   ],
+   "count": 3,
+   "examples": [
+    "1267640805.-1604685269.params",
+    "1267640376.-1604685272.params",
+    "1267643038.-1604685241.params"
+   ],
+   "stats": {
+    "Amplitude.x": {
+     "n": 3,
+     "min": 0.0496999,
+     "median": 0.8127999,
+     "max": 0.8127999
+    },
+    "Amplitude.y": {
+     "n": 3,
+     "min": 0.0099999,
+     "median": 0.1502999,
+     "max": 0.1502999
+    },
+    "Amplitude.z": {
+     "n": 3,
+     "min": 0.0414999,
+     "median": 0.1405999,
+     "max": 0.1405999
+    },
+    "EndScale": {
+     "n": 3,
+     "min": 0.5,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "EndTime": {
+     "n": 3,
+     "min": 2.0,
+     "median": 2.0,
+     "max": 2.0
+    },
+    "Frequency": {
+     "n": 3,
+     "min": 4.4759998,
+     "median": 6.4422998,
+     "max": 6.4422998
+    },
+    "Lacunarity": {
+     "n": 3,
+     "min": 2.0,
+     "median": 2.0,
+     "max": 2.0
+    },
+    "Octaves": {
+     "n": 3,
+     "min": 2,
+     "median": 2,
+     "max": 6
+    },
+    "Roughness": {
+     "n": 3,
+     "min": 0.001,
+     "median": 0.001,
+     "max": 0.0074
+    },
+    "Seed": {
+     "n": 3,
+     "min": 0,
+     "median": 113,
+     "max": 113
+    },
+    "StartScale": {
+     "n": 3,
+     "min": 0.3143999,
+     "median": 3.9467999,
+     "max": 14.5795
+    },
+    "StartTime": {
+     "n": 3,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 0.0
+    }
+   }
+  },
+  {
+   "label": "stationary-offset",
+   "params": [
+    "BoundingBoxMax.x",
+    "BoundingBoxMax.y",
+    "BoundingBoxMax.z",
+    "BoundingBoxMin.x",
+    "BoundingBoxMin.y",
+    "BoundingBoxMin.z",
+    "MaxTimeStationary",
+    "MaxTimeToOffset",
+    "MinTimeStationary",
+    "MinTimeToOffset",
+    "NonLinearLerpValue",
+    "UseBezierCurve",
+    "Visualise"
+   ],
+   "count": 3,
+   "examples": [
+    "1251818710.1138899977.params",
+    "1265971040.-1467808910.params",
+    "1265995655.686063202.params"
+   ],
+   "stats": {
+    "BoundingBoxMax.x": {
+     "n": 3,
+     "min": 0.3075,
+     "median": 5.0,
+     "max": 5.3189001
+    },
+    "BoundingBoxMax.y": {
+     "n": 3,
+     "min": 0.56,
+     "median": 1.0,
+     "max": 6.3481998
+    },
+    "BoundingBoxMax.z": {
+     "n": 3,
+     "min": 0.2949,
+     "median": 1.0608999,
+     "max": 5.0
+    },
+    "BoundingBoxMin.x": {
+     "n": 3,
+     "min": -5.0,
+     "median": 0.0,
+     "max": 0.0
+    },
+    "BoundingBoxMin.y": {
+     "n": 3,
+     "min": -1.0,
+     "median": 0.0,
+     "max": 0.0
+    },
+    "BoundingBoxMin.z": {
+     "n": 3,
+     "min": -5.0,
+     "median": 0.0,
+     "max": 0.0
+    },
+    "MaxTimeStationary": {
+     "n": 3,
+     "min": 9.9e-06,
+     "median": 9.9e-06,
+     "max": 9.9e-06
+    },
+    "MaxTimeToOffset": {
+     "n": 3,
+     "min": 1.90487,
+     "median": 2.7603399,
+     "max": 4.0
+    },
+    "MinTimeStationary": {
+     "n": 3,
+     "min": 9.9e-06,
+     "median": 9.9e-06,
+     "max": 9.9e-06
+    },
+    "MinTimeToOffset": {
+     "n": 3,
+     "min": 1.1852999,
+     "median": 2.4588101,
+     "max": 4.0
+    }
+   }
+  },
+  {
+   "label": "other",
+   "params": [],
+   "count": 3,
+   "examples": [
+    "1255084785.-1994733441.params",
+    "1268240358.-1572075870.params",
+    "1259335928.1839951242.params"
+   ],
+   "stats": {}
+  },
+  {
+   "label": "free-camera",
+   "params": [
+    "DepthOfField",
+    "FieldOfView16To9",
+    "FieldOfView4To3",
+    "FocalDistance",
+    "RotationSpeed",
+    "TranslationSpeedMaximum",
+    "TranslationSpeedStandard"
+   ],
+   "count": 3,
+   "examples": [
+    "1264005123.451327746.params",
+    "1264943061.-225226386.params",
+    "1254238035.-1448797302.params"
+   ],
+   "stats": {
+    "DepthOfField": {
+     "n": 3,
+     "min": 0.001,
+     "median": 0.001,
+     "max": 0.001
+    },
+    "FieldOfView16To9": {
+     "n": 3,
+     "min": 57.295631,
+     "median": 57.295776,
+     "max": 57.295776
+    },
+    "FieldOfView4To3": {
+     "n": 3,
+     "min": 37.5,
+     "median": 37.5,
+     "max": 37.5
+    },
+    "FocalDistance": {
+     "n": 3,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 0.0
+    },
+    "RotationSpeed": {
+     "n": 3,
+     "min": 180.0,
+     "median": 180.0,
+     "max": 180.0
+    },
+    "TranslationSpeedMaximum": {
+     "n": 3,
+     "min": 100.0,
+     "median": 100.0,
+     "max": 100.0
+    },
+    "TranslationSpeedStandard": {
+     "n": 3,
+     "min": 5.0,
+     "median": 5.0,
+     "max": 5.0
+    }
+   }
+  },
+  {
+   "label": "spring",
+   "params": [
+    "Damping",
+    "LookSubjectID",
+    "Mass",
+    "PosSubjectID",
+    "SnapToSubjectUponActivation",
+    "Stiffness"
+   ],
+   "count": 3,
+   "examples": [
+    "1267530830.-1377217639.params",
+    "1267114059.-370299271.params",
+    "1268058724.1210004677.params"
+   ],
+   "stats": {
+    "Damping": {
+     "n": 3,
+     "min": 30.0,
+     "median": 30.0,
+     "max": 42.500659
+    },
+    "LookSubjectID": {
+     "n": 3,
+     "min": 30,
+     "median": 30,
+     "max": 30
+    },
+    "Mass": {
+     "n": 3,
+     "min": 5.0,
+     "median": 5.0,
+     "max": 5.0
+    },
+    "PosSubjectID": {
+     "n": 3,
+     "min": 29,
+     "median": 29,
+     "max": 29
+    },
+    "Stiffness": {
+     "n": 3,
+     "min": 100.0,
+     "median": 100.0,
+     "max": 127.69279
+    }
+   }
+  },
+  {
+   "label": "orbit",
+   "params": [
+    "EnableLimits",
+    "HorizontalLimit",
+    "LookAtSubjectID",
+    "OrbitLag",
+    "OrbitSubjectID",
+    "VerticalLimit"
+   ],
+   "count": 3,
+   "examples": [
+    "1267884782.766582295.params",
+    "1242049595.710938560.params",
+    "1242234686.-1796918322.params"
+   ],
+   "stats": {
+    "HorizontalLimit": {
+     "n": 3,
+     "min": 180.0,
+     "median": 180.0,
+     "max": 180.0
+    },
+    "LookAtSubjectID": {
+     "n": 3,
+     "min": 11,
+     "median": 12,
+     "max": 15
+    },
+    "OrbitLag": {
+     "n": 3,
+     "min": 0.25,
+     "median": 0.25,
+     "max": 1.0
+    },
+    "OrbitSubjectID": {
+     "n": 3,
+     "min": 0,
+     "median": 0,
+     "max": 0
+    },
+    "VerticalLimit": {
+     "n": 3,
+     "min": 90.0,
+     "median": 180.0,
+     "max": 180.0
+    }
+   }
+  },
+  {
+   "label": "chase",
+   "params": [
+    "CollisionDistanceOffset",
+    "CollisionHeightAboveTrack",
+    "FieldOfView",
+    "HeightAboveTrack",
+    "Subject",
+    "TimeAheadOfCar"
+   ],
+   "count": 2,
+   "examples": [
+    "1267871499.397183574.params",
+    "1267871546.397183576.params"
+   ],
+   "stats": {
+    "CollisionDistanceOffset": {
+     "n": 2,
+     "min": 0.5,
+     "median": 0.5,
+     "max": 0.5
+    },
+    "CollisionHeightAboveTrack": {
+     "n": 2,
+     "min": 2.0,
+     "median": 2.0,
+     "max": 2.0
+    },
+    "FieldOfView": {
+     "n": 2,
+     "min": 45.0,
+     "median": 45.0,
+     "max": 45.0
+    },
+    "HeightAboveTrack": {
+     "n": 2,
+     "min": 0.5,
+     "median": 0.5,
+     "max": 0.5
+    },
+    "Subject": {
+     "n": 2,
+     "min": 0,
+     "median": 0.0,
+     "max": 0
+    },
+    "TimeAheadOfCar": {
+     "n": 2,
+     "min": -0.1,
+     "median": 0.45,
+     "max": 1.0
+    }
+   }
+  },
+  {
+   "label": "subject",
+   "params": [
+    "Speed",
+    "SubjectID"
+   ],
+   "count": 2,
+   "examples": [
+    "1258713584.595562380.params",
+    "1257432428.-794183365.params"
+   ],
+   "stats": {
+    "Speed": {
+     "n": 2,
+     "min": -0.0199999,
+     "median": 0.24000005,
+     "max": 0.5
+    },
+    "SubjectID": {
+     "n": 2,
+     "min": 0,
+     "median": 0.0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "label": "subject",
+   "params": [
+    "DefaultFoV",
+    "OffsetDistance",
+    "SubjectID"
+   ],
+   "count": 2,
+   "examples": [
+    "1259058291.105326775.params",
+    "1253717809.-2024539517.params"
+   ],
+   "stats": {
+    "DefaultFoV": {
+     "n": 2,
+     "min": 40.0,
+     "median": 50.0,
+     "max": 60.0
+    },
+    "OffsetDistance": {
+     "n": 2,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 0.0
+    },
+    "SubjectID": {
+     "n": 2,
+     "min": 0,
+     "median": 0.0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "label": "impulse-shake",
+   "params": [
+    "Amplitude.x",
+    "Amplitude.y",
+    "Amplitude.z",
+    "Decay",
+    "Frequency",
+    "InnerDistance",
+    "Lacunarity",
+    "MaximumImpulse",
+    "MinimumImpulse",
+    "Octaves",
+    "OuterDistance",
+    "Roughness",
+    "Seed",
+    "TestSetting",
+    "VisualiseShake",
+    "ZoomCorrected"
+   ],
+   "count": 2,
+   "examples": [
+    "1266514979.-391730265.params",
+    "1266489486.31819150.params"
+   ],
+   "stats": {
+    "Amplitude.x": {
+     "n": 2,
+     "min": 1.3724999,
+     "median": 12.96399995,
+     "max": 24.5555
+    },
+    "Amplitude.y": {
+     "n": 2,
+     "min": 0.3142,
+     "median": 1.95884995,
+     "max": 3.6034999
+    },
+    "Amplitude.z": {
+     "n": 2,
+     "min": 0.5,
+     "median": 0.87515,
+     "max": 1.2503
+    },
+    "Decay": {
+     "n": 2,
+     "min": 0.5,
+     "median": 0.625,
+     "max": 0.75
+    },
+    "Frequency": {
+     "n": 2,
+     "min": 1.3674001,
+     "median": 1.7396501,
+     "max": 2.1119001
+    },
+    "InnerDistance": {
+     "n": 2,
+     "min": 50.0,
+     "median": 75.0,
+     "max": 100.0
+    },
+    "Lacunarity": {
+     "n": 2,
+     "min": 2.0,
+     "median": 2.0,
+     "max": 2.0
+    },
+    "MaximumImpulse": {
+     "n": 2,
+     "min": 2.0999999,
+     "median": 2.29999995,
+     "max": 2.5
+    },
+    "MinimumImpulse": {
+     "n": 2,
+     "min": 2.0,
+     "median": 2.0,
+     "max": 2.0
+    },
+    "Octaves": {
+     "n": 2,
+     "min": 6,
+     "median": 6.0,
+     "max": 6
+    },
+    "OuterDistance": {
+     "n": 2,
+     "min": 110.0,
+     "median": 120.0,
+     "max": 130.0
+    },
+    "Roughness": {
+     "n": 2,
+     "min": 0.6811,
+     "median": 0.82175,
+     "max": 0.9624
+    },
+    "Seed": {
+     "n": 2,
+     "min": 0,
+     "median": 0.0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "label": "subject",
+   "params": [
+    "DelayTimer",
+    "DistanceZoomOutWhenNotInShot",
+    "InShotAngle",
+    "InterpolationAmount",
+    "InterpolationAmount_AbscissaMax",
+    "InterpolationAmount_NumValues",
+    "InterpolationAmount_OrdinateScale",
+    "MaxDistanceChange",
+    "MaxOvershootDistance",
+    "SetupDistance",
+    "SetupFOV",
+    "SubjectID",
+    "TimeToInterpolate",
+    "ZoomOutTime"
+   ],
+   "count": 1,
+   "examples": [
+    "1242131911.836647274.params"
+   ],
+   "stats": {
+    "DelayTimer": {
+     "n": 1,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "DistanceZoomOutWhenNotInShot": {
+     "n": 1,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "InShotAngle": {
+     "n": 1,
+     "min": 5.0,
+     "median": 5.0,
+     "max": 5.0
+    },
+    "InterpolationAmount_AbscissaMax": {
+     "n": 1,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "InterpolationAmount_NumValues": {
+     "n": 1,
+     "min": 15,
+     "median": 15,
+     "max": 15
+    },
+    "InterpolationAmount_OrdinateScale": {
+     "n": 1,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "MaxDistanceChange": {
+     "n": 1,
+     "min": 20.0,
+     "median": 20.0,
+     "max": 20.0
+    },
+    "MaxOvershootDistance": {
+     "n": 1,
+     "min": 180.0,
+     "median": 180.0,
+     "max": 180.0
+    },
+    "SetupDistance": {
+     "n": 1,
+     "min": 1.9049799,
+     "median": 1.9049799,
+     "max": 1.9049799
+    },
+    "SetupFOV": {
+     "n": 1,
+     "min": 122.0183,
+     "median": 122.0183,
+     "max": 122.0183
+    },
+    "SubjectID": {
+     "n": 1,
+     "min": 11,
+     "median": 11,
+     "max": 11
+    },
+    "TimeToInterpolate": {
+     "n": 1,
+     "min": 3.3868401,
+     "median": 3.3868401,
+     "max": 3.3868401
+    },
+    "ZoomOutTime": {
+     "n": 1,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 0.0
+    }
+   }
+  },
+  {
+   "label": "subject",
+   "params": [
+    "DelayTimer",
+    "PitchInterpolateTime",
+    "PitchInterpolationAmount",
+    "PitchInterpolationAmount_AbscissaMax",
+    "PitchInterpolationAmount_NumValues",
+    "PitchInterpolationAmount_OrdinateScale",
+    "PitchMaxOvershoot",
+    "SubjectID",
+    "YawInterpolateTime",
+    "YawInterpolationAmount",
+    "YawInterpolationAmount_AbscissaMax",
+    "YawInterpolationAmount_NumValues",
+    "YawInterpolationAmount_OrdinateScale",
+    "YawMaxOvershoot"
+   ],
+   "count": 1,
+   "examples": [
+    "1242205404.-228991576.params"
+   ],
+   "stats": {
+    "DelayTimer": {
+     "n": 1,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "PitchInterpolateTime": {
+     "n": 1,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "PitchInterpolationAmount_AbscissaMax": {
+     "n": 1,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "PitchInterpolationAmount_NumValues": {
+     "n": 1,
+     "min": 15,
+     "median": 15,
+     "max": 15
+    },
+    "PitchInterpolationAmount_OrdinateScale": {
+     "n": 1,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "PitchMaxOvershoot": {
+     "n": 1,
+     "min": 30.0,
+     "median": 30.0,
+     "max": 30.0
+    },
+    "SubjectID": {
+     "n": 1,
+     "min": 11,
+     "median": 11,
+     "max": 11
+    },
+    "YawInterpolateTime": {
+     "n": 1,
+     "min": 1.2,
+     "median": 1.2,
+     "max": 1.2
+    },
+    "YawInterpolationAmount_AbscissaMax": {
+     "n": 1,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "YawInterpolationAmount_NumValues": {
+     "n": 1,
+     "min": 15,
+     "median": 15,
+     "max": 15
+    },
+    "YawInterpolationAmount_OrdinateScale": {
+     "n": 1,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "YawMaxOvershoot": {
+     "n": 1,
+     "min": 30.0,
+     "median": 30.0,
+     "max": 30.0
+    }
+   }
+  },
+  {
+   "label": "other",
+   "params": [
+    "Unused"
+   ],
+   "count": 1,
+   "examples": [
+    "1258635084.-1529546038.params"
+   ],
+   "stats": {}
+  },
+  {
+   "label": "blur-velocity",
+   "params": [
+    "DebugStart",
+    "EndBlurAmount",
+    "EndTime",
+    "EndVelocityMultiplier",
+    "StartBlurAmount",
+    "StartTime",
+    "StartVelocityMultiplier"
+   ],
+   "count": 1,
+   "examples": [
+    "1268998838.-1331730382.params"
+   ],
+   "stats": {
+    "EndBlurAmount": {
+     "n": 1,
+     "min": 0.3549999,
+     "median": 0.3549999,
+     "max": 0.3549999
+    },
+    "EndTime": {
+     "n": 1,
+     "min": 2.0,
+     "median": 2.0,
+     "max": 2.0
+    },
+    "EndVelocityMultiplier": {
+     "n": 1,
+     "min": 1.322,
+     "median": 1.322,
+     "max": 1.322
+    },
+    "StartBlurAmount": {
+     "n": 1,
+     "min": 0.2989999,
+     "median": 0.2989999,
+     "max": 0.2989999
+    },
+    "StartTime": {
+     "n": 1,
+     "min": 0.0,
+     "median": 0.0,
+     "max": 0.0
+    },
+    "StartVelocityMultiplier": {
+     "n": 1,
+     "min": 1.1319999,
+     "median": 1.1319999,
+     "max": 1.1319999
+    }
+   }
+  },
+  {
+   "label": "subject",
+   "params": [
+    "SubjectID",
+    "XOffset",
+    "YOffset"
+   ],
+   "count": 1,
+   "examples": [
+    "1268667604.-1695583104.params"
+   ],
+   "stats": {
+    "SubjectID": {
+     "n": 1,
+     "min": 17,
+     "median": 17,
+     "max": 17
+    },
+    "XOffset": {
+     "n": 1,
+     "min": 1.12872,
+     "median": 1.12872,
+     "max": 1.12872
+    },
+    "YOffset": {
+     "n": 1,
+     "min": 0.6639699,
+     "median": 0.6639699,
+     "max": 0.6639699
+    }
+   }
+  },
+  {
+   "label": "subject",
+   "params": [
+    "Duration",
+    "InterpolationAmount",
+    "InterpolationAmount_AbscissaMax",
+    "InterpolationAmount_NumValues",
+    "InterpolationAmount_OrdinateScale",
+    "SubjectID",
+    "TotalRotationAmount"
+   ],
+   "count": 1,
+   "examples": [
+    "1260370691.748324326.params"
+   ],
+   "stats": {
+    "Duration": {
+     "n": 1,
+     "min": 3.0,
+     "median": 3.0,
+     "max": 3.0
+    },
+    "InterpolationAmount_NumValues": {
+     "n": 1,
+     "min": 15,
+     "median": 15,
+     "max": 15
+    },
+    "InterpolationAmount_OrdinateScale": {
+     "n": 1,
+     "min": 1.0,
+     "median": 1.0,
+     "max": 1.0
+    },
+    "SubjectID": {
+     "n": 1,
+     "min": 0,
+     "median": 0,
+     "max": 0
+    },
+    "TotalRotationAmount": {
+     "n": 1,
+     "min": 180.0,
+     "median": 180.0,
+     "max": 180.0
+    }
+   }
+  },
+  {
+   "label": "subject",
+   "params": [
+    "CastDistanceIfNoSubject",
+    "SubjectID",
+    "UseSubjectForDistance"
+   ],
+   "count": 1,
+   "examples": [
+    "1267885870.766582298.params"
+   ],
+   "stats": {
+    "CastDistanceIfNoSubject": {
+     "n": 1,
+     "min": 5.0,
+     "median": 5.0,
+     "max": 5.0
+    },
+    "SubjectID": {
+     "n": 1,
+     "min": 0,
+     "median": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "label": "collision-ellipsoid",
+   "params": [
+    "DampingAmount",
+    "EllipsoidDimensions.x",
+    "EllipsoidDimensions.y",
+    "EllipsoidDimensions.z",
+    "Offset.x",
+    "Offset.y",
+    "Offset.z",
+    "RenderDebug",
+    "SoftEllipsoidDimensions.x",
+    "SoftEllipsoidDimensions.y",
+    "SoftEllipsoidDimensions.z"
+   ],
+   "count": 1,
+   "examples": [
+    "1252594091.1421787775.params"
+   ],
+   "stats": {
+    "DampingAmount": {
+     "n": 1,
+     "min": 0.0702499,
+     "median": 0.0702499,
+     "max": 0.0702499
+    },
+    "EllipsoidDimensions.x": {
+     "n": 1,
+     "min": 1.4769999,
+     "median": 1.4769999,
+     "max": 1.4769999
+    },
+    "EllipsoidDimensions.y": {
+     "n": 1,
+     "min": 1.319,
+     "median": 1.319,
+     "max": 1.319
+    },
+    "EllipsoidDimensions.z": {
+     "n": 1,
+     "min": 2.9890001,
+     "median": 2.9890001,
+     "max": 2.9890001
+    },
+    "Offset.x": {
+     "n": 1,
+     "min": 0.0219999,
+     "median": 0.0219999,
+     "max": 0.0219999
+    },
+    "Offset.y": {
+     "n": 1,
+     "min": 0.3729999,
+     "median": 0.3729999,
+     "max": 0.3729999
+    },
+    "Offset.z": {
+     "n": 1,
+     "min": 0.3339999,
+     "median": 0.3339999,
+     "max": 0.3339999
+    },
+    "SoftEllipsoidDimensions.x": {
+     "n": 1,
+     "min": 1.4769999,
+     "median": 1.4769999,
+     "max": 1.4769999
+    },
+    "SoftEllipsoidDimensions.y": {
+     "n": 1,
+     "min": 1.319,
+     "median": 1.319,
+     "max": 1.319
+    },
+    "SoftEllipsoidDimensions.z": {
+     "n": 1,
+     "min": 4.0957999,
+     "median": 4.0957999,
+     "max": 4.0957999
+    }
+   }
+  }
+ ],
+ "labels": {
+  "free-camera": 3,
+  "chase": 2,
+  "rail-timed": 10,
+  "spin": 4,
+  "fov-ramp": 230,
+  "depth-of-field": 118,
+  "other": 4,
+  "collision-ellipsoid": 1,
+  "roll": 22,
+  "time-warp": 74,
+  "orbit": 3,
+  "noise-scaled": 79,
+  "drift": 43,
+  "blur-ramp": 97,
+  "blur-velocity": 1,
+  "vignette": 79,
+  "stationary-offset": 3,
+  "impulse-shake": 2,
+  "timed-shake": 107,
+  "spring": 3,
+  "rail": 384,
+  "screen-space-motion-blur": 67,
+  "fade": 65,
+  "subject": 360,
+  "noise": 345,
+  "overlay-flash": 10,
+  "track-height": 18,
+  "fixed-camera": 657
+ },
+ "director": {
+  "scenarios": 108,
+  "plans": 1310,
+  "active_plans": 333,
+  "cut_time_s": {
+   "n": 267,
+   "min": 0.5,
+   "median": 1.7999999,
+   "max": 6.0
+  },
+  "rewind_plans": 230,
+  "primary_styles": [
+   [
+    "Select By Name",
+    204
+   ],
+   [
+    "None",
+    66
+   ],
+   [
+    "Powerplay Detonation",
+    53
+   ],
+   [
+    "Tumble Cam",
+    7
+   ],
+   [
+    "Powerplay Scrolling",
+    2
+   ],
+   [
+    "Powerplay Closest Trackside",
+    1
+   ]
+  ]
+ }
+}
