@@ -4,6 +4,7 @@ Ce fichier est la **source de vérité** pour travailler sans relance humaine. U
 rouvre ce fichier ; chaque passe lit l'état, avance, met à jour l'état, puis s'arrête.
 
 ## Mission
+**Objectif (précisé par l'utilisateur) : une réimplémentation FIDÈLE et surtout DOCUMENTÉE** — comportement identique à l'original ; les détails de mise en œuvre sont laissés à mon jugement. Règle : face à un choix, reproduire d'abord ce que faisait le jeu d'origine (mesuré dans l'exe ou les données) ; chaque choix est consigné avec sa preuve et son niveau de certitude dans `docs/` (registre de décisions) ; les améliorations modernes (ultra-wide, manettes récentes, hautes résolutions…) sont des **options désactivées par défaut**, jamais un changement du comportement de référence.
 Reconstruire le moteur de Split/Second en Rust, usage **strictement personnel** (voir `docs/12-havok.md`) :
 formats de données, physique (couche maison + Havok), rendu wgpu compilable en wasm, manettes Xbox, hautes
 résolutions, éditeur de niveaux. Objectif final de documentation : `docs/blog.md`.
@@ -61,7 +62,16 @@ bilan dans `docs/QUESTIONS.md`, puis **supprimer la relance** (`CronDelete`).
 | T8 | Squelette workspace Rust `ss/` (ss-engine, ss-render wgpu 30, ss-native winit 0.30, ss-web) : `cargo check` natif et wasm, 2 tests, règle « pas d'E/S » vérifiée (recoupé) | done | 1 | limites : lancement natif intermittent sous WSLg et aucun pixel vérifié ; ss-web non testé dans un navigateur (wasm-bindgen CLI absent) ; ss-render sans lien avec ss-engine ; questions dans docs/QUESTIONS.md |
 | T9 | Plan manettes Xbox (gilrs) + résolutions arbitraires : [plan fait dans docs/18] ; [reste] implémentation `gilrs` de `Input`, seuils d'origine (PlayerInput dans l'exe), cibles de rendu redimensionnables | todo | 0 | dépend de T8 (fait) |
 | T11 | Caméras de takedown : `RewindTimeMarker` (qui le pose), `Cameras::cTakeDownCameraMode`, `cGameEventSequenceCameraMode`, directeur de séquences, reprise de contrôle (`ai_to_human…`) | todo | 0 | fonctions 0xab2140, 0xab2c60, 0xa9b4b0, 0xa98820, 0xa9b7e0 ; strings.tsv |
-| T10 | Rédiger `docs/blog.md` + bilan, supprimer la relance | todo | 0 | après T1–T9 |
+| T12 | Usage des middlewares : fonctions liées vs utilisées (Havok, FMOD, D3D/D3DX, DirectInput/XInput, Scaleform, Quazal), code mort ; plan et limites dans docs/22 ; nécessite d'étendre `ExportAnalysis.java` (plages d'adresses, références de données) | todo | 0 | amorces mesurées : XInput = 1 import (ordinal 3 = XInputSetState), D3DX = 7 imports ; borne basse et haute, jamais un chiffre unique |
+| T13 | Chap. 3 de la revue : démarrage, boucle principale, pas fixe à 60 Hz, sous-pas, ordre des mises à jour (point de départ : `0x4b2670`, `docs/13` §5) | todo | 0 | fil conducteur de la revue |
+| T14 | Chap. 4 : rendu (Crayon2), post-traitement, tone mapper (formules dans le bytecode CXF), construction de la projection (FOV vertical ou horizontal ?), particules, secteurs | todo | 0 | décisions C3 et C4 de docs/21 |
+| T15 | Chap. 9 : audio (FMOD, `LLAudio2`, `DynamicMixer`, `AudioStateMachine`) | todo | 0 | |
+| T16 | Chap. 8 : IA (`SSAI`, `AIBase`, pilotes Nemesis) | todo | 0 | |
+| T17 | Chap. 10 : interface (Scaleform, commandes `Gfx…_T`, front-end) | todo | 0 | |
+| T18 | Chap. 11 : réseau (Quazal, `Net`) | todo | 0 | |
+| T19 | Chap. 12 : mémoire, `JobStream`, streaming des secteurs | todo | 0 | |
+| T20 | Chap. 13 : outils internes (TweakVar, `.params`, mise à jour en direct) | todo | 0 | |
+| T10 | **Revue complète « à la Sanglard »** (docs/revue/, plan 00-plan.md, encadrés d'époque hors fil) puis `docs/blog.md` (résumé) ; supprimer la relance en fin | todo | 0 | après T1–T9 et T11–T20 ; rédaction des chapitres « prêts » parallélisable |
 
 ## Conventions de code (demande de l'utilisateur, rétroactives)
 - **Commentaires de code en anglais** (commentaires, docstrings, `//!`, `///`). Les documents `docs/` restent en français ;
@@ -114,4 +124,7 @@ Règles communes :
 - 2026-10-16 21:21 — dépôt git local créé (2 commits, 112 fichiers, jamais de remote) + snapshot.sh + check_git_safety ; agent B (T6) : 1er rapport reçu, IRDS 3899/3899 et RDHS 1274/1274 recoupés par moi, contrôle r0108 en cours ; B relancé avec les règles specs/anglais, second rapport attendu avant fusion de docs/17
 - 2026-10-16 21:24 — T2 — réglages de collision : 6/25 noms dans l'exe (check_params_exe_names), registre 0x8df100 (facteurs de masse par catégorie, noms exacts), docs/19 §5 ; erreur n° 44 (formulation trop forte) — suite : appelant 0x8da2e0 et chargeur des Configs ; agent B (T6) toujours actif (checks en cours), docs/17 non fusionné
 - 2026-10-16 21:28 — T6 terminée (agent B) — rapport recoupé par `specs/run.sh` (16/16 PASS dont ses 4 checks, 2 min 53) et par mes propres runs des parseurs ; docs/17 + index/sidebar, 14 erreurs (n° 45–58) et 6 questions fusionnées ; docs 04/15 et FORMATS.md corrigés — tous les agents sont terminés ; suite : T2 (chargeur 0x8da2e0), puis T3/T5/T7/T9/T11
+
+- 2026-10-16 21:45 — questions des agents : registre de décisions docs/21 (12 questions : 5 décidées/résolues avec preuve, 1 résultat majeur « DirectInput, XInput = vibrations seulement », 6 en cours) ; check_cxf_links (1271/1271) ; wasm-bindgen installé localement ; erreurs n° 59–60 ; but du projet = réimplémentation fidèle et surtout documentée ; T12 (middlewares lié/utilisé + remplacements) planifié ; revue « à la Sanglard » demandée (plan à venir)
+- 2026-10-16 21:48 — revue « à la Sanglard » planifiée (docs/revue/00-plan.md, 18 chapitres, ordre de travail T13 puis T14) ; approche archéologique en encadrés hors fil (docs/revue/fouilles.md, 14 faits datables mesurés, check_dating.py) ; T13–T20 ajoutées au backlog ; faits d'époque : exe lié le 2010-05-05 (MSVC 8.0), zlib 1.2.3, Havok 5.0/5.1/5.5, CRT statique, DirectInput, SM3
 

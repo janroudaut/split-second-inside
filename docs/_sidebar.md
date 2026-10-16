@@ -20,6 +20,11 @@
   - [18 — Squelette Rust](18-squelette-rust.md)
   - [19 — Collisions des véhicules](19-collisions-vehicules.md)
   - [20 — Specs et checks](20-specs-et-verifications.md)
+  - [21 — Registre des décisions](21-registre-des-decisions.md)
+  - [22 — Usage des middlewares](22-usage-des-middlewares.md)
+- Revue
+  - [Plan de la revue](revue/00-plan.md)
+  - [Fouilles (faits datables)](revue/fouilles.md)
 - Suivi
   - [Erreurs](erreurs.md)
   - [Questions](QUESTIONS.md)

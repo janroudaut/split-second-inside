@@ -24,6 +24,10 @@ Journal tenu au fil de l'eau (réussites **et** erreurs). Le billet de synthèse
 | [18-squelette-rust.md](18-squelette-rust.md) | Squelette Rust natif + wasm (agent C) : wgpu 30, winit 0.30, plan manettes et résolutions |
 | [19-collisions-vehicules.md](19-collisions-vehicules.md) | Collisions du châssis : table de types 32×32, filtre, réponse, événements |
 | [20-specs-et-verifications.md](20-specs-et-verifications.md) | Méthode specs/checks avant le code, règle `unsafe`, ce que les checks ont corrigé |
+| [21-registre-des-decisions.md](21-registre-des-decisions.md) | Registre des décisions : réponses aux questions des agents, preuves, certitude |
+| [22-usage-des-middlewares.md](22-usage-des-middlewares.md) | Plan : fonctions liées vs utilisées (Havok, FMOD, D3D, XInput), code mort |
+| [revue/00-plan.md](revue/00-plan.md) | **Revue d'architecture à la Sanglard** : charte, chapitres, état, ordre de travail |
+| [revue/fouilles.md](revue/fouilles.md) | Fouilles : faits datables mesurés, règles des encadrés d'époque |
 | [erreurs.md](erreurs.md) | Journal chronologique de tous les faux pas |
 | [QUESTIONS.md](QUESTIONS.md) | Questions en attente pour l'utilisateur (non bloquantes pour le superviseur) |
 

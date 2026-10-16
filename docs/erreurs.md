@@ -136,3 +136,10 @@ Chronologique. Format : *ce qui s'est passé → cause → correction*.
 56. **`common.py` des parseurs en conflit avec `specs/checks/common.py`** → cause : même nom de module ; correction : parseurs : `fcommon.py`.
 57. **Fichiers temporaires `rdhs/cxf/irds.txt` écrits dans `/home/jroudaut/tmp_dir` (hors zones autorisées)** → cause : commande de comparaison de listes ; correction : supprimés aussitôt (le `refl.txt` voisin n'est pas à moi, non touché).
 58. **Sortie JSON de `link_streams.py` redirigée dans `mesures.txt` (825 Ko)** → cause : argument `/dev/stdout` ; correction : log régénéré avec le JSON dans son propre fichier.
+59. **Fonction décompilée sur la foi d'une chaîne de middleware** : j'ai décompilé `0x9ee8a0` parce qu'elle référençait
+    `pixelAspectRatio`, en croyant tenir la caméra 3D ; c'était le constructeur de `System.capabilities` de Scaleform
+    (champs Flash `hasAudio`, `screenDPI`…). ≈ 14 000 caractères inutiles. → avant de décompiler à partir d'une chaîne,
+    regarder les chaînes voisines de la même fonction et sa région d'adresses (middleware ou code du jeu).
+60. **Recherche de constantes XInput sans vérifier les imports** : j'ai cherché 7 849 et 8 689 dans l'exe pour trouver les
+    zones mortes ; le bon réflexe était de lire d'abord la table d'imports (un seul import XInput, l'ordinal 3), ce qui a
+    changé la question. → table d'imports d'abord, constantes ensuite.
