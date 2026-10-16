@@ -262,13 +262,16 @@ sequenceDiagram
     RT->>JR: control returned after a delay
 ```
 
-**[inf]** The flow above is reconstructed from names and strings; the exact order of calls (who places
-the marker, who orders the player's resumption) remains to be confirmed in the camera code. **[inf]** The
+**[inf]** The flow above was reconstructed from names and strings. **Correction (T11, chapter 7 of the review)**: nothing places a
+`RewindTimeMarker` at the moment of the hit. The marker is a `cCameraHelperEntry` of the powerplay timeline (enum value 3 of `CameraHelperType`,
+unused; the shipped data uses value 4, `CamSelectionAndRWTMarker`) that pushes a record into a 16-slot pool while its authored time window is
+active; the player camera mode polls the pool (`0xab3c40` -> `0xab2c60`) and the takedown mode starts the rewind (`0xa9b4b0` -> `0x7bde10`).
+See `docs/review/07-powerplays-and-rewind.md`. **[inf]** The
 6-second history limit bounds the duration of a takedown replay.
 
 ## 8. What remains to be done (T1)
 - **[done]** Trigger identified (§7): takedown cameras; actions `0x32`/`0x33` are the debug control.
-- **[?]** Who places the `RewindTimeMarker`s, and the detail of the camera director (task T11).
+- **[done, T11]** Who places the markers: the powerplay timeline data (`docs/review/07-powerplays-and-rewind.md`). **[?]** the rest of the camera director.
 - **[?]** The content of the rings of the 10 other subsystems (only the vehicles have been decompiled in detail).
 - **[?]** The fields of the vehicle object read at recording (`+0x175c` position, `+0x177c` rotation, `+0x67c`
   state, `+0x186c` mode): to be linked to a class once it is identified.

@@ -289,4 +289,23 @@ ts = [int(e.get("Effect_EventIDString").split(".")[0]) for f in glob.glob(ROOT +
 day = lambda t: datetime.datetime.fromtimestamp(t, datetime.timezone.utc).date().isoformat()
 check("period: the 82 camera-helper entries carry id stamps from 2009-09-16 to 2010-04-09 (executable linked 2010-05-05)",
       (len(ts), day(min(ts)), day(max(ts))) == (82, "2009-09-16", "2010-04-09"), (day(min(ts)), day(max(ts))))
+
+# ---------------------------------------------------------------- completeness of the "type 4 only" claim and of the data counts
+sites = {}
+for tgt in (0x7C10F0, 0x7C1020, 0x7C1120, 0x7C1160):
+    for m in re.finditer(b"\xe8", TEXT):
+        if m.start() + 5 <= len(TEXT) and (0x401000 + m.start() + 5 + struct.unpack_from("<i", TEXT, m.start() + 1)[0]) & 0xFFFFFFFF == tgt:
+            sites[(tgt, 0x401000 + m.start())] = b"\x6a\x04" in TEXT[m.start() - 16:m.start()]
+check("the 6 call sites of the four type queries all push literal 4 within the 16 bytes before the call",
+      len(sites) == 6 and all(sites.values()), {(hex(a), hex(b)): v for (a, b), v in sites.items()})
+VT = lambda n: vtable(vt[".?AV" + n + "@SplitSecondTimeline@@"])
+check("sibling entry classes use slot 2 for their own update (cAudioEntry 0x58b940, cActionZoneEntry 0x586d20); 21 slots each",
+      VT("cAudioEntry")[2] == 0x58B940 and VT("cActionZoneEntry")[2] == 0x586D20 and len(VT("cAudioEntry")) == len(CH) == 21)
+isbox = [e.get("IsBox") for f in glob.glob(ROOT + "/out/*powerplays/powerplays/**/*.xml", recursive=True)
+         for e in ET.parse(f).getroot().iter("TimeLine_Effect") if e.get("Effect_Name") == "CameraHelper"]
+fl = {f for f in glob.glob(ROOT + "/out/*powerplays/powerplays/**/*.xml", recursive=True) if b'Effect_Name="CameraHelper"' in open(f, "rb").read()}
+check("82 helpers: 49 boxes and 33 points, in 57 files; 84 TakeDownSequences scenario names",
+      (isbox.count("true"), isbox.count("false"), len(fl), len(seq)) == (49, 33, 57, 84), (isbox.count("true"), len(fl), len(seq)))
+check("Effect_Type histogram of the 15,231 entries",
+      types == {"0": 6823, "1": 646, "3": 258, "4": 1235, "5": 1941, "7": 2084, "8": 1452, "9": 298, "11": 37, "12": 82, "13": 103, "14": 118, "15": 154}, types)
 done()
