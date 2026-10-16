@@ -42,3 +42,20 @@ Ghidra sauvegardé sans ré-analyse, objdump).
 - Elle ne se déclenche que quand la session est **inactive** (pas pendant une requête en cours).
 - Garde-fous inscrits dans le fichier (SecuROM, pas de publication, pas de modification du jeu ni de la config
   Claude, machine partagée). Le superviseur ne peut pas les assouplir seul : il écrit une question et continue.
+
+## Filet de sécurité : dépôt git local
+Demande de l'utilisateur : un dépôt git « en filet de sécu ». Il est **strictement local** (aucun remote, aucun push,
+voir `SUPERVISOR.md`, garde-fou 3).
+- **Suivi** (112 fichiers, 8,7 Mo au premier commit) : `docs/`, `specs/`, `tools/`, les crates `ssark/`, `hkx/`, `ss/`,
+  `SUPERVISOR.md`, `FORMATS.md` et les exports texte de `analysis/`.
+- **Ignoré** (`.gitignore`) : `out/` (6,6 Go de données extraites du jeu), `tools/dds_out/` (textures), les `target/`
+  Rust (près de 3 Go), le projet Ghidra (régénérable en ≈ 8 min), les caches Python et `.claude/`.
+- **`tools/supervisor/snapshot.sh "<message>"`** : `git add -A`, **refuse** de valider un fichier de plus de 5 Mo (signe
+  qu'on allait committer des données du jeu : il désindexe et sort en erreur), sinon commit local avec les lignes
+  d'attribution. À lancer en fin de passe.
+- **`specs/checks/check_git_safety.py`** verrouille ces garanties : dépôt non vide, aucun remote, aucun fichier suivi de
+  plus de 5 Mo, rien de suivi sous `out/`, `tools/dds_out/` ou le projet Ghidra.
+- Un dépôt vide créé par `cargo new` dans `ssark/` gênait le suivi de ce dossier : je l'ai **déplacé** (pas supprimé)
+  vers `analysis/ssark-nested-git.bak/` ; il ne contenait aucun commit.
+- Limite : ce dépôt protège contre une fausse manœuvre dans le projet, **pas** contre la perte du disque (aucune copie
+  hors machine, volontairement). Les données du jeu et la mémoire de Claude (`~/.claude/projects/…/memory`) ne sont pas dedans.

@@ -13,7 +13,7 @@ résolutions, éditeur de niveaux. Objectif final de documentation : `docs/blog.
    extraire du code. Analyse statique du fichier sur disque uniquement.
 2. **Ne pas modifier** le dossier d'installation du jeu (lecture seule). Ne rien supprimer hors `out/`, `analysis/`,
    dossiers temporaires du projet.
-3. **Rien de publié** : pas de `git push`, pas de téléversement, pas d'artefact public. Les données du jeu et le code
+3. **Rien de publié** : pas de `git push`, **aucun remote** (le dépôt git est un filet de sécurité strictement local), pas de téléversement, pas d'artefact public. Les données du jeu et le code
    issu de Havok restent locaux.
 4. **Pas de nouvelle installation globale** ni de modification de `~/.claude.json`, `settings.json`, du cron ou des
    MCP sans demande explicite de l'utilisateur (Ghidra + REA sont déjà en place).
@@ -31,7 +31,7 @@ résolutions, éditeur de niveaux. Objectif final de documentation : `docs/blog.
    Docs visuelles : un diagramme Mermaid dès qu'il dit mieux que le texte (flux, états, hiérarchies, dispositions
    mémoire, répartitions). Nouveau fichier → ligne dans `docs/README.md` **et** dans `docs/_sidebar.md`.
    Vérifier les blocs : `tools/mermaid-check.sh docs/<fichier>.md` (≈ 4 s par bloc ; sans argument : tous les docs).
-5. Mettre à jour le backlog (statut, tentatives, notes d'une ligne), puis s'arrêter proprement.
+5. Mettre à jour le backlog (statut, tentatives, notes d'une ligne), puis **`tools/supervisor/snapshot.sh "<message court>"`** (commit local ; le script refuse tout fichier de plus de 5 Mo), puis s'arrêter proprement.
 
 ## Gestion d'erreur (reprise sans attendre l'utilisateur)
 - Toute erreur est **journalisée** dans `docs/erreurs.md` (quoi / cause / correction), même corrigée.
