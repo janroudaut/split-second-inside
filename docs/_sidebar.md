@@ -29,6 +29,7 @@
   - [Caméras](revue/cameras.md)
   - [Style guide caméra](revue/camera-style-guide.md)
   - [Chap. 4 — Rendu](revue/04-rendu.md)
+  - [Chap. 13 — Outils internes](revue/13-outils-internes.md)
 - Suivi
   - [Erreurs](erreurs.md)
   - [Questions](QUESTIONS.md)
