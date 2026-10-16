@@ -37,6 +37,10 @@ Logbook kept as the work progresses (successes **and** mistakes). The summary po
 | [review/13-internal-tools.md](review/13-internal-tools.md) | Chapter 13: tweak variables (TweakVar), `.params` format, loader, "Catnip" systems, debug menus, live or dead |
 | [review/08-ai.md](review/08-ai.md) | Chapter 8 — Artificial intelligence: SSAI/AIBase/DrivingAI classes, per-frame AI update placement, driver construction, difficulty and per-car data, dead code (`check_ai.py`, 80 assertions) |
 | [review/09-audio.md](review/09-audio.md) | Chapter 9 — Audio: dedicated audio thread, double-buffered command queue (52 handlers), 92 of 1,114 FMOD functions imported, home-made mixer/DSP/voice layers, banks vs code (`check_audio.py`) |
+| [review/07-powerplays-and-rewind.md](review/07-powerplays-and-rewind.md) | Review chapter 7: powerplay timelines, the camera-helper rewind marker and its 16-slot pool, takedown camera mode, rewind amount (62.5 factor, 360/180 clamps), half-speed playback, control hand-back timers (0.5 s / 2.0 s) |
+| [review/10-interface.md](review/10-interface.md) | Chapter 10: Scaleform GFx 2.x linked vs reached, home-made `AppGfx::cRenderer`, 324 typed `Gfx…_T`/`as…_T` commands = bound ActionScript function names, 136 `.gfx` movies, front-end as a 3D scene (22 layers = 22 screen classes), HUD params, UI position in the frame loop (`check_interface.py`, 66 assertions) |
+| [review/11-network.md](review/11-network.md) | Chapter 11: Quazal NetZ/Rendez-Vous, the Net/ATVNet layers, the `cATVNetManager` singleton and its modes, the three server environments, state machines, leaderboards, `NetTemp` tick variables, what the port keeps or stubs (`check_network.py`, 44 checks) |
+| [review/12-memory-and-streaming.md](review/12-memory-and-streaming.md) | Chapter 12: allocators (Slag heap, per-thread, 64 MiB), thread census (15 sites), JobStream, BackgroundLoader, overlapped file reads, sector streaming budgets, unread tweaks, port requirements (`check_memory.py`, 102 checks) |
 | [mistakes.md](mistakes.md) | Chronological log of all mistakes |
 | [QUESTIONS.md](QUESTIONS.md) | Pending questions for the user (non-blocking for the supervisor) |
 

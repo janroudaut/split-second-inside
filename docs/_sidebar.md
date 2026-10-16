@@ -32,6 +32,10 @@
   - [Ch. 13 — Internal tools](review/13-internal-tools.md)
   - [Ch. 8 — Artificial intelligence](review/08-ai.md)
   - [Ch. 9 — Audio](review/09-audio.md)
+  - [Ch. 7 — Powerplays, Nemesis and rewind](review/07-powerplays-and-rewind.md)
+  - [Ch. 10 — Interface](review/10-interface.md)
+  - [Ch. 11 — Network](review/11-network.md)
+  - [Ch. 12 — Memory, jobs and streaming](review/12-memory-and-streaming.md)
 - Follow-up
   - [Mistakes](mistakes.md)
   - [Questions](QUESTIONS.md)
