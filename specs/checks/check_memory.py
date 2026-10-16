@@ -213,6 +213,25 @@ check("Scaleform memory is AppGfx::cDLAllocatorMapped (derives GAllocator, singl
 check("0x4f1ef0 is a 3-byte 'ret 0xc' stub, also a slot of cJobDataWrite",
       dis(0x4F1EF0, 3) == ["ret 0xc"] and 0x4F1EF0 in vtable(0xC4AD3C))
 
+fm = rel32({0xB1898A})[0xB1898A]
+check("FMOD memory: FMOD_Memory_Initialize (thunk 0xb1898a, one caller 0x86e095) receives no pool and three callbacks 0x86df90 / 0x86dfe0 / 0x86dfc0 (alloc / realloc / free)",
+      [a for a, _ in fm] == [0x86E095] and IAT[0xB9B4C0] == "fmodex.dll!_FMOD_Memory_Initialize@24"
+      and dis(0x86E080, 0x1A)[:7] == ["push -1", "push 0x86dfc0", "push 0x86dfe0", "push 0x86df90", "push 0", "push 0", "call 0xb1898a"])
+fa = [0x86DF90, 0x86DFC0, 0x86DFE0]
+check("the three FMOD callbacks fetch the audio heap named 'FMOD' (0xc1d7bc) from the registry 0xaf4ac0 ([0xd7d9d8]) and allocate / free there, not through operator new",
+      cstr(0xC1D7BC) == "FMOD" and all("push 0xc1d7bc" in dis(a, 0x20) for a in fa) and all(0x530290 not in call_targets(dis(a, 0x98)) for a in fa)
+      and dis(0xAF4AC0, 6) == ["mov eax, dword ptr [0xd7d9d8]", "ret"])
+tags_ = collections.Counter()
+for a, _ in rel32({0xAF4AC0})[0xAF4AC0]:
+    k = a - TEXT_LO - 5
+    if text[k] == 0x68:
+        try:
+            tags_[cstr(struct.unpack_from("<I", text, k + 1)[0])] += 1
+        except Exception:
+            pass
+check("audio heap registry 0xaf4ac0: 163 call sites; the heaps are selected by name, among them 'SplitSecond APU', 'LLAudio2', 'SoundBank', 'FMOD', 'FileSystem' (and 'TonicHeap' in the Tonic code)",
+      len(rel32({0xAF4AC0})[0xAF4AC0]) == 163 and {"SplitSecond APU", "LLAudio2", "SoundBank", "FMOD", "FileSystem"} <= set(tags_) and "TonicHeap" in {r[1] for r in STRINGS})
+
 # ======================================================================================================================
 # B. Threads
 # ======================================================================================================================
@@ -241,15 +260,24 @@ check("the two other creators have few callers: 0x662420 <- 0x53f15a, 0x53f1fc, 
       and sorted(a for a, _ in rel32({0x75A940})[0x75A940]) == [0x5CEAF3, 0x8E9848])
 
 
+vt_members = collections.defaultdict(set)
+for r in RTTI:
+    for x in vtable(int(r[3], 16)):
+        vt_members[x].add(r[0][4:-2])
+check("the two _beginthreadex callers are virtual slots: 0x5ceae0 inside Quazal::ObjectThreadRoot/ThreadVariable code (slots 0x5ce9e0, 0x5cea20...), 0x8e97c0 = a slot of Scaleform's GThread",
+      "GThread" in vt_members[0x8E97C0] and "ObjectThreadRoot@Quazal" in vt_members[0x5CE9E0] and owner(0x5CEAF3) == 0x5CEAE0
+      and 0x5CE9E0 < 0x5CEAE0 < 0x5CEBD0 and "?$ThreadVariable@I@Quazal" in vt_members[0x5CEBD0])
 check("Init::Main (0xa18020): name 0xc4ab54, stack 0x4000, entry 0xa17ff0, defaults for priority/core",
       cstr(0xC4AB54) == "Init::Main" and "mov dword ptr [esp + 0x20], 0x4000" in body(0xA18020) and "mov ebx, 0xa17ff0" in body(0xA18020))
 loading = [(0x414680, "0x20000", None, "2"), (0x414E10, "0x10000", "0xffffffff", "2"), (0x4153E0, "0x10000", "0xffffffff", "2")]
 ok = cstr(0xBA2AC0) == "Loading Thread"
+b = body(0x412190)
+ok &= all(x in b for x in ("mov dword ptr [ebp - 0x20], 0xba2ac0", "mov dword ptr [ebp - 0x1c], 0xffffffff", "mov dword ptr [ebp - 0x18], 2", "mov dword ptr [ebp - 0x14], 0x10000"))
 for fn, stack, prio, core in loading:
     b = body(fn)
     ok &= f"mov dword ptr [esp + 0x20], {stack}" in b and "mov dword ptr [esp + 0x1c], 2" in b and "mov dword ptr [esp + 0x14], 0xba2ac0" in b
     ok &= prio is None or f"mov dword ptr [esp + 0x18], {prio}" in b
-check("'Loading Thread' x3 (0x414680, 0x414e10, 0x4153e0): core 2, stack 0x20000 / 0x10000 / 0x10000, priority -1 (below normal) on the last two",
+check("'Loading Thread' x4 (0x412190, 0x414680, 0x414e10, 0x4153e0): core 2, stack 0x10000 / 0x20000 / 0x10000 / 0x10000, priority -1 on all but 0x414680",
       ok)
 b = body(0x420630)
 check("'Compositor Compressor Thread' (0x420630): core 2, stack and priority left at defaults",
@@ -483,6 +511,31 @@ reg = disa(0xB81750, 0x40)
 check("registration of 0xd82800 / 0xd82808 under those two names",
       any(t == "push 0xc19938" for _, t in reg) and cstr(0xC19938) == "game_setup/disable_sector_streaming"
       and cstr(0xC1995C) == "game_setup/low_res_sector_textures" and any(t == "push 0xd82808" for _, t in disa(0xB81770, 0x20)))
+
+# --- physics job pool: where the Havok thread settings go -------------------------------------------------------------
+HT = {"zero": 0xD7443C, "one": 0xD18EC0, "two": 0xD18EC8, "three": 0xD18ED0, "four": 0xD18ED8, "five": 0xD18EE0}
+okh = [u32(a) for a in HT.values()] == [0, 3, 1, 2, 4, 5]
+for nm_, va in HT.items():
+    okh &= {owner(a) for a in stored(va) if TEXT_LO <= a < 0xB9B000} <= {0xB662D0, 0x53EC60}
+okh &= all(0x53EC60 in {owner(a) for a in stored(va) if TEXT_LO <= a < 0xB9B000} for va in HT.values())
+check("physics job pool 0x53ec60 (built by 0x539e30, its only caller) reads the six 'HavokThreads/zero..five' tweaks (defaults 0, 3, 1, 2, 4, 5) and starts its threads through 0x662420 with entries 0x540ff0 and 0x540e60",
+      okh and [a for a, _ in rel32({0x53EC60})[0x53EC60]] == [0x539E74] and owner(0x539E74) == 0x539E30
+      and has(body(0x53EC60), ["push 0x540ff0", "call 0x662420"]) and has(body(0x53EC60), ["push 0x540e60", "call 0x662420"]))
+okn = True
+for nm_, va in (("number", 0xD18C8C), ("ppuNumber", 0xD18C94), ("spuNumber", 0xD18C9C)):
+    okn &= {owner(a) for a in stored(va) if TEXT_LO <= a < 0xB9B000} == {0xB662D0} and len(stored(va)) >= 1
+check("HavokThreads/number (3), ppuNumber (1) and spuNumber (2) are registered by 0xb662d0 and no instruction reads them (direct references only)",
+      okn and [u32(a) for a in (0xD18C8C, 0xD18C94, 0xD18C9C)] == [3, 1, 2])
+
+# --- budgets: registered, never read ----------------------------------------------------------------------------------
+BUD = {"Budgets/Environment": 0xD38E90, "Budgets/Vehicle": 0xD38E98, "Budgets/Powerplay": 0xD38EA0, "Budgets/UI": 0xD38EA8, "Budgets/VFX Costs": 0xD38EB0,
+       "Budgets/Fixed Costs": 0xD38EB8, "Budgets/Frontend Fixed": 0xD6F970, "Budgets/Frontend Variable": 0xD0ED68}
+okb = True
+for nm_, va in BUD.items():
+    code = [a for a in stored(va) if TEXT_LO <= a < 0xB9B000]
+    okb &= len(code) == 1 and owner(code[0]) in (0xB79080, 0xB662D0) and nm_ in names
+check("the 8 Budgets/* tweak booleans are registered by the static initialisers (0xb79080 / 0xb662d0) and no other instruction embeds their address (direct references only)",
+      okb)
 
 # --- sector streaming creates the file names -------------------------------------------------------------------------
 fmts = {0xC1909C: "%s.Stream.ark", 0xC19194: "%s.Static.ark", 0xC191B0: "%s|%s.streamtex", 0xC191E8: ".sectorInfo", 0xC23D48: "%sMD.model.stream"}
