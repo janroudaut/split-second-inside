@@ -777,4 +777,16 @@ check("four dummy rigid bodies (0x7d96c0, global 0xd830b8): 0.5 box shapes with 
 cnt = lambda pat: len({r[0] for r in RTTI if re.search(pat, r[0])})
 check("RTTI census of Havok: 272 names start with hk (225 hkp, 47 other), 298 contain 'hk'; the figures 288 / 241 of docs/12 are not reproduced by this rule",
       (cnt(r"^\.\?A[VU]hk"), cnt(r"^\.\?A[VU]hkp"), cnt(r"^\.\?A[VU]hk(?!p)"), cnt(r"hk")) == (272, 225, 47, 298), (cnt(r"^\.\?A[VU]hk"), cnt(r"^\.\?A[VU]hkp"), cnt(r"hk")))
+cc = {"cConeAndTwistConstraintData": (0xB241D0, 0xAD82F0), "cUniversalJointData": (0xB247E0, 0xAD8920)}
+check("HavokExtensions::cConeAndTwistConstraintData and cUniversalJointData are the studio's own hkpConstraintData subclasses (12-slot vtables), each built from one vehicle-side function (0xad82f0, 0xad8920); the Vehicle:: classes wrap them as dynamic-part joints",
+      all(HIER[k + "@HavokExtensions"][0] == "hkpConstraintData" and len(VT[k][0][1]) == 12 and a in calls(b) for k, (a, b) in cc.items())
+      and HIER["cConeAndTwistData@Vehicle"] == ["cDynamicPartConstraintData@Vehicle"] and HIER["cUniversalJointConstraintData@Vehicle"] == ["cDynamicPartConstraintData@Vehicle"])
+import glob as _glob
+W57 = _glob.glob(ROOT + "/out/**/*.w57", recursive=True)
+blobs = [open(f, "rb").read() for f in W57]
+cls = {b"HavokTriggerPhantomExportUserDataContainer": 14, b"HavokTriggerSystemExportUserData": 19, b"HavokAreaOfEffectExportUserDataContainer": 19, b"HavokFurnitureObjectExportUserData": 16,
+       b"HavokRespotBoxExportUserDataContainer": 10, b"HavokAnimatedSystemExportUserDataContainer": 14, b"SingleBody_UD": 27, b"CompoundBody_UD": 16}
+got = {k: sum(1 for b in blobs if k in b) for k in cls}
+check("the 193 level packfiles carry the export classes the runtime consumes, in this many files: trigger phantom containers 14, trigger systems 19, AoE containers 19, furniture objects 16, respot boxes 10, animated systems 14, SingleBody_UD 27, CompoundBody_UD 16",
+      len(W57) == 193 and got == cls, {k.decode(): v for k, v in got.items()})
 done()
