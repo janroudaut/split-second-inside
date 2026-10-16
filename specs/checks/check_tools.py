@@ -1,4 +1,4 @@
-"""SPEC tools-1: the TweakVar system, the `.params` text format and the debug menus (docs/revue/13-outils-internes.md).
+"""SPEC tools-1: the TweakVar system, the `.params` text format and the debug menus (docs/review/13-internal-tools.md).
 
 Measured on the exe bytes (capstone disassembly, PE sections, initializer table), analysis/rtti-*.txt/tsv and the extracted .params files:
   - registry: node classes (vtables = RTTI), node layout (+4 pointer to the live variable, +8/+0xc range), typed registrars, singleton 0xd6fca8

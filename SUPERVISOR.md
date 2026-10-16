@@ -29,14 +29,14 @@ résolutions, éditeur de niveaux. Objectif final de documentation : `docs/blog.
 2. Choisir la **première tâche `doing`**, sinon la première `todo` du backlog ci-dessous.
 3. Travailler par **tranches courtes** (une question précise à la fois) ; privilégier `tools/q.py` et les TSV
    (`analysis/`) avant d'appeler REA (chaque appel REA ≈ 3 Ko de métadonnées) ; décompiler en lots (`batch_decompile`).
-4. À chaque résultat utile : mettre à jour `docs/` (fichier de l'étape + `erreurs.md` si faux pas) et la mémoire projet.
+4. À chaque résultat utile : mettre à jour `docs/` (fichier de l'étape + `mistakes.md` si faux pas) et la mémoire projet.
    Docs visuelles : un diagramme Mermaid dès qu'il dit mieux que le texte (flux, états, hiérarchies, dispositions
    mémoire, répartitions). Nouveau fichier → ligne dans `docs/README.md` **et** dans `docs/_sidebar.md`.
    Vérifier les blocs : `tools/mermaid-check.sh docs/<fichier>.md` (≈ 4 s par bloc ; sans argument : tous les docs).
 5. Mettre à jour le backlog (statut, tentatives, notes d'une ligne), puis **`tools/supervisor/snapshot.sh "<message court>"`** (commit local ; le script refuse tout fichier de plus de 5 Mo), puis s'arrêter proprement.
 
 ## Gestion d'erreur (reprise sans attendre l'utilisateur)
-- Toute erreur est **journalisée** dans `docs/erreurs.md` (quoi / cause / correction), même corrigée.
+- Toute erreur est **journalisée** dans `docs/mistakes.md` (quoi / cause / correction), même corrigée.
 - Une approche qui échoue → **changer de méthode** (pas de répétition à l'identique). Max **2 tentatives** par
   approche, **3 approches** par tâche ; ensuite statut `blocked` + raison dans le backlog + question dans
   `docs/QUESTIONS.md`, et passer à la tâche suivante.
@@ -66,15 +66,15 @@ bilan dans `docs/QUESTIONS.md`, puis **supprimer la relance** (`CronDelete`).
 | T12 | Usage des middlewares : fonctions liées vs utilisées (Havok, FMOD, D3D/D3DX, DirectInput/XInput, Scaleform, Quazal), code mort ; plan et limites dans docs/22 ; nécessite d'étendre `ExportAnalysis.java` (plages d'adresses, références de données) | todo | 0 | amorces mesurées : XInput = 1 import (ordinal 3 = XInputSetState), D3DX = 7 imports ; borne basse et haute, jamais un chiffre unique |
 | T13 | Chap. 3 de la revue : démarrage, boucle principale, pas fixe à 60 Hz, sous-pas, ordre des mises à jour (point de départ : `0x4b2670`, `docs/13` §5) | done | 1 | fil conducteur de la revue |
 | T14 | Chap. 4 : rendu (Crayon2), post-traitement, tone mapper (formules dans le bytecode CXF), construction de la projection (FOV vertical ou horizontal ?), particules, secteurs | done | 1 | décisions C3 et C4 de docs/21 |
-| T15 | Chap. 9 : audio (FMOD, `LLAudio2`, `DynamicMixer`, `AudioStateMachine`) | todo | 0 | |
-| T16 | Chap. 8 : IA (`SSAI`, `AIBase`, pilotes Nemesis) | todo | 0 | |
+| T15 | Chap. 9 : audio (FMOD, `LLAudio2`, `DynamicMixer`, `AudioStateMachine`) | done | 1 | |
+| T16 | Chap. 8 : IA (`SSAI`, `AIBase`, pilotes Nemesis) | done | 1 | |
 | T17 | Chap. 10 : interface (Scaleform, commandes `Gfx…_T`, front-end) | todo | 0 | |
 | T18 | Chap. 11 : réseau (Quazal, `Net`) | todo | 0 | |
 | T19 | Chap. 12 : mémoire, `JobStream`, streaming des secteurs | todo | 0 | |
 | T20 | Chap. 13 : outils internes (TweakVar, `.params`, mise à jour en direct) | done | 1 | |
 | T21 | Caméras : documenter les mouvements de caméra (vocabulaire Tripod/Cameras, données `Cameras/Data`, grammaire de plans du `CameraDirector`), **style guide** de production, jeu de données JSON, **artefact** | done | 1 | demande utilisateur : livrables maintenant ; matière en mémoire (`camera-knowledge-idea`) |
 | T22 | Ressources caméra pour Fast Track Studio (`resources/alta-camera/` : JSON, style guide, README) ; **pas de serveur MCP de ce côté** (consigne utilisateur) | done | 1 | alta lu en lecture seule |
-| T10 | **Revue complète « à la Sanglard »** (docs/revue/, plan 00-plan.md, encadrés d'époque hors fil) puis `docs/blog.md` (résumé) ; supprimer la relance en fin | todo | 0 | après T1–T9 et T11–T20 ; rédaction des chapitres « prêts » parallélisable |
+| T10 | **Revue complète « à la Sanglard »** (docs/review/, plan 00-plan.md, encadrés d'époque hors fil) puis `docs/blog.md` (résumé) ; supprimer la relance en fin | todo | 0 | après T1–T9 et T11–T20 ; rédaction des chapitres « prêts » parallélisable |
 
 ## Conventions de code (demande de l'utilisateur, rétroactives)
 - **Commentaires de code en anglais** (commentaires, docstrings, `//!`, `///`). Les documents `docs/` restent en français ;
@@ -100,14 +100,14 @@ superviseur. Les chantiers sans exe ni Ghidra peuvent tourner en parallèle dans
 | Agent | Tâche | Périmètre d'écriture exclusif |
 |---|---|---|
 | A | T4 — lecteur `.hkx` Havok 5.5 en Rust (TERMINÉ) | `hkx/` (crate autonome, sans workspace racine), `tools/hkx/`, `docs/16-havok-packfiles.md` |
-| B | T6 — formats `r0108` / `IRDS` / `RDHS` (TERMINÉ) | `tools/formats/`, `analysis/formats/`, `docs/17-formats-irds-r0108.md` |
-| C | T8 — squelette Rust natif + wasm (TERMINÉ) (`ss-engine`, `ss-render` wgpu, `ss-native`, `ss-web`) | `ss/` (son propre workspace, dépend de `../ssark`), `docs/18-squelette-rust.md` |
+| B | T6 — formats `r0108` / `IRDS` / `RDHS` (TERMINÉ) | `tools/formats/`, `analysis/formats/`, `docs/17-irds-r0108-formats.md` |
+| C | T8 — squelette Rust natif + wasm (TERMINÉ) (`ss-engine`, `ss-render` wgpu, `ss-native`, `ss-web`) | `ss/` (son propre workspace, dépend de `../ssark`), `docs/18-rust-skeleton.md` |
 
 Règles communes :
-- **Interdit aux agents** : éditer `SUPERVISOR.md`, `docs/README.md`, `docs/_sidebar.md`, `docs/erreurs.md`,
+- **Interdit aux agents** : éditer `SUPERVISOR.md`, `docs/README.md`, `docs/_sidebar.md`, `docs/mistakes.md`,
   `docs/QUESTIONS.md`, la mémoire, le cron, les MCP ; appeler REA/Ghidra (session unique, réservée au superviseur).
   Ils consignent erreurs et questions **dans leur propre doc** (sections « Erreurs » et « Questions ») ; le superviseur
-  fusionne (backlog, `erreurs.md`, index, sidebar) quand l'agent a terminé.
+  fusionne (backlog, `mistakes.md`, index, sidebar) quand l'agent a terminé.
 - Mêmes garde-fous que ci-dessus (SecuROM, rien de publié, jeu en lecture seule).
 - Machine partagée : `nice`, `cargo -j 3`, pas plus de 2 Go de mémoire par agent (la session Ghidra ne doit pas être
   tuée par un manque de mémoire).
@@ -129,7 +129,7 @@ Règles communes :
 - 2026-10-16 21:28 — T6 terminée (agent B) — rapport recoupé par `specs/run.sh` (16/16 PASS dont ses 4 checks, 2 min 53) et par mes propres runs des parseurs ; docs/17 + index/sidebar, 14 erreurs (n° 45–58) et 6 questions fusionnées ; docs 04/15 et FORMATS.md corrigés — tous les agents sont terminés ; suite : T2 (chargeur 0x8da2e0), puis T3/T5/T7/T9/T11
 
 - 2026-10-16 21:45 — questions des agents : registre de décisions docs/21 (12 questions : 5 décidées/résolues avec preuve, 1 résultat majeur « DirectInput, XInput = vibrations seulement », 6 en cours) ; check_cxf_links (1271/1271) ; wasm-bindgen installé localement ; erreurs n° 59–60 ; but du projet = réimplémentation fidèle et surtout documentée ; T12 (middlewares lié/utilisé + remplacements) planifié ; revue « à la Sanglard » demandée (plan à venir)
-- 2026-10-16 21:48 — revue « à la Sanglard » planifiée (docs/revue/00-plan.md, 18 chapitres, ordre de travail T13 puis T14) ; approche archéologique en encadrés hors fil (docs/revue/fouilles.md, 14 faits datables mesurés, check_dating.py) ; T13–T20 ajoutées au backlog ; faits d'époque : exe lié le 2010-05-05 (MSVC 8.0), zlib 1.2.3, Havok 5.0/5.1/5.5, CRT statique, DirectInput, SM3
+- 2026-10-16 21:48 — revue « à la Sanglard » planifiée (docs/review/00-plan.md, 18 chapitres, ordre de travail T13 puis T14) ; approche archéologique en encadrés hors fil (docs/review/digs.md, 14 faits datables mesurés, check_dating.py) ; T13–T20 ajoutées au backlog ; faits d'époque : exe lié le 2010-05-05 (MSVC 8.0), zlib 1.2.3, Havok 5.0/5.1/5.5, CRT statique, DirectInput, SM3
 - 2026-10-16 21:55 — T2 — correction majeure : deux arborescences de réglages de véhicule (A liée par nom, 71 fichiers ; B = données du kit véhicule Havok) ; chargeur 0x8da2e0 → 18 enregistreurs ; kit véhicule Havok lié (13 classes, 6/7 noms identiques) ; docs/19 §4 réécrite, docs/12 et 22 complétées ; check_vehicle_configs (7/7) ; erreurs n° 61–62 — suite : relier noms enregistrés et décalages (enregistreurs 0x8e5130… 0x8dc800), puis T13
 - 2026-10-16 21:58 — T2 — plan du sous-bloc Chassis tiré de 0x8df100 (30 réglages, décalages, plages ; analysis/vehicle-chassis-registry.tsv) ; plages données = plages code sur 2 053 occurrences ; facteurs de masse = emplacements 0x1180…0x11a0, catégories 0/1/2 + état crashé (5), valeurs réelles (boss ×0,1 vs drone ×10, etc.) ; correction frottement/restitution ; check_vehicle_registry (6/6 après correction d'un appariement trop large) ; erreurs n° 63–64 — suite : les 17 autres enregistreurs, puis T13
 - 2026-10-16 22:22 — demande utilisateur : (1) idée « caméras / style guide / MCP pour Fast Track Studio » mise en **mémoire seulement** (T21, T22 en `différé`, matière mesurée conservée) ; (2) **plus aucune interaction avec les autres dépôts locaux** (garde-fou n° 7) ; transparence : j'avais lu en lecture seule 4 fichiers du dépôt alta avant la consigne, rien modifié — T2 reste la tâche en cours
@@ -137,8 +137,9 @@ Règles communes :
 - 2026-10-16 22:25 — point de reprise avant /compact : chantier caméra T21/T22 en cours, état détaillé et prochaines étapes dans la mémoire `camera-knowledge-idea` ; `tools/cameras/params.py` écrit ; grammaire de plans mesurée (139 scénarios, 408 plans actifs, médiane de coupe 1,70 s) ; T2 en pause (registre Chassis fait, 17 enregistreurs restants) ; T13 à venir
 
 
-- 2026-10-16 22:55 — T21/T22 faits : `tools/cameras/build_dataset.py` → `analysis/camera-knowledge.json` (2 791 sections, 49 signatures, 108 scénarios/1 310 plans), check `check_camera_dataset.py`, `docs/revue/{cameras,camera-style-guide}.md`, `resources/alta-camera/`, artefact privé https://claude.ai/artifact/Vjspku9UrAQDabCfY7CDY9. Serveur MCP supprimé sur demande. Reste : appariement section→classe `*Data`, CrashMode, FoV vertical/horizontal. Règle : aucune recherche hors projet/`~/projects`.
-- 2026-10-16 23:20 — T14 faite (agent) : `docs/revue/04-rendu.md`, `check_render_chain.py` (50 vérifications), `tools/shaders/{d3d9dis,sm3sim}.py` ; C4 décidée : FoV de la donnée = angle vertical à 16:9 (largeur de vue 2·tan(fov/2)·16/9). Reste : choix 4:3/16:9 à l'exécution, écran partagé, sortie sRGB, ordre des passes. T13 et T2 en cours (agents).
-- 2026-10-16 23:40 — T13 faite (agent) : `docs/revue/03-boucle-principale.md`, `check_main_loop.py` (63 assertions) ; affichage plafonné à 30 i/s, pas de simulation fixe 1/60 s (2 ticks par 1/30 s, max `NetTemp/TickRateMax`), Update puis Render par image. À faire : renuméroter les erreurs T13 (66–71 en doublon avec T14/T2) quand T2 aura fini.
+- 2026-10-16 22:55 — T21/T22 faits : `tools/cameras/build_dataset.py` → `analysis/camera-knowledge.json` (2 791 sections, 49 signatures, 108 scénarios/1 310 plans), check `check_camera_dataset.py`, `docs/review/{cameras,camera-style-guide}.md`, `resources/alta-camera/`, artefact privé https://claude.ai/artifact/Vjspku9UrAQDabCfY7CDY9. Serveur MCP supprimé sur demande. Reste : appariement section→classe `*Data`, CrashMode, FoV vertical/horizontal. Règle : aucune recherche hors projet/`~/projects`.
+- 2026-10-16 23:20 — T14 faite (agent) : `docs/review/04-rendering.md`, `check_render_chain.py` (50 vérifications), `tools/shaders/{d3d9dis,sm3sim}.py` ; C4 décidée : FoV de la donnée = angle vertical à 16:9 (largeur de vue 2·tan(fov/2)·16/9). Reste : choix 4:3/16:9 à l'exécution, écran partagé, sortie sRGB, ordre des passes. T13 et T2 en cours (agents).
+- 2026-10-16 23:40 — T13 faite (agent) : `docs/review/03-main-loop.md`, `check_main_loop.py` (63 assertions) ; affichage plafonné à 30 i/s, pas de simulation fixe 1/60 s (2 ticks par 1/30 s, max `NetTemp/TickRateMax`), Update puis Render par image. À faire : renuméroter les erreurs T13 (66–71 en doublon avec T14/T2) quand T2 aura fini.
 - 2026-10-16 23:55 — T2 (suite) faite (agent) : 17 enregistreurs (174 flottants, 49 courbes, 3 vecteurs, 1 booléen), A.1 corrigée (31 flottants, `Mass`), 136 valeurs de fichiers hors plage du code (plages = métadonnées ?). Erreurs T13 renumérotées 76–81 (collision de numérotation entre agents parallèles : à l'avenir, un agent écrit ses erreurs dans son rapport et je les insère). Reste T2 : `Mods` (B), couches.
-- 2026-10-17 00:20 — T20 faite (agent) : `docs/revue/13-outils-internes.md`, `check_tools.py` (67 assertions) ; 5 415 sites d'enregistrement de variables, 1 302 fichiers `.params` conformes, `NullTweakInterface` seule implémentation (pas de lien réseau), menu de debug construit sans condition, `Cheats/qa_menus` en BSS. Reste : analyseur `.params` non localisé, lien noms construits ↔ nœuds. Erreurs n° 82–88 insérées.
+- 2026-10-17 00:20 — T20 faite (agent) : `docs/review/13-internal-tools.md`, `check_tools.py` (67 assertions) ; 5 415 sites d'enregistrement de variables, 1 302 fichiers `.params` conformes, `NullTweakInterface` seule implémentation (pas de lien réseau), menu de debug construit sans condition, `Cheats/qa_menus` en BSS. Reste : analyseur `.params` non localisé, lien noms construits ↔ nœuds. Erreurs n° 82–88 insérées.
+- 2026-10-17 01:10 — T15 (audio, `check_audio.py` 72 checks) et T16 (IA, `check_ai.py` 80 assertions) faites (agents) ; erreurs n° 89–101 insérées. Documentation entière traduite en anglais (voix impersonnelle, pas de première personne) ; fichiers renommés en anglais (docs/revue → docs/review, erreurs.md → mistakes.md). Reste : traduire SUPERVISOR.md ; mettre à jour docs/review/03-main-loop.md §8 question 2 avec la réponse audio (T15).

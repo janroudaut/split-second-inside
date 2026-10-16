@@ -1,16 +1,16 @@
-# Ressources caméra pour Fast Track Studio
+# Camera resources for Fast Track Studio
 
-Fichiers prêts à être lus par un serveur MCP côté `alta` (rien n'est installé ni modifié là-bas) :
+Files ready to be read by an MCP server on the `alta` side (nothing is installed or modified there):
 
-| Fichier | Contenu |
+| File | Content |
 |---|---|
-| `camera-knowledge.json` | 2 791 sections de caméra du jeu regroupées en 49 signatures de paramètres, étiquetées par type de mouvement (`rail`, `fixed-camera`, `noise`, `timed-shake`, `fov-ramp`, `time-warp`, `depth-of-field`, `roll`, `drift`…), avec min/médiane/max par paramètre ; section `director` : durées de plan, styles de caméra, usage du rembobinage |
-| `style-guide.md` | règles de montage chiffrées, prêtes à injecter dans un prompt |
+| `camera-knowledge.json` | 2,791 camera sections from the game grouped into 49 parameter signatures, labelled by movement type (`rail`, `fixed-camera`, `noise`, `timed-shake`, `fov-ramp`, `time-warp`, `depth-of-field`, `roll`, `drift`…), with min/median/max per parameter; `director` section: shot durations, camera styles, use of rewind |
+| `style-guide.md` | quantified editing rules, ready to inject into a prompt |
 
-Régénération : `python3 tools/cameras/build_dataset.py` (check : `specs/checks/check_camera_dataset.py`). Les étiquettes sont déduites des noms de paramètres (`[inf]`), les chiffres sont mesurés (`[obs]`).
+Regeneration: `python3 tools/cameras/build_dataset.py` (check: `specs/checks/check_camera_dataset.py`). The labels are deduced from parameter names (`[inf]`), the figures are measured (`[obs]`).
 
-## Pistes d'intégration (à décider côté alta)
+## Integration leads (to be decided on the alta side)
 
-- Vocabulaire : le jeu a des durées de plan (médiane 1,8 s) et des mouvements (rail 0,5–20 s, rampe de FoV 45° → 38° en 0,84 s, roulis ≈ 14°, tremblement) qui peuvent nourrir `camera_move` (durée, amplitude) ou un outil de lecture du type `camera_reference(type)`.
-- `CameraFraming::SHOTS` raisonne en focale ; le jeu en champ de vision (médiane 50°, plage 5°–90°). `[obs]` `FieldOfView16To9` est l’angle vertical à 16:9 (docs/revue/04-rendu.md, C4) ; à utiliser tel quel pour convertir (avec `SENSOR_HALF_H = 12`, 50° vertical ≈ 26 mm, 50° horizontal en 16:9 ≈ 46 mm).
-- Les noms de styles du réalisateur (Powerplay Detonation, Tumble Cam, Drive By Cam, Barrier Collision…) sont du vocabulaire de plan de course, sans équivalent direct dans le cadrage « sans coordonnées » d'alta.
+- Vocabulary: the game has shot durations (median 1.8 s) and movements (rail 0.5–20 s, FoV ramp 45° → 38° in 0.84 s, roll ≈ 14°, shake) that can feed `camera_move` (duration, amplitude) or a lookup tool such as `camera_reference(type)`.
+- `CameraFraming::SHOTS` reasons in focal length; the game in field of view (median 50°, range 5°–90°). `[obs]` `FieldOfView16To9` is the vertical angle at 16:9 (docs/review/04-rendering.md, C4); use it as is to convert (with `SENSOR_HALF_H = 12`, 50° vertical ≈ 26 mm, 50° horizontal at 16:9 ≈ 46 mm).
+- The director's style names (Powerplay Detonation, Tumble Cam, Drive By Cam, Barrier Collision…) are race-shot vocabulary, with no direct equivalent in alta's "coordinate-free" framing.

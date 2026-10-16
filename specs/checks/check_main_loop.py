@@ -1,4 +1,4 @@
-"""SPEC loop-1: startup and main loop of the original exe (docs/revue/03-boucle-principale.md).
+"""SPEC loop-1: startup and main loop of the original exe (docs/review/03-main-loop.md).
 
 Measured on the exe bytes (objdump listing + vtables + data) and on analysis/calls.tsv:
   - startup: CRT -> WinMain 0xa172b0 -> "Init::Main" thread -> 0x401040 -> state loop 0x558760 on the static Bootup state

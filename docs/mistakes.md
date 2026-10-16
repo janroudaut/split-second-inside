@@ -1,0 +1,222 @@
+# Error log
+
+Chronological. Format: *what happened → cause → fix*.
+
+1. **Skill installation blocked** → copy to `~/.claude/skills/` refused by the auto-mode classifier
+   (unverified community source, upstream repository returns 404) → work stopped and the situation was explained instead of bypassing the block.
+2. **LZ brute force no. 1 without result** → the "relative distance" hypothesis was wrong → successive tokens were observed,
+   switch to absolute positions (Okumura LZSS).
+3. **`python3 -I` + local import** → `-I` removes the script directory from the import path (`ModuleNotFoundError`)
+   → rerun without `-I` (own scripts, not untrusted data).
+4. **LZSS ring filled with `0x20`** → invisible on XML, wrong on binary data (`seclusion.ark` full of
+   spaces) → `0x00`.
+5. **Classic hashes without result** → wrong family → `h*31 + c` found in the second batch.
+6. **Hypothesis "name table = entry at the minimum offset"** → false for 8 archives out of 9, and empty entries
+   (offset 0) skewed the minimum → excluded; these archives have no name table.
+7. **False lead `!directory:`** → these are dumps of tweak variables, not file lists.
+8. **Radare2 `/ ` + `axt` on the whole binary** → huge, unusable output → replaced by a Python search
+   for `push imm32`.
+9. **SecuROM inconsistency** → a memory dump was proposed after stating that the protection would not be bypassed → withdrawn,
+   see `05-securom-and-limits.md`.
+10. **`setup` without a filter** → would have configured 3 agents → restricted to `--client claude_code` after a dry run.
+11. **`claude mcp add -e … rea`** → `-e` consumed the name, and the entry had already been removed → added again with the correct
+    syntax.
+12. **Ghidra timeouts at 330 s** → auto-analysis too long for the default delay → `REA_GHIDRA_STARTUP_TIMEOUT_MS`
+    set to 1 h + restart.
+13. **Search for format signatures in the exe** (`01 00 08 00`, `IRDS`, `SXET`) → 0 results out of 3: the game does not
+    test them as constants; lead abandoned, see `08-signature-dead-end.md`.
+14. **Tracing back from the LZSS decoder** → virtual method of a generic stream class (no direct caller,
+    a single data reference in a vtable): too many potential callers → replaced by RTTI (09).
+15. **`analyzeHeadless -max-memory 3G`** → nonexistent option (`InvalidInputException: Bad argument`) → environment
+    variable `MAXMEM=3G`.
+16. **`tools/rtti.py`**: regex compiled as `bytes` applied to a `str` (`TypeError`) → regex as `str`.
+17. **`ExportAnalysis.java` does not compile** (2 successive errors) → `DefinedDataIterator` not imported, then
+    `definedStrings()` nonexistent in this version → import + iteration over `getDefinedData(true)` filtered by
+    `hasStringValue()`. The Ghidra project had been saved: rerun via `-process -noanalysis`, without
+    re-analysis (script `tools/ghidra/run_script.sh`).
+18. **Status misread**: the analysis was reported several times as "still running" although it
+    had been finished for about 8 minutes; `pgrep -af analyzeHeadless` counted itself (and counted the Ghidra of the
+    REA session). → pattern `[a]nalyze…` and check of the log (`Analysis succeeded`) before concluding.
+19. **Incomplete extraction presented as complete**: the first extraction covered only `data/*.ark` (9
+    archives, 15,466 entries) while the installation holds **42** (33 more in `data/environments/levels/`,
+    containing the level geometry). It was presented as "the 9 archives extract completely", and
+    an architecture section was written stating that the `.Static/.Stream` archives were absent. Cause:
+    non-recursive glob, never cross-checked with a `find`. Discovered when opening the `environments/` folder to verify
+    a claim before publishing it in `docs/15`. → systematic `find -name '*.ark'` + summary as a number of
+    files; section corrected.
+20. **Uncompressed size in the table unreliable in `.stream.ark`**: 202 entries out of 376 (e.g.
+    `nem_training.stream.ark`) failed. Cause: the table copies the **stored size** into both size
+    fields; the real uncompressed size is the 4-byte prefix of the data. Verified: all 376 entries
+    decode exactly with the prefix and consume the whole stream. → `ssark::decode` now uses the prefix.
+    Older archives are not affected (prefix = table size).
+21. **Duplicate output folders**: two extraction loops named the level folders differently
+    (`nem_training…` vs `environments__levels__nem_training…`); the old ones contained
+    incomplete extractions. → the 33 old folders were deleted (only under `out/levels/`), the complete ones renamed.
+    Also, "flag 0 = empty entry" had been confused: this holds in `powerplays`, but in
+    `.static.ark` flag 0 designates data stored without compression.
+22. **Invented timestamp**: "20:05" was written in the supervisor journal without consulting the clock; the real time
+    was about 19:40 (the user had modified `SUPERVISOR.md` at 19:45). → time read with `date` at each journal
+    entry, never estimated.
+23. **`tools/q.py` crashed** on `calls.tsv`: the file contains `EXTERNAL:0000007c` addresses (calls to external
+    functions) that were parsed as hexadecimal. → these edges are ignored (`hx()` returns `None`).
+24. **Direction of two methods inverted**: in `docs/13`, `0x7ccd40` was named "start rewind" and
+    `0x7ccd80` "stop". Overlooked clue: the constructor calls `0x7ccd40`. The strings of the audio subsystem
+    (`RewindTimeResumeRecording`, `RewindTimeResetForPlayingBack`) showed that these are "resume recording"
+    and "switch to playback". Lesson: a label deduced from flags is only a hypothesis; look first for the message
+    strings of the same object, and check who calls the method, before naming it.
+25. **History ring wrongly sized**: "1,024 frames of 360 bytes" was written (docs 13 and 15). Cause:
+    reversed reading of the arguments of `_eh_vector_constructor_iterator_(ptr, size, count)` (size before count).
+    Rereading (`0x7ccdc0`) showed the real stride (0x400 bytes per frame, 360 frames, 60 Hz). → corrected in
+    the docs; lesson: cross-check a size deduced from a constructor against the code that indexes the structure.
+26. **Invalid Mermaid diagram**: a transition label of a `stateDiagram-v2` contained a second `:`
+    ("subsystems: ResetForPlayingBack"), which breaks parsing. Detected by `tools/mermaid-check.sh` before
+    publication. → no extra `:` in state machine labels; always validate.
+27. **Recurrence of error no. 22 (invented timestamp)**: "20:50" was entered in the journal while `date`
+    returned 20:20, about 30 minutes later than the reality, right after writing a lesson against this. Cause: the
+    entry is drafted before the clock is read. → the journal line is now produced by a command that reads
+    `date` itself (`date '+%F %H:%M'` built into the write), and not typed by hand.
+
+### Errors recorded by agent A (T4, `docs/16-havok-packfiles.md`), merged here
+28. **Wrong number of `.w57` files ("295")**: the figure came from an own count, made when `out/` still contained
+    duplicate level folders (error no. 21); the real number is **193** (`find out -name '*.w57'`), and
+    the "91" of `docs/12` counted only the `resident` folder. Cross-checked independently by the supervisor.
+29. **`hkClassMember`: 24 bytes, not 20** (agent A) → structure corrected in the reader.
+30. **Out-of-buffer read** in an exploration script at the end of the fixups table (agent A) → bounds corrected.
+31. **Wrong columns in the first friction statistics** (agent A) → recomputed.
+32. **`hkx-dump` header lines mixed into the TSV output** (agent A) → separated.
+
+### Errors recorded by agent C (T8, `docs/18-rust-skeleton.md`), merged here
+33. **Native `wgpu` backends not enabled**: the binary panicked at launch although `cargo check` passed (a
+    `check` does not prove that a program starts). → features `vulkan`, `gles`, `dx12`, `metal` enabled.
+34. **`frame.present()` no longer exists in `wgpu` 30** → `queue.present`.
+35. **Commands that time out or kill the shell** (agent C): a `find /` exceeded 120 s; a `pkill` killed its own
+    shell. No effect on the project. (Same family as no. 18: a `pkill`/`pgrep` pattern that matches itself.)
+36. **Compilation memory peak not measured** (`/usr/bin/time` printed nothing): no compilation caused a
+    problem but the risk to the Ghidra session is not quantified; `ss/target` weighs 2.8 GB.
+37. **Dependency `gilrs` declared but unused** → removed; it remains planned for T9.
+38. **Table read at the wrong place (BSS)**: the collision type table `0xd830c0` was read from the exe file
+    although it lies **after the end of the `.data` stored on disk** (area zero-initialized at load time):
+    the content obtained belonged to another section, first read as bytes (wrong), then as words (still noise).
+    Missed clue: the address exceeded `.data` + its raw size. → verify that an address is within the stored part
+    (`.data`: 0xcf5000 + 0x70000) before reading it from the file; otherwise find what **fills** it
+    (here `0x7d9b20`) and replay that function.
+39. **Bytes instead of words**: the table is indexed `(&DAT_00d830c0)[a*0x20+b]` with an `int` type (4 bytes); the
+    first decoding as 32×32 bytes was therefore wrong. → read the element type in the pseudo-code before decoding.
+40. **`switch` cases read as floats**: Ghidra displays `switch` values as denormal
+    floats (`1.4013e-45` = 1, `2.8026e-45` = 2, …); they were nearly taken for real constants.
+41. **File searched by hash although extracted under its name**: `RigidBodies.params` was not
+    missing, it was under `out/resident/generic/params/rigidbodies.params` (name already resolved in
+    `ssark/names.tsv`); the search `out/**/<hash>.*` could therefore not find it. → also search by name
+    (`find out -iname`) as soon as a name is resolved.
+42. **`.params` grammar assumed too narrow, four times**: the initial hypothesis (mandatory value, group as
+    `/…`, name between single quotes) was wrong on 17,009 lines out of 492,992; each refinement (empty value, group path
+    without `/`, escaped apostrophe, indentation and tabs) came from a new run of the check, not from
+    reading a few files. The format was documented without having been measured (`docs/19`, `FORMATS.md`), with an
+    example that looked representative. → `specs/checks/check_params_format.py`, and the rule "no `[obs]` without a check".
+43. **Hypothesis "4 spaces of tabulation" forgotten**: the first run of the check had the tab as the only
+    indentation; one file (`defaulttweakcamera.params`) uses 4 spaces. Same cause as no. 42: a sample
+    that looked representative.
+44. **Code-to-data links asserted before measurement**: `docs/19` section 4 stated that `CarCarMassRatioWhenShunting` and
+    `HorizontaliseCollisionNormalYLimit` "correspond" to fields in the code. Marked `[inf]`, but the wording
+    suggested an established link; the following measurement (only 6 names out of 25 in the exe) showed that the link by
+    name does not exist. → wording corrected ("resembles"), measurement locked in `check_params_exe_names.py`.
+
+### Errors recorded by agent B (T6, `docs/17-irds-r0108-formats.md` section 10), merged here
+45. **`python3 -I` on own scripts: `ModuleNotFoundError: common`** → cause: `-I` removes the script folder from the path; fix: `-I` reserved for scripts that read untrusted data; the parsers are run without it.
+46. **IRDS: "11 null bytes" after a name, then wrong reading** → cause: the padding is not fixed; fix: padding = `length % 4` (verified, 100%).
+47. **IRDS: groups read as `(n, n)`: 500 files failing** → cause: the second word is the number of vec4, not a duplicate; fix: reading `(n, nvec)`, invariant measured at 100%.
+48. **RDHS: 5 groups + 2 sampler lists, then reversed `END\0` terminator** → cause: wrong count, wrong reading direction; fix: 4 groups + 4 lists; terminator `DNE\0`: 0 → 1,274 files.
+49. **r0108: buffer size read little-endian, `u64` read big-endian** → cause: mixed fields, swapped words; fix: size big-endian; `u64` = two words, high word first.
+50. **r0108: vertex positions "at byte 10"** → cause: wrong buffer limits, draws wrongly decoded; fix: positions at the declaration offset (>= 99% inside the box).
+51. **r0108: vertex buffer chosen by stride then by box score** → cause: explicit binding not found; fix: binding of the node (+0x40); the score becomes an independent validation.
+52. **r0108: a single "bounds" entry read, 4,232 files without member** → cause: the element may be repeated (count > 1); fix: all elements read.
+53. **SXET: empty table, constant `0xffff0000`** → cause: wrong word (it is `0x0000ffff`); fix: corrected: 99.8% of references found.
+54. **`.static` → `.stream` link by size: 1,103 ambiguous cases** → cause: size not discriminating; fix: name rule `hash(path + '.stream')`: 100%.
+55. **r0108 check: "draw == node index" fails (299,261 / 299,444)** → cause: hypothesis too strong; fix: claim corrected to 99.94% (183 exceptions), check not weakened.
+56. **Parsers' `common.py` conflicting with `specs/checks/common.py`** → cause: same module name; fix: parsers use `fcommon.py`.
+57. **Temporary files `rdhs/cxf/irds.txt` written to `/home/jroudaut/tmp_dir` (outside authorized areas)** → cause: list comparison command; fix: deleted immediately (the neighbouring `refl.txt` does not belong to this work, not touched).
+58. **JSON output of `link_streams.py` redirected into `mesures.txt` (825 KB)** → cause: argument `/dev/stdout`; fix: log regenerated with the JSON in its own file.
+59. **Function decompiled on the strength of a middleware string**: `0x9ee8a0` was decompiled because it referenced
+    `pixelAspectRatio`, under the belief that it was the 3D camera; it was the constructor of Scaleform's `System.capabilities`
+    (Flash fields `hasAudio`, `screenDPI`…). About 14,000 useless characters. → before decompiling from a string,
+    look at the neighbouring strings of the same function and its address region (middleware or game code).
+60. **Search for XInput constants without checking the imports**: 7,849 and 8,689 were searched in the exe to find the
+    dead zones; the right reflex was to read the import table first (a single XInput import, ordinal 3), which
+    changed the question. → import table first, constants second.
+61. **Code names attached to the wrong data file**: `docs/19` stated that `0x8df100` registered settings of the
+    handling file `90cdaf0b`, because that file had been read and `CarToCar` resembled it; in reality the registered names
+    are in `/Vehicles/Config/<name>` (71 files, including `Default` = `974adf53`), a different tree. Cause: a file
+    "that looks like it" was searched for instead of **resolving the path the code builds** (`Vehicles/Handling/Configs/%s%s.params`,
+    then `Vehicles/Config/`). File `90cdaf0b` is a serialization of the Havok vehicle kit data. →
+    resolution by path hash, check `check_vehicle_configs.py`, `docs/19` section 4 rewritten.
+62. **Count of "0 occurrences" taken for a real absence**: "the names do not exist in the file" (0 out of 10) came from a search
+    in the **wrong** file; the negative result was exact but did not mean what was believed. →
+    before concluding an absence, verify that the searched file is the one the code loads.
+63. **Friction and restitution swapped** (`docs/19` section 3): the contact byte ×128 was stated to carry friction. The registrar
+    `0x8df100` places `Friction` at `+0x58` and `Restitution` at `+0x5c`; the code reads `0x1178` (float) and `0x117c` (byte ×128): the byte
+    is restitution. Cause: deduced from the shape of the code, without the registrar names. → corrected; `check_vehicle_registry.py` locks
+    the offsets.
+64. **First registry check too broad**: `check_vehicle_registry.py` matched on name alone ("3,033 occurrences", identical range
+    everywhere) although 980 of these occurrences were in other groups (wheel `Friction`…). The group assertion, present in
+    the docstring but not in the code, revealed the problem. → match on (group, name): **2,053** occurrences, 980 collisions set apart.
+    Lesson: a docstring that promises a property without asserting it is an untested hypothesis.
+65. **Shot grammar figures not reproducible**: a first measurement (139 scenarios, 1,431 shots, 408 active, median 1.70 s) came from a throwaway script that was not kept; the versioned script `tools/cameras/build_dataset.py` gives 108 deduplicated scenarios (1,310 shots, 333 active, median 1.8 s). The old figures are abandoned, those of the check are authoritative. Lesson: a cited measurement must come from a committed script. In the same pass, a `find /` exceeded the search perimeter (project or `~/projects` at most) → rule `search-scope`.
+
+### Errors recorded by T14 (chapter 4, rendering)
+66. **FOV verdict too broad**: the formula of `0x4513e0` (fixed width computed for 16:9) was ready to overturn decision C4
+    although `0x50b180` (`H = 2 tan(fov/2)`, `W = H × aspect`) and `0x50aac0` follow the classic vertical convention, and the
+    data carry two FoVs (4:3 and 16:9). Cause: one function found, scope not bounded. → conclusion limited to view[0] updated
+    by `0x4513e0`, the two other uses of hard-coded 16/9 noted (`0x4b2670`, `0xa59950`), the 4:3/16:9 selection left `[?]`.
+67. **Check labels stronger than their code** (same lesson as no. 64): lines "fov 37.5/50/60: vertical angle…"
+    evaluated the project's own `extents()` function (no measurement of the exe) and a line "default 60°, 16/9" asserted neither 60° nor 16/9. →
+    relabelled "illustration", immediates verified at the call (`0x794950`).
+68. **Ghidra pseudo-code taken for the binary**: the check of `0x50aaf0` was written from the decompiler's x87 (`fdiv`), although
+    the function uses SSE (`divss`/`movss`), and the disassembly window was too short (0x59 bytes for 0xb5). The two failures of the
+    check showed it. → always disassemble (capstone) before writing an instruction check.
+69. **Wrong sign in the `ExpLuminance` hypothesis**: the previous texel was modelled as `ln(last)`; the shader reads its inverse
+    (`−ln(last)`, output = `1/L'`). The check failed, the hypothesis was corrected, not the check.
+70. **Context throughput and memory**: `batch_decompile` of three large functions returned 65,000 characters (unrelated serialization
+    functions); `q.py` imported with 8 GB already in use failed (`Cannot allocate memory`); a `cd` with a glob in the scratchpad
+    directory failed ("too many arguments"). → decompile small targeted functions in batches of at most 5, absolute paths without glob.
+71. **`Mass` omitted from the plan of the `Chassis` sub-block** (`docs/19` A.1: "30 settings"): the first setting of `0x8df100` (`Mass`, `+0x0`, 1 to 4,000)
+    has its name in a data item (`&DAT_00c23ce4`), not in a recognized string; the manual extraction started from strings. The new extractor,
+    which follows calls rather than strings, finds 31 + the `COM` vector. → A.1 corrected, `check_vehicle_registrars.py` compares the two tables (30 + `Mass`).
+72. **Function size guessed**: `0x8df100` was disassembled over 1,500 bytes instead of 2,920 (`functions.tsv`); the groups `GreasedWall` and
+    `CarCarCollisions` were missing, without a visible error. Spotted by comparison with the table already published. → sizes come from `functions.tsv`.
+73. **Settings extractor: wrong offsets and ranges, found by cross-checking** (three causes): (a) a pointer register kept its value from one setting to
+    the next (false `+0x0`, spotted by the "two fields at the same offset" test); (b) the base register may be incremented in place (`add edi,0x78`);
+    (c) curve ranges were read from the wrong stack slots as long as the `push`/`ret N` were not followed (8-byte shift), then a
+    stale address register was taken for the record pointer. None of these defects was visible in the output; only the field overlap,
+    the equality with the three data rows of each curve and the comparison with A.1 revealed them. → these three measurements are in the check.
+74. **Check labels stronger than their code (again, cf. no. 67)**: "except Suspension" while the assertion tolerated two other empty 4-byte gaps;
+    "the ranges are not clamps" while only out-of-range values in the files had been measured; "older version of the schema" without a test.
+    → labels aligned word for word with the assertion; the reading of the setter (`0x487540`, no comparison) is a separate check; the causes remain `[inf]`/`[?]`.
+75. **Context cost of REA reads**: `procedure_pseudo_code` returns the text twice (raw and normalized), about 20,000 tokens per 2,500-byte function;
+    three reads sufficed to understand the pattern, the 17 functions were then run through an extractor on the disassembly. → for serial functions
+    of the same pattern: read one or two, then script.
+76. **Hypothesis "the physics step receives the raw constant 1/60" (T13)**: the first check of `0x53a390` asserted it; the assembly shows that its arguments are the *local* dt `[esp+0x30]` (1/60, multiplied by the debug setting if `0xd71200`), the accumulated time `[esp+0x34]` and the substep index. Check corrected in that direction (never weakened); the chapter says "local dt".
+77. **Loop read from the decompiled type**: in the pseudo-code of `0x4b2670`, the loop bound appears as `(int)param_2` (a float, 1/60); it is only a reused stack variable. The assembly gives `N = return of 0x7bdea0`, stored from `esi` to `[esp+0x54]` before the call and read back at `[esp+0x48]` after. Lesson: the type of a decompiled parameter says nothing about the use of a stack slot; measure on the instructions, and prove the identity of the slots (`0x4af810` ends with `ret 0xc`).
+78. **Function ranges truncated by `functions.tsv`**: the static initialization `0xb662d0` has a size of 12 bytes there, too short to contain the 8 states and the setting variables (code up to about `0xb78000`); the check failed for that reason alone. Likewise `q.py owner()` returns the start of the *previous* function for any address, which led to wrongly attributing calls of `0x75615b` to `0x755f9f`. Lesson: bound instruction lists by address, never by the tabulated size alone.
+79. **Absences asserted on a call graph without indirect calls** (same trap as no. 62): "D3D9 is not created from startup" was written because no direct edge led to it. Slot 0 of `Init::cSystem` (`0xa13880`, called by `0x401160` via the table `0xc4a618`) creates the window and the Direct3D 9 object: a virtual call that `calls.tsv` does not see. Corrected into a positive statement (the check follows the virtual table). Audio remains [?]: no static edge, which is not proof of absence.
+80. **Flag assumed constant**: `0xd1135c` (choice of the path with/without step) appeared "never written" according to `q.py refs`; in reality two of the four occurrences of the address are in `0x78ad10`, which toggles it (if the debug flag is raised). Two successively displayed reference lists had been confused. Check rewritten: counts the four sites, verifies the guard and the single write.
+81. **Needless voluminous output**: decompiling through REA an address that is not a function start (`0xa17ff0`, a `jmp`) returned about 25 KB of Ghidra log, and all FMOD imports (about 100 lines) were listed to look for `update`. Before decompiling, verify that the address is in `functions.tsv`; filter import lists. In the check: an order anchor searched over the whole function (`0x4d0310`) was misplaced, corrected by bounding the anchors by address range.
+82. **Token table counted as 17 instead of 18** (T20): `0xd5e608..0xd5e64c` taken for 17 entries; the check failed with an empty 19th entry. → 18 names, from `TOK_EOF` to `TOK_STATE_NONE`.
+83. **Initial values read from outside the file** (T20): `.data` has only 0x70000 bytes on disk, the rest is BSS; `0xd8b058` read as "01" whereas these were the bytes of the following section. → the check compares against the raw size of the section, beyond it = BSS (zero).
+84. **Claim "only `cSerialiseTweakVar` is constructed" written before counting** (T20): callers measured at 5 (TweakVar), 6 (BIN), 37 (XML). Same trap as no. 62. → three counts in a check.
+85. **Check label inverting min and max** (T20): the node export passes (+8, +0xc, value, −1); the same draft contained a tautological test (`… or True`). Same family as no. 64, 67 and 74. → comparison of the exact instruction sequence.
+86. **`E8` byte scan without overlap** (T20): `finditer` lost calls hidden behind a false positive (616 instead of 633). → lookahead `(?=…)` cross-checked by linear disassembly. Note: `calls.tsv` and `q.py refs` do not see the small static initializers (functions truncated in `functions.tsv`, `refs` covers only `.text`).
+87. **`Catnip` prefix searched as a referenced string** (T20): it is a `.data` pointer (`0xd41ee4`) copied to `this+4`. → string read through the pointer.
+88. **`objdump` fails with "Cannot allocate memory" when the machine is loaded (T20, minor) → fallback to capstone.** (T20)
+89. **"Unused" concluded from an absence in `calls.tsv` (T15)**: the table is blind to tail `jmp` (`0x861650` → `0x8634c0`) and to callback code outside `functions.tsv` (`0x867210` → `registerDSP`). A raw `rel32` scan plus a search for stored addresses now precede any "unused" claim.
+90. **FMOD imports taken for the FMOD API actually used (T15)**: `EventSystem`, `EventProject`, `EventGroup`, `EventCategory` and `MusicSystem` are virtual interfaces; only `FMOD_EventSystem_Create` is imported. Fix: read the slot order in the `EventSystemI` vtable of `fmod_event.dll` and list `[vtable+off]` calls on the executable side.
+91. **Constructor `this` read from `ecx` (T15)**: `0x8674f0` copies it into `edi`; the first disassembly check assumed `ecx`. The check now pins `mov [0xd91c48], edi`.
+92. **FEV project paths treated as file names (T15)**: the paths of `0x7f5900` were not compared with the disk (`debug_*`, 8 files absent). Fix: a counted comparison (3/4/8) in the check; runtime effect classed `[?]`.
+93. **Streamed list split on spaces (T15)**: entries of `streamedaudiofilelist.txt` are NUL-separated. Fix: split on NUL.
+94. **First-draft counts corrected by the check (T16)**: figures were written from memory of listings (21 actions, 6 contexts, 54 evolution groups, 24 cars with Sideways max 1.0). Measured: 17 actions, 7 contexts, 48 `TestN` groups plus 6 parent groups, 22 cars. The check was corrected, not weakened.
+95. **Disassembly windows too short (T16)**: `0x519190` stopped before its store and `0x5a0130` swept in `int3` padding. Fix: windows bounded by the real function end. Same family as errors 72 and 78.
+96. **Parser crash on the `rtti-all.txt` summary line (T16)**: the last line ("3149 RTTI names; …") was parsed as a class. Fix: filter on the `.?AV` prefix.
+97. **Absence measured in the wrong place (T16)**: the AI-track search omitted the `environments/levels/<level>/` mount prefix, giving a false "not located". Fix: 74,100 candidates with and without the prefix; claim reworded "not found under these patterns". Same pattern as 62 and 79.
+98. **Claim stronger than its check (T16)**: the label "`[esp+0x10]` is the frame total" covered only the first write; `0x4b3a64` stores to the slot again. Fix: label narrowed, dt kept `[inf]`. Same family as 64, 67 and 74.
+99. **Dead-code analysis stopped one level too early (T16)**: `cBlockVehicleAction` seemed live because `cDrivingContext@SSAI` builds it, but that context class is only ever a base. Fix: three checks and a §8 entry.
+100. **Unverified "format string" assertion (T16)**: the 8 `Powerplays/Multipliers` names were declared "built from a format" without finding it. Fix: the format `…%i leaderboard position` found at `0xbc2e18` (owner `0x522e20`) and pinned by a check.
+101. **Over-complex check abandoned (T16)**: a code-zone check needed so many exclusions that it proved nothing. Removed; the zones are stated as `[inf]`.

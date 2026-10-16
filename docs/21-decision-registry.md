@@ -1,0 +1,160 @@
+# 21 — Technical decisions register (answers to the agents' questions)
+
+Project goal: a **faithful and above all documented reimplementation**. Details are left to discretion, so
+each technical question receives here an answer, **its evidence**, its certainty level **[obs]** (measured, ideally by a
+check in `specs/checks/`), **[inf]** (inferred) or **[?]** (unknown), a **decision** and what remains to be verified.
+Decision rule: reproduce the original behavior first; modern extensions are options disabled
+by default.
+
+## Summary table
+
+| # | Question | Status | One-line answer |
+|---|---|---|---|
+| C1 | Synchronous `Storage` via Worker? | **decided** | no: async only, plus a streaming cache with non-blocking polling |
+| C2 | Test `ss-web` in a browser; `wasm-bindgen`? | **in progress** | installed **in the project** (`ss/.tools/`, not global); test in the local Chromium still to do |
+| C3 | Color chain to reproduce | **decided, values to finish** | HDR → "filmic" tone mapper → chosen output conversion; settings read from the data |
+| C4 | Constant vertical or horizontal FOV? | **decided** | constant width (computed for 16:9); the given FoV = vertical angle at 16:9 [obs] |
+| C5 | `ss-render` → `ssark` link? | **decided** | no: an `ss-assets` crate sits in between |
+| C6 | Gamepad thresholds and mapping | **important result** | the game reads gamepads through **DirectInput 8**; XInput is used **only for vibration** |
+| B1 | What do the `0x…` keys hash? | open | — |
+| B2 | ×4 offsets and word-swapped `u64` | **inferred (strong)** | console heritage: data designed for big-endian machines |
+| B3 | `r0108` variant B | open | — |
+| B4 | `.bin` without `r0108` | open | "texture stream" hypothesis to test |
+| B5 | Role of the empty `SRDS` | **resolved [obs]** | the bytecode is in the `.cxf` files: 1,271 / 1,271 |
+| B6 | Half-float meshes outside the box | open | "per-node scaling" hypothesis to test |
+
+---
+
+## User remark: "`vs_3_*` and `ps_3_*` are reminiscent of the PlayStation"
+
+**Answer: yes by era, but this data is pure D3D9.**
+- **[obs]** All **1,271** `.cxf` files contain D3D9 version tokens `vs_3_0` and `ps_3_0`, and no other
+  (`check_cxf_links.py`). No console bytecode (PS3, Xbox 360) is present.
+- Shader Model 3 is the common denominator of the PS3 / Xbox 360 / PC DX9 generation: this is why the content pipeline
+  could be shared. The engine separates **the schema** (`RDHS`, platform-independent) and **the values** (`IRDS`) from the
+  **bytecode** (`CXF`, platform-specific): **[inf]** the console versions would have had the same schema with another
+  bytecode in the same container.
+- Other traces of a **multiplatform** game **[obs]**: `VoiceOverPS3` and `VoiceOverXenon` fields (259 occurrences, in
+  the dialogue data), a `playerlod_ps3.params` file (name of a setting), and in the exe `TEXT_WIN32_*` labels
+  (keys, gamepad, keyboard) that mark the PC branch.
+- **[obs]** (agent B) The `r0108` models mix big-endian fields (buffer sizes, word-swapped `u64`) with
+  little-endian fields: **[inf]** the content conversion tools produce data designed for big-endian machines
+  (PowerPC: Xbox 360, PS3) that the PC branch re-reads with targeted byte swaps.
+
+```mermaid
+flowchart LR
+    AUTH["Authoring tools<br/>[?]"] --> SCH["RDHS shader schema<br/>platform-independent [obs]"]
+    AUTH --> VAL["IRDS material values<br/>per-platform fields: VoiceOverPS3, VoiceOverXenon [obs]"]
+    SCH --> PCB["PC CXF bytecode<br/>D3D9 vs_3_0 / ps_3_0, 1271 files [obs]"]
+    SCH -.->|"[inf] same schema"| CON["Console bytecode<br/>absent from this data"]
+    VAL --> LOAD["Loader: big-endian fields re-read with swap [inf]"]
+    PCB --> LOAD
+```
+
+---
+
+## Questions from agent C (T8, Rust skeleton)
+
+### C1 — Synchronous `Storage` via Worker? **Decision: no**
+- **Evidence [obs]**: the original game loads through **asynchronous jobs** (`JobStream`: `cJobStreamer`, `cJobChain`, `cJobDataRead`...,
+  11 classes) and through asynchronous audio loaders (`cAsyncAudioLoader`); levels are split into streamed
+  sectors (`EnvironmentSS`, `docs/15`). An asynchronous model is therefore **faithful** to the original architecture.
+- **Decision**: `Storage` stays **asynchronous**; the engine manages a **streaming cache**: requests are issued in advance,
+  results are collected by **non-blocking** polling (`try_take`), never waiting in the render loop.
+  No Worker and no `SharedArrayBuffer` (hence no COOP/COEP headers), which respects the "no threads" rule of `docs/11`.
+- **Certainty**: design decision; the architecture evidence is **[obs]**.
+
+### C2 — Browser test and `wasm-bindgen` **Decision: local installation, headless test**
+- **Fact [obs]**: `wasm-bindgen-cli 0.2.129` is installed **in the project** (`ss/.tools/bin/`, ignored by git), not globally,
+  hence compliant with the "no global installation" safeguard.
+- **Plan**: bundle `ss_web.wasm`, serve a static page locally, load it in the Chromium 150 already present
+  (used by `mermaid-check.sh`) in headless mode and **capture the screen**: this is the only way to verify that a triangle
+  is displayed. WebGPU may be missing in headless mode; the WebGL2 fallback is to be tested.
+- **Remaining**: running the test (task T8b).
+
+### C3 — Color chain **Decision: reproduce the engine's chain, in HDR**
+- **[obs]** The engine has a `SSToneMapper` / `SSFilmicToneMapper` tone mapper with **average luminance** (blurred in 4 passes),
+  automatic exposure and a "filmic" curve (`Toe`, `Shoulder`). Its settings are data, **different per post-processing
+  zone**: for example `White Luminance` 0.887 / `Exposure Key` 0.379 / `Exposure Speed` 0.05 for
+  `Area Of Effect`, and 2.398 / 0.551 / 0.074 for `Crash`; common: average luminance min 0.2 and max 5, `Toe` 1.5,
+  `Shoulder` 0.3.
+- **[obs]** After the tone mapper, the output conversion is chosen among `PWL to sRGB`, `sRGB to sRGB`, `sRGB to TV`,
+  `Linear to sRGB`, with an optional hardware gamma ramp (`Lighting/Gamma/Hardware Ramp`,
+  `game_setup/enable_gamma_correction`, `force_gamma_as_16`); a `DeferredNoGamma` shader variant exists.
+- **[obs]** The `SRGBTEXTURE` sampler state **never** appears in the 51,334 decoded samplers (`docs/17`): sRGB reading
+  of textures is not described by the materials.
+- **[?]** The output conversion used **by default**, and the exact formula of the tone mapper (in the bytecode).
+- **Decision**: rendering in **16-bit floats**, average luminance, tone mapper with the original parameters, output conversion
+  **written in the shader** (no dependency on a surface sRGB format), gamma ramp emulated as a disabled option.
+  The formulas will be taken from the `CXF` bytecode (disassembly): rendering task (T14).
+
+### C4 — Constant vertical or horizontal FOV? **Decided: constant width, FoV = vertical angle at 16:9** (chapter 4 of the review)
+- **[obs]** The cameras have FoV values in **degrees**, from 5 to 90 (`FoVStart` 45 / 60, `FoVEnd` 5 to 60…), driven by
+  behaviors (`FoVOnSpeedBehavior`, `AutoAdjustPositionForFoVBehavior`, `Cameras/Data/<name>/DefaultFoV`). The exe
+  imports **no** D3DX projection function: the engine builds its own matrix.
+- **[inf]** FoV values of 45 to 60° make sense as a **vertical** angle (≈ 76 to 91° horizontal at 16:9); as a horizontal angle
+  they would be very narrow. D3D convention: vertical.
+- **[obs]** In the view[0] path (`0x4513e0` → `0x50aaf0`) the view width is `2·tan(fov/2)·16/9` **whatever the ratio**; the height follows (`/ aspect`). The data FoV is therefore the vertical angle of a 16:9 screen and the horizontal extent stays fixed (4:3: more height, 21:9: less height). Details, scope and unknowns: `docs/review/04-rendering.md` §1 (`check_render_chain.py`).
+- **Decision**: reproduce this formula as the reference behavior; "Hor+" (width × `aspect/(16/9)`) = **option disabled by default**. Unknown: the choice between `FieldOfView4To3` and `FieldOfView16To9` at run time.
+- **Wrong start to remember**: `pixelAspectRatio` (exe string) is a field of the Flash library (Scaleform), not of the
+  3D camera (error no. 59).
+
+### C5 — `ss-render` → `ssark` link? **Decision: no, via `ss-assets`**
+- The renderer must not know the archive format. The format readers (`ssark`, `hkx`, `IRDS`/`RDHS`/`r0108` parsers)
+  live in an assets crate that produces **GPU-ready structures**; `ss-render` consumes these structures.
+  The corresponding sentence of `docs/11` is corrected.
+- This serves fidelity: the data is decoded exactly like the original, and the rendering engine stays replaceable.
+
+### C6 — Gamepad thresholds and mapping **Result: DirectInput, not XInput**
+- **[obs]** The exe imports `DirectInput8Create` and, from `XInput1_3.dll`, **a single** function: ordinal 3, which is
+  `XInputSetState` (name verified in the Windows `xinput1_3.dll`). It therefore **never reads** the state through XInput: gamepads
+  go through **DirectInput 8** (error message `Unable to set Joystick data format`, labels `TEXT_WIN32_JOYPAD`).
+  XInput is used only for **vibration**.
+- **[obs]** The standard XInput dead zones (7,849, 8,689 and the trigger threshold 30) **do not appear** as constants
+  in the code: the game has its own thresholds, or has none at this level.
+- **[obs]** The steering response is **data-driven**: `LatSensitivity`, `MinLongSensitivity` /
+  `MaxLongSensitivity`, `TimeSteeringToSensitivity` curves, `SkidAngleToSteeringTorqueCurve`, `InputRates` group (docs/19). So is
+  vibration: `generic/params/rumble.params` (thresholds, base and proportional amounts, durations per collision
+  type).
+- **Consequence for the stated goal (recent Xbox gamepads)**: an Xbox gamepad seen through DirectInput exposes its two
+  triggers on **a single combined axis**; faithfully reproducing the original behavior requires **emulating the DirectInput
+  layer** on top of XInput (same axes, same ranges, merged triggers), and not wiring XInput directly into the game
+  logic. Vibration already matches XInput (two motors, large and small).
+- **Decision**: `Input` layer that exposes the original DirectInput model, fed by `gilrs` / XInput; modern
+  options (separate triggers) are disabled by default.
+
+```mermaid
+flowchart LR
+    subgraph ORIG["Original game [obs]"]
+        DI["DirectInput 8<br/>joystick format"] --> LOGIC["Driving logic<br/>sensitivity curves (data)"]
+        LOGIC --> RUM["Vibration<br/>XInputSetState, rumble.params"]
+    end
+    subgraph NEW["New layer [decision]"]
+        PAD["Recent Xbox gamepad<br/>XInput / gilrs"] --> EMU["DirectInput model emulation<br/>axes, ranges, merged triggers"]
+        EMU --> LOGIC2["Same driving logic"]
+        LOGIC2 --> RUM2["XInput vibration"]
+    end
+```
+
+- **[?]** The ranges and dead zones set on the DirectInput side (device properties): to be read in the input module
+  (`0x40f000` to `0x410600`, DirectInput creation at `0x410550`, vibration at `0x40fc70`). Task T9.
+
+---
+
+## Questions from agent B (T6, data formats)
+
+### B5 — Role of the always-empty `SRDS` **Resolved [obs]**
+The bytecode is not in the `RDHS` files: it is in the **`.cxf`** files. The 1,271 `.cxf` files carry in their header the `0x…` identifier of an
+`RDHS` block of **the same archive** (1,271 / 1,271, `check_cxf_links.py`), and all contain D3D9 SM3 bytecode.
+
+### B2 — ×4 draw offsets and word-swapped `u64` **Inferred (strong): console heritage**
+See "User remark" above: big-endian fields in an otherwise little-endian format, per-platform field names. **[inf]** An offset expressed in units of 4 bytes (32-bit words) is consistent with this hypothesis. To
+confirm it, the `r0108` loader would have to be read in the exe (not traced).
+
+### B1, B3, B4, B6 — **Open** (under study)
+| Question | Lead retained | Test to write first |
+|---|---|---|
+| B1 — hash of the `0x…` keys | try other hash functions (CRC32, FNV, murmur) on all the strings of the exe and of the data | intersection of the set of known keys with the computed hashes |
+| B3 — `r0108` variant B | compare the headers of the 961 files, find the constant and variable fields | per-byte statistics of the header |
+| B4 — 5,751 `.bin` without `r0108` | texture streams: does the size match the mip levels of an `SXET` entry? | compare `.bin` sizes and declared mip sizes |
+| B6 — meshes outside the box | half-float positions normalized by a node scale and offset | ratio of the extents and offset of the centers, constant or not |

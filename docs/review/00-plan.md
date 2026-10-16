@@ -1,0 +1,78 @@
+# Split/Second architecture review: plan
+
+Final deliverable of the project, requested by the user: **a very thorough analysis in the style of Fabien Sanglard**, of a 2010 game
+engine read *from the inside*, without the source code. The project's goal is a **faithful and, above all, documented reimplementation**;
+this review is its background documentation. The blog post (`docs/blog.md`) will only be its summary.
+
+## What "Sanglard style" means here
+- **An investigation, not a catalogue.** Each chapter starts from a concrete question ("how does the game rewind time?"),
+  follows the clues, and ends on a mechanism that is actually understood.
+- **Verifiable detail.** Addresses, sizes, constants, short excerpts of decompiled pseudo-code (labelled as decompiler output,
+  not as original source), measurement tables across the whole corpus.
+- **Lots of diagrams**: Mermaid for flows, states and dependencies; ASCII "packet" diagrams for binary formats; tables for
+  numbers.
+- **Honesty.** Each chapter says what is not known and points to the mistakes made along the way
+  (`docs/mistakes.md`), which are part of the story.
+
+## Writing rules
+1. **Certainty tags** on every claim: **[obs]** measured (ideally by a check in `specs/checks/`), **[inf]** inferred,
+   **[?]** unknown. A claim without a measurement is never `[obs]`.
+2. **The thread is technical**: by subsystem, from the most structural to the most specialised. The **period** (2008-2010) is
+   **not** the thread of the narrative.
+3. **Period sidebars** (the "archaeological" approach): off the main thread, 5 to 8 lines, one measured dated fact plus at most one sentence
+   of context `[ctx]`. Rules and raw material are in [`digs.md`](digs.md).
+4. Code excerpts are **short**, annotated, and carry their address; function names are the ones Ghidra invents
+   (`FUN_…`) unless RTTI or a message string gives a real one.
+5. Each chapter ends with **"What is not known yet"** and with the list of checks that lock down its numbers.
+6. Language: English; code identifiers in English; code comments in English.
+
+## Chapter template
+
+```mermaid
+flowchart LR
+    Q["The question"] --> S["What is known<br/>with certainty tags"]
+    S --> H["How it is known<br/>method, measurements, checks"]
+    H --> M["The mechanism<br/>diagrams, annotated excerpts"]
+    M --> L["What is not known yet"]
+    M -.-> E["Period sidebar<br/>off the main thread, optional"]
+```
+
+## Chapters, status and sources
+
+Legend: **ready** = material established, still to be written; **partial** = incomplete material; **to investigate** = analysis still to do.
+
+| No. | Chapter | Target content | Existing material | Task | Status |
+|---|---|---|---|---|---|
+| 0 | Foreword | method (static analysis, checks), limits (protection, no launching), conventions | `docs/05`, `docs/20`, `specs/` | — | ready |
+| 1 | Overview | the executable, the middlewares, the platforms, the layers | `docs/15`, `docs/21`, `docs/22` | T12 | partial |
+| 2 | Data and archives | the 42 archives, LZSS, path hash, names, content formats | `docs/02`, `03`, `04`, `17` | T7 | ready |
+| 3 | Startup and main loop | entry point, initialisations, fixed timestep at 60 Hz, substeps, update order | `docs/13` (simulation loop) | **T13** | to investigate |
+| 4 | Rendering | Crayon2 engine, sectors and occlusion, materials (RDHS/IRDS/CXF), post-processing, tone mapper, FOV, particles | `docs/17`, `docs/21` (C3, C4) | **T14** | partial |
+| 5 | Physics: Havok and its layer | linked Havok 5.5, packfiles, in-house layer | `docs/12`, `13`, `16`, `19` | T3, T5 | partial |
+| 6 | Driving and collisions | vehicle model, `.params` tuning, collision table | `docs/19` | T2 | partial |
+| 7 | Powerplays, Nemesis and rewind | timelines, opponents, takedown cameras | `docs/13`, `docs/15` | T1, T11 | partial |
+| 8 | Artificial intelligence | `SSAI`, drivers, driving contexts | RTTI (`docs/15`) | **T16** | to investigate |
+| 9 | Audio | FMOD, `LLAudio2`, dynamic mixer, state machine | RTTI (`docs/15`) | **T15** | to investigate |
+| 10 | Interface | Scaleform, typed `Gfx…_T` commands, front-end | `docs/15` | **T17** | to investigate |
+| 11 | Network | Quazal, lobbies, competitions | RTTI (`docs/15`) | **T18** | to investigate |
+| 12 | Memory, tasks and streams | allocators, `JobStream`, sector streaming | `docs/09` (archive loader) | **T19** | to investigate |
+| 13 | Internal tools | tuning variables, `.params`, live update | `docs/19`, `FORMATS.md` | **T20** | partial |
+| 14 | The middlewares: linked, used, replaced | dead code, overrides, workarounds | `docs/22` | T12 | to investigate |
+| 15 | Platforms and console legacy | per-platform data, big-endian fields, SM3 | `docs/21` | — | partial |
+| 16 | What the port showed | Rust without `unsafe`, wasm, specs before code | `docs/11`, `18`, `20`, `21` | T8, T9 | partial |
+| 17 | Appendices | mistakes log, checks, glossary, address index | `docs/mistakes.md`, `specs/README.md` | — | ready |
+
+## Order of work
+1. **T13 (main loop)** first: it is the thread that ties everything else together, and the simulation loop has already been glimpsed
+   (`docs/13`, section 5).
+2. **T14 (rendering)** next: it is the most anticipated chapter and the one where visual fidelity is decided.
+3. The remaining "to investigate" chapters (AI, audio, interface, network, memory) are handled **with the same method as
+   physics**: RTTI, vtables, message strings, then targeted decompilation in batches.
+4. The "ready" chapters can be written **in parallel** (background agents, no Ghidra), as for T4, T6 and T8.
+
+## Quality control before declaring a chapter done
+- every `[obs]` claim is backed by a check that passes (`specs/run.sh`);
+- the diagrams pass `tools/mermaid-check.sh`;
+- period facts are kept off the main thread and tagged `[ctx]`;
+- the "What is not known yet" section exists and is honest;
+- the chapter is in `docs/_sidebar.md` and in `docs/README.md`.

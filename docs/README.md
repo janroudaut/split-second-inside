@@ -1,39 +1,43 @@
-# Journal de bord — port de Split/Second
+# Logbook — Split/Second port
 
-Journal tenu au fil de l'eau (réussites **et** erreurs). Le billet de synthèse sera dans `blog.md` à la fin.
+Logbook kept as the work progresses (successes **and** mistakes). The summary post will be in `blog.md` at the end.
 
-| Fichier | Contenu |
+> Provenance: this documentation is written by Claude (an AI assistant) under human direction, from static analysis of the game executable and its data. Claims are tagged `[obs]` (measured by a check in `specs/checks/`), `[inf]` (inferred) or `[?]` (unknown).
+
+| File | Contents |
 |---|---|
-| [01-premier-contact.md](01-premier-contact.md) | Inventaire de l'installation, premiers constats sur l'exe |
-| [02-format-ark.md](02-format-ark.md) | Décodage du conteneur `.ark` et de sa compression |
-| [03-noms-et-hashes.md](03-noms-et-hashes.md) | Retrouver la fonction de hash et les noms de fichiers |
-| [04-contenu-des-ressources.md](04-contenu-des-ressources.md) | Types de fichiers, textures DDS, formats encore opaques |
-| [05-securom-et-limites.md](05-securom-et-limites.md) | Protection SecuROM : ce que j'ai fait, et refusé de faire |
-| [06-rea-et-ghidra.md](06-rea-et-ghidra.md) | Installation de REA + Ghidra, timeouts |
-| [07-ghidra-confirme-lzss.md](07-ghidra-confirme-lzss.md) | Ghidra retrouve le décodeur et confirme le format déduit |
-| [08-impasse-signatures.md](08-impasse-signatures.md) | Impasse : les signatures de formats ne sont pas des constantes dans l exe |
-| [09-rtti-et-classes-ark.md](09-rtti-et-classes-ark.md) | RTTI MSVC : classes du moteur, ArkLoader, shaders CXF |
-| [10-export-des-analyses.md](10-export-des-analyses.md) | Export des analyses pour ne plus relancer Ghidra |
-| [11-architecture-wasm.md](11-architecture-wasm.md) | Contraintes et découpage pour une version navigateur (wasm) |
-| [12-havok.md](12-havok.md) | Physique : ampleur de Havok 5.5, couche maison, stratégie |
-| [13-couche-physique-maison.md](13-couche-physique-maison.md) | Premiers pas dans Physics:: (rembobinage du temps) |
-| [14-superviseur.md](14-superviseur.md) | Superviseur autonome : fichier de pilotage + relance + reprise sur erreur |
-| [15-architecture-du-jeu-original.md](15-architecture-du-jeu-original.md) | Architecture du jeu d'origine, avec diagrammes Mermaid |
-| [16-havok-packfiles.md](16-havok-packfiles.md) | Lecteur Rust des packfiles Havok 5.5 (agent A) : 193 fichiers, 102 058 objets |
-| [17-formats-irds-r0108.md](17-formats-irds-r0108.md) | Formats IRDS, RDHS, r0108 (agent B) : matériaux, shaders, modèles ; 4 checks |
-| [18-squelette-rust.md](18-squelette-rust.md) | Squelette Rust natif + wasm (agent C) : wgpu 30, winit 0.30, plan manettes et résolutions |
-| [19-collisions-vehicules.md](19-collisions-vehicules.md) | Collisions du châssis : table de types 32×32, filtre, réponse, événements |
-| [20-specs-et-verifications.md](20-specs-et-verifications.md) | Méthode specs/checks avant le code, règle `unsafe`, ce que les checks ont corrigé |
-| [21-registre-des-decisions.md](21-registre-des-decisions.md) | Registre des décisions : réponses aux questions des agents, preuves, certitude |
-| [22-usage-des-middlewares.md](22-usage-des-middlewares.md) | Plan : fonctions liées vs utilisées (Havok, FMOD, D3D, XInput), code mort |
-| [revue/00-plan.md](revue/00-plan.md) | **Revue d'architecture à la Sanglard** : charte, chapitres, état, ordre de travail |
-| [revue/fouilles.md](revue/fouilles.md) | Fouilles : faits datables mesurés, règles des encadrés d'époque |
-| [revue/03-boucle-principale.md](revue/03-boucle-principale.md) | Chapitre 3 : démarrage, états de jeu, boucle d'image 30 Hz, pas fixe 1/60 s, ordre du sous-pas |
-| [revue/cameras.md](revue/cameras.md) | Caméras : Tripod/Cameras, données `Cameras/Data`, grammaire du réalisateur |
-| [revue/camera-style-guide.md](revue/camera-style-guide.md) | Style guide de production tiré des mesures |
-| [revue/04-rendu.md](revue/04-rendu.md) | Chap. 4 de la revue : projection (FOV), shaders SM3, tone mapper, chaîne HDR, particules, secteurs |
-| [revue/13-outils-internes.md](revue/13-outils-internes.md) | Chapitre 13 : variables de réglage (TweakVar), format `.params`, chargeur, systèmes « Catnip », menus de debug, actif ou mort |
-| [erreurs.md](erreurs.md) | Journal chronologique de tous les faux pas |
-| [QUESTIONS.md](QUESTIONS.md) | Questions en attente pour l'utilisateur (non bloquantes pour le superviseur) |
+| [01-first-contact.md](01-first-contact.md) | Inventory of the installation, first findings on the exe |
+| [02-ark-format.md](02-ark-format.md) | Decoding the `.ark` container and its compression |
+| [03-names-and-hashes.md](03-names-and-hashes.md) | Recovering the hash function and the file names |
+| [04-resource-contents.md](04-resource-contents.md) | File types, DDS textures, formats still opaque |
+| [05-securom-and-limits.md](05-securom-and-limits.md) | SecuROM protection: what was done, and what was refused |
+| [06-rea-and-ghidra.md](06-rea-and-ghidra.md) | REA + Ghidra installation, timeouts |
+| [07-ghidra-confirms-lzss.md](07-ghidra-confirms-lzss.md) | Ghidra finds the decoder and confirms the deduced format |
+| [08-signature-dead-end.md](08-signature-dead-end.md) | Dead end: format signatures are not constants in the exe |
+| [09-rtti-and-ark-classes.md](09-rtti-and-ark-classes.md) | MSVC RTTI: engine classes, ArkLoader, CXF shaders |
+| [10-analysis-export.md](10-analysis-export.md) | Exporting the analyses to stop rerunning Ghidra |
+| [11-wasm-architecture.md](11-wasm-architecture.md) | Constraints and split for a browser version (wasm) |
+| [12-havok.md](12-havok.md) | Physics: scale of Havok 5.5, in-house layer, strategy |
+| [13-in-house-physics-layer.md](13-in-house-physics-layer.md) | First steps in Physics:: (time rewind) |
+| [14-supervisor.md](14-supervisor.md) | Autonomous supervisor: steering file + relaunch + error recovery |
+| [15-original-game-architecture.md](15-original-game-architecture.md) | Architecture of the original game, with Mermaid diagrams |
+| [16-havok-packfiles.md](16-havok-packfiles.md) | Rust reader for Havok 5.5 packfiles (agent A): 193 files, 102,058 objects |
+| [17-irds-r0108-formats.md](17-irds-r0108-formats.md) | IRDS, RDHS, r0108 formats (agent B): materials, shaders, models; 4 checks |
+| [18-rust-skeleton.md](18-rust-skeleton.md) | Native + wasm Rust skeleton (agent C): wgpu 30, winit 0.30, controller and resolution plan |
+| [19-vehicle-collisions.md](19-vehicle-collisions.md) | Chassis collisions: 32×32 type table, filter, response, events |
+| [20-specs-and-checks.md](20-specs-and-checks.md) | Specs/checks-before-code method, `unsafe` rule, what the checks corrected |
+| [21-decision-registry.md](21-decision-registry.md) | Decision register: answers to the agents' questions, evidence, certainty |
+| [22-middleware-usage.md](22-middleware-usage.md) | Plan: linked vs used functions (Havok, FMOD, D3D, XInput), dead code |
+| [review/00-plan.md](review/00-plan.md) | **Architecture review in the Sanglard style**: charter, chapters, status, work order |
+| [review/digs.md](review/digs.md) | Digs: measured datable facts, rules for the period sidebars |
+| [review/03-main-loop.md](review/03-main-loop.md) | Chapter 3: startup, game states, 30 Hz frame loop, 1/60 s fixed timestep, substep order |
+| [review/cameras.md](review/cameras.md) | Cameras: Tripod/Cameras, `Cameras/Data` data, director grammar |
+| [review/camera-style-guide.md](review/camera-style-guide.md) | Production style guide drawn from the measurements |
+| [review/04-rendering.md](review/04-rendering.md) | Review chapter 4: projection (FOV), SM3 shaders, tone mapper, HDR chain, particles, sectors |
+| [review/13-internal-tools.md](review/13-internal-tools.md) | Chapter 13: tweak variables (TweakVar), `.params` format, loader, "Catnip" systems, debug menus, live or dead |
+| [review/08-ai.md](review/08-ai.md) | Chapter 8 — Artificial intelligence: SSAI/AIBase/DrivingAI classes, per-frame AI update placement, driver construction, difficulty and per-car data, dead code (`check_ai.py`, 80 assertions) |
+| [review/09-audio.md](review/09-audio.md) | Chapter 9 — Audio: dedicated audio thread, double-buffered command queue (52 handlers), 92 of 1,114 FMOD functions imported, home-made mixer/DSP/voice layers, banks vs code (`check_audio.py`) |
+| [mistakes.md](mistakes.md) | Chronological log of all mistakes |
+| [QUESTIONS.md](QUESTIONS.md) | Pending questions for the user (non-blocking for the supervisor) |
 
-Code : `../ssark/` (bibliothèque + CLI Rust), `../tools/` (scripts Python d'exploration), `../FORMATS.md` (état des formats).
+Code: `../ssark/` (Rust library + CLI), `../tools/` (Python exploration scripts), `../FORMATS.md` (formats status).

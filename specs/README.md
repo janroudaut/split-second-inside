@@ -1,34 +1,34 @@
-# specs/ — hypothèses vérifiables avant le code
+# specs/ — verifiable hypotheses before the code
 
-Règle de travail : **une affirmation sur un format, une structure ou un comportement n'est marquée `[obs]` que si un
-check exécutable la mesure sur les données réelles.** On écrit le check d'abord, on le lance, et on n'écrit (ou on ne
-garde) le code que si l'hypothèse tient. Un check qui échoue est une information : il corrige la spec.
+Working rule: **a statement about a format, a structure or a behaviour is tagged `[obs]` only if an executable check
+measures it on the real data.** The check is written first and run, and code is written (or kept) only if the hypothesis
+holds. A failing check is information: it corrects the spec.
 
-| Check | Affirmation mesurée |
+| Check | Statement measured |
 |---|---|
-| `check_ark_header.py` | squelette d'en-tête identique et table cohérente sur les 42 archives (37 113 entrées) ; préfixe = taille de la table, sauf dans les `.stream.ark` |
-| `check_ark_decode.py` | toutes les entrées de toutes les archives se décodent (via `ssark verify`) |
-| `check_ark_hash.py` | hash de chemin `h*31 + c` : les 19 chemins de `frontendpowerplays.ark` retrouvent leurs entrées |
-| `check_collision_matrix.py` | le rejeu de `0x7d9b20` donne la matrice de collision documentée (symétrique, 30 paires, 17 types) |
-| `check_rewind_structure.py` | 11 sous-systèmes de rembobinage, un seul appelant (`0x4ab900`), 4 slots virtuels chacun |
-| `check_render_chain.py` | projection (`0x4513e0`, `0x50aaf0`), conteneurs `.fxc` (394 + 294 combinaisons), 16 shaders de tone mapper = formule, luminance, 75 262 bytecodes sans constante sRGB, RTTI du rendu (50 vérifications) |
-| `check_params_format.py` | grammaire des 1 302 fichiers `.params` (492 992 lignes, 0 écart) |
-| `check_irds_format.py` | 3 899 fichiers IRDS, 42 947 enregistrements : structure et invariants (agent B) |
-| `check_rdhs_format.py` | 1 274 fichiers RDHS, 36 987 blocs, 4 650 noms distincts (agent B) |
-| `check_r0108_format.py` | variante A de r0108 (11 385 fichiers) : règle de nom `.stream`, nœuds, géométrie dans les boîtes (agent B) |
-| `check_formats_links.py` | liens entre fichiers : IRDS→RDHS, textures→SXET, clés de matériau r0108→IRDS (agent B) |
-| `check_vehicle_configs.py` | deux arborescences de réglages de véhicule : config du jeu liée par nom (71 fichiers), données du kit véhicule Havok (13 classes liées, 6/7 noms de membres identiques) |
-| `check_vehicle_registry.py` | registre `0x8df100` : 2 053 occurrences dans le groupe enregistré, plages données = plages code, valeurs dans la plage ; 9 emplacements de masse consécutifs `+0x60…+0x80` |
-| `check_main_loop.py` | démarrage (CRT → WinMain → Init::Main → états), boucle d'image `0x558880` (1/30 s, 2 ticks, `TickRateMax`), pas fixe 1/60, ordre du sous-pas de `0x4b2670`, amorçage `Bootup` (63 assertions) |
-| `check_params_exe_names.py` | seuls 6 des 25 réglages `Mods/Collisions` existent comme chaînes dans l'exe (les 19 autres sont liés autrement) |
-| `check_git_safety.py` | dépôt git local : aucun remote, aucun fichier suivi de plus de 5 Mo, rien de suivi sous `out/`, `tools/dds_out/`, projet Ghidra |
-| `check_no_unsafe.py` | `#![forbid(unsafe_code)]` dans chaque crate, aucun `unsafe`, et un test négatif qui prouve que la règle mord |
+| `check_ark_header.py` | identical header skeleton and consistent table across the 42 archives (37,113 entries); prefix = table size, except in the `.stream.ark` files |
+| `check_ark_decode.py` | every entry of every archive decodes (via `ssark verify`) |
+| `check_ark_hash.py` | path hash `h*31 + c`: the 19 paths of `frontendpowerplays.ark` find their entries |
+| `check_collision_matrix.py` | replaying `0x7d9b20` yields the documented collision matrix (symmetric, 30 pairs, 17 types) |
+| `check_rewind_structure.py` | 11 rewind subsystems, a single caller (`0x4ab900`), 4 virtual slots each |
+| `check_render_chain.py` | projection (`0x4513e0`, `0x50aaf0`), `.fxc` containers (394 + 294 combinations), 16 tone-mapper shaders = formula, luminance, 75,262 bytecodes without an sRGB constant, rendering RTTI (50 checks) |
+| `check_params_format.py` | grammar of the 1,302 `.params` files (492,992 rows, 0 deviations) |
+| `check_irds_format.py` | 3,899 IRDS files, 42,947 records: structure and invariants (agent B) |
+| `check_rdhs_format.py` | 1,274 RDHS files, 36,987 blocks, 4,650 distinct names (agent B) |
+| `check_r0108_format.py` | r0108 variant A (11,385 files): `.stream` naming rule, nodes, geometry inside the boxes (agent B) |
+| `check_formats_links.py` | links between files: IRDS→RDHS, textures→SXET, r0108 material keys→IRDS (agent B) |
+| `check_vehicle_configs.py` | two vehicle-settings trees: game config linked by name (71 files), Havok vehicle kit data (13 linked classes, 6/7 identical member names) |
+| `check_vehicle_registry.py` | registry `0x8df100`: 2,053 occurrences in the registered group, data ranges = code ranges, values within range; 9 consecutive mass slots `+0x60…+0x80` |
+| `check_main_loop.py` | startup (CRT → WinMain → Init::Main → states), frame loop `0x558880` (1/30 s, 2 ticks, `TickRateMax`), fixed 1/60 timestep, substep order of `0x4b2670`, `Bootup` priming (63 assertions) |
+| `check_params_exe_names.py` | only 6 of the 25 `Mods/Collisions` settings exist as strings in the exe (the other 19 are linked differently) |
+| `check_git_safety.py` | local git repository: no remote, no tracked file over 5 MB, nothing tracked under `out/`, `tools/dds_out/`, the Ghidra project |
+| `check_no_unsafe.py` | `#![forbid(unsafe_code)]` in every crate, no `unsafe`, and a negative test proving the rule bites |
 
-Lancer tout : `specs/run.sh` (≈ 1 min 30 ; checks, builds wasm32, tests Rust). Sortie non nulle si quelque chose échoue.
+Run everything: `specs/run.sh` (about 1 min 30 s; checks, wasm32 builds, Rust tests). Non-zero exit if anything fails.
 
-## Écrire un check
-1. Énoncer l'affirmation en une phrase dans le docstring (`SPEC <domaine>-<n>: ...`).
-2. Utiliser `specs/checks/common.py` : `check(claim, ok, detail)` affiche PASS/FAIL avec les chiffres, `done()` fixe le code de sortie.
-3. Mesurer sur **toutes** les données concernées, pas sur un échantillon choisi ; afficher les effectifs.
-4. Ajouter une ligne au tableau ci-dessus. Si le check échoue, ne pas l'affaiblir pour qu'il passe : corriger l'hypothèse et
-   garder l'historique dans le docstring.
+## Writing a check
+1. State the claim in one sentence in the docstring (`SPEC <domain>-<n>: ...`).
+2. Use `specs/checks/common.py`: `check(claim, ok, detail)` prints PASS/FAIL with the figures, `done()` sets the exit code.
+3. Measure on **all** the relevant data, not on a hand-picked sample; print the counts.
+4. Add a row to the table above. If the check fails, do not weaken it to make it pass: correct the hypothesis and
+   keep the history in the docstring.

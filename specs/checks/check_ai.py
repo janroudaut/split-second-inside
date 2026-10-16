@@ -1,14 +1,15 @@
-"""SPEC ai-1: the AI of the original exe (docs/revue/08-ia.md).
+"""SPEC ai-1: the AI of the original exe (docs/review/08-ai.md).
 
 Measured on the exe bytes (objdump listing, vtables, rtti-hierarchy.tsv, calls.tsv) and on the `.params` data in out/:
   - class inventory (SSAI, AIBase, DrivingAI, AITrack, SSAITrack) and the base -> game -> player chains
   - cAIManager: vtable shape, base update 0xabcb30, SSAI wrapper 0x5193f0 (dt, call order), event queue 0x519190
   - placement in the frame: manager created by 0x4a9020 into [game+0xbc]; updated once per image after the sub-steps
     (never inside the sub-step loop); events pushed from inside the sub-step loop through 0x4bd520
-  - construction chain: cAIPlayer -> 6 contexts -> 7 actions; Nemesis contexts -> their own actions; unreachable classes
-  - 17 AIStat names; loaded file names; tweak-variable names against the data (difficulty, per-car, drivers, evolution)
+  - construction chain: cAIPlayer -> 5 kinds of contexts -> actions; Nemesis contexts -> their own actions; classes never built
+  - 17 AIStat names; loaded file names; the data files (difficulty, per-car, drivers, evolution, DCB) and their name coverage
 """
 import csv
+import json
 import os
 import re
 import struct
@@ -79,6 +80,9 @@ for a, b in edges:
     callers.setdefault(b, set()).add(a)
 hier = {r[0]: r[1].split(",") if r[1] else [] for r in csv.reader(open(os.path.join(ROOT, "analysis/rtti-hierarchy.tsv")), delimiter="\t")}
 
+rd = d[off(0xB9B000):off(0xB9B000) + 0x159837]
+dat = d[off(0xCF5000):off(0xCF5000) + 0x70000]
+
 # ---- 1. class inventory --------------------------------------------------------------------------------
 NS = ("SSAI", "AIBase", "DrivingAI", "AITrack", "SSAITrack")
 count = {n: sum(1 for k in hier if k.endswith("@" + n) and not k.startswith("?$")) for n in NS}
@@ -106,7 +110,7 @@ ctx = sorted(k for k in hier if "cAIContext@AIBase" in hier[k] and k.endswith("@
 check("context classes of SSAI (derived from cAIContext@AIBase): 7 = 6 driving (base, player, tutorial drone, Nemesis truck, demolition, demolition boss) + powerplay",
       len(ctx) == 7 and sum(1 for k in ctx if "Powerplay" in k) == 1, ctx)
 actions = sorted(k for k in hier if "cAction@AIBase" in hier[k])
-check("action classes (derived from cAction@AIBase): 17 (13 SSAI-derived family + others)", len(actions) == 17, actions)
+check("action classes (derived from cAction@AIBase): 17, of which 15 in SSAI and 2 in DrivingAI (cDriveNoWhere, cFollowRacingLine)", len(actions) == 17 and sum(k.endswith("@DrivingAI") for k in actions) == 2, actions)
 check("the 'follow racing line' family (cFollowRacingLine@SSAI as ancestor) has 8 members",
       sum(1 for k in hier if "cFollowRacingLine@SSAI" in hier[k]) == 8,
       sorted(k for k in hier if "cFollowRacingLine@SSAI" in hier[k]))
@@ -155,10 +159,14 @@ ins = dis(0x4A9020, 0x4A90D0)
 check("0x4a9020: allocates 0xa2c bytes, calls the manager constructor 0x5196c0 and stores it at [game+0xbc]",
       any(t == "push 0xa2c" for _, t in ins) and (0x4A9082, "call 0x5196c0") in ins
       and any(t == "mov DWORD PTR [esi+0xbc],eax" for _, t in ins))
+ins = dis(0x4A9020, 0x4A9050)
+check("0x4a9020 only builds the manager when [game+0x10c] is non-null and 0x49d160 answers true",
+      has_seq(ins, [r"mov ecx,DWORD PTR \[esi\+0x10c\]", r"test ecx,ecx", r"je 0x4a90b7", r"call 0x49d160", r"test al,al", r"je 0x4a90b7"]) is not None)
 check("the manager constructor 0x5196c0 has a single caller, 0x4a9020; 0x4a9020 a single caller (0x4ae930)",
       callers[0x5196C0] == {0x4A9020} and callers[0x4A9020] == {0x4AE930})
-check("0x5196c0 installs vtable 0xbc0a84 and loads the files: calls 0x5191d0 (slot 1, Load)",
-      0x5191D0 in callees[0x5196C0] and vs[1] == 0x5191D0)
+check("0x5196c0 writes vtable 0xbc0a84 (at 0x5196fc) and calls 0x5191d0 (slot 1, Load)",
+      any("0xbc0a84" in t for _, t in dis(0x5196C0, 0x519740))
+      and 0x5191D0 in callees[0x5196C0] and vs[1] == 0x5191D0)
 
 step = dis(0x4B2670, 0x4B4F80)
 sites = []
@@ -181,10 +189,10 @@ check("no slot-13 call inside the sub-step loop 0x4b2dd0..0x4b31be", not [s for 
 seg = [(a, t) for a, t in step if 0x4B2B00 <= a < 0x4B2BA4]
 check("frozen branch: `fldz` precedes the 0x4bee50 call (dt = 0)", any(t == "fldz" for _, t in seg) and (0x4B2B8C, "call 0x4bee50") in step)
 seg = [(a, t) for a, t in step if 0x4B3EA0 <= a < 0x4B3F70]
-check("normal path: dt loaded from [esp+0x10] (the frame total) just before 0x4bee50, then the slot-13 call",
+check("normal path: dt loaded from [esp+0x10] just before 0x4bee50, then the slot-13 call",
       (0x4B3EC5, "fld DWORD PTR [esp+0x10]") in seg and (0x4B3F58, "call 0x4bee50") in seg)
 conv = [t for a, t in step if 0x4B2700 <= a < 0x4B2730]
-check("[esp+0x10] is the frame total: ticks_in_substeps (0x7bdea0) x 1/60, written before the 0x4af810 call",
+check("first write of the slot [esp+0x10]: N (0x7bdea0) x 1/60, before the 0x4af810 call (later reuse of the slot is NOT excluded: 0x4b3a64 stores to it with the stack depth unresolved)",
       "cvtsi2ss xmm1,esi" in conv and "mulss xmm1,xmm0" in conv and "movss DWORD PTR [esp+0x1c],xmm1" in conv)
 ins = dis(0x4BEE50, 0x4BEE9C)
 check("0x4bee50 stores its dt argument at [[0xd71940][0]+0xc], the field the manager reads in 0x5193f0",
@@ -229,13 +237,17 @@ check("powerplay context (0x5263a0) builds TriggerNemesis, GainPowerBar, Trigger
 check("demolition context builds DroneFollowRacingLane (0x52b550 from 0x525f80); tutorial drone context builds its own follower (0x52a310 from 0x525b30)",
       0x52B550 in callees[0x525F80] and 0x52A310 in callees[0x525B30])
 # classes reachable only through the base (library) context slot 1, which the SSAI context overrides
+base_ctor_callers = callers[0x5280F0]
+check("cDrivingContext@SSAI is only ever a base: its constructor 0x5280f0 is called only by the 5 derived constructors (0x525b00, 0x525c00, 0x525f60, 0x526050, 0x526a70), its slot 1 0x5281d0 is in no other table and has no caller",
+      base_ctor_callers == {0x525B00, 0x525C00, 0x525F60, 0x526050, 0x526A70} and callers.get(0x5281D0) is None
+      and (rd.count(struct.pack("<I", 0x5281D0)) + dat.count(struct.pack("<I", 0x5281D0))) == 1)
+check("cBlockVehicleAction (vtable 0xbc4a5c) is built only by 0x52db00, whose only caller is 0x5281d0: never instantiated",
+      callers[0x52DB00] == {0x5281D0} and struct.pack("<I", 0x52DB00) not in rd)
 ctx_vts = [0xBC3CCC, 0xBC37D4, 0xBC35A4, 0xBC36F4, 0xBC3694, 0xBC361C, 0xBC3768]
 check("every SSAI context overrides slot 1 (action factory): none keeps 0xa467e0, the DrivingAI default that builds cDriveNoWhere",
       all(vtable(v)[1] != 0xA467E0 for v in ctx_vts) and vtable(0xC5109C)[1] == 0xA467E0, [hex(vtable(v)[1]) for v in ctx_vts])
 dword = lambda x: struct.pack("<I", x)
 count_ref = lambda x: rd.count(dword(x)) + dat.count(dword(x))
-rd = d[off(0xB9B000):off(0xB9B000) + 0x159837]
-dat = d[off(0xCF5000):off(0xCF5000) + 0x70000]
 check("0xa467e0 occurs once as a pointer in the file (its own vtable slot) and has no direct caller", count_ref(0xA467E0) == 1 and 0xA467E0 not in callers)
 fam = [k for k in hier if "cFollowRacingLine@SSAI" in hier[k]] + ["cFollowRacingLine@SSAI"]
 rt = {l.split()[0][4:-2]: int(l.split()[-1], 16) for l in open(os.path.join(ROOT, "analysis/rtti-all.txt"))
@@ -271,11 +283,17 @@ check("AI track data: 0x49d850 reads Track.logicinfo, Track.checkpoints, Track.l
       all("0049d850" in fmt[f"%s/Track.{e}"] for e in ("logicinfo", "checkpoints", "linkorigins", "lip")) and "0049d490" in fmt["%s/Track.nis"])
 hs = {f.split(".")[0] for _dp, _d, fs in os.walk(os.path.join(ROOT, "out")) for f in fs}
 lv = ["airport_test_03", "docks", "downtown", "end_sequence", "graveyard", "powerplant", "nem_downtown", "nem_graveyard", "nem_storm",
-      "nem_training", "nem_warehouse"]
-cand = [pre % (a, b, f) for a in lv for b in [""] + list("abcdef") + lv for f in ("Track.logicinfo", "Track.checkpoints", "Track.linkorigins", "Track.lip", "Track.nis")
-        for pre in ("Event/%s/TrackLogic/%s/%s", "event/%s/tracklogic/%s/%s")]
-check("none of 1 980 candidate paths 'Event/<level>/TrackLogic/<sub>/Track.*' hashes to an extracted file: the AI track data is not located",
-      len(cand) == 1980 and not any(("%08x" % hash_path(c)) in hs or ("%08x" % hash_path(c.lower())) in hs for c in cand), len(cand))
+      "nem_training", "nem_warehouse", "airport"]
+subs = [""] + list("abcdef") + lv
+cand = set()
+for l in lv:
+    for x in subs + ["subtracks"]:
+        for y in subs:
+            for e in ("logicinfo", "checkpoints", "linkorigins", "lip", "nis"):
+                cand.add(f"environments/levels/{l}/event/{x}/tracklogic/{y}/track.{e}".replace("//", "/"))
+                cand.add(f"event/{x}/tracklogic/{y}/track.{e}".replace("//", "/"))
+check("none of the %d candidate paths 'environments/levels/<level>/event/<x>/tracklogic/<y>/track.<ext>' (and without the mount prefix) hashes to an extracted file: the AI track data is NOT found under these patterns" % len(cand),
+      len(cand) > 10000 and not any("%08x" % hash_path(c) in hs for c in cand), len(cand))
 check("LDC is marked deprecated in the exe: the string 'Error! LDC has been deprecated!' exists", b"LDC has been deprecated" in d)
 
 # ---- 6. data -------------------------------------------------------------------------------------------
@@ -283,12 +301,16 @@ R = os.path.join(ROOT, "out/resident")
 P = lambda f: params.parse(open(os.path.join(R, f), encoding="latin1").read())[0]["groups"]
 files = ["001default", "002hardestppsc", "003hardest", "champ", "elimination"]
 G = {f: P(f"gamelogic/difficultymodifiers/{f}.params") for f in files}
-check("5 difficulty files, hashed names match the paths built from 'GameLogic/DifficultyModifiers/%s.params'",
-      all(os.path.exists(os.path.join(R, f"gamelogic/difficultymodifiers/{f}.params")) for f in files))
+names_json = json.load(open(os.path.join(ROOT, "tools/names.json")))
+check("the 5 difficulty files and the SSAI/AI data are at paths whose hash is a name resolved in tools/names.json",
+      all(names_json.get("%08x" % hash_path(f"gamelogic/difficultymodifiers/{f}.params")) == f"gamelogic/difficultymodifiers/{f}.params" for f in files)
+      and names_json.get("%08x" % hash_path("ssai/percarinfo.params")) == "ssai/percarinfo.params"
+      and names_json.get("%08x" % hash_path("ssai/evolutionconfig.params")) == "ssai/evolutionconfig.params"
+      and names_json.get("%08x" % hash_path("gamelogic/aidriversdatabase/aidriversdatabase.params")) == "gamelogic/aidriversdatabase/aidriversdatabase.params")
 check("difficulty files: default/champ/elimination have 7 groups and 82 variables, the two 'hardest' 6 groups and 76",
       all((len(G[f]), sum(len(v) for v in G[f].values())) == (7, 82) for f in ("001default", "champ", "elimination"))
       and all((len(G[f]), sum(len(v) for v in G[f].values())) == (6, 76) for f in ("002hardestppsc", "003hardest")))
-check("'hardest' files have no Powerplays/Multipliers group (the 6 leaderboard multipliers are the only difference of group set)",
+check("'hardest' files have no Powerplays/Multipliers group (the 8 leaderboard multipliers are the only difference of group set)",
       {g.split("/")[-1] for g in G["001default"]} - {g.split("/")[-1] for g in G["003hardest"]} == {"Multipliers"})
 flat = lambda g: {(a.split("/")[-1], k): v[0] for a, vv in g.items() for k, v in vv.items()}
 fd = flat(G["001default"])
@@ -317,8 +339,8 @@ for k in names:
         continue
     if b not in d:
         miss.append(k)
-check("of the 82 default variable names, every one but the 8 'leaderboard position' multipliers occurs as a string in the exe (Player %2d Initial/Final Distance excepted: format strings)",
-      len(miss) == 8 and all(m.startswith("Powerplay chances multiplier when player is in the") for m in miss), miss[:3])
+check("of the 82 default variable names, every one but the 8 'leaderboard position' multipliers occurs as a string in the exe (Player %2d Initial/Final Distance excepted: format strings); the multipliers come from the format 'Powerplay chances multiplier when player is in the %i leaderboard position' (0xbc2e18, owned by the registrar 0x522e20)",
+      "00522e20" in strs["Powerplay chances multiplier when player is in the %i leaderboard position"] and len(miss) == 8 and all(m.startswith("Powerplay chances multiplier when player is in the") for m in miss), miss[:3])
 check("'Player %2d Initial Distance' / 'Final Distance' are format strings in the exe (0xbc2234, 0xbc2214)",
       d[off(0xBC2234):off(0xBC2234) + 25] == b"Player %2d Initial Distance"[:25] and d[off(0xBC2214):off(0xBC2214) + 23] == b"Player %2d Final Distance"[:23])
 check("the difficulty registrar 0x522e20 owns the strings 'Speed multiplier' (0xbc23e0) and 'RaceScript' (0xbc2208)",

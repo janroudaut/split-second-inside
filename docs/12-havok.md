@@ -1,77 +1,77 @@
-# 12 — La physique : Havok 5.5 et la couche maison
+# 12 — Physics: Havok 5.5 and the in-house layer
 
-Exigence de l'utilisateur : la physique est essentielle, il faudra donc « décompiler Havok ». Premier état des lieux,
-sans encore avoir décompilé une seule fonction Havok.
+User requirement: physics is essential, so "decompiling Havok" will be needed. First survey, with not a single
+Havok function decompiled yet.
 
-## Ampleur (mesurée via le RTTI, `analysis/rtti-all.txt`)
-- **288 classes `hk*`** dans l'exe : 241 `hkp*` (le module physique) + 47 `hk*` (base/réflexion).
-- Très peu de chemins source en clair (8 : `Common/Base/Memory`, `System`, `Reflection`) → build *release* sans les
-  assertions détaillées : on ne retrouvera pas l'organisation des fichiers par les chaînes. Liste :
+## Scale (measured via the RTTI, `analysis/rtti-all.txt`)
+- **288 `hk*` classes** in the exe: 241 `hkp*` (the physics module) + 47 `hk*` (base/reflection).
+- Very few source paths in clear text (8: `Common/Base/Memory`, `System`, `Reflection`) → *release* build without the
+  detailed assertions: the file organization cannot be recovered from strings. List:
   `analysis/havok-source-paths.txt`.
-- Havok y est lié **statiquement** et sans symboles : il faut le délimiter par le RTTI et les vtables, pas par des noms.
+- Havok is **statically** linked and has no symbols: it must be delimited through the RTTI and vtables, not names.
 
-## Ce qui n'est PAS Havok : la couche maison (`Physics::`, `VehiclePhysics::`, `HavokExtensions::`) — 31 classes
-C'est elle qui définit le ressenti du jeu et elle est la plus importante à comprendre :
-- **Rembobinage du temps** : `cVehicleRewindTimeManager`, `cNonCriticalObjectRewindTimeManager`,
-  `cCOCORewindTimeManager`, `cSICORewindTimeManager`… (mécanisme de rewind/replay).
-- **Véhicules** : `VehiclePhysics::cChassisCollisionCallbackInstance`, `cRejectRaycastChassisListener`,
-  variantes `VehicleKeyframedPhysics` (camions « keyframed » pilotés par l'animation).
-- **Collisions et événements** : `cCollisionFilter`, `cCollisionCallbackManager`, `cCollisionTimelineListener`
-  (lien avec les « powerplays »), `cHavokTrigger`, `cHavokPhantomCallbackShape`, `cHavokBreakOffPartsListener`
-  (pièces qui se détachent), `cCompound/SingleBodiesActivationListener`.
-- **Intégration Havok** : `cHavokToiResourceManager` (collision continue / temps d'impact),
-  `cSSHavokBinaryPackfileReader` (lecture des packfiles `.hkx`), contraintes `HavokExtensions::cConeAndTwist…`,
+## What is NOT Havok: the in-house layer (`Physics::`, `VehiclePhysics::`, `HavokExtensions::`) — 31 classes
+This layer defines the feel of the game and is the most important to understand:
+- **Time rewind**: `cVehicleRewindTimeManager`, `cNonCriticalObjectRewindTimeManager`,
+  `cCOCORewindTimeManager`, `cSICORewindTimeManager`… (rewind/replay mechanism).
+- **Vehicles**: `VehiclePhysics::cChassisCollisionCallbackInstance`, `cRejectRaycastChassisListener`,
+  `VehicleKeyframedPhysics` variants (keyframed trucks driven by animation).
+- **Collisions and events**: `cCollisionFilter`, `cCollisionCallbackManager`, `cCollisionTimelineListener`
+  (link with the "powerplays"), `cHavokTrigger`, `cHavokPhantomCallbackShape`, `cHavokBreakOffPartsListener`
+  (parts that detach), `cCompound/SingleBodiesActivationListener`.
+- **Havok integration**: `cHavokToiResourceManager` (continuous collision / time of impact),
+  `cSSHavokBinaryPackfileReader` (reading `.hkx` packfiles), constraints `HavokExtensions::cConeAndTwist…`,
   `cUniversalJointData`, `cNemesisObjectPool` / `cObjectPool`.
 
 ```mermaid
 flowchart TD
-  G["Jeu : véhicules, powerplays, IA"] --> M
-  subgraph M["Couche maison — 31 classes"]
-    RW[Rembobinage du temps]
-    VH[Véhicules et camions keyframed]
+  G["Game: vehicles, powerplays, AI"] --> M
+  subgraph M["In-house layer — 31 classes"]
+    RW[Time rewind]
+    VH[Vehicles and keyframed trucks]
     CO[Collisions, triggers, break-off]
     HX[HavokExtensions, pools, packfiles]
   end
-  M --> HKP["Havok hkp* — 241 classes<br/>monde, corps rigides, broadphase, solveur"]
-  HKP --> HKB["Havok hk* — 47 classes<br/>base, mémoire, réflexion hkClass"]
-  W57[".hkx / w57 — 91 packfiles"] -.->|"auto-descriptifs via hkClass"| HKB
+  M --> HKP["Havok hkp* — 241 classes<br/>world, rigid bodies, broadphase, solver"]
+  HKP --> HKB["Havok hk* — 47 classes<br/>base, memory, hkClass reflection"]
+  W57[".hkx / w57 — 91 packfiles"] -.->|"self-describing via hkClass"| HKB
 ```
 
-## Stratégie (proposition, à valider)
-1. **D'abord la couche maison** : elle est petite (31 classes), c'est elle qui encode le modèle de conduite et le
-   rewind ; c'est du code à comprendre et réécrire en entier.
-2. **Havok : ne reconstruire que ce que le jeu appelle.** Partir des appels de la couche maison vers `hkp*`
-   (corps rigides, monde, broadphase, agents de collision, solveur de contraintes, simulation continue).
-   Éviter le « tout Havok » : 241 classes `hkp`, probablement plusieurs milliers de fonctions.
-3. **Les packfiles `.hkx`** (193 fichiers dont 91 dans `resident` ; magie `57 E0 E0 57 10 C0 C0 10`) embarquent la **réflexion des classes
-   (`hkClass`)** : les structures sérialisées sont auto-descriptives → lecteur Rust faisable sans lire le code.
-4. **Validation par traces** : le comportement exact dépend du solveur et de l'ordre des opérations ; pour savoir
-   si la réimplémentation est fidèle, il faut des traces de référence de l'original (positions/vitesses par pas),
-   donc un harnais d'enregistrement sur le jeu d'origine.
+## Strategy (proposal, to be validated)
+1. **The in-house layer first**: it is small (31 classes), it encodes the driving model and the rewind;
+   this is code to understand and rewrite in full.
+2. **Havok: rebuild only what the game calls.** Start from the calls of the in-house layer into `hkp*`
+   (rigid bodies, world, broadphase, collision agents, constraint solver, continuous simulation).
+   Avoid the "all of Havok" approach: 241 `hkp` classes, probably several thousand functions.
+3. **The `.hkx` packfiles** (193 files, 91 of them in `resident`; magic `57 E0 E0 57 10 C0 C0 10`) embed the **class reflection
+   (`hkClass`)**: the serialized structures are self-describing → a Rust reader is feasible without reading the code.
+4. **Validation by traces**: the exact behavior depends on the solver and the order of operations; to know
+   whether the reimplementation is faithful, reference traces of the original are required (positions/velocities per
+   step), hence a recording harness on the original game.
 
-## Point de vigilance : licence
-Havok est un middleware propriétaire. Analyser son comportement pour son propre usage est une chose ; **republier un
-code qui en est la transcription ligne à ligne** en est une autre (droits de l'éditeur de Havok, indépendants de ceux
-du jeu). Je propose : décompiler pour **comprendre et documenter** (spécifications de comportement), écrire
-l'implémentation Rust à partir de cette compréhension, et ne pas publier de transcriptions. Même logique que pour les
-données du jeu (jamais embarquées). Décision finale à l'utilisateur.
+## Point of caution: license
+Havok is proprietary middleware. Analyzing its behavior for personal use is one thing; **republishing code that is
+a line-by-line transcription of it** is another (rights of Havok's publisher, independent of those of the game).
+Proposal: decompile to **understand and document** (behavior specifications), write the Rust implementation from
+that understanding, and publish no transcriptions. Same logic as for the game data (never embedded). Final decision
+rests with the user.
 
-## Décision de l'utilisateur (licence)
-« Je ne vais pas publier le projet, c'est pour une utilisation personnelle. » → la réserve ci-dessus est levée pour
-la transcription du comportement de Havok : on peut s'appuyer directement sur le code décompilé. Le projet (et ses
-données) reste local ; si cela devait changer, cette décision serait à revoir.
+## User decision (license)
+"I am not going to publish the project, it is for personal use." → the reservation above is lifted for the
+transcription of Havok's behavior: the decompiled code can be relied on directly. The project (and its data)
+stays local; if that were to change, this decision would have to be revisited.
 
-## Mise à jour (agent A, T4) : les packfiles sont lisibles
-Un lecteur Rust (`hkx/`, `docs/16`) parse et décode les **193** packfiles sans erreur (102 058 objets, 117 classes
-distinctes, `hkpRigidBody` en tête avec 7 389 occurrences). Les classes `hkClass` sont embarquées dans les fichiers :
-la réflexion suffit à décoder les objets. La majorité des corps dynamiques a une masse de 1 kg, valeur d'export par
-défaut probable (à confirmer).
+## Update (agent A, T4): the packfiles are readable
+A Rust reader (`hkx/`, `docs/16`) parses and decodes all **193** packfiles without error (102,058 objects, 117
+distinct classes, `hkpRigidBody` first with 7,389 occurrences). The `hkClass` classes are embedded in the files:
+reflection alone suffices to decode the objects. Most dynamic bodies have a mass of 1 kg, probably the default
+export value (to be confirmed).
 
-## Mise à jour (T2) : le kit véhicule de Havok est lié, et ses données sont présentes
-Le moteur lie **13 classes du kit véhicule** (`hkpVehicleData`, `…DefaultSuspension`, `…DefaultTransmission`, `…DefaultEngine`,
+## Update (T2): Havok's vehicle kit is linked, and its data is present
+The engine links **13 classes of the vehicle kit** (`hkpVehicleData`, `…DefaultSuspension`, `…DefaultTransmission`, `…DefaultEngine`,
 `…DefaultBrake`, `…DefaultSteering`, `…DefaultAerodynamics`, `…DefaultVelocityDamper`, `…RaycastWheelCollide`,
-`…AnalogDriverInput`, `…Instance`, …), et un fichier de réglages communs (`/Vehicles/Handling/Default`) reprend les noms de leurs
-membres (6 sur 7 testés identiques à la casse près). **[inf]** La conduite de base serait donc celle du kit véhicule de Havok,
-avec la couche du jeu par-dessus (`docs/19`). C'est important pour la fidélité : il faudra reproduire le comportement des
-composants de ce kit (suspension à raycast, transmission, freins), pas seulement le solveur de contacts. À confirmer par
-l'atteignabilité des fonctions de ces classes (T12, T5).
+`…AnalogDriverInput`, `…Instance`, …), and a shared settings file (`/Vehicles/Handling/Default`) reuses the names of their
+members (6 out of 7 tested identical up to case). **[inf]** The base driving would therefore be that of Havok's vehicle kit,
+with the game's layer on top (`docs/19`). This matters for fidelity: the behavior of this kit's components
+(raycast suspension, transmission, brakes) must be reproduced, not only the contact solver. To be confirmed by the
+reachability of these classes' functions (T12, T5).

@@ -1,19 +1,19 @@
-# Questions pour l'utilisateur (le superviseur ne bloque jamais dessus)
+# Questions for the user (the supervisor never blocks on them)
 
 
-## Questions de l'agent C (T8) — ne bloquent rien, à trancher quand tu veux
-- Faut-il un `Storage` **synchrone via Worker** en plus de l'`async` actuel (lecture d'archives dans le navigateur) ?
-- Qui teste `ss-web` **dans un navigateur**, et peut-on y installer le CLI `wasm-bindgen` (installation globale, donc
-  je ne le fais pas sans ton accord) ? Sans lui, `ss_web.wasm` (87 Mo en debug) n'est pas utilisable.
-- Quelle **chaîne couleur** reproduire (le squelette écrit en linéaire, sans conversion sRGB) ?
-- En ultra-wide, **FOV vertical ou horizontal constant** ?
-- Faut-il garder le lien `ss-render` → `ssark` mentionné dans `docs/11` (il a disparu du squelette) ?
-- Seuils et mapping exacts des manettes dans l'exe d'origine : à lire dans le code d'entrée (`PlayerInput`).
+## Questions from agent C (T8) — block nothing, to be decided whenever convenient
+- Is a **synchronous `Storage` via Worker** needed in addition to the current `async` one (archive reading in the browser)?
+- Who tests `ss-web` **in a browser**, and can the `wasm-bindgen` CLI be installed there (global installation, so it
+  is not done without approval)? Without it, `ss_web.wasm` (87 MB in debug) is unusable.
+- Which **color chain** is to be reproduced (the skeleton writes in linear, with no sRGB conversion)?
+- In ultra-wide, **constant vertical or horizontal FOV**?
+- Should the `ss-render` → `ssark` link mentioned in `docs/11` be kept (it has disappeared from the skeleton)?
+- Exact thresholds and mapping of the controllers in the original exe: to be read in the input code (`PlayerInput`).
 
-## Questions de l'agent B (T6) — techniques, ne bloquent rien
-- Que sont les clés de passe (`0xf7748979`…) et les clés/ids `0x…` : quel nom a-t-on hashé (le `h*31+c` d'un nom de passe ne retombe sur aucune chaîne des exports) ?
-- Pourquoi les offsets de tirage sont-ils ×4 et les `u64` à mots échangés (héritage d'un format console, gros-boutiste) ?
-- Quelle est la variante B de r0108 (en-tête, 24 octets par élément) ?
-- Que contiennent les 5 751 `.bin` sans r0108 ? Sont-ce les pixels des textures des SXET ?
-- Rôle des `SRDS` toujours vides : le bytecode est-il uniquement dans les `.cxf` ?
-- Pourquoi 1 255 petits maillages en demi-flottants sortent-ils de la boîte de leur noeud ?
+## Questions from agent B (T6) — technical, block nothing
+- What are the pass keys (`0xf7748979`…) and the `0x…` keys/ids: which name was hashed (the `h*31+c` of a pass name matches no string in the exports)?
+- Why are the draw offsets ×4 and the `u64` word-swapped (inheritance from a console, big-endian format)?
+- What is variant B of r0108 (header, 24 bytes per element)?
+- What do the 5,751 `.bin` without r0108 contain? Are they the pixels of the SXET textures?
+- Role of the always-empty `SRDS`: is the bytecode only in the `.cxf` files?
+- Why do 1,255 small half-float meshes fall outside the box of their node?

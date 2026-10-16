@@ -1,4 +1,4 @@
-"""SPEC era-1: datable facts of the exe (they feed the "dig" sidebars of the review, docs/revue/fouilles.md).
+"""SPEC era-1: datable facts of the exe (they feed the "dig" sidebars of the review, docs/review/digs.md).
 
   - PE link timestamp is 2010-05-05 (UTC), linker version 8.0 (Visual Studio 2005)
   - a build-info unit was compiled on "Apr 30 2010" at "18:18:39", configuration RELEASE
