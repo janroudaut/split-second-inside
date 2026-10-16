@@ -168,6 +168,9 @@ check("0x54a240 (lazy init): guard byte 0xd746d8, size = 0x54a910, block = CRT m
                             "push esi", "call 0x75875b", "push esi", "push eax", "call 0x549890"]))
 check("first heap size 0x54a910 = 0x4000000 bytes (64 MiB)", dis(HEAP_SIZE, 6) == ["mov eax, 0x4000000", "ret"], f"{0x4000000 >> 20} MiB")
 m = body(CRT_MALLOC)
+check("HeapAlloc has 6 call sites; the two objects 'HeapInterface' / 'HeapInterfacePool' built by 0x549890 use constructor 0x4063e0, which holds InitializeCriticalSection (site 0x4063e4)",
+      len(iat_sites("kernel32.dll!HeapAlloc")) == 6 and 0x4063E4 in iat_sites("kernel32.dll!InitializeCriticalSection") and cstr(0xBCBDA8) == "HeapInterface"
+      and cstr(0xBCBDB8) == "HeapInterfacePool" and has(body(0x549890), ["push 0xbcbdb8", "mov ecx, eax", "call 0x4063e0"]) and has(body(0x549890), ["push 0xbcbda8", "mov ecx, eax", "call 0x4063e0"]))
 check("0x75875b (CRT malloc) allocates through kernel32!HeapAlloc", any("call dword ptr [0xb9b0ec]" in l or "mov ebx, dword ptr [0xb9b0ec]" in l for l in m)
       and IAT[0xB9B0EC] == "kernel32.dll!HeapAlloc")
 check("CRT process heap: exactly one HeapCreate site (0x75e1a1)",
@@ -264,9 +267,10 @@ vt_members = collections.defaultdict(set)
 for r in RTTI:
     for x in vtable(int(r[3], 16)):
         vt_members[x].add(r[0][4:-2])
-check("the two _beginthreadex callers are virtual slots: 0x5ceae0 inside Quazal::ObjectThreadRoot/ThreadVariable code (slots 0x5ce9e0, 0x5cea20...), 0x8e97c0 = a slot of Scaleform's GThread",
-      "GThread" in vt_members[0x8E97C0] and "ObjectThreadRoot@Quazal" in vt_members[0x5CE9E0] and owner(0x5CEAF3) == 0x5CEAE0
-      and 0x5CE9E0 < 0x5CEAE0 < 0x5CEBD0 and "?$ThreadVariable@I@Quazal" in vt_members[0x5CEBD0])
+check("the two _beginthreadex callers: 0x8e97c0 is a virtual slot of Scaleform's GThread; 0x5ceae0 sits between slot functions of Quazal::ObjectThreadRoot (0x5ce9e0) "
+      "and Quazal::ThreadVariable (0x5cebd0) (ownership by Quazal is a proximity inference)",
+      "GThread" in vt_members[0x8E97C0] and "ObjectThreadRoot@Quazal" in vt_members[0x5CE9E0] and "?$ThreadVariable@I@Quazal" in vt_members[0x5CEBD0]
+      and owner(0x5CEAF3) == 0x5CEAE0 and 0x5CE9E0 < 0x5CEAE0 < 0x5CEBD0)
 check("Init::Main (0xa18020): name 0xc4ab54, stack 0x4000, entry 0xa17ff0, defaults for priority/core",
       cstr(0xC4AB54) == "Init::Main" and "mov dword ptr [esp + 0x20], 0x4000" in body(0xA18020) and "mov ebx, 0xa17ff0" in body(0xA18020))
 loading = [(0x414680, "0x20000", None, "2"), (0x414E10, "0x10000", "0xffffffff", "2"), (0x4153E0, "0x10000", "0xffffffff", "2")]
@@ -307,6 +311,11 @@ check("'cKeepNetZAlive' (0x883050, entry 0x883040): default config only", "mov e
 b = body(0xA14EC0)
 check("BackgroundLoader worker (0xa14ec0): name 'cJobManager::cWorkerThread', core = last constructor argument, priority 0", cstr(0xC4A6A8) == "cJobManager::cWorkerThread"
       and "mov dword ptr [esp + 0x14], 0xc4a6a8" in b and "mov dword ptr [esp + 0x1c], ecx" in b)
+gsi = iat_sites("kernel32.dll!GetSystemInfo")
+check("the game never asks how much memory or how many CPUs exist: no GlobalMemoryStatus(Ex) or GetLogicalProcessorInformation import; GetSystemInfo only at 0x753cb6 (CRT) and 0x8e8af7 / 0x8fdda2 (Scaleform range)",
+      not any(re.search(r"GlobalMemoryStatus|LogicalProcessor|GetNumaHighest|GetProcessAffinityMask", n) for n in IMPNAMES) and gsi == [0x753CB6, 0x8E8AF7, 0x8FDDA2],
+      [hex(x) for x in gsi])
+
 # ======================================================================================================================
 # C. JobStream
 # ======================================================================================================================
@@ -366,6 +375,13 @@ tr = dis(0xA18910, 0xF4)
 check("cJobThread ctor 0xa18910: name 'JobStream::cJobThread%d' with a global counter 0xd984d8, buffer = cfg[7] bytes via operator new, config (prio, core) -> generic creator",
       cstr(0xC4ABE0) == "JobStream::cJobThread%d" and "mov edx, dword ptr [0xd984d8]" in tr and "add dword ptr [0xd984d8], 1" in tr
       and "call 0x530290" in tr and "call 0x405f80" in tr and "mov edi, 0xa18900" in tr and "mov dword ptr [esi + 0xc], ecx" in tr)
+sch = dis(0xA18C50, 0xC0)
+check("JobStream thread objects leave the stack size at the default: both constructors call 0x405c20 on the record, then store name (+0), priority (+4) and core (+8) only; scheduler priority is its first argument",
+      has(tr, ["mov edx, dword ptr [0xd984d8]"]) and "lea ecx, [esp + 0x10]" in tr and "call 0x405c20" in tr
+      and has(tr, ["push 0xc", "mov dword ptr [esp + 0x14], edi", "mov dword ptr [esp + 0x18], edx", "mov dword ptr [esp + 0x1c], eax", "call 0x530290"])
+      and "lea ecx, [esp + 0xc]" in sch and "call 0x405c20" in sch and has(sch, ["mov eax, dword ptr [esp + 0x2c]", "mov ecx, dword ptr [esp + 0x30]", "push 0xc",
+                                                                           "mov dword ptr [esp + 0x10], 0xc4abf8", "mov dword ptr [esp + 0x14], eax",
+                                                                           "mov dword ptr [esp + 0x18], ecx", "call 0x530290"]))
 w = dis(0xA18810, 0xF0)
 check("worker loop 0xa18810: dequeue 0xa18e00 -> item type 0 = run job (memory context + data-read objects), 1 = event (vslot 1) ; completion 0xa19770 ; loop until the queue returns null",
       has(w, ["mov ecx, dword ptr [edi + 4]", "call 0xa18e00", "mov esi, eax", "test esi, esi", "je 0xa188dc"])
@@ -427,6 +443,8 @@ wt = dis(0x573180, 0x80)
 check("wait (0x573180): GetOverlappedResult with bWait = TRUE, called through a register (`call ebp`), so an IAT-site scan does not see it",
       has(wt, ["mov ebp, dword ptr [0xb9b194]"]) and "push 1" in wt and "call ebp" in wt and IAT[0xB9B194] == "kernel32.dll!GetOverlappedResult"
       and not iat_sites("kernel32.dll!GetOverlappedResult"))
+check("retry limit 0x20 in the open (0x5733a0), the read (0x5730f0) and the wait (0x573180)",
+      "cmp ecx, 0x20" in dis(0x5733A0, 0xE7) and "cmp eax, 0x20" in rd and "cmp eax, 0x20" in wt)
 wf, db = vtable(0xBA07C4), vtable(0xBA06DC)
 check("WinFileLoader (21 slots) fills the tail of DoubleBufferedLoader: slot 18 seek 0x5730b0 (default 0x7ed780), slots 19-20 read 0x5730f0 and wait 0x573180 (pure there)",
       len(wf) == 21 and len(db) == 21 and db[18] == 0x7ED780 and db[19:] == [PURECALL, PURECALL] and wf[18:] == [0x5730B0, 0x5730F0, 0x573180]
@@ -448,6 +466,9 @@ check("stage buffer: allocated by 0x512af0(size = cfg[0], align 0x1000) ; the po
 check("pool bookkeeping: block allocator 0xaf5a80(size = cfg[2], granularity 0x200), 0x254-byte queue object, Defrag flag 0xd5e830 forced to 1 at the end",
       has(dsm, ["mov ecx, dword ptr [edi + 8]", "push 0x200", "push ecx", "mov ecx, eax", "call 0xaf5a80"]) and "push 0x254" in dsm
       and "mov byte ptr [0xd5e830], 1" in dsm and "mov dword ptr [esp + 0x1c], 0x200" in dsm and "mov dword ptr [esp + 0x24], 0x1000" in dsm)
+check("0xabf4c0 builds the copy engine: it stores vtable 0xc604c4 = DataStream::cGPUMemoryCopy (derives cMemoryCopy), 0xabe940 the 0x44-byte stage object, 0xaf5a80 the block allocator",
+      "mov dword ptr [esi], 0xc604c4" in dis(0xABF4C0, 0x40) and ".?AVcGPUMemoryCopy@DataStream@@" in [r[0] for r in RTTI if int(r[3], 16) == 0xC604C4]
+      and HIER["cGPUMemoryCopy@DataStream"] == ["cMemoryCopy@DataStream"])
 check("manager creators (raw rel32): 0x463ffd (Frontend, in 0x463f80) and 0x7c65fb (levels, in 0x7c6140) only",
       sorted(a for a, _ in rel32({SM})[SM]) == [0x463FFD, 0x7C65FB])
 fe = body(0x463F80)
@@ -487,6 +508,10 @@ check("float tweaks: Race priority offset 100 (0xd11408), per view 50 (0xd11410)
 check("copy / defrag time budgets (0xd377a8 / 0xd377b8) are initialised to 0.5 ms / 0.8 ms in .data and rewritten by the manager ctor from cfg[4] / cfg[5]",
       f32(0xD377A8) == 0.5 and abs(f32(0xD377B8) - 0.8) < 1e-6 and "movss xmm0, dword ptr [edi + 0x10]" in dsm and "movss dword ptr [0xd377a8], xmm0" in dsm
       and "movss xmm0, dword ptr [edi + 0x14]" in dsm and "movss dword ptr [0xd377b8], xmm0" in dsm)
+check("float tweak users: intro offsets (0xd113e8..0xd11400) are read by the step runner 0x4b2670, entity distance / offset (0xd5fddc, 0xd5fde4) by 0xae6b80, budgets 0xd377a0..0xd377b8 by the reader 0x7a54f0",
+      all(0x4B2670 in {owner(a) for a in stored(v) if TEXT_LO <= a < 0xB9B000} for v in (0xD113E8, 0xD113F0, 0xD113F8, 0xD11400))
+      and all(0xAE6B80 in {owner(a) for a in stored(v) if TEXT_LO <= a < 0xB9B000} for v in (0xD5FDDC, 0xD5FDE4))
+      and all(0x7A54F0 in {owner(a) for a in stored(v) if TEXT_LO <= a < 0xB9B000} for v in (0xD377A0, 0xD377A8, 0xD377B0, 0xD377B8)))
 uses = {0xD5E830: "DefragEnabled", 0xD5E838: "EvictEnabled", 0xD5E840: "AddEnabled"}
 names = {r[1] for r in STRINGS}
 check("memory pool switches Streaming/MemoryPool/{Defrag,Evict,Add}Enabled exist, initially 1 in .data, read by 0xabf0d0 / 0xabeec0 / 0xabf240",
@@ -546,6 +571,11 @@ check("0x7c6140 logs 'Sector size: %.0f', 'Sector count: %d', 'Stream memory poo
       all(a in lvt for a in ("0xc191d4", "0xc191c0", "0xc191f4", "0xc18f18", "0xc19178", "0xc18f24", "0xc19164"))
       and [cstr(a) for a in (0xC18F18, 0xC19178, 0xC18F24, 0xC19164)] == ["CityStream", "CityStatic", "CityStreamOverlay", "CityStaticOverlay"])
 
+check("resource-size error strings exist: 'Stream texture resource too big to stream: %s' and 'Stream model resource too big to stream: %s'; resources derive DataStream::cResourceObject",
+      cstr(0xC18E24).startswith("Stream texture resource too big to stream: %s") and cstr(0xC23D18).startswith("Stream model resource too big to stream: %s")
+      and sorted(k for k, v in HIER.items() if "cResourceObject@DataStream" in v) == ["cStreamModelResource@EnvironmentSS", "cStreamResource@EnvironmentSS",
+                                                                                      "cStreamTextureResource@EnvironmentSS"])
+
 # ======================================================================================================================
 # F. Data side: the sector archives
 # ======================================================================================================================
@@ -572,8 +602,14 @@ tot_stream = sum(v[1] for k, v in sec.items() if k.endswith(".stream.ark"))
 tot_static = sum(v[1] for k, v in sec.items() if k.endswith(".static.ark"))
 check("stream archives total about 2.26 GB over 11 levels; static archives about 0.56 GB (stream is about 4x static)",
       2.2e9 < tot_stream < 2.3e9 and 0.55e9 < tot_static < 0.58e9 and 3.5 < tot_stream / tot_static < 4.5, f"{tot_stream / 1e9:.2f} / {tot_static / 1e9:.2f} GB")
+TAB = {"airport_test_03": (1160, 29.6, 1143, 179.4), "docks": (1780, 131.0, 1804, 420.2), "downtown": (1348, 169.7, 1523, 574.2), "end_sequence": (46, 1.8, 345, 32.9),
+       "graveyard": (1136, 93.1, 1307, 347.2), "nem_downtown": (76, 2.9, 374, 53.4), "nem_graveyard": (78, 7.8, 306, 64.5), "nem_storm": (90, 5.3, 213, 37.9),
+       "nem_training": (86, 6.5, 376, 70.7), "nem_warehouse": (112, 4.4, 331, 53.9), "powerplant": (2512, 80.3, 1891, 321.1)}
+check("the per-level table of the doc: entries and MB (file size / 2^20, one decimal) of every static and stream archive",
+      all((sec[l + ".static.ark"][0], round(sec[l + ".static.ark"][1] / MB, 1), sec[l + ".stream.ark"][0], round(sec[l + ".stream.ark"][1] / MB, 1)) == v for l, v in TAB.items()))
 nem = [l for l in levels if l.startswith("nem_")]
-check("the 5 'nem_*' arenas and end_sequence have small static parts (< 8 MB) ; the 5 race tracks have static parts of 29 to 170 MB",
+check("the 5 'nem_*' arenas and end_sequence have static parts under 8 MB and stream parts of 32 to 71 MB; the 5 race tracks have static parts of 29 to 170 MB",
+      all(32 * MB < sec[f"{l}.stream.ark"][1] < 71 * MB for l in nem + ["end_sequence"]) and
       all(sec[f"{l}.static.ark"][1] < 8 * MB for l in nem + ["end_sequence"]) and len(nem) == 5
       and all(29 * MB < sec[f"{l}.static.ark"][1] < 171 * MB for l in ("airport_test_03", "docks", "downtown", "graveyard", "powerplant")))
 
@@ -602,8 +638,8 @@ for t, lst in sites.items():
         tn.append((TWEAK_REG[t], best))
 named = [n for _, n in tn if n]
 grp = collections.Counter(n.split("/")[0] for n in named)
-check("tweak registrars: 4 functions, thousands of call sites; groups relevant here are present (Sectors, Streaming, Budgets, BackgroundLoader, Physics/Havok Setup/HavokThreads)",
-      len(tn) > 4000 and grp["Sectors"] >= 60 and grp["Streaming"] >= 10 and grp["Budgets"] >= 7 and grp["BackgroundLoader"] >= 4
+check("tweak registrars: 4 functions, 4,918 call sites of which 3,017 have a readable name; named entries under Sectors 62, Streaming 10, Budgets 8; BackgroundLoader and HavokThreads groups present",
+      (len(tn), len(named), grp["Sectors"], grp["Streaming"], grp["Budgets"]) == (4918, 3017, 62, 10, 8) and grp["BackgroundLoader"] >= 4
       and sum(1 for n in named if n.startswith("Physics/Havok Setup/HavokThreads/")) >= 8, f"{len(tn)} sites, {len(named)} named; Sectors {grp['Sectors']}, Streaming {grp['Streaming']}, Budgets {grp['Budgets']}")
 hv = {"Physics/Havok Setup/HavokThreads/number", "Physics/Havok Setup/HavokThreads/ppuNumber", "Physics/Havok Setup/HavokThreads/spuNumber"}
 check("Havok thread settings exist: number, ppuNumber, spuNumber (console layout names)", hv <= set(named))
