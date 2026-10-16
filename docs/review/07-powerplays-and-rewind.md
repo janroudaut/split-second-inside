@@ -33,7 +33,7 @@ decompiler output (Ghidra), not original source. Function names are the ones Ghi
 A powerplay (a crane dropping a girder, a collapsing chimney…) is not scripted in code. Each one is a **timeline** XML file in the
 `*powerplays` archives, a flat list of `TimeLine_Effect` entries, each with a type, a transform and a `Timer_Start`/`Timer_End` window.
 
-**[obs]** The corpus has **587** timeline files (powerplays and vehicle timelines of the six levels plus the front end) holding
+**[obs]** The corpus has **587** timeline files (powerplays and vehicle timelines of the seven powerplay archives) holding
 **15,231** entries. The `Effect_Type` histogram: 0 (particles) 6,823, 7 (moving assets, boxes) 2,084, 5 1,941, 8 (audio) 1,452, 4 (nested
 timelines) 1,235, 1 646, 9 (area of effect) 298, 3 258, 15 154, 14 118, 13 (danger zone) 103, **12 (camera helper) 82**, 11 37.
 Names are only certain for the types whose `Effect_Name` is explicit in the data (8, 9, 12, 13).
@@ -76,7 +76,7 @@ of a camera in the level (69 helpers) *or*, when the flag is set, the name of th
 ### 3.2 What the code says
 
 `0x587b30` serialises the entry: `CameraHelperType`, `IsBox`, `Transform`, `AnimationName`, `AnimationBone`, `CameraName`, `UseAsSequenceName`.
-It computes a **CRC-32** of `CameraName` (table `0xbc53d8`, no final xor, the game's string hash) and keeps it at `+0x3e0` **[obs]**.
+It computes a **CRC-32** of `CameraName` (table `0xbc53d8`, no final xor, the same hash as the sequence lookup `0xa7f600`) and keeps it at `+0x3e0` **[obs]**.
 `0x5872a0` turns the type string into the enum stored at `+0xbc`:
 
 | Value | String | Used by the shipped data | Queried by code |
@@ -191,7 +191,7 @@ Called only by the mode selector `0xab3c40` (slot 4 of `cPlayerCameraMode`) **[o
    CRC-32 of the name in a sorted array of 8-byte `(crc, pointer)` pairs (`this+0x3d4` count, `this+0x3d8` data). **[inf]** When the number
    `ctx+0xf4` is greater than one the lookup first tries the format `%s%d` (string `0xc160e8`) and then the bare name: a **variant per count**
    (for instance per number of wrecked cars).
-5. `0xa9b330(shot0, 0xb)` checks that the first shot is playable. Messages: `Found sequence doesn't have valid first shot.` /
+5. `0xa9b330(impactFrame, 0xb)` on the first shot picks its primary or secondary camera (random draw against the "chance of using secondary camera", 0 in all shipped data, `cameras.md`) and checks that a camera of that style exists. Messages: `Found sequence doesn't have valid first shot.` /
    `Found sequence have a valid shot.`
 
 `0xab3c40` then returns **5** when the test succeeded and the "trigger" flag `0xd9a5ec` is up, or after a loop over the candidate cars
@@ -285,7 +285,7 @@ Three more switches decide whether the system runs at all **[obs]**:
 
 | Switch | Where | Default | Effect |
 |---|---|---|---|
-| `RaceSetup/Cameras/Rewind time enabled` | tweak bool `0xd36da8`, getter `0x7919c0` (only caller `0x4c2130`) | on | gates the race-level rewind at the start of a restart |
+| `RaceSetup/Cameras/Rewind time enabled` | tweak bool `0xd36da8`, getter `0x7919c0` (only caller `0x4c2130`) | on | gates the rewind requested by `0x4c2130` (a race-level function, taken only with one local player) **[inf]** |
 | `RaceSetup/Cameras/Takedown Cameras Enabled` | tweak bool `0xd36db0`, getter `0x7919d0` (only caller `0x4c02d0`) | on | copied into an object byte (`+0x11`) |
 | `RewindTime/ManualToggleEnabled`, `RewindTime/DebugPlaybackMode`, `RewindTime/HalfSpeedPlayback`, `RewindTime/NumFramesToPlayback` | debug function `0x7bdf30` (actions `0x32`, `0x33`) | off | manual rewind, development only (docs/13) |
 
