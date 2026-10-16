@@ -400,12 +400,12 @@ check("the Frontend namespace has 80 RTTI types including the menus (cMainMenu, 
       len(fc) == 80 and all(n + "@Frontend" in fc for n in ("cMainMenu", "cOptions", "cLobby", "cOnlinePlay", "cLeaderboards", "cStats", "cVehicleSelect", "cEventSelect", "cEpisodeSelect", "cCredits3D")), len(fc))
 dyn = [k for k in fc if "DynamicMenuConfigObject" in k]
 check("14 `…DynamicMenuConfigObject` classes: menus with a configuration object", len(dyn) == 14, len(dyn))
-ig = {s for s in str_refs[0x79AA70] if s.endswith(".gfx") or "gfx" in s.lower()}
-check("0x79aa70 (in-game UI construction, caller 0x4aacc0 <- 0x4ae930) names 20+ in-game .gfx screens (RaceResults, RaceEnd, Rewards, PauseMenu, VehicleSelect, ...)",
-      callers[0x79AA70] == {0x4AACC0} and 0x4AE930 in callers[0x4AACC0] and len(ig) >= 20, len(ig))
-dm = [s for s in str_refs[0x79AA70] if "Demo" in s or "DEMO" in s]
-check("seven DEMO screens are built only when the demo flag byte `[this+0x2c]+0x9b2` is set (cmp byte ptr [..+0x9b2] in 0x79aa70, branch to the demo screens)",
-      len(dm) >= 6 and any("0x9b2" in s for _, s in dis(0x79AA70, 0x400)), len(dm))
+ig = {s for s in str_refs[0x79AA70] if s.endswith(".gfx") or s.endswith(".GFX")}
+check("0x79aa70 (in-game UI construction, caller 0x4aacc0 <- 0x4ae930) names 23 .gfx strings (RaceResults, RaceEnd, Rewards, PauseMenu, VehicleSelect, CarUnlock pattern, ...) and logs 'Push Layer %d'",
+      callers[0x79AA70] == {0x4AACC0} and 0x4AE930 in callers[0x4AACC0] and len(ig) == 23 and "Push Layer %d\\n" in str_refs[0x79AA70], len(ig))
+dm = [s for s in ig if "demo" in s.lower()]
+check("six DEMO movies (DemoController, DemoPauseMenu, DemoPressStart, DemoTeaser, DemoTutorial, DEMOTUTORIALOVERLAY) are named by 0x79aa70, which compares a byte at [..+0x9b2] before them",
+      len(dm) == 6 and any("0x9b2" in s for _, s in dis(0x79AA70, size[0x79AA70])), len(dm))
 check("the debug UI classes (CommonUI::cQAHelpMenu, DebugSubMenu) have 4 + 4 `Gfx…_T` commands each and the debug movies QA_Menu, QA_Info, ResourceStats, DebugHud, DebugMenu exist",
       sum(k.endswith("@cQAHelpMenu@CommonUI") for k in cmd) == 4 and sum(k.endswith("@DebugSubMenu@CommonUI") for k in cmd) == 4
       and all(os.path.exists(OUT + "/" + p) for p in ("ui/ingame/debugmenu.gfx", "ui/hud/debughud.gfx")), "")
