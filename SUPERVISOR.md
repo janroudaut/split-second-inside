@@ -22,6 +22,7 @@ résolutions, éditeur de niveaux. Objectif final de documentation : `docs/blog.
    REA en cours (cela détruit la session Ghidra).
 6. Rien d'irréversible ni d'externe sans accord : en cas de doute, écrire la question dans `docs/QUESTIONS.md` et
    **passer à la tâche suivante** (ne jamais bloquer en attendant une réponse).
+7. **Aucune interaction avec les autres dépôts locaux** de l'utilisateur (ni lecture ni écriture, ex. `/home/jroudaut/projects/alta`) : on ne travaille que dans ce projet (et le dossier du jeu en lecture seule). Une idée d'intégration se traite par des livrables autonomes ici, jamais en ouvrant l'autre dépôt.
 
 ## Protocole d'une passe
 1. `tools/supervisor/health.sh` → lire l'état (processus, fichiers d'analyse, dernière activité).
@@ -71,6 +72,8 @@ bilan dans `docs/QUESTIONS.md`, puis **supprimer la relance** (`CronDelete`).
 | T18 | Chap. 11 : réseau (Quazal, `Net`) | todo | 0 | |
 | T19 | Chap. 12 : mémoire, `JobStream`, streaming des secteurs | todo | 0 | |
 | T20 | Chap. 13 : outils internes (TweakVar, `.params`, mise à jour en direct) | todo | 0 | |
+| T21 | Caméras : documenter les mouvements de caméra (vocabulaire Tripod/Cameras, données `Cameras/Data`, `CameraDirector`), puis **style guide** de production | **différé** | 0 | demande utilisateur : mémoire seulement pour l'instant ; ne pas démarrer sans demande explicite ; matière déjà mesurée en mémoire (`camera-knowledge-idea`) |
+| T22 | Serveur MCP de connaissances de caméra (stdio, Python stdlib) à interfacer avec Fast Track Studio — livrables autonomes ici, **sans ouvrir l'autre dépôt** | **différé** | 0 | dépend de T21 ; idem |
 | T10 | **Revue complète « à la Sanglard »** (docs/revue/, plan 00-plan.md, encadrés d'époque hors fil) puis `docs/blog.md` (résumé) ; supprimer la relance en fin | todo | 0 | après T1–T9 et T11–T20 ; rédaction des chapitres « prêts » parallélisable |
 
 ## Conventions de code (demande de l'utilisateur, rétroactives)
@@ -129,4 +132,5 @@ Règles communes :
 - 2026-10-16 21:48 — revue « à la Sanglard » planifiée (docs/revue/00-plan.md, 18 chapitres, ordre de travail T13 puis T14) ; approche archéologique en encadrés hors fil (docs/revue/fouilles.md, 14 faits datables mesurés, check_dating.py) ; T13–T20 ajoutées au backlog ; faits d'époque : exe lié le 2010-05-05 (MSVC 8.0), zlib 1.2.3, Havok 5.0/5.1/5.5, CRT statique, DirectInput, SM3
 - 2026-10-16 21:55 — T2 — correction majeure : deux arborescences de réglages de véhicule (A liée par nom, 71 fichiers ; B = données du kit véhicule Havok) ; chargeur 0x8da2e0 → 18 enregistreurs ; kit véhicule Havok lié (13 classes, 6/7 noms identiques) ; docs/19 §4 réécrite, docs/12 et 22 complétées ; check_vehicle_configs (7/7) ; erreurs n° 61–62 — suite : relier noms enregistrés et décalages (enregistreurs 0x8e5130… 0x8dc800), puis T13
 - 2026-10-16 21:58 — T2 — plan du sous-bloc Chassis tiré de 0x8df100 (30 réglages, décalages, plages ; analysis/vehicle-chassis-registry.tsv) ; plages données = plages code sur 2 053 occurrences ; facteurs de masse = emplacements 0x1180…0x11a0, catégories 0/1/2 + état crashé (5), valeurs réelles (boss ×0,1 vs drone ×10, etc.) ; correction frottement/restitution ; check_vehicle_registry (6/6 après correction d'un appariement trop large) ; erreurs n° 63–64 — suite : les 17 autres enregistreurs, puis T13
+- 2026-10-16 22:22 — demande utilisateur : (1) idée « caméras / style guide / MCP pour Fast Track Studio » mise en **mémoire seulement** (T21, T22 en `différé`, matière mesurée conservée) ; (2) **plus aucune interaction avec les autres dépôts locaux** (garde-fou n° 7) ; transparence : j'avais lu en lecture seule 4 fichiers du dépôt alta avant la consigne, rien modifié — T2 reste la tâche en cours
 
