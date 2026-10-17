@@ -1,0 +1,111 @@
+//! Light rig, light combination and car cage against the game data (docs/40; skipped without the game folder).
+mod common;
+use ss_assets::ark::{find, ArkSource};
+use ss_assets::model::Model;
+use ss_sandbox::rig::{palette, Rig};
+use ss_sandbox::Archives;
+
+fn crc(s: &str) -> u32 {
+    let mut c = 0xffff_ffffu32;
+    for b in s.bytes() {
+        c ^= u32::from(b);
+        for _ in 0..8 {
+            c = if c & 1 == 1 { (c >> 1) ^ 0xedb8_8320 } else { c >> 1 };
+        }
+    }
+    c
+}
+
+fn half(h: u16) -> f32 {
+    let (s, e, m) = ((h >> 15) as i32, ((h >> 10) & 31) as i32, f32::from(h & 1023));
+    let v = if e == 0 { m / 1024.0 * 2f32.powi(-14) } else { (1.0 + m / 1024.0) * 2f32.powi(e - 15) };
+    if s == 1 { -v } else { v }
+}
+
+#[test]
+fn light_combination_names_are_crcs_of_the_feature_string() {
+    let data = data_or_skip!();
+    let resident = common::resident(&data);
+    let c = ss_materials::cxf::Cxf::parse(resident.read(find(resident.entries(), 0x26f0_0709).unwrap()).unwrap()).unwrap();
+    assert_eq!(c.blocks.len(), 294);
+    let names: std::collections::HashSet<&str> = c.blocks.iter().map(|b| &b.name[2..]).collect();
+    let feats = ["gl_light_scattering", "gl_msaa_edge", "gl_shadow", "gl_sun_light", "gl_sky", "gl_local_light"];
+    let mut hit = 0;
+    for base in ["GlobalLight OutputDepth", "GlobalLight OutputDepth SplitScreen"] {
+        for m in 0..64u32 {
+            let mut s = base.to_owned();
+            for (i, f) in feats.iter().enumerate() {
+                if m >> i & 1 == 1 {
+                    s.push(' ');
+                    s.push_str(f);
+                }
+            }
+            if names.contains(format!("{:08x}", crc(&s)).as_str()) {
+                hit += 1;
+            }
+        }
+    }
+    println!("FIG light.names_matched={hit}");
+    assert!(hit >= 100);
+    let sun_sky = format!("{:08x}", crc("GlobalLight OutputDepth gl_sun_light gl_sky"));
+    assert_eq!(format!("0x{sun_sky}"), "0x6ad80284");
+    assert!(c.blocks.iter().any(|b| b.name == "0x6ad80284"));
+}
+
+#[test]
+fn the_downtown_rig_is_midday_with_a_unit_sun() {
+    let data = data_or_skip!();
+    let resident = common::resident(&data);
+    let (_, main, statics, stream) = common::levels(&data).into_iter().find(|l| l.0 == "downtown").unwrap();
+    let a = Archives { resident: &resident, main: &main, statics: &statics, stream: &stream };
+    let r = Rig::load(&a, "downtown", 'A').unwrap();
+    assert_eq!((r.name.as_str(), r.sky.as_str()), ("midday", "Skydome_Midday"));
+    let n = r.light.travel.iter().map(|x| x * x).sum::<f32>().sqrt();
+    assert!((n - 1.0).abs() < 1e-5);
+    assert!(r.light.diffuse[0] == [0.0; 3] && r.light.diffuse[5][0] > r.light.diffuse[1][0]);
+    assert!(palette(&a, "musclecar_12", 0).is_some());
+}
+
+/// Every vertex of the car body is `P_c + x (P_a - P_c) + y (P_b - P_c) + z n` in the frame of three cage points (the vertex shader of the
+/// opaque pass); the reconstruction fills the node boxes of the model.
+#[test]
+fn the_cage_points_rebuild_the_body_inside_its_node_boxes() {
+    let data = data_or_skip!();
+    let resident = common::resident(&data);
+    let rd = |p: &str| resident.read(find(resident.entries(), ss_level::names::hash(p)).unwrap()).unwrap();
+    let d = rd("vehicles/bodies/musclecar_12/musclecar_12_high.model");
+    let m = Model::parse(&d).unwrap();
+    let st = &d[m.prefix.as_ref().unwrap().stream_start..];
+    let pts = ss_assets::deform::points(&rd("vehicles/bodies/musclecar_12/musclecar_12.deform")).unwrap();
+    assert_eq!(pts.len(), 291);
+    let ib: Vec<u16> = st[..m.buffers.iter().map(|b| b.offset as usize).min().unwrap()].chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+    let (mut checked, mut worst) = (0, 0.0f32);
+    for nd in &m.nodes {
+        let (Some(di), Some(bi)) = (nd.draw, nd.buffer) else { continue };
+        let (dr, b) = (m.draws[di], m.buffers[bi]);
+        if b.stride < 24 {
+            continue;
+        }
+        let (mut lo, mut hi) = ([1e9f32; 3], [-1e9f32; 3]);
+        for &ix in &ib[dr.first_index()..dr.first_index() + dr.count as usize] {
+            let v = &st[b.offset as usize + ix as usize * b.stride as usize..];
+            let h = |k: usize| half(u16::from_le_bytes([v[2 * k], v[2 * k + 1]]));
+            let p = |i: f32| pts[i as usize];
+            let (a, bb, c) = (p(h(7)), p(h(8)), p(h(9)));
+            let (r3, r0) = ([a[0] - c[0], a[1] - c[1], a[2] - c[2]], [bb[0] - c[0], bb[1] - c[1], bb[2] - c[2]]);
+            let cr = [r3[1] * r0[2] - r3[2] * r0[1], r3[2] * r0[0] - r3[0] * r0[2], r3[0] * r0[1] - r3[1] * r0[0]];
+            let l = (cr[0] * cr[0] + cr[1] * cr[1] + cr[2] * cr[2]).sqrt();
+            for k in 0..3 {
+                let x = c[k] + h(0) * r3[k] + h(1) * r0[k] + cr[k] / l * h(2);
+                lo[k] = lo[k].min(x);
+                hi[k] = hi[k].max(x);
+            }
+        }
+        for k in 0..3 {
+            worst = worst.max((lo[k] - nd.min[k]).abs()).max((hi[k] - nd.max[k]).abs());
+        }
+        checked += 1;
+    }
+    println!("FIG car.nodes_checked={checked} car.worst_box_error_m={worst:.4}");
+    assert!(checked >= 15 && worst < 0.02, "worst {worst}");
+}

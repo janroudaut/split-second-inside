@@ -10,7 +10,7 @@ fn the_first_lap_renders_and_moves() {
     let data = data_or_skip!();
     let instance = wgpu::Instance::default();
     let Ok(adapter) = pollster::block_on(instance.request_adapter(&Default::default())) else { return eprintln!("no adapter: skipped") };
-    let required_features = adapter.features() & wgpu::Features::TEXTURE_COMPRESSION_BC;
+    let required_features = adapter.features() & (wgpu::Features::TEXTURE_COMPRESSION_BC | wgpu::Features::FLOAT32_FILTERABLE);
     let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { required_features, ..Default::default() })).unwrap();
     let resident = common::resident(&data);
     let o = Options::default();
