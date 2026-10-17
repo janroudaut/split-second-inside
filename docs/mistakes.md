@@ -475,3 +475,9 @@ Chronological. Format: *what happened → cause → fix*.
 354. **Phase-correlation speed estimate (reference runs)**: it gave shifts changing sign and size frame to frame: the road patch is not a rigid scene under turns and perspective. Recorded as not measurable, no curve shown.
 355. **First `hud` template assumed a static HUD box (reference runs)**: it never matched during the race because the HUD layout changes. Not fixed; the loop stops at the briefing.
 356. **Contact-sheet crops out of the frame (reference runs)**: coordinates were taken from downscaled tiles. Checked against the classifier scores.
+357. **Quaternion to matrix transposed (sandbox)**: the first `model_matrix` filled the transposed rotation. Caught by its unit test; standard matrix with D3D rows as columns.
+358. **Steering test measured a wall (sandbox)**: a 120-tick pulse hit the right barrier so ±0.4 looked asymmetric (-0.36 vs -0.05). 35-tick pulses compared with the straight run.
+359. **Probe encoded a PNG on every frame (sandbox)**: a 200-frame probe took 486 s on llvmpipe. `Config::every` renders only selected frames.
+360. **Invisible car chased through the wrong layers (sandbox)**: culling, the model matrix inside `TransViewProj`, paint constants and the vertex placeholder were tried one run at a time; the interpreter should have been the first step. Box stand-in used and documented.
+361. **Debug env switches left in `ss-scene` (sandbox)**: added while probing, removed before commit.
+362. **wgpu 30 `get_mapped_range` returns a `Result` (sandbox)**: compile error only, fixed.
