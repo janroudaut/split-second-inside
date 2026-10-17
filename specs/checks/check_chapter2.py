@@ -101,7 +101,7 @@ hashes = collections.defaultdict(dict)
 sniffed = collections.Counter()
 text_kind = collections.Counter()
 first_magic = {}
-sorted_tables = dup_in_table = header_bad = 0
+sorted_tables = dup_in_table = header_bad = bad_flag = 0
 for p in files:
     f = family(p)
     with open(p, "rb") as fh, mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ) as m:
@@ -114,6 +114,7 @@ for p in files:
         for i in range(n):
             flag, off, st, sz, h = struct.unpack_from("<5I", m, 0x18 + 20 * i)
             hs.append(h)
+            bad_flag += flag not in (0, 1)
             fam[f]["entries"] += 1
             if st == 0:
                 fam[f]["empty"] += 1
@@ -143,8 +144,8 @@ check("42 archives: 2 global (resident, seclusion), 7 powerplays (6 levels and t
       {f: fam[f]["archives"] for f in fam})
 check("total size 4,617,290,039 bytes (4.30 GiB); resident.ark alone 833,114,112 bytes (794.5 MiB)",
       sumf("bytes") == 4617290039 and os.path.getsize(GAME + "/data/resident.ark") == 833114112, sumf("bytes"))
-check("all 42 headers follow the skeleton [0x10000, 0x10 + 20n, n, 0x10, 0, 0x10 + 20n]; every table is sorted by ascending hash; no hash repeats inside an archive",
-      header_bad == 0 and sorted_tables == 42 and dup_in_table == 0, (header_bad, sorted_tables, dup_in_table))
+check("all 42 headers follow the skeleton [0x10000, 0x10 + 20n, n, 0x10, 0, 0x10 + 20n]; every table is sorted by ascending hash; no hash repeats inside an archive; the flag field is 0 or 1 everywhere",
+      header_bad == 0 and sorted_tables == 42 and dup_in_table == 0 and bad_flag == 0, (header_bad, sorted_tables, dup_in_table, bad_flag))
 check("37,113 entries: 51 empty (23 powerplays, 5 level, 23 resident/seclusion), 11,933 stored uncompressed, 25,129 compressed",
       (sumf("entries"), sumf("empty"), sumf("stored"), sumf("lzss")) == (37113, 51, 11933, 25129) and (fam["powerplays"]["empty"], fam["level"]["empty"], fam["global"]["empty"]) == (23, 5, 23),
       (sumf("entries"), sumf("empty"), sumf("stored"), sumf("lzss")))
@@ -157,6 +158,12 @@ check("4,616,523,434 stored payload bytes expand to 6,908,488,991 (ratio 0.668);
       and (fam["stream"]["stored_bytes"], fam["stream"]["real_bytes"]) == (2259949061, 3169816320) and round(fam["stream"]["stored_bytes"] / fam["stream"]["real_bytes"], 3) == 0.713
       and (fam["level"]["stored_bytes"], fam["level"]["real_bytes"]) == (651337734, 1155272973) and round(fam["level"]["stored_bytes"] / fam["level"]["real_bytes"], 3) == 0.564
       and (fam["global"]["stored_bytes"], fam["global"]["real_bytes"]) == (834631752, 1423344780), (tot_st, tot_real))
+TABLE = {"global": (2, 6867, 23, 535, 6309, 834770944, 834631752, 1423344780), "powerplays": (7, 8618, 23, 2645, 5950, 312936448, 312754265, 602204296),
+         "level": (11, 3591, 5, 329, 3257, 651421696, 651337734, 1155272973), "static": (11, 8424, 0, 8424, 0, 558019366, 557850622, 557850622),
+         "stream": (11, 9613, 0, 0, 9613, 2260141585, 2259949061, 3169816320)}
+check("the family table of the chapter (archives, entries, empty, stored, compressed, file bytes, payload stored bytes, payload real bytes) matches the archives",
+      all(tuple(fam[f][k] for k in ("archives", "entries", "empty", "stored", "lzss", "bytes", "stored_bytes", "real_bytes")) == v for f, v in TABLE.items()),
+      {f: tuple(fam[f][k] for k in ("archives", "entries", "empty", "stored", "lzss", "bytes", "stored_bytes", "real_bytes")) for f in TABLE})
 multi = {h: a for h, a in hashes.items() if len(a) > 1}
 same = sum(len({v[2] for v in a.values()}) == 1 for a in multi.values())
 check("26,665 distinct non-empty hashes; 3,880 occur in more than one archive but only 326 of those have the same decompressed size everywhere (a shared path usually names different content)",
@@ -183,8 +190,8 @@ for name in ("seclusion.ark", "frontendpowerplays.ark", "end_sequencepowerplays.
     dec[name] = (n_lz, ok, diff_fill)
 check("independent decode: every compressed entry of seclusion.ark (16), frontendpowerplays.ark (21) and end_sequencepowerplays.ark (310) yields exactly its prefix size, equal to the table size",
       dec["seclusion.ark"][:2] == (16, 16) and dec["frontendpowerplays.ark"][:2] == (21, 21) and dec["end_sequencepowerplays.ark"][:2] == (310, 310), dec)
-check("ring-fill trap: with a 0x20 fill, 0 entries of the XML-only frontend archive change but some binary entries of seclusion.ark do, so the fill is 0x00",
-      dec["frontendpowerplays.ark"][2] == 0 and dec["seclusion.ark"][2] > 0 and dec["end_sequencepowerplays.ark"][2] >= 0, {k: v[2] for k, v in dec.items()})
+check("ring-fill trap: with a 0x20 fill, 0 of 21 entries of the XML-only frontend archive change but all 16 of seclusion.ark (and 282 of 310 in end_sequencepowerplays.ark) do, so the fill is 0x00",
+      dec["frontendpowerplays.ark"][2] == 0 and dec["seclusion.ark"][2] == 16 and dec["end_sequencepowerplays.ark"][2] == 282, {k: v[2] for k, v in dec.items()})
 for name, n in (("seclusion.ark", 16), ("frontendpowerplays.ark", 21)):
     r = subprocess.run([SSARK, "verify", GAME + "/data/" + name], capture_output=True, text=True).stdout
     check(f"the Rust reader agrees: ssark verify {name}", f"entries={n} ok={n} fail=0" in r, r.strip())
@@ -193,6 +200,9 @@ dis = ins(0x5747C0)
 imms = {op.imm for i in dis for op in i.operands if op.type == X86.X86_OP_IMM}
 check("the constant 4078 (0xfee) occurs twice in .text; the occurrence at 0x574833 is inside 0x5747c0, which also uses the 4096-byte ring mask 0xfff, the flag sentinel 0xff00, the nibble masks 0xf0 / 0xf and the 0x400-byte read block",
       len(hits) == 2 and owner(hits[0]) == 0x5747C0 and owner(hits[1]) == 0x8B2E80 and {0xFEE, 0xFFF, 0xFF00, 0xF0, 0xF, 0x400} <= imms, [hex(h) for h in hits])
+
+other = {op.imm for i in ins(0x8B2E80) for op in i.operands if op.type == X86.X86_OP_IMM}
+check("the other 0xfee constant (in 0x8b2e80, 310 bytes) has none of the ring mask 0xfff, the sentinel 0xff00 or the 0x400 block, so it is not an LZSS decoder", not ({0xFFF, 0xFF00, 0x400} & other), sorted(hex(x) for x in other))
 
 # --- C. the hash -------------------------------------------------------------------------------------------------------
 d = open(GAME + "/data/frontendpowerplays.ark", "rb").read()
@@ -247,6 +257,9 @@ for s in stages:
 check("the stage table accounts for every row (new names per grade equal the grade counts); its summed chance-hit bound is 27.74 for the 1,852 grade A and B hits (1.5 %) and 99.79 for the 214 grade C hits (47 %)",
       dict(new_by_grade) == dict(grades) and round(exp_by_grade["A"] + exp_by_grade["B"], 2) == 27.74 and round(exp_by_grade["C"], 2) == 99.79,
       (dict(new_by_grade), {k: round(v, 2) for k, v in exp_by_grade.items()}))
+st_by = {x["stage"]: x for x in stages}
+check("the stage 'data paths x .model' adds 1,030 names and the single-slot template stages test 75,871 candidates each; a chance hit has probability 26,665 / 2^32 = 6.2e-6 per candidate",
+      int(st_by["data paths x .model"]["new"]) == 1030 and st_by["template %s.model"]["candidates"] == "75871" and round(26665 / 2**32 * 1e6, 1) == 6.2)
 grp = collections.Counter()
 for r in rows:
     grp[r["group"]] += 1
@@ -286,6 +299,12 @@ check("hash('.stream') = 0x4c33f52e, so hash(path + '.stream') = hash(path) * 31
 # --- E. content --------------------------------------------------------------------------------------------------------
 check("magics over all 37,062 non-empty entries: bin 13,639, r0108 12,361, IRDS 3,918, text 3,023, RDHS 1,280, CXF 1,280, SXET 1,230, w57 195, GFX 136",
       dict(sniffed) == {"bin": 13639, "r0108": 12361, "IRDS": 3918, "text": 3023, "RDHS": 1280, "CXF": 1280, "SXET": 1230, "w57": 195, "GFX": 136}, dict(sniffed))
+MAG = {"powerplays": {"IRDS": 2646, "r0108": 2646, "bin": 2629, "text": 662, "RDHS": 6, "CXF": 6},
+       "level": {"r0108": 364, "CXF": 340, "SXET": 514, "text": 847, "IRDS": 340, "bin": 739, "w57": 102, "RDHS": 340},
+       "static": {"r0108": 8424}, "stream": {"bin": 9613},
+       "global": {"RDHS": 934, "r0108": 927, "text": 1514, "SXET": 716, "bin": 658, "CXF": 934, "IRDS": 932, "w57": 93, "GFX": 136}}
+check("magic by family (the table of section 6): " + str(MAG),
+      all({k[2:]: v for k, v in fam[f].items() if k.startswith("m_")} == m for f, m in MAG.items()), {f: {k[2:]: v for k, v in fam[f].items() if k.startswith("m_")} for f in MAG})
 check("every stream-archive entry has no magic (bin, 9,613); every static-archive entry is r0108 (8,424); IRDS and RDHS entries occur in powerplays, level and resident archives only",
       fam["stream"]["m_bin"] == 9613 and fam["static"]["m_r0108"] == 8424 and fam["static"]["m_IRDS"] == fam["stream"]["m_IRDS"] == fam["static"]["m_RDHS"] == fam["stream"]["m_RDHS"] == 0)
 check("text entries: 3,023, of which 1,302 start with '!directory: /' (settings files, the count of check_params_format), the others XML or other text",
