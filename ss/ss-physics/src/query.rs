@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use crate::body::BodyId;
 use crate::gjk::{gjk, Convex, Core, Gjk};
 use crate::math::{Aabb, Tf, V3};
-use crate::shape::Shape;
+use crate::shape::{cylinder_core, Shape};
 use crate::world::World;
 
 #[derive(Clone, Copy, Debug)]
@@ -119,18 +119,20 @@ pub(crate) fn ray_shape(shape: &Shape, from: V3, dir: V3, tmax: f32) -> Option<H
         Shape::Sphere { radius } => ray_sphere(*radius, from, dir, tmax),
         Shape::Box { half } => ray_box(*half, from, dir, tmax),
         Shape::Capsule { a, b, radius } => ray_convex(&Convex { core: Core::Segment(*a, *b), radius: *radius, tf: Tf::IDENTITY }, from, dir, tmax),
-        Shape::Cylinder { half_height, radius } => ray_convex(&Convex { core: Core::Cylinder { half_height: *half_height, radius: *radius }, radius: 0.0, tf: Tf::IDENTITY }, from, dir, tmax),
+        Shape::Cylinder { half_height, radius } => {
+            let (h, r, round) = cylinder_core(*half_height, *radius);
+            ray_convex(&Convex { core: Core::Cylinder { half_height: h, radius: r }, radius: round, tf: Tf::IDENTITY }, from, dir, tmax)
+        }
         Shape::Hull(p) => ray_convex(&Convex { core: Core::Poly(p), radius: 0.0, tf: Tf::IDENTITY }, from, dir, tmax),
         Shape::Mesh(m) => {
             let mut ids = Vec::new();
             m.bvh.query_ray(from, dir, tmax, &mut ids);
             let mut best: Option<Hit> = None;
             for t in ids {
-                if let Some((s, n)) = ray_tri(m.tri(t), from, dir, tmax) {
-                    if best.is_none_or(|b| s < b.0) {
+                if let Some((s, n)) = ray_tri(m.tri(t), from, dir, tmax)
+                    && best.is_none_or(|b| s < b.0) {
                         best = Some((s, n, t));
                     }
-                }
             }
             best
         }
@@ -139,11 +141,10 @@ pub(crate) fn ray_shape(shape: &Shape, from: V3, dir: V3, tmax: f32) -> Option<H
             for (i, c) in cs.iter().enumerate() {
                 let inv = c.tf.inverse();
                 let (f, d) = (inv.apply(from), inv.rot.rotate(dir));
-                if let Some((t, n, _)) = ray_shape(&c.shape, f, d, tmax) {
-                    if best.is_none_or(|b| t < b.0) {
+                if let Some((t, n, _)) = ray_shape(&c.shape, f, d, tmax)
+                    && best.is_none_or(|b| t < b.0) {
                         best = Some((t, c.tf.rot.rotate(n), i as u32));
                     }
-                }
             }
             best
         }
@@ -187,10 +188,15 @@ pub struct Phantoms {
 impl World {
     /// Closest hit of the segment `from -> to` against bodies the filter lets `filter_info` see. `reject` is skipped.
     pub fn cast_ray(&self, from: V3, to: V3, filter_info: u32, reject: Option<BodyId>) -> Option<RayHit> {
+        self.cast_ray_among(self.body_ids(), from, to, filter_info, reject)
+    }
+
+    /// As `cast_ray`, restricted to `bodies` (e.g. the overlaps of a phantom, which already excludes the rejected chassis).
+    pub fn cast_ray_among(&self, bodies: impl IntoIterator<Item = BodyId>, from: V3, to: V3, filter_info: u32, reject: Option<BodyId>) -> Option<RayHit> {
         let dir = to - from;
         let mut best: Option<RayHit> = None;
-        for id in self.body_ids() {
-            if Some(id) == reject {
+        for id in bodies {
+            if Some(id) == reject || !self.is_alive(id) {
                 continue;
             }
             let b = self.body(id);
@@ -240,11 +246,10 @@ impl World {
             let p = self.phantoms.items[pi].as_mut().unwrap();
             let left: Vec<u32> = p.overlaps.iter().chain(p.rejected.iter()).filter(|i| !now.contains(i)).copied().collect();
             for i in left {
-                if p.overlaps.remove(&i) {
-                    if let Some(l) = p.listener.as_mut() {
+                if p.overlaps.remove(&i)
+                    && let Some(l) = p.listener.as_mut() {
                         l.collidable_removed(BodyId(i));
                     }
-                }
                 p.rejected.remove(&i);
             }
             for i in now {

@@ -247,3 +247,68 @@ fn border_fixes_a_body_that_leaves_the_world() {
     assert_eq!(w.body(s).motion, MotionType::Fixed);
     assert!(w.body(s).lin_vel.len() == 0.0);
 }
+
+fn rolling(shape: Shape, r: f32, axis_rot: Quat) -> (f32, f32) {
+    let mut w = World::shipped();
+    w.add_body(BodyDesc::fixed(Shape::cuboid(1000.0, 1.0, 1000.0), Tf::at(v3(0.0, -1.0, 0.0))).layer(filter::info(9, 0)));
+    let b = w.add_body(BodyDesc::dynamic(shape, Tf { pos: v3(0.0, r, 0.0), rot: axis_rot }, 2.0).damping(0.0, 0.0).layer(filter::info(2, 0)));
+    w.set_velocity(b, v3(0.0, 0.0, 1.0), v3(1.0 / r, 0.0, 0.0));
+    let mut peak = 0.0f32;
+    for _ in 0..300 {
+        w.step();
+        peak = peak.max(w.body(b).lin_vel.len());
+    }
+    (peak, w.body(b).lin_vel.len())
+}
+
+#[test]
+fn rolling_bodies_never_gain_speed() {
+    // a pure rolling start (v = w r) on flat ground: speed may only decay slowly
+    for (name, shape, r, rot) in [
+        ("sphere", Shape::Sphere { radius: 0.4 }, 0.4, Quat::IDENTITY),
+        ("capsule", Shape::Capsule { a: v3(-1.0, 0.0, 0.0), b: v3(1.0, 0.0, 0.0), radius: 0.3 }, 0.3, Quat::IDENTITY),
+        ("cylinder", Shape::Cylinder { half_height: 0.5, radius: 0.4 }, 0.4, Quat::from_axis_angle(V3::Z, std::f32::consts::FRAC_PI_2)),
+    ] {
+        let (peak, last) = rolling(shape, r, rot);
+        assert!(peak < 1.03, "{name} gained speed: {peak}");
+        assert!(last > 0.8, "{name} lost too much speed: {last}");
+    }
+}
+
+#[test]
+fn capsule_lying_on_the_ground_comes_to_rest() {
+    let mut w = drop_world();
+    let c = w.add_body(BodyDesc::dynamic(Shape::Capsule { a: v3(-1.0, 0.0, 0.0), b: v3(1.0, 0.0, 0.0), radius: 0.3 }, Tf { pos: v3(0.0, 0.8, 0.0), rot: Quat::from_axis_angle(V3::Z, 0.1) }, 2.0).material(0.5, 0.0).layer(filter::info(2, 0)));
+    step_n(&mut w, 400);
+    let b = w.body(c);
+    assert!((b.tf.pos.y - 0.3).abs() < 0.01 && b.lin_vel.len() < 0.1, "y {} v {}", b.tf.pos.y, b.lin_vel.len());
+    assert!(w.manifold(BodyId(0), c).unwrap().points.len() >= 2, "a line contact needs at least two points");
+}
+
+#[test]
+fn keyframed_platform_carries_a_box_by_friction() {
+    let mut w = World::shipped();
+    let plat = w.add_body(BodyDesc::new(Shape::cuboid(20.0, 0.5, 5.0), Tf::at(v3(0.0, -0.5, 0.0)), MotionType::Keyframed).material(1.0, 0.0).layer(filter::info(19, 0)));
+    w.set_velocity(plat, v3(2.0, 0.0, 0.0), V3::ZERO);
+    let b = w.add_body(BodyDesc::dynamic(Shape::cuboid(0.5, 0.5, 0.5), Tf::at(v3(0.0, 0.5, 0.0)), 1.0).material(1.0, 0.0).layer(filter::info(2, 0)));
+    step_n(&mut w, 120);
+    assert!((w.body(b).lin_vel.x - 2.0).abs() < 0.05, "box speed {}", w.body(b).lin_vel.x);
+    assert!((w.body(plat).tf.pos.x - 4.0).abs() < 1e-3, "platform moved {}", w.body(plat).tf.pos.x);
+    assert!((w.body(b).tf.pos.y - 0.5).abs() < 0.01);
+}
+
+#[test]
+fn continuous_collision_stops_a_fast_box_on_a_mesh_wall() {
+    let mesh = std::sync::Arc::new(ss_physics::shape::Mesh::new(
+        vec![v3(0.0, -5.0, -5.0), v3(0.0, 5.0, -5.0), v3(0.0, 5.0, 5.0), v3(0.0, -5.0, 5.0)],
+        vec![[0, 1, 2], [0, 2, 3]],
+    ));
+    let mut w = World::new(WorldConfig { gravity: V3::ZERO, ..WorldConfig::default() }, CollisionFilter::shipped());
+    w.add_body(BodyDesc::fixed(Shape::Mesh(mesh), Tf::IDENTITY).layer(filter::info(9, 0)));
+    let b = w.add_body(BodyDesc::dynamic(Shape::cuboid(0.2, 0.2, 0.2), Tf::at(v3(20.0, 0.0, 0.0)), 1.0).material(0.5, 0.0).layer(filter::info(2, 0)).continuous());
+    w.set_velocity(b, v3(-180.0, 0.0, 0.0), V3::ZERO);
+    step_n(&mut w, 30);
+    // box centre must be on the near side of the zero-thickness wall, resting against it
+    assert!(w.body(b).tf.pos.x > 0.1, "tunnelled: x = {}", w.body(b).tf.pos.x);
+    assert!(w.body(b).lin_vel.x.abs() < 1.0, "the wall must have absorbed the speed: {}", w.body(b).lin_vel.x);
+}

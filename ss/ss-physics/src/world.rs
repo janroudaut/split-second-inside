@@ -134,6 +134,12 @@ impl World {
         self.activate(id);
     }
 
+    /// Teleports a body (keyframed driving, respawn). Wakes it; contacts re-form on the next step.
+    pub fn set_transform(&mut self, id: BodyId, tf: crate::math::Tf) {
+        self.activate(id);
+        self.bodies[id.0 as usize].tf = tf;
+    }
+
     pub fn set_velocity(&mut self, id: BodyId, lin: V3, ang: V3) {
         self.activate(id);
         let b = &mut self.bodies[id.0 as usize];
@@ -329,14 +335,14 @@ impl World {
             }
             let (ta, tb) = (a.tf, b.tf);
             let mut pts: Vec<ContactPoint> = Vec::new();
-            let complete = collide(&a.shape, &ta, &b.shape, &tb, tol, &mut pts);
+            collide(&a.shape, &ta, &b.shape, &tb, tol, &mut pts);
             pts.retain(|p| self.filter.is_collision_enabled_keyed(a.filter_info, &a.shape, p.key_a, b.filter_info, &b.shape, p.key_b));
             let (fr, re) = (mix_friction(a.friction, b.friction), mix_restitution(a.restitution, b.restitution));
             if pts.is_empty() && !self.manifolds.contains_key(&k) {
                 continue;
             }
             let m = self.manifolds.entry(k).or_default();
-            let removed = m.update(&pts, complete, &ta, &tb, tol, fr, re);
+            let removed = m.update(&pts, &ta, &tb, fr, re);
             let (a_sleeps, b_sleeps) = (a.is_dynamic() && !a.active, b.is_dynamic() && !b.active);
             if (a_sleeps || b_sleeps) && m.points.iter().any(|p| p.dist < tol) {
                 wake.push(BodyId(if a_sleeps { k.0 } else { k.1 }));
@@ -425,15 +431,14 @@ impl World {
             let t1 = n.any_perp();
             let t2 = n.cross(t1);
             let (ra, rb) = (c - a.tf.pos, c - b.tf.pos);
-            let mut fr = [t1, t2].map(|t| Row::new(ia, ib, -t, -ra.cross(t), t, rb.cross(t), 0.0, 0.0, 0.0));
+            let tangents = [t1, t2].map(|t| Row::new(ia, ib, -t, -ra.cross(t), t, rb.cross(t), 0.0, 0.0, 0.0));
             let spread = points.iter().map(|p| (*p - c).len()).sum::<f32>() / points.len() as f32;
             let twist = Row::new(ia, ib, V3::ZERO, -n, V3::ZERO, n, 0.0, 0.0, 0.0);
-            let mut all = [fr[0], fr[1], twist];
-            for (q, r) in all.iter_mut().enumerate() {
+            let mut fr = [tangents[0], tangents[1], twist];
+            for (q, r) in fr.iter_mut().enumerate() {
                 r.acc = m.lam_t[q];
             }
-            fr = [all[0], all[1]];
-            groups.push(ManifoldRows { key: k, points: idx, normals, fr: [fr[0], fr[1], all[2]], mu, spread, fric_row: 0, first_normal: 0 });
+            groups.push(ManifoldRows { key: k, points: idx, normals, fr, mu, spread, fric_row: 0, first_normal: 0 });
         }
         let base = rows.len();
         let mut first = base + 3 * groups.len();

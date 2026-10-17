@@ -6,7 +6,7 @@ use crate::config::*;
 use crate::contact::mix_restitution;
 use crate::gjk::{gjk, Convex, Core, Gjk};
 use crate::math::{Aabb, Tf, V3};
-use crate::shape::Shape;
+use crate::shape::{clip_box, cylinder_core, Shape};
 use crate::toi::{decide, ToiEvent};
 use crate::world::World;
 
@@ -15,8 +15,15 @@ pub(crate) fn leaves<'a>(shape: &'a Shape, tf: &Tf, region: &Aabb, out: &mut Vec
     match shape {
         Shape::Sphere { radius } => out.push(Convex { core: Core::Point, radius: *radius, tf: *tf }),
         Shape::Capsule { a, b, radius } => out.push(Convex { core: Core::Segment(*a, *b), radius: *radius, tf: *tf }),
-        Shape::Box { half } => out.push(Convex { core: Core::Box(*half), radius: 0.0, tf: *tf }),
-        Shape::Cylinder { half_height, radius } => out.push(Convex { core: Core::Cylinder { half_height: *half_height, radius: *radius }, radius: 0.0, tf: *tf }),
+        Shape::Box { half } => {
+            if let Some((h, t)) = clip_box(*half, tf, region) {
+                out.push(Convex { core: Core::Box(h), radius: 0.0, tf: t });
+            }
+        }
+        Shape::Cylinder { half_height, radius } => {
+            let (h, r, round) = cylinder_core(*half_height, *radius);
+            out.push(Convex { core: Core::Cylinder { half_height: h, radius: r }, radius: round, tf: *tf })
+        }
         Shape::Hull(p) => out.push(Convex { core: Core::Poly(p), radius: 0.0, tf: *tf }),
         Shape::Mesh(m) => {
             let mut ids = Vec::new();
@@ -78,11 +85,10 @@ impl World {
             leaves(&ob.shape, &snap[o], &region, &mut theirs);
             for ca in &mine {
                 for cb in &theirs {
-                    if let Some((t, n)) = cast(ca, disp, cb) {
-                        if best.is_none_or(|b| t < b.0) {
+                    if let Some((t, n)) = cast(ca, disp, cb)
+                        && best.is_none_or(|b| t < b.0) {
                             best = Some((t, n, o));
                         }
-                    }
                 }
             }
         }

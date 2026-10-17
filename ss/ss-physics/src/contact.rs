@@ -56,9 +56,9 @@ impl Manifold {
         (((pa + pb) * 0.5), n, (pb - pa).dot(n))
     }
 
-    /// Merges the fresh narrow-phase output. `complete` = the list replaces every older point. Returns the ids of removed
-    /// points that were live (not rejected).
-    pub fn update(&mut self, fresh: &[ContactPoint], complete: bool, ta: &Tf, tb: &Tf, tol: f32, friction: f32, restitution: f32) -> Vec<Point> {
+    /// Replaces the points by the fresh narrow-phase patch; a fresh point near an older one (same sub-shape keys) inherits its
+    /// impulse for warm starting and its listener decisions. Returns the older points that disappeared and were live.
+    pub fn update(&mut self, fresh: &[ContactPoint], ta: &Tf, tb: &Tf, friction: f32, restitution: f32) -> Vec<Point> {
         let mut matched = vec![false; self.points.len()];
         let mut added: Vec<Point> = Vec::new();
         for c in fresh {
@@ -98,15 +98,11 @@ impl Manifold {
         let mut removed = Vec::new();
         let mut keep: Vec<Point> = Vec::new();
         for (i, p) in core::mem::take(&mut self.points).into_iter().enumerate() {
-            let mut p = p;
-            let stay = matched[i] || {
-                let (_, _, d) = Self::eval(&p, ta, tb);
-                let (pa, pb) = (ta.apply(p.local_a), tb.apply(p.local_b));
-                let lateral = ((pb - pa) - ta.rot.rotate(p.normal_a) * d).len();
-                p.dist = d;
-                !complete && d <= tol && lateral <= tol
-            };
-            if stay { keep.push(p) } else { removed.push(p) }
+            if matched[i] {
+                keep.push(p);
+            } else {
+                removed.push(p);
+            }
         }
         for mut p in added {
             p.id = self.next_id;
@@ -126,7 +122,7 @@ impl Manifold {
             removed.push(keep.remove(worst.1));
         }
         self.points = keep;
-        removed.into_iter().filter(|p| !p.rejected).collect()
+        removed.into_iter().filter(|p| !p.rejected && !p.fresh).collect()
     }
 
     pub fn live(&self) -> impl Iterator<Item = &Point> {

@@ -103,12 +103,16 @@ fn closest(s: &[Sv]) -> Option<(V3, [f32; 4], Vec<Sv>)> {
         _ => {
             let (a, b, c, d) = (s[0].w, s[1].w, s[2].w, s[3].w);
             let faces = [(0usize, 1usize, 2usize, d), (0, 2, 3, b), (0, 3, 1, c), (1, 3, 2, a)];
+            // a flat tetrahedron has no inside: every face is a candidate
+            let vol = (b - a).cross(c - a).dot(d - a).abs();
+            let scale = (b - a).len() * (c - a).len() * (d - a).len();
+            let flat = vol <= 1e-6 * scale.max(1e-20);
             let mut best: Option<(f32, V3, [f32; 4], Vec<Sv>)> = None;
             for (i, j, k, opp) in faces {
                 let n = (s[j].w - s[i].w).cross(s[k].w - s[i].w);
                 let side_o = n.dot(opp - s[i].w);
                 let side_0 = n.dot(-s[i].w);
-                if side_o * side_0 < 0.0 || (side_0 == 0.0 && side_o != 0.0) {
+                if flat || side_o * side_0 < 0.0 || (side_0 == 0.0 && side_o != 0.0) {
                     let (p, w, idx) = closest_tri(s[i].w, s[j].w, s[k].w);
                     let tri = [i, j, k];
                     let red: Vec<Sv> = idx.iter().map(|&q| s[tri[q]]).collect();

@@ -1,6 +1,7 @@
 //! Deterministic rigid-body world replacing the Havok 5.5 subset Split/Second uses (docs/25-physics-crate.md).
 //! Pure computation: no I/O, no threads, no clock; the platform layer owns time and files.
 #![forbid(unsafe_code)]
+#![allow(clippy::too_many_arguments, clippy::type_complexity, clippy::should_implement_trait, clippy::needless_range_loop, clippy::ptr_arg)]
 
 pub mod body;
 pub mod broadphase;

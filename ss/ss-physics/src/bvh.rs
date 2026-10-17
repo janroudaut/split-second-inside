@@ -15,6 +15,7 @@ struct Node {
 pub struct Bvh {
     nodes: Vec<Node>,
     order: Vec<u32>,
+    boxes: Vec<Aabb>,
 }
 
 const LEAF: usize = 4;
@@ -28,7 +29,7 @@ impl Bvh {
             nodes.push(Node { aabb: boxes[0], first: 0, count: 0 });
             Self::split(&mut nodes, &mut order, boxes, 0, 0, boxes.len());
         }
-        Bvh { nodes, order }
+        Bvh { nodes, order, boxes: boxes.to_vec() }
     }
 
     fn split(nodes: &mut Vec<Node>, order: &mut [u32], boxes: &[Aabb], node: usize, lo: usize, hi: usize) {
@@ -76,7 +77,8 @@ impl Bvh {
                 continue;
             }
             if node.count > 0 {
-                out.extend_from_slice(&self.order[node.first as usize..(node.first + node.count) as usize]);
+                let leaf = &self.order[node.first as usize..(node.first + node.count) as usize];
+                out.extend(leaf.iter().copied().filter(|&i| self.boxes[i as usize].overlaps(q)));
             } else {
                 stack.push(node.first as usize + 1);
                 stack.push(node.first as usize);
@@ -84,8 +86,7 @@ impl Bvh {
         }
     }
 
-    /// Candidate primitives along the segment `from + t*dir`, `t` in `[0, tmax]`, nearest box entry first is not
-    /// guaranteed; the caller keeps the minimum.
+    /// Primitives whose box the segment `from + t*dir`, `t` in `[0, tmax]`, crosses; unordered, the caller keeps the nearest hit.
     pub fn query_ray(&self, from: V3, dir: V3, tmax: f32, out: &mut Vec<u32>) {
         if self.nodes.is_empty() {
             return;
@@ -97,7 +98,8 @@ impl Bvh {
                 continue;
             }
             if node.count > 0 {
-                out.extend_from_slice(&self.order[node.first as usize..(node.first + node.count) as usize]);
+                let leaf = &self.order[node.first as usize..(node.first + node.count) as usize];
+                out.extend(leaf.iter().copied().filter(|&i| self.boxes[i as usize].ray(from, dir, tmax).is_some()));
             } else {
                 stack.push(node.first as usize + 1);
                 stack.push(node.first as usize);

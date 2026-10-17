@@ -1,10 +1,10 @@
 //! Narrow phase: contact points between two posed shapes. Convex pairs of polyhedra use SAT with face clipping (up to 4
-//! points per call); every other convex pair uses GJK/EPA (one point per call, the contact manager accumulates a manifold
-//! over frames like `hkpGskManifold`); meshes query the BVH and test each triangle.
+//! points per call); every other convex pair uses GJK/EPA with a tilted re-query for the patch edges; meshes query the BVH and
+//! test each triangle.
 use crate::gjk::{convex_contact, Convex, Core};
-use crate::math::{Tf, V3};
+use crate::math::{Quat, Tf, V3};
 use crate::poly::Poly;
-use crate::shape::Shape;
+use crate::shape::{clip_box, cylinder_core, Shape};
 
 #[derive(Clone, Copy, Debug)]
 pub struct ContactPoint {
@@ -17,32 +17,27 @@ pub struct ContactPoint {
     pub key_b: u32,
 }
 
-/// Contacts of `a` against `b` with separation below `tol`. Returns `true` when the list is a complete manifold for the
-/// pair (the caller may drop older points), `false` when it holds a single fresh point to accumulate.
-pub fn collide(a: &Shape, ta: &Tf, b: &Shape, tb: &Tf, tol: f32, out: &mut Vec<ContactPoint>) -> bool {
+/// Contacts of `a` against `b` with separation below `tol`: the complete patch for this frame.
+pub fn collide(a: &Shape, ta: &Tf, b: &Shape, tb: &Tf, tol: f32, out: &mut Vec<ContactPoint>) {
     collide_keyed(a, ta, 0, b, tb, 0, tol, out)
 }
 
 #[allow(clippy::too_many_arguments)]
-fn collide_keyed(a: &Shape, ta: &Tf, ka: u32, b: &Shape, tb: &Tf, kb: u32, tol: f32, out: &mut Vec<ContactPoint>) -> bool {
+fn collide_keyed(a: &Shape, ta: &Tf, ka: u32, b: &Shape, tb: &Tf, kb: u32, tol: f32, out: &mut Vec<ContactPoint>) {
     match (a, b) {
         (Shape::Compound(ca), _) => {
-            let mut complete = true;
             for (i, c) in ca.iter().enumerate() {
-                let key = if matches!(a, Shape::Compound(_)) && ka == 0 { i as u32 } else { ka };
-                complete &= collide_keyed(&c.shape, &ta.mul(&c.tf), key, b, tb, kb, tol, out);
+                let key = if ka == 0 { i as u32 } else { ka };
+                collide_keyed(&c.shape, &ta.mul(&c.tf), key, b, tb, kb, tol, out);
             }
-            complete
         }
         (_, Shape::Compound(cb)) => {
-            let mut complete = true;
             for (i, c) in cb.iter().enumerate() {
                 let key = if kb == 0 { i as u32 } else { kb };
-                complete &= collide_keyed(a, ta, ka, &c.shape, &tb.mul(&c.tf), key, tol, out);
+                collide_keyed(a, ta, ka, &c.shape, &tb.mul(&c.tf), key, tol, out);
             }
-            complete
         }
-        (Shape::Mesh(_), Shape::Mesh(_)) => true,
+        (Shape::Mesh(_), Shape::Mesh(_)) => {}
         (Shape::Mesh(_), _) => {
             let start = out.len();
             mesh_convex(b, tb, kb, a, ta, tol, out);
@@ -50,12 +45,8 @@ fn collide_keyed(a: &Shape, ta: &Tf, ka: u32, b: &Shape, tb: &Tf, kb: u32, tol: 
                 c.normal = -c.normal;
                 core::mem::swap(&mut c.key_a, &mut c.key_b);
             }
-            true
         }
-        (_, Shape::Mesh(_)) => {
-            mesh_convex(a, ta, ka, b, tb, tol, out);
-            true
-        }
+        (_, Shape::Mesh(_)) => mesh_convex(a, ta, ka, b, tb, tol, out),
         _ => convex_convex(a, ta, ka, b, tb, kb, tol, out),
     }
 }
@@ -87,7 +78,7 @@ fn convex_vs_tri(c: &Shape, tc: &Tf, kc: u32, t: &TriRef, tm: &Tf, kt: u32, tol:
         }
         Shape::Hull(p) => poly_poly(p, tc, kc, &poly_tri, tm, kt, tol, out),
         _ => {
-            if let Some(ca) = as_convex(c, tc, &mut None) {
+            if let Some(ca) = as_convex(c, tc) {
                 let cb = Convex { core: Core::Tri(t.0), radius: 0.0, tf: *tm };
                 push_gjk(&ca, &cb, kc, kt, tol, out);
             }
@@ -95,47 +86,95 @@ fn convex_vs_tri(c: &Shape, tc: &Tf, kc: u32, t: &TriRef, tm: &Tf, kt: u32, tol:
     }
 }
 
-/// Convex view of a primitive shape; `holder` keeps a temporary polyhedron alive when needed.
-fn as_convex<'a>(s: &'a Shape, tf: &Tf, _holder: &mut Option<Poly>) -> Option<Convex<'a>> {
+/// Convex view of a primitive shape (boxes and hulls take the SAT path unless paired with a round shape).
+fn as_convex<'a>(s: &'a Shape, tf: &Tf) -> Option<Convex<'a>> {
     Some(match s {
         Shape::Sphere { radius } => Convex { core: Core::Point, radius: *radius, tf: *tf },
         Shape::Capsule { a, b, radius } => Convex { core: Core::Segment(*a, *b), radius: *radius, tf: *tf },
         Shape::Box { half } => Convex { core: Core::Box(*half), radius: 0.0, tf: *tf },
-        Shape::Cylinder { half_height, radius } => Convex { core: Core::Cylinder { half_height: *half_height, radius: *radius }, radius: 0.0, tf: *tf },
+        Shape::Cylinder { half_height, radius } => {
+            let (h, r, round) = cylinder_core(*half_height, *radius);
+            Convex { core: Core::Cylinder { half_height: h, radius: r }, radius: round, tf: *tf }
+        }
         Shape::Hull(p) => Convex { core: Core::Poly(p), radius: 0.0, tf: *tf },
         _ => return None,
     })
 }
 
-fn push_gjk(a: &Convex, b: &Convex, ka: u32, kb: u32, tol: f32, out: &mut Vec<ContactPoint>) {
-    if let Some(c) = convex_contact(a, b) {
-        if c.dist < tol {
-            out.push(ContactPoint { pos: (c.pa + c.pb) * 0.5, normal: c.normal, dist: c.dist, key_a: ka, key_b: kb });
-        }
+/// GJK/EPA contact patch: the base contact, then three to four more from `a` tilted by a small angle about two axes
+/// perpendicular to the normal. Tilting a flat or straight feature (capsule or cylinder side, hull face) moves the closest point to
+/// the patch edge, so a lying capsule yields both ends in one frame (Bullet's trick; Havok's GSK accumulates a manifold over
+/// frames instead, which made rolling bodies gain speed here, see docs/25). Points are re-measured along the base normal.
+fn conv<'a>(s: &'a Shape, t: &Tf, half: V3) -> Option<Convex<'a>> {
+    match s {
+        Shape::Box { .. } => Some(Convex { core: Core::Box(half), radius: 0.0, tf: *t }),
+        _ => as_convex(s, t),
     }
 }
 
-fn convex_convex(a: &Shape, ta: &Tf, ka: u32, b: &Shape, tb: &Tf, kb: u32, tol: f32, out: &mut Vec<ContactPoint>) -> bool {
+fn push_gjk(a: &Convex, b: &Convex, ka: u32, kb: u32, tol: f32, out: &mut Vec<ContactPoint>) {
+    let Some(c0) = convex_contact(a, b) else { return };
+    if c0.dist >= tol {
+        return;
+    }
+    let mut pts = vec![ContactPoint { pos: (c0.pa + c0.pb) * 0.5, normal: c0.normal, dist: c0.dist, key_a: ka, key_b: kb }];
+    let u = c0.normal.any_perp();
+    let w = c0.normal.cross(u);
+    let reach = (c0.pa - a.tf.pos).len();
+    for axis in [u, w] {
+        for sign in [1.0f32, -1.0] {
+            let q = Quat { x: axis.x * sign * TILT_SIN, y: axis.y * sign * TILT_SIN, z: axis.z * sign * TILT_SIN, w: TILT_COS };
+            let mut at = *a;
+            at.tf.rot = q.mul(a.tf.rot);
+            let Some(c) = convex_contact(&at, b) else { continue };
+            // witness on A in A's own frame, mapped back to the untilted pose
+            let pa = a.tf.apply(at.tf.apply_inv(c.pa));
+            let dist = (c.pb - pa).dot(c0.normal);
+            let pos = (pa + c.pb) * 0.5;
+            // a curved feature moves the witness by about `tilt * radius` without moving the world contact: not a new point
+            let min_sep = 4.0 * TILT * reach;
+            if dist < tol && pts.iter().all(|p| (p.pos - pos).len() > min_sep) {
+                pts.push(ContactPoint { pos: (pa + c.pb) * 0.5, normal: c0.normal, dist, key_a: ka, key_b: kb });
+            }
+        }
+    }
+    out.extend(pts);
+}
+
+const TILT: f32 = 0.01;
+const TILT_SIN: f32 = 0.0049999; // sin(TILT / 2)
+const TILT_COS: f32 = 0.9999875;
+
+fn convex_convex(a: &Shape, ta: &Tf, ka: u32, b: &Shape, tb: &Tf, kb: u32, tol: f32, out: &mut Vec<ContactPoint>) {
     if let (Shape::Sphere { radius: ra }, Shape::Sphere { radius: rb }) = (a, b) {
         let d = tb.pos - ta.pos;
-        let l = d.len();
         let n = d.norm_or(V3::Y);
-        let dist = l - ra - rb;
+        let dist = d.len() - ra - rb;
         if dist < tol {
             out.push(ContactPoint { pos: ta.pos + n * (*ra + 0.5 * dist), normal: n, dist, key_a: ka, key_b: kb });
         }
-        return false;
+        return;
     }
-    let pa = poly_of(a);
-    let pb = poly_of(b);
-    if let (Some(pa), Some(pb)) = (&pa, &pb) {
+    if let (Some(pa), Some(pb)) = (poly_of(a), poly_of(b)) {
         poly_poly(pa.as_ref(), ta, ka, pb.as_ref(), tb, kb, tol, out);
-        return true;
+        return;
     }
-    if let (Some(ca), Some(cb)) = (as_convex(a, ta, &mut None), as_convex(b, tb, &mut None)) {
+    // GJK works on the part of a box near the other shape (precision, see `clip_box`)
+    let margin = tol + 1.0;
+    let (reg_a, reg_b) = (a.aabb(ta).expanded(margin), b.aabb(tb).expanded(margin));
+    let (mut ta2, mut tb2) = (*ta, *tb);
+    let (mut ha, mut hb) = (V3::ZERO, V3::ZERO);
+    if let Shape::Box { half } = a {
+        let Some((h, t)) = clip_box(*half, ta, &reg_b) else { return };
+        (ha, ta2) = (h, t);
+    }
+    if let Shape::Box { half } = b {
+        let Some((h, t)) = clip_box(*half, tb, &reg_a) else { return };
+        (hb, tb2) = (h, t);
+    }
+    if let (Some(ca), Some(cb)) = (conv(a, &ta2, ha), conv(b, &tb2, hb)) {
         push_gjk(&ca, &cb, ka, kb, tol, out);
     }
-    false
 }
 
 enum PolyRef<'a> {
@@ -228,6 +267,22 @@ fn poly_poly(pa: &Poly, ta: &Tf, ka: u32, pb: &Poly, tb: &Tf, kb: u32, tol: f32,
             return;
         }
         if better(se, best_face) {
+            // parallel edges tie on the axis: take the ones that actually lie on the supporting planes
+            let da = (a.v[pa.edges[ia][1] as usize] - a.v[pa.edges[ia][0] as usize]).normalized();
+            let db = (b.v[pb.edges[ib][1] as usize] - b.v[pb.edges[ib][0] as usize]).normalized();
+            let hi_a = a.v.iter().fold(f32::MIN, |m, v| m.max(ax.dot(*v)));
+            let lo_b = b.v.iter().fold(f32::MAX, |m, v| m.min(ax.dot(*v)));
+            let pick = |p: &Poly, w: &WPoly, dir: V3, on: &dyn Fn(f32) -> bool, fallback: usize| {
+                p.edges
+                    .iter()
+                    .position(|e| {
+                        let (v0, v1) = (w.v[e[0] as usize], w.v[e[1] as usize]);
+                        (v1 - v0).normalized().cross(dir).len2() < 1e-8 && on(ax.dot(v0)) && on(ax.dot(v1))
+                    })
+                    .unwrap_or(fallback)
+            };
+            let ia = pick(pa, &a, da, &|d| d >= hi_a - 1e-4, ia);
+            let ib = pick(pb, &b, db, &|d| d <= lo_b + 1e-4, ib);
             let ea = pa.edges[ia];
             let eb = pb.edges[ib];
             let (p, q) = seg_seg(a.v[ea[0] as usize], a.v[ea[1] as usize], b.v[eb[0] as usize], b.v[eb[1] as usize]);

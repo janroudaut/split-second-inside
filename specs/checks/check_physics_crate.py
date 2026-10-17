@@ -88,8 +88,8 @@ if os.path.exists(GR) and os.path.exists(RB):
         blk = rb[rb.index(f"Families/{fam}:"):].split("\n\n")[0]
         fr = float(re.search(r"Friction' = ([0-9.]+)", blk).group(1))
         re_ = float(re.search(r"Restitution' = ([0-9.]+)", blk).group(1))
-        m = re.search(rf"FAMILY_{fam.upper()}: Family = Family \{{ mass: ([0-9.]+|None), friction: ([0-9.]+), restitution: ([0-9.]+)", SRC.get("config.rs", ""))
-        ok &= bool(m) and abs(float(m.group(2)) - fr) < 1e-6 and abs(float(m.group(3)) - re_) < 1e-6
+        m = re.search(rf"FAMILY_{fam.upper()}: Family = Family \{{ mass: (?:Some\([0-9.]+\)|None), friction: ([0-9.]+), restitution: ([0-9.]+)", SRC.get("config.rs", ""))
+        ok &= bool(m) and abs(float(m.group(1)) - fr) < 1e-6 and abs(float(m.group(2)) - re_) < 1e-6
     check("config.rs FAMILY_* equal the friction and restitution of rigidbodies.params (Heavy, Medium, Light, Static)", ok)
 else:
     print("SKIP params constants: out/resident/generic/params absent")
@@ -105,10 +105,13 @@ if HAVE_GAME:
 
 # ---------------------------------------------------------------- D. rules and tests
 check("every source file is covered by #![forbid(unsafe_code)] at the crate root and no 'unsafe' keyword is used", "#![forbid(unsafe_code)]" in SRC.get("lib.rs", "") and not re.search(r"\bunsafe\b(?! _code)", ALL.replace("forbid(unsafe_code)", "")))
-check("no I/O, threads, clocks, hash maps (iteration order) or float-formatting tricks in the core", not re.search(r"std::(fs|net|thread|time|io|env|process)|\bHashMap\b|\bHashSet\b|println!|\.sin\(|\.cos\(|\.tan\(|\.acos\(|\.asin\(|\.atan2?\(|\.powf\(|\.exp\(|\.ln\(", ALL))
+STEP = "\n".join(v if k != "constraint.rs" else v[v.index("fn build_rows"):] for k, v in SRC.items())
+check("no I/O, threads, clocks, env or hash maps in the core", not re.search(r"std::(fs|net|thread|time|io|env|process)|\bHashMap\b|\bHashSet\b|println!|eprintln!", ALL))
+check("no trigonometry or transcendental function on the step path (setup only: sin_cos in math.rs Quat::from_axis_angle, sin/cos in ConeTwist::new)",
+      not re.search(r"\.(sin|cos|tan|acos|asin|atan2?|powf|powi|exp|ln|log10|sinh|cosh|tanh)\(", STEP) and ALL.count("sin_cos") == 1 and "sin_cos" in SRC.get("math.rs", ""))
 toml = open(CRATE + "/Cargo.toml").read() if os.path.exists(CRATE + "/Cargo.toml") else ""
 check("Cargo.toml has no dependency", "[dependencies]" not in toml or not re.search(r"\[dependencies\]\s*\n\s*\w", toml))
-TESTS_SRC = "".join(open(os.path.join(CRATE, "tests", p)).read() for p in sorted(os.listdir(CRATE + "/tests"))) if os.path.isdir(CRATE + "/tests") else ""
+TESTS_SRC = "".join(open(os.path.join(CRATE, "tests", p)).read() for p in sorted(os.listdir(CRATE + "/tests")) if p.endswith(".rs")) if os.path.isdir(CRATE + "/tests") else ""
 tests = set(re.findall(r"fn (\w+)\(\)", ALL + TESTS_SRC))
 need = ["free_fall", "sphere_rests_on_plane", "box_stack_is_stable", "restitution", "friction_slope", "filter_rejects", "group_filter_rule", "layer9_remap",
         "toi_policy", "raycast", "phantom", "carwheels", "constraint", "deactivation", "determinism", "broadphase", "material_mixing", "tunnelling"]
@@ -117,7 +120,7 @@ check("the analytic scenarios are present as tests: " + ", ".join(need), not mis
 env = dict(os.environ, CARGO_BUILD_JOBS="2", CARGO_TARGET_DIR=os.environ.get("CARGO_TARGET_DIR", ROOT + "/ss/target"))
 if os.path.isfile(CRATE + "/Cargo.toml"):
     r = subprocess.run(["nice", "cargo", "test", "-q", "-p", "ss-physics"], cwd=ROOT + "/ss", env=env, capture_output=True, text=True, timeout=1500)
-    check("cargo test -p ss-physics passes", r.returncode == 0, (r.stdout + r.stderr)[-300:].replace("\n", " | ") if r.returncode else re.findall(r"test result: .*", r.stdout)[-1:] )
+    check("cargo test -p ss-physics passes", r.returncode == 0, (r.stdout + r.stderr)[-300:].replace("\n", " | ") if r.returncode else f"{sum(int(n) for n in re.findall(r'(\\d+) passed', r.stdout))} tests")
     r = subprocess.run(["nice", "cargo", "check", "-q", "--target", "wasm32-unknown-unknown", "-p", "ss-physics"], cwd=ROOT + "/ss", env=env, capture_output=True, text=True, timeout=1500)
     check("cargo check --target wasm32-unknown-unknown -p ss-physics", r.returncode == 0, (r.stdout + r.stderr)[-300:] if r.returncode else "")
 done()

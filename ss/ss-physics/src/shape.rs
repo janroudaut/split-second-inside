@@ -129,3 +129,25 @@ fn box_inertia(m: f32, h: V3) -> V3 {
     let k = m / 3.0;
     v3(k * (h.y * h.y + h.z * h.z), k * (h.x * h.x + h.z * h.z), k * (h.x * h.x + h.y * h.y))
 }
+
+/// Havok's default convex radius (the four dummy bodies of docs/review/05 7.3 use 0.05). GJK runs on the shape shrunk by it, so a
+/// resting contact keeps the cores apart and never enters the EPA path. [obs] value on boxes, [inf] for cylinders.
+pub const CONVEX_RADIUS: f32 = 0.05;
+
+/// Core cylinder `(half_height, radius)` and its rounding radius.
+pub fn cylinder_core(half_height: f32, radius: f32) -> (f32, f32, f32) {
+    let r = CONVEX_RADIUS.min(0.5 * half_height.min(radius));
+    (half_height - r, radius - r, r)
+}
+
+/// Part of a box that can matter for `region` (a world box): GJK on a 2 km ground slab loses all precision, so boxes are cut to
+/// the neighbourhood first. Returns the cut half extents and pose, or `None` when the box misses the region.
+pub fn clip_box(half: V3, tf: &Tf, region: &Aabb) -> Option<(V3, Tf)> {
+    let local = region.transformed(&tf.inverse());
+    let (lo, hi) = (local.min.max(-half), local.max.min(half));
+    if lo.x > hi.x || lo.y > hi.y || lo.z > hi.z {
+        return None;
+    }
+    let c = (lo + hi) * 0.5;
+    Some(((hi - lo) * 0.5, Tf { pos: tf.apply(c), rot: tf.rot }))
+}
