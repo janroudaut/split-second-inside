@@ -32,7 +32,7 @@ pie showData title Extracted entries by type (37,062 non-empty)
 `tools/sxet_dds.py` finds the `DDS ` headers inside the `SXET` files and cuts them out, computing the size from
 width/height/mips/format (DXT1 = 8 B/block, DXT3/4/5 = 16). The 1,230 containers hold 10,654 `DDS ` headers (DXT1 5,977, DXT4 4,015, DXT5 116, uncompressed 546), measured by `check_chapter2.py`.
 
-> Corrected: the tool run behind the first note extracted 2,592 DDS from the 716 containers of the 9 archives only; the figure is superseded by `check_chapter2.py` and by mistake 154.
+> Corrected: the tool run behind the first note extracted 2,592 DDS when the table counted 716 containers (the same 9-archive extraction **[inf]**); the figure is superseded by `check_chapter2.py` and by mistake 154.
 Visual check: a contact sheet of 10 textures (unfolded car body, floors, UI elements), correct.
 Limits: the uncompressed DDS (no FourCC; 546 headers, the first run counted 248) are not extracted; DXT4 (premultiplied alpha) is not handled by Pillow, so the
 FourCC was patched to DXT5 for preview only.
