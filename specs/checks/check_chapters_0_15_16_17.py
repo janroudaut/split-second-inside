@@ -232,9 +232,9 @@ reg = open(ROOT + "/docs/21-decision-registry.md").read()
 rows = re.findall(r"^\| ([CB]\d) \| .*? \| (.*?) \| .*\|$", reg.split("## Summary table")[1].split("\n---\n")[0], re.M)
 st = collections.Counter("decided" if "decided" in x else "in progress" if "progress" in x else "result" if "result" in x else "inferred" if "inferred" in x
                          else "resolved" if "resolved" in x else "open" for _, x in rows)
-check("decision registry: 13 entries (C1..C7, B1..B6): 5 decided, 1 in progress, 1 result, 1 inferred, 5 resolved, 0 open",
-      [r for r, _ in rows] == ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "B1", "B2", "B3", "B4", "B5", "B6"]
-      and dict(st) == {"decided": 5, "in progress": 1, "result": 1, "inferred": 1, "resolved": 5}, f"{dict(st)}")
+check("decision registry: 14 entries (C1..C8, B1..B6): 6 decided, 1 in progress, 1 result, 1 inferred, 5 resolved, 0 open",
+      [r for r, _ in rows] == ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "B1", "B2", "B3", "B4", "B5", "B6"]
+      and dict(st) == {"decided": 6, "in progress": 1, "result": 1, "inferred": 1, "resolved": 5}, f"{dict(st)}")
 
 # --- B. mistakes families (chapters 16 and 17) --------------------------------------------------------------------
 log = open(ROOT + "/docs/mistakes.md").read()
