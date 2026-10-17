@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>ss-web test</title>
+<canvas id="c" width="640" height="360" style="width:640px;height:360px"></canvas>
+<pre id="log">booting</pre>
+<script type="module">
+import init, { start, resize } from "./pkg/ss_web.js";
+const log = (m) => { document.getElementById("log").textContent += "\n" + m; };
+window.addEventListener("error", (e) => log("ERROR " + e.message));
+window.addEventListener("unhandledrejection", (e) => log("REJECT " + e.reason));
+log("webgpu=" + ("gpu" in navigator));
+try {
+  await init();
+  log("wasm loaded");
+  await start(document.getElementById("c"));
+  log("start ok");
+  const c = document.getElementById("c"); c.width = 800; c.height = 450;
+  for (let i = 0; i < 10; i++) { resize(800, 450); await new Promise(r => setTimeout(r, 100)); }
+  log("resize ok");
+  await new Promise(r => setTimeout(r, 500));
+  const t = document.createElement("canvas"); t.width = 800; t.height = 450;
+  const x = t.getContext("2d"); x.drawImage(c, 0, 0);
+  const px = (a, b) => Array.from(x.getImageData(a, b, 1, 1).data).join(",");
+  const bmp = await createImageBitmap(c); log("bitmap " + bmp.width + "x" + bmp.height);
+  log("pixel centre=" + px(400, 300) + " top=" + px(400, 120) + " corner=" + px(5, 5));
+  document.title = "DONE";
+} catch (e) { log("FAIL " + e); document.title = "FAIL"; }
+</script>
