@@ -366,6 +366,107 @@ def engine(seed=5, n=120):
     return rows
 
 
+# ---------------------------------------------------------------- Nemesis truck update 0x7d4740
+def truck(seed=3, n=120):
+    import math
+    r = random.Random(seed)
+    rows = []
+    M, BL, ST = 0x10000000, 0x22000000, 0x27000000
+    for _ in range(n):
+        e = Env()
+        e.hook(0x757E40, lambda e_: e_.st.__setitem__(0, f32(math.acos(max(-1.0, min(1.0, e_.st[0]))))), pops=0)
+        e.hook(0x82FDD0, lambda e_: None, pops=0)
+        e.hook(0x82FA50, lambda e_: None, pops=4)
+        calls_b13030 = []
+        e.hook(0xB13030, lambda e_: calls_b13030.append((e_.arg(0), e_.arg(1), e_.arg(2), e_.arg(3), [e_.rf(e_.arg(0) + 4 * k) for k in range(3)], [e_.rf(e_.arg(1) + 4 * k) for k in range(4)])), pops=0)
+        calls_830 = []
+        e.hook(0x830BD0, lambda e_: calls_830.append(e_.regs["ecx"]), pops=4)
+        inp = []
+        yaw, pit = rnd_f(r, -3, 3), rnd_f(r, -0.2, 0.2)
+        cy, sy, cp, sp = math.cos(yaw), math.sin(yaw), math.cos(pit), math.sin(pit)
+        R = [[cy, 0, -sy], [sy * sp, cp, cy * sp], [sy * cp, -sp, cy * cp]]
+        for k in range(3):
+            for j in range(3):
+                e.wf(BODY + 0xE0 + 0x10 * k + 4 * j, f32(R[k][j]))
+        inp.append(("fbody", [e.rf(BODY + 0xE0 + 0x10 * k + 4 * j) for k in range(3) for j in range(4)]))
+        pos = [rnd_f(r, -100, 100), rnd_f(r, 0, 5), rnd_f(r, -100, 100), 0.0]
+        e.setf(BODY, 0x110, pos)
+        quat = [rnd_f(r, -1, 1) for _ in range(4)]
+        e.setf(BODY, 0x150, quat)
+        vel = [rnd_f(r, -8, 8), rnd_f(r, -2, 2), rnd_f(r, -5, 40), 0.0] if r.random() < 0.85 else [rnd_f(r, -1, 1), 0.0, rnd_f(r, -1, 1), 0.0]
+        ang = [rnd_f(r, -1, 1), rnd_f(r, -1, 1), rnd_f(r, -1, 1), 0.0]
+        e.setf(BODY, 0x1A0, vel)
+        e.setf(BODY, 0x1B0, ang)
+        mt = r.choice([0, 0, 7])
+        e.wb(BODY + 0xD8, bytes([mt]))
+        e.wf(BODY + 0x19C, 0.001)
+        inp += [("fpos", pos), ("fquat", quat), ("fvel", vel), ("fang", ang), ("imt", mt)]
+        # settings
+        e.wf(ST + 0x0, rnd_f(r, 500, 3000))
+        e.wf(ST + 0x4, rnd_f(r, 5, 35))
+        e.wf(ST + 0x8, rnd_f(r, 50, 200))
+        e.wf(ST + 0x15C, rnd_f(r, 0, 1))
+        for nm, off in (("c0c", 0xC), ("c54", 0x54), ("c114", 0x114)):
+            e.curve(ST + off, [rnd_f(r, 0, 40) for _ in range(10)], rnd_f(r, 5, 200), rnd_f(r, 0.5, 2))
+        inp += [("s0", e.rf(ST)), ("s4", e.rf(ST + 4)), ("s8", e.rf(ST + 8)), ("s15c", e.rf(ST + 0x15C))]
+        for nm, off in (("c0c", 0xC), ("c54", 0x54), ("c114", 0x114)):
+            n_ = e.r32(ST + off + 8)
+            inp.append((nm, [e.rf(ST + off + 0x20 + 4 * k) for k in range(n_)] + [e.rf(ST + off + 0x10), e.rf(ST + off + 0x1C)]))
+        # model
+        e.w32(M + 0x00, BODY)
+        e.w32(M + 0xD4, BL)
+        e.w32(M + 0x120, ST)
+        enabled = int(r.random() < 0.95)
+        e.wb(M + 0x18, bytes([enabled]))
+        for nm, off, lo, hi in (("m70", 0x70, -1, 1), ("m74", 0x74, 0, 1), ("m78", 0x78, 0, 1), ("mc0", 0xC0, 3, 8), ("mc4", 0xC4, -30, 30), ("mdc", 0xDC, 0, 50)):
+            v = rnd_f(r, lo, hi)
+            e.wf(M + off, v)
+            inp.append((nm, v))
+        b7d, b7e = int(r.random() < 0.3), int(r.random() < 0.5)
+        e.wb(M + 0x7D, bytes([b7d]))
+        e.wb(M + 0x7E, bytes([b7e]))
+        f04 = r.randrange(5)
+        e.w32(M + 4, f04)
+        frame = [rnd_f(r, -1, 1) for _ in range(12)]
+        e.setf(M, 0xE0, frame[0:4])
+        e.setf(M, 0xF0, frame[4:8])
+        e.setf(M, 0x100, frame[8:12])
+        rows_prev = [rnd_f(r, -1, 1) for _ in range(9)]
+        for k in range(3):
+            e.setf(M, 0x80 + 0x10 * k, rows_prev[3 * k:3 * k + 3])
+        children = [int(r.random() < 0.5) for _ in range(4)]
+        for k in range(4):
+            e.w32(M + 0x110 + 4 * k, 0x44000000 + 0x1000 * k if children[k] else 0)
+        inp += [("ien", enabled), ("ib7d", b7d), ("ib7e", b7e), ("if04", f04), ("fframe", frame), ("frows", rows_prev), ("ichildren", children)]
+        # block
+        weights = []
+        for k in range(4):
+            w = r.choice([0.0, rnd_f(r, 0, 6000)])
+            e.wf(BL + 0x1B4 + 0x70 * k, w)
+            force = [rnd_f(r, -30, 30) for _ in range(4)]
+            arm = [rnd_f(r, -3, 3) for _ in range(4)]
+            pt = [rnd_f(r, -3, 3) for _ in range(4)]
+            e.setf(BL, 0x160 + 0x70 * k, force)
+            e.setf(BL, 0x170 + 0x70 * k, arm)
+            e.setf(BL, 0x50 + 0x10 * k, pt)
+            inp += [("w%d" % k, w), ("force%d" % k, force), ("arm%d" % k, arm), ("pt%d" % k, pt)]
+        tq = [rnd_f(r, -50, 50) for _ in range(4)]
+        e.setf(BL, 0x3A0, tq)
+        inp.append(("ftq", tq))
+        dt = r.choice([f32(1 / 60), f32(1 / 30)])
+        inp.append(("fdt", dt))
+        e.run_fn(0x7D4740, ecx=M, args=[dt])
+        o = [("fvel", e.getf(BODY, 0x1A0, 4)), ("fang", e.getf(BODY, 0x1B0, 4)), ("ftq", e.getf(BL, 0x3A0, 4)),
+             ("m14", e.rf(M + 0x14)), ("m20", e.getf(M, 0x20, 4)), ("m30", e.getf(M, 0x30, 4)), ("m40", e.getf(M, 0x40, 4)), ("m60", e.getf(M, 0x60, 3)),
+             ("m80", e.getf(M, 0x80, 3) + e.getf(M, 0x90, 3) + e.getf(M, 0xA0, 3)), ("mb0", e.getf(M, 0xB0, 3)), ("mc4", e.rf(M + 0xC4)), ("mc8", e.rf(M + 0xC8)),
+             ("md8", e.rf(M + 0xD8)), ("mdc", e.rf(M + 0xDC)), ("nb13", len(calls_b13030)), ("n830", len(calls_830))]
+        if calls_b13030:
+            c = calls_b13030[0]
+            o += [("b13pos", c[4]), ("b13quat", c[5]), ("b13inv", c[2]), ("b13f04", c[3])]
+        rows.append((inp, o))
+    return rows
+
+
 def u32_(va):
     from disasm import load, u32
     return u32(load(), va)
@@ -391,13 +492,16 @@ def render(rows):
     return "\n".join(line(flat(i), flat(o)) for i, o in rows) + "\n"
 
 
-FILES = {"collision": lambda: render(collision()), "drive": lambda: render(drive()), "engine": lambda: render(engine())}
+FILES = {"collision": lambda: render(collision()), "drive": lambda: render(drive()), "engine": lambda: render(engine()), "truck": lambda: render(truck())}
 
 
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "check"
     bad = 0
+    only = sys.argv[2:]
     for name, gen in FILES.items():
+        if only and name not in only:
+            continue
         path = os.path.join(OUT, "vehicle-golden-%s.tsv" % name)
         text = gen()
         if mode == "write":

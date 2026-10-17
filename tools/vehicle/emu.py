@@ -58,6 +58,7 @@ class Emu:
         self.trace = None
         self.steps = 0
         self.log = []
+        self.stops = set()
 
     # ---------------------------------------------------------------- memory
     def _page(self, a):
@@ -231,6 +232,8 @@ class Emu:
     def run(self, eip, limit):
         n = 0
         while eip != SENTINEL:
+            if eip in self.stops:
+                return n
             if eip in self.hooks:
                 fn, pops = self.hooks[eip]
                 ret = self.pop()

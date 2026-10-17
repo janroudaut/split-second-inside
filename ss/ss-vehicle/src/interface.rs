@@ -21,6 +21,10 @@ pub trait RigidBodyView {
     fn linear_velocity(&self) -> [f32; 4];
     /// `+0x1b0`, 4 lanes
     fn angular_velocity(&self) -> [f32; 4];
+    /// byte `body+0xd8` (the motion type); 7 is a keyframed body, whose velocities the truck update does not write
+    fn motion_type(&self) -> u8 {
+        0
+    }
 }
 
 /// What the update does to the body. Every call is preceded by the wake-up `0x6345f0` in the original; an

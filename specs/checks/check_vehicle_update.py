@@ -542,7 +542,7 @@ check("wheel dispatcher 0x8cd730 (634 bytes, ret 4): state 1 -> 0x8c8200, 2-7 ->
       real_end(0x8CD730) == 634 and retn(0x8CD730) == ("ret", "4") and len(idx) == 0x1E
       and by_state == [None, 0x8C8200] + [0x8C9380] * 6 + [0x8CB190] * 6 + [0x8CB880] * 2 + [0x8CBF60] * 6 + [0x8CCA40] * 3 + [0x8C9B00, 0x8C8370, None, None, None]
       and sum(real_end(a_) for a_ in (0x8C8200, 0x8C9380, 0x8CB190, 0x8CB880, 0x8CBF60, 0x8CCA40, 0x8C9B00, 0x8C8370)) == 13248)
-check("not yet transcribed, bounded (real end, ret N): collision 0x8d2720 2,258 B ret 0x24, drive torque 0x8bff30 1,848 B ret 4 (calls 0x667590, 4 x 0x8ce010, 0x8ce780, 0x8cdaa0)",
+check("bounds (real end, ret N) of the large functions: collision 0x8d2720 2,258 B ret 0x24, drive torque 0x8bff30 1,848 B ret 4 (calls 0x667590, 4 x 0x8ce010, 0x8ce780, 0x8cdaa0)",
       (real_end(0x8D2720), retn(0x8D2720)) == (2258, ("ret", "0x24"))
       and (real_end(0x8BFF30), retn(0x8BFF30)) == (1848, ("ret", "4")) and calls(0x8BFF30) == [0x667590, 0x8CE010, 0x8CE010, 0x8CE010, 0x8CE010, 0x8CE780, 0x8CDAA0])
 
@@ -645,6 +645,18 @@ check("engine: no gearbox. The Engine settings block (registrar 0x8e3bc0) has no
       not any(re.search(r"gear|rpm|clutch|transmission", r_.split("\t")[3], re.I) for r_ in open(os.path.join(ROOT, "analysis/vehicle-registry-all.tsv")).read().split("\n")[1:] if r_.count("\t") > 3 and r_.split("\t")[2].startswith("Engine"))
       and [round(f32(data, a_), 6) for a_ in (0xD48B98, 0xD48B88, 0xBAD4E0, 0xBA1C50)] == [0.2, 2.0, 0.7, 0.9] and all(tweak_name(data, a_) is None for a_ in (0xD48B98, 0xD48B88)))
 
+# ---------------------------------------------------------------- 8f. phase C: Nemesis truck update
+nk = seq(0x7D4740)
+check("truck update 0x7d4740 (2,880 bytes, ret 4): disabled when model+0x18 is 0; helpers 0x82fdd0 (1,515 B) and 0x82fa50 (163 B) fill the block [model+0xd4] first, the contact loop runs 4 entries of stride 0x70 from block+0x160 (weight at +0x1b4), "
+      "then 0x668d50 + 0x65f8b0 (frame product), acos 0x757e40, curves 0x579220 at settings +0xc, +0x54, +0x114, the pose request 0xb13030 (565 B) and 0x830bd0 (443 B) on up to 4 children at model+0x110",
+      real_end(0x7D4740) == 2880 and retn(0x7D4740) == ("ret", "4")
+      and calls(0x7D4740) == [0x82FDD0, 0x82FA50, 0x6345F0, 0x668D50, 0x65F8B0, 0x757E40, 0x6345F0, 0x579220, 0x579220, 0x579220, 0x6345F0, 0xB13030, 0x830BD0]
+      and ("cmp", "byte ptr [esi + 0x18], 0") in nk and ("cmp", "byte ptr [ecx + 0xd8], 7") in nk and ("cmp", "ebx, 0x40") in nk and ("movss", "xmm0, dword ptr [eax + ecx + 0x1b4]") in nk
+      and (real_end(0x82FDD0), real_end(0x82FA50), real_end(0x830BD0), real_end(0xB13030), real_end(0x668D50)) == (1515, 163, 443, 565, 116))
+check("truck update constants: 9.81 (0xbe9ba4), pi/2 (0xbaba60), 0.001 rad (0xba1648), 35 mph (0xc1a5a8), 5 m/s turning threshold (0xbc17a8); tweaks MGF/NemesisTruckPhysics/{MaxOffCourse 25 (0xd3c094), correctionAngVelScaler 0.5 (0xd3c09c), minoffCourse 2 (0xd3c0a4)} registered in .data",
+      [round(f32(data, a_), 6) for a_ in (0xBE9BA4, 0xBABA60, 0xBA1648, 0xC1A5A8, 0xBC17A8)] == [9.81, 1.570796, 0.001, 35.0, 5.0]
+      and [(tweak_name(data, a_), f32(data, a_)) for a_ in (0xD3C094, 0xD3C09C, 0xD3C0A4)] == [("MGF/NemesisTruckPhysics/MaxOffCourse", 25.0), ("MGF/NemesisTruckPhysics/correctionAngVelScaler", 0.5), ("MGF/NemesisTruckPhysics/minoffCourse", 2.0)])
+
 # ---------------------------------------------------------------- 9. byte fingerprints of the transcribed functions
 fp = {0x8C1450: None, 0x8BE590: None, 0x8BFD60: None, 0x8D2490: None, 0x8D1DC0: None, 0x8D1890: None, 0x579220: None, 0x5791F0: None,
       0x8D4120: None, 0x8DC600: None, 0x8DC6C0: None, 0x8BD830: None, 0x8BC810: None, 0x8CF4F0: None, 0x8CF1B0: None, 0x8D3000: None,
@@ -653,7 +665,8 @@ fp = {0x8C1450: None, 0x8BE590: None, 0x8BFD60: None, 0x8D2490: None, 0x8D1DC0: 
       0x8D2720: None, 0x8BFF30: None, 0x8CE010: None, 0x8CE780: None, 0x8E2650: None, 0x8BE060: None, 0x8BEAE0: None, 0x8D5130: None, 0x65F850: None, 0x65F8B0: None,
       0x667590: None, 0x667AF0: None, 0x6674D0: None, 0x405600: None, 0x644F60: None, 0x6450C0: None, 0x644CE0: None, 0x644ED0: None, 0x644E10: None, 0x4AF7B0: None,
       0x410AB0: None, 0x4496D0: None, 0x8284B0: None, 0x791BE0: None,
-      0x8BDBB0: None, 0x8D0AF0: None, 0x8D0530: None, 0x8D0720: None, 0x8D04E0: None}
+      0x8BDBB0: None, 0x8D0AF0: None, 0x8D0530: None, 0x8D0720: None, 0x8D04E0: None,
+      0x7D4740: None}
 prints = {hex(a): digest(a) for a in fp}
 fpfile = os.path.join(ROOT, "specs/data/vehicle-update-fingerprints.tsv")
 if os.path.exists(fpfile):
