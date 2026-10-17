@@ -66,8 +66,10 @@ rows = tsv.decode().splitlines()
 check("replay file: header and 720 ticks, 15 columns", len(rows) == 721 and all(len(x.split("\t")) == 15 for x in rows), len(rows))
 check("the car travels more than 150 m in 12 s and peaks above 40 mph", float(fig["replay.travelled_m"]) > 150 and float(fig["replay.peak_forward_mph"]) > 40, (fig["replay.travelled_m"], fig["replay.peak_forward_mph"]))
 check("four wheels stay in contact after the first 2 s", fig["replay.min_wheels_after_2s"] in ("4", "4.0"), fig["replay.min_wheels_after_2s"])
-rt, lf, st = (float(fig[f"replay.turn_toward_right_{k}"]) for k in ("steer_neg", "steer_pos", "straight"))
-check("steer -0.3 turns right, +0.3 left, symmetric within 20 %, straight does not turn (toward-right components)", rt > 0.05 and lf < -0.05 and abs(rt + lf) < 0.2 * max(rt, -lf) and abs(st) < 0.02, (rt, lf, st))
+rt, lf, st = (float(fig[f"replay.turn_toward_right_{k}"]) for k in ("steer_pos", "steer_neg", "straight"))
+check("steer +0.3 turns right, -0.3 left, symmetric within 20 %, straight does not turn (toward-right components)", rt > 0.05 and lf < -0.05 and abs(rt + lf) < 0.2 * max(rt, -lf) and abs(st) < 0.02, (rt, lf, st))
+check("picture is mirrored against the data frame (original screenshot: red arch left, gantry right): data +x lands on view -x, stick right gives steer +1",
+      fig["view.plus_x_in_view_x"] == "-1" and fig["input.stick_right_steer"] == "1", (fig.get("view.plus_x_in_view_x"), fig.get("input.stick_right_steer")))
 check("level scene: every pipeline of downtown builds (0 errors) over more than 10,000 draws", fig["render.build_errors"] == "0" and int(fig["render.draws"]) > 10000, (fig["render.build_errors"], fig["render.draws"]))
 check("textures: at least 80 % of the requested hashes become GPU textures", int(fig["render.textures_uploaded"]) * 10 >= int(fig["render.textures_requested"]) * 8, (fig["render.textures_uploaded"], fig["render.textures_requested"]))
 lit = [float(v) for k, v in fig.items() if k.endswith(".lit")]

@@ -30,7 +30,7 @@ flowchart LR
 | `visual` | `Visual`: level scene, car box, G-buffer resolve; `offscreen`: N frames to PNG; `png`: encoder and readback |
 | `input` | `Controls` from the polled `InputState` |
 
-Command line of `ss-native` (all optional but `--level` and the game folder): `--game-dir <path>` or `SS_GAME_DIR` (read only), `--level <name>`, `--subtrack <a..>`, `--car <name>`, `--slot <n>`, `--display-rate <v>`, `--adapter <v>`, `--png <frames> [--every <n>] [--size WxH] [--view 0..3] [--out <dir>]`, `--replay <file> [--ticks <n>]`. `tools/win-run.sh` builds the Windows binary and translates `SS_GAME_DIR` into a Windows path (`WSLENV` flag `/p`). Without `--png` and `--replay` the window opens at the display rate of `ss-display` (30 Hz by default, as the original). Keys: arrows or WASD, Space for the handbrake; pads: right trigger or A is the gas, left trigger or B the brake, X the handbrake, the left stick steers. Only every `--every`-th frame is rendered and kept; the others advance the simulation.
+Command line of `ss-native` (all optional but `--level` and the game folder): `--game-dir <path>` or `SS_GAME_DIR` (read only), `--level <name>`, `--subtrack <a..>`, `--car <name>`, `--slot <n>`, `--display-rate <v>`, `--adapter <v>`, `--png <frames> [--every <n>] [--size WxH] [--view 0..3] [--out <dir>]`, `--replay <file> [--ticks <n>]`. `tools/win-run.sh` builds the Windows binary and translates `SS_GAME_DIR` into a Windows path (`WSLENV` flag `/p`). Without `--png` and `--replay` the window opens at the display rate of `ss-display` (30 Hz by default, as the original). `--pad-debug` (one status line per second), keys: arrows or WASD, Space for the handbrake; pads: right trigger or A is the gas, left trigger or B the brake, X the handbrake, the left stick steers. Only every `--every`-th frame is rendered and kept; the others advance the simulation.
 
 ## 3. The simulation side
 
@@ -38,7 +38,7 @@ Command line of `ss-native` (all optional but `--level` and the game folder): `-
 
 **[obs]** Frame check. The collision boxes of downtown, docks and nem_training lie inside the box of the union of the static model bounds (within 0.1 m; same axes, no sign flip; the render box is larger because it includes the backdrops), and the car spawned at the authored slot of downtown drives along the road that is drawn there (figure 1 of section 8). The start matrix is mirrored (docs/36 section 6) and is never applied as a render matrix.
 
-**[obs]** Steering sign. In the left-handed y-up frame of the world (x lateral, z forward, the camera's right is `up x forward`) a positive `Controls::steer` turns the car **left** on screen: pulses of +0.3 and -0.3 for 35 ticks give heading changes of the same size and opposite sides (`replay.turn_toward_right_*`). The input mapping therefore negates the stick (`input::controls`). **[?]** Whether this is also the sign of the original's input value is not established; only the picture is.
+**[obs]** Steering sign (corrected, section 6a). A positive `Controls::steer` turns the car to the **right** of the corrected picture (`replay.turn_toward_right_steer_pos`, 35-tick pulses of +-0.3, symmetric), so the stick maps straight to `steer` (`input::controls`, no negation). The first version negated the stick because the picture was mirrored (section 6a). **[?]** That +steer is right in the original's own input value is consistent with this but not read from the exe.
 
 ## 4. Textures
 
@@ -57,6 +57,14 @@ Samplers are bound by the pixel sampler register (`Binding::code_register`, IRDS
 **[obs]** The follow camera is the `SpringToLocation` behaviour of `ss-camera` (read from `0xa5d5f0`), fed with its data medians: the three sections of the data have stiffness 100, damping 30 and mass 5 (`analysis/camera-knowledge.json`, `check_first_lap.py`). **[inf]** The two targets are the original's gap: the chase camera class has no data in the files (docs/review/cameras.md), so the position target is 6 m behind and 2.2 m above the car's origin along its horizontal heading, the look target 6 m ahead and 1 m above. The camera is updated once per tick and interpolated between the last two ticks with `Camera::lerp`, the car pose with `StatePair<Transform>` (decision C9).
 
 **[obs]** The keyboard is a virtual pad (`PadEvent`s on pad 1000) polled with the physical pads through `EventInput`; the first pad drives. `ss_pad::pump` is called each frame as in the platform loops of docs/32.
+
+### 6a. The pad directions were wrong: the picture was mirrored
+
+**[obs]** First interactive test (Xbox 360 pad, Windows): the directions did not look right. Cause: the view matrix was built as a plain left-handed look-at, which draws the level **mirrored in x** against the original. Evidence: the original's first frame of downtown (`scratchpad/ref/race_live.png`, same start) has the red arch and palm on the left and the concrete gantry with the light rig on the right; the slice showed them swapped. With the right row of the view negated (`chase::view`) the arch is on the left, the "SPLIT/SECOND" lettering of the grid gantries reads correctly and the grid markings match. Front faces stay clockwise: with `Ccw` the gantry panels show their backs (tried, rejected). This agrees with the mirrored start matrix (determinant -1, docs/36 section 6): the data frame is mirrored against what the original shows. Because the controls had been tuned against the mirrored picture, the stick was negated; with the corrected picture a stick pushed right gives `steer` +1 and turns right.
+
+**[obs]** Not the cause, checked: gilrs on Windows (XInput backend) gives the left stick X over [-1, 1] (right positive), the right trigger as `RightTrigger2` analogue 0..1 (read live: 1.00 when pressed, 0.00 at rest), two pads listed (physical plus keyboard), the physical one first (ids sort, keyboard is 1000). Car forward is +z in the data frame and the start slot drives along the track. Keyboard arrows go through the same virtual pad (`LeftX` -1/+1), so they follow the same sign.
+
+**Live diagnostic.** `ss-native --level <name> --pad-debug` prints one line per second: pads seen (keyboard included), first pad stick x/y, triggers, resulting steer, throttle, brake, speed and heading (`input::diagnostic`).
 
 ## 7. The car body does not render yet
 

@@ -271,6 +271,7 @@ Setup: a wired Xbox 360 controller on the Windows host, Chrome 155 on Windows dr
 | The triggers arrive as `LeftTrigger2` and `RightTrigger2` with analogue `ButtonChanged` values up to 1.0 (plus press and release), the case `translate` was written for. | [obs] |
 | The guide button arrives as `Mode`, which `ss-pad` does not map (the original table has no such row). | [obs] |
 | Folded state after pressing the D-pad: `buttons` carries the D-pad bits (e.g. `6144`); sticks fold to `left`/`right` in [-1, 1]. | [obs] |
+| Native Windows build (`tools/win-run.sh`, `--pad-debug`): one pad listed, right trigger 1.00 / 0.00 at rest, stick X +1.00 to the right; these drove the first lap correctly once the picture mirror was fixed (docs/39 section 6a). | [obs] |
 | Values were read from the page, not compared with a recording of the raw device: the polarity of the Y axes and the exact trigger rest values were not checked against DirectInput. | [?] |
 
 ### 8.5 Arbitrary resolutions
