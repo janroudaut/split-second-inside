@@ -144,3 +144,14 @@ fn pacer_does_not_catch_up() {
     assert!((p.next_deadline(1.5) - 1.5).abs() < 1e-12, "late frame restarts at once");
     assert!((p.next_deadline(1.5) - 1.51).abs() < 1e-12, "and re-anchors, no burst");
 }
+
+#[test]
+fn quantised_raf_timestamps_snap_to_the_nominal_rate() {
+    // Chrome rounds rAF timestamps to 0.1 ms: a 240 Hz panel (4.1667 ms) shows 4.2 ms steps.
+    let ts: Vec<f64> = (0..31).map(|i| (i as f64 * 4.1667 * 10.0).round() / 10.0).collect();
+    assert_eq!(ss_display::refresh_mhz_from_timestamps(&ts), Some(240_000));
+    let steady_144: Vec<f64> = (0..31).map(|i| i as f64 * 6.9444).collect();
+    assert_eq!(ss_display::refresh_mhz_from_timestamps(&steady_144), Some(144_000));
+    let dropped: Vec<f64> = [0.0, 8.33, 16.67, 25.0, 41.67, 50.0, 58.33, 66.67].to_vec();
+    assert_eq!(ss_display::refresh_mhz_from_timestamps(&dropped), Some(120_000));
+}

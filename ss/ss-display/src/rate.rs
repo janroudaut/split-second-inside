@@ -177,14 +177,23 @@ pub fn offered_rates(caps: &Caps) -> Vec<f64> {
     v
 }
 
-/// Refresh rate in mHz from successive `requestAnimationFrame` timestamps (ms); the median ignores dropped frames.
+/// Nominal panel rates; a measurement within 1 % of one snaps to it (rAF timestamps are quantised to 0.1 ms, which reads 240 Hz as 238 Hz).
+const NOMINAL_HZ: [f64; 24] = [24.0, 25.0, 30.0, 48.0, 50.0, 59.94, 60.0, 72.0, 75.0, 85.0, 90.0, 100.0, 119.88, 120.0, 144.0, 165.0, 180.0, 200.0, 240.0, 280.0, 300.0, 360.0, 480.0, 540.0];
+
+/// Refresh rate in mHz from successive `requestAnimationFrame` timestamps (ms): mean of the frame times within 50 % of the median
+/// (dropped frames ignored), snapped to a nominal rate within 1 %.
 pub fn refresh_mhz_from_timestamps(ts_ms: &[f64]) -> Option<u32> {
-    let mut d: Vec<f64> = ts_ms.windows(2).map(|w| w[1] - w[0]).filter(|&x| x > 0.0).collect();
+    let d: Vec<f64> = ts_ms.windows(2).map(|w| w[1] - w[0]).filter(|&x| x > 0.0).collect();
     if d.len() < 5 {
         return None;
     }
-    d.sort_by(f64::total_cmp);
-    Some((1e6 / d[d.len() / 2]).round() as u32)
+    let mut sorted = d.clone();
+    sorted.sort_by(f64::total_cmp);
+    let median = sorted[sorted.len() / 2];
+    let kept: Vec<f64> = d.into_iter().filter(|&x| (0.5 * median..=1.5 * median).contains(&x)).collect();
+    let hz = 1e3 * kept.len() as f64 / kept.iter().sum::<f64>();
+    let snapped = NOMINAL_HZ.iter().copied().filter(|&n| (hz - n).abs() <= 0.01 * n).min_by(|a, b| (hz - a).abs().total_cmp(&(hz - b).abs()));
+    Some((snapped.unwrap_or(hz) * 1000.0).round() as u32)
 }
 
 /// Deadline computation for `Pacing::Timer`; times in seconds from any monotonic origin. No catch-up after a late frame.
