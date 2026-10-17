@@ -335,7 +335,7 @@ except ImportError as ex:
 # ---------------------------------------------------------------- 7. Rust table
 fresh = R.to_rust(R.extract(exe))
 disk = open(R.RUST_PATH).read()
-check("ss-materials/src/render_state/table.rs equals a fresh extraction from the exe (tools/render_states.py --rust)", fresh == disk, f"{len(fresh)} vs {len(disk)} bytes")
+check("ss-materials/src/render_state_table.rs equals a fresh extraction from the exe (tools/render_states.py --rust)", fresh == disk, f"{len(fresh)} vs {len(disk)} bytes")
 rs_src = open(os.path.join(ROOT, "ss", "ss-materials", "src", "render_state.rs")).read()
 consts = {m.group(1): int(m.group(2)) for m in re.finditer(r"pub const (\w+): u16 = (\d+);", rs_src)}
 check("the `rs` constants of render_state.rs equal the D3DRS ids of the extractor",

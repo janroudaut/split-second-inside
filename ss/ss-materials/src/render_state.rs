@@ -3,10 +3,12 @@
 //! Neither lives in the data files. The exe writes a shadow table through a cache object and flushes it before each draw;
 //! `table` is extracted from the exe by `tools/render_states.py`. Values are raw D3D9 constants.
 
+#[path = "render_state_table.rs"]
 mod table;
 pub use table::*;
 
 use ss_assets::model::Decl;
+use ss_shader::File as Reg;
 
 /// `D3DRS_*` ids written by the cache (D3D9 enumeration **[inf]**); the cache holds 210 states.
 pub mod rs {
@@ -457,7 +459,7 @@ pub struct VertexLayout {
 pub fn vertex_layout(elements: &[VertexElement], vs: &ss_shader::Shader) -> VertexLayout {
     let mut out = VertexLayout::default();
     let mut used = vec![false; elements.len()];
-    for d in vs.decls.iter().filter(|d| d.file == ss_shader::File::Input) {
+    for d in vs.decls.iter().filter(|d| d.file == Reg::Input) {
         let hit = elements.iter().position(|e| e.usage as u8 == d.usage && e.usage_index == d.usage_index);
         match hit {
             None => out.missing.push((d.usage, d.usage_index, d.index)),
@@ -554,8 +556,8 @@ mod tests {
 
     #[test]
     fn layout_matches_inputs_by_semantic() {
-        use ss_shader::{Decl as ShaderDecl, File, Shader, Stage};
-        let input = |index: u32, usage: u8, usage_index: u8| ShaderDecl { file: File::Input, index, mask: 0xf, usage, usage_index, centroid: false, sampler: None };
+        use ss_shader::{Decl as ShaderDecl, Shader, Stage};
+        let input = |index: u32, usage: u8, usage_index: u8| ShaderDecl { file: Reg::Input, index, mask: 0xf, usage, usage_index, centroid: false, sampler: None };
         let vs = Shader {
             stage: Stage::Vertex,
             major: 3,
