@@ -106,3 +106,37 @@ fn a_car_hits_a_wall_the_crash_motion_runs_and_the_respawn_reset_returns_it() {
     assert_eq!(car.sim.f.state, normal, "no new crash without a hit");
     println!("FIG crash.after_reset_wheels_on_ground={} ground_state={}", last.wheels_on_ground, last.ground_state);
 }
+
+#[test]
+fn a_slow_touch_goes_through_the_filter_the_response_and_the_reaction() {
+    let Some(d) = data() else { return eprintln!("game data absent: skipped") };
+    let (cfg, _) = CrashText::parse(&d.crash).unwrap().config();
+    let mut w = World::shipped();
+    w.add_body(BodyDesc::fixed(Shape::cuboid(300.0, 1.0, 300.0), Tf::at(v3(0.0, -1.0, 0.0))).layer(info(LAYER_ENVIRONMENT, 0)));
+    w.add_body(BodyDesc::fixed(Shape::cuboid(150.0, 3.0, 1.0), Tf::at(v3(0.0, 3.0, 12.0))).layer(info(LAYER_ENVIRONMENT, 0)));
+    let mut car = Car::spawn(&mut w, d.spec, v3(0.0, 0.9, 0.0), Quat::IDENTITY);
+    car.enable_crash(Arc::new(cfg));
+    car.enable_contacts(&mut w);
+    let mut rng = Lcg::AT_START;
+    let (go, idle) = (Controls { throttle: 0.25, ..Default::default() }, Controls::default());
+    let (mut touched, mut peak, mut after_touch_vz, mut max_counter) = (None, 0.0f32, f32::MAX, 0);
+    for step in 0..900 {
+        w.step();
+        car.update_with_crash(&mut w, if step < 120 { &idle } else { &go }, &(), FIXED_DT, &mut rng);
+        max_counter = max_counter.max(car.sim.f.counter_1c);
+        let vz = w.body(car.body).lin_vel.z;
+        if touched.is_none() {
+            peak = peak.max(vz);
+            if car.sim.f.counter_1c > 0 {
+                touched = Some(step);
+            }
+        } else {
+            after_touch_vz = after_touch_vz.min(vz);
+        }
+    }
+    let t = touched.expect("the wall was touched");
+    println!("FIG touch.step={t} approach_ms={peak:.2} min_vz_after={after_touch_vz:.2} max_counter={max_counter} final_counter={} state={:#x}", car.sim.f.counter_1c, car.sim.f.state);
+    assert!(peak > 1.0 && peak < 12.0, "a slow approach {peak}");
+    assert!(after_touch_vz > -0.3 * peak, "the response removes the bounce (restitution byte 0): {after_touch_vz} after {peak}");
+    assert_eq!(car.sim.f.state, ss_vehicle::sim::NORMAL_STATE, "a slow touch is not a crash");
+}

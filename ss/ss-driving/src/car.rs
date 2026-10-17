@@ -272,8 +272,10 @@ pub struct Report {
 }
 
 pub struct Car {
-    /// confirmed contacts of the car body (see [`Car::enable_contacts`])
+    /// new and removed contacts of the car body (see [`Car::enable_contacts`])
     pub contacts: Option<crate::chassis_feed::Queue>,
+    /// layer-table types of the impacts synthesised from the continuous collision in the last update (their "removal" comes one update later)
+    toi_types: Vec<u32>,
     /// linear and angular velocity at the end of the previous update: what the callback sees before the solver changes them
     prev_motion: (V3, V3),
     pub spec: CarSpec,
@@ -300,7 +302,7 @@ impl Car {
         let phantom = world.add_phantom(aabb_of(sim.phantom_box), info(LAYER_CARWHEELS, 0), Some(Box::new(RejectBody(body))));
         world.update_phantoms();
         let com_local = spec.com;
-        Car { contacts: None, prev_motion: (V3::ZERO, V3::ZERO), spec, com_local, body, phantom, sim }
+        Car { contacts: None, toi_types: Vec::new(), prev_motion: (V3::ZERO, V3::ZERO), spec, com_local, body, phantom, sim }
     }
 
     pub fn origin(&self, world: &World) -> V3 {
@@ -352,12 +354,13 @@ impl Car {
         self.sim.crash = Some(CrashMode::new(config));
     }
 
-    /// Routes the contacts that `ss-physics` confirms on the car body to the chassis collision callback (`ss_vehicle::chassis_callback`) at
-    /// the start of each update. Replaces the world's listener; the filter `0x8c67f0` and the response `0x8c6e10` are not applied.
+    /// Routes the contacts of the car body to the chassis collision callback (`ss_vehicle::chassis_callback`) at the start of each update, and
+    /// lets the filter `0x8c67f0` and the response `0x8c6e10` decide on every new contact point (`ss_driving::chassis_feed`). Replaces the world's listener.
     pub fn enable_contacts(&mut self, world: &mut World) {
         let queue = crate::chassis_feed::Queue::default();
         world.set_listener(Some(Box::new(crate::chassis_feed::ChassisListener { car: self.body, queue: queue.clone() })));
         self.contacts = Some(queue);
+        self.refresh_listener(world);
     }
 
     /// The callback on every queued contact, newest first in `sim.events` as the original's list. **[inf]** the Havok contact record is rebuilt
@@ -367,42 +370,57 @@ impl Car {
         use ss_vehicle::chassis_callback::{Body, Contact};
         use ss_vehicle::contact::OtherBody;
         let Some(q) = &self.contacts else { return };
-        let mut hits: Vec<_> = q.lock().map(|mut q| std::mem::take(&mut *q)).unwrap_or_default();
+        let (added, mut removed, kicks) = match q.lock() {
+            Ok(mut s) => (std::mem::take(&mut s.added), std::mem::take(&mut s.removed), std::mem::take(&mut s.kicks)),
+            Err(_) => return,
+        };
+        // a synthesised impact lives one update
+        removed.extend(std::mem::take(&mut self.toi_types));
+        for ty in removed {
+            ss_vehicle::chassis_response::reaction(ty, &mut self.sim.f);
+        }
+        if kicks > 0 {
+            self.sim.f.t189c = 0.25;
+        }
+        let mut hits: Vec<_> = added;
         // The continuous collision (TOI) resolves the impact without a manifold, so the listener never sees it: synthesise the event from the
-        // sweep. **[inf]** the point is the car's box face towards the other body, the impulse is not known.
+        // sweep. **[inf]** the point is the car's box face towards the other body, the impulse is not known, the filter and the response are not asked.
         let car_tf = world.body(self.body).tf;
         for t in world.toi_events().iter().filter(|t| t.body_a == self.body || t.body_b == self.body) {
             let car_is_a = t.body_a == self.body;
-            let (other, to_other) = if car_is_a { (t.body_b, t.normal) } else { (t.body_a, -t.normal) };
+            let to_other = if car_is_a { t.normal } else { -t.normal };
             let r = car_tf.rot.to_m3();
             let h = self.spec.half;
             let reach = h.x * to_other.dot(r.col(0)).abs() + h.y * to_other.dot(r.col(1)).abs() + h.z * to_other.dot(r.col(2)).abs();
             let (la, lb) = (ss_physics::filter::layer(world.body(t.body_a).filter_info), ss_physics::filter::layer(world.body(t.body_b).filter_info));
-            hits.push(ss_physics::contact::ContactEvent {
-                body_a: t.body_a,
-                body_b: t.body_b,
-                user_a: 0,
-                user_b: 0,
-                layer_a: la,
-                layer_b: lb,
-                collision_type: ss_physics::tables::COLLISION_TYPE[la as usize][lb as usize],
-                position: car_tf.pos + to_other * reach,
-                normal: if car_is_a { t.normal } else { -t.normal },
-                dist: 0.0,
-                key_a: 0,
-                key_b: 0,
-                friction: 0.0,
-                restitution: 0.0,
-                reject: false,
-                impulse: 0.0,
-            });
-            let _ = other;
+            let ty = ss_physics::tables::COLLISION_TYPE[la as usize][lb as usize];
+            self.toi_types.push(ty as u32);
+            hits.push((
+                ss_physics::contact::ContactEvent {
+                    body_a: t.body_a,
+                    body_b: t.body_b,
+                    user_a: 0,
+                    user_b: 0,
+                    layer_a: la,
+                    layer_b: lb,
+                    collision_type: ty,
+                    position: car_tf.pos + to_other * reach,
+                    normal: t.normal,
+                    dist: 0.0,
+                    key_a: 0,
+                    key_b: 0,
+                    friction: 0.0,
+                    restitution: 0.0,
+                    reject: false,
+                    impulse: 0.0,
+                },
+                true,
+            ));
         }
-        let ad_world = world;
-        for e in hits {
+        for (e, gate) in hits {
             let car_is_a = e.body_a == self.body;
             let other_id = if car_is_a { e.body_b } else { e.body_a };
-            let (cb, ob) = (ad_world.body(self.body), ad_world.body(other_id));
+            let (cb, ob) = (world.body(self.body), world.body(other_id));
             let com = cb.tf.pos;
             let origin = self.origin(world);
             let cols = cb.tf.rot.to_m3();
@@ -424,12 +442,66 @@ impl Car {
                 id_b: e.key_b,
                 layer_a: e.layer_a,
                 layer_b: e.layer_b,
-                gate: 1,
+                gate: gate as u8,
                 w_a8: u32::MAX,
             };
             let (mut a, mut b) = if car_is_a { (chassis, other) } else { (other, chassis) };
             let o = OtherBody { origin: [ob.tf.pos.x, ob.tf.pos.y, ob.tf.pos.z], col0: [ocols.col(0).x, ocols.col(0).y, ocols.col(0).z], velocity: [ob.lin_vel.x, ob.lin_vel.y, ob.lin_vel.z], user: None };
             self.sim.on_chassis_contact(e.collision_type as u32, &c, &mut a, &mut b, o, 0, &mut [0.0; 8]);
+        }
+    }
+
+    /// The numbers the listener's filter and response read of the car, taken after each update.
+    fn refresh_listener(&self, world: &World) {
+        use ss_vehicle::chassis_filter::{crashed, FilterVeh};
+        use ss_vehicle::chassis_response::RespVeh;
+        let Some(q) = &self.contacts else { return };
+        let f = &self.sim.f;
+        let ch = &self.sim.cfg.chassis;
+        let b = world.body(self.body);
+        let cols = b.tf.rot.to_m3();
+        let o = self.origin(world);
+        let (grip, crash_restitution) = match &self.sim.crash {
+            Some(c) => (c.state.f(0x58), c.config.f(ss_vehicle::crash_state::RECORDS + ss_vehicle::crash_state::RECORD_SIZE * f.state.min(0x1d) as usize + 0x94)),
+            None => (0.0, 0.0),
+        };
+        let resp = RespVeh {
+            state: f.state,
+            ground_state: self.sim.ground.state,
+            category: f.v4,
+            flag_1758: f.flag_1758,
+            flag_1759: f.flag_1759,
+            b1868: f.b1868,
+            grip,
+            mass: b.mass(),
+            scales: [
+                ch.inverse_mass_scale_if_demolition_boss_vs_drone,
+                ch.inverse_mass_scale_if_standard_vs_drone,
+                ch.inverse_mass_scale_if_standard_vs_crashed_drone,
+                ch.inverse_mass_scale_if_drone_vs_demolition_boss,
+                ch.inverse_mass_scale_if_drone_vs_standard,
+                ch.inverse_mass_scale_if_crashed_drone_vs_standard,
+                ch.make_shunted_cars_lighter_on_collisions_by_this_amount,
+                ch.make_this_car_lighter_on_collisions_by_this_amount_if_it_is_ai,
+                ch.make_remote_cars_lighter_on_collisions_by_this_amount,
+            ],
+            crash_restitution,
+            up: self.sim.snap.cols[1],
+        };
+        let filter = FilterVeh {
+            state: f.state,
+            ground_state: self.sim.ground.state,
+            b1867: f.mode.b1867,
+            crashed: crashed(f.state, f.has_game_object, f.race_table_byte),
+            push_enabled: f.push_enabled,
+            kick_timer: f.t189c,
+            speed: self.sim.snap.speed,
+            mode3: f.mode_is_3,
+        };
+        if let Ok(mut s) = q.lock() {
+            s.snap.resp = resp;
+            s.snap.filter = filter;
+            s.snap.frame = [v4(cols.col(0)), v4(cols.col(1)), v4(cols.col(2)), [o.x, o.y, o.z, 0.0]];
         }
     }
 
@@ -474,6 +546,7 @@ impl Car {
         }
         self.com_local = ad.com_local;
         self.prev_motion = (world.body(self.body).lin_vel, world.body(self.body).ang_vel);
+        self.refresh_listener(world);
         world.set_phantom_aabb(self.phantom, aabb_of(self.sim.phantom_box));
         let (v, fwd) = (world.body(self.body).lin_vel, world.body(self.body).tf.rot.rotate(v3(0.0, 0.0, 1.0)));
         Report {

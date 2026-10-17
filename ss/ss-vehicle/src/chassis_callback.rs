@@ -428,13 +428,14 @@ pub const FLATTEN_LIMIT: f32 = 0.7;
 
 impl<H: Hooks> VehicleSim<H> {
     /// One call of the chassis callback on this car: records the event at the head of [`VehicleSim::events`] (the list `0x8bf520` walks, newest
-    /// first) and returns its index. `other` is the world's description of the body on the other side, `ty` the entry of the type table.
+    /// first) and returns the debris call of type 3, if any (`0x8d2600`, a world effect). `other` is the world's description of the body on the other side, `ty` the entry of the type table.
     /// `props` is the contact-point property record the original edits in place; the world adapter may ignore the result.
-    pub fn on_chassis_contact(&mut self, ty: u32, c: &Contact, a: &mut Body, b: &mut Body, other: OtherBody, game_object_id: i32, props: &mut [f32; 8]) -> Option<usize> {
-        let mut veh = VehView { frame: self.snap.frame, wheels_on_ground: self.ground.wheels_on_ground, ground_state: self.ground.state, flatten_limit: FLATTEN_LIMIT, flatten_limit_object: FLATTEN_LIMIT, ..Default::default() };
+    pub fn on_chassis_contact(&mut self, ty: u32, c: &Contact, a: &mut Body, b: &mut Body, other: OtherBody, game_object_id: i32, props: &mut [f32; 8]) -> Option<Option<DebrisCall>> {
+        let mut veh = VehView { frame: self.snap.frame, wheels_on_ground: self.ground.wheels_on_ground, ground_state: self.ground.state, flatten_limit: FLATTEN_LIMIT, flatten_limit_object: FLATTEN_LIMIT, b1868: self.f.b1868, ..Default::default() };
         let ev = record(true, ty, c, a, b, &mut veh, &Tweaks::default(), &mut self.f, props)?;
+        self.f.b1868 = veh.b1868;
         self.events.insert(0, ev.to_contact_event(other, game_object_id));
-        Some(0)
+        Some(veh.debris_call)
     }
 }
 
