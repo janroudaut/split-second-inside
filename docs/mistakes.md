@@ -441,3 +441,8 @@ Chronological. Format: *what happened → cause → fix*.
 320. **`ssa.py` unbounded (vehicle)**: on `0x644ed0` it took about 12 GB on the shared machine; stopped by PID. Always `ulimit -v` and a timeout.
 321. **Address collision in `golden.py` (vehicle)**: the truck settings sat at the fake vtable address and corrupted it, giving an endless loop. Settings moved to `0x27000000`.
 322. **Commit `5a1200d` carried a rename already staged by another agent (vehicle, `render_state/table.rs` to `render_state_table.rs`, no content change)**: harmless, noted.
+323. **Pacing 'overshoot' of +6 % at 144 Hz (display)**: the earlier figure subtracted an estimated 2.8 s start-up. The program now measures frame timestamps itself after 10 warm-up frames; docs/32 corrected (mean fps equals the target from 30 to 240).
+324. **Spin-tail experiment silently ignored (display)**: `tools/win-run.sh` set `WSLENV=SS_FRAMES` only, so `SS_SPIN_MS` never reached the Windows process and three runs were identical defaults. `WSLENV` now forwards `SS_SPIN_MS` and `SS_ADAPTER`; runs repeated.
+325. **Table row written before measuring (display)**: a 240 Hz tick rate was drafted from a run made before the report included ticks. Re-run (240.02 fps, 59.90 ticks/s) and the row replaced before commit.
+326. **`check_touch` failed after adding dependencies (web)**: it pinned the exact `ss-web` dependency list. List updated with the two workspace crates.
+327. **Headless Chromium cannot test a rAF loop (web)**: `--dump-dom` never fires `requestAnimationFrame`, so `measure_refresh_mhz` hung. Windows Chrome headful with remote debugging used instead, result read from the page title via `/json`.
