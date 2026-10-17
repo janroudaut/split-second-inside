@@ -1,0 +1,48 @@
+registrar	object_size	group	name	kind	field_offset	min	max	extra
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/BasicPhysics	Mass	float	0x0	1	3000	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/BasicPhysics	TopSpeed(MPH)	float	0x8	0	200	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/BasicPhysics	Max steer angle(deg)	float	0x4	0	35	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/BasicPhysics	SteerDamping	float	0x15c	0	1	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/BasicPhysics	AccelerationVsSpeed	curve	0xc			cols=AccelerationVsSpeed|Speed(mph)|Acceleration(mph per sec) v=0,1,0,1,0,25,10
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/BasicPhysics	DecelerationVsSpeed	curve	0x54			cols=DecelerationVsSpeed|Speed(mph)|Deceleration(mph per sec) v=0,1,0,1,0,25,10
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/BasicPhysics	AccelMultiplierVsSteerAngle	curve	0x114			cols=AccelMultiplierVsSteerAngle|SteerAngle(0-1)|AccelMultiplier v=0,1,0,25,0,1,10
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Suspension	SpringK	float	0x160	0	100	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Suspension	SpringDamp	float	0x164	0	100	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Suspension	SpringLengthRear	float	0x168	0	2	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Suspension	SpringLengthFront	float	0x16c	0	2	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Suspension	HardPointRearZ	float	0x170	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Suspension	HardPointFrontZ	float	0x174	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Suspension	HardPointRearY	float	0x178	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Suspension	HardPointFrontY	float	0x17c	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Suspension	HardPointRearX	float	0x180	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Suspension	HardPointFrontX	float	0x184	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Pivots	TruckPivotPointX	float	0x188	-15	15	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Pivots	TruckPivotPointY	float	0x18c	-15	15	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Pivots	TruckPivotPointZ	float	0x190	-15	15	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Pivots	TrailerPivotPointX	float	0x1b0	-15	15	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Pivots	TrailerPivotPointY	float	0x1b4	-15	15	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Pivots	TrailerPivotPointZ	float	0x1b8	-15	15	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/RigidBody	Length	float	0x1bc	0	20	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/RigidBody	Width	float	0x1c0	0	20	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/RigidBody	Height	float	0x1c4	0	20	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/RigidBody	Mass	float	0x1c8	0	100000	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/RigidBody	LinearDamping	float	0x1fc	0	100	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/RigidBody	AngularDamping	float	0x200	0	100	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/RigidBody	TrailerMaxAngularVelocity	float	0x204	0.01	100	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/RigidBody	COM	vec3	0x1a0	-3	3	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Suspension	SpringK	float	0x208	0	100	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Suspension	SpringDamp	float	0x20c	0	100	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Suspension	SpringLengthRear	float	0x210	0	2	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Suspension	SpringLengthFront	float	0x214	0	2	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Suspension	Trailer0HardPointRearZ	float	0x1cc	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Suspension	Trailer0HardPointFrontZ	float	0x1d0	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Suspension	Trailer0HardPointRearY	float	0x1d4	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Suspension	Trailer0HardPointFrontY	float	0x1d8	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Suspension	Trailer0HardPointRearX	float	0x1dc	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Suspension	Trailer0HardPointFrontX	float	0x1e0	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Suspension	Trailer1HardPointRearZ	float	0x1e4	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Suspension	Trailer1HardPointFrontZ	float	0x1e8	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Suspension	Trailer1HardPointRearY	float	0x1ec	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Suspension	Trailer1HardPointFrontY	float	0x1f0	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Suspension	Trailer1HardPointRearX	float	0x1f4	-4	4	
+0x82a2e0	0x260	GameLogic/Nemesis/Nemesis/Trailers/Suspension	Trailer1HardPointFrontX	float	0x1f8	-4	4	

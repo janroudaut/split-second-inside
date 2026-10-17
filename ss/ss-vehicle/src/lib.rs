@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 pub mod aero;
+pub mod body_roll;
 pub mod brake;
 pub mod catchup;
 pub mod curve;
@@ -13,12 +14,17 @@ pub mod gates;
 pub mod ground;
 pub mod high_speed;
 pub mod in_air;
+pub mod interface;
 pub mod input_timer;
 pub mod kinematics;
+pub mod low_speed;
 pub mod motion;
+pub mod nemesis;
 pub mod params;
 pub mod rest;
 pub mod settings;
+pub mod spring;
+pub mod steering;
 pub mod weight_transfer;
 
 pub use curve::Curve;
