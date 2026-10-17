@@ -26,7 +26,7 @@ from common import GAME, ROOT, check, done, hash_path
 sys.path.insert(0, os.path.join(ROOT, "tools/vehicle"))
 import capstone  # noqa: E402
 from capstone import x86_const as X  # noqa: E402
-from disasm import EXE, cstr, f32, function_size, load, read, tweak_name, u32  # noqa: E402
+from disasm import EXE, cstr, f32, function_size, load, read, section_of, tweak_name, u32  # noqa: E402
 
 if not os.path.exists(EXE):
     print("SKIP game executable absent")
@@ -545,6 +545,56 @@ check("wheel dispatcher 0x8cd730 (634 bytes, ret 4): state 1 -> 0x8c8200, 2-7 ->
 check("not yet transcribed, bounded (real end, ret N): collision 0x8d2720 2,258 B ret 0x24, drive torque 0x8bff30 1,848 B ret 4 (calls 0x667590, 4 x 0x8ce010, 0x8ce780, 0x8cdaa0)",
       (real_end(0x8D2720), retn(0x8D2720)) == (2258, ("ret", "0x24"))
       and (real_end(0x8BFF30), retn(0x8BFF30)) == (1848, ("ret", "4")) and calls(0x8BFF30) == [0x667590, 0x8CE010, 0x8CE010, 0x8CE010, 0x8CE010, 0x8CE780, 0x8CDAA0])
+
+# ---------------------------------------------------------------- 8c. phase C: collision response, wheel settings word +0xe0, BSS words
+co = seq(0x8D2720)
+check("collision 0x8d2720 (2,258 bytes, ret 0x24): gated by veh+0x67c == 0x1d, 4 wheels, forward speed > settings+0x58; calls fabs 0x410ab0, curve 0x579220, sign 0x4496d0, force-and-spin 0x8bdef0, "
+      "AOE queue 0x8284b0, 0x8be060, 0x8beae0 and the motion slots +0x44 / +0x40 after the wake-up 0x6345f0",
+      real_end(0x8D2720) == 2258 and retn(0x8D2720) == ("ret", "0x24")
+      and calls(0x8D2720) == [0x410AB0, 0x579220, 0x4496D0, 0x8BDEF0, 0x4496D0, 0x410AB0, 0x410AB0, 0x6345F0, 0x6345F0, 0x4AF7B0, 0x8284B0, 0x6345F0, 0x791BE0, 0x579220, 0x8BE060, 0x8BEAE0, 0x6345F0]
+      and [x.op_str for x in insns(0x8D2720) if x.mnemonic == "call" and not x.op_str.startswith("0x")] == ["edx"] * 4
+      and ("cmp", "dword ptr [esi + 0x67c], 0x1d") in co and ("cmp", "dword ptr [esi + 0x1854], 4") in co and ("comiss", "xmm0, dword ptr [ebx + 0x58]") in co
+      and ("movss", "xmm1, dword ptr [edx + 0x4c]") in co and ("movss", "xmm1, dword ptr [edx + 0x48]") in co and ("movss", "xmm0, dword ptr [edx + 0x50]") in co)
+check("collision call site 0x8c1eb7: this = veh+0x59c, nine stack arguments (veh, rear mid-point local, front mid-point local, fwd_mph slot shared with the brake, gate, veh+0x150, veh+0x8c8, catch-up flag, dt)",
+      ("lea", "ecx, [esi + 0x59c]") in seq(0x8C1E73, 0x8C1EBC - 0x8C1E73) and ("lea", "ecx, [esi + 0x8c8]") in seq(0x8C1E73, 0x8C1EBC - 0x8C1E73)
+      and ("fld", "dword ptr [esp + 0xa4]") in seq(0x8C1E73, 0x8C1EBC - 0x8C1E73) and ("fld", "dword ptr [esp + 0x90]") in seq(0x8C1C71, 8)
+      and ("movss", "xmm0, dword ptr [esi + 0x150]") in seq(0x8C1E39, 12) and ("mov", "edx, dword ptr [ebp + 0xc]") in seq(0x8C1E73, 0x8C1EBC - 0x8C1E73)
+      and ("comiss", "xmm3, dword ptr [ebp + 0x1c]") in seq(0x8D4270, 0x20)
+      and ("cmp", "byte ptr [ebp + 0x24], 0") in co and ("movss", "xmm0, dword ptr [ebp + 0x14]") in co)
+check("collision literals: 4.0 (0xc2382c), 2.0 (0xbc4e78), 1.0, -1.0, 0.5, mph/m/s 0.44694445, 2.2374146; tweaks CamShakeTime 2.5 (0xd48d58) and MinTimeBetweenTruckAOEs 0.8 (0xd48d60) in .data, "
+      "CamShakeScale 0xd97c48, AOEImpulse 0xd97c50, RadiusProportion 0xd97c58 in BSS registered by 0x487ae0 with range [0, 0xbc17a8] and no initial value",
+      [round(f32(data, a_), 7) for a_ in (0xC2382C, 0xBC4E78, 0xBA0B20, 0xBA0D54, 0xBA0EC4, 0xBA7B7C, 0xBB7CC4, 0xD48D58, 0xD48D60)] == [4.0, 2.0, 1.0, -1.0, 0.5, 0.4469444, 2.2374146, 2.5, 0.8]
+      and [tweak_name(data, a_) for a_ in (0xD48D58, 0xD48D60, 0xD97C48, 0xD97C50, 0xD97C58)] == ["GameLogic/Nemesis/Debug/AOEOnTruckCollision/" + n_ for n_ in ("CamShakeTime", "MinTimeBetweenTruckAOEs", "CamShakeScale", "AOEImpulse", "RadiusProportion")]
+      and section_of(0xD97C48) is None and section_of(0xD97C50) is None and section_of(0xD97C58) is None)
+bss_reads = {}
+for a_ in (0xD97C44, 0xD97C64, 0xD97C48, 0xD97C50, 0xD97C58):
+    bss_reads[a_] = [w for w in word_sites(a_)]
+check("BSS words 0xd97c44 (collision yaw flip) and 0xd97c64 (steering high-speed term): each is referenced by exactly one instruction (a read), has no tweak registration, and lies 4 bytes after a 4-byte colour object "
+      "(0xd97c40, 0xd97c60: constructed by 0x40e2b0 with bytes +0..+3 only), so the word keeps its BSS value 0.0",
+      bss_reads[0xD97C44] == [0x8D2A57] and bss_reads[0xD97C64] == [0x8D38B3] and tweak_name(data, 0xD97C44) is None and tweak_name(data, 0xD97C64) is None
+      and word_sites(0xD97C40) == [0xB8C78A] and word_sites(0xD97C60) == [0xB8C91A] and ("fmul", "dword ptr [0xd97c44]") in co
+      and {i.op_str.split(",")[0] for i in insns(0x40E2B0, function_size(0x40E2B0)) if i.mnemonic == "mov" and "ptr [ecx" in i.op_str} == {"byte ptr [ecx + 3]", "byte ptr [ecx + 2]", "byte ptr [ecx + 1]", "byte ptr [ecx]"})
+wset = seq(0x8E2650)
+check("wheel settings word +0xe0 (divisor of 0x8bdef0, 0x8cdaa0 and the drift): the Wheels group constructor 0x8e2650 (830 bytes, called for cfg+0x910 and cfg+0xae0 by 0x8d9e20) stores 1.0 (0xba0b20) there; "
+      "no registrar registers +0xe0 (so the file cannot change it) and the other constructor-time values are WheelInertia +0xe4 = LongAdhesive +0xec = LatAdhesive +0xe8 = 100 (0xbc3c84), ForceApplicationOffset +0xf4 = 0",
+      real_end(0x8E2650) == 830 and wset.count(("movss", "dword ptr [esi + 0xe0], xmm0")) == 1 and ("movss", "xmm0, dword ptr [0xba0b20]") in wset
+      and wset.index(("movss", "xmm0, dword ptr [0xba0b20]")) < wset.index(("movss", "dword ptr [esi + 0xe0], xmm0"))
+      and abs(f32(data, 0xBC3C84) - 100.0) < 1e-6 and ("movss", "dword ptr [esi + 0xe4], xmm0") in wset and ("movss", "dword ptr [esi + 0xf4], xmm1") in wset
+      and calls(0x8D9E20, F[0x8D9E20]).count(0x8E2650) == 2
+      and not any(e[3] == 0xe0 for e in __import__("registry_extract").run(0x8E29B0, F[0x8E29B0])))
+dsp = seq(0x8CD730)
+check("wheel dispatcher 0x8cd730: this = wheel, [wheel+0] = the vehicle; the three words veh+0x550/0x554/0x558 (steering holder: settings pointer, a word, the angle) are copied by fld/fstp to wheel+0x48/0x4c/0x50 on every call, "
+      "before the state handler; the wheel constructor 0x8cda00 sets +0x48 = 0 and +0x4c..+0x58 = 1.0",
+      ("fld", "dword ptr [eax + 4]") in dsp and ("fld", "dword ptr [eax + 8]") in dsp and ("fld", "dword ptr [eax + 0x550]") in dsp and ("add", "eax, 0x550") in dsp
+      and ("fstp", "dword ptr [esi + 0x48]") in dsp and ("fstp", "dword ptr [esi + 0x4c]") in dsp and ("fstp", "dword ptr [esi + 0x50]") in dsp
+      and [i.address for i in insns(0x8CD730) if i.mnemonic == "fstp" and i.op_str == "dword ptr [esi + 0x48]"][0] < [i.address for i in insns(0x8CD730) if i.mnemonic == "call" and i.op_str == "0x8c8200"][0]
+      and ("movss", "dword ptr [ecx + 0x48], xmm0") in seq(0x8CDA00) and all(("movss", "dword ptr [ecx + 0x%x], xmm1" % o) in seq(0x8CDA00) for o in (0x4c, 0x50, 0x54, 0x58)))
+check("helpers of the collision: 0x410ab0 is fabs (x if 0 <= x else 0 - x... through -0.0), 0x4496d0 the sign function, 0x8be060(X, dt) = 0x8bdef0(col2 * X, dt), 0x8beae0 tests veh+0x67c == 0x1a / a per-slot byte table, "
+      "0x791be0 returns the global 0xd36ee8, 0x4af7b0 copies the 3x3 rotation snapshot veh+0x177c.. (ret 4), 0x8284b0 queues into a 32-entry array of 60 bytes at [this+0xd80] indexed by [this+0x1500]",
+      (real_end(0x410AB0), real_end(0x4496D0), real_end(0x8BE060), real_end(0x8BEAE0), real_end(0x791BE0), real_end(0x4AF7B0)) == (50, 50, 120, 52, 6, 87)
+      and retn(0x8BE060) == ("ret", "8") and calls(0x8BE060) == [0x8BDEF0] and ("cmp", "dword ptr [ecx + 0x67c], 0x1a") in seq(0x8BEAE0) and ("imul", "eax, eax, 0x1a00") in seq(0x8BEAE0)
+      and ("mov", "eax, dword ptr [0xd36ee8]") in seq(0x791BE0) and retn(0x4AF7B0) == ("ret", "4") and ("cmp", "eax, 0x20") in seq(0x8284B0) and ("mov", "eax, dword ptr [ecx + 0x1500]") in seq(0x8284B0)
+      and ("mov", "dword ptr [ecx + edx*4 + 0xd80], eax") in seq(0x8284B0))
 
 # ---------------------------------------------------------------- 9. byte fingerprints of the transcribed functions
 fp = {0x8C1450: None, 0x8BE590: None, 0x8BFD60: None, 0x8D2490: None, 0x8D1DC0: None, 0x8D1890: None, 0x579220: None, 0x5791F0: None,

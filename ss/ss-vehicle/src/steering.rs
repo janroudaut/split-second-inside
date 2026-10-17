@@ -107,7 +107,7 @@ pub struct SteeringOutput {
 }
 
 pub struct SteeringTweaks {
-    /// `0xd97c64`, BSS, no static writer found: added per unit throttle above `HIGH_SPEED_MPH`
+    /// `0xd97c64`, BSS word after a colour object, never written: 0.0; added per unit throttle above `HIGH_SPEED_MPH`
     pub high_speed_throttle_angle: f32,
 }
 

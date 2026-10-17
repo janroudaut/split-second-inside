@@ -9,6 +9,7 @@ pub mod aero;
 pub mod body_roll;
 pub mod brake;
 pub mod catchup;
+pub mod collision;
 pub mod drift;
 pub mod curve;
 pub mod gates;

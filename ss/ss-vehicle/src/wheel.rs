@@ -1,5 +1,8 @@
 //! Wheel rotation integrator `0x8cdaa0(this = wheel, dt, wheel index)`; the index argument is not read.
 
+/// Constructor value of the wheel settings word `+0xe0` (`0x8e2650`, literal `0xba0b20`).
+pub const SETTINGS_E0: f32 = 1.0;
+
 /// 180 mph in m/s (`0xc36d90`).
 const MAX_RIM_SPEED: f32 = 80.45;
 
@@ -12,10 +15,9 @@ pub struct WheelRotation {
 }
 
 impl WheelRotation {
-    /// `divisor` is `[wheel+0x40] + 0xe0`: an unregistered word of the wheel settings (the Wheels registrar registers
-    /// `WheelInertia` at `+0xe4`, nothing at `+0xe0`; no store to it exists in the vehicle code). `80.45 / divisor` caps
-    /// the velocity, which reads as a rolling radius if the word holds one **[?]**. `wheel+0x48` is also overwritten
-    /// by the dispatcher `0x8cd730` (chapter 6b section 7).
+    /// `divisor` is `[wheel+0x40] + 0xe0`: not a registered setting, set to [`SETTINGS_E0`] by the Wheels group
+    /// constructor `0x8e2650` and never written afterwards. `80.45 / divisor` caps the velocity. `wheel+0x48` is also
+    /// overwritten by the dispatcher `0x8cd730` (chapter 6b section 7).
     pub fn integrate(&mut self, divisor: f32, dt: f32) {
         let hi = MAX_RIM_SPEED / divisor;
         let lo = -0.0 - hi;
