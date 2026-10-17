@@ -347,7 +347,7 @@ the replay **[inf]**. The replay works by replaying inputs and events (`cReplayA
 
 ## 7. Rendering: Crayon and Crayon2, post-processing, cameras
 
-**[obs]** Rendering is the in-house "Crayon" engine (Direct3D 9, SM3: 931 `vs_3_0`/`ps_3_0` shaders in the archives).
+**[obs]** Rendering is the in-house "Crayon" engine (Direct3D 9, SM3: 1,271 `vs_3_0`/`ps_3_0` shaders in the archives, 925 of them in `resident`; corrected from 931, `check_cxf_links.py`).
 
 ```mermaid
 flowchart TB

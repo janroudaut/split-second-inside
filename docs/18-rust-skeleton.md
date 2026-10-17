@@ -117,8 +117,8 @@ GPU initialisé : AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", ..., b
 - **[obs]** 21 entries = the count already known for `frontendpowerplays.ark` (`docs/11`). The game archive was only read.
 - **[obs]** The native launch is **intermittent** on this machine, 3 behaviors seen (see "Errors"): success (Vulkan/llvmpipe under Wayland and `WGPU_BACKEND=gl`), Wayland `NoCompositor` at times, and a validation error with `WINIT_UNIX_BACKEND=x11`.
 - **[obs]** No pixel rendering verified: success means "30 frames submitted/presented without error", not "the triangle is visible". **[?]** No screenshot.
-- **[obs]** The produced `ss_web.wasm` is **not usable as is** in a browser: the `wasm-bindgen` CLI is required. Missing command (not run, global installation forbidden), version to align with the crate: 
-  `cargo install wasm-bindgen-cli --version 0.2.129` then `wasm-bindgen --target web --out-dir pkg target/wasm32-unknown-unknown/release/ss_web.wasm`, then a page that imports `pkg/ss_web.js` and calls `start(canvas)`. **[?]** Chain not tested.
+- **[obs]** The produced `ss_web.wasm` is **not usable as is** in a browser: it needs the `wasm-bindgen` CLI. Corrected: the CLI is present in the project (`ss/.tools/bin/wasm-bindgen` 0.2.129, `docs/21` C2, mistake 144); the earlier note called it absent.
+  `ss/.tools/bin/wasm-bindgen --target web --out-dir pkg target/wasm32-unknown-unknown/release/ss_web.wasm`, then a page that imports `pkg/ss_web.js` and calls `start(canvas)`. **[?]** Chain not tested.
 - **Memory [?]**: the peak RSS of `rustc` was not measured (`/usr/bin/time -v` printed nothing). Available before: ~5.4 GB; no compilation was interrupted and none brought the machine down. `ss/target` weighs 2.7 GB on disk (native + wasm, debug).
 
 ## 7. Plan T9 (first draft, superseded by section 8)
@@ -141,12 +141,12 @@ GPU initialisé : AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", ..., b
 3. **Size-dependent effects [inf]** (classes `cSSBloomEffect`, `cPostProcessManager`, `cRenderTargetManager`; **[?]** no shader read): bloom and blurs usually operate on reduced targets (1/2, 1/4) and texel offsets of `1/width`; they will have to be expressed in target pixels, not in constants, otherwise the halo becomes thinner at high resolution. SSAO/depth of field, if present, also depend on the pixel. Shadows depend on the camera, not on the resolution.
 4. To do in a second phase: MSAA (sample count verified per format), internal render scale, fullscreen/resizing via `winit`; on the web, CSS canvas vs physical pixels (`devicePixelRatio`).
 
-### 7.3 Rewriting the 931 shaders
+### 7.3 Rewriting the 1,271 shaders
 **[obs]** These are `vs_3_0`/`ps_3_0` (D3D9 bytecode); `docs/15` §7: "material, shader combination" organization (`cMaterialComboManager`). Steps, without rewriting them here:
-1. **Inventory**: extract the 931 blobs (`ssark`), deduplicate by hash, group them by family (technique/constants name if recovered) and by frequency of use in the levels.
+1. **Inventory**: extract the 1,271 blobs (`ssark`; corrected from 931, `check_cxf_links.py`), deduplicate by hash, group them by family (technique/constants name if recovered) and by frequency of use in the levels.
 2. **Disassemble**: local tool (a library reading the token stream, inverse of `D3DXAssembleShader`; write a small SM3 disassembler in Rust or reuse an existing tool **[?]** to choose; the SM3 format is publicly documented).
 3. **Understand the inputs**: constant table (CTAB in the bytecode), `c#` registers, vertex semantics (`POSITION`, `TEXCOORD`...), samplers. This gives the signature to reproduce in WGSL.
-4. **"Material" abstraction** in `ss-render`: a material = WGSL module + bind group layout (per frame, per material, per object) + render state (blending, depth, culling). A `MaterialCombo` selects the variant (`override` specialization constants or source permutations) instead of 931 hand-written pipelines **[inf]**.
+4. **"Material" abstraction** in `ss-render`: a material = WGSL module + bind group layout (per frame, per material, per object) + render state (blending, depth, culling). A `MaterialCombo` selects the variant (`override` specialization constants or source permutations) instead of 1,271 hand-written pipelines **[inf]**.
 5. **Translation**: per family, the most frequent first (lit opaque, sky, water, particles, post-processing), WGSL hand-written from the disassembly; automatic SM3→WGSL generator only if the families turn out to be numerous and regular **[?]**.
 6. **SM3 vs WGSL particularities**: no implicit gradient `tex2D` in non-uniform control flow (WGSL requires uniformity for `textureSample`); `clip`/`texkill` → `discard`; `[0,1]` ranges of the D3D9 half-texel (0.5 px offset); D3D depth convention `[0,1]` identical to `wgpu`; screen Y inverted between D3D9 and wgpu clip-space; matrix register order (row-major vs column-major).
 7. **Verification**: reference images from the original game (screenshots on Windows taken by the user) compared with an image metric; a test bench of one material at a time on a known object.
@@ -258,7 +258,7 @@ Test oracle: the vertical angles of chapter 4 for a data angle of 50 degrees (63
 
 ## 10. Questions
 - **Q1** The browser: is async `Storage` enough, or is a synchronous path via Worker (`FileReaderSync`) also wanted to simplify archive loading?
-- **Q2** Who verifies `ss-web` in a real browser (WebGPU, WebGL2 fallback)? It needs the `wasm-bindgen` CLI and a local static server; permission to install the tool in the project?
+- **Q2** Who verifies `ss-web` in a real browser (WebGPU, WebGL2 fallback)? It needs a local static server (the `wasm-bindgen` CLI is already in `ss/.tools/bin/`).
 - **Q3** Which color chain to reproduce (sRGB/gamma, HDR + tone mapping, `cSSColourCube`)? The skeleton writes in linear without conversion.
 - **Q4** ~~Constant vertical or horizontal FOV on ultra-wide?~~ Answered by decision C4 (`docs/21`, chapter 4 of the review): width fixed for 16:9, "Hor+" is an option, off by default. Implemented in `ss-engine/src/view.rs`.
 - **Q5** Keep the `ss-render` → `ssark` link mentioned in `docs/11` or let it disappear (current state)?

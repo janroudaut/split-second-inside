@@ -7,7 +7,7 @@ end-of-project addition: it constrains the choices **from now on**.
 | Topic | Choice | Why / consequence |
 |---|---|---|
 | Rendering | `wgpu` + `winit` | a single API: Vulkan/DX12/Metal natively, WebGPU (WebGL2 fallback) in the browser. No D3D9. Arbitrary resolution = resizable surface ("high resolutions" goal). |
-| Shaders | to be rewritten in WGSL | the 931 original shaders are D3D9 SM3 bytecode (`vs_3_0`/`ps_3_0`), unusable as is. They must be disassembled, then ported. A "material/shader" abstraction layer is needed rather than direct calls. |
+| Shaders | to be rewritten in WGSL | the 1,271 original shaders (corrected from 931, `check_cxf_links.py`) are D3D9 SM3 bytecode (`vs_3_0`/`ps_3_0`), unusable as is. They must be disassembled, then ported. A "material/shader" abstraction layer is needed rather than direct calls. |
 | Textures | DXT → BC1/BC3, RGBA8 fallback | WebGPU exposes BC only through the `texture-compression-bc` feature (absent on many mobile devices): CPU fallback decoder. |
 | Data | **never embedded** | the game weighs 6.9 GB and belongs to the user. The browser reads its local files (folder picker / File System Access API), uploading nothing. |
 | Archive reading | by ranges | wasm32 = 4 GB max, `resident.ark` = 833 MB: the table is read, then only the ranges of the needed entries (`File.slice`). This is why `ssark` exposes `stored_range` + `decode`. |

@@ -12,7 +12,7 @@
 
 ## Questions from agent B (T6) — technical, block nothing
 - What are the pass keys (`0xf7748979`…) and the `0x…` keys/ids: which name was hashed (the `h*31+c` of a pass name matches no string in the exports)?
-- Why are the draw offsets ×4 and the `u64` word-swapped (inheritance from a console, big-endian format)?
+- Why are the draw offsets ×4 and the `u64` word-swapped (inheritance from a console: a word order, not a byte order, see `docs/review/15-platforms.md` §4)?
 - What is variant B of r0108 (header, 24 bytes per element)?
 - What do the 5,751 `.bin` without r0108 contain? Are they the pixels of the SXET textures?
 - Role of the always-empty `SRDS`: is the bytecode only in the `.cxf` files?

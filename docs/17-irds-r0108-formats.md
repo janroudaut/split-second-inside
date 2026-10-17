@@ -276,7 +276,7 @@ python3 tools/formats/export_obj.py <fichier.r0108> <sortie.obj>
 
 ## 8. Not decoded
 
-- r0108 variant B (961 files); `0x02000020…` descriptors (fields of the row: one word appears to be big-endian) **[?]**.
+- r0108 variant B (961 files); `0x02000020…` descriptors (fields of the row: one word may be word-swapped, as in variant A) **[?]**.
 - Vertex attributes other than position (uv, normals, tangents): not extracted.
 - Meaning of the pass keys and of the name hashes; original extensions; sampler addressing values.
 - Format of the 5,751 `.bin` files without r0108; `.cxf` files (their name is that of 106 RDHS blocks, 1,271 files).
@@ -305,7 +305,7 @@ family statistics, ids, sampler states, `X`, declaration signatures.
 | IRDS: "11 NUL bytes" after a name, then wrong reading | the padding is not fixed | padding = `length % 4` (verified, 100%) |
 | IRDS: groups read as `(n, n)`: 500 files failing | the second word is the number of vec4, not a duplicate | read as `(n, nvec)`, invariant measured at 100% |
 | RDHS: 5 groups + 2 sampler lists, then reversed `END\0` terminator | wrong count, wrong reading direction | 4 groups + 4 lists; terminator `DNE\0`: 0 → 1,274 files |
-| r0108: buffer size read little-endian, `u64` read big-endian | mixed fields, swapped words | size big-endian; `u64` = two words, high word first |
+| r0108: `u64` read as one little-endian value | the two 32-bit words are stored high word first | `u64` = two little-endian words, high word first; sizes stay little-endian (corrected: this row said "size big-endian", `tools/formats/r0108.py`, mistake 142) |
 | r0108: positions "at byte 10" of the vertex | wrong buffer limits, draws wrongly decoded | positions at the declaration offset (≥ 99% inside the box) |
 | r0108: vertex buffer chosen by stride then by box score | explicit link not found | node link (+0x40); the score becomes an independent validation |
 | r0108: a single "bounds" entry read, 4,232 files without members | the element may be repeated (count > 1) | all elements read |
@@ -320,7 +320,7 @@ family statistics, ids, sampler states, `X`, declaration signatures.
 
 1. What are the pass keys (`0xf7748979`…) and the `0x…` keys/ids: which name was hashed (the `h*31+c` of a pass name
    matches no string of the exports)?
-2. Why are the draw offsets ×4 and the `u64` values word-swapped (inheritance of a console, big-endian format)?
+2. Why are the draw offsets ×4 and the `u64` values word-swapped (inheritance of a console, big-endian authoring; a word order, not a byte order)?
 3. What is r0108 variant B (header, 24 bytes per element)?
 4. What do the 5,751 `.bin` files without r0108 contain? Are they the texture pixels of the SXET files?
 5. Role of the always-empty `SRDS`: is the bytecode only in the `.cxf` files?

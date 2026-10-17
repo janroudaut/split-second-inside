@@ -34,7 +34,7 @@ through `FUN_005710c0` (returns a structure with offset at +4 and size at +8), s
 initializes the decompression. Consistent with the entry table of `02-ark-format.md`.
 
 ## Data-side checks (no exe) done at the same time
-- **CXF = shaders**: 931 files out of 931 contain D3D9 bytecode tokens `vs_3_0` and `ps_3_0`
+- **CXF = shaders**: 1,271 files out of 1,271 contain D3D9 bytecode tokens `vs_3_0` and `ps_3_0` (corrected: 931 was the count of an earlier extraction of unrecorded scope; `check_cxf_links.py`, `docs/17`)
   → to be excluded from the "level editor" path. `RDHS`: no shader token.
 - The `0x%08x` ids in the `IRDS`/`RDHS`/`CXF` headers are **neither the hash of the file itself nor that of another
   entry** of the extracted archives (0 matches over 600 files per type): they are not references to other

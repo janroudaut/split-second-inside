@@ -11,13 +11,13 @@ by default.
 | # | Question | Status | One-line answer |
 |---|---|---|---|
 | C1 | Synchronous `Storage` via Worker? | **decided** | no: async only, plus a streaming cache with non-blocking polling |
-| C2 | Test `ss-web` in a browser; `wasm-bindgen`? | **in progress** | installed **in the project** (`ss/.tools/`, not global); test in the local Chromium still to do |
+| C2 | Test `ss-web` in a browser; `wasm-bindgen`? | **in progress** | installed **in the project** (`ss/.tools/bin/wasm-bindgen` 0.2.129, not global); test in the local Chromium still to do |
 | C3 | Color chain to reproduce | **decided, values to finish** | HDR → "filmic" tone mapper → chosen output conversion; settings read from the data |
 | C4 | Constant vertical or horizontal FOV? | **decided** | constant width (computed for 16:9); the given FoV = vertical angle at 16:9 [obs] |
 | C5 | `ss-render` → `ssark` link? | **decided** | no: an `ss-assets` crate sits in between |
 | C6 | Gamepad thresholds and mapping | **important result** | the game reads gamepads through **DirectInput 8**; XInput is used **only for vibration** |
 | B1 | What do the `0x…` keys hash? | open | — |
-| B2 | ×4 offsets and word-swapped `u64` | **inferred (strong)** | console heritage: data designed for big-endian machines |
+| B2 | ×4 offsets and word-swapped `u64` | **inferred (strong)** | console heritage: data designed for big-endian machines (word order of the `u64` only [obs]) |
 | B3 | `r0108` variant B | open | — |
 | B4 | `.bin` without `r0108` | open | "texture stream" hypothesis to test |
 | B5 | Role of the empty `SRDS` | **resolved [obs]** | the bytecode is in the `.cxf` files: 1,271 / 1,271 |
@@ -35,11 +35,12 @@ by default.
   **bytecode** (`CXF`, platform-specific): **[inf]** the console versions would have had the same schema with another
   bytecode in the same container.
 - Other traces of a **multiplatform** game **[obs]**: `VoiceOverPS3` and `VoiceOverXenon` fields (259 occurrences, in
-  the dialogue data), a `playerlod_ps3.params` file (name of a setting), and in the exe `TEXT_WIN32_*` labels
+  the dialogue data), a `playerlod_ps3.params` file (a file the exe loads, string at `0x7b1577`, the only `PlayerLOD` file; corrected from "name of a setting", `docs/review/15-platforms.md` §2.4), and in the exe `TEXT_WIN32_*` labels
   (keys, gamepad, keyboard) that mark the PC branch.
-- **[obs]** (agent B) The `r0108` models mix big-endian fields (buffer sizes, word-swapped `u64`) with
-  little-endian fields: **[inf]** the content conversion tools produce data designed for big-endian machines
-  (PowerPC: Xbox 360, PS3) that the PC branch re-reads with targeted byte swaps.
+- **[obs]** (agent B) The `r0108` models store each `u64` as two little-endian words, high word first
+  (`tools/formats/r0108.py`, `check_r0108_format.py`); the parser has no big-endian read. **[inf]** The content conversion tools
+  produce data designed for big-endian machines (PowerPC: Xbox 360, PS3).
+  Corrected: this note said "big-endian fields (buffer sizes)"; the measured fact is a word order, not a byte order (`docs/review/15-platforms.md` §4, mistake 142).
 
 ```mermaid
 flowchart LR
@@ -47,7 +48,7 @@ flowchart LR
     AUTH --> VAL["IRDS material values<br/>per-platform fields: VoiceOverPS3, VoiceOverXenon [obs]"]
     SCH --> PCB["PC CXF bytecode<br/>D3D9 vs_3_0 / ps_3_0, 1271 files [obs]"]
     SCH -.->|"[inf] same schema"| CON["Console bytecode<br/>absent from this data"]
-    VAL --> LOAD["Loader: big-endian fields re-read with swap [inf]"]
+    VAL --> LOAD["Loader: u64 = two LE words, high first [obs]"]
     PCB --> LOAD
 ```
 
@@ -148,7 +149,7 @@ The bytecode is not in the `RDHS` files: it is in the **`.cxf`** files. The 1,27
 `RDHS` block of **the same archive** (1,271 / 1,271, `check_cxf_links.py`), and all contain D3D9 SM3 bytecode.
 
 ### B2 — ×4 draw offsets and word-swapped `u64` **Inferred (strong): console heritage**
-See "User remark" above: big-endian fields in an otherwise little-endian format, per-platform field names. **[inf]** An offset expressed in units of 4 bytes (32-bit words) is consistent with this hypothesis. To
+See "User remark" above: word-swapped `u64` (a word order, not a byte order; corrected from "big-endian fields", `docs/review/15-platforms.md` §4), per-platform field names. **[inf]** An offset expressed in units of 4 bytes (32-bit words) is consistent with this hypothesis. To
 confirm it, the `r0108` loader would have to be read in the exe (not traced).
 
 ### B1, B3, B4, B6 — **Open** (under study)
