@@ -181,4 +181,24 @@ check("the four values pushed in the straight line 0x84dfb6..0x84e089 are the fo
 check("the exe names only the Xenon and XBox variants of those calls: no 'InitPS3', no 'SetAsPS3Screen' anywhere in the file",
       b"InitPS3" not in exe and b"SetAsPS3Screen" not in exe and b"InitXenon" in exe and b"SetAsXenonScreen" in exe and b"SetXBox" in exe, "")
 
+# --- B. foreword numbers ------------------------------------------------------------------------------------------
+import math  # noqa: E402
+import collections  # noqa: E402
+
+import pefile  # noqa: E402
+
+pe = pefile.PE(EXE)
+secs = {s.Name.rstrip(b"\0").decode(): s for s in pe.sections}
+ep = pe.OPTIONAL_HEADER.AddressOfEntryPoint
+cnt = collections.Counter(text)
+ent = -sum(v / len(text) * math.log2(v / len(text)) for v in cnt.values())
+check("exe: 14,004,224 bytes, 6 sections (.text .rdata .data .tls .rsrc .secu), .secu of 0x4a90 bytes holds the entry point 0x118f150",
+      len(exe) == 14004224 and list(secs) == [".text", ".rdata", ".data", ".tls", ".rsrc", ".secu"] and secs[".secu"].Misc_VirtualSize == 0x4A90
+      and secs[".secu"].VirtualAddress <= ep < secs[".secu"].VirtualAddress + secs[".secu"].Misc_VirtualSize
+      and ep + pe.OPTIONAL_HEADER.ImageBase == 0x118F150, f"ep={ep + 0x400000:#x}")
+check("exe: .text entropy 6.5..6.6 bits per byte (plain code, not encrypted)", 6.5 <= ent < 6.6, f"{ent:.3f}")
+rows = {f: sum(1 for _ in open(f"{ROOT}/analysis/{f}", encoding="latin-1")) - 1 for f in ("functions.tsv", "calls.tsv", "strings.tsv")}
+check("analysis tables: 45,679 functions, 100,414 call edges, 25,005 strings", rows == {"functions.tsv": 45679, "calls.tsv": 100414, "strings.tsv": 25005}, f"{rows}")
+check("42 .ark archives in the installation", len(glob.glob(GAME + "/data/**/*.ark", recursive=True)) == 42, "")
+
 done()
