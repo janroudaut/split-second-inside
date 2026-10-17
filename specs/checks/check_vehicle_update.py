@@ -488,6 +488,18 @@ check("Nemesis truck registrar 0x82a2e0 (5,730 bytes): 47 settings (41 floats, 3
 check("the truck update 0x7d4740 reads its curves 0x579220 at settings +0xc, +0x54, +0x114 (AccelerationVsSpeed, DecelerationVsSpeed, AccelMultiplierVsSteerAngle) and Max steer angle +4, TopSpeed +8, SteerDamping +0x15c",
       has(0x7D4740, F[0x7D4740], "add", "ecx, 0xc") and has(0x7D4740, F[0x7D4740], "add", "ecx, 0x54") and has(0x7D4740, F[0x7D4740], "add", "ecx, 0x114")
       and [x for x in insns(0x7D4740) if "+ 0x15c]" in x.op_str] != [] and [x for x in insns(0x7D4740) if "[eax + 8]" in x.op_str or "[ecx + 8]" in x.op_str] != [])
+wl = seq(0x8CDAA0)
+check("wheel rotation 0x8cdaa0 (90 bytes, ret 8): +-(80.45 / [settings+0xe0]) clamp of wheel+0x48, wheel+0x44 += (wheel+0x84 + wheel+0x48) * dt",
+      real_end(0x8CDAA0) == 90 and retn(0x8CDAA0) == ("ret", "8") and abs(f32(data, 0xC36D90) - 80.45) < 1e-5 and ("divss", "xmm0, dword ptr [eax + 0xe0]") in wl
+      and ("movss", "xmm0, dword ptr [ecx + 0x84]") in wl and ("addss", "xmm0, dword ptr [ecx + 0x48]") in wl and ("addss", "xmm0, dword ptr [ecx + 0x44]") in wl and ("movss", "dword ptr [ecx + 0x44], xmm0") in wl)
+jt10 = [u32(data, 0x8CD9AC + 4 * k) for k in range(10)]
+idx = [read(data, 0x8CD9D4 + k, 1)[0] for k in range(0x1E)]
+hand = {0x8CD815: 0x8C8200, 0x8CD820: 0x8C9380, 0x8CD82B: 0x8CB190, 0x8CD836: 0x8CB880, 0x8CD841: 0x8CBF60, 0x8CD84C: 0x8CCA40, 0x8CD857: 0x8C9B00, 0x8CD862: 0x8C8370}
+by_state = [hand.get(jt10[i]) for i in idx]
+check("wheel dispatcher 0x8cd730 (634 bytes, ret 4): state 1 -> 0x8c8200, 2-7 -> 0x8c9380, 8-13 -> 0x8cb190, 14-15 -> 0x8cb880, 16-21 -> 0x8cbf60, 22-24 -> 0x8cca40, 25 -> 0x8c9b00, 26 -> 0x8c8370, others none; handler sizes 354+1913+1759+1749+2780+3304+1191+198 = 13,248",
+      real_end(0x8CD730) == 634 and retn(0x8CD730) == ("ret", "4") and len(idx) == 0x1E
+      and by_state == [None, 0x8C8200] + [0x8C9380] * 6 + [0x8CB190] * 6 + [0x8CB880] * 2 + [0x8CBF60] * 6 + [0x8CCA40] * 3 + [0x8C9B00, 0x8C8370, None, None, None]
+      and sum(real_end(a_) for a_ in (0x8C8200, 0x8C9380, 0x8CB190, 0x8CB880, 0x8CBF60, 0x8CCA40, 0x8C9B00, 0x8C8370)) == 13248)
 check("not yet transcribed, bounded (real end, ret N): collision 0x8d2720 2,258 B ret 0x24, drift 0x8d4670 2,536 B ret 0x28, drive torque 0x8bff30 1,848 B ret 4 (calls 0x667590, 4 x 0x8ce010, 0x8ce780, 0x8cdaa0)",
       (real_end(0x8D2720), retn(0x8D2720)) == (2258, ("ret", "0x24")) and (real_end(0x8D4670), retn(0x8D4670)) == (2536, ("ret", "0x28"))
       and (real_end(0x8BFF30), retn(0x8BFF30)) == (1848, ("ret", "4")) and calls(0x8BFF30) == [0x667590, 0x8CE010, 0x8CE010, 0x8CE010, 0x8CE010, 0x8CE780, 0x8CDAA0])
@@ -496,12 +508,12 @@ check("not yet transcribed, bounded (real end, ret N): collision 0x8d2720 2,258 
 fp = {0x8C1450: None, 0x8BE590: None, 0x8BFD60: None, 0x8D2490: None, 0x8D1DC0: None, 0x8D1890: None, 0x579220: None, 0x5791F0: None,
       0x8D4120: None, 0x8DC600: None, 0x8DC6C0: None, 0x8BD830: None, 0x8BC810: None, 0x8CF4F0: None, 0x8CF1B0: None, 0x8D3000: None,
       0x8D4270: None, 0x8C4C00: None, 0xB20650: None, 0xB20600: None, 0x8D1F10: None, 0x5768A0: None, 0x449710: None, 0x8D2360: None, 0x8D21B0: None,
-      0x8D38E0: None, 0x8D3830: None, 0x8D3170: None, 0x8BDEF0: None, 0x82A2E0: None}
+      0x8D38E0: None, 0x8D3830: None, 0x8D3170: None, 0x8BDEF0: None, 0x82A2E0: None, 0x8CDAA0: None, 0x8CD730: None}
 prints = {hex(a): digest(a) for a in fp}
 fpfile = os.path.join(ROOT, "specs/data/vehicle-update-fingerprints.tsv")
 if os.path.exists(fpfile):
     exp = dict(r.split("\t") for r in open(fpfile).read().split("\n") if r)
-    check("sha256 fingerprints of the 30 transcribed functions match the pinned values", all(exp.get(k) == v for k, v in prints.items()), "pinned=%d" % len(exp))
+    check("sha256 fingerprints of the 32 transcribed functions match the pinned values", all(exp.get(k) == v for k, v in prints.items()), "pinned=%d" % len(exp))
 else:
     check("fingerprint file specs/data/vehicle-update-fingerprints.tsv exists (re-pin deliberately with --pin)", False)
 if "--pin" in sys.argv:

@@ -4,7 +4,7 @@
 "what the arcade model `0x7d4740` and the update `0x8c1450` compute"). This chapter opens that box: where the update sits in a substep, which object it works on, how the 71 configuration files reach it,
 what it does in what order, and — for the pieces that could be read completely — the formulas, with the constants taken from the executable.
 
-Tags: **[obs]** is measured by [`specs/checks/check_vehicle_update.py`](../../specs/checks/check_vehicle_update.py) (about 15 s, 79 assertions) or by a unit test of the crate `ss/ss-vehicle`; **[inf]** is inferred from names, tweak
+Tags: **[obs]** is measured by [`specs/checks/check_vehicle_update.py`](../../specs/checks/check_vehicle_update.py) (about 20 s, 100 assertions) or by a unit test of the crate `ss/ss-vehicle`; **[inf]** is inferred from names, tweak
 strings or data flow; **[?]** is not known. Code excerpts are disassembler output, not original source. Offsets are bytes; `veh+K` is a field of the vehicle object, `body+K` a field of the Havok rigid body, `cfg+K` a field
 of the configuration object (the offsets of `analysis/vehicle-registry-all.tsv`).
 
@@ -18,7 +18,7 @@ of the configuration object (the offsets of `analysis/vehicle-registry-all.tsv`)
 | How do the 71 files reach it? | file `Vehicles/Handling/Configs/<car>.params` -> cache lookup `0x8c3590` -> 0x14e0-byte object filled by the 18 registrar calls of `0x8da2e0` -> binder `0x8bd830` -> holder pointers inside the vehicle | [obs] |
 | How does it write to the physics body? | only through four virtual slots of the body's `hkpBoxMotion`: `+0x40` set linear velocity, `+0x44` set angular velocity, `+0x58` force over a step, `+0x54`/`+0x5c` force at a point / torque; slot bodies read and listed in §4.3 | [obs] |
 | What precision does the arithmetic run in? | `CreateDevice` is called with behaviour flags `0x44` (no `D3DCREATE_FPU_PRESERVE`): Direct3D 9 puts the x87 unit in **24-bit precision** [ctx], so every x87 operation rounds like a `float` operation | [obs] flags, [inf] effect |
-| How much is transcribed? | the 27 steps of `0x8c1450` in order with their conditions (§5); 13 pieces to formula level (§6.1), with Rust functions and tests; further callees inventoried with their settings and tweaks, formulas open (§6.2) | [obs] |
+| How much is transcribed? | the 27 steps of `0x8c1450` in order with their conditions (§5); 17 pieces to formula level (§6.1), with Rust functions and tests — phase B added the body roll, the low-speed block, the steering with its nudge and drag force, and the wheel integrator; the truck settings are named (§8); the rigid-body boundary is a set of traits (§7.1). Drift, collision, drive torque and the eight wheel handlers are bounded and inventoried, formulas open (§6.2) | [obs] |
 
 ---
 
@@ -187,14 +187,14 @@ The curve object (layout in the crate docs): `+8` sample count `n`, `+0xc` sampl
 | 12 | `0x8c19f5..0x8c1a04` | `0x8d4120(dt)`: update the four input timers | always | `input_timer::InputTimer` |
 | 13 | `0x8c1a0c..0x8c1a3f` | `0x8d3000(body, &catchup, catchup_enabled, speed_mph, veh+0x186c == 4, dt)`: aero force on `+0x598` | always | `aero::force` |
 | 14 | `0x8c1a44..0x8c1a64` | `veh+0x12e = veh+0x54c != 0`; if so `veh+0x12d = 0`; `veh+0x114 = veh+0x548` | always | — |
-| 15 | `0x8c1a72..0x8c1ac6` | `0x8d38e0(...)`: **steering** on `+0x550`, with the front and rear wheel mid-points of step 10 | always | TODO (§6.2) |
-| 16 | `0x8c1ad1..0x8c1bf3` | `veh+0x1724 = -veh+0x558`; body-roll inputs from the weight-transfer outputs: `roll = sign(a_lat) * max(\|lat term\|, \|a_lat\|)` (`veh+0xe8`, `+0xf0`), `pitch = sign(a_long) * max(\|long term\|, \|a_long\|)` (`veh+0xec`, `+0xf4`); `0x8d1f10(roll, pitch, veh+0x14c > 0, dt)` body-roll springs on `+0x84c` | always | TODO |
+| 15 | `0x8c1a72..0x8c1ac6` | `0x8d38e0(...)`: **steering** on `+0x550`, with the front and rear wheel mid-points of step 10 | always | `steering::SteeringState::update` |
+| 16 | `0x8c1ad1..0x8c1bf3` | `veh+0x1724 = -veh+0x558`; body-roll inputs from the weight-transfer outputs: `roll = sign(a_lat) * max(\|lat term\|, \|a_lat\|)` (`veh+0xe8`, `+0xf0`), `pitch = sign(a_long) * max(\|long term\|, \|a_long\|)` (`veh+0xec`, `+0xf4`); `0x8d1f10(roll, pitch, veh+0x14c > 0, dt)` body-roll springs on `+0x84c` | always | `body_roll::BodyRollState::update` |
 | 17 | `0x8c1bf8..0x8c1c58` | `0x8bd9e0(dt)`; `0x8d1ce0` handling modifiers per wheel on `+0x7a0`; `0x8bdbb0(&mid_points, dt)`; `0x8d1380(veh, veh+0x538, dt)` 4-state machine on `+0x5d8` | always | TODO / §6.2 |
 | 18 | `0x8c1c71..0x8c1c9f` | `0x8d4270(&state, body, front_f48, rear_f48, speed_mph, fwd_mph, veh+0x12d, dt)`: **brake** on `+0x15c` | always | `brake::Brake::update` |
 | 19 | `0x8c1ca4..0x8c1d02` | gate `g = max(0, -veh+0x14c)`; `0x8cf4f0(...)`: **weight transfer** on `+0xa0` with wheelbase `veh+0x4f0`, track `veh+0x4f4` | always | `weight_transfer::WeightTransfer::update` |
-| 20 | `0x8c1d02..0x8c1d6f` | `0x8d12d0` / `0x8d0ea0` area-of-effect factor and flag; `0x8d4670` **drift** on `+0x130` | always | `gates::area_*`; drift TODO |
-| 21 | `0x8c1d74..0x8c1db1` | `0x8bff30(dt)` drive torque to the wheels (Engine rear/front wheel power); `0x8bfd60(dt)` ground timers and wheel clearance; `0x8d0290(veh, dt)` chassis (`0x8cfe60`); `0x8d2490(veh, dt)` **high-speed** on `+0x830` | always | `ground::Ground::update_timers`, `high_speed::HighSpeed` |
-| 22 | `0x8c1dc4..0x8c1ebc` | `0x8d2360(...)` low-speed on `+0x83c` (tweaks 30, 20, 20, -20, 40, 0.7, 15); `0x8d2720(...)` **collision** yaw/speed-loss correction on `+0x59c` | always | TODO |
+| 20 | `0x8c1d02..0x8c1d6f` | `0x8d12d0` / `0x8d0ea0` area-of-effect factor and flag; `0x8d4670` **drift** on `+0x130` | always | `gates::area_*`; drift TODO (§6.2) |
+| 21 | `0x8c1d74..0x8c1db1` | `0x8bff30(dt)` drive torque to the wheels (Engine rear/front wheel power; §7); `0x8bfd60(dt)` ground timers and wheel clearance; `0x8d0290(veh, dt)` chassis (`0x8cfe60`); `0x8d2490(veh, dt)` **high-speed** on `+0x830` | always | `ground::Ground::update_timers`, `high_speed::HighSpeed` |
+| 22 | `0x8c1dc4..0x8c1ebc` | `0x8d2360(...)` low-speed on `+0x83c` (eight unregistered constants, §6.1); `0x8d2720(...)` **collision** yaw/speed-loss correction on `+0x59c` | always | `low_speed::LowSpeed::update`; collision TODO (§6.2) |
 | 23 | `0x8c1ec7..0x8c1f8f` | timers: `veh+0x189c -= dt` while positive; `veh+0x2c += 1`; `veh+0x8c`, `+0x88`, `+0x90`, `+0x38`, `+0x84`, `+0x3c += dt`; if `veh+0x84 > 1.0` (tweak `NudgingIntoCrash/001`) then `veh+0x18 = -1`; the four counters `+0x1c..+0x28`, when positive, clear `+0x8c`, `+0x90`, `+0x84`, `+0x88` | always | — |
 | 24 | `0x8c1f8f` | **everything below up to step 27 requires `veh+0x67c == 0x1d`** | — | — |
 | 25 | `0x8c1fa3..0x8c2313` | **grounded** (`veh+0x1854 != 0`): for each wheel k: `p_k` as in step 10; `m = 0x8d5130(&G, body, &p_k, &G)` (effective mass along `G = veh+0x1834..` at the point); force `F = G * -(m * 5.0)`; slot `+0x54(dt, F, p_k)`. Then, if `|col2 . w| > 1`, the angular velocity component about column 2 is clamped to +-1 and written through slot `+0x44` | `veh+0x1854 != 0` | `kinematics::limit_roll_rate` |
@@ -264,6 +264,42 @@ ones (`+0x1c`, `+0x2c`, `+0x3c`). Per timer: time at or above 0.9, time at or be
 velocities are zeroed through slots `+0x40` and `+0x44`, the position and rotation quaternion are saved (`+0x1950..`, `+0x1960..`); while frozen they are written back every update (`0x6319d0`, `0x631a00`) and the wheel
 floats at `+0x48` are cleared; the freeze is released when the condition no longer holds.
 
+**Spring-damper — `0xb20600` / `0xb20650` / `0xb20570`** (`spring.rs`). Nine floats: `+0x00` inverse mass (`1 / arg0`), `+0x04` strength, `+0x08` damping, `+0x0c` position limit, `+0x10` velocity limit (configuration, rewritten
+by every call of the owner), `+0x14` target, `+0x18` force accumulator, `+0x1c` position, `+0x20` velocity (state, cleared by `0xb20570`). A step with `dt`: `a = acc - (pos - target) * strength`;
+`v = a * inv_mass * dt - damping * v + v`, clamped to `[-0.0 - vmax, vmax]`; `pos = v * dt + pos`, clamped the same way with the position limit; the accumulator is set to 0 at the end (the first read of `+0x18` is
+therefore always the constructor value, 0). A trailing `fld`/`fstp` pair reloads `+0x1c` through the x87 stack: it changes nothing but a denormal **[inf]**. Test: strength 10, damping 0.5, target 2, `dt` 0.1 gives
+`v = 2.0`, `p = 0.2` then `v = 2.8`, `p = 0.48`.
+
+**Body roll — `0x8d1f10(roll, pitch, drift, dt)`** (`body_roll.rs`; settings `BodyRoll` `cfg+0x1490`, state at `+0x84c`: matrix `+0x00..+0x28` in rows of stride 0x10, roll spring `+0x34`, pitch spring `+0x58`). The drift
+byte selects the `Drift*` settings (`+0x14` roll, `+0x3c` pitch) over the normal ones (`+0` roll, `+0x28` pitch); each spring is configured with mass 1, strength, damping, `MaxAngle` as position limit and
+`MaxVelocity` as velocity limit. Targets: roll `InputScale * roll_in`, pitch `-0.0 - InputScale * pitch_in`. After both steps the angles (degrees, times `0.0174532924`) build the row-vector rotation matrices `0x5768a0`
+(roll about `(0,0,1)`, pitch about `(1,0,0)`; entries such as `m00 = x*x - x*x*c + c`, `m01 = (y*x - y*x*c) - z*(-s)`, with `c = fcos` stored as a float and `-s = -fsin` stored as a float) and the product
+`0x449710` (`out = roll * pitch`, each cell `(a0 b0 + a1 b1) + a2 b2`) is written to `+0x00..+0x28`. Test: a quarter turn about z gives `[[0,1,0],[-1,0,0],[0,0,1]]`; roll input 4 with strength 10 and scale 0.5 moves the
+roll spring to 0.2 degrees in one 0.1 s step.
+
+**Low-speed block — `0x8d2360` + `0x8d21b0`** (`low_speed.rs`; state at `+0x83c`: `+0x04` spin, `+0x08` never written here, `+0x0c` second term; arguments traced from the call site `0x8c1e34`: `veh`, the input state
+`veh+0x500` whose float `+0x38` is read as the gas **[inf]**, `speed_mph`, engine `+0x280` (rear) and `+0x284` (front) wheel power, `veh+0x564`, `veh+0x54c`, "fewer than 4 wheels on the ground", `dt`). Eight constants
+`0xd48ce8..0xd48d04` = 40, 40, 0.7, 15, 30, 20, 20, -20 (no tweak registration found) plus 0.25, 1e-6, 0.9, 0.1. Spin (`0x8d21b0`): when `|speed| < 0.25` and `|gas| <= 1e-6` it decays by 0.9 and snaps to 0 under 0.1;
+otherwise `c = clamp(speed / 15, 0, 1)`, `limit = (1 - c^2) * 40`, `f = (1 - 0.7) * c^2 + 0.7`; when `0 < speed < 15` and `veh+0x54c` is clear `x = gas > f ? (gas - f) / f : -(1 - gas / f)` clamped to
+`[-1, 1]`, else `x = -1`; `spin += 40 * x * dt`, clamped to `[0, limit]`. Second term: in the air `+= ((20 - -20) * gas + -20) * dt` up to 20, on the ground `-= 30 * dt` down to 0. The sum
+`extra + spin + second` times the rear power goes to the rear wheels' float `+0x84` (`veh+0x1084`, `+0x1414`); the front wheels (`veh+0x964`, `+0xcf4`) get sum times the front power, or 0 when the rear power exceeds
+0.05. Test: speed 7.5 mph with full gas gives `spin = 1.16129` and 0.580645 on the rear wheels.
+
+**Steering — `0x8d38e0`, `0x8d3830`, `0x8d3170`, `0x8bdef0`** (`steering.rs`; settings `Steering` `cfg+0xea0`; state at `+0x550`: `+0x08` angle (radians between updates, degrees inside), `+0x0c` follow, `+0x10` align,
+`+0x14` skid angle, `+0x18` align ratio, `+0x1c` yaw ratio, `+0x20` previous angle, `+0x24` persistent time, `+0x28` drag, `+0x2c` countersteered). Arguments (call site `0x8c1ac6`): speed in mph, the two mid-points, `veh`,
+the input state, a flag (`veh+0x14c > 0` or ground state 4), `veh+0x124`, `dt`. Order: velocity at the front point `v + w x (p - pos)`; unit direction (fallback column 2 under `|v|^2 <= 0.01`);
+skid angle `acos(clamp(d . col2, 0, 1)) * 57.29578`; align ratio (between `MinSkidAngleToAlignToVelocity` and `Max...`, forward speed above 0.1 mph, speed above 10 mph); yaw ratio from `|w . col1|` between the two
+`SkidAngleToReduceSteering` values; stop force `mass * |v . col2| / dt`; sensitivity curve of the input hold time; rate limit `MaxSteeringRate` (or `MaxCounterSteeringRate` when the input opposes the stored angle) times
+sensitivity times `dt`; grip `SkidAngleRatio...Factor(yaw ratio) * MaxSteeringGrip`; target `0x8d3830` = `SpeedToAdditionalSteeringAngle(speed) + atan(clamp(grip_term * mass / max(stop force, 0.1), 0, 1)) in degrees`
+(plus a BSS tweak `0xd97c64`, no static writer found, times the gas above 130 mph); `follow += clamp(input * target - follow, +-rate)`; the countersteer flag; `align = MatchVelocityCurve(align ratio) * -(sign(lateral) * min(skid, mMaxDriftBaseSteeringAngle))`;
+`angle = clamp(follow + align, +-MaxSteeringAngle)`; the nudge; persistent-steering timer; radians. The drag (not in the air gate, forward speed above 0) is `|input| * SpeedToMaxSteeringDrag(speed) *
+TimeSteeringToSteeringDragScale(hold time) * gas`, applied as `col2 * -(drag * 2.2374146)` through `0x8bdef0` (force `v * mass` by slot `+0x58`; each wheel's angular velocity `+0x48` gains
+`(dir . v) / wheel radius * dt`, front wheels use the vector at `veh+0x8f0`, rear at `veh+0x1010`). The nudge-in behaviour `0x8d3170` (`NudgeInBehaviour/*`): two decaying hit timers (`exp` through `f2xm1`/`fscale`), an
+azimuth band interpolation over `[-90, 90]` degrees, the other car's persistent steering and the lateral collision speed, a mass-difference factor, then angle, linear velocity (along column 0), angular velocity (along
+column 1), position and orientation changes. Tests: see the Rust module (target angle 60 and 66 degrees, nudge angle 10 -> 10.5, full-lock step saturating at the rate limit).
+
+**Wheel rotation — `0x8cdaa0`** (`wheel.rs`): angular velocity `+0x48` clamped to `+-(80.45 / [settings + 0xe0])` (180 mph over the rolling radius **[inf]**), angle `+0x44 += (extra_spin(+0x84) + velocity) * dt`.
+
 ### 6.2 Inventoried, not transcribed
 
 Settings counts come from the pointer-tracking tool `tools/vehicle/xref_settings.py` and are **lower bounds** (reads through registers it does not follow are missed).
@@ -276,17 +312,14 @@ Settings counts come from the pointer-tracking tool `tools/vehicle/xref_settings
 | `0x8bf2f0` | 229 | vehicle | Engine `RearWheelPower`, `FrontWheelPower` | tweaks `CarHungUp/{MaxSpeed 5, Timer 5}` |
 | `0x8c0e30` | 1,559 | vehicle | `HighSpeedEffects/mHighSpeedMPH` | wheels: calls `0x8cd730` (per-wheel state machine, 8 state handlers `0x8c8200`, `0x8c9380`, `0x8cb190`, `0x8cb880`, `0x8cbf60`, `0x8cca40`, `0x8c9b00`, `0x8c8370` over `wheel+0xc`, 634 + 12,000 bytes), tweaks `HorizontalUpComponentCrashDetection/*` |
 | `0x8d1010` | 689 | `+0x620` | `AreaOfEffect/DriftYaw` | area-of-effect state machine (timers `+0x2c`, `+0x3c`, `+0x30`) |
-| `0x8d38e0` | 1,909 | `+0x550` | 15: `Steering/{MaxSteeringAngle, mMaxDriftBaseSteeringAngle, MaxSteeringRate, MaxCounterSteeringRate, MaxSteeringGrip}`, `Steering/OverSteer/*`, `NudgeInBehaviour/PersistentSteeringDependence` | steering update; helpers `0x8d3830`, `0x8d3170` (1,683), `0x8bdef0` |
-| `0x8d1f10` | 433 | `+0x84c` | `BodyRoll/Roll/*`, `BodyRoll/Pitch/*` (13) | spring-damper body roll and pitch (two spring objects `0xb20600`/`0xb20650`, quaternion build `0x5768a0`) |
 | `0x8bd9e0` | 455 | vehicle | — | tweak `MGF/doSuspensionPenetrationCode`; calls `0x8c5c60`, which rejects ray hits whose normal is too far from vertical (`MGF/CarWheelRaycasts/RejectWheelRaycastWithNonVerticalSurfacesCosLimit` 0.35) |
 | `0x8d1ce0` | 184 | `+0x7a0` | — | per-wheel handling-modifier update; calls `0x8d1700`, `0x8d1b10` |
 | `0x8bdbb0` | 828 | vehicle | — | calls `0x8d0af0` (875) -> `0x8d0530`, `0x8d0720` |
 | `0x8d1380` | 260 | `+0x5d8` | — | 4-state machine; state 2 -> 3 only when three fields equal 99999.0 (`0xd48c08..10`); fed by `0x8d1510` from the proximity pass: draft/slipstream bookkeeping |
-| `0x8d4670` | 2,536 | `+0x130` | 3: `Drift/SlipSpeedsToApplyEffects/*`, `Drift/Extra Torque/SkidAngleToNoGasTorqueCurve` | drift update (13 curves in `Drift/*`) |
-| `0x8bff30` | 1,848 | vehicle | `Engine/RearWheelPower`, `FrontWheelPower` | drive torque: `0x8ce010` (1,903), `0x8ce780` (1,044), `0x8cdaa0`; literal 150.0 `0xd48a8c` |
+| `0x8d4670` | 2,536 (`ret 0x28`: 10 stack arguments) | `+0x130` | 3: `Drift/SlipSpeedsToApplyEffects/*`, `Drift/Extra Torque/SkidAngleToNoGasTorqueCurve` | drift update (13 curves in `Drift/*`); structure read: torque curves `+0x240/+0x1f8/+0x288/+0x318/+0x360` by skid angle, side-speed damping, yaw torque through slot `+0x44`, extra force through `0x7aebd0` and slot `+0x48`, axle floats `veh+0xaf8/+0x768`; open: the argument list (8 of the 10 stack words are pushed before `0x8d12d0` and stay on the stack), `0x7aebd0` |
+| `0x8bff30` | 1,848 | vehicle | `Engine/RearWheelPower`, `FrontWheelPower` | not a torque formula: it builds, for each wheel, a block (local position `wheel+0x340.. + 0x370..`, gas, steering, power, `veh+0x7a4..0x7b0` x `veh+0x6a4`) and calls the per-wheel force routine `0x8ce010` four times (1,903 bytes, `ret 0x30`: curves `0x579220`, acos, effective mass `0x8d5130`), then a sub-stepping loop around `0x8ce780` (1,044, `ret 0x10`), the axle averaging of the wheel floats `+0x48` (+-1) and `0x8cdaa0` x 4; literal 150.0 `0xd48a8c` |
 | `0x8d0290` -> `0x8cfe60` | 21 + 403 | `+0x580` | chassis | `0x8cfe60` -> `0x8c64c0` |
-| `0x8d2360` + `0x8d21b0` | 276 + 422 | `+0x83c` | — | low-speed block: tweaks 30, 20, 20, -20 (`0xd48cf8..04`), 40, 40, 0.7, 15 (`0xd48ce8..f4`): fake wheel spin (`GasToFakeWheelSpin` curve) |
-| `0x8d2720` | 2,258 | `+0x59c` | `Collision/{TimeToApplyYawCorrectionOn*Collisions, UndersteerOnWorldCollisions, MinSpeedToApplySpeedLossAndYawCorrection}` | collision correction; tweaks `GameLogic/Nemesis/Debug/AOEOnTruckCollision/{CamShakeTime 2.5, MinTimeBetweenTruckAOEs 0.8}` |
+| `0x8d2720` | 2,258 (`ret 0x24`: 9 stack arguments) | `+0x59c` | `Collision/{TimeToApplyYawCorrectionOn*Collisions, UndersteerOnWorldCollisions, MinSpeedToApplySpeedLossAndYawCorrection}` | collision correction; skeleton of the straight-line reading, branches not verified one by one **[inf]** (gated by `veh+0x67c == 0x1d`, 4 wheels on the ground, `veh+0x30/0x31` contact bytes, speed above 4 mph or the second argument above 2); a speed-loss branch applies `0x8bdef0` with a force along column 2, a yaw branch adds `(-(k) - w . col1) * col1` to the angular velocity through slot `+0x44`, a third branch scales the linear velocity by `[cfg+0xd4]` when `veh+0x1758` is clear; open: the writers of the contact fields it reads, `0x410ab0`, `0x4496d0`; tweaks `GameLogic/Nemesis/Debug/AOEOnTruckCollision/{CamShakeTime 2.5, MinTimeBetweenTruckAOEs 0.8}` |
 | `0x8d5130` | 338 | `ecx = G` | — | effective mass along a direction at a point: `1 / (invMass + n . ((I^-1 (r x n)) x r))` (transcribed in outline from the disassembly; uses motion slot `+0x28` for the inertia) |
 | `0x54bf40`, `0x6319d0`, `0x631a00`, `0x579a40` | 26, 38, 38, 153 | body | — | wake + angular velocity; set position; set rotation; rotation matrix to quaternion |
 
@@ -302,14 +335,48 @@ Settings counts come from the pointer-tracking tool `tools/vehicle/xref_settings
 - **From hits to forces [obs structure, ? formulas].** After the step, `0x8bfd60` turns the results into clearances (§6.1); `0x8c0e30` -> `0x8cd730` runs one state machine per wheel: `0x8c8e50` classifies the contact
   (`wheel+0xc`, from the ray result kind `[ctx+0x70]`) and a jump table sends the wheel to one of eight handlers. The handlers use the wheel curves (`LongSlipRatioToGripCurve`, `LatSlipAngleToGripCurve`,
   `VerticalLoadToLateralForce`, `SpeedToFrictionDownforceFactorCurve`) and the suspension spring settings; the arithmetic is the largest untranscribed block (about 12 KB). The weight-transfer loads of §6.1 are one input.
+- **The per-wheel dispatcher `0x8cd730(ctx)` [obs]** (634 bytes, `ret 4`; `this` = wheel object, `ctx` = ray-result record, `ctx+0x70` the result kind). Wheel state `wheel+0xc`: if it is `0x1d` (normal driving) and the kind is
+  not 7, `0x8c8e50(ctx)` (1,042 bytes) chooses the new state and `wheel+8` keeps the kind (kind 1 also copies the hit data `ctx+0x30..0x38` to `wheel+0x14..0x1c`); otherwise kind 3 forces state `0x1a`. The three words `veh+0x550..0x558` (the steering object: settings pointer, a word, the angle `+0x558`) are copied to `wheel+0x48..0x50` **[obs]**; since `wheel+0x48` is
+  also the float that `0x8bdef0`, `0x8bff30` and `0x8cdaa0` treat as a wheel angular velocity, either the copy is a harmless 12-byte struct copy whose first two words are re-derived later or the reading of `+0x48` is
+  wrong **[?]** (open question 12). The state indexes the byte table `0x8cd9d4` and the jump table `0x8cd9ac` (10 entries): state 1 -> `0x8c8200` (354 bytes), states 2..7 -> `0x8c9380` (1,913), 8..13 ->
+  `0x8cb190` (1,759), 14..15 -> `0x8cb880` (1,749), 16..21 -> `0x8cbf60` (2,780), 22..24 -> `0x8cca40` (3,304), 25 -> `0x8c9b00` (1,191), 26 (`0x1a`) -> `0x8c8370` (198); states 0, 27, 28, 29 call nothing. The eight handlers
+  total 13,248 bytes. Unless the state is `0x1d` or `0x1b`, four helpers follow (`0x8c9fb0`, `0x8ca0d0`, `0x8ca1b0`, `0x8ca670`) and the timers `wheel+0x2c`, `+0x30` advance by `ctx+0x54`. `0x8c8200` and `0x8c8370` are the
+  smallest: they scale (`veh+0x197c`, `veh+0x1980`) or zero the body velocities through slots `+0x40` / `+0x44` and read a table through `0x8d5410`. **TODO**: classification `0x8c8e50` and the six large handlers; they need
+  the wheel object layout (0x390 bytes) first.
 - **Grounded stick force [obs].** Step 25 applies, at each contact point, `F = -5.0 * m_eff * G` (slot `+0x54`), with `G = veh+0x1834..0x1840` and `m_eff` from `0x8d5130`; the origin of `G` is **[?]**.
+
+### 7.1 Boundary with the physics world
+
+`ss/ss-vehicle/src/interface.rs` fixes what the update needs from `ss-physics` without a dependency: `RigidBodyView` (mass, position, orientation, the three rotation columns, linear and angular velocity),
+`RigidBodyCommands` (the five motion slots `+0x40` set linear velocity, `+0x44` set angular velocity, `+0x54` force at a point, `+0x58` force, `+0x5c` torque, plus set position and orientation), `WheelRay` and
+`WheelRayCaster` (ray from `origin + dir * len`, 50.0 long, hits on the car's own chassis rejected as by `0x8c4c00`), `ContactState` (the vehicle fields the contact callback writes and the collision and nudge code read),
+and `Command`, a recorded form of the outputs with an `apply` that replays them on any `RigidBodyCommands`. `SimpleMotion` implements slots `+0x40`, `+0x44`, `+0x58` and `+0x5c` exactly as the Havok functions of §4.3
+(`v += (F * dt) * inverse mass`), so command sequences are testable without a world. Mapping to `ss-physics::World`: slot `+0x58` and `+0x54` are `apply_force` / `apply_impulse` with `F * dt`; `+0x40` and `+0x44` are
+`set_velocity`; position and orientation are `set_transform`. **[?]** the wheel `surface_type` index and the writers of `ContactState` (docs/19) are not connected.
 
 ## 8. The truck model `0x7d4740`
 
-Documented here because it was misfiled until now; not transcribed. **[obs]** facts: 2,880 bytes; per slot (`this = model`): `[model+0x18]` enable byte; `[model+0xd4]` the truck's wheel/contact block (four entries
-of 0x70 bytes at `+0x160` with a positive weight at `+0x1b4`); settings object `[model+0x120]` (0x260 bytes, `NemesisTruckPhysics`, registrar `0x82a2e0`, 5,730 bytes) with floats at `+0x0/+0x4/+0x8`, curves at
-`+0xc/+0x54/+0x114` read through `0x579220`, floats `+0x15c..+0x16c`; the motion object of `[model]` (the truck's body) is written through slots `+0x40` and `+0x44`; a bicycle-model term `sin(angle) * speed / [model+0xc0]` (`fsin` on a low-passed angle in degrees, `0xba4c8c`) scales the vector at `body+0xf0` into an angular velocity **[inf]**; the correction branch uses `MaxOffCourse (25)`, `minoffCourse (2)` and `correctionAngVelScaler (0.5)`. The names of the 0x260 settings are available from `0x82a2e0` (not extracted here).
-**TODO**: run the registrar extractor on `0x82a2e0`, name the fields, transcribe.
+Documented here because it was misfiled until now. **[obs]** facts: 2,880 bytes; per slot (`this = model`): `[model+0x18]` enable byte; `[model+0xd4]` the truck's wheel/contact block (four entries
+of 0x70 bytes at `+0x160` with a positive weight at `+0x1b4`); settings object `[model+0x120]` (0x260 bytes, `NemesisTruckPhysics`, registrar `0x82a2e0`, 5,730 bytes); the motion object of `[model]` (the truck's body) is
+written through slots `+0x40` and `+0x44`; the tweaks `MaxOffCourse (25)`, `minoffCourse (2)` and `correctionAngVelScaler (0.5)` belong to the correction branch.
+
+**The 47 settings [obs]** (`analysis/nemesis-truck-registry.tsv`, produced by `tools/vehicle/registry_extract.py` run on `0x82a2e0`, struct `ss/ss-vehicle/src/nemesis.rs`; group prefix `GameLogic/Nemesis/Nemesis/`):
+
+| Group | Settings (offset) |
+|---|---|
+| `BasicPhysics` | `Mass` +0 [1, 3000], `Max steer angle(deg)` +4 [0, 35], `TopSpeed(MPH)` +8 [0, 200], curves `AccelerationVsSpeed` +0xc, `DecelerationVsSpeed` +0x54, `AccelMultiplierVsSteerAngle` +0x114, `SteerDamping` +0x15c [0, 1] |
+| `Suspension` | `SpringK` +0x160, `SpringDamp` +0x164, `SpringLengthRear` +0x168, `SpringLengthFront` +0x16c, hard points Rear/Front Z +0x170/+0x174, Y +0x178/+0x17c, X +0x180/+0x184 |
+| `Trailers/Pivots` | `TruckPivotPoint` X/Y/Z +0x188/+0x18c/+0x190, `TrailerPivotPoint` X/Y/Z +0x1b0/+0x1b4/+0x1b8 |
+| `Trailers/RigidBody` | `Length`, `Width`, `Height` +0x1bc..+0x1c4, `Mass` +0x1c8, `COM` (vec3) +0x1a0, `LinearDamping` +0x1fc, `AngularDamping` +0x200, `TrailerMaxAngularVelocity` +0x204 |
+| `Trailers/Suspension` | `SpringK` +0x208, `SpringDamp` +0x20c, `SpringLengthRear` +0x210, `SpringLengthFront` +0x214, `Trailer0HardPoint...` +0x1cc..+0x1e0, `Trailer1HardPoint...` +0x1e4..+0x1f8 (Z, Y, X; rear then front) |
+
+**Reading of the update body [inf]** (straight-line skeleton of `symx.py`; branches not verified one by one, nothing of it is ported): per contact entry a spring force from `SpringK` / `SpringDamp` / `SpringLength*` and
+the hard points is added to the velocity (slot `+0x40`) and torque-like term to the point force block; gravity subtracts `9.81 * dt` from the vertical velocity; the speed `|v|` is stored at `this+0x14`; the steering angle
+`this+0xc4` is moved towards `-(Max steer angle * input(this+0x70))` by `(1 - SteerDamping)` of the gap; a bicycle-model rate `sin(angle) * |v| / this+0xc0` along `body+0xf0` becomes the angular velocity (slot `+0x44`);
+above 5 m/s the angle between the velocity and the heading above `minoffCourse` (2 degrees) triggers a correction scaled by `MaxOffCourse` (25) and `correctionAngVelScaler` (0.5); the net acceleration is
+`AccelerationVsSpeed(|v| mph) * 0.44694445 * this+0x74 - DecelerationVsSpeed(...) * 0.44694445 * this+0x78` (the first curve further multiplied by `AccelMultiplierVsSteerAngle(|angle|)` above 35 mph) applied
+along column 2; `this+0xd8` receives `TopSpeed`. **TODO**: the exact order and conditions, the helper methods of the block `[model+0xd4]` (`0x82fdd0`, `0x82fa50`, `0x830bd0`) and the trailer settings' reader (no
+trailer code is in `0x7d4740`).
 
 ## 9. Data flow
 
@@ -342,24 +409,32 @@ flowchart LR
 
 | # | Question | Where to look |
 |--:|---|---|
-| 1 | Steering `0x8d38e0` / `0x8d3170`, drift `0x8d4670`, collision `0x8d2720`, low-speed `0x8d2360`, drive torque `0x8bff30`, body roll `0x8d1f10`, wheel state handlers (12 KB) | the tools in `tools/vehicle` (`symx.py`, `xref_settings.py`) give the straight-line skeleton; branches need manual reading |
-| 2 | Names of the 0x260 truck settings; transcription of `0x7d4740` | registrar `0x82a2e0` |
+| 1 | Drift `0x8d4670`, collision `0x8d2720`, the per-wheel force routines `0x8ce010` / `0x8ce780`, the contact classifier `0x8c8e50` and the six large wheel handlers (13 KB), `0x8bdbb0`, `0x8d1010`, `0x8bf520` | `tools/vehicle` (`symx.py`, `xref_settings.py`) give the straight-line skeleton; branches need manual reading; the drift call has 10 stack arguments, 8 of them pushed before `0x8d12d0` |
+| 2 | Transcription of the truck update `0x7d4740` (settings are named, §8) | helpers `0x82fdd0`, `0x82fa50`, `0x830bd0` on `[model+0xd4]`; where the trailer settings are read |
 | 3 | Meaning of `veh+0x67c` values (0x1d, 0x1a, ...) and of the controller queries `78f760` / `78f780` | the state object at `+0x670` (constructor `0x8cafb0`, helper `0x8c9270`) |
 | 4 | Constructor value of absent settings | `0x8d9e20` |
 | 5 | Order of the 12 surface materials (`HandlingModifiers/SurfaceMaterials`) and the surface type 11 rejected by `0x8d1890` | the 12 group names are alphabetical in the files; the slot order is not proven |
 | 6 | `atan2` / `sin` bit-exactness against the x87 | outside static analysis |
-| 7 | Origin of `G` (`veh+0x1834`) and of `veh+0x14c`, `veh+0x558`, `veh+0x564` | writers inside `0x8bf520`, `0x8bdbb0`, `0x8c0e30` |
+| 7 | Origin of `G` (`veh+0x1834`) and of `veh+0x14c`, `veh+0x558`, `veh+0x564`, `veh+0x124` | writers inside `0x8bf520`, `0x8bdbb0`, `0x8c0e30` |
+| 8 | Role of the input float `+0x38` (read as the gas by the low-speed block and the steering drag) and of the two timer floats `+0x0c`, `+0x14` | the input-state constructor `0x8d41b0`, the brake use of `+0x18` / `+0x38` |
+| 9 | The BSS tweak `0xd97c64` (added per unit of gas above 130 mph in the steering target) | no static writer found; an absence is not a proof |
+| 10 | Writers of the contact fields read by the nudge and the collision code (`veh+0x30/0x31`, `+0x38..+0x50`, `+0x60`) | the chassis collision callback (docs/19) |
+| 12 | `wheel+0x48` is overwritten from `veh+0x550` by the dispatcher `0x8cd730` and also used as an angular velocity by `0x8bdef0` / `0x8cdaa0` | the per-wheel force routine `0x8ce010`, the handlers |
+| 11 | Which mid-point is passed as the steering point (the two pointers of the call `0x8c1ac6`) | step 10 of §5 |
 
 ## 12. Checks and code
 
-- [`specs/checks/check_vehicle_update.py`](../../specs/checks/check_vehicle_update.py): 79 assertions (order, bounds, call sequence, object layout, binder, truck chain, motion slots, curve evaluator, device flags,
-  constants, instruction patterns of every transcribed function, byte fingerprints, float32 recomputation of the test examples, generated settings in sync).
+- [`specs/checks/check_vehicle_update.py`](../../specs/checks/check_vehicle_update.py): 100 assertions (order, bounds, call sequence, object layout, binder, truck chain, motion slots, curve evaluator, device flags,
+  constants, instruction patterns of every transcribed function with its real end and `ret N`, byte fingerprints of 32 functions, float32 recomputation of the test examples, the Nemesis registrar against its table, generated settings in sync).
 - Crate `ss/ss-vehicle` (pure, `#![forbid(unsafe_code)]`, builds for `wasm32-unknown-unknown`): `curve`, `params` (lookup trait), `settings` (generated by `tools/vehicle/gen_settings.py` from the registry: 18 structs,
-  227 registry entries), `motion`, `kinematics`, `gates`, `ground`, `high_speed`, `catchup`, `input_timer`, `weight_transfer`, `aero`, `brake`, `in_air`, `rest`; 37 unit tests and 2 data tests (all 71 files load, 54 complete).
+  227 registry entries), `motion`, `kinematics`, `gates`, `ground`, `high_speed`, `catchup`, `input_timer`, `weight_transfer`, `aero`, `brake`, `in_air`, `rest`, and from phase B `spring`, `body_roll`, `low_speed`, `steering`, `wheel`, `nemesis` (settings of the truck), `interface` (rigid-body boundary traits); 56 unit tests and 2 data tests (all 71 files load, 54 complete).
 - Tools: `tools/vehicle/disasm.py` (section-aware reader; refuses BSS), `symx.py` (symbolic x87/SSE transcription of straight-line code), `xref_settings.py` (configuration reads of a method), `globals.py`, `refs.py`,
   `gen_settings.py`.
 
 ## Mistakes recorded while writing this chapter
 - The first reading of the 0x7d4740 object as the cars' model (inherited from chapter 6) came from the `9.81` literal and the motion-slot calls; the chain of §1 contradicts it.
 - A linear sweep of a function stops before a final `ret` when the function ends in a jump table (`0x8bf520`: 1,541 bytes, not 1,538); a callee-pops-N stack model needs the real end.
+- An unbalanced `push` before a callee that pops fewer bytes (`push edi; push ecx` before the `ret 4` of `0x8be590`) shifts every later `[esp+N]` of the caller by 4: a slot written as `[esp+0x1c]` there is `[esp+0x18]` later. The speed slot of §5 and the arguments of the low-speed call were read wrongly until the shift was applied.
+- `symx.py` has no model of `f2xm1` / `fscale` / `frndint`: the exponentials of the nudge appear as `-1 + 1`; the raw disassembly is the reference there.
+- A comparison written `comiss a, b; ja` and a clamp written with both bounds hide the operand order: the Rust port keeps `if lo > v { lo } else if v > hi { hi }` as in the code.
 - A label reset that also resets the symbolic stack pointer renames locals across the function; the same stack slot then looks like two variables (the speed slot of §5).

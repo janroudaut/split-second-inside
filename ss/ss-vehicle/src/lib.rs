@@ -26,6 +26,7 @@ pub mod settings;
 pub mod spring;
 pub mod steering;
 pub mod weight_transfer;
+pub mod wheel;
 
 pub use curve::Curve;
 pub use params::Params;

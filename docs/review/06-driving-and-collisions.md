@@ -288,7 +288,7 @@ copied is the solver's response to the same inputs (chapter 5).
 ---
 
 ## What is not known yet
-- **[?]** The model itself — partly answered in [chapter 6b](06b-vehicle-update.md): the readers were found by following the configuration pointers of the binder `0x8bd830`; 13 pieces of the update `0x8c1450` are transcribed, the steering, drift, collision, low-speed, drive-torque and wheel handlers are not. The "arcade model" `0x7d4740` is the truck's.
+- **[?]** The model itself — partly answered in [chapter 6b](06b-vehicle-update.md): the readers were found by following the configuration pointers of the binder `0x8bd830`; 17 pieces of the update `0x8c1450` are transcribed (phase B added body roll, low speed, steering with its nudge, wheel rotation and the named truck settings), drift, collision, drive torque and the eight wheel handlers are bounded and inventoried but not transcribed. The "arcade model" `0x7d4740` is the truck's.
 - **[?]** The readers of the Chassis offsets `+0x7c` and `+0x80`, the origin of the thresholds at object offsets `+0x11bc` and `+0x11c0`, and the three unregistered gaps (0x54, 4, 4 bytes).
 - **[?]** Why tree B carries the kit's vocabulary and where its path went (nothing reads it, section 7).
 - **[?]** The meaning of types 11 to 18. The 32 layer names are known (an enum table at `0xd37308`, docs/19 section 2): layers 3, 6 and 26 are the chassis skins `CAR_VS_ENV_SKIN`, `CAR_CORE_SKIN` and `CRASHINGCAR_VS_ENV_SKIN`, not player/opponent/special state.
