@@ -30,8 +30,12 @@ check("docs/04: 37,113 entries, no 15,466 outside a correction note", "37,113 en
 check("docs/04: ~3,560 and 2,592 gone or corrected", "~3,560" not in d4 and stale_only_corrected("docs/04-resource-contents.md", "2,592"))
 check("docs/04: 10,654 DDS headers as measured", "10,654 DDS headers" in c2 and "10,654" in d4)
 d3 = read("docs/03-names-and-hashes.md")
-check("check_chapter2 pins the unresolved powerplays counts", "powerplays IRDS 2,646, bin 2,607, r0108 1,615" in c2)
-check("docs/03 states 2,646 / 2,607 / 1,615; 2,635 / 2,590 / 1,605 only in the correction", "2,646 / 2,607 / 1,615" in d3 and stale_only_corrected("docs/03-names-and-hashes.md", "2,635 / 2,590 / 1,605"))
+check("check_chapter2 pins the unresolved powerplays counts", "powerplays IRDS 2,646, bin 2,601, r0108 1,615" in c2)
+check("docs/03 states 2,646 / 2,601 / 1,615; 2,607 and 2,635 / 2,590 / 1,605 only in the correction", "2,646 / 2,601 / 1,615" in d3 and stale_only_corrected("docs/03-names-and-hashes.md", "2,607|2,635 / 2,590 / 1,605"))
+check("check_chapter2 pins 8,114 of 26,665 names (30.4 %), 18,551 unresolved, stream 5,413", all(t in c2 for t in ("8,114 of 26,665", "30.4 %", "unresolved hashes (18,551)", "stream 5,413")))
+check("docs/03: 8,114 / 26,665 (30.4 %), 18,551 anonymous, stream group 5,413; 2,594 and 24,071 only on a correction or 'before' line",
+      all(t in d3 for t in ("8,114 / 26,665 (30.4 %)", '"Still anonymous" : 18551', "| stream | 6,998 | 5,413 |"))
+      and stale_only_corrected("docs/03-names-and-hashes.md", "24,071|~6,990|9\\.7 %") and "2,594 before the level rules" in d3)
 check("docs/03 resident row follows the sniffed counts", "resident/seclusion RDHS 930, CXF 930, IRDS 926, r0108 923, SXET 602, text 1,026, bin 546" in c2 and "1,026 / 930 / 930 / 926 / 923 / 602 / 546" in d3)
 
 # Shaders (docs/09, 11, 15, 18)

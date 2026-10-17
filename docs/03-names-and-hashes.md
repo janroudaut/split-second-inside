@@ -23,15 +23,17 @@ dropped). A hash that appears in several archives is one path.
 
 | group | distinct hashes | resolved |
 |---|---:|---:|
-| powerplays | 8,330 | 1,431 |
+| powerplays | 8,330 | 1,437 |
 | resident | 6,826 | 891 |
-| stream | 6,998 | 8 |
+| stream | 6,998 | 5,413 |
 | static | 3,182 | 6 |
-| level | 1,313 | 258 |
+| level | 1,313 | 367 |
 | seclusion | 16 | 0 |
 
-(Grouping by the first group of each hash; the resolved column counts a hash in every group that holds it, so
-the columns do not add up exactly. Full list: `analysis/ark-names.tsv`.)
+(Grouping by the first group of each hash; the distinct-hash column counts a hash in every group that holds it, so
+it does not add up exactly, while the resolved column does: 8,114. Full list: `analysis/ark-names.tsv`.)
+
+> Corrected: the resolved column read 1,431 / 891 / 8 / 6 / 258 (2,594 in all) before the level rules were merged; the stream group rose from 8 to 5,413 (5,405 streamed textures, `docs/34` section 10).
 
 ## Method: candidates, accepted only by hash match
 Nothing is accepted on plausibility; a candidate path is a hit if and only if its hash is the hash of an
@@ -73,6 +75,7 @@ flowchart LR
 | format strings of the exe with role vocabularies | 630 | A/B/C per template |
 | level `dirlist` names x known directories x extensions | 49 | C |
 | sibling extensions of resolved stems | 199 | B |
+| level rules (`tools/names/levels.py`, merged into the table afterwards; `docs/34`) | 5,520 (5,405 `streamtex`) | A |
 
 The format-string stage is the one that scales: the exe holds strings such as `vehicles/bodies/%s/%s.maincoll`,
 `vehicles/bodies/%s/surfacedamage.params`, `vehicles/lights/%s_lights.params`,
@@ -84,24 +87,24 @@ expected chance hits: e.g. `deformationcontrol.params` 44, `surfacedamage.params
 
 ```mermaid
 pie showData title Hashes by status (26,665)
-  "Grade A" : 500
+  "Grade A" : 6020
   "Grade B" : 1352
   "Grade L (first round)" : 528
   "Grade C (not exported)" : 214
-  "Still anonymous" : 24071
+  "Still anonymous" : 18551
 ```
 
 ## What stays anonymous [obs]
-Resolved: **2,594 / 26,665 (9.7 %)**, against 594 before. The unresolved bulk is regular:
+Resolved: **8,114 / 26,665 (30.4 %)**, against 2,594 before the level rules and 594 in the first round. The unresolved bulk is regular:
 
 | unresolved group | entries | content type |
 |---|---:|---|
-| stream archives | ~6,990 | model streams (`bin`) |
+| stream archives | ~1,585 | model streams (`bin`) |
 | static archives | ~3,176 | models (`r0108`) |
-| powerplays | 2,646 / 2,607 / 1,615 | `irds` / `bin` / `r0108` |
+| powerplays | 2,646 / 2,601 / 1,615 | `irds` / `bin` / `r0108` |
 | resident and seclusion | 1,026 / 930 / 930 / 926 / 923 / 602 / 546 | text / `rdhs` / `cxf` / `irds` / `r0108` / `sxet` / `bin` |
 
-> Corrected: the powerplays counts were 2,635 / 2,590 / 1,605 and the resident row "~1,200 each"; the sniffed counts of `check_chapter2.py` supersede them (the 2,635 of `docs/17` counts extracted files).
+> Corrected: the stream row was ~6,990 before the streamed textures were named (5,405 names, `docs/34`), the powerplays `bin` count was 2,607 before six powerplay files were named, and the earlier powerplays counts were 2,635 / 2,590 / 1,605 and the resident row "~1,200 each"; the sniffed counts of `check_chapter2.py` supersede them (the 2,635 of `docs/17` counts extracted files).
 
 [inf] These are per-level meshes, shader instances and textures whose paths are built from artist file names
 that occur neither in the executable nor in the shipped text: the only exe format strings that reach them
@@ -110,7 +113,7 @@ stored inside its `r0108` payload. Sibling extensions help only when one member 
 (`.model.stream` from `.model`: 2 hits out of 1,064 models, so streams are rarely named like their model).
 
 ## Not determined yet
-- [?] Paths of the ~6,990 stream and ~3,176 static entries (levels' model geometry). A vocabulary of the
+- [?] Paths of the ~1,585 remaining stream and ~3,176 static entries (levels' model geometry). A vocabulary of the
   artists' file names is missing; per-level lists in `resident` (`dirlist` files, 47 names) cover only params.
 - [?] Whether shaders and textures are addressed by a path hash that includes a prefix other than the plain path
   (the hit rate of `.shaderinst`/`.shaders`/`.fxc`/`.textures` is 3 to 11 against thousands of entries).
