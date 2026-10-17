@@ -16,6 +16,7 @@ pub mod motion;
 pub mod params;
 pub mod rest;
 pub mod settings;
+pub mod weight_transfer;
 
 pub use curve::Curve;
 pub use params::Params;
