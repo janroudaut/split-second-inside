@@ -213,6 +213,17 @@ check("0x5710c0 (the lookup) hashes the name, then binary-searches a table of 20
       "call 0x571080" in tf and "mov edx, dword ptr [ebx + edx*4 + 0x10]" in tf and "lea edx, [eax + eax*4]" in tf and "jae 0x571102" in tf and "mov ecx, dword ptr [ebp]" in tf and "mov ebx, dword ptr [ebp + 4]" in tf)
 check("the same function falls back to a second table, binary-searched by string comparison (call 0x530970) when the hash is not found",
       "call 0x530970" in tf and "cmp dword ptr [ebp + 0xc], 0" in tf, tf[:3])
+callers = set()
+for i in range(len(text) - 4):
+    if text[i] == 0xE8 and TL + i + 5 + struct.unpack_from("<i", text, i + 1)[0] == 0x5710C0:
+        callers.add(owner(TL + i))
+check("0x5710c0 is called from 0x571390 (the function named by the string 'ArkLoader::do_open(\"%s\")' in strings.tsv)",
+      len(callers) >= 1 and 0x571390 in callers and any(r[1].startswith('ArkLoader::do_open("%s"): mInstanceCount') and "00571390" in r[2] for r in STR), sorted(hex(c) for c in callers))
+vt = {(r[0][4:-2], int(r[3], 16)) for r in (l.split() for l in open(ROOT + "/analysis/rtti-all.txt") if l.startswith(".?AV")) if r[0][4:-2] in ("ArkFactory", "ArkFileFinder", "ArkLoader", "CachedLoader")}
+check("RTTI: ArkFactory vtable 0xba0338, ArkLoader 0xba03a4, ArkFileFinder 0xba03ec, CachedLoader 0xba08bc",
+      {("ArkFactory", 0xBA0338), ("ArkLoader", 0xBA03A4), ("ArkFileFinder", 0xBA03EC), ("CachedLoader", 0xBA08BC)} <= vt, sorted(vt))
+n_h = 26665
+check("birthday bound: 26,665 hashes of 32 bits give n(n-1)/2 / 2^32 = 0.083 expected colliding pairs", round(n_h * (n_h - 1) / 2 / 2**32, 3) == 0.083, n_h * (n_h - 1) / 2 / 2**32)
 rows = list(csv.DictReader(open(ROOT + "/analysis/ark-names.tsv"), delimiter="\t"))
 check("all 2,594 recovered paths are lower case with '/' separators and hash to their entry (the exe lower-cases before hashing, so only the lower-case form can match)",
       len(rows) == 2594 and all(r["path"] == r["path"].lower() and "\\" not in r["path"] and hash_path(r["path"]) == int(r["hash"], 16) for r in rows))
