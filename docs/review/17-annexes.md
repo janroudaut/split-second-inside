@@ -182,6 +182,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_interface.py` | the 136 `.gfx` movies, the 324 typed commands, Scaleform linked vs reached, the custom renderer, the front end and the HUD parameters | 10 |
 | `check_irds_format.py` | 3,899 `IRDS` files parse byte for byte, with their invariants | — |
 | `check_main_loop.py` | startup chain, the frame loop at 1/30 s with two ticks, the fixed 1/60 s step, the substep order of `0x4b2670` | 3 |
+| `check_frame_order.py` | `Present` wrapper and its 11 call sites, vsync parameters, the 137 post-loop calls of `0x4b2670`, HDR target formats | 3, 4 |
 | `check_memory.py` | allocators (Slag heap, per-thread, 64 MiB), the thread census, `JobStream`, `BackgroundLoader`, overlapped reads, sector streaming budgets, unread tweaks | 12 |
 | `check_middleware_usage.py` | linked versus reached for every library by one reachability method with three nested bounds | 14 |
 | `check_names.py` | the recovered archive paths all hash into the archive tables; counts of the recovery run | 2 |
