@@ -348,7 +348,7 @@
    }
   },
   {
-   "label": "depth-of-field",
+   "label": "clip-planes",
    "params": [
     "Far",
     "Near"
@@ -587,7 +587,7 @@
    }
   },
   {
-   "label": "subject",
+   "label": "depth-of-field",
    "params": [
     "DOFBlendAmount",
     "DOFBlurAmount",
@@ -1666,7 +1666,7 @@
    }
   },
   {
-   "label": "rail-timed",
+   "label": "look-at-spline",
    "params": [
     "Delay",
     "RenderSpline",
@@ -1790,7 +1790,7 @@
    }
   },
   {
-   "label": "subject",
+   "label": "depth-of-field",
    "params": [
     "DOFBlendAmount",
     "DOFBlurAmount",
@@ -2994,34 +2994,35 @@
   }
  ],
  "labels": {
-  "fade": 65,
-  "orbit": 3,
-  "track-height": 18,
-  "overlay-flash": 10,
-  "drift": 43,
   "impulse-shake": 2,
-  "timed-shake": 107,
+  "drift": 43,
+  "vignette": 79,
+  "track-height": 18,
+  "depth-of-field": 94,
+  "fade": 65,
+  "screen-space-motion-blur": 67,
+  "rail": 384,
+  "blur-ramp": 97,
   "time-warp": 74,
+  "blur-velocity": 1,
   "fov-ramp": 230,
+  "collision-ellipsoid": 1,
+  "noise-scaled": 79,
+  "spring": 3,
+  "roll": 22,
+  "orbit": 3,
+  "timed-shake": 107,
+  "other": 4,
+  "noise": 345,
   "stationary-offset": 3,
   "chase": 2,
-  "noise-scaled": 79,
-  "blur-velocity": 1,
-  "noise": 345,
-  "subject": 360,
-  "depth-of-field": 118,
-  "rail": 384,
-  "collision-ellipsoid": 1,
-  "screen-space-motion-blur": 67,
-  "blur-ramp": 97,
-  "vignette": 79,
-  "roll": 22,
-  "rail-timed": 10,
-  "spin": 4,
-  "other": 4,
-  "spring": 3,
+  "subject": 266,
   "free-camera": 3,
-  "fixed-camera": 657
+  "fixed-camera": 657,
+  "clip-planes": 118,
+  "spin": 4,
+  "look-at-spline": 10,
+  "overlay-flash": 10
  },
  "classes_without_data": [
   "cAdjustFocalPointOnCameraPitchOrientationBehaviorData",

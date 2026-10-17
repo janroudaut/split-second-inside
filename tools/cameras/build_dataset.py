@@ -7,10 +7,10 @@ import params
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 
-# First matching rule wins; labels are inferred from parameter names only.
+# First matching rule wins; labels are inferred from parameter names, the class (analysis/camera-classes.tsv) is the measured identity.
 RULES = [
     ("rail", {"SplineID", "TimeToTraverse"}),
-    ("rail-timed", {"SplineID", "SplineTraversalTime"}),
+    ("look-at-spline", {"SplineID", "SplineTraversalTime"}),
     ("rail-position", {"PositionAlongSpline"}),
     ("proximity-shake", {"PositionAmplitude", "ProximityShake"}),
     ("timed-shake", {"MaxShakeDistance", "PositionAmplitude.x"}),
@@ -21,8 +21,9 @@ RULES = [
     ("fov-ramp", {"StartTime", "EndTime", "FoVStart", "FoVEnd"}),
     ("fixed-camera", {"FieldOfView16To9", "Orientation.qs"}),
     ("free-camera", {"RotationSpeed", "TranslationSpeedMaximum"}),
+    ("depth-of-field", {"DOFBlurAmount"}),
     ("subject", {"SubjectID"}),
-    ("depth-of-field", {"Far", "Near"}),
+    ("clip-planes", {"Far", "Near"}),
     ("blur-ramp", {"BlurStartAmount", "BlurEndAmount"}),
     ("blur-velocity", {"StartVelocityMultiplier"}),
     ("vignette", {"VignetteInnerDistance"}),

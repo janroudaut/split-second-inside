@@ -40,6 +40,9 @@ spot = {"cRollBehaviorData": {"RollAngle"}, "cClipPlaneBehaviorData": {"Far", "N
         "cFixedToWorldCameraData": {"FieldOfView16To9", "FieldOfView4To3", "InitFromPreviousCam", "Orientation.qs", "Orientation.qx", "Orientation.qy",
                                     "Orientation.qz", "Position.x", "Position.y", "Position.z", "Range", "UseSetOrientation", "UseSetPosition"}}
 check("spot checks: Roll, ClipPlane (Near/Far), DeltaTimeReset, FixedToWorld", all(table[c][2] == p for c, p in spot.items()))
+lab = {s["label"]: s["classes"] for s in sigs if len(s["classes"]) == 1}
+check("labels follow the classes: the Near/Far sections are cClipPlane (not depth of field), DOF sections are cDOF/cDOFLinear",
+      lab["clip-planes"] == ["cClipPlaneBehaviorData"] and {c for s in sigs if s["label"] == "depth-of-field" for c in s["classes"]} == {"cDOFBehaviorData", "cDOFLinearBehaviorData"})
 v, sl, _ = table["cFixedToSplineCameraData"]
 calls = collections.defaultdict(set)
 for r in classes.tsv("calls.tsv"):
