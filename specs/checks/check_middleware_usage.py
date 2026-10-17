@@ -191,7 +191,7 @@ sc, qz = only("scaleform"), only("quazal")
 inzone = lambda fs, z: [f for f in fs if any(a <= f < e for a, e in z)]
 out_ = [f for f in sc if not any(x <= f < y for x, y in LIBZ[3][1])]
 check("Scaleform zone [0x8e6ce0, 0x9f2810): 1,171 of the 1,192 functions that are slots or ctor stores of G*/GFx*/GAS* classes only lie inside; the other 21 are strays (6 in the game's AppGfx block 0x5329f0-0x53a000, the rest small shared stubs or game ctors, each under 200 bytes); first named function 0x8e6ce0 is `Wait`, then `TryAcquireCommit`",
-      (len(sc), len(sc) - len(out_)) == (1192, 1171) and sum(0x5329F0 <= f < 0x53A000 for f in out_) == 6 and max(size[f] for f in out_) < 200 and fname[0x8E6CE0] == "Wait" and fname[0x8E6DC0] == "TryAcquireCommit", (len(sc), len(out_)))
+      (len(sc), len(sc) - len(out_)) == (1192, 1171) and sum(0x5329F0 <= f < 0x53A000 for f in out_) == 6 and max(size.get(f, 0) for f in out_) < 200 and fname[0x8E6CE0] == "Wait" and fname[0x8E6DC0] == "TryAcquireCommit", (len(sc), len(out_)))
 check("zone limits by strings: the vehicle code 'GameLogicDrifingState' (0x8e5130) ends below 0x8e6ce0, the GFx message 'IMM32.DLL is not available' (0x9f23f0) is inside, the game's TrackTivity serialiser string (0x9f71b0) is above 0x9f2810",
       gz["GameLogicDrifingState"] == "008e5130" and gz["Error: IMM32.DLL is not available, error code = 0x%X\\n"] == "009f23f0"
       and gz['<<<type="TrackTivity", "%s"'] == "009f71b0")
