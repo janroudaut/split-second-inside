@@ -1697,6 +1697,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "ss-ai"
+version = "0.1.0"
+
+[[package]]
 name = "ss-assets"
 version = "0.1.0"
 dependencies = [
