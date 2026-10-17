@@ -183,9 +183,10 @@ pub struct Write {
     pub guard: &'static str,
 }
 
-/// A pass-key use in the code.
+/// A pass-key use in the code: the walk root (a section of the scene renderer), the function and the call address.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Site {
+    pub root: u32,
     pub function: u32,
     pub address: u32,
 }
@@ -432,6 +433,47 @@ pub fn vertex_elements(decl: &Decl) -> Vec<VertexElement> {
         .collect()
 }
 
+/// One vertex attribute of a draw: where it sits in the vertex, and the shader input register that reads it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Attribute {
+    pub shader_location: u32,
+    pub offset: u32,
+    pub format: VertexFormat,
+}
+
+/// A vertex declaration matched to a vertex shader's inputs by (usage, usage index), as D3D9 does.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct VertexLayout {
+    pub attributes: Vec<Attribute>,
+    /// Shader inputs with no element: D3D9 reads (0, 0, 0, 1); (usage, usage index, register).
+    pub missing: Vec<(u8, u8, u32)>,
+    /// Elements no shader input reads.
+    pub unused: usize,
+    /// Matched elements whose type has no wgpu equivalent (D3D9 converts integers to float).
+    pub unsupported: usize,
+}
+
+/// Matches `elements` (one stream) to the input declarations of a vertex shader.
+pub fn vertex_layout(elements: &[VertexElement], vs: &ss_shader::Shader) -> VertexLayout {
+    let mut out = VertexLayout::default();
+    let mut used = vec![false; elements.len()];
+    for d in vs.decls.iter().filter(|d| d.file == ss_shader::File::Input) {
+        let hit = elements.iter().position(|e| e.usage as u8 == d.usage && e.usage_index == d.usage_index);
+        match hit {
+            None => out.missing.push((d.usage, d.usage_index, d.index)),
+            Some(i) => {
+                used[i] = true;
+                match elements[i].ty.vertex_format() {
+                    Some(format) => out.attributes.push(Attribute { shader_location: d.index, offset: u32::from(elements[i].offset), format }),
+                    None => out.unsupported += 1,
+                }
+            }
+        }
+    }
+    out.unused = used.iter().filter(|u| !**u).count();
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -508,6 +550,38 @@ mod tests {
         }
         assert_eq!(DeclType::Float16x4.size(), 8);
         assert_eq!(DeclType::Ubyte4N.vertex_format(), Some(VertexFormat::Unorm8x4));
+    }
+
+    #[test]
+    fn layout_matches_inputs_by_semantic() {
+        use ss_shader::{Decl as ShaderDecl, File, Shader, Stage};
+        let input = |index: u32, usage: u8, usage_index: u8| ShaderDecl { file: File::Input, index, mask: 0xf, usage, usage_index, centroid: false, sampler: None };
+        let vs = Shader {
+            stage: Stage::Vertex,
+            major: 3,
+            minor: 0,
+            ctab: vec![],
+            decls: vec![input(0, 0, 0), input(1, 5, 1), input(2, 5, 3)],
+            def_f: vec![],
+            def_i: vec![],
+            def_b: vec![],
+            insts: vec![],
+        };
+        let d = Decl {
+            stride: 0,
+            elements: [(0, 0, 2, 0, 0), (0, 12, 15, 5, 0), (0, 16, 8, 5, 1)]
+                .map(|(stream, offset, ty, usage, index)| Element { stream, offset, ty, usage, index })
+                .to_vec(),
+        };
+        let l = vertex_layout(&vertex_elements(&d), &vs);
+        assert_eq!(
+            l.attributes,
+            vec![
+                Attribute { shader_location: 0, offset: 0, format: VertexFormat::Float32x3 },
+                Attribute { shader_location: 1, offset: 16, format: VertexFormat::Unorm8x4 },
+            ]
+        );
+        assert_eq!((l.missing.clone(), l.unused), (vec![(5, 3, 2)], 1));
     }
 
     #[test]

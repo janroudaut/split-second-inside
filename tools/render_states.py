@@ -581,7 +581,7 @@ def pass_variants(exe):
         alt = tuple(dict.fromkeys(alt))
         key = (definite, alt)
         vs = by.setdefault(st["name"], {})
-        vs.setdefault(key, []).append((st["fn"], st["addr"]))
+        vs.setdefault(key, []).append((st["root"], st["fn"], st["addr"]))
     return {n: [dict(definite=k[0], guarded=k[1], sites=sorted(set(v))) for k, v in sorted(vs.items(), key=lambda kv: kv[1][0])] for n, vs in by.items()}
 
 
@@ -660,6 +660,31 @@ def vendor_writes(exe):
     return out
 
 
+_NO_DST = {0x00, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F,
+           0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x51, 0x52, 0x53}
+
+
+def colour_outputs(code):
+    """Indices of the colour output registers (oC#) a D3D9 SM3 pixel shader writes."""
+    n = len(code) // 4
+    t = struct.unpack_from(f"<{n}I", code)
+    i, outs = 1, set()
+    while i < n:
+        w = t[i]
+        op = w & 0xFFFF
+        if op == 0xFFFE:
+            i += 1 + ((w >> 16) & 0x7FFF)
+            continue
+        if op == 0xFFFF:
+            break
+        ln = (w >> 24) & 0xF
+        d = t[i + 2] if op == 0x1F else (None if op in _NO_DST or ln < 1 else t[i + 1])
+        if d is not None and ((d >> 28) & 7) | ((d >> 8) & 0x18) == 8:
+            outs.add(d & 0x7FF)
+        i += 1 + ln
+    return tuple(sorted(outs))
+
+
 def extract(exe=None):
     exe = exe or Exe()
     if exe._starts is None:
@@ -721,7 +746,7 @@ def to_rust(d):
         for v in vs:
             de = ", ".join(f"Write {{ state: {_sid(i)}, value: {_rv(x)}, guard: \"\" }}" for i, x in v["definite"])
             gu = ", ".join(f"Write {{ state: {_sid(i)}, value: {_rv(x)}, guard: {_rs(g)} }}" for i, x, g in v["guarded"])
-            si = ", ".join(f"Site {{ function: {f:#x}, address: {a:#x} }}" for f, a in v["sites"])
+            si = ", ".join(f"Site {{ root: {r:#x}, function: {f:#x}, address: {a:#x} }}" for r, f, a in v["sites"])
             w(f"        Variant {{ definite: &[{de}], guarded: &[{gu}], sites: &[{si}] }},")
         w("    ] },")
     w("];\n")

@@ -42,7 +42,7 @@ flowchart TD
 | `ss-gfx-vm` | ActionScript 1/2 virtual machine for the GFx movies on top of `ss-gfx-formats`, no rendering. Documentation chapter pending **[?]**. |
 | `ss-display` | Display plan from a user setting and a capability report; adapter ranking with a hybrid-laptop policy. `docs/32`. |
 | `ss-ai` | AI as pure logic: manager update order, drivers, difficulty data, rubber banding, control output. `docs/30` (pending **[?]**). |
-| `ss-materials` | Material data from bytes: `IRDS` records, `RDHS` schemas, `CXF` shader libraries, the link from a model's material key to a vertex+pixel bytecode pair with bindings by name. `docs/33`. |
+| `ss-materials` | Material data from bytes: `IRDS` records, `RDHS` schemas, `CXF` shader libraries, the link from a model's material key to a vertex+pixel bytecode pair with bindings by name; the render states the exe sets per pass, the vertex-declaration maps and the matching of a declaration to a vertex shader (`render_state`). `docs/33`, `docs/35`. |
 | `ss-level` | Level content and placement from bytes: sector info and stream-texture layout, start grids, triggers, powerplay definitions, placed models and timelines, moving assets, AI track, collision packfile references (through `hkx`). `docs/34`. |
 | `ss-driving` | Glue that puts a car on the rigid-body world over a level's collision: collision meshes and props from `.hkColl` / `.hkRBs` to `ss-physics` shapes, the chassis body (origin versus centre of mass), wheel rays with the chassis reject listener, the post-step update that turns `ss-vehicle` outputs into body commands, a stand-in wheel-force model behind a trait. `docs/36`. |
 

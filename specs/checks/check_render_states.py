@@ -269,6 +269,64 @@ try:
 except Exception as ex:  # out/ absent
     print("SKIP model scan:", ex)
 
+# ---------------------------------------------------------------- 6b. colour outputs of the pixel shaders per pass
+try:
+    import collections
+    import glob
+
+    import cxf as cxfmod
+    import irds as irdsmod
+    from fcommon import OUT
+
+    outs = collections.defaultdict(collections.Counter)
+    known = {key(n): n for n in ("opaque alphatest shadow_opaque shadow_alphatest corona decal_alphablend pre_zed opaque_far opaquebackdrop unlit decal_alphatest alpha default "
+                                 "posh_alpha alphatest_reflection opaque_reflection skydome ss_water alpha_motion").split()}
+    for arch in sorted(os.listdir(OUT)):
+        base = os.path.join(OUT, arch)
+        names, ps = {}, {}
+        for f in glob.glob(base + "/**/*.irds", recursive=True):
+            try:
+                for rec in irdsmod.parse(open(f, "rb").read())["records"]:
+                    names[rec["key"]] = rec["name"]
+            except Exception:
+                pass
+        for f in glob.glob(base + "/**/*.cxf", recursive=True):
+            try:
+                for b in cxfmod.parse(open(f, "rb").read())["blocks"]:
+                    ps[b["name"]] = b["ps"]["code"]
+            except Exception:
+                pass
+        cache = {}
+        for f in glob.glob(base + "/**/*.r0108", recursive=True):
+            d = open(f, "rb").read()
+            r = None
+            for vb in (False, True):
+                try:
+                    r = r0108.parse(d, vb)
+                    break
+                except Exception:
+                    pass
+            for m in (r or {}).get("members", []):
+                for e in m["entries"]:
+                    nm = names.get(e["material"])
+                    if nm is None or "0" + nm[1:] not in ps:
+                        continue
+                    nm = "0" + nm[1:]
+                    if nm not in cache:
+                        cache[nm] = R.colour_outputs(ps[nm])
+                    outs[known.get(m["key"], hex(m["key"]))][cache[nm]] += 1
+    if outs:
+        mrt, one = (0, 1, 2), (0,)
+        want = {"opaque": {mrt, one}, "alphatest": {mrt}, "decal_alphablend": {mrt}, "decal_alphatest": {mrt}, "opaquebackdrop": {mrt}, "posh_alpha": {mrt}, "alpha_motion": {mrt},
+                "alpha": {one}, "corona": {one}, "pre_zed": {one}, "opaque_far": {one}, "opaque_reflection": {one}, "alphatest_reflection": {one}, "shadow_opaque": {one},
+                "shadow_alphatest": {one}, "ss_water": {one}, "skydome": {mrt, one}, "default": {mrt, one}, "unlit": {mrt, one}}
+        got = {k: set(v) for k, v in outs.items()}
+        check("pixel shaders write colour outputs oC0..oC2 (three-target G-buffer) in opaque, alphatest, decal_alphablend, decal_alphatest, opaquebackdrop, posh_alpha, alpha_motion "
+              "and only oC0 in alpha, corona, pre_zed, opaque_far, the reflection and shadow passes, ss_water (skydome, default, unlit, opaque: both)",
+              got == want, {k: dict(v) for k, v in sorted(outs.items())})
+except ImportError as ex:
+    print("SKIP shader outputs:", ex)
+
 # ---------------------------------------------------------------- 7. Rust table
 fresh = R.to_rust(R.extract(exe))
 disk = open(R.RUST_PATH).read()
@@ -280,7 +338,7 @@ check("the `rs` constants of render_state.rs equal the D3DRS ids of the extracto
 env = dict(os.environ)
 env.setdefault("CARGO_TARGET_DIR", os.path.join(ROOT, "ss", "target"))
 r = subprocess.run(["cargo", "test", "-q", "-p", "ss-materials", "--lib", "render_state"], cwd=os.path.join(ROOT, "ss"), env=env, capture_output=True, text=True)
-check("cargo test -p ss-materials render_state passes (9 unit tests)", r.returncode == 0 and "9 passed" in r.stdout, (r.stdout[-200:] + r.stderr[-200:]).replace("\n", " | "))
+check("cargo test -p ss-materials render_state passes (10 unit tests)", r.returncode == 0 and "10 passed" in r.stdout, (r.stdout[-200:] + r.stderr[-200:]).replace("\n", " | "))
 w = subprocess.run(["cargo", "check", "-q", "--target", "wasm32-unknown-unknown", "-p", "ss-materials"], cwd=os.path.join(ROOT, "ss"), env=env, capture_output=True, text=True)
 check("ss-materials builds for wasm32-unknown-unknown", w.returncode == 0, w.stderr[-300:])
 done()

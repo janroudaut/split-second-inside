@@ -33,6 +33,7 @@ flowchart LR
 | `passes` | `crc32`, `pass_key`, `pass_name`, the 24 pass names of the exe. |
 | `sampler` | `SamplerStates::of`: the 8 raw state pairs as named fields. |
 | `variant` | `depth_variant(&DepthSupport)`: the device variant digit as `0x50d340` computes it. |
+| `render_state` | The render states the exe writes per pass (baseline, setters, pass state sets, scene program), the file-to-D3D vertex element maps and `vertex_layout`. Chapter 35. |
 
 The crate depends on `ss-assets` (models, `ArkSource`) and `ss-shader` (bytecode parser, CTAB); no I/O, `#![forbid(unsafe_code)]`, builds for `wasm32-unknown-unknown` **[obs]** (`check_materials.py`).
 
@@ -125,7 +126,7 @@ The mapping key = `D3DSAMP` - 1 is **[inf]** (the loader that fills the block fr
 
 ## 6. What is not in the data, and open points
 
-- **Blend, depth, cull, alpha test as data: not found.** None of `IRDS`, `RDHS`, `CXF` or the model carries them; the shaders and records contain constants and sampler states only. The pass names suggest the roles (`opaque`, `alphatest`, `alpha`, `decal_*`, `shadow_*`, `corona`, `skydome`...) but nothing ties a pass to a Direct3D state in the data. The exe sets them in code: the frame builder `0x4b6300` and its siblings activate passes by hash (`0x7a6db0`, `0x7a6dd0` through `0x815150`, `0x8152f0`), the per-pass objects are in the renderer (`+0xd00`), and 257 instructions in 98 code pages load a vtable slot `+0xe4` (the `SetRenderState` slot of the device, but other classes use the offset too). Tracing them to a per-pass table is the open work; until then `ss-materials` carries no render-state type and nothing is derived from the pass names. **[?]**
+- **Blend, depth, cull, alpha test as data: not found, and found in code.** None of `IRDS`, `RDHS`, `CXF` or the model carries them. The exe writes them through a state cache (`0x50a0e0`, flush `0x405750`) from the scene renderer `0x4b7bb0` and its sections; `ss-materials::render_state` carries the baseline, the 20 typed setters, the writes in effect at each pass-key use and the scene program. Chapter 35 gives the method, the per-pass sets and what stays open (render-target and viewport binding per pass). The pass name does not select a state by itself: the sets belong to the code sections (`0x4b6300`, `0x4b6e50`, `0x4b71b0`, `0x4b7340`, `0x78bc20`, `0x78c2a0`...). **[obs]**
 - The model-side lookup that turns a material key into a material, and the behaviour for a key it does not find (the 378 entries, 12 key values): **[?]**; `0x512ee0`'s error combo applies to the substitution map only.
 - Which `IRDS` file of a library a model's key is looked up in when several define it (298 entries): **[?]**.
 - Meaning of `word2` of the `CXF` header, of `PAMS` `nsub` and of the index passed to `0x512fc0`: **[?]**.
