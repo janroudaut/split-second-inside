@@ -22,7 +22,7 @@ The pseudo-code is decompiler output (Ghidra), not original code. Addresses are 
 | Rendering | **after** the update, in the same thread, once per frame (not per substep) | [obs] |
 | Startup | CRT → static constructors → `WinMain` → "Init::Main" thread → window and Direct3D 9 → file system → game state machine → bootstrap (`Bootup`) | [obs] |
 | Threads | the main thread waits for the `Init::Main` thread (`WaitForSingleObject`), which runs the state loop | [obs] for the wait, [inf] for "the whole game" |
-| Audio, inputs, cameras | partial positions; the audio is not located | see §8 |
+| Audio, inputs, cameras | pad polling inside the pump (`0x410380` → `0x40d920`); the audio runs on **its own thread** (`0x7ec9b0`, [chapter 9](09-audio.md)); cameras only roughly placed | see §8 |
 
 ---
 
@@ -297,12 +297,14 @@ multiplies the dt and the total in place.
 - **Inputs.** [obs] The Windows message pump (`PeekMessageA`, `TranslateMessage`, `DispatchMessageA`) and the update of the
   object `0xd646c8` happen **once per frame, before `Update`**. Input actions are read through slot `+4` of
   this object from `0x7bdf30` (once per frame, rewind trigger) and from `0x53a390` (per substep, debug
-  actions): the two substeps of a frame therefore see the **same** input state [inf]. The exact content of `0x410380`
-  (device polling) is not read: **[?]**.
-- **Audio.** [?] FMOD `update` is not imported by name (virtual call on the event object). The methods of
+  actions): the two substeps of a frame therefore see the **same** input state [inf]. `0x410380` calls `0x40d920`, the per-device
+  DirectInput `Poll` and `GetDeviceState` (call edge in `calls.tsv`; [chapter 16](16-what-the-port-learned.md) §3.3,
+  `check_review_links.py`) **[obs]**.
+- **Audio.** [obs] FMOD `update` is not imported by name (virtual call on the event object). The methods of
   `LLAudio2::cAudioSystemImpl` that touch the audio global `0xd91c48` have **no static call edge** from
-  `Update`, `Render` or the frame loop: this does not prove their absence (`calls.tsv` has no indirect calls).
-  Hypothesis [inf]: update through another path, possibly a dedicated thread (see the audio chapter, T15).
+  `Update`, `Render` or the frame loop. [chapter 9](09-audio.md) found the path: the substeps only post commands, flushed right after
+  `0x4b4f90` (`0x4af6a0` → `cApu::Flush`, `0x7ec270`), and a dedicated thread (`0x7ec9b0`) runs `cAudioManager::Update` and `LLAudio2::Update`;
+  the first version of this paragraph (a hypothesis) is therefore confirmed.
 - **Cameras.** [inf] `0x5824a0`, after the substeps, is a neighbour of `cCameraTimelineManager`; the player views
   (`0x7c45d0`) are built at the end of `Update`, before rendering.
 
@@ -347,12 +349,12 @@ inputs not established) → audio → dictionary.
 
 1. ~~**Which call is `hkpWorld::stepDeltaTime`** and the value of the mode `+0xc034`~~ — refined in [chapter 5](05-physics.md) §4.3: `0x53a390` resets the TOI counters, wakes one Havok worker thread (`0x673e80`) and waits for it (`0x673ee0`); the mode `+0xc034` is the start mode 0..3 of §3.2 (0 in shipping).
 2. ~~Where and how the audio is updated~~ — answered in [chapter 9](09-audio.md): commands are posted during the substeps, flushed right after `0x4b4f90` (`0x4af6a0` → `cApu::Flush`, `0x7ec270`), and a dedicated thread (`0x7ec9b0`) runs `cAudioManager::Update` and `LLAudio2::Update`.
-3. **How a state designates its successor** (return value of *Run*, globals `0xd660bc`/`0xd66af4`) and whether `InGameMovie` has a successor.
-4. **The complete conditions** of the `0x4b2670` / `0x4b2120` choice, the flag `[this+0x10]`, and the meaning of the predicate `0x7990b0` (`+8` ∈ {2, 3}).
-5. **The content of `0x410380`**: where DirectInput/XInput is actually polled (the rest of the exe imports a single XInput call only).
-6. **Where the screen is presented** (`Present`) and whether vertical synchronization is awaited: the 30 frames/s limit is in the loop, the presentation is not located.
+3. **How a state designates its successor** (return value of *Run*, globals `0xd660bc`/`0xd66af4`) and whether `InGameMovie` has a successor. Still open; [chapter 10](10-interface.md) (question 7) meets the same gap on the front-end side.
+4. **The complete conditions** of the `0x4b2670` / `0x4b2120` choice, the flag `[this+0x10]`, and the meaning of the predicate `0x7990b0` (`+8` ∈ {2, 3}). Still open. What the "view preparations" of `0x4b2120` include is partly answered by [chapter 12](12-memory-and-streaming.md) §5: it computes the sector streaming priority from the number of active views (`0x794200`) **[obs]**.
+5. ~~**The content of `0x410380`**: where DirectInput/XInput is actually polled (the rest of the exe imports a single XInput call only).~~ — answered: `0x410380` calls `0x40d920` (DirectInput 8 `Poll` + `GetDeviceState(0x110)` per device); XInput is imported for vibration only ([chapter 16](16-what-the-port-learned.md) §3.3, [chapter 14](14-middleware.md) §7, `check_input.py`).
+6. **Where the screen is presented** (`Present`) and whether vertical synchronization is awaited: the 30 frames/s limit is in the loop, the presentation is not located. No later chapter locates it either ([chapter 4](04-rendering.md) does not cover the Direct3D 9 device calls).
 7. **The detail of the post-processing of `0x4b2670`** after the substeps (≈ 140 direct calls after the loop) and the exact order cameras / score / interface within it.
-8. **The role of each of the 18 substep calls**: only the order and a few functions are measured. The physics calls are detailed in [chapter 5](05-physics.md) §11.
+8. **The role of each of the 18 substep calls**: only the order and a few functions are measured. The physics calls are detailed in [chapter 5](05-physics.md) §11, the rewind and takedown calls in [chapter 7](07-powerplays-and-rewind.md), the AI update in [chapter 8](08-ai.md); the rest is open.
 9. **Slots 1 and 2 of `Init::cSystem`** (`0xa13120`, `0xa13200`) are not read.
 
 ## Checks that lock this chapter

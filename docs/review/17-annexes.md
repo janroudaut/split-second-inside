@@ -192,6 +192,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_r0108_format.py` | `r0108` variant A (11,385 files): `.stream` naming rule, nodes, geometry inside the boxes; 64-bit values read as two words, high word first | — |
 | `check_rdhs_format.py` | 1,274 `RDHS` files parse byte for byte; 36,987 blocks | — |
 | `check_render_chain.py` | projection construction, `.fxc` containers, the 16 tone-mapper shaders, luminance, rendering RTTI | 4 |
+| `check_review_links.py` | the links of the review resolve, every check is listed here, the chapter map is complete, the cross-chapter corrections of the editorial pass hold | all |
 | `check_rewind_structure.py` | 11 rewind subsystems built by a single function, 4 virtual slots each | 7 |
 | `check_takedown_cameras.py` | takedown cameras, the rewind marker and its 16-slot queue, the rewind amount, control hand-back timers | 7 |
 | `check_tools.py` | the `TweakVar` system, the `.params` loader, the debug menus, live updates | 13 |
