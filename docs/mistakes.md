@@ -315,3 +315,9 @@ Chronological. Format: *what happened → cause → fix*.
 194. **Float16 exceptions searched by file stem (formats)**: ten levels have a `c14a787d`. Searched by path; the 8 meshes are in graveyard.
 195. **DDS size formula incomplete (formats)**: cubemaps (6 faces) and uncompressed images missing. Extended formulas, 5,409/5,409 exact.
 196. **Total of pass-key entries estimated (formats)**: 312,866 was an estimate; measured 317,608.
+197. **Test events built with gilrs `Code` (gilrs adapter)**: `Code` is opaque and not constructible outside gilrs. An intermediate enum `Ev` without `Code`, with `From<EventType>`.
+198. **gilrs default filters silently add a dead zone**: `Gilrs::new()` enables a 0.1 dead-zone filter, a jitter filter and the D-pad conversion, contradicting the original (no software dead zone). `GilrsBuilder::with_default_filters(false)`, enforced by a check.
+199. **`specs/run.sh` exceeds the 120 s default tool timeout**: run without an explicit timeout, the script goes to the background. Rerun with a 600 s timeout.
+200. **`pkill -f` pattern matching its own shell (browser test)**: the pattern appeared in the command line of the shell that ran it and killed it (exit 144). Use a bracketed pattern such as `[h]ttp.server`.
+201. **`ss-web` start aborted on `unwrap` when no GPU adapter exists**: `create_surface(...).unwrap()` and `expect` calls in `Renderer::new` (messages in French). `start` returns `Result<(), JsError>`, `Renderer::new` returns `Result<Self, RenderError>`, messages in English.
+202. **Canvas readback taken as proof of rendering (browser test)**: WebGPU canvas readback returned transparent pixels in headless SwiftShader even after rendering; no conclusion about the triangle is drawn from it.
