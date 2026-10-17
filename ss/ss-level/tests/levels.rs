@@ -157,6 +157,28 @@ fn all_levels_describe_and_agree() {
             add("placed_mask_below_256", (m.subtrack_mask < 256) as u64);
             add("placed_mask_within_subtracks", (m.subtrack_mask >> d.subtracks.len().min(31) == 0) as u64);
         }
+        // model references: how many of each source name an entry of the powerplay archives
+        let pp_has = |p: &str| a.exists(names::Mount::Powerplays, p);
+        add("modelref_placed", d.placed_models.len() as u64);
+        add("modelref_placed_resolved", d.placed_models.iter().filter(|m| m.candidate_paths(name).iter().any(|p| pp_has(p))).count() as u64);
+        for (roots, tot, ok) in [(&d.moving_assets, "modelref_moving", "modelref_moving_resolved"), (&d.powerplay_moving_assets, "modelref_pp_moving", "modelref_pp_moving_resolved")] {
+            for r in roots.iter() {
+                r.walk(&mut |n| {
+                    if let Some(stem) = n.model_stem() {
+                        add(tot, 1);
+                        add(ok, pp_has(&format!("{stem}.model")) as u64);
+                    }
+                });
+            }
+        }
+        for s in &d.subtracks {
+            for (_n, t) in &s.timelines {
+                for e in t.effects.iter().filter_map(|e| e.model_path()) {
+                    add("modelref_effect5", 1);
+                    add("modelref_effect5_resolved", pp_has(&e) as u64);
+                }
+            }
+        }
         add("highlight_tags", d.highlight_tags.len() as u64);
         for t in &d.highlight_tags {
             assert_eq!(t.id_crc, crc32(t.id.as_bytes()));
@@ -193,7 +215,7 @@ fn all_levels_describe_and_agree() {
             ("levels", 11), ("sectors", 1268), ("streamtex", 5409), ("sector_lists", 38163), ("pool_multiple_of_4096", 5409), ("subtracks", 19), ("start_positions", 152),
             ("triggers", 424), ("trigger_resolved_powerplay", 409), ("trigger_dangling_powerplay", 15), ("trigger_timeline_in_timelines", 494), ("trigger_timeline_in_events_only", 7),
             ("trigger_timeline_dangling", 1), ("visibility_rows", 1324), ("visibility_entries", 207_338), ("tl_instances", 4353), ("definitions", 1663), ("timelines", 793),
-            ("timeline_effects", 16_961), ("effects_start_after_end", 889), ("effects_other_kind", 0), ("effects_type_0", 8642), ("effects_type_1", 808), ("effects_type_3", 228), ("effects_type_4", 1797), ("effects_type_5", 1228), ("effects_type_7", 1229), ("effects_type_8", 2090), ("effects_type_9", 429), ("effects_type_11", 40), ("effects_type_12", 116), ("effects_type_13", 172), ("effects_type_14", 168), ("effects_type_15", 14), ("dangling_timeline_names", 1), ("props_groups", 372), ("props_bodies", 9065), ("respot_boxes", 118),
+            ("timeline_effects", 16_961), ("effects_start_after_end", 889), ("effects_other_kind", 0), ("sectors_inside_world", 1148), ("world_subparts", 129), ("respot_inside_world_xz", 117), ("tag_powerplay_resolved", 98), ("modelref_placed", 340), ("modelref_placed_resolved", 35), ("modelref_moving", 252), ("modelref_moving_resolved", 24), ("modelref_pp_moving", 156), ("modelref_pp_moving_resolved", 24), ("modelref_effect5", 1228), ("modelref_effect5_resolved", 620), ("effects_type_0", 8642), ("effects_type_1", 808), ("effects_type_3", 228), ("effects_type_4", 1797), ("effects_type_5", 1228), ("effects_type_7", 1229), ("effects_type_8", 2090), ("effects_type_9", 429), ("effects_type_11", 40), ("effects_type_12", 116), ("effects_type_13", 172), ("effects_type_14", 168), ("effects_type_15", 14), ("dangling_timeline_names", 1), ("props_groups", 372), ("props_bodies", 9065), ("respot_boxes", 118),
             ("respot_force_crash", 80), ("pp_triggers", 439), ("pp_trigger_names_trigger_id", 424), ("pp_trigger_has_box", 439), ("pp_areas", 1450), ("pp_area_names_powerplay", 1150), ("pp_area_names_timeline", 1150), ("pp_systems", 2742), ("pp_animated_bodies", 2570), ("placed_models", 340), ("placed_pre_matches_suffix", 340), ("highlight_tags", 107), ("tag_powerplay_resolved", 98), ("collision_timelines", 249),
             ("camera_splines", 183), ("camera_spline_points", 485), ("moving_nodes", 441), ("moving_instances", 252), ("pp_moving_nodes", 281), ("pp_moving_instances", 156),
             ("light_rig_uses", 28), ("light_rigs_present", 28), ("absent_files", 1), ("tracks", 18), ("world_triangles", 719_813),

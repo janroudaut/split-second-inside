@@ -129,7 +129,7 @@ impl P<'_> {
     }
 
     /// Skip text, comments, processing instructions and doctype up to the next `<name` or `</`.
-    fn to_tag(&mut self) -> Result<()> {
+    fn skip_to_tag(&mut self) -> Result<()> {
         loop {
             while self.s.get(self.i).is_some_and(|&c| c != b'<') {
                 self.i += 1;
@@ -201,7 +201,7 @@ impl P<'_> {
             }
         }
         loop {
-            self.to_tag()?;
+            self.skip_to_tag()?;
             if self.i >= self.s.len() {
                 return err("unclosed element", self.i);
             }
@@ -224,7 +224,7 @@ impl P<'_> {
 pub fn parse(src: &[u8]) -> Result<Node> {
     let src = src.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(src);
     let mut p = P { s: src, i: 0 };
-    p.to_tag()?;
+    p.skip_to_tag()?;
     if p.i >= p.s.len() {
         return err("no root element", 0);
     }

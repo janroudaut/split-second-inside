@@ -281,6 +281,9 @@ for l in L:
                 cnt["timeline_effects"] += b.count(b"<TimeLine_Effect ")
                 for m_ in re.finditer(rb'Effect_Type="(\d+)"', b):
                     cnt["effects_type_" + m_.group(1).decode()] += 1
+                for m_ in re.finditer(rb'Effect_Name="([^"]+)" Effect_Type="5"', b):
+                    cnt["modelref_effect5"] += 1
+                    cnt["modelref_effect5_resolved"] += pp.has(m_.group(1).decode().replace("\\", "/").lower() + ".model")
         for t_ in trig:
             p_ = t_.find("Powerplay")
             d = by_crc.get(int(p_.get("idCRC"), 16))
@@ -311,6 +314,9 @@ for l in L:
             r = ET.fromstring(m)
             cnt[key + "_nodes"] += len(list(r.iter("NODE_FACTORY")))
             cnt[key + "_instances"] += len(list(r.iter("INSTANCE")))
+            for i_ in r.iter("INSTANCE"):
+                cnt["modelref_" + key] += 1
+                cnt["modelref_" + key + "_resolved"] += pp.has((i_.get("Path").replace("\\", "/") + i_.get("Name")).lower() + ".model")
     d = pp.get(f"environments/levels/{l}/{l}_powerplayinfo.dat")
     if d:
         n = struct.unpack_from("<I", d, 0)[0]
@@ -320,6 +326,10 @@ for l in L:
             idv = struct.unpack_from("<I", d, o)[0]
             ln = struct.unpack_from("<I", d, o + 4)[0]
             name = d[o + 8:o + 8 + ln]
+            cnt["modelref_placed"] += 1
+            stem = name[:-4].decode().lower()
+            side = "pre" if struct.unpack_from("<I", d, o + 8 + ln + 48)[0] == 1 else "post"
+            cnt["modelref_placed_resolved"] += pp.has(f"powerplays/animations/{l}/{side}/{stem}.model") or pp.has(f"powerplays/animations/{l}/{stem}.model")
             cnt["placed_id_is_crc"] += idv == crc(name)
             cnt["placed_pre_matches_suffix"] += (struct.unpack_from("<I", d, o + 8 + ln + 48)[0] == 1) == (name[:-4].endswith((b"_mpr", b"_pre")))
             o += 8 + ln + 56
@@ -338,7 +348,7 @@ check("one timeline name is referenced and absent from every archive", dangling_
 for k in ("triggers", "visibility_rows", "visibility_entries", "tl_instances", "definitions", "timelines", "timeline_effects", "highlight_tags", "collision_timelines",
           "camera_splines", "camera_spline_points", "moving_nodes", "moving_instances", "pp_moving_nodes", "pp_moving_instances", "placed_models",
           "trigger_resolved_powerplay", "trigger_dangling_powerplay", "trigger_timeline_in_timelines", "trigger_timeline_in_events_only", "trigger_timeline_dangling",
-          "tag_powerplay_resolved", "dangling_timeline_names", *[f"effects_type_{t}" for t in (0, 1, 3, 4, 5, 7, 8, 9, 11, 12, 13, 14, 15)]):
+          "tag_powerplay_resolved", "dangling_timeline_names", "modelref_effect5", "modelref_effect5_resolved", "modelref_placed", "modelref_placed_resolved", "modelref_moving", "modelref_moving_resolved", "modelref_pp_moving", "modelref_pp_moving_resolved", *[f"effects_type_{t}" for t in (0, 1, 3, 4, 5, 7, 8, 9, 11, 12, 13, 14, 15)]):
     FIG[k] = cnt[k]
 FIG["start_positions"] = 8 * nsub
 print("  counted:", {k: cnt[k] for k in ("triggers", "definitions", "timelines", "timeline_effects", "placed_models")})
@@ -358,6 +368,19 @@ for ark in pp.arks:
                 tl_effects += ark.read(h).count(b"<TimeLine_Effect ")
 check("605 timeline files in the powerplay archives, 587 outside the front end (docs/review/07 section 2)", (tl_files, len(tl_unique)) == (605, 350), (tl_files, len(tl_unique)))
 check("their TimeLine_Effect elements: 15,231 outside the front end (docs/review/07 section 2)", tl_effects == 15231, tl_effects)
+
+# model entries of the powerplay archives against the names known so far (context for the unresolved model references)
+named = {int(l.split("\t")[0], 16) for l in open(ROOT + "/analysis/ark-names.tsv").read().splitlines()[1:]}
+pm = pn = 0
+for ark in pp.arks:
+    for h, (flag, off, st, sz) in ark.entries.items():
+        ark.fh.seek(off)
+        raw = ark.fh.read(min(st, 40))
+        head = lzss(raw[4:], 12) if flag else raw[:12]
+        if head[:4] == bytes.fromhex("01000800"):
+            pm += 1
+            pn += h in named
+check("the powerplay archives hold 2,646 model entries, 1,031 of them with a recovered name (the rest explains the unresolved model references)", (pm, pn) == (2646, 1031), (pm, pn))
 
 # ---------------------------------------------------------------- 7. AI track
 tr = collections.Counter()

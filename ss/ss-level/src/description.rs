@@ -39,6 +39,17 @@ impl LevelArchives<'_> {
     }
 }
 
+impl LevelArchives<'_> {
+    /// Whether a path names an entry of the mount (no decoding).
+    pub fn exists(&self, mount: names::Mount, path: &str) -> bool {
+        let h = names::hash(path);
+        match mount {
+            names::Mount::Level => find(self.main.entries(), h).is_some_and(|e| e.stored > 0),
+            names::Mount::Powerplays => self.powerplays.iter().any(|a| find(a.entries(), h).is_some_and(|e| e.stored > 0)),
+        }
+    }
+}
+
 pub fn fetch(a: &dyn ArkSource, hash: u32) -> Option<Vec<u8>> {
     find(a.entries(), hash).filter(|e| e.stored > 0).and_then(|e| a.read(e))
 }

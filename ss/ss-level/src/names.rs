@@ -121,6 +121,11 @@ pub fn normalize(p: &str) -> String {
     p.replace('\\', "/").to_ascii_lowercase()
 }
 
+/// Archive path of a model named by its authored stem (`Powerplays\\Animations\\docks\\X\\Y` or `<dir><name>`): lower case, `/`, `.model`.
+pub fn model_path(stem: &str) -> String {
+    format!("{}.model", normalize(stem))
+}
+
 /// `resident` file `environments/subtracklightrigs.txt`: `level:SUB:rig` lines.
 pub fn parse_subtrack_rigs(text: &str) -> Vec<(String, char, String)> {
     text.lines()

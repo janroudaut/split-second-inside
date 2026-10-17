@@ -115,7 +115,7 @@ fn vec3(c: &Chunk) -> Option<[f32; 3]> {
     Some([g("X")?, g("Y")?, g("Z")?])
 }
 
-fn find_deep<'a>(c: &'a Chunk, key: u32) -> Option<&'a Chunk> {
+fn find_deep(c: &Chunk, key: u32) -> Option<&Chunk> {
     c.find(key).or_else(|| c.chunks().find_map(|s| find_deep(s, key)))
 }
 

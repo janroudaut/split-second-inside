@@ -62,7 +62,7 @@ fn chunk(r: &mut Reader, depth: usize) -> Result<Chunk> {
     let size = r.u32()? as usize;
     let end = r.at.checked_add(size).filter(|&e| e <= r.d.len());
     let Some(end) = end else { return err("chunk size exceeds data", r.at) };
-    if size % 4 != 0 {
+    if !size.is_multiple_of(4) {
         return err("chunk size not a multiple of 4", r.at);
     }
     let mut items = Vec::new();

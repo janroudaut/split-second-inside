@@ -157,6 +157,11 @@ impl Effect {
     pub fn effect_kind(&self) -> EffectKind {
         EffectKind::from_type(self.kind)
     }
+
+    /// Archive path of the model of an animated-model entry (type 5): its `Effect_Name` is the stem.
+    pub fn model_path(&self) -> Option<String> {
+        (self.kind == 5).then(|| crate::names::model_path(&self.name))
+    }
 }
 
 impl PlacedModel {
@@ -164,6 +169,13 @@ impl PlacedModel {
     /// under `powerplays/animations/` (not resolved, see docs/34 section 8).
     pub fn stem(&self) -> &str {
         self.name.strip_suffix(".cat").unwrap_or(&self.name)
+    }
+
+    /// Paths tried for the model: `powerplays/animations/<level>/{pre,post}/<stem>.model` (the side the `pre` flag selects)
+    /// and `powerplays/animations/<level>/<stem>.model`. Only 35 of the 340 shipped records resolve under them.
+    pub fn candidate_paths(&self, level: &str) -> [String; 2] {
+        let side = if self.pre { "pre" } else { "post" };
+        [format!("powerplays/animations/{level}/{side}/{}.model", self.stem().to_ascii_lowercase()), format!("powerplays/animations/{level}/{}.model", self.stem().to_ascii_lowercase())]
     }
 }
 

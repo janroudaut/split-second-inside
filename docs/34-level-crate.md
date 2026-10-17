@@ -4,7 +4,7 @@ Task P1c (phase 2). Code in `ss/ss-level/`, check `specs/checks/check_level_crat
 
 ## 1. Result in one sentence
 
-**[obs]** For the 11 levels, `LevelDescription::build` assembles from bytes the sector and stream-texture layout, 19 subtracks (start grid, triggers, visibility, powerplay definitions and their 793 timelines, collision packfile contents), the placed powerplay models, the moving assets, the respot boxes, the world collision mesh bounds and the AI track of the 18 subtracks that have one; every figure is recomputed in Python from the archive tables and compared with the Rust tests (`check_level_crate.py`, 79 assertions), and the crate builds for `wasm32-unknown-unknown`, forbids `unsafe` and performs no I/O.
+**[obs]** For the 11 levels, `LevelDescription::build` assembles from bytes the sector and stream-texture layout, 19 subtracks (start grid, triggers, visibility, powerplay definitions and their 793 timelines, collision packfile contents), the placed powerplay models, the moving assets, the respot boxes, the world collision mesh bounds and the AI track of the 18 subtracks that have one; 59 of its figures are recomputed in Python from the archive tables and compared with the Rust tests, the others are frozen in the tests only (`check_level_crate.py`, 102 assertions), and the crate builds for `wasm32-unknown-unknown`, forbids `unsafe` and performs no I/O.
 
 The two questions the earlier chapters left open are answered: the AI track data **is** in the level archives (section 5), and `.sectorInfo` **is** a file of the level archive whose layout is exact (section 3).
 
@@ -135,7 +135,7 @@ flowchart LR
            u32 pre   u32 subtrack mask }
 ```
 
-**[obs]** 340 models in 6 files (86 in docks). The floats are big-endian while the integers are little-endian (the file keeps the byte order of a console exporter **[inf]**). `pre` is 1 for `_mpr`/`_pre` models (visible before the powerplay), 0 for `_mpo`/`post` (340 of 340). The mask has bit i for subtrack `a + i`; bits of subtracks that do not ship occur (graveyard has masks 4 to 6), so it is a subtrack bit set of the authoring data, not bounded by the shipped subtracks. The authored name ends in `.cat` (the asset); the archive entry `<stem>.model` was not found by any rule (section 9).
+**[obs]** 340 models in 6 files (86 in docks). The floats are big-endian while the integers are little-endian (the file keeps the byte order of a console exporter **[inf]**). `pre` is 1 for `_mpr`/`_pre` models (visible before the powerplay), 0 for `_mpo`/`post` (340 of 340). The mask has bit i for subtrack `a + i`; bits of subtracks that do not ship occur (graveyard has masks 4 to 6), so it is a subtrack bit set of the authoring data, not bounded by the shipped subtracks. The authored name ends in `.cat` (the asset); the archive entry `<stem>.model` resolves for few records (section 4.8).
 
 ### 4.6 Timelines
 
@@ -162,6 +162,24 @@ flowchart LR
 ### 4.7 Moving assets
 
 **[obs]** `moving_assets.xml` (level archive, 9 files, 441 nodes, 252 instances) and the powerplay copies (5 files, 281 nodes, 156 instances) are `NODE_FACTORY` scene graphs: static positions, spline positioners (control point matrices, speed), rotation and oscillation positioners, and `INSTANCE Name Path Id Flags` leaves naming a model such as `Powerplays\Animations\AA\AA_car_van_black` (ambient traffic). The same graph is the `<Ambient>` of powerplay definitions. 24 of the 252 instance models resolve as `<path><name>.model` in a powerplay archive; the other 228 and the 32-bit `Id` (not an archive hash, not the CRC of any name tried) are **[?]**.
+
+### 4.8 Do the references resolve?
+
+**[obs]** The task asks that every instance references an existing model. It does not hold for the model references of the placement data, and the crate states the counts instead (`LevelArchives::exists`, frozen in `tests/levels.rs`, recomputed in `check_level_crate.py`). The convention of the 1,050 resolved names is `powerplays/animations/<level>/<powerplay>/<name>.model` (and `.../<level>/{pre,post}/<stem>.model` for 7 of them); a model path is `normalize(<authored path>) + ".model"`.
+
+| Source | References | Resolve in a powerplay archive |
+|---|---:|---:|
+| Placed models of `_powerplayInfo.dat` (`pre`/`post` directory of the level, then the level directory) | 340 | 35 |
+| Animated-model timeline entries (type 5, `Effect_Name` + `.model`), per subtrack, distinct timelines | 1,228 | 620 |
+| `INSTANCE` leaves of the level `moving_assets.xml` | 252 | 24 |
+| `INSTANCE` leaves of the powerplay `moving_assets.xml` | 156 | 24 |
+| `tl.xml` instances (all suffixes, prefixes, cases) | 4,353 | 0 |
+| Triggers naming a powerplay of their subtrack | 424 | 409 |
+| Highlight tags naming a powerplay of their level | 107 | 98 |
+| Timeline references of the powerplay definitions (distinct per subtrack) | 799 | 793 (the missing one is `barrel_water_T.xml`, referenced by 6 subtracks) |
+| Streamed textures of the sector info | 5,409 | 5,409 |
+
+**[obs]** The powerplay archives hold 2,646 model entries of which 1,031 have a recovered name, so most unresolved references have an entry whose name follows another rule **[inf]**; among the type-5 names that do not resolve are the collision proxies ending in `_i` (`rca00_coll_walls3_i`), which name physics objects, not models **[inf]**. The remaining names stay **[?]**; no loader string builds them (`0x7a7b30` formats `%s%s%cGeneric%c%s%c%s` and `%s%s%c%s%c%s`, arguments not traced).
 
 ## 5. The AI track
 
@@ -230,12 +248,12 @@ Design: pure and byte-based (callers hand over archives through `ss_assets::ark:
 | Test | Claim |
 |---|---|
 | unit tests (`src/`) | XML tree and rejects, CRC, ENTS and sector info records, `.powerplayInfo` record layout, chunk nesting, route file, truncations |
-| `tests/levels.rs` | 41 frozen figures of the 11 levels (counts, CRC checks, reference resolution, bounds inside the world mesh, effect kinds) |
+| `tests/levels.rs` | about 80 frozen figures of the 11 levels (counts, CRC checks, reference resolution, bounds inside the world mesh, effect kinds) |
 | `tests/track.rs` | the 18 tracks against their dumps (nodes, links, sections, identities of `.logicinfo`, checkpoint frames, routes) |
 | `tests/streaming.rs` | sector info against the `ss-assets` manifest: pairs named by index, pool sizes, quads |
 | `tests/robust.rs` | damaged input never panics |
 
-`check_level_crate.py` reads the archive tables from the game folder, not from `out/`, applies the rules of section 2, recomputes with `ElementTree` and plain struct reads every count that the Rust tests print (39 compared), counts the Havok object classes with the `hkx` reader, checks the new names, runs `cargo test --release -p ss-level` and the wasm32 build.
+`check_level_crate.py` reads the archive tables from the game folder, not from `out/`, applies the rules of section 2, recomputes with `ElementTree` and plain struct reads every count that the Rust tests print (59 compared), counts the Havok object classes with the `hkx` reader, checks the new names, runs `cargo test --release -p ss-level` and the wasm32 build.
 
 ## 10. Names recovered
 
@@ -244,7 +262,7 @@ Design: pure and byte-based (callers hand over archives through `ss_assets::ark:
 ## 11. Not decoded or not done
 
 - **Static model names** and the mapping of sectors to models: no loader rule names them; the mapping is positional (section 3.2). **[?]**
-- **Model references of placed models and moving assets**: 228 of 252 moving-asset instances and the `.cat` stems of the 340 placed models are not archive entries under `<dir>/<name>.model`. **[?]**
+- **Model references** that do not resolve (section 4.8): 305 of 340 placed models, 608 of 1,228 type-5 entries, 228 of 252 moving-asset instances.  **[?]**
 - **`tl.xml` model names** (section 6) and **ambient particle files**.
 - **`.gbx` light rigs** (section 8) and the **positions** of fog and ambient light boxes (the `.params` give colours and fade distances only).
 - **AI track internals** listed at the end of section 5; **sideways link lists**.

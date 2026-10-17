@@ -116,8 +116,9 @@ fn body(pf: &Packfile, refl: &Reflection, at: hkx::Ref) -> Option<BodyPose> {
             let mut class = class_of(&at);
             // A bounding-volume shape wraps the box that describes the zone.
             if class == "hkpBvShape" {
-                if let Some(Value::Ptr(Some(inner))) = refl.decode_object(pf, at, "hkpBvShape").ok().as_ref().and_then(|v| v.field("boundingVolumeShape")) {
-                    at = *inner;
+                let inner = refl.decode_object(pf, at, "hkpBvShape").ok().and_then(|v| ptr(v.field("boundingVolumeShape")));
+                if let Some(i) = inner {
+                    at = i;
                     class = class_of(&at);
                 }
             }

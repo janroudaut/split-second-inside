@@ -33,7 +33,7 @@ fn streaming_layout_matches_the_manifest() {
             let pool = info.resource_sizes[k] as usize;
             add("pool_ge_payload", (pool >= dds.payload_len()) as u64);
             add("pool_ge_total", (pool >= dds.total_len()) as u64);
-            add("pool_multiple_of_4096", (pool % 4096 == 0) as u64);
+            add("pool_multiple_of_4096", pool.is_multiple_of(4096) as u64);
             add("textures", 1);
         }
 
