@@ -19,3 +19,4 @@ node_modules/
 /.claude/
 /ss/.tools/
 scratchpad/
+analysis/analysis.sqlite*
