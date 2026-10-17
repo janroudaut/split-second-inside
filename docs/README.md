@@ -34,6 +34,9 @@ Logbook kept as the work progresses (successes **and** mistakes). The summary po
 | 26 | [Game loop and rewind crates](26-game-loop-and-rewind-crates.md) | `ss-game` (frame loop, states, call schedules) and `ss-rewind` (rings, central machine, rewind rule, hand-back timers); `check_game_loop_crate.py` |
 | 27 | [The ss-camera crate](27-camera-crate.md) | camera state, Tripod behaviours read from the exe (noise, rail, FoV ramp, roll, drift, spring, time warp), blenders, director grammar, generated parameter structs, open items |
 | 28 | [Audio and UI format crates](28-audio-and-gfx-format-crates.md) | FSB4/FEV1/Layer II decoder, mixer and engine-state XML, GFX v8 tags, AS1/2 disassembler and coverage, FSCommand findings |
+| 29 | [Renderer core](29-renderer-core.md) | `ss-render`: 15 render targets re-derived from the exe, six fullscreen post passes (copy, Gaussian, log/exp luminance, bright pass, tone mapper with 8 variants), pass list with explicit TODO slots, frame input with interpolation alpha |
+| 30 | [The ss-ai crate](30-ai-crate.md) | AI manager update order, driver construction for 5 kinds, difficulty and rubber banding from the exe, PI steering chain, generated parameter structs |
+| 31 | [The ss-gfx-vm crate](31-gfx-vm-crate.md) | ActionScript 1/2 virtual machine over the 136 Scaleform movies: 49 opcodes, timeline, host trait, golden traces |
 | [review/00-plan.md](review/00-plan.md) | **Architecture review in the Sanglard style**: charter, chapters, status, work order |
 | [review/00-foreword.md](review/00-foreword.md) | Chapter 0: method (static analysis only), limits (protection, no launching), certainty tags, conventions, provenance (written by Claude under human direction), chapter map (`check_chapters_0_15_16_17.py`) |
 | [review/01-overview.md](review/01-overview.md) | Chapter 1: the executable (sections, link date, protection stub), third-party share of .text, platforms, engine layers, map of the review |

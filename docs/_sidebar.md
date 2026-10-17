@@ -28,6 +28,9 @@
 - [26 — Game loop and rewind crates](26-game-loop-and-rewind-crates.md)
 - [27 — The ss-camera crate](27-camera-crate.md)
 - [28 — Audio and UI format crates](28-audio-and-gfx-format-crates.md)
+- [29 — Renderer core](29-renderer-core.md)
+- [30 — The ss-ai crate](30-ai-crate.md)
+- [31 — The ss-gfx-vm crate](31-gfx-vm-crate.md)
 - Review
   - [Review plan](review/00-plan.md)
   - [Ch. 0 — Foreword](review/00-foreword.md)
