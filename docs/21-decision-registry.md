@@ -20,7 +20,7 @@ by default.
 | C8 | Virtual controller on touch devices | **decided (user, 2026-10-17)** | the wasm build offers an on-screen pad (stick, triggers, buttons) that feeds the unchanged Xbox 360 table; auto-shown on coarse pointers without a gamepad; an addition, not a change of the original behaviour |
 | C9 | Display rates above 30 fps | **decided (user, 2026-10-17), refined** | the display rate is configurable and need not be a multiple of 30 (144 Hz is common): any value, capped by what the graphics card and the monitor expose; default 30 as in the original; simulation stays fixed at 1/60 s; rendering interpolates between the last two simulation states with an arbitrary alpha |
 | C10 | Graphics adapter selection on hybrid laptops | **decided (user, 2026-10-17)** | enumerate every adapter; prefer the discrete GPU (high-performance preference) over the integrated one (Intel + NVIDIA laptops); user override; present through the adapter that drives the surface |
-| B1 | What do the `0x…` keys hash? | **resolved for the pass keys [obs]** | CRC-32 of the lower-case pass name (18 of 19 from exe literals); IRDS and material keys still open |
+| B1 | What do the `0x…` keys hash? | **resolved for the pass keys [obs]** | CRC-32 of the lower-case pass name (18 of 19 from exe literals); IRDS and material keys are **not hashes**: read raw from the file (`docs/33` § 4.1) |
 | B2 | ×4 offsets and word-swapped `u64` | **inferred (strong)** | console heritage: data designed for big-endian machines (word order of the `u64` only [obs]) |
 | B3 | `r0108` variant B | **resolved [obs]** | the variant A body behind a prefix describing three extra vertex streams (position + normal, bone indices, weights); the reader is not located |
 | B4 | `.bin` without `r0108` | **resolved [obs]** | streamed DDS textures (5,409 in the `.stream` archives), full-size images of the odd SXET entries |
@@ -160,7 +160,7 @@ confirm it, the `r0108` loader would have to be read in the exe (not traced).
 ### B1, B3, B4, B6 — **Resolved [obs]** (`check_formats_open.py`, `docs/17` § 5.4 to 5.6 and § 6.6)
 | Question | Answer | Still open |
 |---|---|---|
-| B1 — hash of the `0x…` keys | CRC-32 (init `0xffffffff`, no final xor) of the lower-case pass literal, function `0xa37720`; 18 of 19 pass keys named from exe strings; 61 of 2,074 shader name hashes too | `alpha_motion` is inferred; IRDS and material keys; 2,013 shader names |
+| B1 — hash of the `0x…` keys | CRC-32 (init `0xffffffff`, no final xor) of the lower-case pass literal, function `0xa37720`; 18 of 19 pass keys named from exe strings; 61 of 2,074 shader name hashes too | `alpha_motion` is inferred; 2,013 shader names; IRDS and material keys are build-time identifiers (`docs/33`) |
 | B3 — `r0108` variant B | prefix of 24-byte records and 36-byte groups; 3 extra streams (float16 position + normal, indices, weights) | the extra unit of 673 groups; the reader in the exe |
 | B4 — 5,751 `.bin` without `r0108` | 5,409 streamed DDS (full-size texture of the odd SXET entry of a level, matched by order) + 342 in resident | the name prefix; 226 non-DDS payloads |
 | B6 — meshes outside the box | float16 rounding at coordinates above 512 (1,247 of 1,255) | 8 meshes of `levels/graveyard/_unnamed/c14a787d.r0108` |

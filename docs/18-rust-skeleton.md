@@ -42,6 +42,7 @@ flowchart TD
 | `ss-gfx-vm` | ActionScript 1/2 virtual machine for the GFx movies on top of `ss-gfx-formats`, no rendering. Documentation chapter pending **[?]**. |
 | `ss-display` | Display plan from a user setting and a capability report; adapter ranking with a hybrid-laptop policy. `docs/32`. |
 | `ss-ai` | AI as pure logic: manager update order, drivers, difficulty data, rubber banding, control output. `docs/30` (pending **[?]**). |
+| `ss-materials` | Material data from bytes: `IRDS` records, `RDHS` schemas, `CXF` shader libraries, the link from a model's material key to a vertex+pixel bytecode pair with bindings by name. `docs/33`. |
 
 ## 3. Native and web flow
 

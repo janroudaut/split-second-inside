@@ -69,14 +69,14 @@ flowchart TB
   42,947 records; the padding is not an absolute alignment).
 - Parameter: `str name, u32 2, u32 id, u32 count, 4*count f32`; `count` is 1 (131,742 times) or 2 (1,964 times); the
   sum of the `count` values of a group equals the second word of the group (`nvec`): 100%.
-- Ids: group 0 from 68 to 111 and beyond, group 1 from 100 to 124 **[inf]** (VS / PS constant registers **[inf]**).
+- Ids: group 0 from 68 to 111 and beyond, group 1 from 100 to 124; the id is the constant register of the stage: for every parameter whose name is in the stage table of the `CXF` block, register and count are equal (121,252 of 134,169; the others were removed by the compiler), and the sampler slot is the pixel sampler register (50,974 of 51,483) **[obs]** (`docs/33` § 4.3).
 - Sampler: `str name, u32 3, u32 slot, u32 texture hash, u32 8, 8 × (state, value)`; slots 10 to 15; states
   `{0,1,2,4,5,6,7,9}` always in this order; value of state 7: `0` or the float −1.0 (65 cases) **[inf]**.
   Reading **[inf]**: keys = `D3DSAMP` − 1 (0..2 addressing U/V/W, 4/5 mag/min filters = 2 or 3, 6 mip filter, 7 LOD
-  bias, 9 anisotropy 1/4/8); the exact meaning of the addressing values remains **[?]**.
+  bias, 9 anisotropy 1/4/8); the addressing values 0 and 2 read as wrap and clamp if `D3DTADDRESS` = raw + 1 **[inf]**; the exe's apply routine `0x516a80` calls `SetSamplerState` in the order of `docs/33` § 5.2 **[obs]**.
 - `PAMS` tail (628 files): `version 1, n, nsub`, then `n × (key, nsub × key)`; the `n` entry keys are always
-  keys of records of the same file (628 / 628). The `nsub` values list variant keys per pass
-  (0 = none) **[inf]**.
+  keys of records of the same file (628 / 628). The `nsub` values list substitute keys
+  (0 = none) **[inf]**; the exe turns them into a material-to-substitutes map (`0x513020`) and the draw submission `0x484b50` replaces a material by `sub[i]` for a caller-supplied index `i` (`docs/33` § 4.4); what `i` is **[?]**.
 - 100% of the records have the class `unnamed`; the constant integer `8` of the header is not interpreted **[?]**.
 
 ### 3.2 What the `0x…` name designates **[obs]**
@@ -105,16 +105,14 @@ flowchart TB
 ```
 
 - 36,987 blocks (4,650 distinct names). The leading digit of the name is the variant: `0` and `2` 13,542 times each,
-  `1`, `3`, `4` 3,301 times each **[inf]**; meaning of the variant (pass?) **[?]**.
+  `1`, `3`, `4` 3,301 times each (typed files; by magic 37,815 blocks, 13,923 and 3,323). The digit is a **device variant**, not a pass: the exe overwrites it with a depth-texture capability byte (`docs/33` § 4.2) **[obs]**.
 - The byte markers are FourCCs read backwards: `BRDH`=HDRB, `ERDH`=HDRE, `SRDS`=SDRS, `ERDS`=SDRE,
   `RDHS`=SHDR, `SSNI`=INSS, `ESNI`=ENSS, `PAMS`=SMAP **[inf]**.
-- The `SRDS` sections are **always empty** (0) in all 1,280 `RDHS` files **[obs]**. The bytecode is outside: the 1,280 `CXF` files store the block names
-  (header word 3 = number of names, 1,280 / 1,280), and the 5,330 distinct block names of the `RDHS` files are exactly the names stored in the `CXF`
-  files, archive by archive (18 archives) **[obs]** (`check_formats_open.py`). A `CXF` is thus a library of shader programs (`global_shader_combos.fxc`: 394 names),
-  not one program; an `RDHS` block carries only the schema. Why the schema has two `SRDS` slots (vertex and pixel stage?) is **[?]**.
+- The `SRDS` sections are **always empty** (0) in all 1,280 `RDHS` files **[obs]**. The bytecode is outside: the 1,280 `CXF` files are libraries of shader programs, and the 5,330 distinct block names of the `RDHS` files are exactly the names of the `CXF`
+  blocks, archive by archive (18 archives) **[obs]** (`check_formats_open.py`, `check_materials.py`). Header word 3 of a `CXF` is its **block count** (37,815 blocks in all, parsed to the last byte, `docs/33` § 3), not a count of names:
+  a block is a name, a vertex stage and a pixel stage, each with its constant table and its D3D9 SM3 bytecode (`global_shader_combos.fxc`: 394 names). An `RDHS` block carries only the schema; the two `SRDS` slots stand for the two stages **[inf]**.
 - Groups: observed ids A 68–100, B 68–112, C 100–108, D 100–124; S1 contains only slot 3, S2 is always
-  empty, S3 and S4 slots 10 to 14 / 10 to 15 **[obs]**. Roles **[inf]**: A and C = parameters bound by the engine, B and D =
-  material-specific parameters (confirmed by the comparison with IRDS, § 3.2), S1 = vertex texture.
+  empty, S3 and S4 slots 10 to 14 / 10 to 15 **[obs]**. A and B belong to the vertex stage and C and D to the pixel stage: the entries of A and B are never in the pixel table of the matching `CXF` block, those of C and D never in the vertex table, and S1 (vertex samplers) is inside the vertex table in 820 of 820 blocks **[obs]** (`docs/33` § 3). B and D are the material-specific parameters (comparison with IRDS, § 3.2); A and C **[inf]** engine-bound ones.
 - Vertex inputs: `pos` (fmt 3, usage 0), `uv` (fmt 2, usage 5), `color` (usage 10), `indices`, `uv2_tangent` (usage 6),
   `uv2_binormal` (usage 7)… `usage` is a `D3DDECLUSAGE` **[inf]**; `fmt` is a custom code **[?]**.
 
@@ -268,7 +266,7 @@ table at `0xbc53d8` (standard table, checked byte by byte against the exe) and s
 - The same hash names shader programs: 61 of the 2,074 distinct 8-digit parts of the `RDHS` block names are the hash of an exe string (`error` = `a222438e`, `PointLight`, `SpotLight`, `GaussianFilter`,
   `SSMask_Expand`, ...; chance of such a hit ≈ 0.01 for the whole set) **[obs]**. Names such as `GlobalLight OutputDepth` show that a block name can hash a space-separated list of features; the other
   2,013 are **[?]**. The leading digit of the block name (0 to 4) is not part of the hash.
-- The IRDS record keys (14,768) and the material keys of the models match no string of the exe or of `analysis/ark-names.tsv` (19,577 strings, CRC or `h*31+c`, case kept or folded) **[obs]**: still **[?]**.
+- The IRDS record keys (14,768) and the material keys of the models match no string of the exe or of `analysis/ark-names.tsv` (19,577 strings, CRC or `h*31+c`, case kept or folded) **[obs]**. The exe does not compute them: `0x507f90` stores the first 32-bit value of the record read from the stream into the material and `0x512ee0` finds it by binary search, so a key is a build-time identifier and no string can be expected to match **[obs]** (`docs/33` § 4.1).
 
 ## 6. Relations between files
 
@@ -279,7 +277,7 @@ table at `0xbc53d8` (standard table, checked byte by byte against the exe) and s
 | name of an IRDS record → RDHS block of the same archive | 42,947 / 42,947 |
 | groups 0 / 1 / samplers of an IRDS = groups B / D / S4 of the block | 42,947 / 42,947 / 42,931 |
 | texture hash of a sampler → SXET table entry (hash at `0x2c + 0x40·k`, followed by `0x0000ffff`) | 51,240 / 51,334 (99.8%), of which 27,249 in the same archive |
-| r0108 material key → IRDS record key (`.static` archives) | 251,123 / 251,501, in the level archive |
+| r0108 material key → IRDS record key (`.static` archives) | 251,123 / 251,501, in the level archive (typed IRDS files only; the 19 IRDS and 15 models under other extensions included: 317,389 / 317,767 for the 12,361 models, 378 unresolved, all in `.static` archives, `docs/33` § 7) |
 | same (level archives, powerplays, resident) | 30,840 / 30,840, 16,362 / 16,362, 8,317 / 8,323 |
 
 ### 6.2 Streams: `.static` → `.stream` naming rule **[obs]**
@@ -380,8 +378,8 @@ python3 tools/formats/export_obj.py <fichier.r0108> <sortie.obj>
 
 - r0108 variant B: the extra unit of 673 groups, the exact role of the 24-byte records' element index, the reader in the exe; `0x02000020…` descriptors (fields of the row: one word may be word-swapped, as in variant A) **[?]**.
 - Vertex attributes other than position (uv, normals, tangents): not extracted.
-- Name hashes of the IRDS record keys, of the material keys and of 2,013 shader names (§ 5.6); original extensions; sampler addressing values; the prefix of the streamed texture names (§ 6.6).
-- The 226 non-DDS `.bin` payloads of resident; the inside of the `.cxf` files (the blocks, §4.1, are only counted and named).
+- Name hashes of 2,013 shader names (§ 5.6; the IRDS record keys and material keys are not hashes of strings, `docs/33` § 4.1); original extensions; the model-side lookup of a material key (`docs/33` § 6); the prefix of the streamed texture names (§ 6.6).
+- The 226 non-DDS `.bin` payloads of resident; the meaning of the `CXF` header word 2 (the blocks are parsed, `docs/33` § 3).
 - Unit of the draw offsets (×4) and role of the zero words of the nodes / entries.
 
 ## 9. Executable checks (`specs/checks/`)
@@ -395,6 +393,7 @@ Each `[obs]` statement above is measured by one of these checks over the **whole
 | `check_r0108_format.py` | magic, variants A/B, boxes, links, footers, `.stream` naming rule, header and size of the `.bin` files, meshes inside their box, box of the union | 12,346 files, 299,460 nodes, 298,516 draws |
 | `check_formats_links.py` | IRDS → RDHS, groups B/D/S4, SXET textures, material keys, file names by hash | 42,947 records, 51,334 samplers, 298,000+ references |
 | `check_formats_open.py` | variant B prefix and streams, float16 outliers, SRDS and CXF names, streamed textures, CRC-32 pass keys and shader names | 961 variant B files, 3,473,222 rows, 5,409 textures, 317,608 pass entries |
+| `check_materials.py` | CXF structure, RDHS/IRDS/CXF agreement, device variant digit, model-to-shader resolution, exe facts (`docs/33`) | 1,280 CXF, 37,815 blocks, 43,079 records, 317,767 entries |
 
 History of the refinements in the docstring of each check (e.g. the hypothesis "draw = node index always" failed
 on 183 nodes and became "≥ 99.9%"). Outside the checks (hence **[inf]**): byte coverage (`cover_all.py`),
@@ -426,7 +425,7 @@ family statistics, ids, sampler states, `X`, declaration signatures.
 
 ## 11. Questions
 
-1. ~~What are the pass keys (`0xf7748979`…) and the `0x…` keys/ids: which name was hashed?~~ **Answered** (§ 5.6): the keys are the CRC-32 of the lower-case pass literal (`opaque`, ...), 18 of 19 from exe strings; 61 shader names resolve the same way. Open: IRDS and material keys, 2,013 shader names.
+1. ~~What are the pass keys (`0xf7748979`…) and the `0x…` keys/ids: which name was hashed?~~ **Answered** (§ 5.6): the keys are the CRC-32 of the lower-case pass literal (`opaque`, ...), 18 of 19 from exe strings; 61 shader names resolve the same way. IRDS and material keys: not hashed by the exe (`docs/33` § 4.1). Open: 2,013 shader names.
 2. Why are the draw offsets ×4 and the `u64` values word-swapped (inheritance of a console, big-endian authoring; a word order, not a byte order)? Still **[inferred]**, `docs/review/15-platforms.md` § 4.
 3. ~~What is r0108 variant B (header, 24 bytes per element)?~~ **Answered** (§ 5.5): the variant A body behind a prefix of 24-byte records and 36-byte groups that describe three extra vertex streams per buffer (position + normal, bone indices, weights). Open: the extra unit, the reader.
 4. ~~What do the 5,751 `.bin` files without r0108 contain? Are they the texture pixels of the SXET files?~~ **Answered** (§ 6.6): streamed DDS textures, the full-size images of the odd SXET entries of the level containers; the SXET embeds only the small placeholder.

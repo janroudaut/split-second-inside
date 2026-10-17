@@ -209,7 +209,7 @@ All data tests read `…/Split Second/data` (override with `SS_GAME_DIR`), read-
 ## 9. Not decoded or not done
 
 - **Placements**: instance transforms of powerplays and resident, sector layout, `.sectorInfo`, `w57` (a Havok packfile, `hkx`), `GFX`, the XML and other text entries. **[?]**
-- **IRDS, RDHS, CXF**: listed and counted by kind, not parsed here (`docs/17` §3 and §4, `tools/formats/irds.py`, `rdhs.py`); the material key of a mesh is therefore not resolved to its record.
+- **IRDS, RDHS, CXF**: listed and counted by kind here; they are parsed by `ss-materials` (`docs/33`), which also resolves the material key of a mesh to its record and shader pair.
 - **Vertex attributes** other than the position and the variant B streams (texcoords, tangents, packed normals): the declaration is parsed, the elements are not decoded. The variant B extra unit (673 groups), the draw offset unit and the zero words of nodes and entries are still **[?]**.
 - **Textures**: no CPU decoder for BC (needed without `TEXTURE_COMPRESSION_BC`); sRGB versus linear; the hash of the texture names and the name prefix of the streamed `.bin` files; the record table of doubled containers; the entries of resident doubled containers that are not pairs.
 - **Streamed texture order**: the pairing follows the order rule of `docs/17` §6.6 (verified by agreement of format, size and mips on all 5,409 pairs); whether the exe reads the order from the container is **[?]**.

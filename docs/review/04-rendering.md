@@ -112,7 +112,7 @@ provisional decision ("constant vertical") is abandoned for the reference: it do
 
 ## 2. Shaders: a simple format, readable outside the game
 
-**[obs]** The materials (1,271 `.cxf` files, `docs/17`) and the global passes (two `.fxc` containers in
+**[obs]** The materials (1,271 `.cxf` files, `docs/17`; 1,280 by magic, libraries of vertex+pixel programs, `docs/33`) and the global passes (two `.fxc` containers in
 `resident/global_shader_combos/`) contain raw **Direct3D 9 SM3** bytecode. The `.fxc` container announces `n` combinations and
 contains exactly `2n` bytecodes (n `vs_3_0`, n `ps_3_0`): **394** combinations in `global_shader_combos`, **294** in
 `global_light_shader_combos`; each bytecode carries its constant table (`CTAB`) with names and registers, which makes it possible to

@@ -16,6 +16,8 @@ the link from a model's material key to a shader pair, and the pass keys - measu
     kept per file in a key-sorted array (0x512d00 insertion, 0x512ee0 lookup)
   - 12,361 models, 317,767 (pass, material) entries, 19 pass keys (CRC-32 of 19 names): 317,389 entries resolve to a record
     and a shader pair in the library of their archive; 378 name a key no IRDS record has (all in `.static` archives of levels)
+  - a record is per (material, pass): 18,095 of 18,300 (archive, key) pairs are used under one pass key, 203 under two, 2 under three
+  - in every set of five digits the pixel shader of 0, 1, 3, 4 is one bytecode and the vertex shader of 1, 3, 4 is one (3,323 sets)
   History: the first CTAB equality claim ("the stage table is the CTAB") failed on 17,316 of 75,630 stages and was replaced by the
   per-row classification above. The first duplicate-key claim ("keys are unique per archive") failed: 23,425 records repeat a key
   of another IRDS file of the same archive, 474 with different content (sampler states only).
@@ -38,6 +40,7 @@ import rdhs  # noqa: E402
 from fcommon import OUT  # noqa: E402
 
 SS = os.path.join(ROOT, "ss")
+PER_MAT = {1: 18095, 2: 203, 3: 2}
 
 # ---------------------------------------------------------------- 1. Rust side
 env = dict(os.environ, CARGO_BUILD_JOBS="2")
@@ -104,6 +107,21 @@ for a, fs in cx.items():
             sets[b["name"][1:]] += b["name"][0]
         for d in sets.values():
             digits["".join(sorted(d))] += 1
+share = collections.Counter()
+for a, fs in cx.items():
+    for f in fs:
+        g = collections.defaultdict(dict)
+        for b in f["blocks"]:
+            g[b["name"][1:]][b["name"][0]] = b
+        for d in g.values():
+            if len(d) == 5:
+                share["sets"] += 1
+                share["ps 0=1=3=4"] += d["0"]["ps"]["code"] == d["1"]["ps"]["code"] == d["3"]["ps"]["code"] == d["4"]["ps"]["code"]
+                share["vs 1=3=4"] += d["1"]["vs"]["code"] == d["3"]["vs"]["code"] == d["4"]["vs"]["code"]
+                share["vs 0!=1"] += d["0"]["vs"]["code"] != d["1"]["vs"]["code"]
+                share["ps 2!=0"] += d["2"]["ps"]["code"] != d["0"]["ps"]["code"]
+check("in every five-digit set the pixel shader of 0, 1, 3, 4 is one bytecode and the vertex shader of 1, 3, 4 is one; the vertex shader of 0 and the pixel shader of 2 differ from them",
+      share["sets"] == 3323 and all(share[k] == 3323 for k in ("ps 0=1=3=4", "vs 1=3=4", "vs 0!=1", "ps 2!=0")), dict(share))
 check("no shader name has two different bytecodes inside one archive (library lookup by name is unambiguous)", conflict == 0 == fig["conflicting_shaders"], conflict)
 check("each base name has either the digits {0,2} (10,600 per-file sets) or {0,1,2,3,4} (3,323)",
       dict(digits) == {"02": 10600, "01234": 3323} and fig["errors"] == 0, dict(digits))
@@ -191,6 +209,7 @@ def lib_of(a):
 
 entries = resolved = models = 0
 unres_by = collections.Counter()
+per_mat = collections.defaultdict(set)
 passes = set()
 for root, _, fl in os.walk(OUT):
     for fn in fl:
@@ -207,6 +226,7 @@ for root, _, fl in os.walk(OUT):
             passes.add(m["key"])
             for e in m["entries"]:
                 entries += 1
+                per_mat[(lib_of(archive(p)), e["material"])].add(m["key"])
                 if e["material"] in keys:
                     resolved += 1
                 else:
@@ -216,6 +236,8 @@ check("12,361 models, 317,767 (pass, material) entries, 19 distinct pass keys, a
 check("317,389 entries resolve to a record in the library of their archive (and so to a shader pair), 378 do not; Rust and Python agree",
       resolved == fig["resolved"] == 317389 and entries - resolved == fig["unresolved_record"] == 378 and fig["unresolved_shader"] == 0
       and all(k.startswith("levels/") for k in unres_by) and fig["resolved_in_other_archive"] == 0, (resolved, dict(unres_by)))
+check("a material key is used under one pass key in all but a few cases: pass keys per (archive, key) pair: 18,095 pairs with one, 203 with two, 2 with three",
+      sum(collections.Counter(len(v) for v in per_mat.values()).values()) == len(per_mat) and collections.Counter(len(v) for v in per_mat.values()) == PER_MAT, collections.Counter(len(v) for v in per_mat.values()))
 check("32 draws are referenced by no entry and 36 entries name a node without a draw (documented, not resolved)",
       (fig["unreferenced_draws"], fig["entries_no_draw"]) == (32, 36), (fig["unreferenced_draws"], fig["entries_no_draw"]))
 
@@ -252,7 +274,7 @@ check("0x512d00 reads 'SSNI' (0x494e5353), builds one material per record with 0
       has(0x512d40, 8, "0x494e5353") and has(0x512db4, 0x80, "call 0x508130", "call 0x507f90") and has(0x512ee0, 0x90, "call 0x53c5e0", "push 0xbc05d0")
       and exe[0xbc05d0 - 0x400000:].startswith(b"Can't find material combo with CRC 0x%08x"))
 f516a80 = [t for _, t in dis(0x516a80, 0x290)]
-check("0x516a80 applies sampler states: ten SetSamplerState calls through device slot +0x114 with types 1..9, vertex samplers at index + 0xf1",
-      sum("dword ptr [ebp + 0x114]" in t or "dword ptr [edx + 0x114]" in t for t in f516a80) >= 10 and "add ecx, 0xf1" in f516a80
-      and {f"push {n}" for n in range(1, 10)} <= set(f516a80))
+check("0x516a80 applies a sampler state block: SetSamplerState (device slot +0x114) with types 1..9, 0xa, 0xb, 0xc, 0xd; vertex samplers at index + 0xf1",
+      sum("dword ptr [ebp + 0x114]" in t or "dword ptr [edx + 0x114]" in t or "dword ptr [ebx + 0x114]" in t or "dword ptr [ecx + 0x114]" in t for t in f516a80) >= 13
+      and "add ecx, 0xf1" in f516a80 and {f"push {n}" for n in range(1, 10)} | {f"push 0x{n:x}" for n in range(10, 14)} <= set(f516a80))
 done()
