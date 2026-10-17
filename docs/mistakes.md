@@ -481,3 +481,9 @@ Chronological. Format: *what happened → cause → fix*.
 360. **Invisible car chased through the wrong layers (sandbox)**: culling, the model matrix inside `TransViewProj`, paint constants and the vertex placeholder were tried one run at a time; the interpreter should have been the first step. Box stand-in used and documented.
 361. **Debug env switches left in `ss-scene` (sandbox)**: added while probing, removed before commit.
 362. **wgpu 30 `get_mapped_range` returns a `Result` (sandbox)**: compile error only, fixed.
+363. **Registry extractor garbage offsets (vehicle crash state)**: the hook of `0x52f3d0` popped 0 instead of 4. Pops fixed, covered by the new registry spec.
+364. **Selection tables missed (vehicle crash state)**: `0x8d6060` was run standalone with pops=8 (it is `ret 0xc`, 3 args). Rebuilt from the enum maps `0xd54118`/`0xd54158`, cross-checked with the classifier's kind*0x70 (+0x2a0 AI).
+365. **`emu.py` fild rounded to f32 at load (vehicle)**: exact load now; no golden file changed.
+366. **RNG object assumed process-shared (vehicle crash state)**: only the classifier references `0xd48974`.
+367. **Golden generator produced unreachable flip states (vehicle crash state)**: the oracle read a stale stack slot. The generator keeps `st+0x83 == st+0x81` and equal delays.
+368. **Generator wrote `veh+0x660` separately from the area-effect active byte (vehicle)**: it is the same byte. `ModeFields.b660` removed, `area.active` used.
