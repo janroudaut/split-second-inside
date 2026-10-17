@@ -13,6 +13,8 @@ pub mod collision;
 pub mod drift;
 pub mod curve;
 pub mod gates;
+#[cfg(test)]
+mod golden;
 pub mod ground;
 pub mod high_speed;
 pub mod in_air;

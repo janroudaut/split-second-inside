@@ -436,4 +436,99 @@ mod tests {
         i.mode_is_3 = true;
         assert!(s.update(&cfg(), &CollisionTweaks::default(), &i, &mut b).flag_185c_set);
     }
+
+    #[test]
+    fn matches_the_original_bytes_on_the_golden_vectors() {
+        use crate::golden::{close, parse, Row};
+        let rows = parse(include_str!("../../../specs/data/vehicle-golden-collision.tsv"));
+        assert!(rows.len() >= 80);
+        let cfg_of = |m: &std::collections::HashMap<String, u32>| Collision {
+            friction_speed_loss_per_second: Curve::new(Row::fv::<5>(m, "curve0").to_vec(), 180.0, 1.0),
+            time_to_apply_yaw_correction_on_world_collisions: Row::f(m, "fc48"),
+            time_to_apply_yaw_correction_on_car_collisions: Row::f(m, "fc4c"),
+            understeer_on_world_collisions: Row::f(m, "fc50"),
+            min_speed_to_apply_speed_loss_and_yaw_correction: Row::f(m, "fc58"),
+            speed_to_max_deceleration_curve: Curve::new(Row::fv::<5>(m, "curve7c").to_vec(), 180.0, Row::f(m, "fscale7c")),
+            light_object_effect_for_full_deceleration: Row::f(m, "fcc4"),
+            medium_object_effect_for_full_deceleration: Row::f(m, "fcc8"),
+            heavy_object_effect_for_full_deceleration: Row::f(m, "fccc"),
+            damping_on_nemesis_collision: Row::f(m, "fcd4"),
+            ..Default::default()
+        };
+        let mode_is_3 = false; // the global read by 0x791be0 is 6 in the file
+        for (n, r) in rows.iter().enumerate() {
+            let m = &r.inp;
+            let cols = Row::fv::<12>(m, "fcols");
+            let mut body = SimpleBody {
+                inverse_mass: Row::f(m, "fmassinv"),
+                columns: [[cols[0], cols[1], cols[2], cols[3]], [cols[4], cols[5], cols[6], cols[7]], [cols[8], cols[9], cols[10], cols[11]]],
+                velocity: Row::fv::<4>(m, "fvel"),
+                angular: Row::fv::<4>(m, "fang"),
+                ..Default::default()
+            };
+            let (hit_point, hit_normal) = ([Row::f(m, "f64"), Row::f(m, "f68"), Row::f(m, "f6c")], [Row::f(m, "f74"), Row::f(m, "f78"), Row::f(m, "f7c")]);
+            let gate = Row::f(m, "fgate");
+            let inputs = CollisionInputs {
+                normal_state: Row::i(m, "i67c") == 0x1d,
+                wheels_on_ground: Row::i(m, "iwheels"),
+                world_hit: Row::i(m, "bworld") != 0,
+                car_hit: Row::i(m, "bcar") != 0,
+                fwd_mph: Row::f(m, "ffwd"),
+                gate,
+                veh_150: Row::f(m, "f150"),
+                time_car: Row::f(m, "f88"),
+                time_world: Row::f(m, "f90"),
+                time_84: Row::f(m, "f84"),
+                steer_neg: Row::f(m, "f1724"),
+                rear_mid: Row::fv::<3>(m, "frear"),
+                front_mid: Row::fv::<3>(m, "ffront"),
+                flag_1758: Row::i(m, "b1758") != 0,
+                update_count: Row::i(m, "iupd"),
+                veh_4: Row::i(m, "iveh4"),
+                hit_point,
+                hit_normal,
+                position: [Row::f(m, "f175c"), Row::f(m, "f1760"), Row::f(m, "f1764")],
+                column0: [Row::f(m, "f177c"), Row::f(m, "f1780"), Row::f(m, "f1784")],
+                speed_mps: Row::f(m, "f17fc"),
+                slot: Row::i(m, "islot"),
+                mode_is_3,
+                scripted: Row::i(m, "i67c") == 0x1a,
+                catchup_enabled: Row::i(m, "icatch") != 0,
+                catchup_friction: Row::f(m, "fcatchf"),
+                dt: Row::f(m, "fdt"),
+            };
+            let mut st = CollisionState {
+                counts: Row::iv::<3>(m, "icounts"),
+                pending: [5.0; 3],
+                magnitudes: Row::fv::<3>(m, "fmags"),
+                ratios: [0.0; 3],
+                aoe_timer: Row::f(m, "ftimer"),
+            };
+            let o = st.update(&cfg_of(m), &CollisionTweaks::default(), &inputs, &mut body);
+            let w = &r.out;
+            let ctx = format!("case {n}");
+            for (k, (a, b)) in body.velocity.iter().zip(Row::fv::<4>(w, "fvel")).enumerate() {
+                assert!(close(*a, b, 0), "{ctx} velocity[{k}] {a} vs {b}");
+            }
+            for (k, (a, b)) in body.angular.iter().zip(Row::fv::<4>(w, "fang")).enumerate() {
+                assert!(close(*a, b, 0), "{ctx} angular[{k}] {a} vs {b}");
+            }
+            assert_eq!(o.veh_138.unwrap_or(0.0).to_bits() == Row::f(w, "f138").to_bits() || o.veh_138.is_none(), true, "{ctx} f138");
+            if let Some(v) = o.veh_138 {
+                assert_eq!(v.to_bits(), Row::f(w, "f138").to_bits(), "{ctx} f138");
+            }
+            assert_eq!(o.flag_185c_set, Row::i(w, "b185c") != 0, "{ctx} 185c");
+            assert_eq!((st.counts, st.pending), (Row::iv::<3>(w, "icounts"), Row::fv::<3>(w, "fpend")), "{ctx} holder");
+            assert_eq!(st.magnitudes, Row::fv::<3>(w, "fmags"), "{ctx} magnitudes");
+            assert_eq!(st.ratios, Row::fv::<3>(w, "fratios"), "{ctx} ratios");
+            assert_eq!(st.aoe_timer.to_bits(), Row::f(w, "ftimer").to_bits(), "{ctx} timer");
+            assert_eq!(o.aoe.is_some() as u32, Row::i(w, "naoe"), "{ctx} aoe count");
+            if let Some(e) = o.aoe {
+                let a = Row::fv::<9>(w, "aoe");
+                assert_eq!((e.cam_shake_time, e.cam_shake_scale, e.impulse, e.radius_proportion), (a[2], a[3], a[4], a[5]), "{ctx} aoe");
+                assert_eq!(e.position, [a[6], a[7], a[8]], "{ctx} aoe position");
+                assert_eq!(Row::i(w, "aoe.0"), e.slot, "{ctx} aoe slot");
+            }
+        }
+    }
 }
