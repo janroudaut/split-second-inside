@@ -379,7 +379,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 - **[?]** The glossary is not exhaustive: it holds the terms the chapters use without defining each time, not every class name.
 - **[?]** The address index keeps the addresses cited in three or more chapters plus keystones; a function cited twice may be missing. The complete list is the text
   search of the chapters.
-- **[?]** Entries logged after the 135th are not classified; the family file would need extending.
+- **[?]** Entries 136 to 165 (30 entries, logged by the later tasks) are not classified; the family file would need extending.
 - **[?]** The family of an entry is a judgement; a different reader might split F3 (the largest) further.
 - **[?]** `specs/README.md` has not been extended to the checks absent from its table; the list in §3 is the complete one.
 

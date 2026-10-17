@@ -16,7 +16,7 @@ other chapters are **disassembler output**, not original source.
 |---|---|---|
 | What is it? | one Windows executable, PE32 x86, 14,004,224 bytes, linked on **2010-05-05** with the Visual Studio 2005 linker (8.0) | [obs] |
 | How much of it is code? | `.text` is 7,970,705 bytes (57 % of the file); 45,679 functions were exported; 2,930 C++ classes with run-time type information and 4,552 virtual tables | [obs] |
-| What is the rest? | `.rdata` 1.4 MB, `.data` 0.7 MB, and **4.1 MB of resources that are 99 % icons** (110 images in 11 groups) | [obs] |
+| What is the rest? | `.rdata` 1.4 MB, `.data` 0.7 MB in memory (0.46 MB on disk), and **4.1 MB of resources that are 99 % icons** (110 images in 11 groups) | [obs] |
 | Is it protected? | yes: the entry point `0x118f150` is in a SecuROM section of 19,088 bytes; the code section is readable as shipped | [obs] |
 | Who wrote the code? | about **37 %** of `.text` is third-party (Havok, Scaleform, Quazal with zlib, the C runtime); the rest is the studio's code plus the STL and small libraries that cannot be separated | [obs] bytes, [inf] zone limits |
 | How many middlewares? | **five static or bundled** (Havok, Scaleform, Quazal, zlib, the C runtime) and **three DLL families** (FMOD Ex and Event, Bink, the Windows APIs) | [obs] |

@@ -16,7 +16,7 @@ inference; **[?]** an unknown. The excerpts are **decompiler or disassembler out
 | Vertical or horizontal FOV? | the **horizontal** extent of the field is **constant** (computed for 16:9); the angle in the data is the **vertical angle at 16:9** | [obs] code, [inf] scope |
 | Projection | in-house matrix, D3D left-handed, near/far planes read from the view; no D3DX call | [obs] |
 | Tone mapper | two curves (extended Reinhard and a power-law "filmic" curve) in pixel shader, exposure through a 1×1 texture | [obs] formulas, [inf] names |
-| Output conversion | `pow(x, 1/2.2)` written in the shader; **no** piecewise sRGB constant in 75,262 shaders | [obs] |
+| Output conversion | `pow(x, 1/2.2)` written in the shader; **no** piecewise sRGB constant in 75,262 shader bytecodes (the programs inside the 1,271 `.cxf` files and two `.fxc` containers) | [obs] |
 | Shader format | Direct3D 9 Shader Model 3, compiled by HLSL compiler 9.26.952.2844 | [obs] |
 
 ---

@@ -46,9 +46,10 @@ rest of the `Physics::` layer.
 paths (`c:/projects/ss_dev_quick_tests/contrib/Havok/Havok550/Physics/…`) survive in assertion strings.
 
 **[obs]** RTTI census (`rtti-all.txt`, rule: class name starts with `hk`): **272 names, 225 of them `hkp…`** (physics), 47 others; 298 names
-contain `hk`. The figures 288 / 241 of docs/12 are not reproduced by this rule (mistakes log). The simulation class is
+contain `hk`. The figures 288 / 241 of docs/12 are not reproduced by this rule (mistakes log); [chapter 14](14-middleware.md) §2 and `check_havok_usage.py` still quote 288, a
+different count (classes that own a virtual table, `?$hk` template instantiations included), so the two numbers describe two sets and the 16 classes between them are not itemised **[?]**. The simulation class is
 **`hkpMultiThreadedSimulation`** (vtable `0xbf1e5c`), its three broad-phase listener classes are linked, the vehicle kit has 13
-`hkpVehicle*` classes (docs/12), and Havok Animation is present (spline, wavelet, delta-compressed animations; docs/16 counts 14 level files that
+`hkpVehicle*` class names (docs/12), 14 classes with the two `hkpTyremarks*` ones, linked but never constructed ([chapter 6](06-driving-and-collisions.md) §1, [chapter 14](14-middleware.md) §3), and Havok Animation is present (spline, wavelet, delta-compressed animations; docs/16 counts 14 level files that
 carry them).
 
 > **Dig: the evaluation-key messages.** The retail exe still contains Havok's licence strings (`Havok Physics evaluation key has expired or is

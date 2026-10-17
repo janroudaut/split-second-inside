@@ -427,7 +427,7 @@ tools**. Reproducing the original means reproducing this *registry*, its names a
 1. **The format parser**: the code that reads `!directory`, `=`, `;` and calls the six loader slots is not located; the
    token table is dead, so it does not point to it. The exact semantics of the six slots (integer, float...) are [inf].
 2. **The link between the shipped `.params` and the nodes** for the ~99% of lines whose name is not a literal (vehicles,
-   cameras, post-processing): names built at run time, or dedicated data managers?
+   cameras, post-processing): names built at run time, or dedicated data managers? Partly answered for the vehicles: [chapter 6](06-driving-and-collisions.md) §2-3 binds the 71 `/Vehicles/Config/<name>` files by name to the 227 settings of 17 registrars; cameras and post-processing remain open.
 3. **The write path** of a file (saving): the node export is readable, but the caller that produces
    `value (min, max);` is not traced; `cSerialiseBIN` / `cSerialiseXML` have no caller found.
 4. **How the debug menu is opened** and the exact role of `game_setup/use_dev_menus`, `Cheats/CheatEvenInSubmission`, the
@@ -435,7 +435,7 @@ tools**. Reproducing the original means reproducing this *registry*, its names a
 5. **The final values** (not only starting values) of the BSS variables: initialized by other functions? Never compared with the
    files.
 6. **The 8 names** whose file range differs from that of the code: which function rewrites the range, and when?
-7. **The role of the 4,053 dynamic sites** taken one by one (groups, built names): only `0x8df100` (31) and `0x412fc0` (37 names) have been read.
+7. **The role of the 4,053 dynamic sites** taken one by one (groups, built names): only `0x8df100` (31) and `0x412fc0` (37 names) have been read here. [Chapter 6](06-driving-and-collisions.md) §2 reads the vehicle part further: `0x8df100` is the Chassis block of 17 sibling registrars that declare 227 settings (`check_vehicle_registrars.py`); the other families (cameras, post-processing) are still open.
 8. **The `Catnip/…` keys on the protocol side**: exact form of the messages, outside lighting (`0x851e00`).
 
 ## Checks that lock down this chapter
