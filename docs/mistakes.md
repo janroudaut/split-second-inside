@@ -498,3 +498,10 @@ Chronological. Format: *what happened → cause → fix*.
 377. **`SS_GAME_DIR` forgotten in fresh shells (lighting)**: three runs exited quietly. Wrapper `scratchpad/P5e/run.sh`.
 378. **Opcode misread in a check (lighting)**: `fdiv` (d8 35) written instead of `fdivr` (d8 3d); the check correctly failed. The bytes were corrected, not the check.
 379. **`hash_path` helper is case-sensitive while the game's name hash lowercases (lighting)**: `check_lighting` first failed on `Skydome_Midday`. The check uses lower-case paths and docs/40 says so.
+380. **Structure assertions written after the code (vehicle crash handlers)**: they were added after the replay passed, against the check-first rule, because the emulator golden was the faster oracle. They are now in `check_vehicle_crash_state.py`.
+381. **Second golden pool disturbed the first (vehicle)**: reusing `machine()` with a different state pool would have reshuffled earlier rows. A `pool` parameter leaves the default draw sequence unchanged; `golden.py check` shows the earlier files unchanged.
+382. **Stray `lib.rs` line committed (vehicle)**: commit `e64369b` swept in another agent's uncommitted `pub mod crash_roll;` line through `snapshot.sh` on a shared file, so HEAD did not build until `66e26fd`.
+383. **Unattributed process on the shared machine (vehicle)**: a `check_vehicle_update.py` run started at 00:53 could not be attributed; own run done instead.
+384. **Wrong operand reads in the chassis callback (vehicle)**: a `lea` misread against push depth in a scripted hook, and operand `b.x` read as `b.z` in type 1. The replay caught both.
+385. **Untested golden branches in the chassis callback (vehicle)**: the first golden file never took the type 9 inner branch. A histogram exposed it; the generator now biases object kinds.
+386. **Feed semantics of the chassis callback (vehicle)**: the first feed ran the callback every solver step, leaving counters raised. It runs once per new contact point.
