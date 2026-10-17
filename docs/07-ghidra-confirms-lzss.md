@@ -1,6 +1,6 @@
 # 07 — Ghidra confirms the LZSS decoder
 
-First complete Ghidra analysis: 46,008 procedures, 25,005 strings (≈ 10–25 min, with the timeout raised to 1 h).
+First complete Ghidra analysis: 46,008 procedures, 25,005 strings (≈ 10–25 min, with the timeout raised to 1 h). Corrected: the exported table `analysis/functions.tsv` holds 45,679 functions (46,008 is the count reported by the analysis session; the export figure is the one pinned by `check_chapters_0_15_16_17.py`, with 100,414 call edges and 25,005 strings).
 
 ## Method for finding the decoder
 Working back from the `%s.Static.ark` string leads to a big 7 KB level loader (`FUN_007c6140`). Instead, the search

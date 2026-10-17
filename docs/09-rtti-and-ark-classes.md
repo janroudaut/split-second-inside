@@ -10,7 +10,7 @@ x86: the RTTI uses absolute pointers.
 1. Class name `.?AVfoo@@` at address N → TypeDescriptor at N − 8.
 2. A dword in `.rdata` = address of the TypeDescriptor → this is a CompleteObjectLocator (COL) at `ref − 12`.
 3. A dword = address of the COL → the vtable starts 4 bytes further.
-Result: 3,149 RTTI names, 4,552 vtables (full dump: `analysis/rtti-all.txt`).
+Result: 3,149 RTTI names, 4,552 vtables (full dump: `analysis/rtti-all.txt`). The dump lists one line per vtable, i.e. 2,930 distinct class names; the other 219 names are not listed in the dump (no vtable reached) **[inf]**. `docs/15` and the review count the 2,930 (`check_doc_figures.py`).
 
 ```mermaid
 flowchart LR

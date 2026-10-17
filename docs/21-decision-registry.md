@@ -58,7 +58,7 @@ flowchart LR
 
 ### C1 — Synchronous `Storage` via Worker? **Decision: no**
 - **Evidence [obs]**: the original game loads through **asynchronous jobs** (`JobStream`: `cJobStreamer`, `cJobChain`, `cJobDataRead`...,
-  11 classes) and through asynchronous audio loaders (`cAsyncAudioLoader`); levels are split into streamed
+  17 RTTI classes: 10 base and 7 generic implementations, corrected from 11, `check_memory.py`) and through asynchronous audio loaders (`cAsyncAudioLoader`); levels are split into streamed
   sectors (`EnvironmentSS`, `docs/15`). An asynchronous model is therefore **faithful** to the original architecture.
 - **Decision**: `Storage` stays **asynchronous**; the engine manages a **streaming cache**: requests are issued in advance,
   results are collected by **non-blocking** polling (`try_take`), never waiting in the render loop.

@@ -6,7 +6,7 @@ from without waiting for feedback".
 ## Design
 Two pieces, deliberately simple:
 1. **`SUPERVISOR.md`** (project root): the source of truth. It holds the mission, the guardrails, the protocol for one pass, error
-   handling, the stop condition, the **backlog T1…T10** with status/attempts/notes, and the supervisor's journal.
+   handling, the stop condition, the **backlog** (T1…T10 at the time, T1…T22 now) with status/attempts/notes, and the supervisor's journal.
 2. **A scheduled wake-up** (a session cron, every ~30 min) whose prompt says only: "read
    `SUPERVISOR.md` and run its protocol". All the logic lives in the file, not in the cron: the behaviour
    changes by editing the file, without touching the schedule.
