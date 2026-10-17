@@ -18,6 +18,7 @@ pub mod gates;
 #[cfg(test)]
 mod golden;
 pub mod ground;
+pub mod handling;
 pub mod high_speed;
 pub mod in_air;
 pub mod interface;

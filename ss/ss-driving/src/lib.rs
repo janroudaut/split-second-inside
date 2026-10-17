@@ -6,4 +6,3 @@ pub mod level;
 pub mod mesh;
 pub mod params_text;
 pub mod props;
-pub mod wheels;

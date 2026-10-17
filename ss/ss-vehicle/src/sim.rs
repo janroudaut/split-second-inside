@@ -15,7 +15,7 @@ use crate::drift::{DriftArgs, DriftState};
 use crate::drive::{self, DriveInputs, DriveTweaks};
 use crate::engine::{self, EngineState};
 use crate::gates;
-use crate::ground::{AirTweaks, Ground};
+use crate::ground::{AirTweaks, ClearanceRay, Ground};
 use crate::high_speed::HighSpeed;
 use crate::in_air::{self, InAirTweaks};
 use crate::input_timer::{InputTimer, SignedInputTimer};
@@ -24,7 +24,9 @@ use crate::kinematics;
 use crate::low_speed::{self, LowSpeed};
 use crate::rest::{Rest, RestAction, RestInputs};
 use crate::settings::VehicleSettings;
+use crate::snapshot::{Snapshot, WheelContacts};
 use crate::steering::{BodyView, NudgeContext, SteeringInput, SteeringState, SteeringTweaks};
+use crate::suspension::{RayHit, SuspensionInputs, SuspensionState};
 use crate::steering::wheel_increments;
 use crate::tyre::{axis_angle_quat, effective_mass, quat_mul, Wheel, WheelParams};
 use crate::weight_transfer::{self, WeightTransfer};
@@ -80,15 +82,7 @@ pub struct Fields {
     pub car_hit: bool,
     /// `veh+0x4`
     pub v4: u32,
-    /// `veh+0x14c`, `veh+0x150`, `veh+0x124`, `veh+0x134`: written by `0x8bf520` / `0x8bdbb0` **[?]**
-    pub v14c: f32,
-    pub v150: f32,
-    pub v124: f32,
-    pub v134: f32,
-    /// `veh+0x138`, written by the collision response
-    pub v138: f32,
-    /// `veh+0x564`, `veh+0x6a4`: skid angle and grip scale **[?]**
-    pub skid: f32,
+    /// `veh+0x6a4`: grip scale (`+0x34` of the mode-state object; the dispatcher only writes it outside state `0x1d`)
     pub grip_scale: f32,
     /// `veh+0x54c` (cuts the engine), `veh+0x548` (divisor of the engine's wheel speed), `veh+0x1924` (skid-assist flag source)
     pub flag_54c: bool,
@@ -132,6 +126,10 @@ pub struct Fields {
     /// wheelbase and track `veh+0x4f0`, `veh+0x4f4`
     pub wheelbase: f32,
     pub track: f32,
+    /// `veh+8`: enables the graphical-penetration push of the suspension unit (constructor argument, **[?]** which cars)
+    pub push_enabled: bool,
+    /// `veh+0x7a4 + 4k`: handling-modifier float of each wheel (`0x8d1ce0`), also the gate value of `0x8d1890`
+    pub modifiers: [f32; 4],
 }
 
 impl Default for Fields {
@@ -141,12 +139,6 @@ impl Default for Fields {
             world_hit: false,
             car_hit: false,
             v4: 0,
-            v14c: 0.0,
-            v150: 0.0,
-            v124: 0.0,
-            v134: 0.0,
-            v138: 0.0,
-            skid: 0.0,
             grip_scale: 1.0,
             flag_54c: false,
             v548: 1.0,
@@ -179,6 +171,8 @@ impl Default for Fields {
             b18a5: false,
             wheelbase: 2.5,
             track: 1.6,
+            push_enabled: false,
+            modifiers: [0.0; 4],
         }
     }
 }
@@ -192,8 +186,6 @@ pub trait Hooks {
     fn mode_machine(&mut self, f: &mut Fields, wheels: &mut [Wheel; 4]) {}
     /// `0x8d1010`: area-of-effect state machine (step 11).
     fn area_of_effect(&mut self, f: &mut Fields) {}
-    /// `0x8bd9e0`, `0x8d1ce0`: suspension penetration and the per-wheel handling modifiers (step 17, before the engine).
-    fn suspension(&mut self, f: &mut Fields, rays: &mut [RaySample; 4]) {}
     /// `0x8d1380` (with `0x8d1510` fed by the proximity pass): the 4-state draft machine (step 17, after the engine).
     fn draft_state(&mut self, f: &mut Fields) {}
     /// `0x8bfd60` second half, `0x8d0290`: wheel clearance and the chassis block (step 21).
@@ -324,6 +316,12 @@ pub struct VehicleSim<H: Hooks = NoHooks> {
     pub air: AirTweaks,
     pub in_air: InAirTweaks,
     pub catchup_tweaks: CatchupTweaks,
+    pub susp: SuspensionState,
+    pub snap: Snapshot,
+    /// long wheel rays of the substep (`veh+0x190c`), filled by the world adapter before [`VehicleSim::step`]
+    pub clearance_rays: [ClearanceRay; 4],
+    /// box of the wheel-ray phantom after the last step
+    pub phantom_box: ([f32; 4], [f32; 4]),
     pub steering_tweaks: SteeringTweaksCopy,
     pub drive_tweaks: DriveTweaks,
     pub collision_tweaks: CollisionTweaks,
@@ -373,6 +371,10 @@ impl<H: Hooks> VehicleSim<H> {
             air: AirTweaks::default(),
             in_air: InAirTweaks::default(),
             catchup_tweaks: CatchupTweaks::default(),
+            susp: SuspensionState::default(),
+            snap: Snapshot::default(),
+            clearance_rays: [ClearanceRay::default(); 4],
+            phantom_box: ([0.0; 4], [0.0; 4]),
             steering_tweaks: SteeringTweaksCopy::default(),
             drive_tweaks: DriveTweaks::default(),
             collision_tweaks: CollisionTweaks::default(),
@@ -389,8 +391,43 @@ impl<H: Hooks> VehicleSim<H> {
         (mid(p[0], p[1]), mid(p[2], p[3]), p)
     }
 
-    /// One call of `0x8c1450(veh, dt, catchup_enabled, flag)`; `rays` is the result of the wheel rays of this substep.
-    pub fn step<B: CarBody>(&mut self, body: &mut B, rays: &mut [RaySample; 4], dt: f32, flag: bool) -> StepOutput {
+    /// Wheel centres in the body frame (`<car>.rdata`, order front +x, front -x, rear +x, rear -x) and the first ray set-up
+    /// (`0x8c50d0`, `0x8c5af0`): wheelbase, track, ray starts and ends from the body's current frame.
+    pub fn place(&mut self, body: &impl RigidBodyView, centres: [[f32; 4]; 4]) {
+        self.susp.set_hubs(&self.cfg.suspension, centres);
+        self.f.wheelbase = self.susp.wheelbase;
+        self.f.track = self.susp.track;
+        self.susp.prepare(&self.cfg.suspension, &crate::suspension::Frame::of(body));
+        self.phantom_box = self.susp.aabb();
+    }
+
+    /// The ray block as the update reads it (`veh+0x340..`), from the suspension unit and the handling modifiers.
+    pub fn ray_samples(&self) -> [RaySample; 4] {
+        std::array::from_fn(|k| RaySample {
+            origin: self.susp.start[k],
+            dir: self.susp.dir[k],
+            length: self.susp.length[k],
+            normal: self.susp.normal[k],
+            grounded: self.susp.grounded[k],
+            surface: self.susp.surface[k],
+            modifier: self.f.modifiers[k],
+            gate_value: self.f.modifiers[k],
+        })
+    }
+
+    /// One call of `0x8c1450(veh, dt, catchup_enabled, flag)`; `hits` are the results of the suspension rays cast between the Havok
+    /// step and this update (`0x8c0a20`), `self.clearance_rays` those of the long rays.
+    pub fn step<B: CarBody>(&mut self, body: &mut B, hits: &[Option<RayHit>; 4], dt: f32, flag: bool) -> StepOutput {
+        let mut rays = self.ray_samples();
+        self.step_inner(body, Some(hits), &mut rays, dt, flag)
+    }
+
+    /// The update with the suspension unit switched off: `rays` is the ray block, read and written by the caller (tests and tools).
+    pub fn step_with_rays<B: CarBody>(&mut self, body: &mut B, rays: &mut [RaySample; 4], dt: f32, flag: bool) -> StepOutput {
+        self.step_inner(body, None, rays, dt, flag)
+    }
+
+    fn step_inner<B: CarBody>(&mut self, body: &mut B, hits: Option<&[Option<RayHit>; 4]>, rays: &mut [RaySample; 4], dt: f32, flag: bool) -> StepOutput {
         let mut out = StepOutput::default();
         // 1
         self.f.b18a5 = flag;
@@ -404,9 +441,19 @@ impl<H: Hooks> VehicleSim<H> {
         let mut fwd_mph = kinematics::forward_speed_mph(col2, [v[0], v[1], v[2]]);
         let mut speed_mph = kinematics::speed_mph_before([v[0], v[1], v[2]]);
         // 3
-        self.ground.wheels_on_ground = rays.iter().filter(|r| r.grounded).count() as u32;
-        let speed_mps = (v[2] * v[2] + (v[1] * v[1] + v[0] * v[0])).sqrt();
-        self.ground.step_state(&self.air, speed_mps);
+        let speed_mps = if hits.is_some() {
+            self.ground.wheels_on_ground = self.susp.wheels_on_ground;
+            let wc = WheelContacts { grounded: self.susp.grounded, dir: self.susp.dir, normal: self.susp.normal, wheels_on_ground: self.susp.wheels_on_ground };
+            self.snap.capture(body, &wc, &mut self.ground, &self.air);
+            let g = self.snap.frame[1];
+            self.f.ground_normal = [g[0], g[1], g[2], 0.0];
+            self.snap.speed
+        } else {
+            self.ground.wheels_on_ground = rays.iter().filter(|r| r.grounded).count() as u32;
+            let speed_mps = (v[2] * v[2] + (v[1] * v[1] + v[0] * v[0])).sqrt();
+            self.ground.step_state(&self.air, speed_mps);
+            speed_mps
+        };
         self.hooks.after_ground_state(&mut self.f);
         // 4
         let normal = self.f.state == NORMAL_STATE;
@@ -475,7 +522,7 @@ impl<H: Hooks> VehicleSim<H> {
             time_drag: self.input.steer_timer.same_sign_time,
             throttle: self.input.p38,
         };
-        let skip_drag = self.f.v14c > 0.0 || self.ground.state == 4;
+        let skip_drag = self.drift.timer > 0.0 || self.ground.state == 4;
         let tw = SteeringTweaks { high_speed_throttle_angle: self.steering_tweaks.high_speed_throttle_angle };
         let so = self.steering.update(
             &self.cfg.steering,
@@ -485,7 +532,7 @@ impl<H: Hooks> VehicleSim<H> {
             &sin,
             &self.f.nudge,
             speed_mph,
-            self.f.v124,
+            self.engine.extra_grip,
             skip_drag,
             dt,
         );
@@ -510,10 +557,26 @@ impl<H: Hooks> VehicleSim<H> {
         let wt = &self.weight;
         let roll_in = signed_max(wt.lateral_term, wt.lateral_acceleration);
         let pitch_in = signed_max(wt.longitudinal_term, wt.longitudinal_acceleration);
-        self.body_roll.update(&self.cfg.body_roll, roll_in, pitch_in, self.f.v14c > 0.0, dt);
+        self.body_roll.update(&self.cfg.body_roll, roll_in, pitch_in, self.drift.timer > 0.0, dt);
         // 17
-        self.hooks.suspension(&mut self.f, rays);
-        let neg_14c = -0.0 - self.f.v14c;
+        if let Some(h) = hits {
+            let inputs = SuspensionInputs {
+                dt,
+                airborne_state: matches!(self.ground.state, 2 | 4),
+                normal_state: normal,
+                push_enabled: self.f.push_enabled,
+                push_tweak: true,
+                roll_matrix: self.body_roll.matrix,
+            };
+            let o = self.susp.update(&self.cfg.suspension, body, h, &inputs);
+            if let Some(p) = o.push {
+                body.set_position(p);
+            }
+            self.phantom_box = o.aabb;
+            self.f.modifiers = crate::handling::modifiers(&self.cfg.handling_modifiers, self.susp.surface, self.susp.grounded);
+            *rays = self.ray_samples();
+        }
+        let neg_14c = -0.0 - self.drift.timer;
         let ei = engine::gather(
             body,
             [rear_mid[0], rear_mid[1], rear_mid[2]],
@@ -521,7 +584,7 @@ impl<H: Hooks> VehicleSim<H> {
             [self.wheels[3].slip_speed, self.wheels[2].slip_speed],
             crate::wheel::SETTINGS_E0,
             [self.input.steer, self.input.p18, self.input.p38],
-            self.f.v14c,
+            self.drift.timer,
             self.ground.all_wheels_time,
             self.f.t8c,
             self.f.v1924,
@@ -580,7 +643,7 @@ impl<H: Hooks> VehicleSim<H> {
             brake: self.input.p18,
             gas: self.input.p38,
             rear_lat_slip: [self.wheels[2].lateral_speed, self.wheels[3].lateral_speed],
-            veh_564: self.f.skid,
+            veh_564: self.steering.skid_angle,
             wheels_on_ground: self.ground.wheels_on_ground,
             veh_8c: self.f.t8c,
             all_wheels_time: self.ground.all_wheels_time,
@@ -603,14 +666,14 @@ impl<H: Hooks> VehicleSim<H> {
             e108: self.engine.accel,
             e10c: self.engine.hammer_torque,
             e110: self.engine.traction,
-            v134: self.f.v134,
+            v134: self.drift.unit,
             brake_rear: self.brake.rear,
             brake_front: self.brake.front,
             counter: self.f.counter_1c,
             world_hit: self.f.world_hit,
             car_hit: self.f.car_hit,
             steer_neg: v1724,
-            skid: self.f.skid,
+            skid: self.steering.skid_angle,
             grip_scale: self.f.grip_scale,
             modifiers: std::array::from_fn(|k| rays[k].modifier),
             origins: std::array::from_fn(|k| rays[k].origin),
@@ -624,6 +687,10 @@ impl<H: Hooks> VehicleSim<H> {
         };
         drive::run(&mut self.wheels, &self.front, &self.rear, body, &di, &self.drive_tweaks);
         self.ground.update_timers(dt);
+        if let Some(h) = hits {
+            let su = &self.cfg.suspension;
+            self.ground.update_clearance(std::array::from_fn(|k| h[k].is_some()), &self.clearance_rays, [su.front_axle_wheel_radius, su.rear_axle_wheel_radius]);
+        }
         self.hooks.chassis(&mut self.f);
         self.high_speed.update(&self.cfg.high_speed_effects, speed_mps, dt);
         // 22
@@ -648,7 +715,7 @@ impl<H: Hooks> VehicleSim<H> {
             car_hit: self.f.car_hit,
             fwd_mph,
             gate,
-            veh_150: self.f.v150,
+            veh_150: self.drift.timer_copy,
             time_car: self.f.t88,
             time_world: self.f.t90,
             time_84: self.f.t84,
@@ -660,8 +727,8 @@ impl<H: Hooks> VehicleSim<H> {
             veh_4: self.f.v4,
             hit_point: self.f.hit_point,
             hit_normal: self.f.hit_normal,
-            position: body.origin(),
-            column0: self.snapshot_col0(body),
+            position: if hits.is_some() { self.snap.position } else { body.origin() },
+            column0: if hits.is_some() { self.snap.cols[0] } else { self.snapshot_col0(body) },
             speed_mps,
             slot: self.f.slot,
             mode_is_3: self.f.mode_is_3,
@@ -675,9 +742,11 @@ impl<H: Hooks> VehicleSim<H> {
             self.collision.update(&self.cfg.collision, &self.collision_tweaks, &ci, &mut cb)
         };
         out.aoe = co.aoe;
-        self.f.v138 = co.veh_138.unwrap_or(self.f.v138);
+        if let Some(v) = co.veh_138 {
+            self.drift.yaw_rate = v;
+        }
         if co.veh_14c_cleared {
-            self.f.v14c = 0.0;
+            self.drift.timer = 0.0;
         }
         if co.flag_185c_set {
             self.f.flag_185c = true;
@@ -807,7 +876,7 @@ mod tests {
         let mut s = sim();
         s.ground.state = 1;
         let mut b = SimpleBody { columns: [[0.6, 0.8, 0.0, 0.0], [-0.8, 0.6, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]], ..Default::default() };
-        s.step(&mut b, &mut grounded_rays(), 0.1, false);
+        s.step_with_rays(&mut b, &mut grounded_rays(), 0.1, false);
         assert!((b.velocity[0] - 0.47088 * 0.1045).abs() < 1e-5, "{:?}", b.velocity);
         // the first update clamps an upward velocity to 0 (`veh+0x2c == 0`) before the grip sticks add -2
         assert!((b.velocity[1] + 2.0).abs() < 1e-6, "{:?}", b.velocity);
@@ -823,7 +892,7 @@ mod tests {
         b.velocity = [0.01, 0.0, 0.01, 0.0];
         let mut frozen_at = None;
         for n in 0..400 {
-            let o = s.step(&mut b, &mut grounded_rays(), 1.0 / 60.0, false);
+            let o = s.step_with_rays(&mut b, &mut grounded_rays(), 1.0 / 60.0, false);
             if o.rest == Some(RestAction::Freeze) && frozen_at.is_none() {
                 frozen_at = Some(n);
             }
@@ -843,7 +912,7 @@ mod tests {
             s.input.p38 = 1.0;
             let mut b = SimpleBody { velocity: [0.5, 0.0, 20.0, 0.0], inverse_mass: 0.001, inverse_inertia: [0.0005; 3], ..Default::default() };
             for _ in 0..120 {
-                s.step(&mut b, &mut grounded_rays(), 1.0 / 60.0, false);
+                s.step_with_rays(&mut b, &mut grounded_rays(), 1.0 / 60.0, false);
             }
             (b.velocity.map(f32::to_bits), b.angular.map(f32::to_bits), s.wheels[0].spin.to_bits(), s.ground.state)
         };
@@ -858,7 +927,7 @@ mod tests {
         let mut b = SimpleBody { velocity: [0.0, 0.0, 10.0, 0.0], ..Default::default() };
         let mut tilted = false;
         for _ in 0..30 {
-            s.step(&mut b, &mut [RaySample::default(); 4], 1.0 / 60.0, false);
+            s.step_with_rays(&mut b, &mut [RaySample::default(); 4], 1.0 / 60.0, false);
             tilted |= b.angular[0] != 0.0;
         }
         assert!(tilted && s.ground.air_time_major > 0.1);
@@ -874,7 +943,7 @@ mod tests {
         s.input.p38 = 1.0;
         s.f.ground_normal = [0.0; 4];
         let mut b = SimpleBody::default();
-        s.step(&mut b, &mut grounded_rays(), 1.0 / 60.0, false);
+        s.step_with_rays(&mut b, &mut grounded_rays(), 1.0 / 60.0, false);
         assert!((s.engine.accel - 4.4694445).abs() < 1e-5 && s.engine.traction == 1.0);
         assert!(s.wheels[2].spin > 0.0 && s.wheels[2].spin == s.wheels[3].spin, "{} {}", s.wheels[2].spin, s.wheels[3].spin);
         assert_eq!(s.wheels[0].spin, 0.0);

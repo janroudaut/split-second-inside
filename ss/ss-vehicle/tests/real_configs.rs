@@ -65,14 +65,9 @@ impl Params for File {
         Some([self.float(group, &format!("{stem}.x"))?, self.float(group, &format!("{stem}.y"))?, self.float(group, &format!("{stem}.z"))?])
     }
     fn materials(&self, name: &str) -> Option<[f32; 12]> {
-        let mut names: Vec<&String> = self.groups.keys().filter(|g| g.starts_with("HandlingModifiers/SurfaceMaterials/")).collect();
-        names.sort();
         let mut out = [0.0; 12];
-        if names.len() != 12 {
-            return None;
-        }
-        for (slot, g) in names.iter().enumerate() {
-            out[slot] = self.float(g, name)?;
+        for (slot, o) in out.iter_mut().enumerate() {
+            *o = self.float(&format!("HandlingModifiers/SurfaceMaterials/{}", ss_vehicle::params::surface_section(slot)), name)?;
         }
         Some(out)
     }

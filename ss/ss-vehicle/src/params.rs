@@ -11,7 +11,8 @@ pub trait Params {
     fn array(&self, group: &str, name: &str) -> Option<Vec<f32>>;
     /// `<stem>.x`, `<stem>.y`, `<stem>.z`
     fn vec3(&self, group: &str, stem: &str) -> Option<[f32; 3]>;
-    /// One value per `HandlingModifiers/SurfaceMaterials/<material>` section, sections in alphabetical order.
+    /// One value per `HandlingModifiers/SurfaceMaterials/<material>` section, in slot order: slot `i` is the section
+    /// [`surface_section`]`(i)` (the registrar walks the name table `0xd3c258`; the sections are not in alphabetical order).
     fn materials(&self, name: &str) -> Option<[f32; 12]>;
 
     /// A curve is three rows: `<name>` (samples), `<name>_<x>Max`, `<name>_<y>Scale`.
@@ -21,6 +22,11 @@ pub trait Params {
         let scale = self.float(group, &format!("{name}_{y_axis}Scale"))?;
         Some(Curve::new(samples, x_max, scale))
     }
+}
+
+/// File section of surface slot `i`: the slot name lower-cased with spaces for underscores (`HANDLING_WET_METAL` is `handling wet metal`).
+pub fn surface_section(i: usize) -> String {
+    crate::handling::SURFACE_NAMES[i].to_lowercase().replace('_', " ")
 }
 
 /// Registry entries for which `p` has no value.

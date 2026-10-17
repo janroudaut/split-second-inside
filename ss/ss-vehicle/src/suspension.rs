@@ -128,6 +128,9 @@ pub struct SuspensionState {
     /// `veh+0x18e0`, `veh+0x18f0`
     pub material: [u32; 4],
     pub surface: [i32; 4],
+    /// `veh+0x4f0`, `veh+0x4f4` (`0x8c50d0`): distance between the axles and between the wheels, from the wheel centres
+    pub wheelbase: f32,
+    pub track: f32,
 }
 
 impl Default for SuspensionState {
@@ -148,6 +151,8 @@ impl Default for SuspensionState {
             wheels_on_ground: 0,
             material: [0; 4],
             surface: [0; 4],
+            wheelbase: 0.0,
+            track: 0.0,
         }
     }
 }
@@ -260,6 +265,8 @@ impl SuspensionState {
     /// `0x8e1cc0` fed with the four wheel centres of `<car>.rdata`: y gains the axle's spring length.
     pub fn set_hubs(&mut self, s: &Suspension, centres: [[f32; 4]; 4]) {
         self.hubs = centres;
+        self.wheelbase = centres[0][2] - centres[2][2];
+        self.track = (((centres[0][0] - centres[1][0]) + centres[2][0]) - centres[3][0]) * 0.5;
         for k in 0..4 {
             let spring = if k < 2 { s.front_axle_suspension_spring_length } else { s.rear_axle_suspension_spring_length };
             self.hubs[k][1] = spring + centres[k][1];

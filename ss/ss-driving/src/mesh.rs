@@ -112,7 +112,12 @@ impl MeshPack {
     /// One `ss-physics` mesh; every triangle carries the filter info of its subpart. `crop` selects triangles by their bounds
     /// (world box `(min, max)`) so tests can crop a large level around a point.
     pub fn to_shape(&self, crop: Option<([f32; 3], [f32; 3])>) -> Option<Shape> {
-        let (mut verts, mut tris, mut filt) = (Vec::new(), Vec::new(), Vec::new());
+        self.to_shape_and_materials(crop).map(|x| x.0)
+    }
+
+    /// As [`MeshPack::to_shape`], with the `cHavokMeshMaterial.type` of every kept triangle (indexed by the triangle key of a ray hit).
+    pub fn to_shape_and_materials(&self, crop: Option<([f32; 3], [f32; 3])>) -> Option<(Shape, Vec<u32>)> {
+        let (mut verts, mut tris, mut filt, mut mats) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for s in &self.subparts {
             let mut remap = vec![u32::MAX; s.verts.len()];
             for t in &s.tris {
@@ -134,8 +139,9 @@ impl MeshPack {
                 }
                 tris.push(o);
                 filt.push(s.filter_info);
+                mats.push(s.material_type);
             }
         }
-        (!tris.is_empty()).then(|| Shape::Mesh(Arc::new(Mesh::new(verts, tris).with_tri_filter(filt))))
+        (!tris.is_empty()).then(|| (Shape::Mesh(Arc::new(Mesh::new(verts, tris).with_tri_filter(filt))), mats))
     }
 }

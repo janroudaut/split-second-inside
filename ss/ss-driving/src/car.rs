@@ -1,6 +1,6 @@
-//! A car on the rigid-body world: body creation from the chassis settings (`0x8cfa70`), the origin / centre-of-mass
-//! adapter, the wheel rays with the chassis reject listener, and the post-step update that turns `ss-vehicle` outputs
-//! into body commands.
+//! A car on the rigid-body world: body creation from the chassis settings (`0x8cfa70`), the origin / centre-of-mass adapter
+//! that lets `ss_vehicle::sim::VehicleSim` drive the `ss-physics` body, and the two ray jobs the vehicle manager casts between the
+//! Havok step and the update.
 use ss_physics::body::BodyDesc;
 use ss_physics::config::NOMINAL_GRAVITY;
 use ss_physics::filter::{info, LAYER_CARWHEELS, LAYER_CAR_VS_ENV_SKIN};
@@ -8,34 +8,16 @@ use ss_physics::math::M3;
 use ss_physics::query::{PhantomId, RejectBody};
 use ss_physics::shape::Child;
 use ss_physics::{v3, Aabb, BodyId, Quat, Shape, Tf, World, V3};
-use ss_vehicle::catchup::Catchup;
-use ss_vehicle::interface::{Command, RigidBodyCommands, RigidBodyView, WheelRay, WheelRayCaster};
-use ss_vehicle::input_timer::SignedInputTimer;
-use ss_vehicle::rest::{Rest, RestAction, RestInputs};
-use ss_vehicle::steering::{BodyView, NudgeContext, SteeringInput, SteeringState, SteeringTweaks};
-use ss_vehicle::{aero, kinematics, VehicleSettings};
+use ss_vehicle::ground::ClearanceRay;
+use ss_vehicle::interface::{CarBody, InertiaView, RigidBodyCommands, RigidBodyView};
+use ss_vehicle::sim::{NoHooks, VehicleSim};
+use ss_vehicle::suspension::{OwnerMotion, RayHit, DEFAULT_MATERIAL};
+use ss_vehicle::VehicleSettings;
 
-use crate::wheels::{WheelCtx, WheelForceModel};
-
-/// Ray length beyond the start point (literal `0xc35238`). [obs]
-pub const RAY_LENGTH: f32 = 50.0;
+/// Length of the long ray job (literal `0xc35238`). [obs]
+pub const CLEARANCE_RAY_LENGTH: f32 = 50.0;
 /// Height of the chassis box bottom above the origin plane. **[?]** The Musclecar rests with its origin about at the ground, so the box has to start above it.
 pub const CHASSIS_CLEARANCE: f32 = 0.25;
-/// `MGF/CarWheelRaycasts/RejectWheelRaycastWithNonVerticalSurfacesCosLimit`, read by `0x8c5c60`. [obs] value
-pub const WHEEL_RAY_COS_LIMIT: f32 = 0.35;
-
-#[derive(Clone, Debug)]
-pub struct WheelSpec {
-    /// Hard point in the car frame (origin, x lateral, y up, z forward).
-    pub hub: V3,
-    pub radius: f32,
-    pub spring_length: f32,
-    /// `Min/MaxSuspensionLength`; **[inf]** metres of hub travel below the hard point (the rest length `hub.y - radius` of the
-    /// Musclecar, 0.438, lies between its 0.3 and 0.5).
-    pub min_length: f32,
-    pub max_length: f32,
-    pub front: bool,
-}
 
 #[derive(Clone, Debug)]
 pub struct CarSpec {
@@ -48,46 +30,59 @@ pub struct CarSpec {
     /// Chassis collision box: the shape of the original is built elsewhere and was not read. [?] The inertia dimensions are used, with the box
     /// bottom `CHASSIS_CLEARANCE` above the origin plane.
     pub half: V3,
-    pub wheels: [WheelSpec; 4],
+    /// Wheel centres in the car frame (`<car>.rdata`, front +x, front -x, rear +x, rear -x).
+    pub hubs: [[f32; 4]; 4],
 }
 
 impl CarSpec {
     /// Loads the settings, then repairs `Steering/TimeSteeringToSensitivity`: the 71 files carry its samples and `TimeMax` but not
     /// the scale row, so the loader leaves an empty curve and the steering would never move. Scale 1.0 (the registered range is
     /// [0, 1]) is **[inf]**; the constructor value of absent settings is open (chapter 6b question 4).
-    pub fn from_params(p: &dyn ss_vehicle::Params) -> CarSpec {
+    /// The wheel centres come from the car's `.rdata` (see [`wheel_centres`]); without it they are derived from the hard points.
+    pub fn from_params(p: &dyn ss_vehicle::Params, rdata: Option<&[u8]>) -> CarSpec {
         let mut s = VehicleSettings::load(p);
         if s.steering.time_steering_to_sensitivity.samples().is_empty()
             && let (Some(samples), Some(x_max)) = (p.array("Steering", "TimeSteeringToSensitivity"), p.float("Steering", "TimeSteeringToSensitivity_TimeMax"))
         {
             s.steering.time_steering_to_sensitivity = ss_vehicle::Curve::new(samples, x_max, 1.0);
         }
-        CarSpec::from_settings(s)
+        let hubs = rdata.and_then(wheel_centres).unwrap_or_else(|| centres_from_hard_points(&s));
+        CarSpec::from_settings(s, hubs)
     }
 
-    /// Wheel order: front +x, front -x, rear +x, rear -x.
-    pub fn from_settings(s: VehicleSettings) -> CarSpec {
+    pub fn from_settings(s: VehicleSettings, hubs: [[f32; 4]; 4]) -> CarSpec {
         let c = &s.chassis;
         let (l, w, h) = (c.chassis_length_for_inertia, c.chassis_width_for_inertia, c.chassis_height_for_inertia);
         let k = c.inertia_scale * c.mass * (1.0 / 12.0);
-        let su = &s.suspension;
-        let wheel = |hp: [f32; 3], sign: f32, radius, spring_length, (min_length, max_length), front| WheelSpec { hub: v3(sign * hp[0].abs(), hp[1], hp[2]), radius, spring_length, min_length, max_length, front };
-        let (f, r) = (su.front_axle_hard_point, su.rear_axle_hard_point);
-        let wheels = [
-            wheel(f, 1.0, su.front_axle_wheel_radius, su.front_axle_suspension_spring_length, (su.front_axle_min_suspension_length, su.front_axle_max_suspension_length), true),
-            wheel(f, -1.0, su.front_axle_wheel_radius, su.front_axle_suspension_spring_length, (su.front_axle_min_suspension_length, su.front_axle_max_suspension_length), true),
-            wheel(r, 1.0, su.rear_axle_wheel_radius, su.rear_axle_suspension_spring_length, (su.rear_axle_min_suspension_length, su.rear_axle_max_suspension_length), false),
-            wheel(r, -1.0, su.rear_axle_wheel_radius, su.rear_axle_suspension_spring_length, (su.rear_axle_min_suspension_length, su.rear_axle_max_suspension_length), false),
-        ];
         CarSpec {
             mass: c.mass,
             com: v3(c.com[0], c.com[1], c.com[2]),
             inertia: v3(k * (l * l + h * h), k * (w * w + l * l), k * (w * w + h * h)),
             half: v3(w * 0.5, h * 0.5, l * 0.5),
-            wheels,
+            hubs,
             settings: s,
         }
     }
+}
+
+/// `<car>.rdata` (read by `0x8da170`): `u32 1`, `u32 4`, then the four wheel centres as three floats each.
+pub fn wheel_centres(d: &[u8]) -> Option<[[f32; 4]; 4]> {
+    let word = |i: usize| d.get(4 * i..4 * i + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+    if word(0)? != 1 || word(1)? != 4 {
+        return None;
+    }
+    let f = |i: usize| word(i).map(f32::from_bits);
+    let mut out = [[0.0; 4]; 4];
+    for (k, o) in out.iter_mut().enumerate() {
+        *o = [f(2 + 3 * k)?, f(3 + 3 * k)?, f(4 + 3 * k)?, 0.0];
+    }
+    Some(out)
+}
+
+/// Wheel centres from the registered axle hard points when the car has no `.rdata`.
+pub fn centres_from_hard_points(s: &VehicleSettings) -> [[f32; 4]; 4] {
+    let (f, r) = (s.suspension.front_axle_hard_point, s.suspension.rear_axle_hard_point);
+    [[f[0].abs(), f[1], f[2], 0.0], [-f[0].abs(), f[1], f[2], 0.0], [r[0].abs(), r[1], r[2], 0.0], [-r[0].abs(), r[1], r[2], 0.0]]
 }
 
 /// Car frame (lateral, up, forward) from a forward direction and an up hint; right-handed.
@@ -98,16 +93,32 @@ pub fn frame_from_forward_up(forward: V3, up: V3) -> Quat {
     crate::props::quat_from_m3(&M3::from_cols(lat, u, f))
 }
 
+/// The driver's inputs of one substep, in the units of the input state at `veh+0x500`.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Controls {
     /// -1..1
     pub steer: f32,
-    /// 0..1
+    /// 0..1 (`+0x38`, read as the gas)
     pub throttle: f32,
+    /// 0..1 (`+0x18`, read as the brake pedal)
+    pub brake: f32,
+    /// byte `+0x4c`, the handbrake-like sticky stop
+    pub handbrake: bool,
 }
 
-/// Over a [`World`]: the `RigidBodyView` / `RigidBodyCommands` of the vehicle code. `ss-physics` positions the body at its centre of mass;
-/// the origin of the original (`+0x110`) is `com - R * Chassis/COM`.
+/// Material type (`cHavokMeshMaterial.type`) of a triangle of a world body; bodies without a table report [`DEFAULT_MATERIAL`].
+pub trait MaterialMap {
+    fn material_type(&self, body: BodyId, triangle: u32) -> u32;
+}
+
+impl MaterialMap for () {
+    fn material_type(&self, _: BodyId, _: u32) -> u32 {
+        DEFAULT_MATERIAL
+    }
+}
+
+/// Over a [`World`]: the `RigidBodyView` / `RigidBodyCommands` / `InertiaView` of the vehicle code. `ss-physics` positions the body at its
+/// centre of mass; the origin of the original (`+0x110`) is `com - R * Chassis/COM`.
 pub struct BodyAdapter<'a> {
     pub world: &'a mut World,
     pub id: BodyId,
@@ -190,41 +201,45 @@ impl RigidBodyCommands for BodyAdapter<'_> {
     }
 }
 
-/// Wheel rays against the bodies the car's phantom reports (the chassis is rejected by the listener).
-pub struct PhantomRays<'a> {
-    pub world: &'a World,
-    pub bodies: Vec<BodyId>,
+impl InertiaView for BodyAdapter<'_> {
+    /// `R D R^T`, one row per basis vector (the tensor is symmetric).
+    fn inverse_inertia_world(&self) -> [[f32; 4]; 3] {
+        let b = self.world.body(self.id);
+        [v4(b.inv_inertia_mul(v3(1.0, 0.0, 0.0))), v4(b.inv_inertia_mul(v3(0.0, 1.0, 0.0))), v4(b.inv_inertia_mul(v3(0.0, 0.0, 1.0)))]
+    }
+    fn inverse_mass(&self) -> f32 {
+        self.world.body(self.id).inv_mass
+    }
 }
 
-impl WheelRayCaster for PhantomRays<'_> {
-    fn cast(&self, from: [f32; 3], to: [f32; 3], _ignore_own_chassis: bool) -> Option<WheelRay> {
-        let (f, t) = (v3(from[0], from[1], from[2]), v3(to[0], to[1], to[2]));
-        let h = self.world.cast_ray_among(self.bodies.iter().copied(), f, t, info(LAYER_CARWHEELS, 0), None)?;
-        Some(WheelRay { from, to, hit: true, fraction: h.fraction, normal: [h.normal.x, h.normal.y, h.normal.z], surface_type: 0 })
+impl CarBody for BodyAdapter<'_> {
+    /// `0x8bdef0` without the wheels: the sim wraps the body and adds the spin increments itself.
+    fn force_and_spin(&mut self, v: [f32; 4], dt: f32) {
+        let m = self.world.body(self.id).mass();
+        self.apply_force(dt, [v[0] * m, v[1] * m, v[2] * m, m * v[3]]);
     }
 }
 
 /// What one update did, for tests and tools.
 #[derive(Clone, Debug, Default)]
 pub struct Report {
-    pub rays: [Option<WheelRay>; 4],
-    pub in_contact: [bool; 4],
+    /// the suspension ray of wheel k found the ground
+    pub hits: [bool; 4],
+    pub grounded: [bool; 4],
+    pub wheels_on_ground: u32,
+    /// suspension length of each wheel after the update
+    pub lengths: [f32; 4],
     pub speed_mph: f32,
     pub forward_mph: f32,
     pub steer_angle: f32,
-    pub commands: Vec<Command>,
+    pub ground_state: u32,
 }
 
 pub struct Car {
     pub spec: CarSpec,
     pub body: BodyId,
     pub phantom: PhantomId,
-    pub steering: SteeringState,
-    /// Hold times of the steering input; which timer field feeds `SteeringInput` is [inf] (chapter 6b section 5 step 12).
-    pub steer_timer: SignedInputTimer,
-    pub rest: Rest,
-    saved_pose: Option<(V3, Quat)>,
-    previous_hub_dist: [f32; 4],
+    pub sim: VehicleSim,
 }
 
 impl Car {
@@ -238,12 +253,11 @@ impl Car {
         desc.inertia = Some(spec.inertia);
         let body = world.add_body(desc);
         world.set_undo_gravity(body, Some(NOMINAL_GRAVITY));
-        let phantom = world.add_phantom(world.aabb_of(body), info(LAYER_CARWHEELS, 0), Some(Box::new(RejectBody(body))));
-        Car { spec, body, phantom, steering: SteeringState::default(), steer_timer: SignedInputTimer::default(), rest: Rest::default(), saved_pose: None, previous_hub_dist: [0.0; 4] }
-    }
-
-    fn adapter<'a>(&self, world: &'a mut World) -> BodyAdapter<'a> {
-        BodyAdapter { world, id: self.body, com_local: self.spec.com }
+        let mut sim = VehicleSim::with_hooks(spec.settings.clone(), NoHooks);
+        sim.place(&BodyAdapter { world, id: body, com_local: spec.com }, spec.hubs);
+        let phantom = world.add_phantom(aabb_of(sim.phantom_box), info(LAYER_CARWHEELS, 0), Some(Box::new(RejectBody(body))));
+        world.update_phantoms();
+        Car { spec, body, phantom, sim }
     }
 
     pub fn origin(&self, world: &World) -> V3 {
@@ -251,120 +265,68 @@ impl Car {
         b.tf.pos - b.tf.rot.rotate(self.spec.com)
     }
 
-    /// Rays of the four wheels from the hard points along the car's down axis; hits whose normal is further than the cos limit from the
-    /// car's up axis are dropped (`0x8c5c60`). **[?]** the start point (`origin + dir * len`, chapter 6b section 7) is taken at the hard point.
-    pub fn cast_rays(&self, world: &mut World) -> [Option<WheelRay>; 4] {
-        let tf = world.body(self.body).tf;
-        let origin = self.origin(world);
-        let down = tf.rot.rotate(v3(0.0, -1.0, 0.0));
-        let ends: Vec<(V3, V3)> = self.spec.wheels.iter().map(|w| {
-            let from = origin + tf.rot.rotate(w.hub);
-            (from, from + down * RAY_LENGTH)
-        }).collect();
-        let bb = ends.iter().fold(world.aabb_of(self.body), |a, (f, t)| a.union(&Aabb::new(f.min(*t), f.max(*t))));
-        world.set_phantom_aabb(self.phantom, bb);
-        world.update_phantoms();
-        let rays = PhantomRays { bodies: world.phantom_overlaps(self.phantom), world };
-        let mut out = [None; 4];
-        for (k, (f, t)) in ends.iter().enumerate() {
-            out[k] = rays.cast([f.x, f.y, f.z], [t.x, t.y, t.z], true).filter(|r| -down.dot(v3(r.normal[0], r.normal[1], r.normal[2])) >= WHEEL_RAY_COS_LIMIT);
-        }
-        out
+    /// `0x8c0a20`: the suspension rays, from the starts and to the ends the previous update left in the holder, against the bodies the
+    /// phantom reports (the chassis is rejected by its listener). Material types come from `materials`.
+    pub fn cast_suspension_rays(&self, world: &World, materials: &dyn MaterialMap) -> [Option<RayHit>; 4] {
+        let overlaps = world.phantom_overlaps(self.phantom);
+        std::array::from_fn(|k| {
+            let (s, e) = (self.sim.susp.start[k], self.sim.susp.end[k]);
+            let h = world.cast_ray_among(overlaps.iter().copied(), v3(s[0], s[1], s[2]), v3(e[0], e[1], e[2]), info(LAYER_CARWHEELS, 0), None)?;
+            let b = world.body(h.body);
+            let mut keys = [u32::MAX; 8];
+            keys[0] = h.key;
+            Some(RayHit {
+                fraction: h.fraction,
+                normal: v4(h.normal),
+                keys,
+                filter_info: b.filter_info,
+                material: materials.material_type(h.body, h.key),
+                owner: OwnerMotion { com: [b.tf.pos.x, b.tf.pos.y, b.tf.pos.z], linear: [b.lin_vel.x, b.lin_vel.y, b.lin_vel.z], angular: [b.ang_vel.x, b.ang_vel.y, b.ang_vel.z] },
+            })
+        })
     }
 
-    /// The post-step part of one substep (chapter 6b section 10: Havok step, wheel rays, car update).
-    pub fn update(&mut self, world: &mut World, controls: &Controls, model: &mut dyn WheelForceModel, dt: f32) -> Report {
-        let rays = self.cast_rays(world);
-        let b = world.body(self.body);
-        let (mass, vel, ang, tf) = (b.mass(), b.lin_vel, b.ang_vel, b.tf);
-        let m = tf.rot.to_m3();
-        let cols = [v4(m.col(0)), v4(m.col(1)), v4(m.col(2))];
-        let (com, origin) = (tf.pos, tf.pos - tf.rot.rotate(self.spec.com));
-        let com = [com.x, com.y, com.z];
-        let (fwd, up) = (p3(cols[2]), p3(cols[1]));
-        let down = -up;
-        let speed_mph = kinematics::speed_mph_before([vel.x, vel.y, vel.z]);
-        let forward_mph = kinematics::forward_speed_mph([fwd.x, fwd.y, fwd.z], [vel.x, vel.y, vel.z]);
-        let hubs: Vec<V3> = self.spec.wheels.iter().map(|w| origin + tf.rot.rotate(w.hub)).collect();
-        let cfg = &self.spec.settings;
+    /// `0x8c0bf0`: for each wheel whose suspension ray found nothing, a [`CLEARANCE_RAY_LENGTH`] ray from the hub against the whole world; the entries of the
+    /// other wheels keep their previous contents, and nothing is built outside the normal driving state.
+    pub fn cast_clearance_rays(&mut self, world: &World, hits: &[Option<RayHit>; 4]) {
+        if self.sim.f.state != ss_vehicle::sim::NORMAL_STATE {
+            return;
+        }
+        for k in 0..4 {
+            if hits[k].is_some() {
+                continue;
+            }
+            let (st, d, len) = (self.sim.susp.start[k], self.sim.susp.dir[k], self.sim.susp.length[k]);
+            let from = [(d[0] * len) + st[0], (d[1] * len) + st[1], (d[2] * len) + st[2], (d[3] * len) + st[3]];
+            let to = [(d[0] * CLEARANCE_RAY_LENGTH) + from[0], (d[1] * CLEARANCE_RAY_LENGTH) + from[1], (d[2] * CLEARANCE_RAY_LENGTH) + from[2], (d[3] * CLEARANCE_RAY_LENGTH) + from[3]];
+            let hit = world.cast_ray(v3(from[0], from[1], from[2]), v3(to[0], to[1], to[2]), info(LAYER_CARWHEELS, 0), Some(self.body)).map(|h| h.fraction);
+            self.sim.clearance_rays[k] = ClearanceRay { from, to, hit };
+        }
+    }
 
-        let front_mid = (hubs[0] + hubs[1]) * 0.5;
-        let body_view = BodyView { center_of_mass: com, linear_velocity: [vel.x, vel.y, vel.z], angular_velocity: [ang.x, ang.y, ang.z], col0: cols[0], col1: cols[1], col2: cols[2], mass };
-        self.steer_timer.update(controls.steer, dt);
-        let input = SteeringInput { steer: controls.steer, throttle: controls.throttle, time_sensitivity: self.steer_timer.timer.pressed_time, time_drag: self.steer_timer.same_sign_time };
-        let steered = self.steering.update(&cfg.steering, &SteeringTweaks::default(), [front_mid.x, front_mid.y, front_mid.z], &body_view, &input, &NudgeContext::default(), speed_mph, 0.0, false, dt);
-        let angle = self.steering.angle;
-
-        let mut cmds = Vec::new();
-        let all_down = rays.iter().all(|r| r.is_some());
-        cmds.push(Command::Force { dt, force: aero::force(&cfg.aero_dynamics, &Catchup::default(), false, speed_mph, false, mass, cols[1], cols[2]) });
-        if all_down {
-            cmds.push(Command::Force { dt, force: kinematics::lateral_gravity_force(mass, cols[0]) });
+    /// One substep after the Havok step (chapter 6b section 10): the two ray jobs, then the update `0x8c1450`.
+    pub fn update(&mut self, world: &mut World, controls: &Controls, materials: &dyn MaterialMap, dt: f32) -> Report {
+        let hits = self.cast_suspension_rays(world, materials);
+        self.cast_clearance_rays(world, &hits);
+        let i = &mut self.sim.input;
+        i.steer = controls.steer;
+        i.p38 = controls.throttle;
+        i.p18 = controls.brake;
+        i.flag_4c = controls.handbrake;
+        let mut ad = BodyAdapter { world: &mut *world, id: self.body, com_local: self.spec.com };
+        self.sim.step(&mut ad, &hits, dt, false);
+        world.set_phantom_aabb(self.phantom, aabb_of(self.sim.phantom_box));
+        let (v, fwd) = (world.body(self.body).lin_vel, world.body(self.body).tf.rot.rotate(v3(0.0, 0.0, 1.0)));
+        Report {
+            hits: std::array::from_fn(|k| hits[k].is_some()),
+            grounded: self.sim.susp.grounded,
+            wheels_on_ground: self.sim.susp.wheels_on_ground,
+            lengths: self.sim.susp.length,
+            speed_mph: ss_vehicle::kinematics::speed_mph_before([v.x, v.y, v.z]),
+            forward_mph: ss_vehicle::kinematics::forward_speed_mph([fwd.x, fwd.y, fwd.z], [v.x, v.y, v.z]),
+            steer_angle: self.sim.steering.angle,
+            ground_state: self.sim.ground.state,
         }
-        if let Some(d) = steered.drag_vector {
-            cmds.push(Command::Force { dt, force: ss_vehicle::steering::drag_force(d, mass) });
-        }
-        let mut in_contact = [false; 4];
-        for (k, w) in self.spec.wheels.iter().enumerate() {
-            let Some(ray) = rays[k] else { continue };
-            let dist = ray.fraction * RAY_LENGTH;
-            let ctx = WheelCtx {
-                index: k,
-                spec: w,
-                settings: cfg,
-                ray,
-                hub: hubs[k],
-                distance: dist,
-                distance_rate: (dist - self.previous_hub_dist[k]) / dt,
-                velocity: vel + ang.cross(hubs[k] + down * dist - tf.pos),
-                forward: fwd,
-                up,
-                lateral: p3(cols[0]),
-                steer_angle: if w.front { angle } else { 0.0 },
-                controls: *controls,
-                forward_mph,
-                mass,
-                dt,
-            };
-            let before = cmds.len();
-            model.wheel_forces(&ctx, &mut cmds);
-            in_contact[k] = cmds.len() > before;
-            self.previous_hub_dist[k] = dist;
-        }
-        let mut ad = self.adapter(world);
-        for c in &cmds {
-            c.apply(&mut ad);
-        }
-        if rays.iter().any(|r| r.is_some()) {
-            let w = ad.angular_velocity();
-            if let Some(w2) = kinematics::limit_roll_rate(ad.rotation_columns()[2], w) {
-                ad.set_angular_velocity(w2);
-            }
-        }
-        let (b, origin) = (ad.world.body(ad.id), self.origin(ad.world));
-        let (lin, angv, rot) = (b.lin_vel, b.ang_vel, b.tf.rot);
-        let grounded = in_contact.iter().all(|&c| c);
-        // inputs 0x538 / 0x518 of the original are taken as throttle and 0 (no brake pedal yet) [inf]
-        let action = self.rest.update(&RestInputs { linear: [lin.x, lin.y, lin.z], angular: [angv.x, angv.y, angv.z], input_538: controls.throttle, input_518: 0.0, ground_state: if grounded { 1 } else { 3 }, flag_54c: false, dt });
-        let mut ad = self.adapter(world);
-        match action {
-            RestAction::Freeze => {
-                self.saved_pose = Some((origin, rot));
-                ad.set_linear_velocity([0.0; 4]);
-                ad.set_angular_velocity([0.0; 4]);
-            }
-            RestAction::Hold => {
-                ad.set_linear_velocity([0.0; 4]);
-                ad.set_angular_velocity([0.0; 4]);
-                if let Some((p, q)) = self.saved_pose {
-                    ad.set_position(v4(p));
-                    ad.set_orientation([q.x, q.y, q.z, q.w]);
-                }
-            }
-            RestAction::Release => self.saved_pose = None,
-            RestAction::None => {}
-        }
-        Report { rays, in_contact, speed_mph, forward_mph, steer_angle: angle, commands: cmds }
     }
 
     /// Slot `slot` of an `ss-rewind` vehicle frame (position xyz, orientation quaternion x y z w); the flag word is left to the caller.
@@ -374,4 +336,8 @@ impl Car {
         frame.pos[slot] = [o.x, o.y, o.z];
         frame.quat[slot] = [q.x, q.y, q.z, q.w];
     }
+}
+
+fn aabb_of(b: ([f32; 4], [f32; 4])) -> Aabb {
+    Aabb::new(v3(b.0[0], b.0[1], b.0[2]), v3(b.1[0], b.1[1], b.1[2]))
 }

@@ -5,7 +5,6 @@ use ss_assets::ark::{find, ArkSource};
 use ss_driving::car::{frame_from_forward_up, Car, CarSpec, Controls};
 use ss_driving::level::{build, LevelFiles};
 use ss_driving::params_text::TextParams;
-use ss_driving::wheels::StandIn;
 use ss_level::entities::Entities;
 use ss_level::names::{hash, LevelFile};
 use ss_physics::filter::info;
@@ -21,13 +20,10 @@ const NO_GROUND: &[(&str, char)] = &[("nem_graveyard", 'a')];
 #[test]
 fn a_car_spawned_at_each_start_slot_does_not_fall_through_the_level() {
     let data = data_or_skip!();
-    if !common::physics_rotated_inertia_is_correct() {
-        eprintln!("SKIPPED: ss-physics M3::tmul_v bug (docs/36 section 8)");
-        return;
-    }
     let resident = common::resident(&data);
     let cfg = entry(&resident, "vehicles/handling/configs/musclecar_12.params").unwrap();
-    let spec = CarSpec::from_params(&TextParams::parse(&String::from_utf8_lossy(&cfg)).unwrap());
+    let rdata = entry(&resident, "vehicles/handling/configs/musclecar_12.rdata");
+    let spec = CarSpec::from_params(&TextParams::parse(&String::from_utf8_lossy(&cfg)).unwrap(), rdata.as_deref());
     let (mut stayed, mut failed, mut no_ground) = (0, Vec::new(), Vec::new());
     for (name, main, _, _) in common::levels(&data) {
         let world = entry(&main, &LevelFile::Collision.path(&name));
@@ -50,14 +46,13 @@ fn a_car_spawned_at_each_start_slot_does_not_fall_through_the_level() {
             let q = frame_from_forward_up(v3(rot[0][0], rot[0][1], rot[0][2]), v3(rot[1][0], rot[1][1], rot[1][2]));
             // the authored position itself: the car falls onto its suspension from where the game puts it
             let mut car = Car::spawn(&mut lv.world, spec.clone(), v3(p[0], p[1], p[2]), q);
-            let mut m = StandIn::default();
             let mut last = Default::default();
             for _ in 0..240 {
                 lv.world.step();
-                last = car.update(&mut lv.world, &Controls::default(), &mut m, FIXED_DT);
+                last = car.update(&mut lv.world, &Controls::default(), &lv.materials, FIXED_DT);
             }
             let clearance = car.origin(&lv.world).y - ground;
-            let wheels = last.in_contact.iter().filter(|&&c| c).count();
+            let wheels = last.wheels_on_ground;
             println!("FIG level.{name}.{sub}.slot_above_ground_mm={:.0} level.{name}.{sub}.origin_above_ground_mm={:.0} level.{name}.{sub}.wheels_in_contact={wheels} level.{name}.{sub}.triangles={} level.{name}.{sub}.props={}", (p[1] - ground) * 1000.0, clearance * 1000.0, lv.stats.mesh_triangles, lv.stats.prop_bodies);
             if clearance > -0.5 && clearance < 1.5 && wheels >= 2 {
                 stayed += 1;
