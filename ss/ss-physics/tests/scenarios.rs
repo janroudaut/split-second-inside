@@ -94,9 +94,9 @@ fn stack(n: usize, steps: usize) -> (World, Vec<BodyId>) {
 
 #[test]
 fn box_stack_is_stable() {
-    // residual solver chatter: three boxes hold within 2 cm; four hold within 10 cm (the 8-iteration solver leaves a slow rocking, see docs/25 section 6)
-    for (n, tol, vmax) in [(3usize, 0.02f32, 0.1f32), (4, 0.10, 0.5)] {
-        let (w, ids) = stack(n, 400);
+    // measured with the shipped 8 iterations: 4 boxes sag 9 mm and move at 3e-4 m/s, 6 boxes sag 2 cm (docs/25 section 6)
+    for (n, tol, vmax) in [(2usize, 0.01f32, 0.01f32), (3, 0.01, 0.01), (4, 0.02, 0.02), (6, 0.04, 0.05)] {
+        let (w, ids) = stack(n, 500);
         for (i, id) in ids.iter().enumerate() {
             let b = w.body(*id);
             let want = 0.5 + i as f32;
@@ -104,18 +104,6 @@ fn box_stack_is_stable() {
             assert!(b.tf.pos.x.abs() < tol && b.tf.pos.z.abs() < tol, "stack {n}, box {i} drifted: {:?}", b.tf.pos);
             assert!(b.lin_vel.len() < vmax && b.ang_vel.len() < vmax, "stack {n}, box {i} moving: {:?} {:?}", b.lin_vel, b.ang_vel);
         }
-    }
-}
-
-#[test]
-fn box_stack_converges_with_more_iterations() {
-    let cfg = WorldConfig { iterations: 64, ..WorldConfig::default() };
-    let mut w = World::new(cfg, CollisionFilter::shipped());
-    ground(&mut w);
-    let ids: Vec<BodyId> = (0..4).map(|i| unit_box(&mut w, v3(0.0, 0.5 + i as f32, 0.0))).collect();
-    step_n(&mut w, 400);
-    for id in ids {
-        assert!(w.body(id).ang_vel.len() < 0.01 && w.body(id).lin_vel.len() < 0.01);
     }
 }
 
@@ -311,4 +299,35 @@ fn continuous_collision_stops_a_fast_box_on_a_mesh_wall() {
     // box centre must be on the near side of the zero-thickness wall, resting against it
     assert!(w.body(b).tf.pos.x > 0.1, "tunnelled: x = {}", w.body(b).tf.pos.x);
     assert!(w.body(b).lin_vel.x.abs() < 1.0, "the wall must have absorbed the speed: {}", w.body(b).lin_vel.x);
+}
+
+#[test]
+fn pile_of_mixed_bodies_stays_finite_and_above_ground() {
+    let mut w = drop_world();
+    let mut seed = 7u32;
+    let mut rnd = move || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        (seed >> 8) as f32 / 16777216.0
+    };
+    for i in 0..40 {
+        let p = v3(rnd() * 4.0 - 2.0, 1.0 + i as f32 * 0.9, rnd() * 4.0 - 2.0);
+        let rot = Quat::from_axis_angle(v3(rnd(), rnd(), rnd()), rnd() * 3.0);
+        let shape = match i % 4 {
+            0 => Shape::cuboid(0.4, 0.3, 0.5),
+            1 => Shape::Sphere { radius: 0.35 },
+            2 => Shape::Capsule { a: v3(0.0, -0.3, 0.0), b: v3(0.0, 0.3, 0.0), radius: 0.2 },
+            _ => Shape::Cylinder { half_height: 0.3, radius: 0.3 },
+        };
+        w.add_body(BodyDesc::dynamic(shape, Tf { pos: p, rot }, 1.0 + rnd()).layer(filter::info(2, 0)));
+    }
+    step_n(&mut w, 400);
+    for id in w.body_ids() {
+        let b = w.body(id);
+        assert!(b.tf.pos.x.is_finite() && b.tf.pos.y.is_finite() && b.lin_vel.len().is_finite());
+        if b.is_dynamic() {
+            assert!(b.tf.pos.y > 0.1, "body {id:?} below the floor: {}", b.tf.pos.y);
+            // spheres, capsules and cylinders roll away freely (no rolling resistance), so only a sanity bound
+            assert!(b.tf.pos.x.abs() < 100.0 && b.tf.pos.z.abs() < 100.0 && b.lin_vel.len() < 60.0);
+        }
+    }
 }

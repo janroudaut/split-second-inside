@@ -103,6 +103,12 @@ if HAVE_GAME:
     check("the friction table searched by 0x665a10 starts at 0xbf46d0 with 256 increasing floats equal to FRICTION_DECODE",
           all(abs(ns["f32"](0xBF46D0 + 4 * k) - fric[k]) <= 1e-6 * max(1, fric[k]) for k in range(256)))
 
+if HAVE_GAME:
+    lo, hi = 0x5F3FB0, 0x755D54
+    mn = [i.mnemonic for i in ns["md"].disasm(ns["exe"][ns["fo"](lo):ns["fo"](lo) + hi - lo], lo)]
+    check("the Havok block 0x5f3fb0..0x755d54 computes square roots on the x87 FPU (59 fsqrt, no sqrtss / sqrtps / sqrtsd): results are x87 rounding, the crate's f32 may differ in the last bits",
+          mn.count("fsqrt") == 59 and not any(m.startswith("sqrt") for m in mn), mn.count("fsqrt"))
+
 # ---------------------------------------------------------------- D. rules and tests
 check("every source file is covered by #![forbid(unsafe_code)] at the crate root and no 'unsafe' keyword is used", "#![forbid(unsafe_code)]" in SRC.get("lib.rs", "") and not re.search(r"\bunsafe\b(?! _code)", ALL.replace("forbid(unsafe_code)", "")))
 STEP = "\n".join(v if k != "constraint.rs" else v[v.index("fn build_rows"):] for k, v in SRC.items())
@@ -120,7 +126,7 @@ check("the analytic scenarios are present as tests: " + ", ".join(need), not mis
 env = dict(os.environ, CARGO_BUILD_JOBS="2", CARGO_TARGET_DIR=os.environ.get("CARGO_TARGET_DIR", ROOT + "/ss/target"))
 if os.path.isfile(CRATE + "/Cargo.toml"):
     r = subprocess.run(["nice", "cargo", "test", "-q", "-p", "ss-physics"], cwd=ROOT + "/ss", env=env, capture_output=True, text=True, timeout=1500)
-    check("cargo test -p ss-physics passes", r.returncode == 0, (r.stdout + r.stderr)[-300:].replace("\n", " | ") if r.returncode else f"{sum(int(n) for n in re.findall(r'(\\d+) passed', r.stdout))} tests")
+    check("cargo test -p ss-physics passes", r.returncode == 0, (r.stdout + r.stderr)[-300:].replace("\n", " | ") if r.returncode else f"{sum(int(n) for n in re.findall(r'(\d+) passed', r.stdout))} tests")
     r = subprocess.run(["nice", "cargo", "check", "-q", "--target", "wasm32-unknown-unknown", "-p", "ss-physics"], cwd=ROOT + "/ss", env=env, capture_output=True, text=True, timeout=1500)
     check("cargo check --target wasm32-unknown-unknown -p ss-physics", r.returncode == 0, (r.stdout + r.stderr)[-300:] if r.returncode else "")
 done()
