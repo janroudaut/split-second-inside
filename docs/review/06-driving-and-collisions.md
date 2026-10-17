@@ -49,8 +49,8 @@ flowchart TB
   (the first version of `docs/19` counted 13 because it included the viewer and left out the tyre-mark classes).
 - **[obs]** Every class-specific vtable slot of the 14 classes (54 distinct functions) lies in one block `0x68cb10..0x69279a` of **88 functions and 21,131 bytes**.
 - **[obs]** That block has **exactly one entry from outside**: a direct call from the type-info stub `0xb79080` (about 90 bytes, itself the target of no call) to `0x691310`. A scan of every `E8`/`E9` target and
-  of every 4-byte word in `.text`, `.rdata` and `.data` finds nothing else, apart from four functions that appear in runs of code pointers of secondary vtables
-  (`0x68d150`, `0x68d160`, `0x691360`, `0x691380`).
+  of every 4-byte word in `.text`, `.rdata` and `.data` finds nothing else, apart from four functions (`0x68d150`, `0x68d160`, `0x691360`, `0x691380`) that are slots of the vtables
+  `0xbfa8e4` and `0xbfa8f4` of `hkpRejectRayChassisListener`, a kit class whose name falls outside the 14-name pattern. Those vtables are themselves referenced only from inside the block.
 - **[obs]** None of the 193 packfiles contains the name of any kit class, not even in the reflection tables, so no level data creates a kit object.
 - **[obs]** The game's own `cRejectRaycastChassisListener` (two copies, one for vehicles and one for keyframed trucks) derives from `hkpPhantomOverlapListener`, not from the kit's
   `hkpRejectRayChassisListener`: the chassis ray filter is the studio's.
@@ -67,7 +67,7 @@ The per-substep order (chapter 5, section 11) puts the studio's vehicle code on 
 | Piece | Evidence | Role |
 |---|---|---|
 | `0x8bcf60`, per vehicle | calls the factory `0x7aee60` with the chassis body `[vehicle+0x584]`, stores the result at `[vehicle+0x1930]`, adds it to the world (`0x62e7c0`); the factory stores vtable `0xc16a04` of `cUndoArtificialGravityAction`, an `hkpUnaryAction` | a gravity-compensation action: the world gravity is set high by a file (chapter 5) and each vehicle gets an upward force `(G - 9.81) x mass` **[inf]** |
-| `0x8c1450` | 5,496 bytes (chapter 5 quotes 5,504) | the big per-vehicle update **[inf]** |
+| `0x8c1450` | 5,496-byte body; the next function starts 5,504 bytes later (chapter 5 quotes the start-to-start figure) | the big per-vehicle update **[inf]** |
 | `0x7d4740` | contains a `9.81` literal, an `fsin`, and indirect calls through slots `+0x44` and `+0x40` of the object at `body+0xd0` | the "arcade model": a velocity update written back to the Havok body **[inf]** |
 
 **[?]** Whether the literal `9.81` of the arcade model adds to Havok's gravity on top of the compensation, and what each term of the model computes, are not decided (chapter 5, open question 4).
@@ -176,7 +176,7 @@ sequenceDiagram
     M->>C: slot 4, reaction
 ```
 
-The order (filter then response on add, event on confirm, reaction on remove) is the one of chapter 5, section 6.1; it is not re-measured here **[obs elsewhere]**.
+The order (filter then response on add, event on confirm, reaction on remove) is the one of chapter 5, section 6.1; it is measured in [`check_physics_rest.py`](../../specs/checks/check_physics_rest.py) (chapter 5) and not re-measured here.
 
 ---
 
@@ -188,7 +188,8 @@ filled at run time by `0x7d9b20`, which (in this order) clears `0x400` words wit
 The analysis replays the stores from the instructions themselves (`check_chapter6.py`, section C) and gets the matrix saved in `analysis/collision-type-matrix.tsv`, with one subtlety: the cell (5,7) is stored with 4 and the cell (7,5)
 with 8; the mirror keeps 4, so type 8 survives only for the pair (6,7) **[obs]**.
 
-Exactly **five** functions read the table (the response, the event, the reaction and the filter of the chassis callback, and the timeline listener `0x53fbe0`), and exactly one writes it **[obs]**.
+Exactly **five** functions read the table (the response, the event, the reaction and the filter of the chassis callback, and the timeline listener `0x53fbe0`), and exactly one writes it **[obs]**; five other
+functions contain a word in the table's address range, and a disassembly shows that none uses it as an operand.
 
 ### 5.2 What it contains
 The matrix is symmetric, with **30 layer pairs**, **17 distinct types** (1 to 18, 7 never occurs) and **15 layers** in use (2, 3, 4, 5, 6, 7, 9, 16, 17, 19, 24, 26, 27, 28, 31) **[obs]**; every other cell is 0 ("nothing special").

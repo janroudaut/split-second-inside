@@ -100,7 +100,7 @@ flowchart LR
 
 ---
 
-## 3. The compression: an LZSS from 1989 in a 2010 game
+## 3. The compression: a flag-byte LZSS
 
 A flag byte is read; its eight bits, least significant first, say literal (1) or token (0). A literal is copied to the output and to a 4,096-byte ring buffer. A token is two bytes
 `b0 b1`: the ring position is `b0 | (b1 & 0xf0) << 4` and the length is `(b1 & 0x0f) + 3`, so a copy is 3 to 18 bytes. The ring write position starts at **4,078** (`0xfee`).
@@ -161,6 +161,10 @@ are lower case with `/` separators and hash to their entry, and upper-casing a p
 The lookup is `0x5710c0`: it hashes the name, then binary-searches a table of 20-byte entries by the `u32` at `+0x10` (the hash field of the on-disk entry) with an **unsigned** compare;
 the count is at `[this]` and the table at `[this+4]`. If the hash is not found it falls back to a second table, searched by string comparison (`0x530970`). The in-memory table has therefore the
 layout of the on-disk table **[obs]**; that the second table is a name-based override list is **[inf]**.
+
+Two things are **not traced** **[?]**: which part of a path string reaches the hash, and how a backslash is treated. The executable also holds names with a prefix and a bar, such as `data|Resident.ark`,
+`installData|%s.ARK`, `installData|%sPOWERPLAYS.ARK` and `Resident(noassert)|Vehicles/Handling/Configs/` **[obs]**; `0x571080` itself does no slash normalisation, so either a caller strips the prefix and normalises, or the
+prefix selects a source rather than being part of the hashed text. A port needs this detail before it hashes paths built from the executable's own strings.
 
 ### 4.3 Collisions
 A 32-bit hash over 26,665 distinct values gives n(n-1)/2 / 2^32 = **0.083** expected colliding pairs **[obs]** (computed in the check). No hash repeats inside an archive; a hash shared across archives is
@@ -305,6 +309,7 @@ All of the following are decoded from the extracted data alone and locked by the
 - **[?]** Whether shaders and textures are addressed through a path hash with a prefix other than the plain path (the hit rate of `.shaderinst`, `.shaders`, `.fxc` and `.textures` candidates is 3 to 11 against thousands
   of entries), and how the 5,409 stream entries without a model under the `.stream` rule are named.
 - **[?]** Whether the second table of `0x5710c0` (searched by string) holds override names or something else, and who fills it.
+- **[?]** Which part of a prefixed name (`data|...`, `installData|...`) is hashed and how `\` is handled (§4.2).
 - **[?]** Why the studio chose LZSS although zlib is linked (§3).
 - **[?]** Why the sniffed counts (12,361 `r0108`, 3,918 `IRDS`, 1,280 `RDHS`, 1,280 `CXF`, 195 packfiles) exceed the extracted-file counts of `docs/17` and `docs/16` (12,346, 3,899, 1,274, 1,271, 193). The
   extraction predates the latest names and counts files by extension, so renamed files may account for the gap; this is not reconciled.
