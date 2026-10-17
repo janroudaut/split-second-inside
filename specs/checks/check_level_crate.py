@@ -21,6 +21,7 @@ import collections
 import json
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -474,11 +475,12 @@ if True:
     b = subprocess.run(["cargo", "build", "--release", "--manifest-path", ROOT + "/hkx/Cargo.toml", "--bin", "hkx-dump"], env=hkenv, capture_output=True, text=True)
     exe = os.path.join(ROOT, "ss/target/release/hkx-dump")
     check("hkx-dump builds", b.returncode == 0 and os.path.exists(exe), b.stderr[-200:])
-    tmp = os.path.join(ROOT, "out/_levelcheck")
-    os.makedirs(tmp, exist_ok=True)
+    import tempfile  # noqa: E402
+
+    tmp = tempfile.mkdtemp(prefix="levelcheck_")
     for rid, key in (("hkrbs", "props"), ("hkrbxs", "respot"), ("hkcoll", "world")):
         for l, s_, p_, h_ in hits[rid]:
-            f = os.path.join(tmp, f"{rid}_{l}_{s_ or 'x'}.w57")
+            f = os.path.join(tmp, f"{rid}_{l}_{s_ or 'x'}.hkpf")
             open(f, "wb").write(A[l]["main"].get(p_))
             o = subprocess.run([exe, f], capture_output=True, text=True).stdout
             objs = {m.group(1): int(m.group(2)) for m in re.finditer(r"obj s2 (\w+) x(\d+)", o)}
@@ -492,6 +494,7 @@ if True:
                 HK["world_mopp"] += objs.get("hkpMoppBvTreeShape", 0)
             if rid == "hkpps":
                 pass
+    shutil.rmtree(tmp, ignore_errors=True)
     check("hkx reader: 19 hkRBs files hold 372 prop groups, 10 hkRBXs hold 118 respot boxes, 11 hkColl hold one mesh + one MOPP each",
           (HK["props_groups"], HK["respot_boxes"], HK["world_mesh"], HK["world_mopp"]) == (372, 118, 11, 11), dict(HK))
     FIG["props_groups"] = HK["props_groups"]
