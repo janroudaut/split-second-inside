@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>padweb</title>
+<style>body{font:14px monospace;background:#111;color:#ddd;padding:16px}pre{white-space:pre-wrap}</style>
+<h3>Press any button on the pad (the browser hides pads until the first press)</h3>
+<pre id="state">waiting</pre><pre id="log"></pre>
+<script type="module">
+import init, { tick } from "./pkg/padweb.js";
+await init();
+const seen = new Map();
+function frame() {
+  const out = tick();
+  const lines = out.split("\n");
+  document.getElementById("state").textContent = lines.filter(l => !l.startsWith("event")).join("\n");
+  for (const l of lines) {
+    const m = l.match(/^event pad \d+ (\w+)\((\w+)(?:, ([-\d.e]+))?/);
+    if (!m || m[1] === "AxisChanged" && m[2].includes("Stick")) continue;
+    const k = m[1] + " " + m[2];
+    const v = m[3] === undefined ? null : parseFloat(m[3]);
+    const e = seen.get(k) || { n: 0, max: 0 };
+    e.n++; if (v !== null) e.max = Math.max(e.max, Math.abs(v));
+    seen.set(k, e);
+  }
+  document.getElementById("log").textContent = [...seen].map(([k, e]) => k + "  x" + e.n + "  max=" + e.max.toFixed(3)).join("\n");
+  document.title = "padweb " + seen.size;
+  requestAnimationFrame(frame);
+}
+frame();
+</script>

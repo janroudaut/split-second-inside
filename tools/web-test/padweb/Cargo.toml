@@ -1,0 +1,15 @@
+[package]
+name = "padweb"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+ss-engine = { path = "../../../ss/ss-engine" }
+ss-pad = { path = "../../../ss/ss-pad" }
+gilrs = "0.11"
+wasm-bindgen = "0.2"
+
+[workspace]
