@@ -33,7 +33,7 @@ flowchart TD
 | `ss-assets` | Asset crate: archive entry kinds, `r0108` models, `SXET` containers, streamed DDS textures, `.params` files and level manifests, from bytes. `docs/23`. |
 | `ss-shader` | Direct3D 9 SM3 bytecode parser, typed IR, WGSL translator and test interpreter. `docs/24`. |
 | `ss-physics` | Rigid-body world replacing the subset of Havok 5.5 the game uses. `docs/25`. |
-| `ss-vehicle` | Driving model transcribed from the vehicle update `0x8c1450` (aero, brakes, catch-up, weight transfer, body roll, low speed, steering and nudge, drift, wheel rotation, Nemesis truck settings) and the rigid-body boundary traits. `docs/review/06b-vehicle-update.md`. |
+| `ss-vehicle` | Driving model transcribed from the vehicle update `0x8c1450` (aero, brakes, catch-up, weight transfer, body roll, low speed, steering and nudge, drift, wheel rotation, Nemesis truck settings) the rigid-body boundary traits and `SimpleBody`, then (phase C) the collision response, the four-wheel tyre model, the drive routine, the engine, the Nemesis truck update and `VehicleSim`, the assembly of the 27 steps of the update with hooks for the unported pieces. `docs/review/06b-vehicle-update.md`. |
 | `ss-game` | Main loop and game state machine, pure. `docs/26`. |
 | `ss-rewind` | Time rewind rings and state machine, pure. `docs/26`. |
 | `ss-camera` | Camera state, Tripod behaviours, blenders, modes and CameraDirector plan grammar, pure. `docs/27`. |

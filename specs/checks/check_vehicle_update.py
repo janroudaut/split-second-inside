@@ -646,11 +646,11 @@ check("engine: no gearbox. The Engine settings block (registrar 0x8e3bc0) has no
       and [round(f32(data, a_), 6) for a_ in (0xD48B98, 0xD48B88, 0xBAD4E0, 0xBA1C50)] == [0.2, 2.0, 0.7, 0.9] and all(tweak_name(data, a_) is None for a_ in (0xD48B98, 0xD48B88)))
 
 # ---------------------------------------------------------------- 8f. phase C: Nemesis truck update
-nk = seq(0x7D4740)
-check("truck update 0x7d4740 (2,880 bytes, ret 4): disabled when model+0x18 is 0; helpers 0x82fdd0 (1,515 B) and 0x82fa50 (163 B) fill the block [model+0xd4] first, the contact loop runs 4 entries of stride 0x70 from block+0x160 (weight at +0x1b4), "
+nk = seq(0x7D4740, 2886)
+check("truck update 0x7d4740 (functions.tsv says 2,880 bytes, the real end after the final `mov esp, ebp; pop ebp; ret 4` is 2,886): disabled when model+0x18 is 0; helpers 0x82fdd0 (1,515 B) and 0x82fa50 (163 B) fill the block [model+0xd4] first, the contact loop runs 4 entries of stride 0x70 from block+0x160 (weight at +0x1b4), "
       "then 0x668d50 + 0x65f8b0 (frame product), acos 0x757e40, curves 0x579220 at settings +0xc, +0x54, +0x114, the pose request 0xb13030 (565 B) and 0x830bd0 (443 B) on up to 4 children at model+0x110",
-      real_end(0x7D4740) == 2880 and retn(0x7D4740) == ("ret", "4")
-      and calls(0x7D4740) == [0x82FDD0, 0x82FA50, 0x6345F0, 0x668D50, 0x65F8B0, 0x757E40, 0x6345F0, 0x579220, 0x579220, 0x579220, 0x6345F0, 0xB13030, 0x830BD0]
+      F[0x7D4740] == 2880 and [(i.mnemonic, i.op_str) for i in insns(0x7D4740, 2886)][-1] == ("ret", "4") and insns(0x7D4740, 2886)[-1].address == 0x7D5283
+      and calls(0x7D4740, 2886) == [0x82FDD0, 0x82FA50, 0x6345F0, 0x668D50, 0x65F8B0, 0x757E40, 0x6345F0, 0x579220, 0x579220, 0x579220, 0x6345F0, 0xB13030, 0x830BD0]
       and ("cmp", "byte ptr [esi + 0x18], 0") in nk and ("cmp", "byte ptr [ecx + 0xd8], 7") in nk and ("cmp", "ebx, 0x40") in nk and ("movss", "xmm0, dword ptr [eax + ecx + 0x1b4]") in nk
       and (real_end(0x82FDD0), real_end(0x82FA50), real_end(0x830BD0), real_end(0xB13030), real_end(0x668D50)) == (1515, 163, 443, 565, 116))
 check("truck update constants: 9.81 (0xbe9ba4), pi/2 (0xbaba60), 0.001 rad (0xba1648), 35 mph (0xc1a5a8), 5 m/s turning threshold (0xbc17a8); tweaks MGF/NemesisTruckPhysics/{MaxOffCourse 25 (0xd3c094), correctionAngVelScaler 0.5 (0xd3c09c), minoffCourse 2 (0xd3c0a4)} registered in .data",
