@@ -19,6 +19,5 @@
 - ~~Why do 1,255 small half-float meshes fall outside the box of their node?~~ Answered, `docs/17` § 5.4: float16 rounding at large coordinates (1,247); 8 meshes of one model remain open.
 
 ## Questions from agent T9 (gamepads, resolutions) — block nothing
-- `gilrs` 0.11 compiles for wasm32 but not for native Linux here (`libudev-sys` needs the system package `libudev-dev`, which cannot be installed under the project rules). May `libudev-dev` be installed, or should the adapter be written behind a feature that is off by default? Details: `docs/18-rust-skeleton.md` section 8.4.
 - The Windows build of the workspace (and so of `gilrs` through its native backend) is untested: no Windows target is installed.
 - Unknown pads have no default binding in the original (table 1 is empty). Should the port bind every non-Xbox pad with the Xbox 360 table by default (a modern behaviour, off by default per the fidelity rule)?

@@ -24,6 +24,7 @@ flowchart TD
 | Crate | Content **[obs]** |
 |---|---|
 | `ss-engine` | `trait Storage` (`async read_range(name, range)`), `read_table` and `read_entry` (on top of `ssark::parse_table`/`stored_range`/`decode`); `input.rs`: `trait Input`, `Pad`, `DiState`, the original binding table, `EventInput`; `view.rs`: FOV and projection. No I/O. |
+| `ss-pad` | `gilrs` adapter: `translate`, `pump`, `open` (section 8.4). Not yet used by `ss-native` / `ss-web`. |
 | `ss-render` | `Renderer::new(&Instance, Surface, w, h)`, `resize` (reconfigures the surface and recreates the depth target, size clamped to the adapter limit), `size`, `render`. The triangle and the background are drawn by `triangle.wgsl` (hard-coded vertices, `vertex_index`). Does not create the surface: the caller supplies it (window on native, canvas on the web). |
 | `ss-native` | `FileStorage` (`std::fs`, seek + read_exact), `winit` 0.30 loop (`ApplicationHandler`), argument = `.ark` archive whose table is listed. `SS_FRAMES=N` quits after N frames (test). |
 | `ss-web` | `#![cfg(target_arch = "wasm32")]`; `start(canvas)`, `resize(w, h)` exported by `wasm-bindgen`; `BlobStorage` (`File.slice` + `arrayBuffer`). |
@@ -154,7 +155,7 @@ GPU initialisé : AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", ..., b
 
 ## 8. Input and resolution (T9)
 
-Check: `specs/checks/check_input.py` (47 assertions: exe bytes, then the Rust sources). Every address below is measured by it unless tagged.
+Check: `specs/checks/check_input.py` (50 assertions: exe bytes, then the Rust sources). Every address below is measured by it unless tagged.
 
 ### 8.1 What the original does
 
@@ -213,15 +214,31 @@ Not reproduced: the keyboard column of the rows, pad classes 2..14 (wheels), rum
 
 `cargo test -p ss-engine`: 18 tests, among them the half-axis split, no dead zone by default, the hat windows (including the wrap below 4500), the Xbox rows (steer, throttle, brake, look), the cancellation of both triggers, a half-pressed trigger at 0.4 and 0.6 against the 0.5 threshold, event folding with hot plug, and the opt-in dead zone. `cargo build` native and `cargo build --target wasm32-unknown-unknown -p ss-web` pass.
 
-### 8.4 Blocker: the `gilrs` dependency
+### 8.4 The `gilrs` adapter (`ss-pad`)
+
+Resolved after `libudev-dev` was installed.
 
 | Target | Result |
 |---|---|
-| `wasm32-unknown-unknown` | **[obs]** gilrs 0.11.2 and gilrs-core 0.6.8 compile (`cargo check`). |
-| native Linux (this machine) | **[obs]** fails in the build script of `libudev-sys` 0.1.4: `Package libudev was not found in the pkg-config search path` (system package `libudev-dev`). Installing it is outside the rules of this task. |
+| native Linux | **[obs]** gilrs 0.11.2 / gilrs-core 0.6.8 build (`cargo build`, `cargo test`). |
+| `wasm32-unknown-unknown` | **[obs]** builds; the `ss-pad` tests compile for wasm32 but are not run (no wasm test runner installed). |
 | native Windows | **[?]** untested: no Windows target is installed. |
 
-The condition set for T9 was "compiles for wasm32 and native", so `gilrs` was **not** added to the workspace, and the `azul` fork (which only changes the udev linkage) was not tried. The abstraction is complete without it: a gilrs adapter is a loop translating `gilrs::EventType` into `PadEvent` (button and axis names to `button::*` and `PadAxis`, `Connected` / `Disconnected`) and pushing it into `EventInput`; the question is recorded in `docs/QUESTIONS.md`. **[?]** Whether `gilrs` applies its own dead zone to the values it reports is not verified; the adapter must read the unfiltered axis value to keep the original behaviour.
+New crate `ss/ss-pad` (`#![forbid(unsafe_code)]`), the only one that depends on `gilrs`; `ss-engine` stays free of I/O. No feature gate is needed since the dependency builds on both targets.
+
+| Piece | Behaviour |
+|---|---|
+| `open()` | `GilrsBuilder::with_default_filters(false)`. **[obs]** (gilrs source) the default filters add a 0.1 dead zone, a jitter filter and the D-pad axis to button conversion; they are off to keep the original's raw values. |
+| `Ev` / `translate(pad, ev)` | pure function from a code-less copy of `gilrs::EventType` (the `Code` field cannot be built outside gilrs) to `PadEvent`s; `Ev: From<EventType>`. |
+| Buttons | South, East, West, North = A B X Y; LeftTrigger / RightTrigger = LB RB; Select, Start, LeftThumb, RightThumb = Back, Start, LS, RS; DPad* = the four D-pad bits. Others (Mode, C, Z) are ignored. |
+| Triggers | `ButtonChanged` of LeftTrigger2 / RightTrigger2 gives the analog `PadAxis` value; the digital press events of the triggers are ignored, so the 0.5 threshold of the original applies downstream, not gilrs's. |
+| Sticks | `AxisChanged` passes through unmodified (gilrs: Y up positive, as `Pad` expects). |
+| D-pad axes | `DPadX` / `DPadY` become two button events each, pressed when the value reaches the 0.5 threshold. **[inf]** needed on drivers that report the hat as an axis. |
+| `pump(gilrs, input)` | drains `next_event` into an `EventInput`; the pad id is the gilrs `GamepadId` index. |
+
+Tests: `cargo test -p ss-pad`, 6 tests (connect / disconnect, face buttons, analog triggers, unfiltered sticks, D-pad axes, fold into the original `DiState` with POV 9000).
+
+**[?]** Not run against a real pad (none attached): the actual gilrs mapping of an Xbox 360 pad (Linux evdev, browser Gamepad API) is unverified, as is the wiring into the `ss-native` / `ss-web` loops, which is not done yet.
 
 ### 8.5 Arbitrary resolutions
 
@@ -242,7 +259,7 @@ Test oracle: the vertical angles of chapter 4 for a data angle of 50 degrees (63
 - Where the vehicle model consumes steering (the curves `Sensitivity`, `TimeSteeringToSensitivity` of the vehicle parameters) and whether anything between the action value and the driving model adds a dead zone or curve.
 - Trigger polarity and Y orientation of the Xbox 360 DirectInput driver (needs a device or the driver documentation).
 - Force feedback and rumble behaviour (`Rumble/OnDrift` strings, magnitude formula at `0x40feec`).
-- The `gilrs` adapter itself (blocked, section 8.4) and a Windows build.
+- Wiring of `ss_pad::pump` into the native and web loops, a test with a real pad, and a Windows build.
 
 ## 9. Errors
 
@@ -254,7 +271,7 @@ Test oracle: the vertical angles of chapter 4 for a data angle of 50 degrees (63
 | `pkill -f "find / -name"` killed the agent's own shell (code 144) | the pattern matched the command line of the agent's own shell | rerun without `pkill`; build redone |
 | `/usr/bin/time -v` printed nothing; memory peak not measured | output filtered by `grep`; binary possibly absent | not fixed: measurement left as **[?]** |
 | Native launch: three different results for the same command (success, `NoCompositor`, Vulkan error "Surface does not support the adapter's queue family" with the x11 backend) | WSLg unstable at times **[?]**; llvmpipe via XCB without presentation support **[?]** | not fixed: only the Wayland+Vulkan/GL success is asserted. No automatic fallback implemented |
-| `gilrs` added to the `Cargo.toml` of `ss-native` without being used | anticipation | removed (YAGNI); T9 could not add it back, see section 8.4 |
+| `gilrs` added to the `Cargo.toml` of `ss-native` without being used | anticipation | removed (YAGNI); it was added back as the `ss-pad` crate, see section 8.4 |
 
 ## 10. Questions
 - **Q1** The browser: is async `Storage` enough, or is a synchronous path via Worker (`FileReaderSync`) also wanted to simplify archive loading?
