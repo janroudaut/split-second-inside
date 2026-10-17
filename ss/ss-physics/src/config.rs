@@ -85,9 +85,7 @@ pub struct WorldConfig {
     pub deactivation_periods: Option<(f32, f32)>,
     pub continuous: bool,
     pub max_linear_velocity: f32,
-    /// `contactRestingVelocity`: HK_REAL_MAX in the cinfo [obs value]. Read literally every contact would be "resting" and no
-    /// body could bounce, although the data sets restitution up to 1.2, so `None` means "derive it": twice the speed gravity
-    /// adds in one step. A resting contact then receives no restitution [inf]. `Some(v)` overrides.
+    /// `None` derives twice the speed gravity adds in one step; the cinfo holds HK_REAL_MAX with unknown semantics (docs/25 section 3).
     pub contact_resting_velocity: Option<f32>,
     pub penetration_recovery_max_speed: f32,
 }

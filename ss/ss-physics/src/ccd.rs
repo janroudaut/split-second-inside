@@ -119,7 +119,7 @@ impl World {
             let vrel = (self.bodies[i].lin_vel - self.bodies[o].lin_vel).dot(n);
             if vrel > 0.0 && ia + io > 0.0 {
                 let e = mix_restitution(self.bodies[i].restitution, self.bodies[o].restitution);
-                let e = if vrel > 2.0 * self.cfg.gravity.len() * dt { e } else { 0.0 };
+                let e = if vrel > self.resting_velocity() { e } else { 0.0 };
                 let j = (1.0 + e) * vrel / (ia + io);
                 self.bodies[i].lin_vel -= n * (j * ia);
                 if io > 0.0 {

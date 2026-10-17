@@ -270,7 +270,7 @@ impl World {
         }
     }
 
-    fn resting_velocity(&self) -> f32 {
+    pub(crate) fn resting_velocity(&self) -> f32 {
         self.cfg.contact_resting_velocity.unwrap_or(2.0 * self.cfg.gravity.len() * self.dt)
     }
 

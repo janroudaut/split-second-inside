@@ -106,8 +106,10 @@ if HAVE_GAME:
 if HAVE_GAME:
     lo, hi = 0x5F3FB0, 0x755D54
     mn = [i.mnemonic for i in ns["md"].disasm(ns["exe"][ns["fo"](lo):ns["fo"](lo) + hi - lo], lo)]
-    check("the Havok block 0x5f3fb0..0x755d54 computes square roots on the x87 FPU (59 fsqrt, no sqrtss / sqrtps / sqrtsd): results are x87 rounding, the crate's f32 may differ in the last bits",
-          mn.count("fsqrt") == 59 and not any(m.startswith("sqrt") for m in mn), mn.count("fsqrt"))
+    sse = {"movss", "movaps", "movups", "movlps", "movhps", "addss", "subss", "mulss", "divss", "addps", "subps", "mulps", "divps", "sqrtss", "sqrtps", "sqrtsd", "cvtsi2ss", "cvttss2si", "shufps", "xorps", "andps"}
+    x87 = sum(1 for m in mn if m.startswith("f") and m not in ("fs",))
+    check("the Havok block 0x5f3fb0..0x755d54 is x87 code: over 20,000 x87 instructions, 59 fsqrt, no SSE move, arithmetic or square root; the only fldcw/fnstcw pair is a truncating float-to-int conversion (0x62936f)",
+          x87 > 20000 and mn.count("fsqrt") == 59 and not (sse & set(mn)) and mn.count("fldcw") == 2 and mn.count("fnstcw") == 1, f"{x87} x87, {mn.count('fsqrt')} fsqrt")
 
 # ---------------------------------------------------------------- D. rules and tests
 check("every source file is covered by #![forbid(unsafe_code)] at the crate root and no 'unsafe' keyword is used", "#![forbid(unsafe_code)]" in SRC.get("lib.rs", "") and not re.search(r"\bunsafe\b(?! _code)", ALL.replace("forbid(unsafe_code)", "")))

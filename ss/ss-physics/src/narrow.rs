@@ -101,10 +101,6 @@ fn as_convex<'a>(s: &'a Shape, tf: &Tf) -> Option<Convex<'a>> {
     })
 }
 
-/// GJK/EPA contact patch: the base contact, then three to four more from `a` tilted by a small angle about two axes
-/// perpendicular to the normal. Tilting a flat or straight feature (capsule or cylinder side, hull face) moves the closest point to
-/// the patch edge, so a lying capsule yields both ends in one frame (Bullet's trick; Havok's GSK accumulates a manifold over
-/// frames instead, which made rolling bodies gain speed here, see docs/25). Points are re-measured along the base normal.
 fn conv<'a>(s: &'a Shape, t: &Tf, half: V3) -> Option<Convex<'a>> {
     match s {
         Shape::Box { .. } => Some(Convex { core: Core::Box(half), radius: 0.0, tf: *t }),
@@ -112,6 +108,8 @@ fn conv<'a>(s: &'a Shape, t: &Tf, half: V3) -> Option<Convex<'a>> {
     }
 }
 
+/// Base GJK/EPA contact plus up to four from `a` tilted 0.01 rad about two axes perpendicular to the normal: the tilt moves the closest
+/// point to the edges of a flat or straight feature. Points are re-measured along the base normal.
 fn push_gjk(a: &Convex, b: &Convex, ka: u32, kb: u32, tol: f32, out: &mut Vec<ContactPoint>) {
     let Some(c0) = convex_contact(a, b) else { return };
     if c0.dist >= tol {

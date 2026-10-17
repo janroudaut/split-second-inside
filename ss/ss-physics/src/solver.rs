@@ -1,10 +1,5 @@
-//! Sequential-impulse solver over velocity rows. [obs] from the exe: 8 iterations, tau 0.9, damping 1.1
-//! (`SOLVER_TYPE_8ITERS_HARD`); the Havok 5.5 solver itself has no RTTI class and was not traced, so the row formulation below
-//! is [inf]: accumulated impulses with warm start, tau scales the position error fed back as a velocity, damping over-relaxes
-//! each row update (`delta = damping * eff_mass * (target - jv - gamma * acc)`), converging to `jv = target` for any damping below 2.
-//! Resting normal rows are regularised (constraint-force-mixing) by the relative softness `min((1 - tau) / tau, 0.5)` (`Row::soft`): with hard rows the 8 iterations
-//! leave a stack of 3 boxes chattering at 0.3 m/s, with it the stack is still to 1e-4 m/s and sags 2 mm (measured, docs/25).
-//! That `tau` and `damping` are the exe's soft-constraint parameters is the reading that makes the shipped iteration count work [inf].
+//! Sequential-impulse solver over velocity rows: accumulated impulses, warm start, `delta = damping * m_eff * (target - jv - gamma * acc)`.
+//! Resting normal rows carry a relative softness `min((1 - tau) / tau, 0.5)` (`Row::soft`); the reading of tau and damping is [inf], docs/25.
 use crate::body::Body;
 use crate::math::{M3, V3};
 
