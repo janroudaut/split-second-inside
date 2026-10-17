@@ -657,11 +657,11 @@ callbacks, TOI selection, gravity, pools.
 
 ## Checks that lock this chapter
 
-`specs/checks/check_physics_rest.py` (114 assertions): A bring-up, start modes, heap object, manager layout and init order; B world cinfo (replayed with a small emulator) and
+`specs/checks/check_physics_rest.py` (115 assertions): A bring-up, start modes, heap object, manager layout and init order; B world cinfo (replayed with a small emulator) and
 gravity; C the group filter, the replay of the 112 operations, flags and the cross-check with the type matrix; D callback manager, dispatch offsets, event pool, timeline
 listener; E triggers, phantom callback shape, fix phantom, break-off, activation handlers, memory watchdog, levels' export classes; F TOI manager, rejection, effort schedule,
 tweak table; G step thread, job pool, pools, dead tweaks, debug-only code, `.params` overrides; H the 38 calls of the substep; I smaller facts (gravity action, `Run physics` gate,
-reject-ray listeners, file names, dummy bodies, RTTI census, custom constraints). Related: `check_collision_matrix.py`, `check_vehicle_registry.py`, `check_main_loop.py`.
+reject-ray listeners, file names, dummy bodies, RTTI census, custom constraints); J arcade model, wheel rays, empty listeners, licence strings. Related: `check_collision_matrix.py`, `check_vehicle_registry.py`, `check_main_loop.py`.
 
 ## Mistakes related to this chapter
 

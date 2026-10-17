@@ -8,7 +8,9 @@ Measured on the exe bytes (capstone listings, vtables, raw scans, data section) 
   E. triggers, phantoms, break-off parts, activation listeners
   F. time of impact: manager, rejection rules, tweak variables
   G. pools and sizes, memory watchdog, job pool, dead tweak variables
-  H. what happens in one substep of 0x4b2670 (roles of the calls)
+  H. what happens in one substep of 0x4b2670 (the 38 direct calls)
+  I. smaller facts (gravity action, run gate, reject-ray listeners, file names, dummy bodies, RTTI census, custom constraints, level export classes)
+  J. substep details (arcade model, wheel rays, empty listeners) and the licence strings
 """
 import bisect
 import collections
@@ -444,10 +446,14 @@ check("cCollisionFilter ctor 0x7d9ca0: five vtables, then [+0x100]=[+0x104]=0 (s
 
 # replay of the layer setup
 OPS = {0x6061A0: "enable_bitfield", 0x606240: "disable_bitfield", 0x6061E0: "enable_pair", 0x606210: "disable_pair"}
-FLAGS = {0xD3C614: 1, 0xD3C61C: 1, 0xD3C624: 1, 0xD3C62C: 1, 0xD3C634: 1, 0xD840C0: 0, 0xD840C8: 0}
 FLAG_NAMES = {0xD3C614: "HavokVDB/AllowFurnitureCollisions", 0xD3C61C: "HavokVDB/Allow aoe debris collisions", 0xD3C624: "HavokVDB/Allow furniture debris collisions",
               0xD3C62C: "Physics/Debug/EnableDynamicPartSelfCollision", 0xD3C634: "Physics/Debug/EnableDynamicPartsFurnitureCollision",
               0xD840C0: "Physics/Debug/EnableDebrisSelfCollision", 0xD840C8: "Physics/Debug/EnableDebrisAoeCollision"}
+
+
+FLAGS = {a: u8(a) for a in FLAG_NAMES}
+check("the seven filter flags read from the file are: five set (.data bytes 1) and two clear (BSS, outside the file image)",
+      FLAGS == {0xD3C614: 1, 0xD3C61C: 1, 0xD3C624: 1, 0xD3C62C: 1, 0xD3C634: 1, 0xD840C0: 0, 0xD840C8: 0} and fo(0xD840C0) is None and fo(0xD840C8) is None, {hex(k): v for k, v in FLAGS.items()})
 
 
 def replay(flags):
@@ -511,8 +517,9 @@ def replay(flags):
 
 TAB, LOG = replay(FLAGS)
 pairs = {(a, b) for a in range(32) for b in range(a, 32) if TAB[a] >> b & 1}
-check("the setup 0x7da200 (+0x7d9d90) is a straight line of 112 table operations; the layer table it produces is symmetric",
-      len(LOG) == 112 and all((TAB[a] >> b & 1) == (TAB[b] >> a & 1) for a in range(32) for b in range(32)), f"ops={len(LOG)}")
+NSITES = sum(1 for c in calls(0x7DA200) + calls(0x7D9D90) if c in OPS)
+check("the setup 0x7da200 (+0x7d9d90) has 117 operation call sites, 112 of them executed with the static flags (the other 5 are guarded by the flags); the layer table it produces is symmetric",
+      NSITES == 117 and len(LOG) == 112 and all((TAB[a] >> b & 1) == (TAB[b] >> a & 1) for a in range(32) for b in range(32)), f"ops={len(LOG)}")
 check("153 unordered layer pairs collide (incl. self-pairs); layer 0 collides with all 32 layers; layers 1, 18 and 20 collide with layer 0 only",
       len(pairs) == 153 and TAB[0] == 0xFFFFFFFF and TAB[1] == TAB[18] == TAB[20] == 1, len(pairs))
 print("   per-layer partners:", {i: [j for j in range(32) if TAB[i] >> j & 1] for i in range(32)})
