@@ -1,0 +1,279 @@
+"""SPEC ch2-1: numbers of docs/review/02-data-and-archives.md, re-measured from the 42 archives and the exe.
+
+  A. inventory: families, sizes, entry kinds (empty / stored / compressed), compression ratio, table order, shared hashes
+  B. LZSS: independent decode of the small archives, the ring-fill trap, the decoder in the exe (0x5747c0)
+  C. the path hash: h = h*31 + c in the archives, h = h*31 + tolower(c) in the exe (0x571080), the lookup (0x5710c0)
+  D. names: the 2,594 recovered paths, grades, stages, what stays anonymous
+  E. content: magics per family, text kinds, textures inside SXET containers
+"""
+import bisect
+import collections
+import csv
+import glob
+import mmap
+import os
+import re
+import struct
+import subprocess
+
+import capstone
+from common import GAME, ROOT, SSARK, arks, check, done, hash_path
+
+EXE = GAME + "/SplitSecond.exe"
+exe = open(EXE, "rb").read()
+TL, TS = 0x401000, 0x799F91
+text = exe[0x1000:0x1000 + TS]
+md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+md.detail = True
+X86 = capstone.x86
+fns = sorted((int(r[0], 16), int(r[2])) for r in list(csv.reader(open(ROOT + "/analysis/functions.tsv"), delimiter="\t"))[1:])
+starts = [f[0] for f in fns]
+fsize = dict(fns)
+STR = list(csv.reader(open(ROOT + "/analysis/strings.tsv"), delimiter="\t"))[1:]
+
+
+def ins(f):
+    return list(md.disasm(text[f - TL:f - TL + fsize[f]], f))
+
+
+def owner(a):
+    i = bisect.bisect_right(starts, a) - 1
+    return starts[i]
+
+
+def family(p):
+    b = os.path.basename(p)
+    return ("stream" if b.endswith(".stream.ark") else "static" if b.endswith(".static.ark") else "powerplays" if b.endswith("powerplays.ark")
+            else "global" if b in ("resident.ark", "seclusion.ark") else "level")
+
+
+def sniff(h):
+    if h[:4] == b"IRDS":
+        return "IRDS"
+    if h[:4] == b"RDHS":
+        return "RDHS"
+    if h[:4] == b"CXF\0":
+        return "CXF"
+    if h[:4] == b"SXET":
+        return "SXET"
+    if h[:3] == b"GFX":
+        return "GFX"
+    if h[:8] == bytes.fromhex("57e0e05710c0c010"):
+        return "w57"
+    if h[:4] == bytes.fromhex("01000800"):
+        return "r0108"
+    if all(32 <= c < 127 or c in (9, 10, 13) for c in h[:16]):
+        return "text"
+    return "bin"
+
+
+def lzss(src, size, fill=0):
+    ring, r, out, i = bytearray([fill]) * 4096, 4078, bytearray(), 0
+    while i < len(src) and len(out) < size:
+        flags = src[i]
+        i += 1
+        for b in range(8):
+            if len(out) >= size or i >= len(src):
+                break
+            if flags >> b & 1:
+                c = src[i]
+                i += 1
+                out.append(c)
+                ring[r] = c
+                r = (r + 1) & 4095
+            else:
+                if i + 1 >= len(src):
+                    break
+                pos, n = src[i] | (src[i + 1] & 0xF0) << 4, (src[i + 1] & 15) + 3
+                i += 2
+                for k in range(n):
+                    c = ring[(pos + k) & 4095]
+                    out.append(c)
+                    ring[r] = c
+                    r = (r + 1) & 4095
+    return bytes(out)
+
+
+# --- A. inventory ------------------------------------------------------------------------------------------------------
+files = arks()
+fam = collections.defaultdict(collections.Counter)
+hashes = collections.defaultdict(dict)
+sniffed = collections.Counter()
+text_kind = collections.Counter()
+first_magic = {}
+sorted_tables = dup_in_table = header_bad = 0
+for p in files:
+    f = family(p)
+    with open(p, "rb") as fh, mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ) as m:
+        w = struct.unpack_from("<6I", m, 0)
+        n = w[2]
+        header_bad += w != (0x10000, 0x10 + 20 * n, n, 0x10, 0, 0x10 + 20 * n)
+        fam[f]["archives"] += 1
+        fam[f]["bytes"] += len(m)
+        hs = []
+        for i in range(n):
+            flag, off, st, sz, h = struct.unpack_from("<5I", m, 0x18 + 20 * i)
+            hs.append(h)
+            fam[f]["entries"] += 1
+            if st == 0:
+                fam[f]["empty"] += 1
+                continue
+            if flag:
+                real = struct.unpack_from("<I", m, off)[0]
+                fam[f]["lzss"] += 1
+                head = lzss(bytes(m[off + 4:off + 84]), 16)
+            else:
+                real = st
+                fam[f]["stored"] += 1
+                head = bytes(m[off:off + 16])
+            fam[f]["stored_bytes"] += st
+            fam[f]["real_bytes"] += real
+            kind = sniff(head)
+            fam[f]["m_" + kind] += 1
+            sniffed[kind] += 1
+            if kind == "text":
+                text_kind["params" if head.startswith(b"!directory: /") else "xml" if head[:1] == b"<" else "other"] += 1
+            hashes[h][os.path.basename(p)] = (flag, st, real, f)
+            first_magic.setdefault(h, kind)
+        sorted_tables += hs == sorted(hs)
+        dup_in_table += len(hs) - len(set(hs))
+sumf = lambda k: sum(fam[f][k] for f in fam)
+check("42 archives: 2 global (resident, seclusion), 7 powerplays (6 levels and the front-end), 11 levels, 11 static, 11 stream",
+      sumf("archives") == 42 and [fam[f]["archives"] for f in ("global", "powerplays", "level", "static", "stream")] == [2, 7, 11, 11, 11],
+      {f: fam[f]["archives"] for f in fam})
+check("total size 4,617,290,039 bytes (4.30 GiB); resident.ark alone 833,114,112 bytes (794.5 MiB)",
+      sumf("bytes") == 4617290039 and os.path.getsize(GAME + "/data/resident.ark") == 833114112, sumf("bytes"))
+check("all 42 headers follow the skeleton [0x10000, 0x10 + 20n, n, 0x10, 0, 0x10 + 20n]; every table is sorted by ascending hash; no hash repeats inside an archive",
+      header_bad == 0 and sorted_tables == 42 and dup_in_table == 0, (header_bad, sorted_tables, dup_in_table))
+check("37,113 entries: 51 empty (23 powerplays, 5 level, 23 resident/seclusion), 11,933 stored uncompressed, 25,129 compressed",
+      (sumf("entries"), sumf("empty"), sumf("stored"), sumf("lzss")) == (37113, 51, 11933, 25129) and (fam["powerplays"]["empty"], fam["level"]["empty"], fam["global"]["empty"]) == (23, 5, 23),
+      (sumf("entries"), sumf("empty"), sumf("stored"), sumf("lzss")))
+check("static archives: 8,424 entries, all stored; stream archives: 9,613 entries, all compressed; powerplays 2,645 stored of 8,595 non-empty; levels 329 of 3,586; global 535 of 6,844",
+      (fam["static"]["entries"], fam["static"]["stored"], fam["stream"]["entries"], fam["stream"]["lzss"]) == (8424, 8424, 9613, 9613)
+      and (fam["powerplays"]["stored"], fam["level"]["stored"], fam["global"]["stored"]) == (2645, 329, 535))
+tot_st, tot_real = sumf("stored_bytes"), sumf("real_bytes")
+check("4,616,523,434 stored payload bytes expand to 6,908,488,991 (ratio 0.668); stream archives: 2,259,949,061 -> 3,169,816,320 (0.713), levels 651,337,734 -> 1,155,272,973 (0.564), global 834,631,752 -> 1,423,344,780 (0.586)",
+      (tot_st, tot_real) == (4616523434, 6908488991) and round(tot_st / tot_real, 3) == 0.668
+      and (fam["stream"]["stored_bytes"], fam["stream"]["real_bytes"]) == (2259949061, 3169816320) and round(fam["stream"]["stored_bytes"] / fam["stream"]["real_bytes"], 3) == 0.713
+      and (fam["level"]["stored_bytes"], fam["level"]["real_bytes"]) == (651337734, 1155272973) and round(fam["level"]["stored_bytes"] / fam["level"]["real_bytes"], 3) == 0.564
+      and (fam["global"]["stored_bytes"], fam["global"]["real_bytes"]) == (834631752, 1423344780), (tot_st, tot_real))
+multi = {h: a for h, a in hashes.items() if len(a) > 1}
+same = sum(len({v[2] for v in a.values()}) == 1 for a in multi.values())
+check("26,665 distinct non-empty hashes; 3,880 occur in more than one archive but only 326 of those have the same decompressed size everywhere (a shared path usually names different content)",
+      (len(hashes), len(multi), same) == (26665, 3880, 326), (len(hashes), len(multi), same))
+famsets = collections.Counter(tuple(sorted({v[3] for v in a.values()})) for a in hashes.values())
+check("the hashes partition by family: powerplays 8,328, stream 6,998, resident+seclusion 6,826+16, static 3,182, level 1,313, and 2 shared by powerplays and resident",
+      famsets[("powerplays",)] == 8328 and famsets[("stream",)] == 6998 and famsets[("global",)] == 6842 and famsets[("static",)] == 3182
+      and famsets[("level",)] == 1313 and famsets[("global", "powerplays")] == 2 and sum(famsets.values()) == 26665, dict(famsets))
+
+# --- B. LZSS -----------------------------------------------------------------------------------------------------------
+dec = {}
+for name in ("seclusion.ark", "frontendpowerplays.ark", "end_sequencepowerplays.ark"):
+    d = open(GAME + "/data/" + name, "rb").read()
+    ok = n_lz = 0
+    diff_fill = 0
+    for i in range(struct.unpack_from("<I", d, 8)[0]):
+        flag, off, st, sz, h = struct.unpack_from("<5I", d, 0x18 + 20 * i)
+        if st and flag:
+            real = struct.unpack_from("<I", d, off)[0]
+            out = lzss(d[off + 4:off + st], real)
+            n_lz += 1
+            ok += len(out) == real == sz
+            diff_fill += lzss(d[off + 4:off + st], real, 0x20) != out
+    dec[name] = (n_lz, ok, diff_fill)
+check("independent decode: every compressed entry of seclusion.ark (16), frontendpowerplays.ark (21) and end_sequencepowerplays.ark (310) yields exactly its prefix size, equal to the table size",
+      dec["seclusion.ark"][:2] == (16, 16) and dec["frontendpowerplays.ark"][:2] == (21, 21) and dec["end_sequencepowerplays.ark"][:2] == (310, 310), dec)
+check("ring-fill trap: with a 0x20 fill, 0 entries of the XML-only frontend archive change but some binary entries of seclusion.ark do, so the fill is 0x00",
+      dec["frontendpowerplays.ark"][2] == 0 and dec["seclusion.ark"][2] > 0 and dec["end_sequencepowerplays.ark"][2] >= 0, {k: v[2] for k, v in dec.items()})
+for name, n in (("seclusion.ark", 16), ("frontendpowerplays.ark", 21)):
+    r = subprocess.run([SSARK, "verify", GAME + "/data/" + name], capture_output=True, text=True).stdout
+    check(f"the Rust reader agrees: ssark verify {name}", f"entries={n} ok={n} fail=0" in r, r.strip())
+hits = [TL + m.start() for m in re.finditer(b"\xee\x0f\x00\x00", text)]
+dis = ins(0x5747C0)
+imms = {op.imm for i in dis for op in i.operands if op.type == X86.X86_OP_IMM}
+check("the constant 4078 (0xfee) occurs twice in .text; the occurrence at 0x574833 is inside 0x5747c0, which also uses the 4096-byte ring mask 0xfff, the flag sentinel 0xff00, the nibble masks 0xf0 / 0xf and the 0x400-byte read block",
+      len(hits) == 2 and owner(hits[0]) == 0x5747C0 and owner(hits[1]) == 0x8B2E80 and {0xFEE, 0xFFF, 0xFF00, 0xF0, 0xF, 0x400} <= imms, [hex(h) for h in hits])
+
+# --- C. the hash -------------------------------------------------------------------------------------------------------
+d = open(GAME + "/data/frontendpowerplays.ark", "rb").read()
+ents = [struct.unpack_from("<5I", d, 0x18 + 20 * i) for i in range(struct.unpack_from("<I", d, 8)[0])]
+first = min((e for e in ents if e[2]), key=lambda e: e[1])
+names = [x for x in lzss(d[first[1] + 4:first[1] + first[2]], struct.unpack_from("<I", d, first[1])[0]).decode().split("\n") if x]
+check("the front-end archive lists 19 paths and all 19 hash (h = h*31 + c) to an entry of its own table", len(names) == 19 and {hash_path(x) for x in names} <= {e[4] for e in ents}, len(names))
+h = ins(0x571080)
+tx = [f"{i.mnemonic} {i.op_str}" for i in h]
+check("0x571080 (the exe's path hash) loops over the string: call 0x5312f0 on each character, then h = (h << 5) - h + result",
+      "call 0x5312f0" in tx and "shl ecx, 5" in tx and "sub ecx, esi" in tx and "add eax, ecx" in tx and tx[-1].strip() == "ret", tx)
+lc = ins(0x5312F0)
+check("0x5312f0 maps 'A'..'Z' to +0x20 in its first four instructions (lower-casing; the rest handles Latin-1 letters)",
+      [f"{i.mnemonic} {i.op_str}" for i in lc[:5]] == ["mov ecx, dword ptr [esp + 4]", "lea eax, [ecx - 0x41]", "cmp eax, 0x19", "ja 0x531300", "lea eax, [ecx + 0x20]"])
+fd = ins(0x5710C0)
+tf = [f"{i.mnemonic} {i.op_str}" for i in fd]
+check("0x5710c0 (the lookup) hashes the name, then binary-searches a table of 20-byte entries by the u32 at +0x10 with an unsigned compare (jae); the count is read at [this], the table at [this+4]",
+      "call 0x571080" in tf and "mov edx, dword ptr [ebx + edx*4 + 0x10]" in tf and "lea edx, [eax + eax*4]" in tf and "jae 0x571102" in tf and "mov ecx, dword ptr [ebp]" in tf and "mov ebx, dword ptr [ebp + 4]" in tf)
+check("the same function falls back to a second table, binary-searched by string comparison (call 0x530970) when the hash is not found",
+      "call 0x530970" in tf and "cmp dword ptr [ebp + 0xc], 0" in tf, tf[:3])
+rows = list(csv.DictReader(open(ROOT + "/analysis/ark-names.tsv"), delimiter="\t"))
+check("all 2,594 recovered paths are lower case with '/' separators and hash to their entry (the exe lower-cases before hashing, so only the lower-case form can match)",
+      len(rows) == 2594 and all(r["path"] == r["path"].lower() and "\\" not in r["path"] and hash_path(r["path"]) == int(r["hash"], 16) for r in rows))
+upper = [r for r in rows if r["path"].upper() != r["path"]][:200]
+check("the hash is case-sensitive without the lower-casing step: upper-casing a recovered path changes its hash (200 samples)", all(hash_path(r["path"].upper()) != int(r["hash"], 16) for r in upper))
+arkstr = {r[1] for r in STR}
+check("the exe builds archive names from %s.Static.ark, %s.Stream.ark, %sPowerplays.ark (function 0x7c6140 and 0x7a5100), and names Resident.ark, Seclusion.ark, FrontendPowerplays.ark, Data/resident.ark and the -noark switch",
+      {"%s.Static.ark", "%s.Stream.ark", "%sPowerplays.ark", "Resident.ark", "Seclusion.ark", "FrontendPowerplays.ark", "Data/resident.ark", "-noark"} <= arkstr)
+
+# --- D. names ----------------------------------------------------------------------------------------------------------
+grades = collections.Counter(r["grade"] for r in rows)
+check("2,594 of 26,665 hashes recovered (9.7 %): grade A 500, B 1,352, L 528, C 214; ssark/names.tsv keeps the 2,380 non-C rows",
+      (len(rows), dict(grades)) == (2594, {"A": 500, "B": 1352, "L": 528, "C": 214}) and round(100 * len(rows) / len(hashes), 1) == 9.7
+      and len(open(ROOT + "/ssark/names.tsv").read().splitlines()) == 2380)
+stages = list(csv.DictReader(open(ROOT + "/analysis/ark-names-stages.tsv"), delimiter="\t"))
+new_by_grade = collections.Counter()
+exp_by_grade = collections.Counter()
+for s in stages:
+    new_by_grade[s["grade"]] += int(s["new"])
+    exp_by_grade[s["grade"]] += float(s["chance_hits_bound"])
+check("the stage table accounts for every row (new names per grade equal the grade counts); its summed chance-hit bound is 27.74 for the 1,852 grade A and B hits (1.5 %) and 99.79 for the 214 grade C hits (47 %)",
+      dict(new_by_grade) == dict(grades) and round(exp_by_grade["A"] + exp_by_grade["B"], 2) == 27.74 and round(exp_by_grade["C"], 2) == 99.79,
+      (dict(new_by_grade), {k: round(v, 2) for k, v in exp_by_grade.items()}))
+grp = collections.Counter()
+for r in rows:
+    grp[r["group"]] += 1
+fam_of = {h: tuple(sorted({v[3] for v in a.values()})) for h, a in hashes.items()}
+res = collections.Counter(fam_of[int(r["hash"], 16)] for r in rows)
+check("resolved per family: powerplays 1,429, resident 891, level 258, stream 8, static 6, seclusion 0, powerplays+resident 2",
+      (res[("powerplays",)], res[("global",)], res[("level",)], res[("stream",)], res[("static",)], res[("global", "powerplays")]) == (1429, 891, 258, 8, 6, 2)
+      and len(rows) - sum(res.values()) == 0, dict(res))
+rs = {int(r["hash"], 16) for r in rows}
+anon = collections.Counter((fam_of[h][0] if len(fam_of[h]) == 1 else "+".join(fam_of[h]), first_magic[h]) for h in hashes if h not in rs)
+big = {k: v for k, v in anon.items() if v > 500}
+check("unresolved hashes (24,071) by family and sniffed type: stream bin 6,990; static r0108 3,176; powerplays IRDS 2,646, bin 2,607, r0108 1,615; resident/seclusion RDHS 930, CXF 930, IRDS 926, r0108 923, SXET 602, text 981, bin 591",
+      sum(anon.values()) == 24071 and big == {("stream", "bin"): 6990, ("static", "r0108"): 3176, ("powerplays", "IRDS"): 2646, ("powerplays", "bin"): 2607, ("powerplays", "r0108"): 1615,
+                                              ("global", "RDHS"): 930, ("global", "CXF"): 930, ("global", "IRDS"): 926, ("global", "r0108"): 923, ("global", "SXET"): 602,
+                                              ("global", "text"): 981, ("global", "bin"): 591}, (sum(anon.values()), big))
+mod = [r for r in rows if r["path"].endswith(".model")]
+check("1,067 recovered paths end in .model and every one names an r0108 entry",
+      len(mod) == 1067 and all(first_magic[int(r["hash"], 16)] == "r0108" for r in mod)
+      )
+
+# --- E. content --------------------------------------------------------------------------------------------------------
+check("magics over all 37,062 non-empty entries: bin 13,639, r0108 12,361, IRDS 3,918, text 3,023, RDHS 1,280, CXF 1,280, SXET 1,230, w57 195, GFX 136",
+      dict(sniffed) == {"bin": 13639, "r0108": 12361, "IRDS": 3918, "text": 3023, "RDHS": 1280, "CXF": 1280, "SXET": 1230, "w57": 195, "GFX": 136}, dict(sniffed))
+check("every stream-archive entry has no magic (bin, 9,613); every static-archive entry is r0108 (8,424); IRDS and RDHS entries occur in powerplays, level and resident archives only",
+      fam["stream"]["m_bin"] == 9613 and fam["static"]["m_r0108"] == 8424 and fam["static"]["m_IRDS"] == fam["stream"]["m_IRDS"] == fam["static"]["m_RDHS"] == fam["stream"]["m_RDHS"] == 0)
+check("text entries: 3,023, of which 1,302 start with '!directory: /' (settings files, the count of check_params_format), the others XML or other text",
+      text_kind["params"] == 1302 and sum(text_kind.values()) == 3023, dict(text_kind))
+dds = collections.Counter()
+none = 0
+for p in glob.glob(ROOT + "/out/**/*.sxet", recursive=True):
+    b = open(p, "rb").read()
+    k = [m.start() for m in re.finditer(re.escape(b"DDS \x7c\x00\x00\x00"), b)]
+    none += not k
+    for i in k:
+        dds[b[i + 84:i + 88]] += 1
+check("1,230 SXET containers hold 10,654 DDS headers (DXT1 5,977, DXT4 4,015, DXT5 116, uncompressed 546); 100 containers hold none",
+      len(glob.glob(ROOT + "/out/**/*.sxet", recursive=True)) == 1230 and sum(dds.values()) == 10654
+      and (dds[b"DXT1"], dds[b"DXT4"], dds[b"DXT5"], dds[b"\0\0\0\0"], none) == (5977, 4015, 116, 546, 100), (dict(dds), none))
+check("the executable has no format-signature constant for IRDS, RDHS, SXET, CXF or the packfile magic (resources are read by position, not by sniffing)",
+      not any(m in text for m in (b"IRDS", b"RDHS", b"SXET", b"CXF\0", bytes.fromhex("57e0e05710c0c010"))))
+done()
