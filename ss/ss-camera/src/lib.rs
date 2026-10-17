@@ -1,0 +1,27 @@
+#![forbid(unsafe_code)]
+//! Camera system as pure math and data (no I/O): camera state, Tripod behaviors, blenders, director plans.
+//! Specification: `docs/27-camera-crate.md`; checks: `specs/checks/check_camera_crate.py`.
+
+pub mod behaviors;
+pub mod blender;
+pub mod camera;
+pub mod curve;
+pub mod director;
+pub mod layers;
+pub mod math;
+pub mod noise;
+pub mod params_gen;
+pub mod params_text;
+
+pub use camera::Camera;
+pub use curve::Curve;
+
+/// A tweak-variable value as written in the `.params` files.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Value {
+    Float(f64),
+    Int(i64),
+    Bool(bool),
+    Str(String),
+    List(Vec<f32>),
+}
