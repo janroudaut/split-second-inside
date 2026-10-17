@@ -1,0 +1,15 @@
+key	value	unit	measured_by	note
+window_after_launch	3.56	s	ref.sh launch (3 runs: 3.56, 3.33, 3.58)	Start-Process to title 'Split/Second' on a window handle
+client_area	2560x1600	px	ref.sh launch (GetClientRect, DPI aware)	the primary screen is 2048x1280 at 125 percent scaling: window created at the physical size
+grab_time_menu_256	8.57	ms	cadence.py cad_menu	CopyFromScreen of 256x256 plus MD5; lower bound of resolvable gap
+cadence_menu_centre	27.86	changes/s	cadence.py cad_menu (800 grabs)	distinct frames of the 256x256 centre region, main menu
+cadence_menu_strip	30.00	changes/s	cadence.py cad_menu_strip (800 grabs)	top 2560x64 strip, main menu
+cadence_race_centre	29.74	changes/s	cadence.py cad_race (1000 grabs)	race grid after the pause menu resume, 256x256 centre
+cadence_race_strip	29.85	changes/s	cadence.py cad_race_strip (1000 grabs)	race grid, top strip
+cadence_gap_median	33.2	ms	cadence.py (menu and race, four runs 33.2 to 33.4)	median time between distinct frames
+save_file	Documents\Disney Interactive Studios\Split Second\_4a616e.sav	path	ref.sh snapshot before/after + diff_snapshots.py	57,536 bytes before and after, rewritten during a menu walk to a race (mtime changed); 4a616e is the hex of the ASCII profile name Jan
+config_file	Documents\Disney Interactive Studios\Split Second\config_ss.cfg	path	ref.sh snapshot before/after	65 bytes, mtime unchanged (2024), atime updated: read, not rewritten
+install_folder_writes	0	files	diff_snapshots.py (212 files, size and mtime)	no size or mtime change under the install folder; 16 of 212 atimes moved, none of them .ark
+registry_keys	HKLM\SOFTWARE\WOW6432Node\Disney Interactive Studios	key	ref.sh snapshot (REG rows)	exists; content not read
+etw_file_trace	denied	-	logman create trace (non elevated shell)	Access denied: needs an elevated session; not run
+menu_path	title;main menu (Saison, Jeu rapide, En ligne...);Jeu rapide;Course;Centre ville;Brawler;grid	-	ref.sh walk, keyboard scancodes	Enter hold 300 ms needed on the vehicle screen (80 ms ignored); Enter on the grid opens the pause menu
