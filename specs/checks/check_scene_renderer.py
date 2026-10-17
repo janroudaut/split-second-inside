@@ -265,13 +265,36 @@ check("the Rust pass table carries those values (alpha ref 127, bias 1e-6 / -1e-
 check("all four decal sub-pass toggles and the decal section flag start at 1",
       all((u32(a) & 0xFF) == 1 for a in (0xD11720, 0xD3689C, 0xD36884, 0xD3688C, 0xD36894)))
 
-# --- 7. the crate --------------------------------------------------------------------------------------------------------------
 env = dict(os.environ, SS_SCENE_LEVELS="all", CARGO_TARGET_DIR=ROOT + "/ss/target")
 r = subprocess.run("nice cargo test --release -p ss-scene -- --nocapture", shell=True, cwd=ROOT + "/ss", capture_output=True, text=True, env=env)
 out = r.stdout + r.stderr
+
+# --- 6b. the guards at their defaults -------------------------------------------------------------------------------------------
+def jcc_after(cmp_va, flag):
+    r = insns(cmp_va, cmp_va + 24)
+    return r[0][2] == f"byte ptr [{flag:#x}], 0" and next((x[1] for x in r[1:] if x[1].startswith("j")), None)
+
+
+flags = {a: (u32(a) & 0xFF if off(a) is not None else 0) for a in (0xD71550, 0xD71560, 0xD71578, 0xD11720, 0xD3689C, 0xD36884, 0xD3688C, 0xD36894, 0xD0E53C, 0xD0E54C, 0xD11758)}
+rs_defaults = {int(a, 16): int(v) for a, v in re.findall(r"\((0x[0-9a-f]+), (\d)\)", rd("src/state.rs").split("pub const FLAG_DEFAULTS")[1].split("];")[0])}
+check("FLAG_DEFAULTS equals the initial values of the 11 guard flags (.data value, 0 for BSS)", rs_defaults == flags, {hex(k): v for k, v in flags.items()})
+check("the three BSS flags (pre-z section [0xd71550], alpha-test block [0xd71560], 'Show Sector Pre-Z' [0xd71578]) are bool tweak variables registered by 0x487b40 "
+      "and read by cmp only: no instruction writes them, so they are 0",
+      all(off(a) is None for a in (0xD71550, 0xD71560, 0xD71578)) and
+      all([m for _, m, o in insns(x, x + 1)] == ["cmp"] for a in (0xD71550, 0xD71560, 0xD71578) for (x,) in db.execute("select src from xrefs where dst=? and kind='mem'", (a,))) and
+      [cstr(0xBB6D50), cstr(0xBB6F10), cstr(0xBB7034)] == ["Rendering/Render Sector Pre-Z", "Lighting/AlphaTest/a;Enabled", "Rendering/z; Show Sector Pre-Z"])
+check("pre-z: 0x4b6300 skips the call 0x78bb40 when [0xd71550] is 0 (`je`), so pre_zed is not drawn by default; inside 0x78bb40 the state writes run when [0xd71578] is 0 (`jne` skips)",
+      jcc_after(0x4B635A, 0xD71550) == "je" and any(m == "call" and o == "0x78bb40" for _, m, o in insns(0x4B6376, 0x4B6377)) and jcc_after(0x78BB50, 0xD71578) == "jne")
+check("alpha test: the state block of 0x4b6e50 is skipped when [0xd71560] is 0 (`je`), so the alphatest pass is the baseline by default",
+      jcc_after(0x4B6E96, 0xD71560) == "je")
+ts = re.search(r"FIG alphatest\.alphatest: entries=(\d+) with_texkill=(\d+)", out)
+check("every pixel shader of the 26,705 alphatest entries of the 11 levels discards by itself (`texkill`), so the fixed-function test is redundant",
+      ts is not None and ts.group(1) == ts.group(2) and int(ts.group(1)) == 26705, ts.groups() if ts else "")
+
+# --- 7. the crate --------------------------------------------------------------------------------------------------------------
 levels = re.findall(r"FIG scene\.(\w+): models=(\d+) draws=(\d+) pipelines=(\d+) .*?input_gaps=(\d+) build_errors=(\d+)", out)
 passed = sum(int(x) for x in re.findall(r"test result: ok\. (\d+) passed", out))
-check("cargo test -p ss-scene passes (unit tests, vertex-shader numeric check, level sweep)", r.returncode == 0 and passed >= 9, f"{passed} passed" if r.returncode == 0 else out[-600:])
+check("cargo test -p ss-scene passes (unit tests, vertex-shader numeric check, level sweep)", r.returncode == 0 and passed >= 12, f"{passed} passed" if r.returncode == 0 else out[-600:])
 check("every (pass, material) combination of the static models of the 11 levels builds a render pipeline on the adapter: 0 build errors, 0 vertex-input gaps",
       len(levels) == 11 and all(x[5] == "0" and x[4] == "0" for x in levels), [(x[0], x[3], x[5]) for x in levels] if levels else out[-300:].replace("\n", " | "))
 v = re.search(r"FIG scene\.vertex_check: shaders=(\d+) vertices=(\d+) worst_relative_error=(\S+)", out)
