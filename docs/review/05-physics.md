@@ -303,47 +303,46 @@ and filled with ids 1..32; the next free id is 32). Seven flags select pairs; th
 | `0xd840c0` | `Physics/Debug/EnableDebrisSelfCollision` | 1 enables (16, 16) | 0 |
 | `0xd840c8` | `Physics/Debug/EnableDebrisAoeCollision` | 1 enables (16, 11) | 0 |
 
-**[obs]** The names give four layers a name **[inf]**: **2 = furniture, 7 = dynamic (vehicle) part, 11 = area-of-effect object, 16 = debris**. Flipping all seven
+**[obs]** The names of the flag tweaks give four layers a name **[inf]**: **2 = furniture, 7 = dynamic (vehicle) part, 11 = area-of-effect object, 16 = debris**. Flipping all seven
 flags changes exactly five pairs: (2,2), (2,7), (2,16), (7,7), (16,16). No shipped `.params` file sets any of these tweaks (only
 `artificialgravity.params` and `rigidbodies.params` touch `Physics`), so the static values are the game's values.
 
-| Layer | Partners (besides 0) | Types (docs/19) | Remarks |
-|---|---|---|---|
-| 0 | all | | default layer, collides with everything |
-| 1, 18, 20 | none | | collide with layer 0 only |
-| 2 | 2, 5, 6, 7, 9, 11, 15, 16, 17, 19, 21, 24, 25, 28, 30, 31 | 5:t3 9:t11 19:t12 24:t14 2:t13 | **furniture** [inf] |
-| 3 | 9, 10, 11, 12, 13, 19, 24, 27 | 9:t2 19:t5 24:t10 27:t2 31:t9 | chassis family [inf] |
-| 4 | 4, 6, 29, 31 | 4:t1 6:t1 | vehicle vs vehicle |
-| 5 | 2, 7, 16, 17 | 2:t3 7:t4 16:t4 17:t6 | |
-| 6 | 2, 4, 7, 9, 12, 13, 16, 17, 19, 24, 31 | 4:t1 6:t1 7:t8 9:t2 16:t4 19:t5 24:t10 | chassis family [inf]; (6,6) not in the table |
-| 7 | 2, 5, 6, 7, 9, 17, 19, 28 | 5:t4 6:t8 | **dynamic part** [inf] |
-| 8 | 9, 19 | | |
-| 9 | 2, 3, 6, 7, 8, 9, 14, 15, 16, 17, 21–26, 28, 29 | 2:t11 3:t2 6:t2 16:t18 24:t15 26:t2 | **world mesh** (the layer the 0x7da090 rule refers to) [inf] |
-| 10 | 3, 15, 21, 25, 26, 28 | | **triggers** (§7) |
-| 11 | 2, 3, 15, 21, 24, 25, 26, 28 | | **area of effect** [inf] |
-| 12, 13 | 3, 6, 26 | | identical partner sets |
-| 14 | 9, 17, 19, 24 | | |
-| 15 | 2, 9, 10, 11, 15, 16, 17, 19, 21, 24, 25, 28 | | filter info of the four dummy bodies and of the fix phantom |
-| 16 | 2, 5, 6, 9, 15, 19, 24, 31 | 5:t4 6:t4 9:t18 | **debris** [inf] |
-| 17 | 2, 5, 6, 7, 9, 14, 15, 19, 21–25, 28, 29 | 5:t6 | |
-| 19 | 2, 3, 6, 7, 8, 14–17, 21–26, 28, 29 | 2:t12 3:t5 6:t5 24:t16 26:t5 | |
-| 21, 25 | 2, 9, 10, 11, 15, 17, 19, 21, 24, 25, 28 | | identical partner sets |
-| 22 | 9, 17, 19, 24, 27, 31 | | |
-| 23 | 9, 17, 19, 24 | | |
-| 24 | 2, 3, 6, 9, 11, 14–17, 19, 21–26, 28, 29 | 2:t14 3:t10 6:t10 9:t15 19:t16 24:t17 26:t10 | |
-| 26 | 9, 10, 11, 12, 13, 19, 24, 28 | 9:t2 19:t5 24:t10 28:t2 31:t9 | chassis family [inf] |
-| 27 | 3, 22, 29 | 3:t2 | |
-| 28 | 2, 7, 9, 10, 11, 15, 17, 19, 21, 24–26, 28 | 26:t2 | |
-| 29 | 4, 9, 17, 19, 24, 27 | | |
-| 30 | 2 | | |
-| 31 | 2, 4, 6, 16, 22 | 3:t9 26:t9 | |
+| Layer | Name | Partners (besides 0) | Types (docs/19) | Remarks |
+|---|---|---|---|---|
+| 0 | `DONT_ASSIGN_TO_ANYTHING` | all | | default layer, collides with everything |
+| 1, 18, 20 | `NON_COLLIDABLE_RIGIDBODIES`, `ANIMATION_NON_COLLIDABLE`, `KEYFRAMED_RIGIDBODIES_NON_COLLIDABLE` | none | | collide with layer 0 only |
+| 2 | `COLLIDABLE_RIGIDBODIES` | 2, 5, 6, 7, 9, 11, 15, 16, 17, 19, 21, 24, 25, 28, 30, 31 | 5:t3 9:t11 19:t12 24:t14 2:t13 | furniture (flag tweaks) |
+| 3 | `CAR_VS_ENV_SKIN` | 9, 10, 11, 12, 13, 19, 24, 27 | 9:t2 19:t5 24:t10 27:t2 31:t9 | chassis skin **[obs]** |
+| 4 | `CAR_VS_CAR_SKIN` | 4, 6, 29, 31 | 4:t1 6:t1 | vehicle vs vehicle |
+| 5 | `CAR_VS_OBJECT_SKIN` | 2, 7, 16, 17 | 2:t3 7:t4 16:t4 17:t6 | |
+| 6 | `CAR_CORE_SKIN` | 2, 4, 7, 9, 12, 13, 16, 17, 19, 24, 31 | 4:t1 6:t1 7:t8 9:t2 16:t4 19:t5 24:t10 | chassis skin; (6,6) not in the table |
+| 7 | `DYNAMIC_CAR_PART` | 2, 5, 6, 7, 9, 17, 19, 28 | 5:t4 6:t8 | dynamic car part (flag tweaks) |
+| 8 | `CARWHEELS` | 9, 19 | | filter info of the wheel-ray phantoms (docs/19, section C) **[obs]** |
+| 9 | `ENVIRONMENT` | 2, 3, 6, 7, 8, 9, 14, 15, 16, 17, 21–26, 28, 29 | 2:t11 3:t2 6:t2 16:t18 24:t15 26:t2 | **environment**: the world mesh (the layer the 0x7da090 rule refers to) | |
+| 10 | `TRIGGERBOX` | 3, 15, 21, 25, 26, 28 | | **triggers** (§7) |
+| 11 | `AREA_OF_EFFECT` | 2, 3, 15, 21, 24, 25, 26, 28 | | **area of effect** |
+| 12, 13 | `RESPOT_BOX`, `HANDLING_MODIFIER_BOX` | 3, 6, 26 | | identical partner sets |
+| 14 | `CRASH_STATE_RAYCASTS` | 9, 17, 19, 24 | | |
+| 15 | `FIX_RIGID_BODIES_PHANTOM` | 2, 9, 10, 11, 15, 16, 17, 19, 21, 24, 25, 28 | | filter info of the four dummy bodies and of the fix phantom |
+| 16 | `DEBRIS_COLLIDABLE` | 2, 5, 6, 9, 15, 19, 24, 31 | 5:t4 6:t4 9:t18 | debris (flag tweaks) |
+| 17 | `ANIMATION_COLLIDABLE` | 2, 5, 6, 7, 9, 14, 15, 19, 21–25, 28, 29 | 5:t6 | |
+| 19 | `KEYFRAMED_RIGIDBODIES` | 2, 3, 6, 7, 8, 14–17, 21–26, 28, 29 | 2:t12 3:t5 6:t5 24:t16 26:t5 | |
+| 21, 25 | unused, unused | 2, 9, 10, 11, 15, 17, 19, 21, 24, 25, 28 | | identical partner sets |
+| 22 | `CAMERA_COLLISION` | 9, 17, 19, 24, 27, 31 | | |
+| 23 | `CAMERA_LINEOFSIGHT` | 9, 17, 19, 24 | | |
+| 24 | `CUSTOM_RIGIDBODIES` | 2, 3, 6, 9, 11, 14–17, 19, 21–26, 28, 29 | 2:t14 3:t10 6:t10 9:t15 19:t16 24:t17 26:t10 | |
+| 26 | `CRASHINGCAR_VS_ENV_SKIN` | 9, 10, 11, 12, 13, 19, 24, 28 | 9:t2 19:t5 24:t10 28:t2 31:t9 | chassis skin **[obs]** |
+| 27 | `DRIVE_TIME_MATERIAL` | 3, 22, 29 | 3:t2 | |
+| 28 | `CRASH_TIME_MATERIAL` | 2, 7, 9, 10, 11, 15, 17, 19, 21, 24–26, 28 | 26:t2 | |
+| 29 | `CAMERA_COLLISION_WITH_CARS` | 4, 9, 17, 19, 24, 27 | | |
+| 30 | `NEMESIS_TRUCKS` | 2 | | |
+| 31 | `NEMESIS_TRUCKS_VS_CAR_SKIN` | 2, 4, 6, 16, 22 | 3:t9 26:t9 | |
 
 **[obs]** Cross-check with the docs/19 collision-type matrix (30 layer pairs have a type): **27 are enabled by this table; (3,31), (6,6) and (26,31) are not.**
 **[?]** Such a pair can only reach the callback if the two bodies share a non-zero system group (the table is then not consulted) — or the entry is simply
 dead. The types are unreachable otherwise.
 
-**[inf]** Layers 3 and 26 have almost the same partners (they differ at 27 vs 28) and both meet the trigger layer 10 and the AoE layer 11, which supports "two
-chassis families" (docs/19). Layer 10 does **not** meet layers 4 or 6, so those are not the layers that trigger zones.
+**[obs]** Layers 3 and 26 have almost the same partners (they differ at 27 vs 28) and both meet the trigger layer 10 and the AoE layer 11; they are named `CAR_VS_ENV_SKIN` and `CRASHINGCAR_VS_ENV_SKIN` **[inf]** (the same skin before and in the crash state, docs/19). Layer 10 does **not** meet layers 4 or 6, so those are not the layers that trigger zones.
 
 ### 5.3 The layer-9 rule
 
@@ -387,7 +386,7 @@ bytes**; the lookup compares the id at `slot+0xa8`. The callback instance is fou
 only slots 0 and 2. Their behaviour is chapter 6.
 
 **[obs]** Two `cRejectRaycastChassisListener` classes (vehicle and keyframed-truck variants) are `hkpPhantomOverlapListener`s, each with two 3-slot vtables. **[inf]**
-They keep a wheel ray from hitting its own chassis (the Havok vehicle kit's `hkpRejectRayChassisListener` role).
+They keep the wheel-ray phantom (filter info 8, layer `CARWHEELS`) from reporting its own chassis: slot 0 (`0x8c4c00`, shared) sets the event's accept flag when the entering collidable is the chassis collidable the listener was given (docs/19, section C; `check_vehicle_tree_b.py`). The listener carries no angle rule.
 
 ### 6.2 Post-collide and post-simulation listeners
 
@@ -652,7 +651,7 @@ callbacks, TOI selection, gravity, pools.
 5. **[?]** Roles of `0x7bbb50`, `0x8c4030`, `0x4bd520` and of the 1000-record array at `0xd7446c` in group 12; the content of the 256-slot event record beyond the fields named.
 6. **[?]** Who registers the callback instances in the manager's sorted container and under which key (`body+0xc0`); docs/19's registrars suggest the vehicle code.
 7. **[?]** Whether `game_setup/havok_tool` can be set from a menu in the shipping game, and so whether modes 1–3 are reachable; the origin of the fallback string `0xd728f0`.
-8. **[?]** The exact meaning of layers 12/13, 14, 21/25, 22, 23, 27–31 (partner sets are known, names are not); whether (3,31), (6,6), (26,31) are reachable through shared system groups.
+8. **[?]** The runtime use of layers 21/25 (placeholder names in the enum, yet 11 partners each in the filter) and of 27–31 (names known: the 32 layer names are an enum table at `0xd37308`, docs/19); whether (3,31), (6,6), (26,31) are reachable through shared system groups.
 9. **[?]** What the `0x401000` term of the heap size is, and whether the Havok heap is the only allocator Havok uses (chapter 12: routing not traced).
 10. **[?]** The meaning of the types written at `[out+0x10]/[out+0x14]` of the TOI solver info and of the `0x54bf20` notification in the break-off handler.
 

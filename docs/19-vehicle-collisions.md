@@ -64,11 +64,54 @@ flowchart LR
 Fifteen layers are used (2, 3, 4, 5, 6, 7, 9, 16, 17, 19, 24, 26, 27, 28, 31); the other cells are 0 ("no special
 handling").
 
-**[inf] Reading of the structure**: layers **3, 6 and 26** behave identically against the same layers (9 → type 2, 19 →
-type 5, 24 → type 10, 31 → type 9): they are probably three chassis families (for example human player, AI, special
-state). Layers **4 and 6** meet each other as **type 1**, which resembles vehicle-versus-vehicle contacts. Layer 9 gives
-type 2 against several chassis: a "standard" scenery object. The real layer names **[?]** come from the collision filter
-and the level data.
+### The 32 layer names **[obs]**
+
+The executable carries the layer enum as a table of 32 string pointers at `0xd37308` (identifier = index; strings at
+`0xc14ab4..0xc14d68`). The two placeholder entries spell their own index (`__unused_enum_entry_21__`, `..._25__`), which fixes the order.
+No code reads the table (the names serve the export tools). The names are corroborated by the filter replayed from `0x7da200`: the three layers that collide with
+layer 0 only (1, 18, 20) are exactly the three `NON_COLLIDABLE` ones, and the four layers named by the seven debug flags (2, 7, 11, 16) match.
+Check: `specs/checks/check_vehicle_tree_b.py`.
+
+| Id | Name | In the type matrix |
+|---|---|---|
+| 0 | `DONT_ASSIGN_TO_ANYTHING` | collides with all 32 layers in the filter |
+| 1 | `NON_COLLIDABLE_RIGIDBODIES` | no (filter: layer 0 only) |
+| 2 | `COLLIDABLE_RIGIDBODIES` | yes (furniture) |
+| 3 | `CAR_VS_ENV_SKIN` | yes (chassis) |
+| 4 | `CAR_VS_CAR_SKIN` | yes (chassis) |
+| 5 | `CAR_VS_OBJECT_SKIN` | yes (chassis) |
+| 6 | `CAR_CORE_SKIN` | yes (chassis) |
+| 7 | `DYNAMIC_CAR_PART` | yes |
+| 8 | `CARWHEELS` | no; filter info of the wheel-ray phantoms (section C below) |
+| 9 | `ENVIRONMENT` | yes |
+| 10 | `TRIGGERBOX` | no |
+| 11 | `AREA_OF_EFFECT` | no |
+| 12 | `RESPOT_BOX` | no |
+| 13 | `HANDLING_MODIFIER_BOX` | no |
+| 14 | `CRASH_STATE_RAYCASTS` | no |
+| 15 | `FIX_RIGID_BODIES_PHANTOM` | no |
+| 16 | `DEBRIS_COLLIDABLE` | yes |
+| 17 | `ANIMATION_COLLIDABLE` | yes |
+| 18 | `ANIMATION_NON_COLLIDABLE` | no (filter: layer 0 only) |
+| 19 | `KEYFRAMED_RIGIDBODIES` | yes |
+| 20 | `KEYFRAMED_RIGIDBODIES_NON_COLLIDABLE` | no (filter: layer 0 only) |
+| 21 | unused | no |
+| 22 | `CAMERA_COLLISION` | no |
+| 23 | `CAMERA_LINEOFSIGHT` | no |
+| 24 | `CUSTOM_RIGIDBODIES` | yes |
+| 25 | unused | no |
+| 26 | `CRASHINGCAR_VS_ENV_SKIN` | yes (chassis) |
+| 27 | `DRIVE_TIME_MATERIAL` | yes |
+| 28 | `CRASH_TIME_MATERIAL` | yes |
+| 29 | `CAMERA_COLLISION_WITH_CARS` | no |
+| 30 | `NEMESIS_TRUCKS` | no |
+| 31 | `NEMESIS_TRUCKS_VS_CAR_SKIN` | yes |
+
+**[obs]** Layers 3, 6 and 26 have identical type rows against 9, 19 and 24: they are the three chassis skins (against environment, core, and a car in crash state);
+layers 4 and 6 meeting as type 1 are `CAR_VS_CAR_SKIN` and `CAR_CORE_SKIN`; layer 31 gives type 9 against 3 and 26 only (nemesis trucks against the
+environment-skin layers). **[inf]** `DRIVE_TIME_MATERIAL` (27) meets 3 and `CRASH_TIME_MATERIAL` (28) meets 26, both as type 2, which suggests that a body
+switches between a drive-time and a crash-time layer; the switch itself was not traced. The earlier guess "human player, AI, special state" for 3, 6 and 26 is
+withdrawn.
 
 ## 3. What each type does (from the decompiled code)
 
@@ -571,8 +614,28 @@ The `Standard/…` groups carry the names of the Havok vehicle kit components: `
 `…RaycastWheelCollide`, `…AnalogDriverInput`, `…Instance`…), and **six reflected Havok field names** (`maxFrictionSolverMassRatio`,
 `maxVelocityForPositionalFriction`, `downshiftRPM`, `clutchDelayTime`, `springLength`, `frictionEqualizer`) are identical,
 up to case, to names in the file **[obs]**. **[inf]** The file is therefore laid out after the kit's data classes (a tooling
-or earlier-prototype heritage); whether any shipped code reads it is **[?]**: 403 of its 424 ordinal-numbered setting names are absent from the
-executable as strings, and it is not named by any resolved path.
+or earlier-prototype heritage); no shipped code reads it **[obs]** (next subsection): 403 of its 424 ordinal-numbered setting names are absent from the
+executable as strings, two settings are registered but never read, and no resolved path names the file.
+
+#### What reads tree B: nothing **[obs]**, with one reservation
+
+Check: `specs/checks/check_vehicle_tree_b.py`. The file has **64 groups and 629 settings** (the earlier figure 612 counted only the 612 settings with a quoted name;
+17 names are unquoted: 16 `Likelihood` and `ForcedPSTimer`).
+
+- **Names.** Only **two** strings of the executable are paths into the tree: `Vehicles/Handling/Default/Mods/AreaOfEffect/Time limit for Crash and Impulse` and
+  `…/Impulse effect at boundary` (`0xc23438`, `0xc23488`). No other string contains `Handling/Default` or `/Mods/`, and the file hash `90cdaf0b` does not occur in the executable, so the
+  path is not hard-coded as a hash either. The only other `Vehicles/Handling` string is the prefix `Vehicles/Handling/Configs/` of tree A.
+- **Binding.** Each of the two is registered once as a float tweak variable by a start-up thunk (block `0xb83fd0..0xb84022`, call `0x487ae0`, the same registration function as
+  the other tweak variables) with the range of the file (0 to 5, 0 to 1). The float storage (`0xd40fd4`, `0xd40fdc`) and the returned handle (`0xd40fd8`, `0xd40fe0`) each have a **single** code
+  reference, the registration itself, and no pointer in `.rdata`/`.data` reaches them: **no code ever reads the value**.
+- **Values.** The compiled initial values (1.25 and 0.25) differ from the file's (0.5 and 0.6); even a loaded file would change nothing observable.
+- **The other 627 settings** have no path string at all: they cannot be bound by name.
+- **Reservation [?].** Nothing proves the file is not *loaded* (its path is unknown: `vehicles/handling/default.params` and a dozen similar candidates do not hash to `90cdaf0b`).
+  If it is loaded, its values land in a store nobody consults. **[inf]** Tree B is therefore an authoring-time or earlier-build tuning file (Havok kit naming plus the modifiers
+  of a previous driving model) that the shipped game does not use; the port should keep it as data, not implement it.
+
+A third family exists under the same directory **[obs]**: 32 `!directory: /Vehicles/Handling/<Car>` headers (`Musclecar_01`…`Unique_01`, `AI`; `Truck_03` occurs twice), besides `Default` and `Tuning/Default`, with ordinal names (`'000;Acceleration'`,
+`'001;Speed'`, `'005;FrontRideHeightOffset'`, `'012;HardPoint_FrontAxle.x'`…). Their loader and names (`HardPoint_FrontAxle` is not a string of the executable) were not investigated here **[?]**.
 
 Values in this file, for reference **[obs]**: mass 1,200 kg, `MaxFrictionSolverMassRatio` 30, `Friction` 0.25,
 `RestituationCoeff` 0.1, linear and angular dampings (`LinearDampingStandard` 0, `AngularDampingStandard` 0.05),
@@ -593,13 +656,53 @@ These names do not exist in the exe (except six angular limits, present in the `
 files): the code therefore does not read them by name. The values resemble those read by the collision handlers
 (§3), but **no link is established**; the matches below remain hypotheses.
 
-**[inf] Presumed matches**: `CarCarMassRatioWhenShunting` = 20 resembles the mass factor applied in vehicle-versus-vehicle
-contacts; `HorizontaliseCollisionNormalYLimit` (0.7) resembles the normal-flattening threshold;
-`MinRaycastCosAngleToCollide` resembles the filter of `cRejectRaycastChassisListener` (the string
-`MGF/CarWheelRaycasts/RejectWheelRaycastWithNonVerticalSurfacesCosLimit` points that way).
+**Matches with the code, corrected.** `CarCarMassRatioWhenShunting` = 20 and `CarCarFriction` = 0.025 agree with tree A's values (§A.2), which says that both were authored from the
+same numbers, not that tree B feeds them. `MinRaycastCosAngleToCollide` (0.5) was first read as the filter of `cRejectRaycastChassisListener`: **wrong**. That class has
+no angle (section C below); the wheel-ray rule on non-vertical surfaces is the tweak `MGF/CarWheelRaycasts/RejectWheelRaycastWithNonVerticalSurfacesCosLimit`,
+default **0.35**, read once at `0x8c604e` in `0x8c5c60` (a wheel-ray hit is skipped when the limit exceeds the field `[esi-0x10]` of the hit record, `comiss`/`jbe` at `0x8c6055`; the field is presumably the normal's vertical component **[inf]**) **[obs]**; tree B's 0.5 matches nothing.
 
 **[obs/inf]** The mass factors of the `0x8df100` registry correspond to the slots `0x1180…0x11a0`; seven of the nine are read by the contact
 response through the Chassis block pointer: see A.2 (corrected; `check_chapter6.py`).
+
+### C. `cRejectRaycastChassisListener`: the wheel rays never hit their own car **[obs]**
+
+Check: `specs/checks/check_vehicle_tree_b.py`. There are two classes of that name, `VehiclePhysics::` and `VehicleKeyframedPhysics::`, each with two vtables of three slots
+(`0xc35f84`/`0xc35f94` and `0xc23e34`/`0xc23e44`); `physics-vtables.tsv`). They derive from `hkpPhantomOverlapListener` (chapter 5, section 4.4), and **slot 0 of both is the same function**, `0x8c4c00`:
+
+```
+void collidableAddedCallback(this, event)        // 22 bytes
+    if (event.collidable == this.chassisCollidable)   // [event+4] vs [this+4]
+        event.accept = 1;                             // [event+8] = reject
+```
+
+**[inf]** The event layout is that of Havok's `hkpCollidableAddedEvent` (phantom, collidable, accept flag), so the value 1 means "reject". The role is established by the setup code:
+
+```mermaid
+sequenceDiagram
+    participant V as Vehicle object
+    participant P as Phantom (0xd0 bytes)
+    participant L as Listener (in the vehicle)
+    participant W as Havok world
+    V->>P: 0x8c5af0: construct (ctor 0x6307c0), filter info = 8 (CARWHEELS)
+    V->>L: field [+0x37c] = chassis body [+0x584] + 0x10 (its collidable)
+    V->>P: addPhantomOverlapListener (0x642a80)
+    V->>W: addPhantom (0x62afb0)
+    W->>L: a collidable enters the phantom
+    L-->>W: chassis collidable: reject
+```
+
+- **Vehicle** (`0x8c5af0`): the phantom is stored at `[+0x1cc]`, the listener is the sub-object at `[+0x370]` (second vtable at `+0x378`), the rejected collidable at `[+0x37c]`.
+  Destruction (`0x8c4c20`) removes the listener (`0x6429e0`).
+- **Keyframed truck** (`0x82fb60`): same sequence; phantom at `[+0]`, listener at `[+0x130]`, collidable at `[+0x13c]` from the body at `[+0x330]`.
+- Filter info 8 is the layer **`CARWHEELS`** (table above): the phantom is a query volume, absent from the type matrix.
+
+**[inf]** The layer table (`docs/review/05`, section 5.2) lets `CARWHEELS` meet only `ENVIRONMENT` (9) and `KEYFRAMED_RIGIDBODIES` (19), never a car skin. The explicit
+rejection is therefore needed where the chassis body itself sits on one of those layers, which fits the keyframed trucks (layer 19); the layer of a driven chassis body
+was not read.
+
+So the class is a **self-exclusion filter**: the area queried by the wheel rays must not report the car's own chassis. It carries no angle or surface rule. The rejection
+of near-vertical surfaces is the tweak `MGF/CarWheelRaycasts/RejectWheelRaycastWithNonVerticalSurfacesCosLimit` (default 0.35), read in `0x8c5c60` (see the corrected paragraph above).
+**[?]** What the phantom's AABB covers and how the ray jobs use the overlapping collidables was not traced.
 
 ### The `.params` format (observed on 1,302 files, 0 rows outside the grammar)
 Text: `!directory: /Path`, groups `/Path/To/Group:`, rows `'name' = value (min, max);` (value: number, boolean,
@@ -627,11 +730,11 @@ at load time (action `Physics/RigidBodies/Families/Apply`), which explains the 1
   of the tables is empty for most groups.
 - **[?]** The **names of the 12 materials** (`0x7d7050`, `0x52faa0`, `0x530dc0`) and their link with the 13 types of the 32×32 table.
 - **[?]** Why the files diverge from the code (A.5): presumed cause = older schema version, not demonstrated; groups absent from the older files (`AreaOfEffect`).
-- **[?]** Reading of the `Mods` (tree B), the loader that reads them and their place in the vehicle object (`+0x1158…+0x11c0`); layer names (`cCollisionFilter`,
-  `0x7d9d10` and neighbours); `cRejectRaycastChassisListener`; "keyframed" trucks (`cKeyframedTruckCollisionCallbackInstance`).
+- **[?]** The "keyframed" trucks (`cKeyframedTruckCollisionCallbackInstance`). *Resolved in T2: the `Mods` of tree B have no reader (section B, "What reads tree B"); the 32 layer names are known (section 2);
+  `cRejectRaycastChassisListener` is the wheel-ray self-exclusion filter (section C).* The place of the vehicle-object offsets `+0x1158…+0x11c0` was not revisited.
 - **[?]** The original name of the handling file (`90cdaf0b`); `0x8c6760` and types 11 to 18.
-- **[?]** Who reads tree B at all (the kit being unbuilt, section B): 403 of 424 ordinal setting names are not strings of the executable. The values it shares
-  with tree A (mass 1200, car-car friction 0.025, shunting ratio 20) agree; its wall-like angular limits (0.2 / 0.2 / 2.0) differ from tree A's (0.05 / 0.05 / 20).
+- **[?]** The loading of tree B (path unknown; section B says nothing reads its values). Its wall-like angular limits (0.2 / 0.2 / 2.0) differ from tree A's (0.05 / 0.05 / 20);
+  mass 1200, car-car friction 0.025 and shunting ratio 20 agree.
 - **[?]** Readers of `+0x7c` and `+0x80` of the Chassis block ("lighter if AI", "remote cars lighter"), which the contact response does not read; the writers of
   the thresholds at object offsets `+0x11bc` and `+0x11c0` that the event handler reads (no registered setting covers them).
 

@@ -66,6 +66,15 @@ check("exactly two strings of the exe start with 'Vehicles/Handling/Default' (bo
       len(full) == 2 and all(n.startswith("Vehicles/Handling/Default/Mods/AreaOfEffect/") for n in names), names)
 check("no other string of the exe mentions 'Handling/Default' or a '/Mods/' path",
       len(re.findall(rb"Handling/Default", exe)) == 2 and len(re.findall(rb"/Mods/", exe)) == 2)
+hdrs = []
+for dp, _d, fs in os.walk(ROOT + "/out"):
+    for f in fs:
+        if f.endswith(".txt"):
+            h = open(os.path.join(dp, f), "rb").read(60)
+            if h.startswith(b"!directory: /Vehicles/Handling/"):
+                hdrs.append(h.split(b"\n")[0][len(b"!directory: /Vehicles/Handling/"):].decode().strip())
+check("/Vehicles/Handling holds 34 headers: Default, Tuning/Default and 32 per-vehicle ones (Truck_03 twice)",
+      len(hdrs) == 34 and hdrs.count("Truck_03") == 2 and "Tuning/Default" in hdrs and hdrs.count("Default") == 1, len(hdrs))
 check("the file hash 0x90cdaf0b does not occur in the exe (the path is not hard-coded as a hash either)", struct.pack("<I", 0x90CDAF0B) not in exe)
 
 # leaf: (name VA, float storage, handle word, range max, value in the file)
@@ -134,4 +143,6 @@ cos_va = 0xD487A8
 check("the 'non vertical surface' rejection is elsewhere: tweak MGF/CarWheelRaycasts/RejectWheelRaycastWithNonVerticalSurfacesCosLimit (default 0.35) is read only at 0x8c604e (in 0x8c5c60)",
       cstr(0xC35FA0).endswith("RejectWheelRaycastWithNonVerticalSurfacesCosLimit") and abs(f32(cos_va) - 0.35) < 1e-6 and text_refs(cos_va, cos_va + 3) == [0x8C604E, 0xB8B35F],
       [hex(x) for x in text_refs(cos_va, cos_va + 3)])
+check("0x8c604a..0x8c6059: movss xmm0,[0xd487a8]; comiss xmm0,[esi-0x10]; jbe +0x5f (the hit is kept when the limit is not above the field)",
+      at(0x8C604A, "f30f1005a8874d00".replace("4d00", "d400")) and at(0x8C6055, "0f2f46f0765f"))
 done()

@@ -17,7 +17,7 @@ historical knowledge. Code excerpts are **disassembler output**, not original so
 | Where are the driving parameters? | in **71 text files**, one per vehicle (`/Vehicles/Config/<name>`), bound **by name** to 227 settings declared by 17 registrar functions in a configuration object | [obs] |
 | What shapes a crash? | a **32 x 32 table of collision types** (30 layer pairs, 17 types, 15 layers) filled at start-up, read by four callback methods and the timeline listener; mass factors and thresholds from the configuration | [obs] |
 | Who decides how heavy a car is in a contact? | nine mass settings in the Chassis block, chosen by the categories of the two cars (standard, drone, boss); seven are read by the contact response | [obs] layout and values, [inf] categories |
-| What is the second tree (`/Vehicles/Handling/Default`)? | 64 groups and 612 settings in the kit's naming (`Standard/...`) plus `Mods/...`; **no resolved path names it, 403 of its 424 numbered setting names are not strings of the exe**; its readers are unknown | [obs] names, [?] use |
+| What is the second tree (`/Vehicles/Handling/Default`)? | 64 groups and 629 settings (612 with a quoted name) in the kit's naming (`Standard/...`) plus `Mods/...`; **no resolved path names it; only 2 settings are named in the exe, and their storage is never read**: nothing consumes it | [obs] |
 
 ---
 
@@ -252,13 +252,16 @@ the inverse mass, so below 1 a car counts as heavier and above 1 as lighter. On 
 
 ## 7. Tree B: the file nothing visibly reads
 
-The second tree is one file, `/Vehicles/Handling/Default` (hash `90cdaf0b`; **no resolved path hashes to it**, `docs/03`). It has **64 groups and 612 settings**: 44 groups under `Mods` and 20 under `Standard` **[obs]**.
+The second tree is one file, `/Vehicles/Handling/Default` (hash `90cdaf0b`; **no resolved path hashes to it**, `docs/03`). It has **64 groups and 629 settings** (612 with a quoted name, 17 unquoted: 16 `Likelihood` and `ForcedPSTimer`): 44 groups under `Mods` and 20 under `Standard` **[obs]**.
 
 - **`Standard`** reproduces the kit's component names (`Aerodynamics`, `Braking`, `Engine`, `InputRates`, `RigidBody`, `Steering`, `Suspension`, `Transmission`, `VelocityDamping`, `Wheels`) with ordinal-prefixed
   settings (`'018;Mass' = 1200.0`, `'020;Friction' = 0.25`...).
 - **`Mods`** is richer than its name suggests: `AreaOfEffect`, three families of crash states (`CollisionCrashStates`, `ExplosionCrashStates`, `YawAndRollCrashState`), `Collisions` (`CarToCar`, `CarToEnvironment`,
   `CarToKeyframedObject`, `CarToSmallObjects`, `CarToWallLikeGeometry`, `WheelRaycast`), `PowerSlide` with three methods, `SlipStream`, `HighSpeedChassisVibration`, `VisualSteering`.
-- **Link to the code.** 403 of its 424 ordinal-numbered setting names are not strings of the executable; of the 25 `Mods/Collisions` names only the six `CarToWallLikeGeometry` angular limits are (they are also
+- **No reader (task T2, `check_vehicle_tree_b.py`).** Only two strings of the executable are paths into the tree (`…/Mods/AreaOfEffect/Time limit for Crash and Impulse` and `…/Impulse effect at boundary`). Each is bound once as a float tweak by a start-up thunk
+  (`0xb83fd0..0xb84022`, `0x487ae0`); the storage and the handle have no other code reference, so the value is never read, and the compiled initial values (1.25, 0.25) differ from the file's (0.5, 0.6).
+  The other 627 settings have no path string. Whether the file is loaded at all is unknown (its path does not hash from any candidate tried). **[inf]** It is an authoring-time or earlier-build file; the port keeps it as data only.
+- **Link to the code (names).** 403 of its 424 ordinal-numbered setting names are not strings of the executable; of the 25 `Mods/Collisions` names only the six `CarToWallLikeGeometry` angular limits are (they are also
   registered by the Chassis registrar) ([`check_params_exe_names.py`](../../specs/checks/check_params_exe_names.py)). In the `PowerSlide` and `SlipStream` subtrees only the generic names `Common`, `Enabled` and `MaxSlipAngle` occur in the executable, plus the class name `PowerslideBehavior` (another spelling).
 - **Agreement with tree A.** A few Default values agree: `Mass` 1,200, `CarCarFriction` 0.025 (tree A's `Chassis/CarCarCollisions/Friction`), `CarCarMassRatioWhenShunting` 20. The six `CarToWallLikeGeometry` limits **disagree**
   on pitch, roll and yaw (0.2 / 0.2 / 2.0 here against 0.05 / 0.05 / 20 in tree A) and agree on the three crash-state limits (15) **[obs]**.
@@ -287,11 +290,11 @@ copied is the solver's response to the same inputs (chapter 5).
 ## What is not known yet
 - **[?]** The model itself: what the arcade model `0x7d4740` and the update `0x8c1450` compute from the 227 settings. A scan of code displacements against the registered offsets proved useless, because common displacements match unrelated structures; the readers have to be found by following the configuration pointer.
 - **[?]** The readers of the Chassis offsets `+0x7c` and `+0x80`, the origin of the thresholds at object offsets `+0x11bc` and `+0x11c0`, and the three unregistered gaps (0x54, 4, 4 bytes).
-- **[?]** Whether anything reads tree B, and why it carries the kit's vocabulary.
-- **[?]** The names of the layers and the meaning of types 11 to 18; whether layers 3, 6 and 26 are the player, the opponents and a special state.
+- **[?]** Why tree B carries the kit's vocabulary and where its path went (nothing reads it, section 7).
+- **[?]** The meaning of types 11 to 18. The 32 layer names are known (an enum table at `0xd37308`, docs/19 section 2): layers 3, 6 and 26 are the chassis skins `CAR_VS_ENV_SKIN`, `CAR_CORE_SKIN` and `CRASHINGCAR_VS_ENV_SKIN`, not player/opponent/special state.
 - **[?]** Where default values come from: the code carries none, and the `Default` file covers only part of the groups.
 - **[?]** The seventh word of the curve record (2 or 10), the names of the 12 surface materials of `HandlingModifiers`, and the serialiser's read path (clamping or not).
-- **[?]** The keyframed trucks (`cKeyframedTruckCollisionCallbackInstance`) and the filter `cRejectRaycastChassisListener`'s exact rule.
+- **[?]** The keyframed trucks (`cKeyframedTruckCollisionCallbackInstance`). The filter `cRejectRaycastChassisListener` is solved: it rejects the car's own chassis collidable from the wheel-ray phantom (layer `CARWHEELS`), with no angle rule (docs/19 section C).
 
 ## Checks that lock this chapter
 [`specs/checks/check_chapter6.py`](../../specs/checks/check_chapter6.py): A the vehicle kit (14 classes, the block, its single entry, absent from packfiles, the reject-ray listener, the correction in `docs/19`); B the
