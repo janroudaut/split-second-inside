@@ -165,6 +165,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 |---|---|---|
 | `check_analysis_db.py` | the derived `analysis/analysis.sqlite` (functions, calls, strings, disassembly, xrefs) agrees with the TSV sources; skipped when absent | 1 |
 | `check_audio_gfx_formats.py` | FSB4/FEV1 banks, Layer II samples, mixer XML, GFX tags and AS1/2 coverage over the 136 movies | 9 |
+| `check_blog.py` | every number quoted in `docs/blog.md` is backed by the checks it cites or measured on the data | 0 |
 | `check_camera_crate.py` | the `ss-camera` crate against the exe: generated parameter structs, update and blend slots, setter offsets, constants | 7 |
 | `check_game_loop_crate.py` | the `ss-game` and `ss-rewind` crates against the exe and chapter 3: loop constants, 137-call list, state graph, rewind constants | 3 |
 | `check_gfx_vm.py` | the `ss-gfx-vm` crate: opcode census of the 136 movies against the interpreter and its unit tests, no `unsafe` and no I/O, golden traces, the `_global.gfxVersion` string and its code in the exe, `cargo test` and the wasm32 build | 10 |
