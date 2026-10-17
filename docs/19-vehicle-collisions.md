@@ -103,7 +103,7 @@ type 2 contacts depending on speed (`+0x17fc`) and tuning constants.
 | | A. `/Vehicles/Config/<name>` | B. `/Vehicles/Handling/Default` |
 |---|---|---|
 | Files | **71** (one per vehicle configuration); `Default` = `974adf53` (hash of `vehicles/handling/configs/default.params`) | one file of shared settings (`90cdaf0b`, original name unresolved) |
-| Nature | **game-specific** settings | **Havok vehicle kit data** plus modifiers (`Mods/…`) |
+| Nature | **game-specific** settings | settings that **reuse the member names of Havok's vehicle kit** (`Standard/…`; the kit itself is never built, section B) plus modifiers (`Mods/…`) |
 | Link to the code | **by name**: the names registered by `0x8df100` exist in the files (25 in `Default`, all in the set; exact count in A.3) | **absent by name**: 281 of the 312 ordinal names (`NNN;Name`) are not in the exe |
 | Loader | `0x8da2e0` (18 registration functions, one per group) called by `0x8c3120` and `0x8c3590`, which build `Vehicles/Handling/Configs/<name>.params` (and a companion `.rdata` absent from the archives) | not traced **[?]** |
 
@@ -117,8 +117,9 @@ flowchart TB
         B2["Mods: Collisions, AreaOfEffect,<br/>CrashStates…"]
     end
     LOAD["0x8da2e0: 18 group registrars<br/>called by 0x8c3120 / 0x8c3590 [obs]"] -->|"link by name"| A
-    HK["Havok vehicle kit linked<br/>13 hkpVehicle* classes [obs]"] -.->|"same member names [obs]"| B1
-    B2 -.->|"read not traced [?]"| GAME["Game code"]
+    HK["Havok vehicle kit: 14 classes linked,<br/>never constructed [obs, corrected]"] -.->|"member names only [obs]"| B1
+    B1 -.->|"read not traced [?]"| GAME["Game code"]
+    B2 -.->|"read not traced [?]"| GAME
 ```
 
 ### A. The game-specific configuration **[obs]**
@@ -139,8 +140,11 @@ files are therefore produced from the schema in the code. 980 other occurrences 
 
 ### A.2 Mass factors between vehicle categories **[obs on layout and values, inf on interpretation]**
 Six "Inverse mass scale" settings (`+0x60…+0x74`) and three "lighter" settings (`+0x78`, `+0x7c`, `+0x80`) occupy nine consecutive slots. With
-a sub-block base of `0x1120`, they land on `0x1180…0x11a0`: **exactly the slots read by the contact response**
-(`0x8c6e10`). Reading the selection code cross-checks the names three times: the vehicle categories are
+a sub-block base of `0x1120`, they land on `0x1180…0x11a0`. *Corrected (chapter 6 check)*: the contact response (`0x8c6e10`) does
+not use these absolute displacements; it adds `0x1120` to two configuration pointers (one per vehicle) and reads the Chassis block
+at `+0x60…+0x74` (twice each, once per side) and `+0x78` (once), so **seven of the nine slots** are read there. The last two
+(`+0x7c` "this car lighter if AI", `+0x80` "remote cars lighter") are not read by the response; their readers are not traced
+**[?]**. Reading the selection code cross-checks the names: the vehicle categories are
 **0 = standard, 1 = drone, 2 = demolition boss**, and state `5` (field `+0x186c`) = "crashed" drone.
 
 | Factor ("inverse mass scale if …") | Slot | Range (code) | Values in the 71 files |
@@ -548,16 +552,27 @@ file when the group appears there; Median: over the 71 files (values with order 
 | BodyRoll/Pitch | DriftMaxAngle | 0x4c | float | 0 .. 10 |  | 3 |
 
 
-### B. The Havok vehicle kit **[obs on names, inf on use]**
+### B. Tree B and the Havok vehicle kit **[obs on names, corrected on use]**
+
+> **Corrected (task T5, `docs/12` "What the game uses" section 6; check `specs/checks/check_chapter6.py`).** The first
+> version of this section inferred from the member names below that the base driving model is Havok's vehicle kit, to be
+> confirmed by reachability. The reachability test was then run: the kit's classes are **linked but never constructed**.
+> The 14 classes (the 12 `hkpVehicle*` classes other than the viewer, plus `hkpTyremarksInfo` and `hkpTyremarksWheel`)
+> occupy one block `0x68cb10..0x69279a` (88 functions, 21,131 bytes) whose only outside entry is the type-info stub
+> `0xb79080`; no packfile names any of them. The member-name evidence below is kept, but it now means that the tuning
+> file **reuses the kit's naming**, not that a kit runs. The driving model is the studio's (`VehiclePhysics::`, tree A and
+> the per-vehicle code described in chapter 5, section 11). The sentence "the 13 classes" of the first version counted
+> the viewer class `hkpVehicleViewer` and left out the two tyre-mark classes.
+
 The `Standard/…` groups carry the names of the Havok vehicle kit components: `Aerodynamics`, `Braking`, `Engine`,
 `Steering`, `Suspension`, `Transmission`, `VelocityDamping`, `Wheels`, `InputRates` (including a `Havok_Specific` subgroup),
-`RigidBody`. The engine links 13 `hkpVehicle*` classes (`hkpVehicleData`, `…DefaultSuspension`, `…DefaultTransmission`,
+`RigidBody`. The engine links the kit classes (`hkpVehicleData`, `…DefaultSuspension`, `…DefaultTransmission`,
 `…DefaultEngine`, `…DefaultBrake`, `…DefaultSteering`, `…DefaultAerodynamics`, `…DefaultVelocityDamper`,
 `…RaycastWheelCollide`, `…AnalogDriverInput`, `…Instance`…), and **six reflected Havok field names** (`maxFrictionSolverMassRatio`,
 `maxVelocityForPositionalFriction`, `downshiftRPM`, `clutchDelayTime`, `springLength`, `frictionEqualizer`) are identical,
-up to case, to names in the file. **[inf]** The file is therefore a serialisation of the vehicle kit data, and the
-base driving model (suspension, wheels, transmission) is Havok's, with the game layer on top (config A and `Mods`).
-This remains to be **confirmed by reachability** (task T12): linking a class does not prove it is used.
+up to case, to names in the file **[obs]**. **[inf]** The file is therefore laid out after the kit's data classes (a tooling
+or earlier-prototype heritage); whether any shipped code reads it is **[?]**: 403 of its 424 ordinal-numbered setting names are absent from the
+executable as strings, and it is not named by any resolved path.
 
 Values in this file, for reference **[obs]**: mass 1,200 kg, `MaxFrictionSolverMassRatio` 30, `Friction` 0.25,
 `RestituationCoeff` 0.1, linear and angular dampings (`LinearDampingStandard` 0, `AngularDampingStandard` 0.05),
@@ -583,8 +598,8 @@ contacts; `HorizontaliseCollisionNormalYLimit` (0.7) resembles the normal-flatte
 `MinRaycastCosAngleToCollide` resembles the filter of `cRejectRaycastChassisListener` (the string
 `MGF/CarWheelRaycasts/RejectWheelRaycastWithNonVerticalSurfacesCosLimit` points that way).
 
-**[obs/inf]** The mass factors of the `0x8df100` registry correspond to the slots `0x1180…0x11a0` read by the contact response:
-see A.2 (the link is now cross-checked by reading the selection code).
+**[obs/inf]** The mass factors of the `0x8df100` registry correspond to the slots `0x1180…0x11a0`; seven of the nine are read by the contact
+response through the Chassis block pointer: see A.2 (corrected; `check_chapter6.py`).
 
 ### The `.params` format (observed on 1,302 files, 0 rows outside the grammar)
 Text: `!directory: /Path`, groups `/Path/To/Group:`, rows `'name' = value (min, max);` (value: number, boolean,
@@ -615,6 +630,10 @@ at load time (action `Physics/RigidBodies/Families/Apply`), which explains the 1
 - **[?]** Reading of the `Mods` (tree B), the loader that reads them and their place in the vehicle object (`+0x1158…+0x11c0`); layer names (`cCollisionFilter`,
   `0x7d9d10` and neighbours); `cRejectRaycastChassisListener`; "keyframed" trucks (`cKeyframedTruckCollisionCallbackInstance`).
 - **[?]** The original name of the handling file (`90cdaf0b`); `0x8c6760` and types 11 to 18.
+- **[?]** Who reads tree B at all (the kit being unbuilt, section B): 403 of 424 ordinal setting names are not strings of the executable. The values it shares
+  with tree A (mass 1200, car-car friction 0.025, shunting ratio 20) agree; its wall-like angular limits (0.2 / 0.2 / 2.0) differ from tree A's (0.05 / 0.05 / 20).
+- **[?]** Readers of `+0x7c` and `+0x80` of the Chassis block ("lighter if AI", "remote cars lighter"), which the contact response does not read; the writers of
+  the thresholds at object offsets `+0x11bc` and `+0x11c0` that the event handler reads (no registered setting covers them).
 
 ## Method
 The references to the table address (`tools/q.py refs`) showed the four reader methods and **a single
