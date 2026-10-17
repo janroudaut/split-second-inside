@@ -63,11 +63,12 @@ def owner_bytes():
 
 
 class CrashEnv(Env):
-    def __init__(self):
+    def __init__(self, st=ST):
         super().__init__()
+        self.st = st
         self.wb(OWN, owner_bytes())
-        self.w32(ST, OWN)
-        self.w32(ST + 0x88, PHANTOM)
+        self.w32(st, OWN)
+        self.w32(st + 0x88, PHANTOM)
         self.w32(RNG, 0x075BCD15)
         self.w32(RNG + 4, 0x01DF5E0D)
         self.aabb = None

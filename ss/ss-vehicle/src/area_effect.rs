@@ -35,6 +35,16 @@ fn abs(x: f32) -> f32 {
 }
 
 impl AreaEffect {
+    /// `0x8d0e60`: clears the queued effect (the unmodelled words `+0x28`, `+0x34`, `+0x38` are set to -1 as well).
+    pub fn reset(&mut self) {
+        self.strength = 0.0;
+        self.impulse_time = -1.0;
+        self.kick_time = -1.0;
+        self.timer = -1.0;
+        self.one_shot_yaw = 0.0;
+        self.active = false;
+    }
+
     /// `steer` and `gas` are the input state's `+0x00` and `+0x38`; `counter` is `veh+0x1c`.
     pub fn update<B: RigidBodyView + RigidBodyCommands>(&mut self, cfg: &AreaOfEffect, steer: f32, gas: f32, counter: i32, drift: &mut DriftState, body: &mut B, dt: f32) {
         self.active = false;

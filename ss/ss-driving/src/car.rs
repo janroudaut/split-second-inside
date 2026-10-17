@@ -4,10 +4,18 @@
 use ss_physics::body::BodyDesc;
 use ss_physics::config::NOMINAL_GRAVITY;
 use ss_physics::filter::{info, LAYER_CARWHEELS, LAYER_CAR_VS_ENV_SKIN};
+use std::sync::Arc;
+
+/// `CRASH_STATE_RAYCASTS` (docs/review/05 section 5): the layer of the corner-test rays of the mode machine.
+pub const LAYER_CRASH_STATE_RAYCASTS: u32 = 14;
 use ss_physics::math::M3;
 use ss_physics::query::{PhantomId, RejectBody};
 use ss_physics::shape::Child;
 use ss_physics::{v3, Aabb, BodyId, Quat, Shape, Tf, World, V3};
+use ss_vehicle::crash_ctx::{CornerWorld, Lcg};
+use ss_vehicle::crash_machine::CrashBody;
+use ss_vehicle::crash_state::CrashConfig;
+use ss_vehicle::crash_step::{CrashMode, ModeEnv};
 use ss_vehicle::ground::ClearanceRay;
 use ss_vehicle::interface::{CarBody, InertiaView, RigidBodyCommands, RigidBodyView};
 use ss_vehicle::sim::{NoHooks, VehicleSim};
@@ -206,6 +214,40 @@ impl InertiaView for BodyAdapter<'_> {
     }
 }
 
+/// The corner-test phantom of the mode machine: rays on layer `CRASH_STATE_RAYCASTS`, the car's own body rejected.
+impl CornerWorld for BodyAdapter<'_> {
+    fn set_aabb(&self, _lo: [f32; 4], _hi: [f32; 4]) {}
+    fn cast(&self, from: [f32; 4], to: [f32; 4]) -> Option<[f32; 3]> {
+        let h = self.world.cast_ray(v3(from[0], from[1], from[2]), v3(to[0], to[1], to[2]), info(LAYER_CRASH_STATE_RAYCASTS, 0), Some(self.id))?;
+        Some([h.normal.x, h.normal.y, h.normal.z])
+    }
+}
+
+impl CrashBody for BodyAdapter<'_> {
+    /// `0x8228a0(3)`: the world box of the body's shape.
+    fn shape_bounds(&self) -> ([f32; 3], [f32; 3]) {
+        let a = self.world.body(self.id).aabb();
+        ([a.min.x, a.min.y, a.min.z], [a.max.x, a.max.y, a.max.z])
+    }
+    fn inverse_inertia_diagonal(&self) -> [f32; 3] {
+        let i = self.world.body(self.id).inv_inertia_local;
+        [i.x, i.y, i.z]
+    }
+    fn set_damping(&mut self, linear: f32, angular: f32) {
+        let b = self.world.body_mut(self.id);
+        b.linear_damping = linear;
+        b.angular_damping = angular;
+    }
+    /// `0x630f40`: the origin stays where it is, the centre of mass moves to `c` in the body frame.
+    fn set_center_of_mass_local(&mut self, c: [f32; 4]) {
+        let mut tf = self.world.body(self.id).tf;
+        let origin = tf.pos - tf.rot.rotate(self.com_local);
+        self.com_local = p3(c);
+        tf.pos = origin + tf.rot.rotate(self.com_local);
+        self.world.set_transform(self.id, tf);
+    }
+}
+
 impl CarBody for BodyAdapter<'_> {
     /// `0x8bdef0` without the wheels: the sim wraps the body and adds the spin increments itself.
     fn force_and_spin(&mut self, v: [f32; 4], dt: f32) {
@@ -231,6 +273,8 @@ pub struct Report {
 
 pub struct Car {
     pub spec: CarSpec,
+    /// centre of mass in the car frame (`Chassis/COM`, moved by the mode machine)
+    pub com_local: V3,
     pub body: BodyId,
     pub phantom: PhantomId,
     pub sim: VehicleSim,
@@ -251,12 +295,13 @@ impl Car {
         sim.place(&BodyAdapter { world, id: body, com_local: spec.com }, spec.hubs);
         let phantom = world.add_phantom(aabb_of(sim.phantom_box), info(LAYER_CARWHEELS, 0), Some(Box::new(RejectBody(body))));
         world.update_phantoms();
-        Car { spec, body, phantom, sim }
+        let com_local = spec.com;
+        Car { spec, com_local, body, phantom, sim }
     }
 
     pub fn origin(&self, world: &World) -> V3 {
         let b = world.body(self.body);
-        b.tf.pos - b.tf.rot.rotate(self.spec.com)
+        b.tf.pos - b.tf.rot.rotate(self.com_local)
     }
 
     /// `0x8c0a20`: the suspension rays, from the starts and to the ends the previous update left in the holder, against the bodies the
@@ -298,8 +343,22 @@ impl Car {
         }
     }
 
+    /// Starts the mode state machine (`veh+0x670`) with the shared crash-state object.
+    pub fn enable_crash(&mut self, config: Arc<CrashConfig>) {
+        self.sim.crash = Some(CrashMode::new(config));
+    }
+
+    /// [`Car::update`] with the mode state machine running (needs [`Car::enable_crash`]); `rng` is the generator at `0xd48974`.
+    pub fn update_with_crash(&mut self, world: &mut World, controls: &Controls, materials: &dyn MaterialMap, dt: f32, rng: &mut Lcg) -> Report {
+        self.run(world, controls, materials, dt, Some(rng))
+    }
+
     /// One substep after the Havok step (chapter 6b section 10): the two ray jobs, then the update `0x8c1450`.
     pub fn update(&mut self, world: &mut World, controls: &Controls, materials: &dyn MaterialMap, dt: f32) -> Report {
+        self.run(world, controls, materials, dt, None)
+    }
+
+    fn run(&mut self, world: &mut World, controls: &Controls, materials: &dyn MaterialMap, dt: f32, rng: Option<&mut Lcg>) -> Report {
         let hits = self.cast_suspension_rays(world, materials);
         self.cast_clearance_rays(world, &hits);
         let i = &mut self.sim.input;
@@ -307,8 +366,17 @@ impl Car {
         i.p38 = controls.throttle;
         i.p18 = controls.brake;
         i.flag_4c = controls.handbrake;
-        let mut ad = BodyAdapter { world: &mut *world, id: self.body, com_local: self.spec.com };
-        self.sim.step(&mut ad, &hits, dt, false);
+        let mut ad = BodyAdapter { world: &mut *world, id: self.body, com_local: self.com_local };
+        match rng {
+            Some(rng) if self.sim.crash.is_some() => {
+                let mut env = ModeEnv { rng, other: None };
+                self.sim.step_with_mode(&mut ad, &hits, dt, false, &mut env);
+            }
+            _ => {
+                self.sim.step(&mut ad, &hits, dt, false);
+            }
+        }
+        self.com_local = ad.com_local;
         world.set_phantom_aabb(self.phantom, aabb_of(self.sim.phantom_box));
         let (v, fwd) = (world.body(self.body).lin_vel, world.body(self.body).tf.rot.rotate(v3(0.0, 0.0, 1.0)));
         Report {

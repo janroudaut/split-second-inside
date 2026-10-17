@@ -16,11 +16,14 @@ const MPS_PER_MPH: f32 = 0.44694445; // 0xba7b7c
 const TICKS: f32 = 60.0; // 0xba0d24
 
 /// A rigid body plus the chassis box that `0x8228a0` reads through the vehicle handle.
-pub trait CrashBody: RigidBodyView + RigidBodyCommands {
+pub trait CrashBody: RigidBodyView + RigidBodyCommands + CornerWorld {
     /// `0x8228a0(3)`: the two corner points the call returns (their sum is halved to get the box centre).
     fn shape_bounds(&self) -> ([f32; 3], [f32; 3]);
     /// `motion+0xc0..0xc8`: the diagonal that motion slot `+0x14` (`0x644bc0`) divides 1.0 by to get the inertia tensor.
     fn inverse_inertia_diagonal(&self) -> [f32; 3];
+    /// `0x630f40` (after `body+0x184` / `+0x188` took the two damping values): the centre of mass in the body frame.
+    fn set_center_of_mass_local(&mut self, _c: [f32; 4]) {}
+    fn set_damping(&mut self, _linear: f32, _angular: f32) {}
     /// Slot `+0x48`: `v += impulse * inverse mass`.
     fn linear_impulse(&mut self, i: [f32; 4]) {
         self.apply_impulse(i);
@@ -480,10 +483,11 @@ fn drone_takedown(cfg: &CrashConfig, ctx: &CrashCtx, body: &mut impl CrashBody, 
 }
 
 /// `0x8cd730(this = state, ctx)`. Handlers not transcribed yet leave the state untouched beyond the common work.
-pub fn update(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body: &mut impl CrashBody, other: Option<&dyn RigidBodyView>, world: &mut dyn CornerWorld, rng: &mut Lcg) {
+pub fn update(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body: &mut impl CrashBody, other: Option<&dyn RigidBodyView>, rng: &mut Lcg) {
     let prev = st.state();
     if prev == NORMAL && ctx.kind != 7 {
-        let next = classify(st, cfg, ctx, body, world, rng);
+        let b: &_ = &*body;
+        let next = classify(st, cfg, ctx, b, b, rng);
         st.set_u32(0x0c, next);
         st.set_u32(0x08, ctx.kind);
         if ctx.kind == 1 {
@@ -542,6 +546,18 @@ pub(crate) mod tests {
     pub(crate) struct TestBody {
         pub b: SimpleBody,
         pub bounds: ([f32; 3], [f32; 3]),
+        pub rays: Scripted,
+        pub damping: Option<(f32, f32)>,
+        pub com_calls: Vec<[f32; 4]>,
+    }
+
+    impl CornerWorld for TestBody {
+        fn set_aabb(&self, lo: [f32; 4], hi: [f32; 4]) {
+            self.rays.set_aabb(lo, hi)
+        }
+        fn cast(&self, from: [f32; 4], to: [f32; 4]) -> Option<[f32; 3]> {
+            self.rays.cast(from, to)
+        }
     }
 
     impl RigidBodyView for TestBody {
@@ -595,12 +611,33 @@ pub(crate) mod tests {
         }
     }
 
+    impl crate::interface::InertiaView for TestBody {
+        fn inverse_inertia_world(&self) -> [[f32; 4]; 3] {
+            self.b.inverse_inertia_world()
+        }
+        fn inverse_mass(&self) -> f32 {
+            self.b.inverse_mass
+        }
+    }
+
+    impl crate::interface::CarBody for TestBody {
+        fn force_and_spin(&mut self, v: [f32; 4], dt: f32) {
+            self.b.force_and_spin(v, dt)
+        }
+    }
+
     impl CrashBody for TestBody {
         fn shape_bounds(&self) -> ([f32; 3], [f32; 3]) {
             self.bounds
         }
         fn inverse_inertia_diagonal(&self) -> [f32; 3] {
             self.b.inverse_inertia
+        }
+        fn set_damping(&mut self, linear: f32, angular: f32) {
+            self.damping = Some((linear, angular));
+        }
+        fn set_center_of_mass_local(&mut self, c: [f32; 4]) {
+            self.com_calls.push(c);
         }
     }
 
@@ -630,7 +667,7 @@ pub(crate) mod tests {
         b.angular = Row::fv::<4>(m, "fang");
         b.inverse_mass = Row::f(m, "finvm");
         b.inverse_inertia = Row::fv::<3>(m, "finvi");
-        TestBody { b, bounds: (Row::fv::<3>(m, "fb0"), Row::fv::<3>(m, "fb1")) }
+        TestBody { b, bounds: if m.contains_key("fb0.0") { (Row::fv::<3>(m, "fb0"), Row::fv::<3>(m, "fb1")) } else { ([0.0; 3], [0.0; 3]) }, rays: Scripted::from(m), damping: None, com_calls: Vec::new() }
     }
 
     pub(crate) fn other_of(m: &HashMap<String, u32>) -> SimpleBody {
@@ -685,7 +722,7 @@ pub(crate) mod tests {
         b.orientation = Row::fv::<4>(m, "fquat");
         b.angular = Row::fv::<4>(m, "fang");
         b.inverse_inertia = Row::fv::<3>(m, "finvi");
-        TestBody { b, bounds: ([0.0; 3], [0.0; 3]) }
+        TestBody { b, bounds: ([0.0; 3], [0.0; 3]), rays: Scripted { hits: [(false, [0.0; 3]); 3], rays: Default::default(), aabb: Default::default() }, damping: None, com_calls: Vec::new() }
     }
 
     #[test]
@@ -704,10 +741,9 @@ pub(crate) mod tests {
             for (k, x) in words.iter().enumerate() {
                 st.set_u32(4 * k, *x);
             }
-            let mut world = Scripted::from(m);
             let mut rng = Lcg { state: Row::i(m, "irng"), mult: Lcg::AT_START.mult };
             let other = (Row::i(m, "iother") != 0).then(|| other_of(m));
-            update(&mut st, &cfg, &ctx, &mut body, other.as_ref().map(|b| b as &dyn RigidBodyView), &mut world, &mut rng);
+            update(&mut st, &cfg, &ctx, &mut body, other.as_ref().map(|b| b as &dyn RigidBodyView), &mut rng);
             let exp = Row::iv::<76>(w, "ost");
             for k in 0..76 {
                 assert_eq!(st.u32(4 * k), exp[k], "row {i} state word {:#x} (state {:#x} -> {:#x})", 4 * k, words[0x0c / 4], st.state());
@@ -715,7 +751,7 @@ pub(crate) mod tests {
             assert_eq!(body.b.velocity.map(f32::to_bits), Row::fv::<4>(w, "ovel").map(f32::to_bits), "row {i} velocity");
             assert_eq!(body.b.angular.map(f32::to_bits), Row::fv::<4>(w, "oang").map(f32::to_bits), "row {i} angular (state {:#x} -> {:#x}, kind {})", words[3], st.state(), ctx.kind);
             assert_eq!(rng.state, Row::i(w, "orng"), "row {i} rng");
-            world.check(&st, w, &format!("row {i}"));
+            body.rays.check(&st, w, &format!("row {i}"));
             *seen.entry(st.state()).or_default() += 1;
             if words[0x0c / 4] != st.state() {
                 *entered.entry(st.state()).or_default() += 1;

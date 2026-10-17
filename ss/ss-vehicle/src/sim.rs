@@ -135,6 +135,8 @@ pub struct Fields {
     pub push_enabled: bool,
     /// `veh+0x7a4 + 4k`: handling-modifier float of each wheel (`0x8d1ce0`), also the gate value of `0x8d1890`
     pub modifiers: [f32; 4],
+    /// the fields of `0x8c0e30`
+    pub mode: crate::crash_step::ModeFields,
 }
 
 impl Default for Fields {
@@ -179,6 +181,7 @@ impl Default for Fields {
             track: 1.6,
             push_enabled: false,
             modifiers: [0.0; 4],
+            mode: Default::default(),
         }
     }
 }
@@ -269,6 +272,36 @@ impl<B: CarBody> InertiaView for Wheeled<'_, B> {
     }
 }
 
+impl<B: CarBody> crate::crash_ctx::CornerWorld for Wheeled<'_, B> {
+    fn set_aabb(&self, lo: [f32; 4], hi: [f32; 4]) {
+        self.body.set_aabb(lo, hi)
+    }
+    fn cast(&self, from: [f32; 4], to: [f32; 4]) -> Option<[f32; 3]> {
+        self.body.cast(from, to)
+    }
+}
+
+impl<B: CarBody> crate::crash_machine::CrashBody for Wheeled<'_, B> {
+    fn shape_bounds(&self) -> ([f32; 3], [f32; 3]) {
+        self.body.shape_bounds()
+    }
+    fn inverse_inertia_diagonal(&self) -> [f32; 3] {
+        self.body.inverse_inertia_diagonal()
+    }
+    fn set_center_of_mass_local(&mut self, c: [f32; 4]) {
+        self.body.set_center_of_mass_local(c)
+    }
+    fn set_damping(&mut self, linear: f32, angular: f32) {
+        self.body.set_damping(linear, angular)
+    }
+    fn linear_impulse(&mut self, i: [f32; 4]) {
+        self.body.linear_impulse(i)
+    }
+    fn angular_impulse(&mut self, f: [f32; 4]) {
+        self.body.angular_impulse(f)
+    }
+}
+
 impl<B: CarBody> CarBody for Wheeled<'_, B> {
     /// `0x8bdef0`: force `v * mass` over `dt`, then each wheel's spin gains `((dir . v) / E0) * dt`, the front pair with the rolling
     /// direction of wheel 0 and the rear pair with that of wheel 2.
@@ -328,6 +361,8 @@ pub struct VehicleSim<H: Hooks = NoHooks> {
     pub steering_tweaks: SteeringTweaksCopy,
     pub drive_tweaks: DriveTweaks,
     pub collision_tweaks: CollisionTweaks,
+    /// the mode state machine (`veh+0x670`); `None` keeps the car in normal driving unless a [`Hooks::mode_machine`] changes the state
+    pub crash: Option<crate::crash_step::CrashMode>,
     pub hooks: H,
 }
 
@@ -384,6 +419,7 @@ impl<H: Hooks> VehicleSim<H> {
             steering_tweaks: SteeringTweaksCopy::default(),
             drive_tweaks: DriveTweaks::default(),
             collision_tweaks: CollisionTweaks::default(),
+            crash: None,
             hooks,
         }
     }
@@ -428,15 +464,21 @@ impl<H: Hooks> VehicleSim<H> {
     /// step and this update (`0x8c0a20`), `self.clearance_rays` those of the long rays.
     pub fn step<B: CarBody>(&mut self, body: &mut B, hits: &[Option<RayHit>; 4], dt: f32, flag: bool) -> StepOutput {
         let mut rays = self.ray_samples();
-        self.step_inner(body, Some(hits), &mut rays, dt, flag)
+        self.step_inner(body, Some(hits), &mut rays, dt, flag, None)
+    }
+
+    /// [`VehicleSim::step`] with the mode state machine running at step 5 (needs `self.crash`).
+    pub fn step_with_mode<B: CarBody>(&mut self, body: &mut B, hits: &[Option<RayHit>; 4], dt: f32, flag: bool, env: &mut crate::crash_step::ModeEnv) -> StepOutput {
+        let mut rays = self.ray_samples();
+        self.step_inner(body, Some(hits), &mut rays, dt, flag, Some(env))
     }
 
     /// The update with the suspension unit switched off: `rays` is the ray block, read and written by the caller (tests and tools).
     pub fn step_with_rays<B: CarBody>(&mut self, body: &mut B, rays: &mut [RaySample; 4], dt: f32, flag: bool) -> StepOutput {
-        self.step_inner(body, None, rays, dt, flag)
+        self.step_inner(body, None, rays, dt, flag, None)
     }
 
-    fn step_inner<B: CarBody>(&mut self, body: &mut B, hits: Option<&[Option<RayHit>; 4]>, rays: &mut [RaySample; 4], dt: f32, flag: bool) -> StepOutput {
+    fn step_inner<B: CarBody>(&mut self, body: &mut B, hits: Option<&[Option<RayHit>; 4]>, rays: &mut [RaySample; 4], dt: f32, flag: bool, env: Option<&mut crate::crash_step::ModeEnv>) -> StepOutput {
         let mut out = StepOutput::default();
         // 1
         self.f.b18a5 = flag;
@@ -495,7 +537,12 @@ impl<H: Hooks> VehicleSim<H> {
             }
         }
         // 5
-        self.hooks.mode_machine(&mut self.f, &mut self.wheels);
+        if let (Some(cm), Some(env)) = (self.crash.as_mut(), env) {
+            self.f.mode.high_speed_mph = self.cfg.high_speed_effects.m_high_speed_mph;
+            crate::crash_step::mode_step(cm, &mut self.f, &mut self.ground.state, self.ground.wheels_on_ground, self.ground.air_time, &self.snap, &mut self.area, &self.cfg.chassis, body, env, dt);
+        } else {
+            self.hooks.mode_machine(&mut self.f, &mut self.wheels);
+        }
         let normal = self.f.state == NORMAL_STATE;
         // 7
         if !normal {

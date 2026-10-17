@@ -43,7 +43,7 @@ fn point(m: &[[f32; 3]; 3], t: [f32; 3], p: [f32; 3]) -> [f32; 3] {
 /// `0x8c85c0(this = state, ctx)`: casts three rays ahead of the chassis (centre, off-centre, diagonal; lengths and the
 /// minimum angle to the surface normal come from the `Common/CornerDetection` settings) and answers whether none of them
 /// meets a surface squarely. The rays are left in the state record at `+0xc0 + 0x20 * i`.
-pub fn corner_test(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body: &impl RigidBodyView, world: &mut dyn CornerWorld) -> bool {
+pub fn corner_test(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body: &impl RigidBodyView, world: &dyn CornerWorld) -> bool {
     let (m, trans) = if cfg.f(0x574) > ctx.f68 {
         (frame_from(ctx.frame[1], ctx.frame[2]), body.origin())
     } else {
@@ -123,7 +123,7 @@ pub fn corner_test(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body:
 
 /// `0x8c8e50(this = state, ctx)`: the state to switch to, `0x1d` when the draw falls past the last weight, 0 (and an error
 /// log in the original) when every weight is rejected.
-pub fn classify(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body: &impl RigidBodyView, world: &mut dyn CornerWorld, rng: &mut Lcg) -> u32 {
+pub fn classify(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body: &impl RigidBodyView, world: &dyn CornerWorld, rng: &mut Lcg) -> u32 {
     let mut hit_kind = 3usize;
     if ctx.kind == 2 {
         let ev = ctx.event.unwrap_or_default();
@@ -233,26 +233,28 @@ pub(crate) mod tests {
 
     pub(crate) struct Scripted {
         pub hits: [(bool, [f32; 3]); 3],
-        pub rays: Vec<([f32; 4], [f32; 4])>,
-        pub aabb: ([f32; 4], [f32; 4]),
+        pub rays: std::cell::RefCell<Vec<([f32; 4], [f32; 4])>>,
+        pub aabb: std::cell::Cell<([f32; 4], [f32; 4])>,
     }
 
     impl Scripted {
         pub fn from(m: &HashMap<String, u32>) -> Self {
             let h = |k: usize| (Row::i(m, &format!("rhit{k}")) != 0, Row::fv::<3>(m, &format!("rn{k}")));
-            Scripted { hits: [h(0), h(1), h(2)], rays: Vec::new(), aabb: ([0.0; 4], [0.0; 4]) }
+            Scripted { hits: [h(0), h(1), h(2)], rays: Default::default(), aabb: std::cell::Cell::new(([0.0; 4], [0.0; 4])) }
         }
 
         pub fn check(&self, st: &CrashState, w: &HashMap<String, u32>, ctx: &str) {
             let aabb = Row::fv::<8>(w, "aabb");
-            if self.rays.is_empty() && aabb == [0.0; 8] {
-                assert_eq!(self.aabb, ([0.0; 4], [0.0; 4]), "{ctx} aabb");
+            let rays = self.rays.borrow();
+            let a = self.aabb.get();
+            if rays.is_empty() && aabb == [0.0; 8] {
+                assert_eq!(a, ([0.0; 4], [0.0; 4]), "{ctx} aabb");
             } else {
-                let got: Vec<u32> = self.aabb.0.iter().chain(self.aabb.1.iter()).map(|x| x.to_bits()).collect();
+                let got: Vec<u32> = a.0.iter().chain(a.1.iter()).map(|x| x.to_bits()).collect();
                 assert_eq!(got, aabb.iter().map(|x| x.to_bits()).collect::<Vec<_>>(), "{ctx} aabb");
             }
-            assert_eq!(self.rays.len() as u32, Row::i(w, "nrays"), "{ctx} rays cast");
-            for (k, (f, t)) in self.rays.iter().enumerate() {
+            assert_eq!(rays.len() as u32, Row::i(w, "nrays"), "{ctx} rays cast");
+            for (k, (f, t)) in rays.iter().enumerate() {
                 assert_eq!(f.map(f32::to_bits), Row::fv::<4>(w, &format!("rf{k}")).map(f32::to_bits), "{ctx} ray {k} from");
                 assert_eq!(t.map(f32::to_bits), Row::fv::<4>(w, &format!("rt{k}")).map(f32::to_bits), "{ctx} ray {k} to");
             }
@@ -263,12 +265,12 @@ pub(crate) mod tests {
     }
 
     impl CornerWorld for Scripted {
-        fn set_aabb(&mut self, lo: [f32; 4], hi: [f32; 4]) {
-            self.aabb = (lo, hi);
+        fn set_aabb(&self, lo: [f32; 4], hi: [f32; 4]) {
+            self.aabb.set((lo, hi));
         }
-        fn cast(&mut self, from: [f32; 4], to: [f32; 4]) -> Option<[f32; 3]> {
-            let h = self.hits[self.rays.len()];
-            self.rays.push((from, to));
+        fn cast(&self, from: [f32; 4], to: [f32; 4]) -> Option<[f32; 3]> {
+            let h = self.hits[self.rays.borrow().len()];
+            self.rays.borrow_mut().push((from, to));
             h.0.then_some(h.1)
         }
     }
@@ -302,8 +304,8 @@ pub(crate) mod tests {
             let ctx = ctx_from(m);
             let body = body_from(m);
             let mut st = state_from(m);
-            let mut world = Scripted::from(m);
-            let ok = corner_test(&mut st, &cfg, &ctx, &body, &mut world);
+            let world = Scripted::from(m);
+            let ok = corner_test(&mut st, &cfg, &ctx, &body, &world);
             assert_eq!(ok as u32, Row::i(w, "ral") & 0xff, "row {i} verdict");
             world.check(&st, w, &format!("row {i}"));
             if ok { yes += 1 } else { no += 1 }
@@ -326,8 +328,8 @@ pub(crate) mod tests {
             st.set_b(0x8c, Row::i(m, "ist8c") as u8);
             st.set_f(0x120, Row::f(m, "fst120"));
             let mut rng = Lcg { state: Row::i(m, "irng"), mult: Lcg::AT_START.mult };
-            let mut world = Scripted::from(m);
-            let got = classify(&mut st, &cfg, &ctx, &body, &mut world, &mut rng);
+            let world = Scripted::from(m);
+            let got = classify(&mut st, &cfg, &ctx, &body, &world, &mut rng);
             assert_eq!(got, Row::i(w, "iret"), "row {i} state");
             assert_eq!(st.b(0x8c) as u32, Row::i(w, "ost8c"), "row {i} corner flag");
             assert_eq!(st.f(0x120).to_bits(), Row::f(w, "ost120").to_bits(), "row {i} speed");

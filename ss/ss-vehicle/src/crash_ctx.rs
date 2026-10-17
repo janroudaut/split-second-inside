@@ -78,6 +78,21 @@ impl CrashState {
     pub fn state(&self) -> u32 {
         self.u32(0x0c)
     }
+
+    /// `0x8c9270`: the state after a reset (normal driving, timers cleared). The owner pointer, handle and phantom words are kept.
+    pub fn reset(&mut self) {
+        let (owner, handle, phantom) = (self.u32(0), self.u32(4), self.u32(0x88));
+        self.img = [0; STATE_SIZE];
+        self.set_u32(0, owner);
+        self.set_u32(4, handle);
+        self.set_u32(0x88, phantom);
+        self.set_u32(8, 7);
+        self.set_u32(0x0c, 0x1d);
+        self.set_f(0x34, 1.0);
+        self.set_f(0x48, 0.5);
+        self.set_f(0x4c, 5.0);
+        self.set_f(0x50, 0.5);
+    }
 }
 
 /// Context record of one update. Rows and vectors keep their fourth lane where the code copies it.
@@ -113,9 +128,9 @@ pub struct CrashCtx {
 
 /// The ray phantom of the classifier's corner test (`0x6300d0` sets its box, `0x6302c0` casts one segment).
 pub trait CornerWorld {
-    fn set_aabb(&mut self, lo: [f32; 4], hi: [f32; 4]);
+    fn set_aabb(&self, lo: [f32; 4], hi: [f32; 4]);
     /// The normal of the surface the segment hits first, or `None`.
-    fn cast(&mut self, from: [f32; 4], to: [f32; 4]) -> Option<[f32; 3]>;
+    fn cast(&self, from: [f32; 4], to: [f32; 4]) -> Option<[f32; 3]>;
 }
 
 /// The congruential generator at `0xd48974` (state, multiplier), shared by every classification.

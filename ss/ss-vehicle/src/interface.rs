@@ -161,7 +161,7 @@ impl RigidBodyCommands for SimpleMotion {
 /// A body the update can read and command, plus the force-and-spin routine `0x8bdef0` that couples the body to the four
 /// wheel spin floats (`steering::drag_force`, `steering::wheel_increments`). The vehicle assembly implements it over its
 /// wheels; tests use [`SimpleBody`], which ignores the wheels.
-pub trait CarBody: RigidBodyView + RigidBodyCommands + InertiaView {
+pub trait CarBody: RigidBodyView + RigidBodyCommands + InertiaView + crate::crash_machine::CrashBody {
     /// `0x8bdef0(this = vehicle, vector, dt)`: `apply_force(dt, vector * mass)` then the wheel increments.
     fn force_and_spin(&mut self, v: [f32; 4], dt: f32);
 }
@@ -303,6 +303,22 @@ impl InertiaView for SimpleBody {
     }
     fn inverse_mass(&self) -> f32 {
         self.inverse_mass
+    }
+}
+
+impl crate::crash_ctx::CornerWorld for SimpleBody {
+    fn set_aabb(&self, _: [f32; 4], _: [f32; 4]) {}
+    fn cast(&self, _: [f32; 4], _: [f32; 4]) -> Option<[f32; 3]> {
+        None
+    }
+}
+
+impl crate::crash_machine::CrashBody for SimpleBody {
+    fn shape_bounds(&self) -> ([f32; 3], [f32; 3]) {
+        ([0.0; 3], [0.0; 3])
+    }
+    fn inverse_inertia_diagonal(&self) -> [f32; 3] {
+        self.inverse_inertia
     }
 }
 

@@ -17,6 +17,7 @@ pub mod crash_ctx;
 pub mod crash_machine;
 pub mod crash_registry;
 pub mod crash_state;
+pub mod crash_step;
 pub mod drift;
 pub mod dicking_about;
 pub mod draft;

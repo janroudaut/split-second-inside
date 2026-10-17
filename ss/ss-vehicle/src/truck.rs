@@ -329,6 +329,20 @@ mod tests {
             self.0.inverse_mass()
         }
     }
+    impl crate::crash_ctx::CornerWorld for Keyframed {
+        fn set_aabb(&self, _: [f32; 4], _: [f32; 4]) {}
+        fn cast(&self, _: [f32; 4], _: [f32; 4]) -> Option<[f32; 3]> {
+            None
+        }
+    }
+    impl crate::crash_machine::CrashBody for Keyframed {
+        fn shape_bounds(&self) -> ([f32; 3], [f32; 3]) {
+            self.0.shape_bounds()
+        }
+        fn inverse_inertia_diagonal(&self) -> [f32; 3] {
+            self.0.inverse_inertia_diagonal()
+        }
+    }
     impl CarBody for Keyframed {
         fn force_and_spin(&mut self, v: [f32; 4], dt: f32) {
             self.0.force_and_spin(v, dt)
