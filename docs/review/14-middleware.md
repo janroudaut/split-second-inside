@@ -39,11 +39,12 @@ Three bounds measure *reached*, from the safest to the most generous **[obs]**: 
 vtables stored by reached code and the function addresses used as immediates, **H** adds the tables of function addresses in the data
 sections. Two graphs carry the same closure, because the function list exported from the disassembler is imperfect: the *strict* graph assigns a
 reference to the function whose recorded size contains it; the *tails* graph also counts the gap after a function (up to 4 KiB). 795,940
-bytes of `.text` lie outside any listed function, 403,189 of them neither padding nor listed code, so tails are real: the hidden caller of
-FMOD's `registerDSP` that chapter 9 inferred is at `0x867248`, in the tail of the 65-byte function `0x8671c0` **[obs]**.
+bytes of `.text` lie outside any listed function, 403,189 of them neither padding nor listed code, so tails are real: the single call site of
+FMOD's `registerDSP` found by chapter 9 (`0x867248`, a callback at `0x867210` that no function entry covers) falls in the gap after the 65-byte function
+`0x8671c0`, so only the tails graph reaches it **[obs]**.
 
-The strict graph reproduces Havok's bounds A and B of [`docs/12`](../12-havok.md) exactly (638 and 2,037 functions) and the 38.8 % of the
-whole executable that chapter 10 quotes **[obs]**.
+The strict graph reproduces Havok's bounds A and B of [`docs/12`](../12-havok.md) exactly (638 and 2,037 functions) and agrees with the rounded 38 % of the
+whole executable that chapter 10 quotes (its closure counts 17,184 functions, this one 17,730: the same unexplained gap as 66 versus 70 %) **[obs]**.
 
 ```mermaid
 flowchart LR
@@ -102,9 +103,10 @@ pie showData title Havok bytes by strongest evidence (strict graph)
     "Unreached at H" : 408547
 ```
 
-**[inf]** The reading is "between a half and three quarters of the library works for the game". Havok is the library where a linker with
-function-level garbage collection would have saved the most: the 4,434 functions were copied in object files, each object contributing
-what its class needs, so unused virtual methods come along with the used ones. The first version of the dead-share figure (bound C of
+**[inf]** The reading is "between a half and three quarters of the library works for the game". Havok is the library where removing
+unreferenced functions would have saved the most. **[?]** Why they are still in the file is not known: unused virtual methods of used classes
+are kept by their vtable, but the 451 functions that no vtable or instruction names point to how Havok was built (object granularity, no
+function-level removal), and the file cannot say which. The first version of the dead-share figure (bound C of
 `docs/12`: 592,493 bytes never referenced **from the game**) answers a different question and is kept in `docs/22` for continuity.
 
 Two details sharpen the picture:
@@ -123,7 +125,7 @@ movie runtime is mostly virtual calls, so every class that is built brings its v
 middleware the game uses most completely; the dead share is a rounding error compared with Havok.
 
 What was *left out* at build time is as telling as what was linked. Scaleform was compiled **without zlib and without JPEG**: five messages
-say so (`GFC_USE_ZLIB not defined`, `zlib is not linked - can't load zipped image data`, `libjpeg not included`, ...), all referenced from the
+say so (`zlib is not linked - can't load zipped image data`, `libjpeg not included`, `Jpeg system is not installed`), all referenced from the
 zone **[obs]**.
 
 ## 5. Quazal and zlib
@@ -199,7 +201,6 @@ overrides the behaviour) or by never calling the part of the interface that does
 |---|---|---|---|---|
 | Havok | vehicle kit (suspension, engine, steering) | studio wheel rays, a 5,496-byte vehicle update and an arcade model | chapter 6 | [obs] |
 | Havok | collision filter, TOI manager, packfile reader, thread memory, undo-gravity action, phantoms, two constraint data (cone-and-twist, universal joint), break-off listener, memory watchdog, animation control | 14 studio `c*` classes derived from `hkp*` / `hk*` / `hka*` classes | chapter 5; `check_havok_usage.py` | [obs] |
-| Havok | visual debugger (17 viewers) | linked and initialised; 15 of 17 viewer switches default to off, port 25001 | `docs/12`; `check_havok_usage.py` | [obs] |
 | Scaleform | Direct3D 9 renderer (`GRendererD3D*`) | `AppGfx::cRenderer`, 33 virtual slots, derived from `GRenderer` | chapter 10, §2 | [obs] |
 | Scaleform | allocator | `AppGfx::cDLAllocatorMapped`, a `GAllocator` over `VirtualAlloc` | chapters 10 and 12 | [obs] |
 | Scaleform | zlib and JPEG decoding | not built in | §4 | [obs] |
@@ -223,18 +224,17 @@ code and must be reproduced.
 |---|---|---|---|
 | Havok vehicle kit | 14 classes, 21,131 bytes, never constructed | `check_havok_usage.py` | [obs] |
 | 451 Havok functions | referenced by nothing, 161,262 bytes | this chapter | [obs] |
-| Havok Animation | linked, no `hka*` vtable; only the pose control derives from it | `check_havok_usage.py` | [obs] |
+| Havok Animation (mostly) | linked; no `hka*` vtable of its own, one studio class (`cHavokPoseUserDataControl`) derives from `hkaDefaultAnimationControl`, 14 packfiles carry skeleton data; its licence function `0x6a5ff0` is reached by no bound | `check_havok_usage.py`, this chapter | [obs] |
 | 15 of 17 Havok visual-debugger viewers | switches default to zero; the debugger is a tool | `check_havok_usage.py` | [obs] |
 | `Net::RV` (18 classes), competition, two of three environments | a flag is never set in the shipped configuration | chapter 11 | [obs] flag, [inf] reach |
 | Scaleform zlib and JPEG | absent by construction, with the messages that say so | §4 | [obs] |
 | 34 Scaleform functions | referenced by nothing | this chapter | [obs] |
 | FMOD patch-bay entries `PowerPlayAttack`, `UnSet_2`, the `LLAudio2::*_Update` profiling zones | no consumer | chapter 9, §8 | [obs] |
 | Empty command handlers 7, 28, 31, 32, 33 | present in the table, empty in the PC build | chapter 9 | [obs] |
-| `DXFreezerServer.dll`, `dbghelp.dll` | names referenced by `0x89f0d0` (studio) and `0x6656a0` (Havok zone) | strings | [obs] strings, [?] use |
 
 The studio's **own** dead code is much smaller than the middlewares': 0.4 % of its bytes are referenced by nothing, against 11.9 % for Havok.
-**[inf]** This is what one expects: dead code in a statically linked third-party library is mostly *unused methods of used classes*, which the
-object-level linking of 2010 could not remove, while the studio's own functions are compiled and linked one by one.
+**[?]** The cause of the difference is not measured: the studio's code may have been built with function-level removal and Havok's without, or the
+studio simply wrote less code it never called.
 
 > **Dig: a 2005 compressor in a 2010 game.** The `deflate` and `inflate` copyright strings end in 2005, five years before the link date
 > (2010-05-05). *[ctx?]* The game's network path compresses with a library that was already the stable version when the project started.
