@@ -19,6 +19,9 @@
     "UseSetPosition"
    ],
    "count": 483,
+   "classes": [
+    "cFixedToWorldCameraData"
+   ],
    "examples": [
     "1232109454.8.params",
     "1232109859.10.params",
@@ -96,6 +99,10 @@
     "Persistence"
    ],
    "count": 304,
+   "classes": [
+    "cRandomZoomBehaviorData",
+    "cShakeBehaviorData"
+   ],
    "examples": [
     "1232110129.12.params",
     "1232109978.11.params",
@@ -143,6 +150,9 @@
     "UsePosOnSpline"
    ],
    "count": 289,
+   "classes": [
+    "cFollowSplineBehaviorData"
+   ],
    "examples": [
     "1267617216.1143364596.params",
     "1267641581.-1604685260.params",
@@ -196,6 +206,9 @@
     "StartTime"
    ],
    "count": 230,
+   "classes": [
+    "cZoomLinearBehaviorData"
+   ],
    "examples": [
     "1267641665.-1604685254.params",
     "1267640179.-1604685273.params",
@@ -251,6 +264,9 @@
     "UseSubjectVelocityForOrientation"
    ],
    "count": 174,
+   "classes": [
+    "cFixedToSubjectCameraData"
+   ],
    "examples": [
     "1232712717.14.params",
     "1241098239.596312666.params",
@@ -338,6 +354,9 @@
     "Near"
    ],
    "count": 118,
+   "classes": [
+    "cClipPlaneBehaviorData"
+   ],
    "examples": [
     "1267786975.1475157801.params",
     "1257525325.-1680562329.params",
@@ -385,6 +404,9 @@
     "TimeBasedShakeFalloff"
    ],
    "count": 107,
+   "classes": [
+    "cShakeV2BehaviorData"
+   ],
    "examples": [
     "1267537323.-62074150.params",
     "1267537185.-62074151.params",
@@ -502,6 +524,9 @@
     "SubjectID"
    ],
    "count": 98,
+   "classes": [
+    "cOffsetToSubjectBehaviorData"
+   ],
    "examples": [
     "1268996822.-1331730401.params",
     "1268997107.-1331730400.params",
@@ -526,6 +551,9 @@
     "DebugStart"
    ],
    "count": 97,
+   "classes": [
+    "cBlurLinearBehaviorData"
+   ],
    "examples": [
     "1267645281.-1604685214.params",
     "1267645310.-1604685213.params",
@@ -572,6 +600,9 @@
     "Visualise"
    ],
    "count": 87,
+   "classes": [
+    "cDOFBehaviorData"
+   ],
    "examples": [
     "1267539909.-62074149.params",
     "1267646457.-1604685212.params",
@@ -628,6 +659,9 @@
     "VignetteVScale"
    ],
    "count": 79,
+   "classes": [
+    "cVignetteBehaviorData"
+   ],
    "examples": [
     "1258645079.111721861.params",
     "1258645032.111721855.params",
@@ -697,6 +731,9 @@
     "ZoomCorrected"
    ],
    "count": 76,
+   "classes": [
+    "cNoiseRotationTimeBasedBehaviorData"
+   ],
    "examples": [
     "1269872396.1427885924.params",
     "1267641094.-1604685267.params",
@@ -789,6 +826,9 @@
     "VerticalLimit"
    ],
    "count": 75,
+   "classes": [
+    "cLookAtBehaviorData"
+   ],
    "examples": [
     "1232714027.21.params",
     "1267702025.1288058401.params",
@@ -845,6 +885,9 @@
     "GameVsCameraTime_OrdinateScale"
    ],
    "count": 74,
+   "classes": [
+    "cDeltaTimeBehaviorData"
+   ],
    "examples": [
     "1258634761.-1529546040.params",
     "1254482756.-1947821830.params",
@@ -894,6 +937,9 @@
     "TimeToTraverse"
    ],
    "count": 70,
+   "classes": [
+    "cSimpleFollowSplineBehaviorData"
+   ],
    "examples": [
     "1269608720.1346175356.params",
     "1270471317.-43196954.params",
@@ -938,6 +984,9 @@
     "SSMotionBlurVelocityMultiplier"
    ],
    "count": 67,
+   "classes": [
+    "cSSMotionBlurBehaviorData"
+   ],
    "examples": [
     "1242314302.-174118711.params",
     "1242314045.-174118712.params",
@@ -994,6 +1043,9 @@
     "FadeStartTime"
    ],
    "count": 65,
+   "classes": [
+    "cFadeLinearBehaviorData"
+   ],
    "examples": [
     "1258645839.111721867.params",
     "1258644803.111721854.params",
@@ -1055,6 +1107,9 @@
     "Speed"
    ],
    "count": 43,
+   "classes": [
+    "cLinearMovementBehaviorData"
+   ],
    "examples": [
     "1232124629.2.params",
     "1242379368.-174118684.params",
@@ -1101,6 +1156,9 @@
     "ThirdIntersectNum"
    ],
    "count": 41,
+   "classes": [
+    "cLookAtThirdsBehaviorData"
+   ],
    "examples": [
     "1267646558.-1604685211.params",
     "1267699690.1288058393.params",
@@ -1134,6 +1192,9 @@
     "SubjectID"
    ],
    "count": 32,
+   "classes": [
+    "cDampingBehaviorData"
+   ],
    "examples": [
     "1267702074.1288058402.params",
     "1242382180.-174118678.params",
@@ -1188,6 +1249,9 @@
     "UseSubject"
    ],
    "count": 25,
+   "classes": [
+    "cFixedToSplineCameraData"
+   ],
    "examples": [
     "1251915274.-1946592391.params",
     "1254149478.-1320129056.params",
@@ -1274,6 +1338,9 @@
     "RollAngle"
    ],
    "count": 22,
+   "classes": [
+    "cRollBehaviorData"
+   ],
    "examples": [
     "1267702777.1288058404.params",
     "1267793576.1177686810.params",
@@ -1302,6 +1369,9 @@
     "ZoomCorrected"
    ],
    "count": 18,
+   "classes": [
+    "cNoiseRotationBehaviorData"
+   ],
    "examples": [
     "1267787041.1475157802.params",
     "1267786875.1475157800.params",
@@ -1367,6 +1437,9 @@
     "RayCastToHeight"
    ],
    "count": 18,
+   "classes": [
+    "cTrackHeightBehaviorData"
+   ],
    "examples": [
     "1267885488.766582297.params",
     "1238751163.0.params",
@@ -1414,6 +1487,9 @@
     "Shake"
    ],
    "count": 15,
+   "classes": [
+    "cFrontendFreeCamBehaviorData"
+   ],
    "examples": [
     "1264601403.666510369.params",
     "1261051503.833229698.params",
@@ -1488,6 +1564,9 @@
     "ZoomOutTime"
    ],
    "count": 11,
+   "classes": [
+    "cAutoZoomBehaviorData"
+   ],
    "examples": [
     "1268142365.632574076.params",
     "1269270113.1217223099.params",
@@ -1563,6 +1642,9 @@
     "OverlayID"
    ],
    "count": 10,
+   "classes": [
+    "cTriggerFlashOverlayBehaviorData"
+   ],
    "examples": [
     "1268243815.-1572075861.params",
     "1268056124.-1089603824.params",
@@ -1594,6 +1676,9 @@
     "Transition"
    ],
    "count": 10,
+   "classes": [
+    "cLookAtSplineBehaviorData"
+   ],
    "examples": [
     "1270581116.-52920601.params",
     "1269338796.651740897.params",
@@ -1645,6 +1730,9 @@
     "Seed"
    ],
    "count": 8,
+   "classes": [
+    "cNoisePositionBehaviorData"
+   ],
    "examples": [
     "1267787453.1475157804.params",
     "1267788405.1475157814.params",
@@ -1720,6 +1808,9 @@
     "Visualise"
    ],
    "count": 7,
+   "classes": [
+    "cDOFLinearBehaviorData"
+   ],
    "examples": [
     "1258636130.-1529546018.params",
     "1258110029.1440688237.params",
@@ -1803,6 +1894,9 @@
     "Yaw"
    ],
    "count": 4,
+   "classes": [
+    "cRotationMovementBehaviorData"
+   ],
    "examples": [
     "1258562703.-781135157.params",
     "1254408268.-1947821838.params",
@@ -1835,6 +1929,9 @@
     "StartTime"
    ],
    "count": 3,
+   "classes": [
+    "cNoisePositionTimeBasedBehaviorData"
+   ],
    "examples": [
     "1267640805.-1604685269.params",
     "1267640376.-1604685272.params",
@@ -1933,6 +2030,9 @@
     "Visualise"
    ],
    "count": 3,
+   "classes": [
+    "cRandomMoveToOffsetBehaviorData"
+   ],
    "examples": [
     "1251818710.1138899977.params",
     "1265971040.-1467808910.params",
@@ -2005,6 +2105,9 @@
    "label": "other",
    "params": [],
    "count": 3,
+   "classes": [
+    "cDynamicBehaviorCameraData"
+   ],
    "examples": [
     "1255084785.-1994733441.params",
     "1268240358.-1572075870.params",
@@ -2024,6 +2127,9 @@
     "TranslationSpeedStandard"
    ],
    "count": 3,
+   "classes": [
+    "cFreeCameraData"
+   ],
    "examples": [
     "1264005123.451327746.params",
     "1264943061.-225226386.params",
@@ -2085,6 +2191,9 @@
     "Stiffness"
    ],
    "count": 3,
+   "classes": [
+    "cSpringToLocationBehaviorData"
+   ],
    "examples": [
     "1267530830.-1377217639.params",
     "1267114059.-370299271.params",
@@ -2134,6 +2243,9 @@
     "VerticalLimit"
    ],
    "count": 3,
+   "classes": [
+    "cOrbitLookAtBehaviorData"
+   ],
    "examples": [
     "1267884782.766582295.params",
     "1242049595.710938560.params",
@@ -2183,6 +2295,9 @@
     "TimeAheadOfCar"
    ],
    "count": 2,
+   "classes": [
+    "cVelocityBasedCameraData"
+   ],
    "examples": [
     "1267871499.397183574.params",
     "1267871546.397183576.params"
@@ -2233,6 +2348,9 @@
     "SubjectID"
    ],
    "count": 2,
+   "classes": [
+    "cOrbitMovementBehaviorData"
+   ],
    "examples": [
     "1258713584.595562380.params",
     "1257432428.-794183365.params"
@@ -2260,6 +2378,9 @@
     "SubjectID"
    ],
    "count": 2,
+   "classes": [
+    "cAutoAdjustPositionForFoVBehaviorData"
+   ],
    "examples": [
     "1259058291.105326775.params",
     "1253717809.-2024539517.params"
@@ -2306,6 +2427,9 @@
     "ZoomCorrected"
    ],
    "count": 2,
+   "classes": [
+    "cCollisionShakeBehaviorData"
+   ],
    "examples": [
     "1266514979.-391730265.params",
     "1266489486.31819150.params"
@@ -2410,6 +2534,9 @@
     "ZoomOutTime"
    ],
    "count": 1,
+   "classes": [
+    "cHumanAutoZoomBehaviorData"
+   ],
    "examples": [
     "1242131911.836647274.params"
    ],
@@ -2513,6 +2640,9 @@
     "YawMaxOvershoot"
    ],
    "count": 1,
+   "classes": [
+    "cHumanLookAtBehaviorData"
+   ],
    "examples": [
     "1242205404.-228991576.params"
    ],
@@ -2597,6 +2727,9 @@
     "Unused"
    ],
    "count": 1,
+   "classes": [
+    "cDeltaTimeResetBehaviorData"
+   ],
    "examples": [
     "1258635084.-1529546038.params"
    ],
@@ -2614,6 +2747,9 @@
     "StartVelocityMultiplier"
    ],
    "count": 1,
+   "classes": [
+    "cSSMotionBlurLinearBehaviorData"
+   ],
    "examples": [
     "1268998838.-1331730382.params"
    ],
@@ -2664,6 +2800,9 @@
     "YOffset"
    ],
    "count": 1,
+   "classes": [
+    "cOffsetPositionRelativeToCameraOrientationBehaviorData"
+   ],
    "examples": [
     "1268667604.-1695583104.params"
    ],
@@ -2700,6 +2839,9 @@
     "TotalRotationAmount"
    ],
    "count": 1,
+   "classes": [
+    "cVariableSpeedOrbitMovementBehaviorData"
+   ],
    "examples": [
     "1260370691.748324326.params"
    ],
@@ -2744,6 +2886,9 @@
     "UseSubjectForDistance"
    ],
    "count": 1,
+   "classes": [
+    "cWorldCollisionBehaviorData"
+   ],
    "examples": [
     "1267885870.766582298.params"
    ],
@@ -2778,6 +2923,9 @@
     "SoftEllipsoidDimensions.z"
    ],
    "count": 1,
+   "classes": [
+    "cRaiseUpMultiCarBehaviorData"
+   ],
    "examples": [
     "1252594091.1421787775.params"
    ],
@@ -2846,35 +2994,75 @@
   }
  ],
  "labels": {
-  "free-camera": 3,
-  "chase": 2,
-  "rail-timed": 10,
-  "spin": 4,
-  "fov-ramp": 230,
-  "depth-of-field": 118,
-  "other": 4,
-  "collision-ellipsoid": 1,
-  "roll": 22,
-  "time-warp": 74,
+  "fade": 65,
   "orbit": 3,
-  "noise-scaled": 79,
+  "track-height": 18,
+  "overlay-flash": 10,
   "drift": 43,
-  "blur-ramp": 97,
-  "blur-velocity": 1,
-  "vignette": 79,
-  "stationary-offset": 3,
   "impulse-shake": 2,
   "timed-shake": 107,
-  "spring": 3,
-  "rail": 384,
-  "screen-space-motion-blur": 67,
-  "fade": 65,
-  "subject": 360,
+  "time-warp": 74,
+  "fov-ramp": 230,
+  "stationary-offset": 3,
+  "chase": 2,
+  "noise-scaled": 79,
+  "blur-velocity": 1,
   "noise": 345,
-  "overlay-flash": 10,
-  "track-height": 18,
+  "subject": 360,
+  "depth-of-field": 118,
+  "rail": 384,
+  "collision-ellipsoid": 1,
+  "screen-space-motion-blur": 67,
+  "blur-ramp": 97,
+  "vignette": 79,
+  "roll": 22,
+  "rail-timed": 10,
+  "spin": 4,
+  "other": 4,
+  "spring": 3,
+  "free-camera": 3,
   "fixed-camera": 657
  },
+ "classes_without_data": [
+  "cAdjustFocalPointOnCameraPitchOrientationBehaviorData",
+  "cBehaviorData",
+  "cBloomBehaviorData",
+  "cBloomLinearBehaviorData",
+  "cBonnetCameraData",
+  "cBumperCameraData",
+  "cCameraData",
+  "cChaseCameraData",
+  "cColorCubeBehaviorData",
+  "cFadeOutOnCarProximityBehaviorData",
+  "cFoVOnSpeedBehaviorData",
+  "cFrontendOffsetBehaviorData",
+  "cFrontendReorientBehaviorData",
+  "cFrontendTimeDeltaBehaviorData",
+  "cGradientBehaviorData",
+  "cHUDTextBehaviorData",
+  "cLookAhead2BehaviorData",
+  "cLookAheadBehaviorData",
+  "cLookAtPointInFrontOfSubjectBehaviorData",
+  "cLookAtSubjectBehaviorData",
+  "cMirrorBehaviorData",
+  "cMoveToOffsetOverTimeBehaviorData",
+  "cNoisePositionProximityBasedBehaviorData",
+  "cNoiseRotationProximityBasedBehaviorData",
+  "cOrientationAdjustWithVelocityBehaviorData",
+  "cPitchOnSubjectOrientationBehaviorData",
+  "cPitchOnSubjectVelocityBehaviorData",
+  "cRepositionToRemainFocusBehaviorData",
+  "cScaleYawPitchRollBehaviorData",
+  "cShakeOnAnyCarProximityBehaviorData",
+  "cSpeedDistanceModificationBehaviorData",
+  "cSpeedPositionModificationBehaviorData",
+  "cSpringToIdealPosBehaviorData",
+  "cToneMapperBehaviorData",
+  "cTriggerTimelineBehaviorData",
+  "cVariableSpeedMovementBehaviorData",
+  "cVelocityShakeBehaviorData",
+  "cZoomBehaviorData"
+ ],
  "director": {
   "scenarios": 108,
   "plans": 1310,
@@ -2912,5 +3100,90 @@
     1
    ]
   ]
+ },
+ "crashmode": {
+  "scenarios": 28,
+  "plans": 112,
+  "active_plans": 64,
+  "cut_time_s": {
+   "n": 64,
+   "min": 0.1,
+   "median": 0.5,
+   "max": 3.0
+  },
+  "rewind_plans": 25,
+  "primary_styles": [
+   [
+    "None",
+    25
+   ],
+   [
+    "Tumble Cam",
+    15
+   ],
+   [
+    "Velocity Prediction",
+    11
+   ],
+   [
+    "Barrier Collision",
+    7
+   ],
+   [
+    "Low Down Crash Point",
+    4
+   ],
+   [
+    "Drive By Cam",
+    2
+   ]
+  ],
+  "shots_per_scenario": [
+   4
+  ],
+  "scenario_names": [
+   "Backward flip",
+   "Collision corner roll 1",
+   "Collision corner roll 2",
+   "Collision corner roll 3",
+   "Collision roll 1",
+   "Collision roll 2",
+   "Collision roll 3",
+   "Collision yaw and slide 1",
+   "Collision yaw and slide 2",
+   "Collision yaw and slide 3",
+   "Collision yaw then roll 1",
+   "Collision yaw then roll 2",
+   "Collision yaw then roll 3",
+   "Crushed",
+   "Drone takedown",
+   "Explosion roll 1",
+   "Explosion roll 2",
+   "Explosion roll 3",
+   "Explosion yaw and slide 1",
+   "Explosion yaw and slide 2",
+   "Explosion yaw and slide 3",
+   "Explosion yaw then roll 1",
+   "Explosion yaw then roll 2",
+   "Explosion yaw then roll 3",
+   "Forward flip",
+   "Head-on",
+   "Remote",
+   "Simple"
+  ],
+  "scenario_settings": {
+   "Emergency Overide": {
+    "How long of no LOS before triggering emergency overide": 0.3,
+    "LOS Saftey Cam": "SafetyCam1",
+    "Max Time For Safter Cam": 0.75,
+    "Max Time To Camera Zone Shot": 1.0,
+    "Disable LOS Test": false
+   },
+   "Instant_Crush": {
+    "Crushed Safety Cam Name": "CrushedSafetyCam",
+    "Time before break up kicks in": 0.5,
+    "Time before respot": 1.0
+   }
+  }
  }
 }

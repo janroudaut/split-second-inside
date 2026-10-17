@@ -2,6 +2,7 @@
 import collections, glob, json, os, statistics, sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import classes
 import params
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
@@ -70,18 +71,7 @@ def stats(xs):
     return {"n": len(xs), "min": min(xs), "median": statistics.median(xs), "max": max(xs)}
 
 
-def director():
-    scen = collections.defaultdict(lambda: collections.defaultdict(dict))
-    for f, s in sections_of("/CameraDirector/"):
-        s["root"] = s["root"]
-        root = s["root"].split("/")
-        if len(root) < 4 or "Sequence" not in root[2]:
-            continue
-        kind, name = root[2:4]
-        for g, kv in s["groups"].items():
-            parts = g.split("/")[4:]
-            if parts and parts[0].startswith("Shot"):
-                scen[(kind, name)][parts[0]].update({(parts[1] if len(parts) > 1 else "") + "|" + k: v[0] for k, v in kv.items()})
+def shot_stats(scen):
     plans, active, cut, styles, rewind = 0, 0, [], collections.Counter(), 0
     for shots in scen.values():
         for kv in shots.values():
@@ -97,6 +87,50 @@ def director():
             "rewind_plans": rewind, "primary_styles": styles.most_common()}
 
 
+def collect(scen, s, skip):
+    for g, kv in s["groups"].items():
+        parts = g.split("/")[skip:]
+        if len(parts) > 1 and parts[1].startswith("Shot"):
+            scen[parts[0]][parts[1]].update({(parts[2] if len(parts) > 2 else "") + "|" + k: v[0] for k, v in kv.items()})
+
+
+def director():
+    scen = collections.defaultdict(lambda: collections.defaultdict(dict))
+    for f, s in sections_of("/CameraDirector/"):
+        root = s["root"].split("/")
+        if len(root) < 4 or "Sequence" not in root[2]:
+            continue
+        sub = collections.defaultdict(lambda: collections.defaultdict(dict))
+        for g, kv in s["groups"].items():
+            parts = g.split("/")[4:]
+            if parts and parts[0].startswith("Shot"):
+                sub[(root[2], root[3])][parts[0]].update({(parts[1] if len(parts) > 1 else "") + "|" + k: v[0] for k, v in kv.items()})
+        for key, shots in sub.items():
+            for sh, kv in shots.items():
+                scen[key][sh].update(kv)
+    return shot_stats(scen)
+
+
+def crashmode():
+    """CrashMode scenarios (resident params, no level copy): same shot grammar one level deeper, plus scenario-level settings."""
+    scen = collections.defaultdict(lambda: collections.defaultdict(dict))
+    extra = {}
+    path = os.path.join(ROOT, "out/resident/cameras/params/crashmode.params")
+    with open(path, errors="replace") as fh:
+        secs = params.parse(fh.read())
+    for s in secs:
+        collect(scen, s, 4)
+        for g, kv in s["groups"].items():
+            parts = g.split("/")[4:]
+            if len(parts) == 1:
+                extra[parts[0]] = {k: v[0] for k, v in kv.items()}
+    res = shot_stats(scen)
+    res["shots_per_scenario"] = sorted({len(v) for v in scen.values()})
+    res["scenario_names"] = sorted(scen)
+    res["scenario_settings"] = extra
+    return res
+
+
 def main():
     by_sig = collections.defaultdict(list)
     ids = set()
@@ -109,20 +143,31 @@ def main():
         sig = frozenset(k for g in groups for k in g)
         by_sig[sig].append((sid, groups))
     out = {"sections": len(ids), "signatures": []}
-    for sig, items in sorted(by_sig.items(), key=lambda kv: -len(kv[1])):
+    table = classes.class_table()
+    sigs = sorted(by_sig.items(), key=lambda kv: -len(kv[1]))
+    matched = classes.match([sig for sig, _ in sigs], table)
+    for (sig, items), cls in zip(sigs, matched):
         groups = [g for _, gs in items for g in gs]
         out["signatures"].append({
             "label": label(sig),
             "params": sorted(sig),
             "count": len(items),
+            "classes": cls,
             "examples": [i for i, _ in items[:3]],
             "stats": {k: stats(numeric(groups, k)) for k in sorted(sig) if numeric(groups, k)},
         })
     out["labels"] = dict(collections.Counter({l: sum(s["count"] for s in out["signatures"] if s["label"] == l) for l in {s["label"] for s in out["signatures"]}}))
+    used = {c for cls in matched for c in cls}
+    out["classes_without_data"] = sorted(set(table) - used)
+    with open(os.path.join(ROOT, "analysis/camera-classes.tsv"), "w") as fh:
+        fh.write("class\tvtable\tslots\tparameters\n")
+        for c, (vt, sl, nm) in sorted(table.items()):
+            fh.write(f"{c}\t{vt:#x}\t{' '.join(f'{x:x}' for x in sl)}\t{' '.join(sorted(nm))}\n")
     out["director"] = director()
+    out["crashmode"] = crashmode()
     with open(os.path.join(ROOT, "analysis/camera-knowledge.json"), "w") as fh:
         json.dump(out, fh, indent=1)
-    print(out["director"], out["sections"], len(out["signatures"]), out["labels"])
+    print(out["director"], out["crashmode"]["scenarios"], out["crashmode"]["plans"], out["sections"], len(out["signatures"]), out["labels"])
 
 
 if __name__ == "__main__":
