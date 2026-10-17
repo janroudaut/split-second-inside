@@ -272,6 +272,10 @@ pub struct Report {
 }
 
 pub struct Car {
+    /// confirmed contacts of the car body (see [`Car::enable_contacts`])
+    pub contacts: Option<crate::chassis_feed::Queue>,
+    /// linear and angular velocity at the end of the previous update: what the callback sees before the solver changes them
+    prev_motion: (V3, V3),
     pub spec: CarSpec,
     /// centre of mass in the car frame (`Chassis/COM`, moved by the mode machine)
     pub com_local: V3,
@@ -296,7 +300,7 @@ impl Car {
         let phantom = world.add_phantom(aabb_of(sim.phantom_box), info(LAYER_CARWHEELS, 0), Some(Box::new(RejectBody(body))));
         world.update_phantoms();
         let com_local = spec.com;
-        Car { spec, com_local, body, phantom, sim }
+        Car { contacts: None, prev_motion: (V3::ZERO, V3::ZERO), spec, com_local, body, phantom, sim }
     }
 
     pub fn origin(&self, world: &World) -> V3 {
@@ -348,6 +352,97 @@ impl Car {
         self.sim.crash = Some(CrashMode::new(config));
     }
 
+    /// Routes the contacts that `ss-physics` confirms on the car body to the chassis collision callback (`ss_vehicle::chassis_callback`) at
+    /// the start of each update. Replaces the world's listener; the filter `0x8c67f0` and the response `0x8c6e10` are not applied.
+    pub fn enable_contacts(&mut self, world: &mut World) {
+        let queue = crate::chassis_feed::Queue::default();
+        world.set_listener(Some(Box::new(crate::chassis_feed::ChassisListener { car: self.body, queue: queue.clone() })));
+        self.contacts = Some(queue);
+    }
+
+    /// The callback on every queued contact, newest first in `sim.events` as the original's list. **[inf]** the Havok contact record is rebuilt
+    /// from the physics event: the direction points towards body A (`-normal`), `p0` / `p1` are the point velocities of A and B before the solve
+    /// (the car's from the previous update), the gate byte is 1 and `+0xa8` stays at its initial -1; the property record the callback edits is dropped.
+    fn feed_contacts(&mut self, world: &World, materials: &dyn MaterialMap) {
+        use ss_vehicle::chassis_callback::{Body, Contact};
+        use ss_vehicle::contact::OtherBody;
+        let Some(q) = &self.contacts else { return };
+        let mut hits: Vec<_> = q.lock().map(|mut q| std::mem::take(&mut *q)).unwrap_or_default();
+        // The continuous collision (TOI) resolves the impact without a manifold, so the listener never sees it: synthesise the event from the
+        // sweep. **[inf]** the point is the car's box face towards the other body, the impulse is not known.
+        let car_tf = world.body(self.body).tf;
+        for t in world.toi_events().iter().filter(|t| t.body_a == self.body || t.body_b == self.body) {
+            let car_is_a = t.body_a == self.body;
+            let (other, to_other) = if car_is_a { (t.body_b, t.normal) } else { (t.body_a, -t.normal) };
+            let r = car_tf.rot.to_m3();
+            let h = self.spec.half;
+            let reach = h.x * to_other.dot(r.col(0)).abs() + h.y * to_other.dot(r.col(1)).abs() + h.z * to_other.dot(r.col(2)).abs();
+            let (la, lb) = (ss_physics::filter::layer(world.body(t.body_a).filter_info), ss_physics::filter::layer(world.body(t.body_b).filter_info));
+            hits.push(ss_physics::contact::ContactEvent {
+                body_a: t.body_a,
+                body_b: t.body_b,
+                user_a: 0,
+                user_b: 0,
+                layer_a: la,
+                layer_b: lb,
+                collision_type: ss_physics::tables::COLLISION_TYPE[la as usize][lb as usize],
+                position: car_tf.pos + to_other * reach,
+                normal: if car_is_a { t.normal } else { -t.normal },
+                dist: 0.0,
+                key_a: 0,
+                key_b: 0,
+                friction: 0.0,
+                restitution: 0.0,
+                reject: false,
+                impulse: 0.0,
+            });
+            let _ = other;
+        }
+        let ad_world = world;
+        for e in hits {
+            let car_is_a = e.body_a == self.body;
+            let other_id = if car_is_a { e.body_b } else { e.body_a };
+            let (cb, ob) = (ad_world.body(self.body), ad_world.body(other_id));
+            let com = cb.tf.pos;
+            let origin = self.origin(world);
+            let cols = cb.tf.rot.to_m3();
+            let m = [v4(cols.col(0)), v4(cols.col(1)), v4(cols.col(2)), [origin.x, origin.y, origin.z, 0.0]];
+            let chassis = Body { addr: 1, chassis: true, m, f134: com.y, ..Default::default() };
+            let ocols = ob.tf.rot.to_m3();
+            let other_key = if car_is_a { e.key_b } else { e.key_a };
+            let other = Body { addr: 2, m: [v4(ocols.col(0)), v4(ocols.col(1)), v4(ocols.col(2)), [ob.tf.pos.x, ob.tf.pos.y, ob.tf.pos.z, 0.0]], material: materials.material_type(other_id, other_key), ..Default::default() };
+            let car_v = self.prev_motion.0 + self.prev_motion.1.cross(e.position - com);
+            let other_v = ob.lin_vel + ob.ang_vel.cross(e.position - ob.tf.pos);
+            let (va, vb) = if car_is_a { (car_v, other_v) } else { (other_v, car_v) };
+            let c = Contact {
+                dir: v4(-e.normal),
+                p0: v4(va),
+                p1: v4(vb),
+                vel: v4(e.position),
+                f80: e.impulse,
+                id_a: e.key_a,
+                id_b: e.key_b,
+                layer_a: e.layer_a,
+                layer_b: e.layer_b,
+                gate: 1,
+                w_a8: u32::MAX,
+            };
+            let (mut a, mut b) = if car_is_a { (chassis, other) } else { (other, chassis) };
+            let o = OtherBody { origin: [ob.tf.pos.x, ob.tf.pos.y, ob.tf.pos.z], col0: [ocols.col(0).x, ocols.col(0).y, ocols.col(0).z], velocity: [ob.lin_vel.x, ob.lin_vel.y, ob.lin_vel.z], user: None };
+            self.sim.on_chassis_contact(e.collision_type as u32, &c, &mut a, &mut b, o, 0, &mut [0.0; 8]);
+        }
+    }
+
+    /// The state reset of the respawn (`0x8c9270`, called from `0x8bd0a0` and the manager's reset): the mode machine goes back to normal driving
+    /// with its timers cleared. Nothing else ends a crash motion; the dispatcher `0x8cd730` has no exit (docs/review/06b section 13.10).
+    pub fn reset_mode(&mut self) {
+        if let Some(c) = self.sim.crash.as_mut() {
+            c.state.reset();
+        }
+        self.sim.f.state = ss_vehicle::sim::NORMAL_STATE;
+        self.sim.f.grip_scale = 1.0;
+    }
+
     /// [`Car::update`] with the mode state machine running (needs [`Car::enable_crash`]); `rng` is the generator at `0xd48974`.
     pub fn update_with_crash(&mut self, world: &mut World, controls: &Controls, materials: &dyn MaterialMap, dt: f32, rng: &mut Lcg) -> Report {
         self.run(world, controls, materials, dt, Some(rng))
@@ -359,6 +454,7 @@ impl Car {
     }
 
     fn run(&mut self, world: &mut World, controls: &Controls, materials: &dyn MaterialMap, dt: f32, rng: Option<&mut Lcg>) -> Report {
+        self.feed_contacts(world, materials);
         let hits = self.cast_suspension_rays(world, materials);
         self.cast_clearance_rays(world, &hits);
         let i = &mut self.sim.input;
@@ -377,6 +473,7 @@ impl Car {
             }
         }
         self.com_local = ad.com_local;
+        self.prev_motion = (world.body(self.body).lin_vel, world.body(self.body).ang_vel);
         world.set_phantom_aabb(self.phantom, aabb_of(self.sim.phantom_box));
         let (v, fwd) = (world.body(self.body).lin_vel, world.body(self.body).tf.rot.rotate(v3(0.0, 0.0, 1.0)));
         Report {
