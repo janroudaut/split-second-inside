@@ -22,14 +22,25 @@ def rn(md, r):
 class Sym:
     def __init__(self, md, data, alias):
         self.md, self.data, self.alias = md, data, alias
+        self.names = {}
         self.reset()
+
+    def name(self, expr, out):
+        if len(expr) <= 60:
+            return expr
+        t = self.names.get(expr)
+        if t is None:
+            t = "t%d" % len(self.names)
+            self.names[expr] = t
+            out.append("  %s := %s" % (t, expr))
+        return t
 
     def reset(self):
         self.reg = {}
         self.st = []
         self.mem = {}
-        self.esp = 0
-        self.seq_esp = 0
+        self.esp = getattr(self, "esp", 0)
+        self.seq_esp = self.esp
         self.pend = {}
 
     def regval(self, r):
@@ -173,7 +184,7 @@ def run(start, alias, lo=None, hi=None, subs=()):
             S.reg[rn(md, o(0).reg)] = "&(" + S.addr(o(1)) + ")"
         elif m in ("addss", "subss", "mulss", "divss"):
             sym = {"addss": "+", "subss": "-", "mulss": "*", "divss": "/"}[m]
-            setreg(o(0), b(sym, val(o(0)), val(o(1))))
+            setreg(o(0), S.name(b(sym, val(o(0)), val(o(1))), out))
         elif m == "xorps":
             if o(0).reg == o(1).reg:
                 setreg(o(0), "0")
@@ -217,7 +228,7 @@ def run(start, alias, lo=None, hi=None, subs=()):
                 d, sidx = 0, None
             x = S.st[d]
             y = S.st[sidx] if sidx is not None else val(o(0))
-            S.st[d] = b(sym, y, x) if rev else b(sym, x, y)
+            S.st[d] = S.name(b(sym, y, x) if rev else b(sym, x, y), out)
             if pop:
                 S.st.pop(0)
         elif m == "fxch":
@@ -225,7 +236,7 @@ def run(start, alias, lo=None, hi=None, subs=()):
             S.st[0], S.st[k] = S.st[k], S.st[0]
         elif m in ("fsqrt", "fchs", "fabs", "fsin", "fcos"):
             f = {"fsqrt": "sqrt", "fchs": "neg", "fabs": "abs", "fsin": "sin", "fcos": "cos"}[m]
-            S.st[0] = "%s(%s)" % (f, S.st[0])
+            S.st[0] = S.name("%s(%s)" % (f, S.st[0]), out)
         elif m == "fpatan":
             S.st[1] = "atan2(%s, %s)" % (S.st[1], S.st[0])
             S.st.pop(0)

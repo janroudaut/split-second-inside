@@ -5,11 +5,14 @@
 //! single-precision results match (Direct3D 9 runs the process with the x87 unit in 24-bit precision).
 #![forbid(unsafe_code)]
 
+pub mod aero;
+pub mod brake;
 pub mod catchup;
 pub mod curve;
 pub mod gates;
 pub mod ground;
 pub mod high_speed;
+pub mod in_air;
 pub mod input_timer;
 pub mod kinematics;
 pub mod motion;

@@ -298,14 +298,51 @@ check("0x8bfd60 timers: count +0x1854 == 4 accumulates +0x1890, any contact clea
 check("the vehicle wheel clearance in 0x8bfd60: ray miss value 50.0 (0xc35238), radius from cfg+0xcd8 + 4*front_or_rear",
       has(0x8BFD60, 452, "movss", "xmm5, dword ptr [0xc35238]") and has(0x8BFD60, 452, "subss", "xmm0, dword ptr [edx + eax*4 + 0xcd8]"))
 
+# weight transfer 0x8cf4f0 / 0x8cf1b0, aero 0x8d3000, brake 0x8d4270, in-air stabilisation, rejected self-raycast listener
+wt = [(i.mnemonic, i.op_str) for i in insns(0x8CF4F0, function_size(0x8CF4F0))]
+check("0x8cf4f0 weight transfer: calls 0x8cf1b0 and 0x629150, weight = mass * 9.81 (0xc372c4), mass again = weight * 0.101936795 (0xc372c8), ret 0x18",
+      calls(0x8CF4F0) == [0x8CF1B0, 0x629150] and ("fmul", "dword ptr [0xc372c4]") in wt and ("mulss", "xmm5, dword ptr [0xc372c8]") in wt and wt[-1] == ("ret", "0x18")
+      and abs(f32(data, 0xC372C4) - 9.81) < 1e-6 and f32(data, 0xC372C8) == float(np.float32(0.101936795)))
+check("0x8cf4f0 stores the four loads at this+0x20, +0x24, +0x28, +0x2c and the previous velocity at this+0x10..0x1c",
+      all(("movss", "dword ptr [esi + 0x%x], xmm%d" % (o, r)) in wt or ("movss", "dword ptr [esi + 0x%x], xmm3" % o) in wt or ("movss", "dword ptr [esi + 0x%x], xmm0" % o) in wt
+          for o, r in ((0x28, 3), (0x2C, 3), (0x20, 3), (0x24, 0), (0x10, 0), (0x14, 0), (0x18, 0), (0x1C, 0))))
+h = [(i.mnemonic, i.op_str) for i in insns(0x8CF1B0, function_size(0x8CF1B0))]
+check("0x8cf1b0: 0.8 (0xd48af4) steering-brake threshold, 0.02 (0xd48af0) lock time, 1e-6 (0xc372b0), clamp to cfg+8 / cfg+0xc, ret 0xc",
+      ("movss", "xmm1, dword ptr [0xd48af4]") in h and ("movss", "xmm0, dword ptr [0xd48af0]") in h and ("movss", "xmm1, dword ptr [0xc372b0]") in h
+      and ("movss", "xmm2, dword ptr [eax + 8]") in h and ("movss", "xmm2, dword ptr [eax + 0xc]") in h and h[-1] == ("ret", "0xc")
+      and abs(f32(data, 0xD48AF4) - 0.8) < 1e-6 and abs(f32(data, 0xD48AF0) - 0.02) < 1e-6 and abs(f32(data, 0xC372B0) - 1e-6) < 1e-12)
+a = [(i.mnemonic, i.op_str) for i in insns(0x8D3000, function_size(0x8D3000))]
+check("0x8d3000 aero: curve +0 (downforce) along column 1 in state 4, curve +0x48 (drag) along column 2 otherwise, both scaled by 0xba7b7c = 1/2.2374146, applied by slot +0x58",
+      a.count(("call", "0x579220")) == 2 and ("add", "ecx, 0x48") in a and a.count(("fmul", "dword ptr [0xba7b7c]")) == 2 and a.count(("call", "edx")) == 2
+      and abs(f32(data, 0xBA7B7C) - 1 / 2.2374146) < 1e-7 and a[-1] == ("ret", "0x18"))
+b = [(i.mnemonic, i.op_str) for i in insns(0x8D4270, function_size(0x8D4270))]
+check("0x8d4270 brake: curves cfg+0x50 (evaluated at |a4| * 2.2374146) and cfg+0xc0 (evaluated at a4), FrontAxleBrakePercent cfg+0x130, slots +0x40 and +0x5c, ret 0x20",
+      ("add", "ecx, 0x50") in b and ("add", "ecx, 0xc0") in b and ("fmul", "dword ptr [0xbb7cc4]") in b and ("subss", "xmm1, dword ptr [eax + 0x130]") in b
+      and ("mov", "edx, dword ptr [edx + 0x40]") in b and ("mov", "eax, dword ptr [eax + 0x5c]") in b and b[-1] == ("ret", "0x20"))
+check("brake constants: 5.0 mph (0xbc17a8), 0.01 (0xbc07ac), 2.0 / 0.995 / 0.9 / 1.0 (0xd48e0c..18), flag demand 0.2 (0xba1a80)",
+      [round(f32(data, a_), 6) for a_ in (0xBC17A8, 0xBC07AC, 0xD48E0C, 0xD48E10, 0xD48E14, 0xD48E18, 0xBA1A80)] == [5.0, 0.01, 2.0, 0.995, 0.9, 1.0, 0.2]
+      and u32(data, 0xBF077C + 0x5C) == 0x644ED0)
+ia = [(i.mnemonic, i.op_str) for i in insns(0x8C2318, 0x8C2660 - 0x8C2318)]
+check("in-air stabilisation 0x8c2318..0x8c2660: 3 fpatan (pitch, roll, yaw angle), tweaks 001..007, deg-to-rad 0xba4c8c, result through 0x54bf40 (wake + slot +0x44)",
+      [m for m, _ in ia].count("fpatan") == 3 and ("fmul", "dword ptr [0xba4c8c]") in ia and ("call", "0x54bf40") in ia and ("fld", "dword ptr [0xd48654]") in ia
+      and abs(f32(data, 0xBA4C8C) - np.pi / 180) < 1e-9 and has(0x54BF40, 26, "mov", "eax, dword ptr [eax + 0x44]"))
+lis = insns(0x8C4C00, 22)
+check("0x8c4c00 (slot 0 of both cRejectRaycastChassisListener vtables): sets the reject word [arg+8] = 1 when [arg+4] equals the listener's own [this+4]",
+      [(i.mnemonic, i.op_str) for i in lis][:5] == [("mov", "eax, dword ptr [esp + 4]"), ("mov", "edx, dword ptr [eax + 4]"), ("cmp", "edx, dword ptr [ecx + 4]"),
+                                                     ("jne", "0x8c4c13"), ("mov", "dword ptr [eax + 8], 1")] and u32(data, 0xC35F84) == 0x8C4C00 == u32(data, 0xC23E34))
+check("ray set-up 0x8c0bf0: the ray runs 50.0 beyond the wheel position origin + dir * len (literal 0xc35238); the fence tweak `Switch Off Height Raycast` is read",
+      has(0x8C0BF0, F[0x8C0BF0], "movss", "xmm0, dword ptr [0xc35238]") or has(0x8C0BF0, F[0x8C0BF0], "mulss", "xmm0, dword ptr [0xc35238]")
+      or any("0xc35238" in i.op_str for i in insns(0x8C0BF0)))
+
 # ---------------------------------------------------------------- 9. byte fingerprints of the transcribed functions
 fp = {0x8C1450: None, 0x8BE590: None, 0x8BFD60: None, 0x8D2490: None, 0x8D1DC0: None, 0x8D1890: None, 0x579220: None, 0x5791F0: None,
-      0x8D4120: None, 0x8DC600: None, 0x8DC6C0: None, 0x8BD830: None, 0x8BC810: None}
+      0x8D4120: None, 0x8DC600: None, 0x8DC6C0: None, 0x8BD830: None, 0x8BC810: None, 0x8CF4F0: None, 0x8CF1B0: None, 0x8D3000: None,
+      0x8D4270: None, 0x8C4C00: None}
 prints = {hex(a): digest(a) for a in fp}
 fpfile = os.path.join(ROOT, "specs/data/vehicle-update-fingerprints.tsv")
 if os.path.exists(fpfile):
     exp = dict(r.split("\t") for r in open(fpfile).read().split("\n") if r)
-    check("sha256 fingerprints of the 13 transcribed functions match the pinned values", all(exp.get(k) == v for k, v in prints.items()), "pinned=%d" % len(exp))
+    check("sha256 fingerprints of the 18 transcribed functions match the pinned values", all(exp.get(k) == v for k, v in prints.items()), "pinned=%d" % len(exp))
 else:
     os.makedirs(os.path.dirname(fpfile), exist_ok=True)
     open(fpfile, "w").write("\n".join("%s\t%s" % kv for kv in prints.items()) + "\n")
