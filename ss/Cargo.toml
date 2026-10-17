@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["ss-engine", "ss-render", "ss-native", "ss-web"]
+members = ["ss-engine", "ss-pad", "ss-render", "ss-native", "ss-web"]
 
 [workspace.package]
 version = "0.1.0"

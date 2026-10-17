@@ -1,0 +1,8 @@
+[package]
+name = "ss-pad"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ss-engine = { path = "../ss-engine" }
+gilrs = "0.11"
