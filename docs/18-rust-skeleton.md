@@ -253,6 +253,20 @@ Test oracle: the vertical angles of chapter 4 for a data angle of 50 degrees (63
 
 **[?]** `resize` is exercised only at start-up (the native run shows a 800x600 surface and 10 frames); no real window resize, no browser. The other targets of section 7.2 (HDR scene, bloom, shadows) do not exist yet; the rule written there (express offsets in target pixels) still applies when they are added.
 
+### 8.5b Browser test (Chromium 150, headless)
+
+Harness: `tools/web-test/` (page, Chromium wrapper, README). Release `ss_web.wasm`: 5.4 MB (87 MB in debug).
+
+| Observation | Tag |
+|---|---|
+| The release module processed by the local `wasm-bindgen` CLI (`ss/.tools/bin`) loads in Chromium; the exported `start` and `resize` are callable. | [obs] |
+| With a software WebGPU adapter (SwiftShader, flags in `chromium-gpu.sh`), `start` and ten `resize(800, 450)` calls return without error. | [obs] |
+| Default headless Chromium has `navigator.gpu` but no adapter. `start` now returns a clean error (`no GPU adapter: ... webgpu found no adapters`) instead of aborting on `unwrap`; `Renderer::new` returns `Result<Self, RenderError>`. | [obs] |
+| The error text lists `gl support not compiled in` although the workspace enables the wgpu `webgl` feature: the WebGL2 fallback is not active in the built module. | [obs], cause [?] |
+| Canvas readback (`drawImage`, `createImageBitmap`) returns transparent pixels in headless SwiftShader, immediately and 500 ms after rendering: it does not show whether the triangle is drawn. | [obs] |
+
+**[?]** Whether the triangle appears in a real browser (WebGPU hardware or WebGL2). The test needs a visible Chrome: open `http://127.0.0.1:8765/index.html` after following `tools/web-test/README.md`.
+
 ### 8.6 Not determined yet
 - The mapping between the control screen's 12 actions and the row ids; the exact action ids of power plays, camera switch and rewind.
 - The classes 2..13 (wheels) beyond their tables, and the keyboard layer.
@@ -275,7 +289,7 @@ Test oracle: the vertical angles of chapter 4 for a data angle of 50 degrees (63
 
 ## 10. Questions
 - **Q1** The browser: is async `Storage` enough, or is a synchronous path via Worker (`FileReaderSync`) also wanted to simplify archive loading?
-- **Q2** Who verifies `ss-web` in a real browser (WebGPU, WebGL2 fallback)? It needs a local static server (the `wasm-bindgen` CLI is already in `ss/.tools/bin/`).
+- **Q2** ~~Who verifies `ss-web` in a browser~~ Partly answered in section 8.5b (headless run: loads, starts with a software adapter, clean error without one); a visible-browser check of the triangle and the WebGL2 fallback remain.
 - **Q3** Which color chain to reproduce (sRGB/gamma, HDR + tone mapping, `cSSColourCube`)? The skeleton writes in linear without conversion.
 - **Q4** ~~Constant vertical or horizontal FOV on ultra-wide?~~ Answered by decision C4 (`docs/21`, chapter 4 of the review): width fixed for 16:9, "Hor+" is an option, off by default. Implemented in `ss-engine/src/view.rs`.
 - **Q5** Keep the `ss-render` → `ssark` link mentioned in `docs/11` or let it disappear (current state)?
