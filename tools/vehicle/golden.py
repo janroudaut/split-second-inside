@@ -521,7 +521,7 @@ def _crash(name):
     return f
 
 
-FILES = {"collision": lambda: render(collision()), "drive": lambda: render(drive()), "engine": lambda: render(engine()), "truck": lambda: render(truck()), "suspension": _susp, "snapshot": _snap, "clearance": _clear, "hungup": _more("hung_up"), "draft": _more("draft"), "areaeffect": _more("area_effect"), "greasedwall": _more("greased_wall"), "dicking": _more("dicking"), "contact": _more("contact_events"), "crashcorner": _crash("corner"), "crashrng": _crash("rng"), "crashramps": _crash("ramps"), "crashclassify": _crash("classify"), "crashmachine": _crash("machine"), "crashowner": lambda: __import__("golden_crash").owner_hex()}
+FILES = {"collision": lambda: render(collision()), "drive": lambda: render(drive()), "engine": lambda: render(engine()), "truck": lambda: render(truck()), "suspension": _susp, "snapshot": _snap, "clearance": _clear, "hungup": _more("hung_up"), "draft": _more("draft"), "areaeffect": _more("area_effect"), "greasedwall": _more("greased_wall"), "dicking": _more("dicking"), "contact": _more("contact_events"), "crashcorner": _crash("corner"), "crashrng": _crash("rng"), "crashramps": _crash("ramps"), "crashclassify": _crash("classify"), "crashmachine": _crash("machine"), "crashspin": _crash("spin"), "crashowner": lambda: __import__("golden_crash").owner_hex()}
 
 
 def main():

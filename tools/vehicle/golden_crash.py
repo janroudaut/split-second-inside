@@ -203,7 +203,8 @@ def classify(seed=67, n=160):
     return rows
 
 
-IMPLEMENTED = {0, 1, 2, 3, 4, 5, 6, 7, 0x1A, 0x1B, 0x1D}
+IMPLEMENTED = {0, 1, 2, 3, 4, 5, 6, 7, 14, 15, 25, 0x1A, 0x1B, 0x1D}
+OTHER = 0x2C000000
 
 
 def owner_hex():
@@ -225,7 +226,7 @@ def machine(seed=71, n=260):
         tries += 1
         e = CrashEnv()
         inp, o = [], []
-        prev = r.choice([0x1D, 0x1D, 0x1D] + sorted(IMPLEMENTED - {0x1D}) * 2)
+        prev = 0x1D if r.random() < 0.5 else r.choice(sorted(IMPLEMENTED - {0x1D}))
         kind = r.choice([0, 1, 2, 2, 3, 4, 5, 7, 7])
         human = r.randrange(2)
         e.w32(ST + 0xC, prev)
@@ -237,6 +238,13 @@ def machine(seed=71, n=260):
         e.wb(ST + 0x124, bytes([int(r.random() < 0.4)]))
         e.setf(ST, 0x90, [rnd_f(r, -1, 1), rnd_f(r, 0, 2), rnd_f(r, -2, 2), 0.0])
         e.setf(ST, 0xA0, [rnd_f(r, -30, 30) for _ in range(3)])
+        for off in (0x81, 0x84, 0x85, 0x86):
+            e.wb(ST + off, bytes([int(r.random() < 0.6)]))
+        e.wb(ST + 0x83, e.rb(ST + 0x81, 1))
+        for off in (0x5C, 0x64):
+            e.wf(ST + off, r.choice([-1.0, 1.0]))
+        for off in (0x68, 0x70):
+            e.wf(ST + off, rnd_f(r, -1.5, 1.5))
         stw = [e.r32(ST + 4 * k) for k in range(0x130 // 4)]
         inp += [("istate_in", stw)]
         # a few deltas on the base image
@@ -263,6 +271,20 @@ def machine(seed=71, n=260):
                 e.wb(OWN + rec + 0xB0 + k, bytes([1]))
                 inp.append(("ownb.%x" % (rec + 0xB0 + k), 1))
         ctx_common(e, r, inp, kind, human)
+        if r.random() < 0.7:
+            yaw, pit, rol = rnd_f(r, -3, 3), rnd_f(r, -0.3, 0.3), rnd_f(r, -0.3, 0.3)
+            cy, sy, cp, sp, cr, sr = math.cos(yaw), math.sin(yaw), math.cos(pit), math.sin(pit), math.cos(rol), math.sin(rol)
+            R = [[cy * cr + sy * sp * sr, cp * sr, -sy * cr + cy * sp * sr], [-cy * sr + sy * sp * cr, cp * cr, sy * sr + cy * sp * cr], [sy * cp, -sp, cy * cp]]
+            for k in range(3):
+                e.setf(CTXA, 0x10 * k, [f32(x) for x in R[k]] + [0.0])
+        inp.append(("fctxf9", e.getf(CTXA, 0, 3) + e.getf(CTXA, 0x10, 3) + e.getf(CTXA, 0x20, 3)))
+        for st_ in (14, 15):
+            dl = r.choice([0.0, 0.0, rnd_f(r, 0.05, 1.0)])
+            ext_ = 0x183C + 0x68 * st_
+            own_f(e, inp, ext_ + 0x5C, dl)
+            own_f(e, inp, ext_ + 0x60, dl)
+            e.wb(OWN + ext_ + 0x64, bytes([r.randrange(2)]))
+            inp.append(("ownb.%x" % (ext_ + 0x64), e.rb(OWN + ext_ + 0x64, 1)[0]))
         e.wf(CTXA + 0x54, r.choice([f32(1 / 60), f32(1 / 30)]))
         inp.append(("fdt", e.rf(CTXA + 0x54)))
         e.w32(CTXA + 0x64, r.choice([0, 0, 1, 4]))
@@ -284,6 +306,18 @@ def machine(seed=71, n=260):
         e.setf(BODY, 0x190, invi)
         inp += [("fquat", q), ("fvel", vel), ("fang", ang), ("finvm", invm), ("finvi", invi)]
         event(e, r, inp)
+        has_other = r.random() < 0.85
+        e.w32(CTXA + 0x5C, OTHER if has_other else 0)
+        if has_other:
+            yaw = rnd_f(r, -3, 3)
+            cy, sy = math.cos(yaw), math.sin(yaw)
+            rows_ = [[cy, 0.0, -sy, 0.0], [0.0, 1.0, 0.0, 0.0], [sy, 0.0, cy, 0.0]]
+            for k in range(3):
+                for j in range(4):
+                    e.wf(OTHER + 0xE0 + 0x10 * k + j * 4, f32(rows_[k][j]))
+            e.setf(OTHER, 0x110, [rnd_f(r, -60, 60), rnd_f(r, 0, 6), rnd_f(r, -60, 60), 0.0])
+            inp.append(("ofr", [e.rf(OTHER + 0xE0 + 4 * k) for k in range(16)]))
+        inp.append(("iother", int(has_other)))
         b0 = [rnd_f(r, -2, 0) for _ in range(3)]
         b1 = [rnd_f(r, 0, 2) for _ in range(3)]
         inp += [("fb0", b0), ("fb1", b1)]
@@ -305,5 +339,53 @@ def machine(seed=71, n=260):
         o.append(("ost", [e.r32(ST + 4 * k) for k in range(0x130 // 4)]))
         o += [("ovel", e.getf(BODY, 0x1A0, 4)), ("oang", e.getf(BODY, 0x1B0, 4)), ("orng", e.r32(RNG))]
         common_out(e, o)
+        rows.append((inp, o))
+    return rows
+
+
+def spin(seed=73, n=220):
+    """`0x8cabf0(ctx, block)`: keep the body spinning about a frame axis."""
+    r = random.Random(seed)
+    rows = []
+    BLK = ST + 0x200
+    for _ in range(n):
+        e = CrashEnv()
+        inp, o = [], []
+        ctx_common(e, r, inp, 7, 1)
+        yaw, pit, rol = rnd_f(r, -3, 3), rnd_f(r, -0.3, 0.3), rnd_f(r, -0.3, 0.3)
+        cy, sy, cp, sp, cr, sr = math.cos(yaw), math.sin(yaw), math.cos(pit), math.sin(pit), math.cos(rol), math.sin(rol)
+        R = [[cy * cr + sy * sp * sr, cp * sr, -sy * cr + cy * sp * sr], [-cy * sr + sy * sp * cr, cp * cr, sy * sr + cy * sp * cr], [sy * cp, -sp, cy * cp]]
+        if r.random() < 0.6:
+            for k in range(3):
+                e.setf(CTXA, 0x10 * k, [f32(x) for x in R[k]] + [0.0])
+        else:
+            for k in range(3):
+                e.setf(CTXA, 0x10 * k, [rnd_f(r, -1, 1) for _ in range(3)] + [0.0])
+        inp.append(("fctxf9", e.getf(CTXA, 0, 3) + e.getf(CTXA, 0x10, 3) + e.getf(CTXA, 0x20, 3)))
+        body_frame(e, r, inp)
+        q = unit_quat(r)
+        ang = [rnd_f(r, -8, 8) for _ in range(3)] + [0.0]
+        invi = [rnd_f(r, 0.0002, 0.002) for _ in range(3)]
+        e.setf(BODY, 0x150, q)
+        e.setf(BODY, 0x1B0, ang)
+        e.setf(BODY, 0x190, invi)
+        inp += [("fquat", q), ("fang", ang), ("finvi", invi)]
+        axis = r.randrange(3)
+        sign = r.choice([-1.0, 1.0])
+        revs = rnd_f(r, 0, 1.5)
+        thr = rnd_f(r, 0, 1.0)
+        hold = rnd_f(r, 0, 2)
+        decay = r.choice([0.0, rnd_f(r, 0.1, 2)])
+        elapsed = r.choice([rnd_f(r, 0, hold), rnd_f(r, hold, hold + 2), rnd_f(r, 0, 3)])
+        ground = r.randrange(2)
+        e.w32(BLK, axis)
+        for k, v in enumerate((sign, revs, thr, elapsed, hold, decay)):
+            e.wf(BLK + 4 + 4 * k, v)
+        e.wb(BLK + 0x1C, bytes([ground]))
+        flags = [int(r.random() < 0.85) for _ in range(3)]
+        e.wb(ST + 0x84, bytes(flags))
+        inp += [("iaxis", axis), ("fblk", [sign, revs, thr, elapsed, hold, decay]), ("iground", ground), ("iflags", flags)]
+        e.run_fn(0x8CABF0, ecx=ST, args=[CTXA, BLK])
+        o += [("oang", e.getf(BODY, 0x1B0, 4)), ("oflags", list(e.rb(ST + 0x84, 3)))]
         rows.append((inp, o))
     return rows

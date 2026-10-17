@@ -338,6 +338,19 @@ class Emu:
             a = self.get(ops[0])
             r = (-a if mn == "neg" else ~a) & 0xFFFFFFFF
             self.put(ops[0], r)
+        elif mn in ("idiv", "div") and ops[0].size == 4:
+            d = self.get(ops[0])
+            num = (self.regs["edx"] << 32) | self.regs["eax"]
+            if mn == "idiv":
+                if d >> 31:
+                    d -= 1 << 32
+                if num >> 63:
+                    num -= 1 << 64
+                q = abs(num) // abs(d) * (1 if (num < 0) == (d < 0) else -1)
+                r_ = num - q * d
+            else:
+                q, r_ = num // d, num % d
+            self.regs["eax"], self.regs["edx"] = q & 0xFFFFFFFF, r_ & 0xFFFFFFFF
         elif mn == "cdq":
             self.regs["edx"] = 0xFFFFFFFF if self.regs["eax"] >> 31 else 0
         elif mn.startswith("set"):
