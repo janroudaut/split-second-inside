@@ -54,11 +54,18 @@ impl Renderer {
 
     /// `present_mode` `None` keeps the surface default.
     pub async fn from_adapter(adapter: &wgpu::Adapter, surface: wgpu::Surface<'static>, width: u32, height: u32, present_mode: Option<wgpu::PresentMode>) -> Result<Self, RenderError> {
+        Self::from_adapter_with(adapter, surface, width, height, present_mode, false).await
+    }
+
+    /// `full`: the adapter's own limits and its BC texture compression instead of the WebGL2-class limits (the scene renderer needs them).
+    pub async fn from_adapter_with(adapter: &wgpu::Adapter, surface: wgpu::Surface<'static>, width: u32, height: u32, present_mode: Option<wgpu::PresentMode>, full: bool) -> Result<Self, RenderError> {
+        let (required_limits, required_features) = if full {
+            (adapter.limits(), adapter.features() & wgpu::Features::TEXTURE_COMPRESSION_BC)
+        } else {
+            (wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits()), wgpu::Features::empty())
+        };
         let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor {
-                required_limits: wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits()),
-                ..Default::default()
-            })
+            .request_device(&wgpu::DeviceDescriptor { required_limits, required_features, ..Default::default() })
             .await
             .map_err(|e| RenderError(format!("GPU device refused: {e}")))?;
         let max_dim = device.limits().max_texture_dimension_2d;
@@ -109,6 +116,30 @@ impl Renderer {
         self.config.height = height.min(self.max_dim);
         self.surface.configure(&self.device, &self.config);
         self.depth = depth_view(&self.device, self.config.width, self.config.height);
+    }
+
+    pub fn device(&self) -> &wgpu::Device {
+        &self.device
+    }
+
+    pub fn queue(&self) -> &wgpu::Queue {
+        &self.queue
+    }
+
+    pub fn format(&self) -> wgpu::TextureFormat {
+        self.config.format
+    }
+
+    /// Acquires the next frame, lets `draw` render into its view (it submits its own work), then presents.
+    pub fn render_with(&mut self, draw: impl FnOnce(&wgpu::Device, &wgpu::Queue, &wgpu::TextureView)) {
+        use wgpu::CurrentSurfaceTexture as T;
+        let frame = match self.surface.get_current_texture() {
+            T::Success(f) | T::Suboptimal(f) => f,
+            T::Outdated | T::Lost => return self.surface.configure(&self.device, &self.config),
+            _ => return,
+        };
+        draw(&self.device, &self.queue, &frame.texture.create_view(&Default::default()));
+        self.queue.present(frame);
     }
 
     pub fn size(&self) -> (u32, u32) {

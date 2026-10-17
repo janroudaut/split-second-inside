@@ -5,10 +5,13 @@
 use crate::pipeline::{create, PipelineDesc, ShaderCache, VertexInput};
 use crate::state::{Pass, Tweaks};
 use ss_assets::model::Model;
-use ss_materials::cxf::FLOAT4;
+use crate::texture::{self, GpuTexture, TextureLoader};
+use ss_materials::cxf::{FLOAT4, SAMPLER};
+use ss_materials::sampler::SamplerStates;
 use ss_materials::materials::Source;
 use ss_materials::{model_materials, Library, Missing};
 use ss_shader::wgsl::ShaderInfo;
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use wgpu::util::DeviceExt;
@@ -19,6 +22,14 @@ pub struct Camera {
     pub view: [f32; 16],
     pub proj: [f32; 16],
     pub eye: [f32; 3],
+}
+
+/// Sphere `(x, y, z, radius)` against [`Camera::planes`].
+pub fn sees(planes: &[[f32; 4]; 6], sphere: [f32; 4]) -> bool {
+    planes.iter().all(|p| {
+        let len = (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt().max(1e-12);
+        (p[0] * sphere[0] + p[1] * sphere[1] + p[2] * sphere[2] + p[3]) / len >= -sphere[3]
+    })
 }
 
 pub fn mul(a: &[f32; 16], b: &[f32; 16]) -> [f32; 16] {
@@ -48,10 +59,7 @@ impl Camera {
     }
 
     pub fn sees(&self, sphere: [f32; 4]) -> bool {
-        self.planes().iter().all(|p| {
-            let len = (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt().max(1e-12);
-            (p[0] * sphere[0] + p[1] * sphere[1] + p[2] * sphere[2] + p[3]) / len >= -sphere[3]
-        })
+        sees(&self.planes(), sphere)
     }
 }
 
@@ -59,10 +67,19 @@ impl Camera {
 /// frequent ones). `D3DX` matrices are row-major with row vectors, and the shaders multiply with `dp4`, so register `k`
 /// of a matrix holds its column `k`. Statics are in world space: `Trans` and `NormalTrans` are identities.
 pub fn engine_constant(name: &str, count: usize, cam: &Camera) -> Option<Vec<[f32; 4]>> {
+    engine_constant_model(name, count, cam, &IDENTITY)
+}
+
+/// [`engine_constant`] for an instance placed by `model` (row-major, row vectors, rigid): `Trans` is the matrix, `NormalTrans` its
+/// rotation, `TransViewProj` is `model * view * proj`.
+pub fn engine_constant_model(name: &str, count: usize, cam: &Camera, model: &[f32; 16]) -> Option<Vec<[f32; 4]>> {
     let cols = |m: &[f32; 16], n: usize| -> Vec<[f32; 4]> { (0..n).map(|c| [m[c], m[4 + c], m[8 + c], m[12 + c]]).collect() };
+    let mut rot = *model;
+    rot[12..15].fill(0.0);
     let v = match name {
-        "TransViewProj" => cols(&cam.view_proj(), 4),
-        "Trans" | "NormalTrans" => cols(&IDENTITY, count.min(4)),
+        "TransViewProj" => cols(&mul(model, &cam.view_proj()), 4),
+        "Trans" => cols(model, count.min(4)),
+        "NormalTrans" => cols(&rot, count.min(4)),
         "WorldCameraPos" => vec![[cam.eye[0], cam.eye[1], cam.eye[2], 1.0]],
         _ => return None,
     };
@@ -76,6 +93,10 @@ struct MaterialGpu {
     bools: wgpu::Buffer,
     /// (stage is pixel, byte offset, name, registers) of camera-dependent constants.
     live: Vec<(bool, u64, String, usize)>,
+    /// CPU copies of the vertex and pixel banks: the camera constants are patched in and the bank is written once.
+    shadow: std::cell::RefCell<[Vec<u8>; 2]>,
+    /// Pixel samplers fed by the record: (register, texture hash, sampler).
+    samplers: Vec<(u32, u32, Rc<wgpu::Sampler>)>,
 }
 
 #[derive(Default)]
@@ -125,9 +146,14 @@ pub struct Scene {
     draws: Vec<Draw>,
     placeholders: Placeholders,
     tweaks: Tweaks,
+    model: Cell<[f32; 16]>,
+    textures: HashMap<u32, Option<Rc<GpuTexture>>>,
+    sampler_cache: HashMap<[u32; 8], Rc<wgpu::Sampler>>,
 }
 
 struct Placeholders {
+    /// Black 2D texture for the vertex-stage samplers (vertex-texture deformation reads zero offsets).
+    vertex_d2: wgpu::TextureView,
     d2: wgpu::TextureView,
     cube: wgpu::TextureView,
     d3: wgpu::TextureView,
@@ -135,6 +161,10 @@ struct Placeholders {
 }
 
 fn placeholder(device: &wgpu::Device, queue: &wgpu::Queue, dim: wgpu::TextureDimension, layers: u32, view: wgpu::TextureViewDimension) -> wgpu::TextureView {
+    placeholder_value(device, queue, dim, layers, view, 255)
+}
+
+fn placeholder_value(device: &wgpu::Device, queue: &wgpu::Queue, dim: wgpu::TextureDimension, layers: u32, view: wgpu::TextureViewDimension, value: u8) -> wgpu::TextureView {
     let size = match dim {
         wgpu::TextureDimension::D3 => wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
         _ => wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: layers },
@@ -152,7 +182,7 @@ fn placeholder(device: &wgpu::Device, queue: &wgpu::Queue, dim: wgpu::TextureDim
             view_formats: &[],
         },
         wgpu::util::TextureDataOrder::LayerMajor,
-        &vec![255u8; 4 * layers as usize],
+        &vec![value; 4 * layers as usize],
     );
     t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(view), ..Default::default() })
 }
@@ -168,6 +198,7 @@ impl Scene {
 
     pub fn with_tweaks(device: &wgpu::Device, queue: &wgpu::Queue, tweaks: Tweaks) -> Scene {
         let placeholders = Placeholders {
+            vertex_d2: placeholder_value(device, queue, wgpu::TextureDimension::D2, 1, wgpu::TextureViewDimension::D2, 0),
             d2: placeholder(device, queue, wgpu::TextureDimension::D2, 1, wgpu::TextureViewDimension::D2),
             cube: placeholder(device, queue, wgpu::TextureDimension::D2, 6, wgpu::TextureViewDimension::Cube),
             d3: placeholder(device, queue, wgpu::TextureDimension::D3, 1, wgpu::TextureViewDimension::D3),
@@ -191,7 +222,42 @@ impl Scene {
             draws: Vec::new(),
             placeholders,
             tweaks,
+            model: Cell::new(IDENTITY),
+            textures: HashMap::new(),
+            sampler_cache: HashMap::new(),
         }
+    }
+
+    /// Engine-fed constants of the materials in use, with the number of materials that read each.
+    pub fn engine_constants(&self) -> std::collections::BTreeMap<String, usize> {
+        let mut m = std::collections::BTreeMap::new();
+        for g in &self.materials {
+            for (_, _, n, _) in &g.live {
+                *m.entry(n.clone()).or_default() += 1;
+            }
+        }
+        m
+    }
+
+    /// Number of draws per pass name.
+    pub fn pass_counts(&self) -> std::collections::BTreeMap<&'static str, usize> {
+        let mut m = std::collections::BTreeMap::new();
+        for d in &self.draws {
+            *m.entry(d.pass.name()).or_default() += 1;
+        }
+        m
+    }
+
+    /// Groups the draws of the depth-tested passes by pipeline and material so that `draw_passes` changes state less often. The
+    /// blended passes keep the model order. Call once after the last `add_model`.
+    pub fn finish(&mut self) {
+        let sortable = |p: Pass| matches!(p, Pass::PreZed | Pass::Opaque | Pass::OpaqueBackdrop | Pass::AlphaTest);
+        self.draws.sort_by_key(|d| if sortable(d.pass) { (0, d.pipeline, d.material, d.model, d.vb) } else { (1, 0, 0, 0, 0) });
+    }
+
+    /// Texture hashes the materials asked for, and how many of them became GPU textures (the others stay 1x1 placeholders).
+    pub fn texture_counts(&self) -> (usize, usize) {
+        (self.textures.len(), self.textures.values().filter(|t| t.is_some()).count())
     }
 
     pub fn pipeline_count(&self) -> usize {
@@ -214,6 +280,11 @@ impl Scene {
     /// Resolves the materials of `model` against `libs`, builds the pipelines it needs (once per distinct combination) and
     /// keeps one draw per (pass, node). `stream` is the model's vertex and index stream.
     pub async fn add_model(&mut self, device: &wgpu::Device, model: &Model, stream: &[u8], libs: &[&Library], variant: u8) -> Report {
+        self.add_model_textured(device, None, model, stream, libs, variant).await
+    }
+
+    /// [`Scene::add_model`] with the textures of the materials fetched from `textures` (once per hash) and uploaded through `queue`.
+    pub async fn add_model_textured(&mut self, device: &wgpu::Device, textures: Option<(&wgpu::Queue, &dyn TextureLoader)>, model: &Model, stream: &[u8], libs: &[&Library], variant: u8) -> Report {
         let mut rep = Report::default();
         let mm = model_materials(model, libs, variant);
         let Some(min_off) = model.buffers.iter().map(|b| b.offset as usize).min() else { return rep };
@@ -293,7 +364,10 @@ impl Scene {
             let material = match self.material_index.get(&mkey) {
                 Some(&i) => i,
                 None => {
-                    let m = material_gpu(device, mat);
+                    if let Some((queue, loader)) = textures {
+                        self.load_textures(device, queue, loader, mat).await;
+                    }
+                    let m = self.material_gpu(device, mat);
                     self.materials.push(m);
                     self.material_index.insert(mkey, self.materials.len() - 1);
                     self.materials.len() - 1
@@ -348,26 +422,49 @@ impl Scene {
             (!entries.is_empty()).then(|| device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &p.get_bind_group_layout(index), entries }))
         };
         let mut tex = Vec::new();
-        for s in vi.samplers.iter().chain(&pi.samplers) {
-            let view = match s.kind {
-                ss_shader::SamplerKind::Dim2 => &self.placeholders.d2,
-                ss_shader::SamplerKind::Cube => &self.placeholders.cube,
-                ss_shader::SamplerKind::Volume => &self.placeholders.d3,
+        for (pixel, s) in vi.samplers.iter().map(|s| (false, s)).chain(pi.samplers.iter().map(|s| (true, s))) {
+            let own = if pixel { m.samplers.iter().find(|x| x.0 == s.unit) } else { None };
+            let gpu = own.and_then(|x| self.textures.get(&x.1)).and_then(|t| t.as_ref()).filter(|t| t.kind == s.kind);
+            let view = match gpu {
+                Some(t) => &t.view,
+                None => match s.kind {
+                    ss_shader::SamplerKind::Dim2 if !pixel => &self.placeholders.vertex_d2,
+                    ss_shader::SamplerKind::Dim2 => &self.placeholders.d2,
+                    ss_shader::SamplerKind::Cube => &self.placeholders.cube,
+                    ss_shader::SamplerKind::Volume => &self.placeholders.d3,
+                },
             };
+            let smp: &wgpu::Sampler = own.filter(|_| gpu.is_some()).map_or(&self.placeholders.sampler, |x| &x.2);
             tex.push(wgpu::BindGroupEntry { binding: s.texture_binding, resource: wgpu::BindingResource::TextureView(view) });
-            tex.push(wgpu::BindGroupEntry { binding: s.sampler_binding, resource: wgpu::BindingResource::Sampler(&self.placeholders.sampler) });
+            tex.push(wgpu::BindGroupEntry { binding: s.sampler_binding, resource: wgpu::BindingResource::Sampler(smp) });
         }
         [group(0, &consts(vi, &m.vs, m)), group(1, &tex), group(2, &consts(pi, &m.ps, m))]
     }
 
     /// Writes the camera-dependent constants of every material. Call before submitting a frame; one camera per submission.
     pub fn set_camera(&self, queue: &wgpu::Queue, cam: &Camera) {
+        self.set_camera_model(queue, cam, &IDENTITY);
+    }
+
+    /// [`Scene::set_camera`] for a scene whose models are placed as a whole by `model` (a driven car).
+    pub fn set_camera_model(&self, queue: &wgpu::Queue, cam: &Camera, model: &[f32; 16]) {
+        self.model.set(*model);
         for m in &self.materials {
+            let mut shadow = m.shadow.borrow_mut();
+            let mut touched = [false; 2];
             for (pixel, offset, name, count) in &m.live {
-                if let Some(v) = engine_constant(name, *count, cam) {
+                if let Some(v) = engine_constant_model(name, *count, cam, model) {
                     let bytes: Vec<u8> = v.iter().flatten().flat_map(|x| x.to_le_bytes()).collect();
-                    queue.write_buffer(if *pixel { &m.ps } else { &m.vs }, *offset, &bytes);
+                    let o = *offset as usize;
+                    shadow[usize::from(*pixel)][o..o + bytes.len()].copy_from_slice(&bytes);
+                    touched[usize::from(*pixel)] = true;
                 }
+            }
+            if touched[0] {
+                queue.write_buffer(&m.vs, 0, &shadow[0]);
+            }
+            if touched[1] {
+                queue.write_buffer(&m.ps, 0, &shadow[1]);
             }
         }
     }
@@ -375,17 +472,28 @@ impl Scene {
     /// Draws `passes` (in the given order) that `cam` sees into `rp`.
     pub fn draw_passes(&self, rp: &mut wgpu::RenderPass<'_>, passes: &[Pass], cam: &Camera) -> usize {
         let mut n = 0;
+        let planes = cam.planes();
         for &pass in passes.iter().filter(|p| p.drawn(&self.tweaks)) {
-            for d in self.draws.iter().filter(|d| d.pass == pass && cam.sees(d.sphere)) {
+            let model = self.model.get();
+            let world = |s: [f32; 4]| [s[0] * model[0] + s[1] * model[4] + s[2] * model[8] + model[12], s[0] * model[1] + s[1] * model[5] + s[2] * model[9] + model[13], s[0] * model[2] + s[1] * model[6] + s[2] * model[10] + model[14], s[3]];
+            let mut last: Option<(usize, usize, usize, usize)> = None;
+            for d in self.draws.iter().filter(|d| d.pass == pass && sees(&planes, world(d.sphere))) {
                 let m = &self.models[d.model];
-                rp.set_pipeline(&self.pipelines[d.pipeline]);
-                for (i, g) in self.binds[&(d.pipeline, d.material)].iter().enumerate() {
-                    if let Some(g) = g {
-                        rp.set_bind_group(i as u32, g, &[]);
+                if last.map(|l| l.0) != Some(d.pipeline) {
+                    rp.set_pipeline(&self.pipelines[d.pipeline]);
+                }
+                if last.map(|l| (l.0, l.1)) != Some((d.pipeline, d.material)) {
+                    for (i, g) in self.binds[&(d.pipeline, d.material)].iter().enumerate() {
+                        if let Some(g) = g {
+                            rp.set_bind_group(i as u32, g, &[]);
+                        }
                     }
                 }
-                rp.set_vertex_buffer(0, m.vbs[&d.vb].slice(..));
-                rp.set_index_buffer(m.ib.slice(..), wgpu::IndexFormat::Uint16);
+                if last.map(|l| (l.2, l.3)) != Some((d.model, d.vb)) {
+                    rp.set_vertex_buffer(0, m.vbs[&d.vb].slice(..));
+                    rp.set_index_buffer(m.ib.slice(..), wgpu::IndexFormat::Uint16);
+                }
+                last = Some((d.pipeline, d.material, d.model, d.vb));
                 rp.draw_indexed(d.first..d.first + d.count, 0, 0..1);
                 n += 1;
             }
@@ -396,6 +504,11 @@ impl Scene {
     /// One frame of the scene part: the G-buffer phase, then the forward phase (docs/37 section 4). Lighting between the two
     /// is not drawn. Returns the number of draws issued per phase.
     pub fn render(&self, enc: &mut wgpu::CommandEncoder, t: &Targets, cam: &Camera, viewport: [f32; 4]) -> [usize; 2] {
+        Scene::render_all(enc, t, &[(self, cam)], viewport)
+    }
+
+    /// [`Scene::render`] for several scenes drawn into the same targets, each with its camera (constants are per scene).
+    pub fn render_all(enc: &mut wgpu::CommandEncoder, t: &Targets, scenes: &[(&Scene, &Camera)], viewport: [f32; 4]) -> [usize; 2] {
         let views: Vec<wgpu::TextureView> = t.gbuffer.iter().map(|x| x.create_view(&Default::default())).collect();
         let depth = t.depth.create_view(&Default::default());
         let hdr = t.hdr.create_view(&Default::default());
@@ -415,7 +528,7 @@ impl Scene {
                 ..Default::default()
             });
             rp.set_viewport(x as f32, y as f32, w as f32, h as f32, 0.0, 1.0);
-            counts[0] = self.draw_passes(&mut rp, &GBUFFER_PASSES, cam);
+            counts[0] = scenes.iter().map(|(s, c)| s.draw_passes(&mut rp, &GBUFFER_PASSES, c)).sum();
         }
         {
             let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -425,7 +538,7 @@ impl Scene {
                 ..Default::default()
             });
             rp.set_viewport(x as f32, y as f32, w as f32, h as f32, 0.0, 1.0);
-            counts[1] = self.draw_passes(&mut rp, &FORWARD_PASSES, cam);
+            counts[1] = scenes.iter().map(|(s, c)| s.draw_passes(&mut rp, &FORWARD_PASSES, c)).sum();
         }
         counts
     }
@@ -486,11 +599,48 @@ fn pad4(b: &[u8]) -> Vec<u8> {
     v
 }
 
-fn material_gpu(device: &wgpu::Device, m: &ss_materials::Material<'_>) -> MaterialGpu {
+impl Scene {
+    async fn load_textures(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, loader: &dyn TextureLoader, m: &ss_materials::Material<'_>) {
+        for s in &m.record.samplers {
+            if self.textures.contains_key(&s.texture) {
+                continue;
+            }
+            let t = match loader.dds(s.texture) {
+                Some(bytes) => match ss_assets::texture::Dds::parse(&bytes) {
+                    Ok(d) => texture::upload(device, queue, &d).await.map(Rc::new),
+                    Err(_) => None,
+                },
+                None => None,
+            };
+            self.textures.insert(s.texture, t);
+        }
+    }
+
+    fn material_gpu(&mut self, device: &wgpu::Device, m: &ss_materials::Material<'_>) -> MaterialGpu {
     let mut vs = vec![[0f32; 4]; 256];
     let mut ps = vec![[0f32; 4]; 224];
     let mut live = Vec::new();
+    let mut samplers = Vec::new();
     for b in m.bindings().unwrap_or_default() {
+        if b.kind == SAMPLER {
+            if let (Source::Sampler(s), ss_shader::Stage::Pixel) = (b.source, b.stage) {
+                let st = SamplerStates::of(s);
+                let key: [u32; 8] = std::array::from_fn(|i| s.states[i].1);
+                let smp = match (st, self.sampler_cache.get(&key)) {
+                    (_, Some(c)) => Some(c.clone()),
+                    (Some(st), None) => {
+                        let c = Rc::new(texture::sampler(device, &st));
+                        self.sampler_cache.insert(key, c.clone());
+                        Some(c)
+                    }
+                    (None, None) => None,
+                };
+                if let Some(smp) = smp {
+                    samplers.push((b.code_register(), s.texture, smp));
+                }
+            }
+            continue;
+        }
         if b.kind != FLOAT4 {
             continue;
         }
@@ -513,5 +663,7 @@ fn material_gpu(device: &wgpu::Device, m: &ss_materials::Material<'_>) -> Materi
         device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents: &bytes, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST })
     };
     let f = |v: &Vec<[f32; 4]>| v.iter().flatten().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>();
-    MaterialGpu { vs: buf("vs consts", f(&vs)), ps: buf("ps consts", f(&ps)), ints: buf("int consts", vec![0; 256]), bools: buf("bool consts", vec![0; 128]), live }
+    let shadow = std::cell::RefCell::new([f(&vs), f(&ps)]);
+    MaterialGpu { vs: buf("vs consts", f(&vs)), ps: buf("ps consts", f(&ps)), ints: buf("int consts", vec![0; 256]), bools: buf("bool consts", vec![0; 128]), live, shadow, samplers }
+    }
 }

@@ -6,6 +6,8 @@ pub mod graph;
 pub mod pipeline;
 pub mod scene;
 pub mod state;
+pub mod texture;
 
 pub use scene::{Camera, Scene, Targets};
 pub use state::{Pass, Tweaks};
+pub use texture::TextureLoader;
