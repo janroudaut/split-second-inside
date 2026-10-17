@@ -256,6 +256,22 @@ check("1,067 recovered paths end in .model and every one names an r0108 entry",
       len(mod) == 1067 and all(first_magic[int(r["hash"], 16)] == "r0108" for r in mod)
       )
 
+# --- the .stream naming rule ----------------------------------------------------------------------------------------------
+K, SFX = pow(31, 7, 2**32), hash_path(".stream")
+matched, total, streams = set(), 0, 0
+for p in arks():
+    if p.endswith(".static.ark"):
+        sib = open(p.replace(".static.ark", ".stream.ark"), "rb").read()
+        sh = {struct.unpack_from("<5I", sib, 0x18 + 20 * i)[4] for i in range(struct.unpack_from("<I", sib, 8)[0])}
+        st = open(p, "rb").read()
+        for i in range(struct.unpack_from("<I", st, 8)[0]):
+            hh = struct.unpack_from("<5I", st, 0x18 + 20 * i)[4]
+            total += 1
+            if (hh * K + SFX) & 0xFFFFFFFF in sh:
+                matched.add((os.path.basename(p), (hh * K + SFX) & 0xFFFFFFFF))
+check("hash('.stream') = 0x4c33f52e, so hash(path + '.stream') = hash(path) * 31^7 + 0x4c33f52e; 4,204 of the 8,424 static models have that hash in their sibling stream archive (the others keep their stream inside the model), out of 9,613 stream entries",
+      SFX == 0x4C33F52E and total == 8424 and len(matched) == 4204, (hex(SFX), total, len(matched)))
+
 # --- E. content --------------------------------------------------------------------------------------------------------
 check("magics over all 37,062 non-empty entries: bin 13,639, r0108 12,361, IRDS 3,918, text 3,023, RDHS 1,280, CXF 1,280, SXET 1,230, w57 195, GFX 136",
       dict(sniffed) == {"bin": 13639, "r0108": 12361, "IRDS": 3918, "text": 3023, "RDHS": 1280, "CXF": 1280, "SXET": 1230, "w57": 195, "GFX": 136}, dict(sniffed))
