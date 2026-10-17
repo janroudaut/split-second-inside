@@ -30,15 +30,16 @@ pub struct CarSpec {
     /// Chassis collision box: the shape of the original is built elsewhere and was not read. [?] The inertia dimensions are used, with the box
     /// bottom `CHASSIS_CLEARANCE` above the origin plane.
     pub half: V3,
-    /// Wheel centres in the car frame (`<car>.rdata`, front +x, front -x, rear +x, rear -x).
-    pub hubs: [[f32; 4]; 4],
+    /// Wheel centres in the car frame (`<car>.rdata`, front +x, front -x, rear +x, rear -x); `None` for the 30 cars without that file.
+    pub hubs: Option<[[f32; 4]; 4]>,
 }
 
 impl CarSpec {
     /// Loads the settings, then repairs `Steering/TimeSteeringToSensitivity`: the 71 files carry its samples and `TimeMax` but not
     /// the scale row, so the loader leaves an empty curve and the steering would never move. Scale 1.0 (the registered range is
     /// [0, 1]) is **[inf]**; the constructor value of absent settings is open (chapter 6b question 4).
-    /// The wheel centres come from the car's `.rdata` (see [`wheel_centres`]); without it they are derived from the hard points.
+    /// The wheel centres come from the car's `.rdata` (see [`wheel_centres`]); 41 of the 71 cars have one, the others keep the
+    /// constructor values.
     pub fn from_params(p: &dyn ss_vehicle::Params, rdata: Option<&[u8]>) -> CarSpec {
         let mut s = VehicleSettings::load(p);
         if s.steering.time_steering_to_sensitivity.samples().is_empty()
@@ -46,11 +47,10 @@ impl CarSpec {
         {
             s.steering.time_steering_to_sensitivity = ss_vehicle::Curve::new(samples, x_max, 1.0);
         }
-        let hubs = rdata.and_then(wheel_centres).unwrap_or_else(|| centres_from_hard_points(&s));
-        CarSpec::from_settings(s, hubs)
+        CarSpec::from_settings(s, rdata.and_then(wheel_centres))
     }
 
-    pub fn from_settings(s: VehicleSettings, hubs: [[f32; 4]; 4]) -> CarSpec {
+    pub fn from_settings(s: VehicleSettings, hubs: Option<[[f32; 4]; 4]>) -> CarSpec {
         let c = &s.chassis;
         let (l, w, h) = (c.chassis_length_for_inertia, c.chassis_width_for_inertia, c.chassis_height_for_inertia);
         let k = c.inertia_scale * c.mass * (1.0 / 12.0);
@@ -77,12 +77,6 @@ pub fn wheel_centres(d: &[u8]) -> Option<[[f32; 4]; 4]> {
         *o = [f(2 + 3 * k)?, f(3 + 3 * k)?, f(4 + 3 * k)?, 0.0];
     }
     Some(out)
-}
-
-/// Wheel centres from the registered axle hard points when the car has no `.rdata`.
-pub fn centres_from_hard_points(s: &VehicleSettings) -> [[f32; 4]; 4] {
-    let (f, r) = (s.suspension.front_axle_hard_point, s.suspension.rear_axle_hard_point);
-    [[f[0].abs(), f[1], f[2], 0.0], [-f[0].abs(), f[1], f[2], 0.0], [r[0].abs(), r[1], r[2], 0.0], [-r[0].abs(), r[1], r[2], 0.0]]
 }
 
 /// Car frame (lateral, up, forward) from a forward direction and an up hint; right-handed.

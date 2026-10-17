@@ -392,10 +392,13 @@ impl<H: Hooks> VehicleSim<H> {
         (mid(p[0], p[1]), mid(p[2], p[3]), p)
     }
 
-    /// Wheel centres in the body frame (`<car>.rdata`, order front +x, front -x, rear +x, rear -x) and the first ray set-up
+    /// Wheel centres in the body frame (`<car>.rdata`, order front +x, front -x, rear +x, rear -x; `None` keeps the constructor values of the cars without that file) and the first ray set-up
     /// (`0x8c50d0`, `0x8c5af0`): wheelbase, track, ray starts and ends from the body's current frame.
-    pub fn place(&mut self, body: &impl RigidBodyView, centres: [[f32; 4]; 4]) {
-        self.susp.set_hubs(&self.cfg.suspension, centres);
+    pub fn place(&mut self, body: &impl RigidBodyView, centres: Option<[[f32; 4]; 4]>) {
+        match centres {
+            Some(c) => self.susp.set_hubs(&self.cfg.suspension, c),
+            None => self.susp.set_default_hubs(),
+        }
         self.f.wheelbase = self.susp.wheelbase;
         self.f.track = self.susp.track;
         self.susp.prepare(&self.cfg.suspension, &crate::suspension::Frame::of(body));

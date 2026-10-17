@@ -83,7 +83,20 @@ fn dropped_car_settles_on_its_suspension() {
 }
 
 #[test]
-fn throttle_grows_speed_within_the_curve_bound() {
+fn a_car_without_rdata_stands_on_the_constructor_wheel_centres() {
+    let spec = spec_or_skip!("aimusclecar_05");
+    assert!(spec.hubs.is_none(), "this car has no .rdata in the archives");
+    let mut w = plane();
+    let mut car = Car::spawn(&mut w, spec, v3(0.0, 0.5, 0.0), Quat::IDENTITY);
+    let r = run(&mut w, &mut car, Controls::default(), 150);
+    let up = w.body(car.body).tf.rot.rotate(v3(0.0, 1.0, 0.0));
+    println!("FIG nordata.origin_height_mm={:.0} nordata.wheelbase_mm={:.0}", car.origin(&w).y * 1000.0, car.sim.susp.wheelbase * 1000.0);
+    assert_eq!(r.wheels_on_ground, 4);
+    assert!(up.y > 0.995 && car.origin(&w).y > -0.2 && car.origin(&w).y < 0.4, "{:?}", car.origin(&w));
+}
+
+#[test]
+fn throttle_accelerates_within_tyre_grip() {
     let spec = spec_or_skip!("musclecar_12");
     let mut w = plane();
     let mut car = Car::spawn(&mut w, spec.clone(), v3(0.0, 0.1, 0.0), Quat::IDENTITY);

@@ -262,11 +262,24 @@ pub struct SuspensionInputs {
 }
 
 impl SuspensionState {
+    /// Constructor `0x8e1900` values of the four wheel centres (`Suspension+0x1a0..`), used by the cars that have no `.rdata`:
+    /// x/z from literals, y = the constructor's spring length (0.66 front, 0.57 rear) plus the constructor's wheel radius 0.37.
+    pub fn set_default_hubs(&mut self) {
+        let (yf, yr) = (0.66f32 + 0.37, 0.37f32 + 0.57);
+        self.hubs = [[0.86, yf, 1.32, 0.0], [-0.86, yf, 1.32, 0.0], [0.92, yr, -1.31, 0.0], [-0.92, yr, -1.31, 0.0]];
+        self.set_axes();
+    }
+
+    fn set_axes(&mut self) {
+        let h = self.hubs;
+        self.wheelbase = h[0][2] - h[2][2];
+        self.track = (((h[0][0] - h[1][0]) + h[2][0]) - h[3][0]) * 0.5;
+    }
+
     /// `0x8e1cc0` fed with the four wheel centres of `<car>.rdata`: y gains the axle's spring length.
     pub fn set_hubs(&mut self, s: &Suspension, centres: [[f32; 4]; 4]) {
         self.hubs = centres;
-        self.wheelbase = centres[0][2] - centres[2][2];
-        self.track = (((centres[0][0] - centres[1][0]) + centres[2][0]) - centres[3][0]) * 0.5;
+        self.set_axes();
         for k in 0..4 {
             let spring = if k < 2 { s.front_axle_suspension_spring_length } else { s.rear_axle_suspension_spring_length };
             self.hubs[k][1] = spring + centres[k][1];
