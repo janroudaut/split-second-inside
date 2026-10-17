@@ -215,4 +215,11 @@ view = open(os.path.join(ROOT, "ss/ss-engine/src/view.rs")).read()
 check("view.rs: reference ratio 16/9, Hor+ option separate, D3D left-handed 0..1 projection",
       "pub const REF_ASPECT: f32 = 16.0 / 9.0;" in view and "HorPlus" in view and "far / (far - near)" in view)
 check("XBOX360_PAD rows equal the 45 bound rows of exe table 0 (action, kind, token, hat angle)", rust == exe, f"{len(rust)} vs {len(exe)}")
+pad = open(os.path.join(ROOT, "ss/ss-pad/src/lib.rs")).read()
+check("ss-pad: forbids unsafe, builds gilrs with default filters off (no dead zone), no hard-coded threshold",
+      pad.startswith("#![forbid(unsafe_code)]") and "with_default_filters(false)" in pad and "ss_engine::PRESS_THRESHOLD" in pad)
+check("ss-pad: every DirectInput button bit of the Xbox rows has a gilrs source (A B X Y LB RB Back Start LS RS + D-pad)",
+      all(f"button::{n}" in pad for n in "A B X Y LB RB BACK START LS RS UP DOWN LEFT RIGHT".split()))
+cargo = open(os.path.join(ROOT, "ss/ss-engine/Cargo.toml")).read()
+check("ss-engine stays free of gilrs (the dependency lives in ss-pad)", "gilrs" not in cargo)
 done()
