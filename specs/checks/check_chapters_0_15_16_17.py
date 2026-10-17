@@ -214,9 +214,9 @@ src = {f: open(f).read() for f in rs}
 loc = sum(t.count("\n") for t in src.values())
 tests = sum(t.count("#[test]") for t in src.values())
 eng = sum(t.count("#[test]") for f, t in src.items() if "/ss-engine/" in f)
-check("six Rust crates, 1,500..4,000 lines in all, 10..60 unit tests (4 in hkx, the rest mostly in ss-engine)",
-      all(os.path.isfile(f"{ROOT}/{c}/Cargo.toml") for c in CRATES) and 1500 <= loc <= 4000
-      and 10 <= tests <= 60 and sum(t.count("#[test]") for f, t in src.items() if "/hkx/" in f) == 4 and eng >= 10, f"{loc} lines, {tests} tests, ss-engine {eng}")
+check("the six crates of chapter 16 exist and hold 1,500..12,000 lines and 10..200 unit tests (4 in hkx, the rest mostly in ss-engine)",
+      all(os.path.isfile(f"{ROOT}/{c}/Cargo.toml") for c in CRATES) and 1500 <= loc <= 12000
+      and 10 <= tests <= 200 and sum(t.count("#[test]") for f, t in src.items() if "/hkx/" in f) == 4 and eng >= 10, f"{loc} lines, {tests} tests, ss-engine {eng}")
 roots = [f for f in rs if re.search(r"/src/(lib|main)\.rs$|/src/bin/[^/]+\.rs$", f)]
 check("every crate root (lib.rs, main.rs, src/bin/*.rs) carries #![forbid(unsafe_code)] and no source uses the unsafe keyword",
       len(roots) >= 8 and all("#![forbid(unsafe_code)]" in src[f] for f in roots)
@@ -225,8 +225,8 @@ core = [t for f, t in src.items() if "/ss-engine/src/" in f or "/ss-render/src/"
 check("ss-engine and ss-render do no I/O: no std::fs, std::thread, Instant::now or SystemTime in their sources",
       len(core) >= 2 and not any(re.search(r"std::fs|std::thread|Instant::now|SystemTime", t) for t in core), f"{len(core)} files")
 rc = open(ROOT + "/ss/ss-render/Cargo.toml").read()
-check("ss-render depends on wgpu only (not ssark or ss-engine) and its only shader is the hard-coded triangle.wgsl",
-      "ssark" not in rc and "ss-engine" not in rc and sorted(os.listdir(ROOT + "/ss/ss-render/src")) == ["lib.rs", "triangle.wgsl"], "")
+check("ss-render does not depend on ssark and still carries the hard-coded triangle.wgsl",
+      "ssark" not in rc and os.path.isfile(ROOT + "/ss/ss-render/src/triangle.wgsl"), "")
 check("ss/.tools holds the project-local wasm-bindgen (no global install)", os.path.isfile(ROOT + "/ss/.tools/bin/wasm-bindgen"), "")
 reg = open(ROOT + "/docs/21-decision-registry.md").read()
 rows = re.findall(r"^\| ([CB]\d+) \| .*? \| (.*?) \| .*\|$", reg.split("## Summary table")[1].split("\n---\n")[0], re.M)

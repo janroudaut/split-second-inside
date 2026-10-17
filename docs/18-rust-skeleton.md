@@ -7,6 +7,8 @@ Task T8 (skeleton), task T9 (gamepads and resolutions, section 8) and the shader
 
 ## 2. Structure
 
+**[obs]** The workspace members are those of `ss/Cargo.toml`; `specs/checks/check_workspace_crates.py` fails when a member has no row in the table below (it reads the member list, no count is hard-coded).
+
 ```mermaid
 flowchart TD
   native["ss-native<br/>winit binary, file Storage"] --> engine
@@ -19,7 +21,7 @@ flowchart TD
   class engine,render,ssark core
 ```
 
-**[obs]** `ss-render` does not depend on `ss-engine` (unlike the diagram of `docs/11`, where it depended on `ssark`): there is no reason to link them as long as the renderer consumes no game data. **[inf]** This link will come with meshes/textures.
+**[obs]** At the skeleton stage `ss-render` did not depend on `ss-engine`; the renderer core now does (`ss/ss-render/Cargo.toml`, `docs/29`). The diagram above is the skeleton; the pure crates added by phase 2 are listed in the table and have no platform dependency.
 
 | Crate | Content **[obs]** |
 |---|---|
@@ -28,6 +30,18 @@ flowchart TD
 | `ss-render` | `Renderer::new(&Instance, Surface, w, h)`, `resize` (reconfigures the surface and recreates the depth target, size clamped to the adapter limit), `size`, `render`. The triangle and the background are drawn by `triangle.wgsl` (hard-coded vertices, `vertex_index`). Does not create the surface: the caller supplies it (window on native, canvas on the web). |
 | `ss-native` | `FileStorage` (`std::fs`, seek + read_exact), `winit` 0.30 loop (`ApplicationHandler`), argument = `.ark` archive whose table is listed. `SS_FRAMES=N` quits after N frames (test). |
 | `ss-web` | `#![cfg(target_arch = "wasm32")]`; `start(canvas)`, `resize(w, h)` exported by `wasm-bindgen`; `BlobStorage` (`File.slice` + `arrayBuffer`). |
+| `ss-assets` | Asset crate: archive entry kinds, `r0108` models, `SXET` containers, streamed DDS textures, `.params` files and level manifests, from bytes. `docs/23`. |
+| `ss-shader` | Direct3D 9 SM3 bytecode parser, typed IR, WGSL translator and test interpreter. `docs/24`. |
+| `ss-physics` | Rigid-body world replacing the subset of Havok 5.5 the game uses. `docs/25`. |
+| `ss-vehicle` | Driving model transcribed from the vehicle update `0x8c1450` (aero, brakes, catch-up, weight transfer...). `docs/review/06b-vehicle-update.md`. |
+| `ss-game` | Main loop and game state machine, pure. `docs/26`. |
+| `ss-rewind` | Time rewind rings and state machine, pure. `docs/26`. |
+| `ss-camera` | Camera state, Tripod behaviours, blenders, modes and CameraDirector plan grammar, pure. `docs/27`. |
+| `ss-audio-formats` | Decoders for the audio data (FSB4/FEV1 banks, mixer XML), bytes in, no playback. `docs/28`. |
+| `ss-gfx-formats` | Decoder for the Scaleform GFx movies (tags, ActionScript 1/2 bytecode), bytes in, no drawing. `docs/28`. |
+| `ss-gfx-vm` | ActionScript 1/2 virtual machine for the GFx movies on top of `ss-gfx-formats`, no rendering. Documentation chapter pending **[?]**. |
+| `ss-display` | Display plan from a user setting and a capability report; adapter ranking with a hybrid-laptop policy. `docs/32`. |
+| `ss-ai` | AI as pure logic: manager update order, drivers, difficulty data, rubber banding, control output. `docs/30` (pending **[?]**). |
 
 ## 3. Native and web flow
 

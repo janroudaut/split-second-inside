@@ -171,7 +171,6 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_physics_crate.py` | the `ss-physics` crate: tables replayed from the exe, world constants, TOI policy, scenarios | 5 |
 | `check_assets_crate.py` | the `ss-assets` crate: census, `r0108` A/B over 12,361 models, DDS/SXET structure, `.params` lexer tables in the exe, level manifest, wasm build | 2 |
 | `check_shader_crate.py` | the `ss-shader` crate: 75,262 bytecodes parsed, translated and validated, interpreter against `sm3sim.py`, GPU run of the WGSL | 4 |
-| `check_vehicle_update.py` | the vehicle update `0x8c1450`: call chain, 27 steps, constants, function fingerprints, the `ss-vehicle` crate | 6 |
 | `check_ai.py` | AI class hierarchies, `cAIManager` update and placement in the frame, driver construction, per-car difficulty data, dead code | 8 |
 | `check_ark_decode.py` | every entry of every archive decodes (LZSS, 4-byte prefix as size) | 2 |
 | `check_ark_hash.py` | the path hash is `h*31 + c`; the 19 paths of `frontendpowerplays.ark` find their entries | 2 |
@@ -215,6 +214,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_tools.py` | the `TweakVar` system, the `.params` loader, the debug menus, live updates | 13 |
 | `check_vehicle_configs.py` | two vehicle-setting trees: the game's config linked by name (71 files) and the Havok vehicle kit data | 6 |
 | `check_vehicle_update.py` | the per-vehicle update `0x8c1450`: substep order, call sequence, vehicle object and binder, the truck correction of `0x7d4740`, Havok motion slots, curve evaluator, constants and the 13 transcribed pieces, the `ss-vehicle` crate | 6 |
+| `check_workspace_crates.py` | every member of the `ss/` workspace exists and has a role row in `docs/18` section 2 (the member list is read, no count is pinned) | 16 |
 | `check_vehicle_tree_b.py` | the second vehicle-settings tree has no reader, the 32 collision layers have names, the role of the chassis ray-reject listener | 6 |
 | `check_vehicle_registrars.py` | the 17 sibling registrars of `0x8df100` and the settings table they define (227 lines) | 6 |
 | `check_vehicle_registry.py` | the Chassis registrar `0x8df100`: 2,053 occurrences in the registered group, data ranges equal code ranges, nine mass slots | 6 |
