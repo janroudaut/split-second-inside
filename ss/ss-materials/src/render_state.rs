@@ -175,7 +175,7 @@ pub enum Value {
     Dyn(&'static str),
 }
 
-/// One write; `guard` is empty when unconditional, else the comparison and the jump that skips it (executed when the jump is not taken).
+/// One write; `guard` is empty when unconditional, else the comparisons and jumps that skip it, outermost first, joined with ` && ` (executed when no jump is taken).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Write {
     pub state: u16,

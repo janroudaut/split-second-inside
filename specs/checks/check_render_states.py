@@ -174,6 +174,11 @@ dec.walk(0x78BC20)
 dw = [w for w in dec.log if w["kind"] == "set" and w["addr"] < 0x78BCEF]
 check("0x78bc20 draws the decals with depth test LESSEQUAL and no depth write, colour write on RT0 and RT2 but not RT1, and a depth bias",
       {(w["id"], w["value"]) for w in dw} >= {(7, 1), (14, 0), (23, 4), (168, 7), (190, 0), (191, 7)} and any(w["id"] == 195 for w in dw), sorted((w["id"], w["value"]) for w in dw))
+chain = lambda name, st: [g for v in P[name] for (i, _, g) in v["guarded"] if i == st]  # noqa: E731
+check("guard chains name the toggle of the block, outermost first: decal_alphablend blend writes carry [0xd3689c] (0x78bccf) after the section flag [0xd11720] and [0xd71578] (0x78bb50, jne); pre_zed masks carry [0xd71550] then [0xd71578]",
+      has(0x78BC20, 0xB0, "cmp byte ptr [0xd3689c], 0") and has(0x78BB40, 0x20, "cmp byte ptr [0xd71578], 0")
+      and all("[0xd11720]" in g and g.index("[0xd11720]") < g.index("[0xd71578]") < g.index("[0xd3689c]") for g in chain("decal_alphablend", 19)) and chain("decal_alphablend", 19)
+      and all("[0xd71550]" in g and g.index("[0xd71550]") < g.index("[0xd71578]") for g in chain("pre_zed", 168)) and chain("pre_zed", 168), chain("decal_alphablend", 19)[:1])
 check("alpha (0x4b7340): blend SRCALPHA/INVSRCALPHA ADD, depth test LESSEQUAL without depth write",
       any(v.get(27) == 1 and v.get(19) == 5 and v.get(20) == 6 and v.get(171) == 1 and v.get(7) == 1 and v.get(14) == 0 and v.get(23) == 4 for v in vals("alpha")))
 check("corona (0x78c2a0): blend SRCALPHA/ONE, depth test LESSEQUAL, no depth write, colour write RT0 only",

@@ -112,7 +112,7 @@ For every record, every parameter or sampler **whose name is in the stage table*
 
 ### 5.2 Sampler states **[obs]/[inf]**
 
-The eight pairs of an `IRDS` sampler are always the keys `0 1 2 4 5 6 7 9` in this order (51,334 of 51,334). `0x516a80` is the routine that applies a sampler state block to the device: thirteen `SetSamplerState` calls (device slot `+0x114`) with the types 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 13, 12, 11 in this order (when the block's filtering flag is off, the mip filter is 0, the mip level 0 and the anisotropy 1), the vertex samplers at index `+ 0xf1` (`D3DVERTEXTEXTURESAMPLER0` = 257), a magnification filter of 3 mapped to 2 (anisotropy is minification only) **[obs]**.
+The eight pairs of an `IRDS` sampler are always the keys `0 1 2 4 5 6 7 9` in this order (51,334 of 51,334). `0x516a80` is the routine that applies a sampler state block to the device: sixteen `SetSamplerState` call sites (device slot `+0x114`), thirteen on any one path, with the types 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 13, 12, 11 in this order (the no-filter branch rewrites 7, 9 and 10 with constants; field offsets in docs/35 section 9) (when the block's filtering flag is off, the mip filter is 0, the mip level 0 and the anisotropy 1), the vertex samplers at index `+ 0xf1` (`D3DVERTEXTEXTURESAMPLER0` = 257), a magnification filter of 3 mapped to 2 (anisotropy is minification only) **[obs]**.
 
 | Key | `D3DSAMP` | Raw values in the data | Reading |
 |---|---|---|---|

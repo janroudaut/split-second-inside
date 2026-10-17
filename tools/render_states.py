@@ -577,7 +577,7 @@ def pass_variants(exe):
     for st in sites(exe):
         e = effective(st["scope"])
         definite = tuple(sorted((i, v["value"]) for i, v in e.items() if v["value"] is not None))
-        alt = tuple(sorted((i, a[0], a[1][0].split(": ", 1)[1] if a[1] else "") for i, v in e.items() for a in v["alt"]))
+        alt = tuple(sorted((i, a[0], " && ".join(g.split(": ", 1)[1] for g in a[1])) for i, v in e.items() for a in v["alt"]))
         alt = tuple(dict.fromkeys(alt))
         key = (definite, alt)
         vs = by.setdefault(st["name"], {})
