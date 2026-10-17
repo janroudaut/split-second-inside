@@ -1804,6 +1804,7 @@ name = "ss-web"
 version = "0.1.0"
 dependencies = [
  "js-sys",
+ "ss-display",
  "ss-engine",
  "ss-render",
  "wasm-bindgen",
