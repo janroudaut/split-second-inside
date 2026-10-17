@@ -1,0 +1,12 @@
+[package]
+name = "ss-level"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ss-assets = { path = "../ss-assets" }
+hkx = { path = "../../hkx" }
+ssark.workspace = true
+
+[dev-dependencies]
+ssark.workspace = true
