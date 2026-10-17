@@ -6,7 +6,7 @@ in the commercial executable, of the tools the developers used to modify them du
 options? In other words: what is **live** and what is **dead code**?
 
 **Tags.** **[obs]** = measured by [`specs/checks/check_tools.py`](../../specs/checks/check_tools.py) (67 assertions, about 7 s, all
-pass); **[inf]** = deduced from the disassembly or from names, not locked by a check; **[?]** = unknown. Addresses are those
+pass) and by [`specs/checks/check_params_parser.py`](../../specs/checks/check_params_parser.py) (34 assertions: parser, lexer, run-time names, write path); **[inf]** = deduced from the disassembly or from names, not locked by a check; **[?]** = unknown. Addresses are those
 of the executable on disk; the game was never run (static analysis only). The names `Tweak…`, `NServer::…`,
 `Oats::…`, `Catnip` come from the type information (RTTI) and the strings of the exe, not from an original source.
 
@@ -23,7 +23,9 @@ of the executable on disk; the game was never run (static analysis only). The na
 | The `.params` format | CRLF text: `!directory:`, group headers `/A/B:`, lines `'name' = value (min, max);`; **a variable path = group without the leading slash + "/" + name** | [obs] |
 | The lexer | 18 token names (`TOK_EOF`...`TOK_STATE_NONE`); the name table is **read by no code** | [obs] |
 | The range written in the files | equal to the range given at registration in **97.1%** of the 3,544 lines compared | [obs] |
-| Who loads a `.params`? | **143 functions** construct an `NServer::Loader`; its six callbacks pass typed values to the **tweak systems** by path prefix | [obs] on the structure, [inf] on the role |
+| Who loads a `.params`? | **143 functions** construct an `NServer::Loader` and call the parser `0xabc460` (lexer `0xabb5e0`); its callbacks pass typed values to the **tweak systems** by path prefix | [obs] (§6.3) |
+| Where do the run-time names come from? | objects **register nodes under names they build** (group stack, `sprintf`) **before** the load; the camera data managers route by name themselves | [obs] on the mechanisms, [inf] on the coverage (§6.4) |
+| Who writes a `.params`? | **nothing in the exe**: the node export exists, but the only output sink (`NullTweakInterface`) is made of `ret` stubs | [obs] / [inf] (§6.5) |
 | Debug menus and options | a real **debug menu** (`InGameUI::cDebugMenu`) is constructed **unconditionally** and its `.gfx` ships; 37 `game_setup/…` options; 41 `DebugCheat_…` actions | [obs] |
 | Live or dead in the commercial build? | the **infrastructure** is live (registry, nodes, file reads); the **outputs to external tools** are dead (no network `TweakInterface` class); the **menus** exist but **how they are reached on screen remains unknown** | see §8 |
 
@@ -236,9 +238,10 @@ The exe contains, at `0xd5e608`-`0xd5e64c`, a table of **18 pointers** to token 
 `TOK_COLON`, `TOK_SEMICOLON`, `TOK_SQUARE_OPEN/CLOSE`, `TOK_ROUND_OPEN/CLOSE`, `TOK_EQUALS`, `TOK_DIRECTORY`, `TOK_STRING`,
 `TOK_QUOTED_STRING`, `TOK_INT`, `TOK_FLOAT`, `TOK_TOO_LONG`, `TOK_ERROR`, `TOK_STATE_NONE` (in this order in memory). **No
 32-bit word of the exe points into this table**: it is read by no code (lexer logging or debugging
-compiled out of the commercial version **[inf]**). The nine punctuation tokens match the signs above; there is **no
-boolean token**: `true` / `false` are words **[inf]**. The literal `!directory` does not exist in the exe (the lexer recognizes
-`!` followed by a word **[inf]**).
+compiled out of the commercial version **[inf]**). The **numbering** is nevertheless live: the lexer `0xabb5e0` returns the position of
+the name in this table (`!` = 1, `,` = 2, `:` = 3, `;` = 4, `[` = 5, `]` = 6, `(` = 7, `)` = 8, `=` = 9, path = 10, word = 11, number = 13 or 14),
+see §6.3 **[obs]**. There is **no boolean token**: `true` / `false` are words compared by the parser **[obs]**. The literal `!directory`
+does not exist in the exe: the lexer returns `!` as a token and the parser accepts any word after it **[obs]** (§6.3).
 
 ### 5.3 The path of a variable **[obs]**
 The rule "**path = group without the leading slash + "/" + name, `NN;` prefix kept**" yields a registered name for
@@ -252,7 +255,7 @@ Two findings:
   71,720 lines, `PostProcessDatabase` 68,808, `Vehicles` 62,744, `Cameras` 58,361, `Powerplays` 40,514). Their names are built
   at run time (vehicle settings, post-processing keys) or read by data managers (`cCameraDataManager`,
   `cCameraDirector` are `TweakSystem`s, §7) **[inf]**. The number "385" is therefore a **lower bound** of the share of the files
-  that goes through named variables.
+  that goes through named variables. Section 6.4 traces the three mechanisms behind the other lines.
 
 ### 5.4 The ranges **[obs]**
 For the 201 names with static integer or float registration with literal bounds and present in the files, the file's `(min, max)`
@@ -284,17 +287,16 @@ sequenceDiagram
 comparison (`0x530a10`), then call of a typed slot of the system (`+0x1c`/`+0x14`, `+0x1c`/`+0x14`, `+0x28`/`+0x20`, `+0x28`/`+0x20`, `+0x40`,
 `+0x2c`). **143 functions** construct an `NServer::Loader` (call graph): this is the common entry of the consumers of
 `.params` (strings `Resident|Generic/Params/RigidBodies.params`, `GameLogic/GameplayParameters.params`, etc. in these functions).
-**[inf]** The six slots are the callbacks of a parser: one per value type (integer, float, boolean, string, array...);
-the parser itself (the code that reads `!directory`, `=`, `;`) has not been located **[?]**.
+**[obs]** The six slots are the callbacks of a parser: one per value type. The parser itself, the code that reads `!directory`, `=` and `;`,
+is `0xabc460` (§6.3).
 
 ### 6.1 The `Oats` family: three serializers
 `Oats::cSerialise` has three children **[obs]** (RTTI): `cSerialiseBIN`, `cSerialiseXML` and **`cSerialiseTweakVar`**. The number of game
 functions (below `0xb00000`) that construct them **[obs]**: **XML 37**, **BIN 6**, **TweakVar 5**. The five of the last are `0x58fb60`
 (debug page manager: reads/writes `DebugPages`, `Visible`, `CurrentPage`, `ActiveList`, that is, **the page state**),
 `0x8b4a10`, `0xa08140`, `0xa0a820` and `0xa0aba0` (audio dynamic mixer: paths `Audio/DynamicMixer`). On the game side, the tweak variable
-serializer thus serves only to **save and restore tool states**; the bulk of the shipped `.params` goes through the
-loader above **[inf]** (both mechanisms share the format, but the code linking them is not traced **[?]**).
-The use of the XML serializer (37 functions) is **[?]**: the `.xml` powerplay timeline files (`powerplays/timelines/….xml`, names resolved) are a candidate **[inf]**.
+serializer is thus a **registrar** that exposes the state of those objects as nodes (§6.5); the bulk of the shipped `.params` goes through the
+loader above (§6.3). The 37 XML sites read `.xml` data files, not `.params` (§6.5).
 The suffixes `_r`, `_g`, `_b`, `_x`, `_y`, `_frange`, `_xrange`, `_grange` of the strings `0xbb25b8..0xbb25e0` show that colors,
 vectors and curves register **companion nodes** under `name_suffix` **[obs]** for the strings, **[inf]** for their use.
 
@@ -302,6 +304,103 @@ vectors and curves register **companion nodes** under `name_suffix` **[obs]** fo
 32 instantiations of the template `TweakVar::cTweakableClassHelper<T>` (31 `GameLogicNew::…` classes such as `cScoring`, `cLaps`, `cNemesis`,
 `cNearMiss`, `cRanking`... plus `InGame::cInGameResources`) derive from `cTweakableBase` **[obs]**. **[inf]** These are the "classes with settings" whose fields are the
 `RaceSetup/…` paths (204 literal paths, of which 131 under `RaceSetup/Scoring/`): the race logic is **data-driven**.
+
+### 6.3 The parser `0xabc460` and its lexer `0xabb5e0`
+
+*Answer to former open point 1.* **[obs]** (`check_params_parser.py`) Every one of the 143 loader-constructing functions calls the
+same parser, `0xabc460` (844 bytes), after `NFile::Loader`/`Loader` (`0x402f10`) has opened the file by its virtual path
+(`Resident(noassert)|…`, `root(noassert)|SPLITSECOND.PARAMS`...). The parser pulls tokens from the lexer `0xabb5e0` and calls the
+virtual slots of the `NServer::Loader` (table `0xba48bc`):
+
+| Token sequence (ids from the table of §5.2) | Action | Loader slot |
+|---|---|---|
+| `!` word `:` word-or-path-or-number | the `!directory: /x` line | slot 4, `+0x10` = `0x8881c0`, a bare `ret 8`: **parsed, then discarded** |
+| path `:` (id 10, or a word containing `/` or `-`) | group header | slot 5, `+0x14` = `0x41d1a0`: strips the leading `/`, stores the text in `this+0x18` |
+| name `=` integer [`(` lo `,` hi `)`] | integer, optional range | `0xabbe00` then slot 6, `+0x18` |
+| name `=` float [`(` lo `,` hi `)`] | float, optional range | `0xabbf20` then slot 8, `+0x20` |
+| name `=` word `true` / `false` | boolean | slot 11, `+0x2c` |
+| name `=` any other word or quoted string | string (enumerations included) | slot 10, `+0x28` |
+| name `=` `[` integers `]` / `[` floats `]` / `[` `]` | list, optional range | `0xabc060` (slot 7, `+0x1c`) / `0xabc200` (slot 9, `+0x24`); the empty list takes the float form |
+
+```mermaid
+flowchart LR
+    F["file bytes"] --> L["lexer 0xabb5e0<br/>ids 1-9 punctuation, 10 path,<br/>11 word, 13/14 number, 15 too long"]
+    L --> P["parser 0xabc460<br/>switch on 1, 10, 11, 16"]
+    P -->|"! … :"| S4["slot 4: ret 8"]
+    P -->|"path :"| S5["slot 5: group = path"]
+    P -->|"name ="| V["readers 0xabbe00 / 0xabbf20 /<br/>0xabc060 / 0xabc200"]
+    V --> S["slots 6-11: group/name,<br/>offered to every TweakSystem"]
+```
+
+Findings **[obs]** unless marked:
+
+- The lexer is a character state machine (initial state 17 = `TOK_STATE_NONE`). The nine punctuation signs come out of a two-level
+  switch (byte map `0xabbdb8`, targets `0xabbd84`); each returns its id, or **15 (`TOK_TOO_LONG`) when the token buffer is
+  exhausted** (0x200 bytes for names, 0x400 for values). `'` and `"` open a quoted state (12) closed by the same character, with `\'` and `\\`
+  as the only escapes; a quoted and a bare word both come back as id 11, so **`'true'` between quotes is a boolean too** and an enumeration
+  value is simply a string **[inf]** for the consequence.
+- A word is made of letters, digits and `# . @ _`; a `-` or `/` turns it into a path (id 10), which may also contain spaces. This is why a
+  header like `Cameras/Data/1257524949.-1680562332.params:` (no leading slash; thousands of such headers, all beginning with `Cameras/` or `CameraDirector/`) is a regular group header.
+  A `#` at token start skips the rest of the line **[inf]** (decompiled loop, not locked by a check).
+- `;` (id 4) has no case in the parser: it is skipped like any other unexpected token, so the terminator is not checked. An empty
+  value (`'name' = ;`, 10,248 lines) calls **no slot**: the variable keeps its previous value **[inf]**.
+- The word after `!` is not compared with `directory` **[inf]** (the only `strcmp` calls of the parser, `0x530970`, test `true` and `false`),
+  and slot 4 does nothing: the `!directory:` header is **documentation for the tools**, the real binding comes from the group headers.
+- The rest of the dispatch is the one of §6: slots 6 to 11 concatenate `group + "/" + name` (the string at `0xba38f4` is `/`), offer the
+  result to each `TweakSystem` of the list `0xd676c0` whose prefix is empty or matches, and the registry ignores an unknown name silently.
+
+### 6.4 How the run-time names reach their nodes
+
+*Answer to former open point 2.* The parser never creates a node: a line only reaches a variable that **already exists in the registry**
+(or in a system that answers by itself). The 99% of lines without a literal path are served by three mechanisms **[obs]** for the code,
+**[inf]** for the coverage of each family of files:
+
+1. **Objects register under names they build, then load.** The same registration points (§2.1) are called with a name assembled at run time,
+   either by `sprintf` (`Vehicles/ColorPalettes/%s/%02d/Paint Color`, `0x41e810`, which then constructs a `Loader` and parses
+   `Vehicles/VehicleColors.params`), or through a **group stack** (`0x841670` push, `0x8415d0` build; twin `0x425330` / `0x425290`).
+   The camera director's four methods use it: `0xa9a970` (`CameraDirector/PowerplaySequenceDirector/<sequence>/Shot<N>/…`),
+   `0xa797c0` (`TakedownTriggers`), `0xa7f9e0` (`Evaluation`, `CameraStyles`, `CameraModes`, `ScreenTransitionTimes`) and `0xa9c4b0`
+   (`TakeDownSequences`). A flag of the stack object selects *register* (nodes `0x487ae0`...) or *unregister* (`0x487a00`), and a second
+   flag the **ordered form `%s/%03d;%s`**: this is the origin of the `NNN;` prefixes seen in the names (34,081 names in the shipped files; `NN;`
+   with 133 names comes from `cSerialiseTweakVar`, `%02d;`). The literal in the file (`'za; Transition Effect Name'`) is the literal of the
+   code. The order "register, then load" is **[obs]** for the palettes and the post-processing, **[inf]** for the camera director.
+2. **The camera data managers answer by themselves.** `cCameraDataManager`, `cBehaviorDataManager`, `cCameraSplineDataManager` and
+   `cCameraDirector` copy the same prefix, the pointer `0xd5a268` (the string `Cameras`), into `this+4`. Their typed slots (integer `+0x14`,
+   float `+0x20`, boolean `+0x2c`; the other slots keep the default no-op) split the path, find the named resource in their
+   `cResourceManager` (`0xa736f0` for the cameras) and hand the value to **the resource's own setters**. The group headers
+   `Cameras/Data/<id>.<id>.params:` therefore address resources, not registry nodes. The strings of those setters were not read here **[?]**.
+3. **Post-processing registers per slot, then loads.** `0x48ba40` builds the prefix of each slot (`PostProcessDatabase/`,
+   `PostProcessDatabaseStatic/` or `UI/Frontend/PostProcessingDatabase/` + the entry name) and calls `0x54d350`, which registers a string, floats and
+   booleans at `prefix/a; Name`, `/b; Fade In Time`, `/c; Fade Out Time`... (and `0x54d700` removes them); `0x48bd00`, `0x48b8c0` and
+   `0x48b700` then load `PostProcessDatabase/*.params` and `Environments/Levels/<level>/Params/PPD/…`. Vehicles follow mechanism 1
+   (chapter 6 §2-3, 17 registrars, 71 files by name).
+
+What remains: the line-by-line share of each mechanism (the group-name census of §5.3 does not separate them) and the setters inside the camera
+resources.
+
+### 6.5 The write path of a file
+
+*Answer to former open point 3.* **[obs]** The export exists up to the sink: a float node's slot 1 (`0x4874f0`) calls slot `+0x24` of an
+interface with `(min, max, value, -1)`, the boolean node (`0x487860`) slot `+0x10`, and the registry's own slot 1 (`0x489c30`) walks the
+children of a group, announcing each group name (`+4`) and exporting each node. **Everything that should turn this into text is absent
+from the exe:**
+
+- the only class deriving from `NServer::TweakInterface` is `NullTweakInterface`, and every slot of its table (`0xba494c`) after the destructor is a bare
+  `ret N`: an export into it writes nothing;
+- no standalone string `!directory` or `directory` exists in the executable, and the lexer needs no keyword for it (§6.3);
+- `Oats::cSerialiseTweakVar` (`0xae2bf0`, the 5 sites of §6.1) does not format text either: `0xae3190` **registers** a boolean node over a field of
+  the serialised object, or **unregisters** it, according to a mode flag (`this+0x2b4`). It is the bridge that lets an `Oats` object expose its
+  fields as nodes, one `Serialise` method serving the three backends **[inf]**.
+
+**[inf]** The writer of `value (min, max);` was therefore a `TweakInterface` implementation that is not in this build, presumably in the
+external tools of §7, and the shipped files are the output of such a tool. The commercial exe contains no reader of the format other than
+the parser above and no writer: a reimplementation needs the parser only. Which tool wrote the files, and who calls the registry's export
+(slot 1), is not decidable from the exe **[?]**.
+
+`cSerialiseBIN` (6 construction sites) and `cSerialiseXML` (37) are not in this path. **[obs]** The 37 XML sites read data files (strings
+`Resident|UI/Frontend/Cameras/Cameras.xml`, `Vehicles/VehicleDatabase.xml`, `UI/Frontend/FrontendMapV2.xml`, the audio swooshes, portals and
+triggers, the powerplay timelines, leaderboards, achievements...) with one tag name per field. The BIN sites are not characterised (`0x49e7a0`
+references `StartPositions`) **[?]**. Whether these serializers also write, in the tools, is **[?]**.
 
 ---
 
@@ -390,8 +489,9 @@ has none (call through a virtual table), the input action that opens it is not i
 | "Developer" starting values that are true (`QA/Enable Info Overlay`, `Freecam_on_2nd_pad`, `Profiler/Display/…`) | **present** | [obs] file bytes; their effect is not traced [?] |
 | Network link to the tools (`TweakInterface`) | **absent**: a single class, the null one | [obs] RTTI |
 | Table of token names | **dead**: no reference | [obs] |
-| Serializer `cSerialiseTweakVar` | **live but marginal**: 5 functions (debug pages, dynamic mixer) | [obs] |
-| Serializers `cSerialiseBIN` (6 functions) and `cSerialiseXML` (37 functions) | **live**; what they read is not established | [obs] / [?] |
+| Serializer `cSerialiseTweakVar` | **live but marginal**: 5 functions (debug pages, dynamic mixer); registers nodes over object fields | [obs] |
+| Serializers `cSerialiseBIN` (6 functions) and `cSerialiseXML` (37 functions) | **live**; they read binary and `.xml` data (§6.5), not `.params` | [obs] |
+| Writing of a `.params` | **absent**: export reaches `NullTweakInterface` only | [obs] / [inf] (§6.5) |
 | Debug menu (code and `.gfx`) | **present and constructed**; on-screen access **unknown** | [obs] / [?] |
 | Options `game_setup/…`, `QA/…`, `debug/…` | **present**, starting values mostly "off"; activation mode unknown (command line? file?) | [obs] names; [?] |
 | Input actions `DebugCheat_…` | **strings present**; binding to keys not verified | [obs] names |
@@ -424,21 +524,26 @@ tools**. Reproducing the original means reproducing this *registry*, its names a
 
 ## What is not known yet
 
-1. **The format parser**: the code that reads `!directory`, `=`, `;` and calls the six loader slots is not located; the
-   token table is dead, so it does not point to it. The exact semantics of the six slots (integer, float...) are [inf].
+1. ~~**The format parser**: the code that reads `!directory`, `=`, `;` and calls the six loader slots is not located.~~
+   Answered in §6.3: parser `0xabc460`, lexer `0xabb5e0`, slots 4 to 11 identified (`check_params_parser.py`). Still open: the exact
+   handling of a `TOK_TOO_LONG` token and of a `#` comment are read from the decompilation only [inf].
 2. **The link between the shipped `.params` and the nodes** for the ~99% of lines whose name is not a literal (vehicles,
-   cameras, post-processing): names built at run time, or dedicated data managers? Partly answered for the vehicles: [chapter 6](06-driving-and-collisions.md) §2-3 binds the 71 `/Vehicles/Config/<name>` files by name to the 227 settings of 17 registrars; cameras and post-processing remain open.
-3. **The write path** of a file (saving): the node export is readable, but the caller that produces
-   `value (min, max);` is not traced; `cSerialiseBIN` / `cSerialiseXML` have no caller found.
+   cameras, post-processing): names built at run time, or dedicated data managers? Answered in §6.4 for the mechanism: objects register nodes under built names before the load (palettes, camera director, post-processing), and the camera data managers route `Cameras/…` paths to their resources; vehicles: [chapter 6](06-driving-and-collisions.md) §2-3. Still open: the share of each mechanism per line, and the setters inside the camera resources.
+3. ~~**The write path** of a file (saving): the caller that produces `value (min, max);` is not traced.~~ Answered in §6.5: the exe has
+   no text writer (only `NullTweakInterface` receives the export); `cSerialiseXML` reads `.xml` data. Still open: the caller of the registry's
+   export slot and the role of the 6 `cSerialiseBIN` sites [?].
 4. **How the debug menu is opened** and the exact role of `game_setup/use_dev_menus`, `Cheats/CheatEvenInSubmission`, the
    `DebugCheat_…` actions and a possible command line (nothing other than `/revoke` was seen in chapter 3).
 5. **The final values** (not only starting values) of the BSS variables: initialized by other functions? Never compared with the
    files.
 6. **The 8 names** whose file range differs from that of the code: which function rewrites the range, and when?
-7. **The role of the 4,053 dynamic sites** taken one by one (groups, built names): only `0x8df100` (31) and `0x412fc0` (37 names) have been read here. [Chapter 6](06-driving-and-collisions.md) §2 reads the vehicle part further: `0x8df100` is the Chassis block of 17 sibling registrars that declare 227 settings (`check_vehicle_registrars.py`); the other families (cameras, post-processing) are still open.
+7. **The role of the 4,053 dynamic sites** taken one by one (groups, built names): only `0x8df100` (31) and `0x412fc0` (37 names) have been read here. [Chapter 6](06-driving-and-collisions.md) §2 reads the vehicle part further: `0x8df100` is the Chassis block of 17 sibling registrars that declare 227 settings (`check_vehicle_registrars.py`); the camera and post-processing families are traced in §6.4 (mechanism only; the per-site census is still open).
 8. **The `Catnip/…` keys on the protocol side**: exact form of the messages, outside lighting (`0x851e00`).
 
 ## Checks that lock down this chapter
+[`specs/checks/check_params_parser.py`](../../specs/checks/check_params_parser.py) (34 assertions): loader vtable and the no-op `!directory` slot, parser and
+lexer (token ids against the name table, switch, readers), run-time registration (group stack, `NNN;` names, palettes, camera managers, post-processing),
+write path (null interface, export, no writer string, XML sites).
 [`specs/checks/check_tools.py`](../../specs/checks/check_tools.py) (67 assertions): classes and typed registration points, layout
 of a node, lazy registry, lock, setters without clamping, typed slots of the registry, initializer table (4,869 entries) and
 regularity of the static registrations, counts per entry point (byte scan = linear disassembly), literal names
