@@ -8,6 +8,25 @@ pub struct Renderer {
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
     pipeline: wgpu::RenderPipeline,
+    max_dim: u32,
+    depth: wgpu::TextureView,
+}
+
+const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
+
+fn depth_view(device: &wgpu::Device, w: u32, h: u32) -> wgpu::TextureView {
+    device
+        .create_texture(&wgpu::TextureDescriptor {
+            label: Some("depth"),
+            size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: DEPTH_FORMAT,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+        })
+        .create_view(&Default::default())
 }
 
 impl Renderer {
@@ -23,7 +42,8 @@ impl Renderer {
             })
             .await
             .expect("périphérique GPU refusé");
-        let mut config = surface.get_default_config(&adapter, width.max(1), height.max(1)).expect("surface incompatible");
+        let max_dim = device.limits().max_texture_dimension_2d;
+        let mut config = surface.get_default_config(&adapter, width.clamp(1, max_dim), height.clamp(1, max_dim)).expect("surface incompatible");
         config.format = config.format.remove_srgb_suffix();
         surface.configure(&device, &config);
 
@@ -44,21 +64,33 @@ impl Renderer {
                 targets: &[Some(config.format.into())],
             }),
             primitive: Default::default(),
-            depth_stencil: None,
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: DEPTH_FORMAT,
+                depth_write_enabled: Some(false),
+                depth_compare: Some(wgpu::CompareFunction::Always),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
             multisample: Default::default(),
             multiview_mask: None,
             cache: None,
         });
-        Self { adapter_info: adapter.get_info(), surface, device, queue, config, pipeline }
+        let depth = depth_view(&device, config.width, config.height);
+        Self { adapter_info: adapter.get_info(), surface, device, queue, config, pipeline, max_dim, depth }
     }
 
     pub fn resize(&mut self, width: u32, height: u32) {
         if width == 0 || height == 0 {
             return;
         }
-        self.config.width = width;
-        self.config.height = height;
+        self.config.width = width.min(self.max_dim);
+        self.config.height = height.min(self.max_dim);
         self.surface.configure(&self.device, &self.config);
+        self.depth = depth_view(&self.device, self.config.width, self.config.height);
+    }
+
+    pub fn size(&self) -> (u32, u32) {
+        (self.config.width, self.config.height)
     }
 
     pub fn render(&mut self) {
@@ -81,6 +113,11 @@ impl Renderer {
                         store: wgpu::StoreOp::Store,
                     },
                 })],
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: &self.depth,
+                    depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Discard }),
+                    stencil_ops: None,
+                }),
                 ..Default::default()
             });
             pass.set_pipeline(&self.pipeline);
