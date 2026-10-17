@@ -9,7 +9,8 @@ use std::{
 };
 
 use ss_display::{AdapterDesc, Api, Caps, Kind, Pacer, Pacing, Pref, PresentMode, RateSetting};
-use ss_engine::{Storage, StorageError};
+use ss_engine::{EventInput, Input, InputOptions, InputState, Storage, StorageError};
+use ss_game::{DisplayHost, DisplayLoop, DisplayRate, clock::TICK_RATE_MAX};
 use ss_render::{Renderer, wgpu};
 use winit::{
     application::ApplicationHandler,
@@ -31,15 +32,54 @@ impl Storage for FileStorage {
     }
 }
 
+struct Host {
+    renderer: Renderer,
+    gilrs: Option<ss_pad::Gilrs>,
+    input: EventInput,
+    state: InputState,
+    ticks: u64,
+}
+
+impl DisplayHost for Host {
+    fn sleep_ms(&mut self, _: u32) {}
+
+    fn pump(&mut self) {
+        if let Some(g) = &mut self.gilrs {
+            ss_pad::pump(g, &mut self.input);
+        }
+    }
+
+    fn update(&mut self, ticks: u32) {
+        self.ticks += u64::from(ticks);
+        self.state = self.input.poll();
+    }
+
+    fn render(&mut self, _alpha: f32) {
+        self.renderer.render();
+    }
+}
+
 struct App {
     window: Option<Arc<Window>>,
-    renderer: Option<Renderer>,
-    frames: u32,
+    host: Option<Host>,
+    dloop: DisplayLoop,
+    stamps: Vec<(f64, u64)>,
     max_frames: Option<u32>,
     setting: RateSetting,
     pref: Pref,
     pacer: Option<(Pacer, f64)>,
     t0: Instant,
+}
+
+/// Per-frame report: mean rate over all frames after the first ten, and the interval extremes.
+fn report(stamps: &[(f64, u64)]) {
+    let s = stamps.get(10..).filter(|s| s.len() > 1).unwrap_or(stamps);
+    let n = s.len().saturating_sub(1);
+    let (first, last) = (s.first().copied().unwrap_or_default(), s.last().copied().unwrap_or_default());
+    let span = last.0 - first.0;
+    let gaps = s.windows(2).map(|w| (w[1].0 - w[0].0) * 1e3);
+    let (lo, hi) = gaps.fold((f64::MAX, 0.0f64), |(l, h), g| (l.min(g), h.max(g)));
+    println!("{} frames; {:.2} fps, {:.2} ticks/s over {span:.2} s (intervals {lo:.2}..{hi:.2} ms)", stamps.len(), n as f64 / span, (last.1 - first.1) as f64 / span);
 }
 
 fn desc(a: &wgpu::Adapter, surface: &wgpu::Surface<'_>) -> AdapterDesc {
@@ -115,11 +155,15 @@ impl ApplicationHandler for App {
         println!("monitor {:?} mHz, offered rates {:?}", caps.monitor_mhz, ss_display::offered_rates(&caps));
         println!("{}", plan.describe());
         if let Pacing::Timer { period_s, spin_s } = plan.pacing {
-            self.pacer = Some((Pacer::new(period_s), spin_s));
+            let spin = std::env::var("SS_SPIN_MS").ok().and_then(|v| v.parse::<f64>().ok()).map_or(spin_s, |ms| ms / 1e3);
+            self.pacer = Some((Pacer::new(period_s), spin));
         }
+        self.dloop = DisplayLoop::new(DisplayRate::for_target(plan.target_hz));
+        let gilrs = ss_pad::open().map_err(|e| eprintln!("no gamepad backend: {e}")).ok();
         let renderer = pollster::block_on(Renderer::from_adapter(adapter, surface, size.width, size.height, Some(to_wgpu(plan.present)))).expect("renderer");
         println!("GPU initialisé : {:?}, surface {}x{}", renderer.adapter_info, size.width, size.height);
-        self.renderer = Some(renderer);
+        self.host = Some(Host { renderer, gilrs, input: EventInput::new(InputOptions::default()), state: InputState::default(), ticks: 0 });
+        self.t0 = Instant::now();
         window.request_redraw();
         self.window = Some(window);
     }
@@ -128,17 +172,18 @@ impl ApplicationHandler for App {
         match ev {
             WindowEvent::CloseRequested => el.exit(),
             WindowEvent::Resized(s) => {
-                if let Some(r) = &mut self.renderer {
-                    r.resize(s.width, s.height);
+                if let Some(h) = &mut self.host {
+                    h.renderer.resize(s.width, s.height);
                 }
             }
             WindowEvent::RedrawRequested => {
-                if let Some(r) = &mut self.renderer {
-                    r.render();
-                }
-                self.frames += 1;
-                if self.max_frames.is_some_and(|m| self.frames >= m) {
-                    println!("{} images rendues", self.frames);
+                let Some(host) = &mut self.host else { return };
+                let now = self.t0.elapsed().as_secs_f64();
+                let dt = self.stamps.last().map_or(0.0, |p| now - p.0);
+                self.dloop.frame(dt as f32, TICK_RATE_MAX, host);
+                self.stamps.push((now, host.ticks));
+                if self.max_frames.is_some_and(|m| self.stamps.len() as u32 >= m) {
+                    report(&self.stamps);
                     el.exit();
                 } else if let Some(w) = &self.window {
                     if let Some((pacer, spin)) = &mut self.pacer {
@@ -200,5 +245,5 @@ fn main() {
     }
     let max_frames = std::env::var("SS_FRAMES").ok().and_then(|v| v.parse().ok());
     let el = EventLoop::new().unwrap();
-    el.run_app(&mut App { window: None, renderer: None, frames: 0, max_frames, setting, pref, pacer: None, t0: Instant::now() }).unwrap();
+    el.run_app(&mut App { window: None, host: None, dloop: DisplayLoop::default(), stamps: Vec::new(), max_frames, setting, pref, pacer: None, t0: Instant::now() }).unwrap();
 }

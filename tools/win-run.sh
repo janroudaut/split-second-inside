@@ -3,7 +3,7 @@
 # Usage: tools/win-run.sh [frames] [ss-native args...]   e.g. tools/win-run.sh 600 --display-rate 144
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export CARGO_TARGET_DIR="$PWD/scratchpad/win/target" CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-3}" WSLENV=SS_FRAMES
+export CARGO_TARGET_DIR="$PWD/scratchpad/win/target" CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-3}" WSLENV=SS_FRAMES:SS_SPIN_MS:SS_ADAPTER
 (cd ss && cargo build -q -p ss-native --release --target x86_64-pc-windows-gnu)
 exe=scratchpad/win/ss-native.exe
 cp "$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/release/ss-native.exe" "$exe"

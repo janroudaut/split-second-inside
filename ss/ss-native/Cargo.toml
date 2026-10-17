@@ -7,6 +7,8 @@ edition.workspace = true
 ss-engine = { path = "../ss-engine" }
 ss-render = { path = "../ss-render" }
 ss-display = { path = "../ss-display" }
+ss-game = { path = "../ss-game" }
+ss-pad = { path = "../ss-pad" }
 wgpu = { workspace = true, features = ["vulkan", "gles", "dx12", "metal"] }
 winit = "0.30"
 pollster = "1"
