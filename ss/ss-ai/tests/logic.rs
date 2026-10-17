@@ -341,6 +341,13 @@ fn queue_holds_512_ids_and_ignores_the_rest() {
 }
 
 #[test]
+fn producer_pushes_type_4_events_from_the_last_entry_down() {
+    let mut q = EventQueue::default();
+    q.collect_type4([&[(10, 4), (11, 2), (12, 4)], &[(20, 4), (21, 3)]]);
+    assert_eq!(q.ids(), &[12, 10, 20]);
+}
+
+#[test]
 fn driver_kinds_build_contexts_then_actions() {
     use Action::*;
     assert_eq!(player::contexts(Kind::Player), &[Context::PlayerDriving, Context::Powerplay]);

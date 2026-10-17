@@ -1,7 +1,8 @@
 //! Difficulty files (`GameLogic/DifficultyModifiers/*.params`): the five variants load into the same block.
 //!
-//! The manager loads `001Default.params` first, then the file named by `game_setup/ai_difficulty_file` (0x5191d0, [inf] for
-//! the name source); variables absent from a file keep the constructor value (0x522990).
+//! The manager loads ONE file (0x5191d0): `001Default.params` when no name is set, otherwise
+//! `GameLogic/DifficultyModifiers/<name>.params` (the name probably comes from `game_setup/ai_difficulty_file`, [inf]).
+//! Variables absent from the file keep the constructor value (0x522990); names the registrar does not know are skipped.
 
 use crate::difficulty_gen::DifficultySetting;
 use crate::params::{self, Value};
@@ -22,7 +23,7 @@ pub fn load(text: &str) -> Loaded {
     apply(DifficultySetting::default(), text)
 }
 
-/// Applies a file on top of an existing block (the default file, then a variant).
+/// Applies a file on top of an existing block (the exe itself never layers two difficulty files).
 pub fn apply(mut setting: DifficultySetting, text: &str) -> Loaded {
     let p = params::parse(text);
     let (mut unknown, mut applied) = (Vec::new(), 0);

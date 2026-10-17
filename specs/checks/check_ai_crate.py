@@ -214,6 +214,10 @@ check("the controller constructor 0x524c80 starts both histories with 10 zeros",
 check("0x51a8b0 can call 0x524ac0 or 0x525530; the flag 0xd16f9c selects 0x524ac0 and its .data value is 1 (default path)",
       0x524AC0 in calls(0x51A8B0) and 0x525530 in calls(0x51A8B0) and 0xD16F9C in globals_read(0x51A8B0) | {int(m.group(1), 16) for _, t in code(0x51A8B0) for m in re.finditer(r"ds:0x([0-9a-f]+)", t)}
       and u32(0xD16F9C) & 0xFF == 1)
+hits = subprocess.run("find out -type f -size -2000k -print0 | xargs -0 grep -l -a -e Forza-like -e PIController -e DrivingControlProcessor",
+                      shell=True, cwd=ROOT, capture_output=True, text=True).stdout.split()
+check("no extracted file under 2 MB sets the control tweaks (Forza-like flag, PIController/*, DrivingControlProcessor/*): the .data values are the ones in force",
+      hits == [], hits)
 check("cAIInputStream vtable 0xc5ffcc: slot 2 is 0xabb4c0, which forwards [this+8] to 0x7cd550",
       u32(0xC5FFCC + 8) == 0xABB4C0 and 0x7CD550 in calls(0xABB4C0) and 8 in disps(0xABB4C0, "ecx"))
 cp = {int(m.group(1), 16) for _, t in code(0x7CD550) for m in re.finditer(r"\[(?:eax|ecx)\+0x([0-9a-f]+)\]", t)}
