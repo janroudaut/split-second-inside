@@ -657,6 +657,12 @@ check("truck update constants: 9.81 (0xbe9ba4), pi/2 (0xbaba60), 0.001 rad (0xba
       [round(f32(data, a_), 6) for a_ in (0xBE9BA4, 0xBABA60, 0xBA1648, 0xC1A5A8, 0xBC17A8)] == [9.81, 1.570796, 0.001, 35.0, 5.0]
       and [(tweak_name(data, a_), f32(data, a_)) for a_ in (0xD3C094, 0xD3C09C, 0xD3C0A4)] == [("MGF/NemesisTruckPhysics/MaxOffCourse", 25.0), ("MGF/NemesisTruckPhysics/correctionAngVelScaler", 0.5), ("MGF/NemesisTruckPhysics/minoffCourse", 2.0)])
 
+check("quaternion helpers: 0x61f960 (product a * b, ret 8, 4 outputs through ecx) and the pose setters 0x6319d0 / 0x631a00 (ret 4: motion slots +0x30 / +0x34 then 0x631900), used by the nudge after 0x667af0",
+      retn(0x61F960) == ("ret", "8") and len({i.op_str for i in insns(0x61F960, function_size(0x61F960)) if i.mnemonic == "fstp" and i.op_str.startswith("dword ptr [ecx")}) == 4
+      and retn(0x6319D0) == ("ret", "4") and retn(0x631A00) == ("ret", "4") and u32(data, 0xBF077C + 0x30) != 0 and calls(0x6319D0) == [0x631900] and calls(0x631A00) == [0x631900]
+      and [i.op_str for i in insns(0x6319D0) if i.mnemonic == "call"] == ["eax", "0x631900"] and [i.op_str for i in insns(0x631A00) if i.mnemonic == "call"] == ["eax", "0x631900"]
+      and all(c_ in calls(0x8D3170, 1683) for c_ in (0x6319D0, 0x667AF0, 0x61F960, 0x631A00)))
+
 # ---------------------------------------------------------------- 9. byte fingerprints of the transcribed functions
 fp = {0x8C1450: None, 0x8BE590: None, 0x8BFD60: None, 0x8D2490: None, 0x8D1DC0: None, 0x8D1890: None, 0x579220: None, 0x5791F0: None,
       0x8D4120: None, 0x8DC600: None, 0x8DC6C0: None, 0x8BD830: None, 0x8BC810: None, 0x8CF4F0: None, 0x8CF1B0: None, 0x8D3000: None,
@@ -666,7 +672,7 @@ fp = {0x8C1450: None, 0x8BE590: None, 0x8BFD60: None, 0x8D2490: None, 0x8D1DC0: 
       0x667590: None, 0x667AF0: None, 0x6674D0: None, 0x405600: None, 0x644F60: None, 0x6450C0: None, 0x644CE0: None, 0x644ED0: None, 0x644E10: None, 0x4AF7B0: None,
       0x410AB0: None, 0x4496D0: None, 0x8284B0: None, 0x791BE0: None,
       0x8BDBB0: None, 0x8D0AF0: None, 0x8D0530: None, 0x8D0720: None, 0x8D04E0: None,
-      0x7D4740: None}
+      0x7D4740: None, 0x61F960: None, 0x6319D0: None, 0x631A00: None}
 prints = {hex(a): digest(a) for a in fp}
 fpfile = os.path.join(ROOT, "specs/data/vehicle-update-fingerprints.tsv")
 if os.path.exists(fpfile):

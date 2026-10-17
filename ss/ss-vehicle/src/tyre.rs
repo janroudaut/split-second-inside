@@ -176,9 +176,24 @@ pub fn quat_to_matrix(q: [f32; 4]) -> [[f32; 4]; 3] {
 
 /// `0x667590(axis, angle)` = `0x667af0` (half-angle quaternion) then `0x6674d0`.
 pub fn axis_angle_matrix(axis: [f32; 4], angle: f32) -> [[f32; 4]; 3] {
+    quat_to_matrix(axis_angle_quat(axis, angle))
+}
+
+/// `0x667af0`: `(axis * sin(angle / 2), cos(angle / 2))`.
+pub fn axis_angle_quat(axis: [f32; 4], angle: f32) -> [f32; 4] {
     let half = angle * 0.5;
     let (s, c) = ((half as f64).sin() as f32, (half as f64).cos() as f32);
-    quat_to_matrix([axis[0] * s, axis[1] * s, axis[2] * s, c])
+    [axis[0] * s, axis[1] * s, axis[2] * s, c]
+}
+
+/// `0x61f960(a, b)`: the quaternion product `a * b` in the operand order of the code (`b` is applied after `a`).
+pub fn quat_mul(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
+    [
+        (((b[2] * a[1]) - (a[2] * b[1])) + (b[0] * a[3])) + (a[0] * b[3]),
+        (((a[2] * b[0]) - (b[2] * a[0])) + (b[1] * a[3])) + (b[3] * a[1]),
+        (((b[1] * a[0]) - (b[0] * a[1])) + (b[2] * a[3])) + (a[2] * b[3]),
+        (a[3] * b[3]) - (((a[0] * b[0]) + (b[1] * a[1])) + (a[2] * b[2])),
+    ]
 }
 
 /// `0x8d5130(body, point, direction)`: `1 / (n . ((I^-1 (r x n)) x r) + inverse mass)`, `r = point - centre of mass`.
@@ -415,6 +430,17 @@ mod tests {
         assert!((m[0][0]).abs() < 1e-6 && (m[0][2] + 1.0).abs() < 1e-6 && (m[2][0] - 1.0).abs() < 1e-6 && (m[2][2]).abs() < 1e-6 && m[1][1] == 1.0);
         let r = axis_angle_matrix([0.0, 1.0, 0.0, 0.0], std::f32::consts::FRAC_PI_2);
         assert!((r[0][2] + 1.0).abs() < 1e-6 && (r[2][0] - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn quaternion_product_composes_two_quarter_turns_into_a_half_turn() {
+        let s = 0.5f32.sqrt();
+        let q = [0.0, s, 0.0, s];
+        let h = quat_mul(q, q);
+        // (0, 2 s c, 0, c^2 - s^2) = (0, 1, 0, 0)
+        assert!((h[1] - 1.0).abs() < 1e-6 && h[0].abs() < 1e-6 && h[2].abs() < 1e-6 && h[3].abs() < 1e-6, "{h:?}");
+        assert_eq!(quat_mul([0.0, 0.0, 0.0, 1.0], q), q);
+        assert_eq!(axis_angle_quat([0.0, 1.0, 0.0, 0.0], 0.0), [0.0, 0.0, 0.0, 1.0]);
     }
 
     #[test]

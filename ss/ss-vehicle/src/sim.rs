@@ -19,13 +19,14 @@ use crate::ground::{AirTweaks, Ground};
 use crate::high_speed::HighSpeed;
 use crate::in_air::{self, InAirTweaks};
 use crate::input_timer::{InputTimer, SignedInputTimer};
-use crate::interface::CarBody;
+use crate::interface::{CarBody, InertiaView, RigidBodyCommands, RigidBodyView};
 use crate::kinematics;
 use crate::low_speed::{self, LowSpeed};
 use crate::rest::{Rest, RestAction, RestInputs};
 use crate::settings::VehicleSettings;
 use crate::steering::{BodyView, NudgeContext, SteeringInput, SteeringState, SteeringTweaks};
-use crate::tyre::{effective_mass, Wheel, WheelParams};
+use crate::steering::wheel_increments;
+use crate::tyre::{axis_angle_quat, effective_mass, quat_mul, Wheel, WheelParams};
 use crate::weight_transfer::{self, WeightTransfer};
 
 /// `veh+0x67c` value of normal driving.
@@ -204,6 +205,92 @@ pub trait Hooks {
 pub struct NoHooks;
 impl Hooks for NoHooks {}
 
+/// The body seen by the routines that call `0x8bdef0`: the force goes to the body, the four spin increments to the wheels.
+struct Wheeled<'a, B: CarBody> {
+    body: &'a mut B,
+    wheels: &'a mut [Wheel; 4],
+}
+
+impl<B: CarBody> RigidBodyView for Wheeled<'_, B> {
+    fn mass(&self) -> f32 {
+        self.body.mass()
+    }
+    fn origin(&self) -> [f32; 3] {
+        self.body.origin()
+    }
+    fn center_of_mass(&self) -> [f32; 3] {
+        self.body.center_of_mass()
+    }
+    fn orientation(&self) -> [f32; 4] {
+        self.body.orientation()
+    }
+    fn rotation_columns(&self) -> [[f32; 4]; 3] {
+        self.body.rotation_columns()
+    }
+    fn linear_velocity(&self) -> [f32; 4] {
+        self.body.linear_velocity()
+    }
+    fn angular_velocity(&self) -> [f32; 4] {
+        self.body.angular_velocity()
+    }
+    fn motion_type(&self) -> u8 {
+        self.body.motion_type()
+    }
+}
+
+impl<B: CarBody> RigidBodyCommands for Wheeled<'_, B> {
+    fn set_linear_velocity(&mut self, v: [f32; 4]) {
+        self.body.set_linear_velocity(v)
+    }
+    fn set_angular_velocity(&mut self, w: [f32; 4]) {
+        self.body.set_angular_velocity(w)
+    }
+    fn apply_impulse(&mut self, i: [f32; 4]) {
+        self.body.apply_impulse(i)
+    }
+    fn apply_force_at_point(&mut self, dt: f32, f: [f32; 4], p: [f32; 4]) {
+        self.body.apply_force_at_point(dt, f, p)
+    }
+    fn apply_force(&mut self, dt: f32, f: [f32; 4]) {
+        self.body.apply_force(dt, f)
+    }
+    fn apply_torque(&mut self, dt: f32, t: [f32; 4]) {
+        self.body.apply_torque(dt, t)
+    }
+    fn set_position(&mut self, p: [f32; 4]) {
+        self.body.set_position(p)
+    }
+    fn set_orientation(&mut self, q: [f32; 4]) {
+        self.body.set_orientation(q)
+    }
+    fn apply_point_impulse(&mut self, i: [f32; 4], p: [f32; 4]) {
+        self.body.apply_point_impulse(i, p)
+    }
+}
+
+impl<B: CarBody> InertiaView for Wheeled<'_, B> {
+    fn inverse_inertia_world(&self) -> [[f32; 4]; 3] {
+        self.body.inverse_inertia_world()
+    }
+    fn inverse_mass(&self) -> f32 {
+        self.body.inverse_mass()
+    }
+}
+
+impl<B: CarBody> CarBody for Wheeled<'_, B> {
+    /// `0x8bdef0`: force `v * mass` over `dt`, then each wheel's spin gains `((dir . v) / E0) * dt`, the front pair with the rolling
+    /// direction of wheel 0 and the rear pair with that of wheel 2.
+    fn force_and_spin(&mut self, v: [f32; 4], dt: f32) {
+        let m = self.body.mass();
+        self.body.apply_force(dt, [v[0] * m, v[1] * m, v[2] * m, m * v[3]]);
+        let (f, r) = (self.wheels[0].dir_long, self.wheels[2].dir_long);
+        let inc = wheel_increments([f[0], f[1], f[2]], [r[0], r[1], r[2]], v, [crate::wheel::SETTINGS_E0; 4], dt);
+        for k in 0..4 {
+            self.wheels[k].spin = inc[k] + self.wheels[k].spin;
+        }
+    }
+}
+
 /// What a substep asks of the world besides the body commands.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct StepOutput {
@@ -232,6 +319,8 @@ pub struct VehicleSim<H: Hooks = NoHooks> {
     pub catchup: Catchup,
     pub collision: CollisionState,
     pub rest: Rest,
+    /// pose saved when the rest freeze starts (`veh+0x1950`, `veh+0x1960`)
+    pub frozen_pose: ([f32; 3], [f32; 4]),
     pub air: AirTweaks,
     pub in_air: InAirTweaks,
     pub catchup_tweaks: CatchupTweaks,
@@ -280,6 +369,7 @@ impl<H: Hooks> VehicleSim<H> {
             catchup: Catchup::default(),
             collision: CollisionState::default(),
             rest: Rest::default(),
+            frozen_pose: ([0.0; 3], [0.0, 0.0, 0.0, 1.0]),
             air: AirTweaks::default(),
             in_air: InAirTweaks::default(),
             catchup_tweaks: CatchupTweaks::default(),
@@ -399,14 +489,21 @@ impl<H: Hooks> VehicleSim<H> {
             skip_drag,
             dt,
         );
-        if let Some(d) = so.drag_vector {
-            body.force_and_spin(d, dt);
-        }
-        if let Some(n) = so.nudge {
-            let v = body.linear_velocity();
-            body.set_linear_velocity([v[0] + n.velocity[0], v[1] + n.velocity[1], v[2] + n.velocity[2], v[3] + n.velocity[3]]);
-            let w = body.angular_velocity();
-            body.set_angular_velocity([w[0] + n.angular_velocity[0], w[1] + n.angular_velocity[1], w[2] + n.angular_velocity[2], w[3] + n.angular_velocity[3]]);
+        {
+            let mut cb = Wheeled { body: &mut *body, wheels: &mut self.wheels };
+            if let Some(n) = so.nudge {
+                let (v, w, o) = (cb.linear_velocity(), cb.angular_velocity(), cb.origin());
+                let c = cb.rotation_columns();
+                cb.set_linear_velocity([n.velocity[0] + v[0], n.velocity[1] + v[1], n.velocity[2] + v[2], n.velocity[3] + v[3]]);
+                cb.set_angular_velocity([n.angular_velocity[0] + w[0], n.angular_velocity[1] + w[1], n.angular_velocity[2] + w[2], n.angular_velocity[3] + w[3]]);
+                // ponytail: the w lane of the origin is not readable through the trait; 0 is passed
+                cb.set_position([n.position[0] + o[0], n.position[1] + o[1], n.position[2] + o[2], 0.0]);
+                let q = quat_mul(cb.orientation(), axis_angle_quat(c[1], n.rotation_about_col1));
+                cb.set_orientation(q);
+            }
+            if let Some(d) = so.drag_vector {
+                cb.force_and_spin(d, dt);
+            }
         }
         // 16
         let v1724 = -self.steering.angle;
@@ -491,11 +588,12 @@ impl<H: Hooks> VehicleSim<H> {
         };
         let fx = self.drift.update(&self.cfg.drift, &da, body);
         if let Some(m) = fx.maintain_vector {
-            body.force_and_spin(m, dt);
+            Wheeled { body: &mut *body, wheels: &mut self.wheels }.force_and_spin(m, dt);
         }
         if let Some(r) = fx.rear_spin {
-            self.wheels[2].spin += r * dt;
-            self.wheels[3].spin += r * dt;
+            let inc = (r / crate::wheel::SETTINGS_E0) * dt;
+            self.wheels[2].spin = inc + self.wheels[2].spin;
+            self.wheels[3].spin = inc + self.wheels[3].spin;
         }
         // 21
         let di = DriveInputs {
@@ -572,7 +670,10 @@ impl<H: Hooks> VehicleSim<H> {
             catchup_friction: self.catchup.friction_multiplier,
             dt,
         };
-        let co = self.collision.update(&self.cfg.collision, &self.collision_tweaks, &ci, body);
+        let co = {
+            let mut cb = Wheeled { body: &mut *body, wheels: &mut self.wheels };
+            self.collision.update(&self.cfg.collision, &self.collision_tweaks, &ci, &mut cb)
+        };
         out.aoe = co.aoe;
         self.f.v138 = co.veh_138.unwrap_or(self.f.v138);
         if co.veh_14c_cleared {
@@ -590,6 +691,8 @@ impl<H: Hooks> VehicleSim<H> {
         self.f.t88 += dt;
         self.f.t90 += dt;
         self.f.t84 += dt;
+        self.f.nudge.time_a += dt;
+        self.f.nudge.time_b += dt;
         if self.f.t84 > CRASH_NUDGE_TIME {
             self.f.v18 = -1.0;
         }
@@ -643,6 +746,13 @@ impl<H: Hooks> VehicleSim<H> {
                 RestAction::Freeze | RestAction::Hold => {
                     body.set_linear_velocity([0.0; 4]);
                     body.set_angular_velocity([0.0; 4]);
+                    if act == RestAction::Freeze {
+                        self.frozen_pose = (body.origin(), body.orientation());
+                    } else {
+                        let (p, q) = self.frozen_pose;
+                        body.set_position([p[0], p[1], p[2], 0.0]);
+                        body.set_orientation(q);
+                    }
                     for w in &mut self.wheels {
                         w.spin = 0.0;
                     }
@@ -768,5 +878,17 @@ mod tests {
         assert!((s.engine.accel - 4.4694445).abs() < 1e-5 && s.engine.traction == 1.0);
         assert!(s.wheels[2].spin > 0.0 && s.wheels[2].spin == s.wheels[3].spin, "{} {}", s.wheels[2].spin, s.wheels[3].spin);
         assert_eq!(s.wheels[0].spin, 0.0);
+    }
+
+    #[test]
+    fn force_and_spin_gives_every_wheel_the_dot_of_its_axle_direction_times_dt() {
+        // unit mass: force (0, 3, 2) over 0.5 s -> velocity (0, 1.5, 1); front direction (0, 0, 1): 2 * 0.5 = 1 for wheels 0 and 1;
+        // rear direction (0, 1, 0): 3 * 0.5 = 1.5 for wheels 2 and 3
+        let mut wheels = [Wheel::default(); 4];
+        wheels[2].dir_long = [0.0, 1.0, 0.0, 0.0];
+        let mut b = SimpleBody::default();
+        Wheeled { body: &mut b, wheels: &mut wheels }.force_and_spin([0.0, 3.0, 2.0, 0.0], 0.5);
+        assert_eq!(wheels.map(|w| w.spin), [1.0, 1.0, 1.5, 1.5]);
+        assert_eq!(b.velocity, [0.0, 1.5, 1.0, 0.0]);
     }
 }
