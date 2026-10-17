@@ -1,0 +1,15 @@
+load
+> tick 3
+> call SetUnlockText "Unlocked: Raven"
+  = Undefined
+  f3 trace "_level0.unlock"
+  f3 trace "_level0.unlock.text_mc"
+  f3 trace "_level0.unlock.text_mc.txt"
+> call TransitionIn
+  = Undefined
+> tick 80
+  f72 fscommand TransitionInFinished ""
+> call TransitionOut
+  = Undefined
+> tick 80
+  f112 fscommand TransitionOutFinished ""

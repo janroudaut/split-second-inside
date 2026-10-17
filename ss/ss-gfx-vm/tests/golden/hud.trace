@@ -1,0 +1,61 @@
+load
+> get theWW._currentframe
+  = Some(Num(1.0))
+> get theWW._visible
+  = Some(Bool(false))
+> call ShowWrongWay
+  = Undefined
+> tick 3
+> get theWW._currentframe
+  = Some(Num(5.0))
+> get theWW._visible
+  = Some(Bool(true))
+> tick 40
+> get theWW._currentframe
+  = Some(Num(35.0))
+> call HideWrongWay
+  = Undefined
+> tick 40
+> get theWW._currentframe
+  = Some(Num(1.0))
+> get theWW._visible
+  = Some(Bool(false))
+> call Set2DMessageText "GO!"
+  = Undefined
+> call Set2DMessagePosition 100 200
+  = Undefined
+> call SetIsPositiveMessage true
+  = Undefined
+> call Show2DMessage
+  = Undefined
+> get theMessage._visible
+  = Some(Bool(true))
+> get theMessage.positive.mc_positiveM1.theText.text
+  = Some(Str("GO!"))
+> tick 20
+> call Message2DAnimOut
+  = Undefined
+> tick 30
+> call Hide2DMessage
+  = Undefined
+> get theMessage._visible
+  = Some(Bool(false))
+> call SetTutorialText "Drift to charge"
+  = Undefined
+> call ShowTutorialSubtitle
+  = Undefined
+> tick 3
+> get mc_tutorialSubs._visible
+  = Some(Bool(true))
+> get mc_tutorialSubs._currentframe
+  = Some(Num(8.0))
+> tick 30
+> call HideTutorialSubtitle
+  = Undefined
+> tick 30
+> get mc_tutorialSubs._currentframe
+  = Some(Num(1.0))
+> call NoSuchCommand 1
+  error: no function NoSuchCommand
+diag: setImageSubstitutions() called on undefined at 0x288f [_level0]
+diag: GotoLabel expand_brackets: no such label [_level0.theMessage] (x5)

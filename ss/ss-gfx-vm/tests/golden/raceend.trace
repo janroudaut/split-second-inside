@@ -1,0 +1,33 @@
+load
+  f0 trace "TransIn"
+  f0 trace "TransIn"
+> tick 1
+  f1 playsound Menu/Menu/INFO_PostRace
+> call SetWinText "YOU WIN"
+  = Undefined
+> call SetTimeText "1:23.45" "Best"
+  = Undefined
+> call SetTotalCredits 1000 2500
+  = Undefined
+> call SetEventCredits 500
+  = Undefined
+> call ShowPosition 1
+  = Undefined
+> call TransitionIn 0 0 0 1 0 0 0 0
+  = Undefined
+> tick 60
+  f2 playsound Menu/Menu/INFO_PostRace
+  f28 playsound Menu/Menu/Win
+> call ActivateUnlockMessages
+  = Undefined
+  f61 trace "TransIn"
+  f61 trace "TransIn"
+> call SetUnlockMessage "New car"
+  = Undefined
+> tick 30
+  f67 playsound MENU/MENU/POWERBAR_STEP_3_PostRace
+  f77 fscommand TotalCreditsActive ""
+> call TransitionOut 0 0 0 0 0 0 0 0 0
+  = Undefined
+> tick 60
+  f97 fscommand TransOutFinished ""

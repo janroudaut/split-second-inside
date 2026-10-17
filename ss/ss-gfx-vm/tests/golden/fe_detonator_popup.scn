@@ -1,0 +1,9 @@
+movie ui/frontend/flash/fe_detonator_popup.gfx
+call SetUnlockText "Time trial"
+call SetHelperText "Press A"
+call SetCar "Hawk"
+call SetUp 1 2 3
+call TransitionIn
+tick 80
+call TransitionOut
+tick 80

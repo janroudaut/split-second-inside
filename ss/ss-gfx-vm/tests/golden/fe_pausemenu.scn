@@ -1,0 +1,12 @@
+movie ui/ingame/fe_pausemenu_new.gfx
+call SetPosition 1
+call SetPoints 1500
+call ShowEpisodeName "Episode" 1 2 3
+call SetOptionText 0 "Resume"
+call SetOptionText 1 "Restart"
+call SetOptionVisible 1 true
+call SetOptionActive 1 false
+call TransitionIn
+tick 60
+call TransitionOut
+tick 60

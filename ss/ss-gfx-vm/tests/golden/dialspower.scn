@@ -1,0 +1,37 @@
+movie ui/hud/dialspower.gfx
+get dialsPower._currentframe
+get dialsPower._alpha
+call SwitchOnDials
+tick 12
+get _currentframe
+get dialsPower._alpha
+tick 20
+get dialsPower._alpha
+get _currentframe
+call SetMode 1
+call PowerBarShow
+tick 12
+get dialsPower._currentframe
+get dialsPower._alpha
+call SetPowerLevel1 50
+tick 5
+get dialsPower.powerLevels_mc._currentframe
+call SetPowerLevel1 100
+tick 5
+get dialsPower.powerLevels_mc._currentframe
+call PulseLevel1
+tick 20
+call PlayPowerBarFullAnim
+tick 20
+call StopPowerBarFullAnim
+call PowerUsedLevel1
+tick 20
+get dialsPower.powerLevels_mc._currentframe
+call PowerOffLevel1
+tick 10
+call PowerBarHide
+call SwitchOffDials
+tick 20
+get _currentframe
+get dialsPower._currentframe
+get dialsPower._alpha

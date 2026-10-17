@@ -1,0 +1,34 @@
+load
+> call SetUnlockText "Time trial"
+  = Undefined
+  f0 trace "undefined"
+  f0 trace "undefined"
+  f0 trace "undefined"
+> call SetHelperText "Press A"
+  = Undefined
+  f0 trace "undefined"
+  f0 trace "undefined"
+> call SetCar "Hawk"
+  = Undefined
+  f0 trace "undefined"
+> call SetUp 1 2 3
+  = Undefined
+  f0 trace "undefined"
+  f0 trace "undefined"
+  f0 trace "undefined"
+  f0 trace "undefined"
+  f0 trace "undefined"
+  f0 trace "undefined"
+> call TransitionIn
+  = Undefined
+  f0 trace "_level0.mc_cars"
+  f0 trace "_level0.mc_cars.car"
+> tick 80
+  f69 fscommand TimeTrialPopupTransInFinished ""
+> call TransitionOut
+  = Undefined
+  f80 trace "_level0.mc_cars"
+  f80 trace "_level0.mc_cars.car"
+> tick 80
+  f109 fscommand TimeTrialPopupTransOutFinished ""
+diag: gotoAndStop() called on undefined at 0x207 (x2)

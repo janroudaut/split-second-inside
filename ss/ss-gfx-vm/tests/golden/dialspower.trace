@@ -1,0 +1,78 @@
+load
+> get dialsPower._currentframe
+  = Some(Num(1.0))
+> get dialsPower._alpha
+  = Some(Num(0.0))
+> call SwitchOnDials
+  = Undefined
+> tick 12
+> get _currentframe
+  = Some(Num(14.0))
+> get dialsPower._alpha
+  = Some(Num(0.0))
+> tick 20
+> get dialsPower._alpha
+  = Some(Num(14.453125))
+> get _currentframe
+  = Some(Num(34.0))
+> call SetMode 1
+  = Undefined
+> call PowerBarShow
+  = Undefined
+> tick 12
+> get dialsPower._currentframe
+  = Some(Num(1.0))
+> get dialsPower._alpha
+  = Some(Num(57.03125))
+> call SetPowerLevel1 50
+  = Undefined
+> tick 5
+> get dialsPower.powerLevels_mc._currentframe
+  = Some(Num(1.0))
+> call SetPowerLevel1 100
+  = Undefined
+> tick 5
+> get dialsPower.powerLevels_mc._currentframe
+  = Some(Num(1.0))
+> call PulseLevel1
+  = Undefined
+> tick 20
+> call PlayPowerBarFullAnim
+  = Undefined
+> tick 20
+> call StopPowerBarFullAnim
+  = Undefined
+> call PowerUsedLevel1
+  = Undefined
+> tick 20
+> get dialsPower.powerLevels_mc._currentframe
+  = Some(Num(1.0))
+> call PowerOffLevel1
+  = Undefined
+> tick 10
+> call PowerBarHide
+  = Undefined
+> call SwitchOffDials
+  = Undefined
+> tick 20
+> get _currentframe
+  = Some(Num(79.0))
+> get dialsPower._currentframe
+  = Some(Num(1.0))
+> get dialsPower._alpha
+  = Some(Num(30.078125))
+diag: play() called on undefined at 0xf2 [_level0.dialsPower.BCpowerLevels_mc.segment3.idle_mc] (x4)
+diag: play() called on undefined at 0x108 [_level0.dialsPower.BCpowerLevels_mc.segment3.idle_mc] (x4)
+diag: play() called on undefined at 0x11e [_level0.dialsPower.BCpowerLevels_mc.segment3.idle_mc] (x4)
+diag: play() called on undefined at 0xf2 [_level0.dialsPower.BCpowerLevels_mc.segment3.fill_mc.idle_mc] (x4)
+diag: play() called on undefined at 0x108 [_level0.dialsPower.BCpowerLevels_mc.segment3.fill_mc.idle_mc] (x4)
+diag: play() called on undefined at 0x11e [_level0.dialsPower.BCpowerLevels_mc.segment3.fill_mc.idle_mc] (x4)
+diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill19] (x6)
+diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill20] (x6)
+diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill21] (x6)
+diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill22] (x6)
+diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill23] (x6)
+diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill24] (x6)
+diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill25] (x6)
+diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill26] (x6)
+diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill27] (x6)

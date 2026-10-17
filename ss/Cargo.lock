@@ -1739,6 +1739,13 @@ name = "ss-gfx-formats"
 version = "0.1.0"
 
 [[package]]
+name = "ss-gfx-vm"
+version = "0.1.0"
+dependencies = [
+ "ss-gfx-formats",
+]
+
+[[package]]
 name = "ss-native"
 version = "0.1.0"
 dependencies = [

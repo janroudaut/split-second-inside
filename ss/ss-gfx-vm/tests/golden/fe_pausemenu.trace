@@ -1,0 +1,25 @@
+load
+  f0 trace " "
+> call SetPosition 1
+  = Undefined
+> call SetPoints 1500
+  = Undefined
+> call ShowEpisodeName "Episode" 1 2 3
+  = Undefined
+> call SetOptionText 0 "Resume"
+  = Undefined
+> call SetOptionText 1 "Restart"
+  = Undefined
+> call SetOptionVisible 1 true
+  = Undefined
+> call SetOptionActive 1 false
+  = Undefined
+> call TransitionIn
+  = Undefined
+> tick 60
+  f24 fscommand TransInFinished ""
+> call TransitionOut
+  = Undefined
+> tick 60
+  f90 fscommand TransOutFinished ""
+diag: goto Episode: no such frame or label in _level0.mc_Main.episodeNames

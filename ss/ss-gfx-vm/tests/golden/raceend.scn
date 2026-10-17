@@ -1,0 +1,14 @@
+movie ui/ingame/raceend.gfx
+tick 1
+call SetWinText "YOU WIN"
+call SetTimeText "1:23.45" "Best"
+call SetTotalCredits 1000 2500
+call SetEventCredits 500
+call ShowPosition 1
+call TransitionIn 0 0 0 1 0 0 0 0
+tick 60
+call ActivateUnlockMessages
+call SetUnlockMessage "New car"
+tick 30
+call TransitionOut 0 0 0 0 0 0 0 0 0
+tick 60

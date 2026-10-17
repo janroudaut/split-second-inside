@@ -1,0 +1,7 @@
+movie ui/commonui/fe_loadingscreen.gfx
+tick 2
+call SetupForNormalMode
+call SetLoadingTip "Use the environment"
+tick 40
+call SetupForSeasonMode 1 2 3 4
+tick 40

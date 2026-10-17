@@ -1,0 +1,13 @@
+load
+  f0 fscommand NextTip ""
+> tick 2
+  f1 playsound CollisionEffects/LOADING_SCREEN/LOADING_SCREEN_INITIAL
+> call SetupForNormalMode
+  = Undefined
+> call SetLoadingTip "Use the environment"
+  = Undefined
+> tick 40
+  f35 playsound CollisionEffects/LOADING_SCREEN/LOADING_SCREEN
+> call SetupForSeasonMode 1 2 3 4
+  = Undefined
+> tick 40

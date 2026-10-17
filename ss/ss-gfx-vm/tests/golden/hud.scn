@@ -1,0 +1,37 @@
+movie ui/hud/hud.gfx
+# wrong-way sign: IN plays, OUT plays, OFF stops
+get theWW._currentframe
+get theWW._visible
+call ShowWrongWay
+tick 3
+get theWW._currentframe
+get theWW._visible
+tick 40
+get theWW._currentframe
+call HideWrongWay
+tick 40
+get theWW._currentframe
+get theWW._visible
+# 2D message
+call Set2DMessageText "GO!"
+call Set2DMessagePosition 100 200
+call SetIsPositiveMessage true
+call Show2DMessage
+get theMessage._visible
+get theMessage.positive.mc_positiveM1.theText.text
+tick 20
+call Message2DAnimOut
+tick 30
+call Hide2DMessage
+get theMessage._visible
+# tutorial subtitle
+call SetTutorialText "Drift to charge"
+call ShowTutorialSubtitle
+tick 3
+get mc_tutorialSubs._visible
+get mc_tutorialSubs._currentframe
+tick 30
+call HideTutorialSubtitle
+tick 30
+get mc_tutorialSubs._currentframe
+call NoSuchCommand 1

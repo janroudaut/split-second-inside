@@ -1,0 +1,7 @@
+[package]
+name = "ss-gfx-vm"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ss-gfx-formats = { path = "../ss-gfx-formats" }

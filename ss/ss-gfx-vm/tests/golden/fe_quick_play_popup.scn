@@ -1,0 +1,7 @@
+movie ui/frontend/flash/fe_quick_play_popup.gfx
+tick 3
+call SetUnlockText "Unlocked: Raven"
+call TransitionIn
+tick 80
+call TransitionOut
+tick 80
