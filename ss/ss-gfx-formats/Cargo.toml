@@ -1,0 +1,6 @@
+[package]
+name = "ss-gfx-formats"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]

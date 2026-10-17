@@ -13,9 +13,9 @@ fn audio(rel: &str) -> Option<PathBuf> {
 }
 
 fn out(rel: &str) -> Option<String> {
-    let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../out/resident").join(rel);
+    let p = Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize().unwrap().join("../../out/resident").join(rel);
     std::fs::read_to_string(p).ok().or_else(|| {
-        let b = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../out/resident").join(rel)).ok()?;
+        let b = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize().unwrap().join("../../out/resident").join(rel)).ok()?;
         Some(b.iter().map(|&c| c as char).collect())
     })
 }
