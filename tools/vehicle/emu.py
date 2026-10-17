@@ -108,7 +108,7 @@ class Emu:
     # ---------------------------------------------------------------- registers
     SUB = {"al": ("eax", 0, 8), "ah": ("eax", 8, 8), "bl": ("ebx", 0, 8), "bh": ("ebx", 8, 8), "cl": ("ecx", 0, 8), "ch": ("ecx", 8, 8),
            "dl": ("edx", 0, 8), "dh": ("edx", 8, 8), "ax": ("eax", 0, 16), "bx": ("ebx", 0, 16), "cx": ("ecx", 0, 16), "dx": ("edx", 0, 16),
-           "si": ("esi", 0, 16), "di": ("edi", 0, 16)}
+           "si": ("esi", 0, 16), "di": ("edi", 0, 16), "bp": ("ebp", 0, 16), "sp": ("esp", 0, 16)}
 
     def getreg(self, n):
         if n in self.regs:
@@ -416,6 +416,16 @@ class Emu:
         elif mn in ("cvttss2si", "cvtss2si"):
             v = self.xread(ops[1])
             self.put(ops[0], int(v) & 0xFFFFFFFF if v == v and abs(v) < 2 ** 31 else 0x80000000)
+        elif mn in ("rep stosd", "rep movsd"):
+            n = self.regs["ecx"]
+            for _ in range(n):
+                if mn == "rep stosd":
+                    self.w32(self.regs["edi"], self.regs["eax"])
+                else:
+                    self.w32(self.regs["edi"], self.r32(self.regs["esi"]))
+                    self.regs["esi"] = (self.regs["esi"] + 4) & 0xFFFFFFFF
+                self.regs["edi"] = (self.regs["edi"] + 4) & 0xFFFFFFFF
+            self.regs["ecx"] = 0
         # ---- x87
         elif mn[0] == "f":
             self.fpu(i, mn, ops)

@@ -12,6 +12,8 @@ pub mod brake;
 pub mod catchup;
 pub mod collision;
 pub mod contact;
+pub mod crash_registry;
+pub mod crash_state;
 pub mod drift;
 pub mod dicking_about;
 pub mod draft;

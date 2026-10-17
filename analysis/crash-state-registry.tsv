@@ -1,0 +1,2290 @@
+kind	group	name	offset	min	max
+f	Selection - Human/Simple	Simple	0x0	0	1
+f	Selection - Human/Simple	Head-on	0x4	0	1
+f	Selection - Human/Simple	Collision yaw and slide 1	0x8	0	1
+f	Selection - Human/Simple	Collision yaw and slide 2	0xc	0	1
+f	Selection - Human/Simple	Collision yaw and slide 3	0x10	0	1
+f	Selection - Human/Simple	Explosion yaw and slide 1	0x14	0	1
+f	Selection - Human/Simple	Explosion yaw and slide 2	0x18	0	1
+f	Selection - Human/Simple	Explosion yaw and slide 3	0x1c	0	1
+f	Selection - Human/Simple	Collision yaw then roll 1	0x20	0	1
+f	Selection - Human/Simple	Collision yaw then roll 2	0x24	0	1
+f	Selection - Human/Simple	Collision yaw then roll 3	0x28	0	1
+f	Selection - Human/Simple	Explosion yaw then roll 1	0x2c	0	1
+f	Selection - Human/Simple	Explosion yaw then roll 2	0x30	0	1
+f	Selection - Human/Simple	Explosion yaw then roll 3	0x34	0	1
+f	Selection - Human/Simple	Forward flip	0x38	0	1
+f	Selection - Human/Simple	Backward flip	0x3c	0	1
+f	Selection - Human/Simple	Collision roll 1	0x40	0	1
+f	Selection - Human/Simple	Collision roll 2	0x44	0	1
+f	Selection - Human/Simple	Collision roll 3	0x48	0	1
+f	Selection - Human/Simple	Explosion roll 1	0x4c	0	1
+f	Selection - Human/Simple	Explosion roll 2	0x50	0	1
+f	Selection - Human/Simple	Explosion roll 3	0x54	0	1
+f	Selection - Human/Simple	Collision corner roll 1	0x58	0	1
+f	Selection - Human/Simple	Collision corner roll 2	0x5c	0	1
+f	Selection - Human/Simple	Collision corner roll 3	0x60	0	1
+f	Selection - Human/Simple	Drone takedown	0x64	0	1
+f	Selection - Human/Simple	Crushed	0x68	0	1
+f	Selection - Human/Simple	Remote	0x6c	0	1
+f	Selection - Human/Explosion	Simple	0x70	0	1
+f	Selection - Human/Explosion	Head-on	0x74	0	1
+f	Selection - Human/Explosion	Collision yaw and slide 1	0x78	0	1
+f	Selection - Human/Explosion	Collision yaw and slide 2	0x7c	0	1
+f	Selection - Human/Explosion	Collision yaw and slide 3	0x80	0	1
+f	Selection - Human/Explosion	Explosion yaw and slide 1	0x84	0	1
+f	Selection - Human/Explosion	Explosion yaw and slide 2	0x88	0	1
+f	Selection - Human/Explosion	Explosion yaw and slide 3	0x8c	0	1
+f	Selection - Human/Explosion	Collision yaw then roll 1	0x90	0	1
+f	Selection - Human/Explosion	Collision yaw then roll 2	0x94	0	1
+f	Selection - Human/Explosion	Collision yaw then roll 3	0x98	0	1
+f	Selection - Human/Explosion	Explosion yaw then roll 1	0x9c	0	1
+f	Selection - Human/Explosion	Explosion yaw then roll 2	0xa0	0	1
+f	Selection - Human/Explosion	Explosion yaw then roll 3	0xa4	0	1
+f	Selection - Human/Explosion	Forward flip	0xa8	0	1
+f	Selection - Human/Explosion	Backward flip	0xac	0	1
+f	Selection - Human/Explosion	Collision roll 1	0xb0	0	1
+f	Selection - Human/Explosion	Collision roll 2	0xb4	0	1
+f	Selection - Human/Explosion	Collision roll 3	0xb8	0	1
+f	Selection - Human/Explosion	Explosion roll 1	0xbc	0	1
+f	Selection - Human/Explosion	Explosion roll 2	0xc0	0	1
+f	Selection - Human/Explosion	Explosion roll 3	0xc4	0	1
+f	Selection - Human/Explosion	Collision corner roll 1	0xc8	0	1
+f	Selection - Human/Explosion	Collision corner roll 2	0xcc	0	1
+f	Selection - Human/Explosion	Collision corner roll 3	0xd0	0	1
+f	Selection - Human/Explosion	Drone takedown	0xd4	0	1
+f	Selection - Human/Explosion	Crushed	0xd8	0	1
+f	Selection - Human/Explosion	Remote	0xdc	0	1
+f	Selection - Human/Collision	Simple	0xe0	0	1
+f	Selection - Human/Collision	Head-on	0xe4	0	1
+f	Selection - Human/Collision	Collision yaw and slide 1	0xe8	0	1
+f	Selection - Human/Collision	Collision yaw and slide 2	0xec	0	1
+f	Selection - Human/Collision	Collision yaw and slide 3	0xf0	0	1
+f	Selection - Human/Collision	Explosion yaw and slide 1	0xf4	0	1
+f	Selection - Human/Collision	Explosion yaw and slide 2	0xf8	0	1
+f	Selection - Human/Collision	Explosion yaw and slide 3	0xfc	0	1
+f	Selection - Human/Collision	Collision yaw then roll 1	0x100	0	1
+f	Selection - Human/Collision	Collision yaw then roll 2	0x104	0	1
+f	Selection - Human/Collision	Collision yaw then roll 3	0x108	0	1
+f	Selection - Human/Collision	Explosion yaw then roll 1	0x10c	0	1
+f	Selection - Human/Collision	Explosion yaw then roll 2	0x110	0	1
+f	Selection - Human/Collision	Explosion yaw then roll 3	0x114	0	1
+f	Selection - Human/Collision	Forward flip	0x118	0	1
+f	Selection - Human/Collision	Backward flip	0x11c	0	1
+f	Selection - Human/Collision	Collision roll 1	0x120	0	1
+f	Selection - Human/Collision	Collision roll 2	0x124	0	1
+f	Selection - Human/Collision	Collision roll 3	0x128	0	1
+f	Selection - Human/Collision	Explosion roll 1	0x12c	0	1
+f	Selection - Human/Collision	Explosion roll 2	0x130	0	1
+f	Selection - Human/Collision	Explosion roll 3	0x134	0	1
+f	Selection - Human/Collision	Collision corner roll 1	0x138	0	1
+f	Selection - Human/Collision	Collision corner roll 2	0x13c	0	1
+f	Selection - Human/Collision	Collision corner roll 3	0x140	0	1
+f	Selection - Human/Collision	Drone takedown	0x144	0	1
+f	Selection - Human/Collision	Crushed	0x148	0	1
+f	Selection - Human/Collision	Remote	0x14c	0	1
+f	Selection - Human/Crushed	Simple	0x150	0	1
+f	Selection - Human/Crushed	Head-on	0x154	0	1
+f	Selection - Human/Crushed	Collision yaw and slide 1	0x158	0	1
+f	Selection - Human/Crushed	Collision yaw and slide 2	0x15c	0	1
+f	Selection - Human/Crushed	Collision yaw and slide 3	0x160	0	1
+f	Selection - Human/Crushed	Explosion yaw and slide 1	0x164	0	1
+f	Selection - Human/Crushed	Explosion yaw and slide 2	0x168	0	1
+f	Selection - Human/Crushed	Explosion yaw and slide 3	0x16c	0	1
+f	Selection - Human/Crushed	Collision yaw then roll 1	0x170	0	1
+f	Selection - Human/Crushed	Collision yaw then roll 2	0x174	0	1
+f	Selection - Human/Crushed	Collision yaw then roll 3	0x178	0	1
+f	Selection - Human/Crushed	Explosion yaw then roll 1	0x17c	0	1
+f	Selection - Human/Crushed	Explosion yaw then roll 2	0x180	0	1
+f	Selection - Human/Crushed	Explosion yaw then roll 3	0x184	0	1
+f	Selection - Human/Crushed	Forward flip	0x188	0	1
+f	Selection - Human/Crushed	Backward flip	0x18c	0	1
+f	Selection - Human/Crushed	Collision roll 1	0x190	0	1
+f	Selection - Human/Crushed	Collision roll 2	0x194	0	1
+f	Selection - Human/Crushed	Collision roll 3	0x198	0	1
+f	Selection - Human/Crushed	Explosion roll 1	0x19c	0	1
+f	Selection - Human/Crushed	Explosion roll 2	0x1a0	0	1
+f	Selection - Human/Crushed	Explosion roll 3	0x1a4	0	1
+f	Selection - Human/Crushed	Collision corner roll 1	0x1a8	0	1
+f	Selection - Human/Crushed	Collision corner roll 2	0x1ac	0	1
+f	Selection - Human/Crushed	Collision corner roll 3	0x1b0	0	1
+f	Selection - Human/Crushed	Drone takedown	0x1b4	0	1
+f	Selection - Human/Crushed	Crushed	0x1b8	0	1
+f	Selection - Human/Crushed	Remote	0x1bc	0	1
+f	Selection - Human/Drone takedown	Simple	0x1c0	0	1
+f	Selection - Human/Drone takedown	Head-on	0x1c4	0	1
+f	Selection - Human/Drone takedown	Collision yaw and slide 1	0x1c8	0	1
+f	Selection - Human/Drone takedown	Collision yaw and slide 2	0x1cc	0	1
+f	Selection - Human/Drone takedown	Collision yaw and slide 3	0x1d0	0	1
+f	Selection - Human/Drone takedown	Explosion yaw and slide 1	0x1d4	0	1
+f	Selection - Human/Drone takedown	Explosion yaw and slide 2	0x1d8	0	1
+f	Selection - Human/Drone takedown	Explosion yaw and slide 3	0x1dc	0	1
+f	Selection - Human/Drone takedown	Collision yaw then roll 1	0x1e0	0	1
+f	Selection - Human/Drone takedown	Collision yaw then roll 2	0x1e4	0	1
+f	Selection - Human/Drone takedown	Collision yaw then roll 3	0x1e8	0	1
+f	Selection - Human/Drone takedown	Explosion yaw then roll 1	0x1ec	0	1
+f	Selection - Human/Drone takedown	Explosion yaw then roll 2	0x1f0	0	1
+f	Selection - Human/Drone takedown	Explosion yaw then roll 3	0x1f4	0	1
+f	Selection - Human/Drone takedown	Forward flip	0x1f8	0	1
+f	Selection - Human/Drone takedown	Backward flip	0x1fc	0	1
+f	Selection - Human/Drone takedown	Collision roll 1	0x200	0	1
+f	Selection - Human/Drone takedown	Collision roll 2	0x204	0	1
+f	Selection - Human/Drone takedown	Collision roll 3	0x208	0	1
+f	Selection - Human/Drone takedown	Explosion roll 1	0x20c	0	1
+f	Selection - Human/Drone takedown	Explosion roll 2	0x210	0	1
+f	Selection - Human/Drone takedown	Explosion roll 3	0x214	0	1
+f	Selection - Human/Drone takedown	Collision corner roll 1	0x218	0	1
+f	Selection - Human/Drone takedown	Collision corner roll 2	0x21c	0	1
+f	Selection - Human/Drone takedown	Collision corner roll 3	0x220	0	1
+f	Selection - Human/Drone takedown	Drone takedown	0x224	0	1
+f	Selection - Human/Drone takedown	Crushed	0x228	0	1
+f	Selection - Human/Drone takedown	Remote	0x22c	0	1
+f	Selection - Human/Remote	Simple	0x230	0	1
+f	Selection - Human/Remote	Head-on	0x234	0	1
+f	Selection - Human/Remote	Collision yaw and slide 1	0x238	0	1
+f	Selection - Human/Remote	Collision yaw and slide 2	0x23c	0	1
+f	Selection - Human/Remote	Collision yaw and slide 3	0x240	0	1
+f	Selection - Human/Remote	Explosion yaw and slide 1	0x244	0	1
+f	Selection - Human/Remote	Explosion yaw and slide 2	0x248	0	1
+f	Selection - Human/Remote	Explosion yaw and slide 3	0x24c	0	1
+f	Selection - Human/Remote	Collision yaw then roll 1	0x250	0	1
+f	Selection - Human/Remote	Collision yaw then roll 2	0x254	0	1
+f	Selection - Human/Remote	Collision yaw then roll 3	0x258	0	1
+f	Selection - Human/Remote	Explosion yaw then roll 1	0x25c	0	1
+f	Selection - Human/Remote	Explosion yaw then roll 2	0x260	0	1
+f	Selection - Human/Remote	Explosion yaw then roll 3	0x264	0	1
+f	Selection - Human/Remote	Forward flip	0x268	0	1
+f	Selection - Human/Remote	Backward flip	0x26c	0	1
+f	Selection - Human/Remote	Collision roll 1	0x270	0	1
+f	Selection - Human/Remote	Collision roll 2	0x274	0	1
+f	Selection - Human/Remote	Collision roll 3	0x278	0	1
+f	Selection - Human/Remote	Explosion roll 1	0x27c	0	1
+f	Selection - Human/Remote	Explosion roll 2	0x280	0	1
+f	Selection - Human/Remote	Explosion roll 3	0x284	0	1
+f	Selection - Human/Remote	Collision corner roll 1	0x288	0	1
+f	Selection - Human/Remote	Collision corner roll 2	0x28c	0	1
+f	Selection - Human/Remote	Collision corner roll 3	0x290	0	1
+f	Selection - Human/Remote	Drone takedown	0x294	0	1
+f	Selection - Human/Remote	Crushed	0x298	0	1
+f	Selection - Human/Remote	Remote	0x29c	0	1
+f	Selection - AI/Simple	Simple	0x2a0	0	1
+f	Selection - AI/Simple	Head-on	0x2a4	0	1
+f	Selection - AI/Simple	Collision yaw and slide 1	0x2a8	0	1
+f	Selection - AI/Simple	Collision yaw and slide 2	0x2ac	0	1
+f	Selection - AI/Simple	Collision yaw and slide 3	0x2b0	0	1
+f	Selection - AI/Simple	Explosion yaw and slide 1	0x2b4	0	1
+f	Selection - AI/Simple	Explosion yaw and slide 2	0x2b8	0	1
+f	Selection - AI/Simple	Explosion yaw and slide 3	0x2bc	0	1
+f	Selection - AI/Simple	Collision yaw then roll 1	0x2c0	0	1
+f	Selection - AI/Simple	Collision yaw then roll 2	0x2c4	0	1
+f	Selection - AI/Simple	Collision yaw then roll 3	0x2c8	0	1
+f	Selection - AI/Simple	Explosion yaw then roll 1	0x2cc	0	1
+f	Selection - AI/Simple	Explosion yaw then roll 2	0x2d0	0	1
+f	Selection - AI/Simple	Explosion yaw then roll 3	0x2d4	0	1
+f	Selection - AI/Simple	Forward flip	0x2d8	0	1
+f	Selection - AI/Simple	Backward flip	0x2dc	0	1
+f	Selection - AI/Simple	Collision roll 1	0x2e0	0	1
+f	Selection - AI/Simple	Collision roll 2	0x2e4	0	1
+f	Selection - AI/Simple	Collision roll 3	0x2e8	0	1
+f	Selection - AI/Simple	Explosion roll 1	0x2ec	0	1
+f	Selection - AI/Simple	Explosion roll 2	0x2f0	0	1
+f	Selection - AI/Simple	Explosion roll 3	0x2f4	0	1
+f	Selection - AI/Simple	Collision corner roll 1	0x2f8	0	1
+f	Selection - AI/Simple	Collision corner roll 2	0x2fc	0	1
+f	Selection - AI/Simple	Collision corner roll 3	0x300	0	1
+f	Selection - AI/Simple	Drone takedown	0x304	0	1
+f	Selection - AI/Simple	Crushed	0x308	0	1
+f	Selection - AI/Simple	Remote	0x30c	0	1
+f	Selection - AI/Explosion	Simple	0x310	0	1
+f	Selection - AI/Explosion	Head-on	0x314	0	1
+f	Selection - AI/Explosion	Collision yaw and slide 1	0x318	0	1
+f	Selection - AI/Explosion	Collision yaw and slide 2	0x31c	0	1
+f	Selection - AI/Explosion	Collision yaw and slide 3	0x320	0	1
+f	Selection - AI/Explosion	Explosion yaw and slide 1	0x324	0	1
+f	Selection - AI/Explosion	Explosion yaw and slide 2	0x328	0	1
+f	Selection - AI/Explosion	Explosion yaw and slide 3	0x32c	0	1
+f	Selection - AI/Explosion	Collision yaw then roll 1	0x330	0	1
+f	Selection - AI/Explosion	Collision yaw then roll 2	0x334	0	1
+f	Selection - AI/Explosion	Collision yaw then roll 3	0x338	0	1
+f	Selection - AI/Explosion	Explosion yaw then roll 1	0x33c	0	1
+f	Selection - AI/Explosion	Explosion yaw then roll 2	0x340	0	1
+f	Selection - AI/Explosion	Explosion yaw then roll 3	0x344	0	1
+f	Selection - AI/Explosion	Forward flip	0x348	0	1
+f	Selection - AI/Explosion	Backward flip	0x34c	0	1
+f	Selection - AI/Explosion	Collision roll 1	0x350	0	1
+f	Selection - AI/Explosion	Collision roll 2	0x354	0	1
+f	Selection - AI/Explosion	Collision roll 3	0x358	0	1
+f	Selection - AI/Explosion	Explosion roll 1	0x35c	0	1
+f	Selection - AI/Explosion	Explosion roll 2	0x360	0	1
+f	Selection - AI/Explosion	Explosion roll 3	0x364	0	1
+f	Selection - AI/Explosion	Collision corner roll 1	0x368	0	1
+f	Selection - AI/Explosion	Collision corner roll 2	0x36c	0	1
+f	Selection - AI/Explosion	Collision corner roll 3	0x370	0	1
+f	Selection - AI/Explosion	Drone takedown	0x374	0	1
+f	Selection - AI/Explosion	Crushed	0x378	0	1
+f	Selection - AI/Explosion	Remote	0x37c	0	1
+f	Selection - AI/Collision	Simple	0x380	0	1
+f	Selection - AI/Collision	Head-on	0x384	0	1
+f	Selection - AI/Collision	Collision yaw and slide 1	0x388	0	1
+f	Selection - AI/Collision	Collision yaw and slide 2	0x38c	0	1
+f	Selection - AI/Collision	Collision yaw and slide 3	0x390	0	1
+f	Selection - AI/Collision	Explosion yaw and slide 1	0x394	0	1
+f	Selection - AI/Collision	Explosion yaw and slide 2	0x398	0	1
+f	Selection - AI/Collision	Explosion yaw and slide 3	0x39c	0	1
+f	Selection - AI/Collision	Collision yaw then roll 1	0x3a0	0	1
+f	Selection - AI/Collision	Collision yaw then roll 2	0x3a4	0	1
+f	Selection - AI/Collision	Collision yaw then roll 3	0x3a8	0	1
+f	Selection - AI/Collision	Explosion yaw then roll 1	0x3ac	0	1
+f	Selection - AI/Collision	Explosion yaw then roll 2	0x3b0	0	1
+f	Selection - AI/Collision	Explosion yaw then roll 3	0x3b4	0	1
+f	Selection - AI/Collision	Forward flip	0x3b8	0	1
+f	Selection - AI/Collision	Backward flip	0x3bc	0	1
+f	Selection - AI/Collision	Collision roll 1	0x3c0	0	1
+f	Selection - AI/Collision	Collision roll 2	0x3c4	0	1
+f	Selection - AI/Collision	Collision roll 3	0x3c8	0	1
+f	Selection - AI/Collision	Explosion roll 1	0x3cc	0	1
+f	Selection - AI/Collision	Explosion roll 2	0x3d0	0	1
+f	Selection - AI/Collision	Explosion roll 3	0x3d4	0	1
+f	Selection - AI/Collision	Collision corner roll 1	0x3d8	0	1
+f	Selection - AI/Collision	Collision corner roll 2	0x3dc	0	1
+f	Selection - AI/Collision	Collision corner roll 3	0x3e0	0	1
+f	Selection - AI/Collision	Drone takedown	0x3e4	0	1
+f	Selection - AI/Collision	Crushed	0x3e8	0	1
+f	Selection - AI/Collision	Remote	0x3ec	0	1
+f	Selection - AI/Crushed	Simple	0x3f0	0	1
+f	Selection - AI/Crushed	Head-on	0x3f4	0	1
+f	Selection - AI/Crushed	Collision yaw and slide 1	0x3f8	0	1
+f	Selection - AI/Crushed	Collision yaw and slide 2	0x3fc	0	1
+f	Selection - AI/Crushed	Collision yaw and slide 3	0x400	0	1
+f	Selection - AI/Crushed	Explosion yaw and slide 1	0x404	0	1
+f	Selection - AI/Crushed	Explosion yaw and slide 2	0x408	0	1
+f	Selection - AI/Crushed	Explosion yaw and slide 3	0x40c	0	1
+f	Selection - AI/Crushed	Collision yaw then roll 1	0x410	0	1
+f	Selection - AI/Crushed	Collision yaw then roll 2	0x414	0	1
+f	Selection - AI/Crushed	Collision yaw then roll 3	0x418	0	1
+f	Selection - AI/Crushed	Explosion yaw then roll 1	0x41c	0	1
+f	Selection - AI/Crushed	Explosion yaw then roll 2	0x420	0	1
+f	Selection - AI/Crushed	Explosion yaw then roll 3	0x424	0	1
+f	Selection - AI/Crushed	Forward flip	0x428	0	1
+f	Selection - AI/Crushed	Backward flip	0x42c	0	1
+f	Selection - AI/Crushed	Collision roll 1	0x430	0	1
+f	Selection - AI/Crushed	Collision roll 2	0x434	0	1
+f	Selection - AI/Crushed	Collision roll 3	0x438	0	1
+f	Selection - AI/Crushed	Explosion roll 1	0x43c	0	1
+f	Selection - AI/Crushed	Explosion roll 2	0x440	0	1
+f	Selection - AI/Crushed	Explosion roll 3	0x444	0	1
+f	Selection - AI/Crushed	Collision corner roll 1	0x448	0	1
+f	Selection - AI/Crushed	Collision corner roll 2	0x44c	0	1
+f	Selection - AI/Crushed	Collision corner roll 3	0x450	0	1
+f	Selection - AI/Crushed	Drone takedown	0x454	0	1
+f	Selection - AI/Crushed	Crushed	0x458	0	1
+f	Selection - AI/Crushed	Remote	0x45c	0	1
+f	Selection - AI/Drone takedown	Simple	0x460	0	1
+f	Selection - AI/Drone takedown	Head-on	0x464	0	1
+f	Selection - AI/Drone takedown	Collision yaw and slide 1	0x468	0	1
+f	Selection - AI/Drone takedown	Collision yaw and slide 2	0x46c	0	1
+f	Selection - AI/Drone takedown	Collision yaw and slide 3	0x470	0	1
+f	Selection - AI/Drone takedown	Explosion yaw and slide 1	0x474	0	1
+f	Selection - AI/Drone takedown	Explosion yaw and slide 2	0x478	0	1
+f	Selection - AI/Drone takedown	Explosion yaw and slide 3	0x47c	0	1
+f	Selection - AI/Drone takedown	Collision yaw then roll 1	0x480	0	1
+f	Selection - AI/Drone takedown	Collision yaw then roll 2	0x484	0	1
+f	Selection - AI/Drone takedown	Collision yaw then roll 3	0x488	0	1
+f	Selection - AI/Drone takedown	Explosion yaw then roll 1	0x48c	0	1
+f	Selection - AI/Drone takedown	Explosion yaw then roll 2	0x490	0	1
+f	Selection - AI/Drone takedown	Explosion yaw then roll 3	0x494	0	1
+f	Selection - AI/Drone takedown	Forward flip	0x498	0	1
+f	Selection - AI/Drone takedown	Backward flip	0x49c	0	1
+f	Selection - AI/Drone takedown	Collision roll 1	0x4a0	0	1
+f	Selection - AI/Drone takedown	Collision roll 2	0x4a4	0	1
+f	Selection - AI/Drone takedown	Collision roll 3	0x4a8	0	1
+f	Selection - AI/Drone takedown	Explosion roll 1	0x4ac	0	1
+f	Selection - AI/Drone takedown	Explosion roll 2	0x4b0	0	1
+f	Selection - AI/Drone takedown	Explosion roll 3	0x4b4	0	1
+f	Selection - AI/Drone takedown	Collision corner roll 1	0x4b8	0	1
+f	Selection - AI/Drone takedown	Collision corner roll 2	0x4bc	0	1
+f	Selection - AI/Drone takedown	Collision corner roll 3	0x4c0	0	1
+f	Selection - AI/Drone takedown	Drone takedown	0x4c4	0	1
+f	Selection - AI/Drone takedown	Crushed	0x4c8	0	1
+f	Selection - AI/Drone takedown	Remote	0x4cc	0	1
+f	Selection - AI/Remote	Simple	0x4d0	0	1
+f	Selection - AI/Remote	Head-on	0x4d4	0	1
+f	Selection - AI/Remote	Collision yaw and slide 1	0x4d8	0	1
+f	Selection - AI/Remote	Collision yaw and slide 2	0x4dc	0	1
+f	Selection - AI/Remote	Collision yaw and slide 3	0x4e0	0	1
+f	Selection - AI/Remote	Explosion yaw and slide 1	0x4e4	0	1
+f	Selection - AI/Remote	Explosion yaw and slide 2	0x4e8	0	1
+f	Selection - AI/Remote	Explosion yaw and slide 3	0x4ec	0	1
+f	Selection - AI/Remote	Collision yaw then roll 1	0x4f0	0	1
+f	Selection - AI/Remote	Collision yaw then roll 2	0x4f4	0	1
+f	Selection - AI/Remote	Collision yaw then roll 3	0x4f8	0	1
+f	Selection - AI/Remote	Explosion yaw then roll 1	0x4fc	0	1
+f	Selection - AI/Remote	Explosion yaw then roll 2	0x500	0	1
+f	Selection - AI/Remote	Explosion yaw then roll 3	0x504	0	1
+f	Selection - AI/Remote	Forward flip	0x508	0	1
+f	Selection - AI/Remote	Backward flip	0x50c	0	1
+f	Selection - AI/Remote	Collision roll 1	0x510	0	1
+f	Selection - AI/Remote	Collision roll 2	0x514	0	1
+f	Selection - AI/Remote	Collision roll 3	0x518	0	1
+f	Selection - AI/Remote	Explosion roll 1	0x51c	0	1
+f	Selection - AI/Remote	Explosion roll 2	0x520	0	1
+f	Selection - AI/Remote	Explosion roll 3	0x524	0	1
+f	Selection - AI/Remote	Collision corner roll 1	0x528	0	1
+f	Selection - AI/Remote	Collision corner roll 2	0x52c	0	1
+f	Selection - AI/Remote	Collision corner roll 3	0x530	0	1
+f	Selection - AI/Remote	Drone takedown	0x534	0	1
+f	Selection - AI/Remote	Crushed	0x538	0	1
+f	Selection - AI/Remote	Remote	0x53c	0	1
+f	Common	Centre of mass.x	0x540	-2	2
+f	Common	Centre of mass.y	0x544	-2	2
+f	Common	Centre of mass.z	0x548	-2	2
+f	Common	Default revs limits.x	0x550	0	5
+f	Common	Default revs limits.y	0x554	0	5
+f	Common	Default revs limits.z	0x558	0	5
+f	Common	Centre of mass change time	0x560	0	5
+f	Common	In-air upwards extra linear damping	0x564	0	1
+f	Common	At explosion epicenter tolerance	0x568	0	100
+f	Common	Minimum angle to epicenter for side explosion	0x56c	0	90
+f	Common	Glancing collision minimum look-normal angle	0x570	0	90
+f	Common	Ground axes maximum ungrounded wheel time	0x574	0	5
+f	Common/CornerDetection	Ray length - Center	0x578	0	10
+f	Common/CornerDetection	Ray length - Off-center	0x57c	0	10
+f	Common/CornerDetection	Ray length - Diagonal	0x580	0	10
+f	Common/CornerDetection	Ray min angle to normal - Center	0x584	0	90
+f	Common/CornerDetection	Ray min angle to normal - Off-center	0x588	0	90
+f	Common/CornerDetection	Ray min angle to normal - Diagonal	0x58c	0	90
+f	Common/CornerDetection	Diagonal ray azimuth angle	0x590	0	90
+f	Common/CornerDetection	Lateral position offset	0x594	-1	0
+f	Common/CornerDetection	Forward position offset	0x598	-1	0
+f	Simple/AngularDamping	Initial value.x	0x59c	0	1
+f	Simple/AngularDamping	Final value.x	0x5a0	0	1
+f	Simple/AngularDamping	Hold time.x	0x5a4	0	10
+f	Simple/AngularDamping	Change time.x	0x5a8	0	10
+f	Simple/AngularDamping	Initial value.y	0x5ac	0	1
+f	Simple/AngularDamping	Final value.y	0x5b0	0	1
+f	Simple/AngularDamping	Hold time.y	0x5b4	0	10
+f	Simple/AngularDamping	Change time.y	0x5b8	0	10
+f	Simple/AngularDamping	Initial value.z	0x5bc	0	1
+f	Simple/AngularDamping	Final value.z	0x5c0	0	1
+f	Simple/AngularDamping	Hold time.z	0x5c4	0	10
+f	Simple/AngularDamping	Change time.z	0x5c8	0	10
+f	Simple/LinearDamping	Initial value.x	0x5cc	0	1
+f	Simple/LinearDamping	Final value.x	0x5d0	0	1
+f	Simple/LinearDamping	Hold time.x	0x5d4	0	10
+f	Simple/LinearDamping	Change time.x	0x5d8	0	10
+f	Simple/LinearDamping	Initial value.y	0x5dc	0	1
+f	Simple/LinearDamping	Final value.y	0x5e0	0	1
+f	Simple/LinearDamping	Hold time.y	0x5e4	0	10
+f	Simple/LinearDamping	Change time.y	0x5e8	0	10
+f	Simple/LinearDamping	Initial value.z	0x5ec	0	1
+f	Simple/LinearDamping	Final value.z	0x5f0	0	1
+f	Simple/LinearDamping	Hold time.z	0x5f4	0	10
+f	Simple/LinearDamping	Change time.z	0x5f8	0	10
+f	Simple/Friction	Initial value	0x5fc	0	1
+f	Simple/Friction	Final value	0x600	0	1
+f	Simple/Friction	Hold time	0x604	0	10
+f	Simple/Friction	Change time	0x608	0	10
+f	Simple/WheelFrictionScale	Initial value	0x60c	0	1
+f	Simple/WheelFrictionScale	Final value	0x610	0	1
+f	Simple/WheelFrictionScale	Hold time	0x614	0	10
+f	Simple/WheelFrictionScale	Change time	0x618	0	10
+f	Simple/ExtraDownAcceleration	Initial value	0x61c	0	100
+f	Simple/ExtraDownAcceleration	Final value	0x620	0	100
+f	Simple/ExtraDownAcceleration	Hold time	0x624	0	10
+f	Simple/ExtraDownAcceleration	Change time	0x628	0	10
+f	Simple/ExtraDownAcceleration	Delay time	0x62c	0	10
+f	Simple	Restitution	0x630	0	1
+f	Simple	Linear speed maximum (mph)	0x634	0	200
+f	Simple	Linear speed initial decel (mph per s)	0x638	0	200
+f	Simple	Triggering collision speed minimum	0x63c	0	200
+f	Simple	Triggering collision speed maximum	0x640	0	200
+f	Simple	Triggering linear speed fraction minimum	0x644	0	1
+f	Simple	Triggering linear speed fraction maximum	0x648	0	1
+b	Simple	Triggering collision - Glancing	0x64c	0	1
+b	Simple	Triggering collision - Head-on	0x64d	0	1
+b	Simple	Triggering collision - corner	0x64e	0	1
+f	HeadOn/AngularDamping	Initial value.x	0x650	0	1
+f	HeadOn/AngularDamping	Final value.x	0x654	0	1
+f	HeadOn/AngularDamping	Hold time.x	0x658	0	10
+f	HeadOn/AngularDamping	Change time.x	0x65c	0	10
+f	HeadOn/AngularDamping	Initial value.y	0x660	0	1
+f	HeadOn/AngularDamping	Final value.y	0x664	0	1
+f	HeadOn/AngularDamping	Hold time.y	0x668	0	10
+f	HeadOn/AngularDamping	Change time.y	0x66c	0	10
+f	HeadOn/AngularDamping	Initial value.z	0x670	0	1
+f	HeadOn/AngularDamping	Final value.z	0x674	0	1
+f	HeadOn/AngularDamping	Hold time.z	0x678	0	10
+f	HeadOn/AngularDamping	Change time.z	0x67c	0	10
+f	HeadOn/LinearDamping	Initial value.x	0x680	0	1
+f	HeadOn/LinearDamping	Final value.x	0x684	0	1
+f	HeadOn/LinearDamping	Hold time.x	0x688	0	10
+f	HeadOn/LinearDamping	Change time.x	0x68c	0	10
+f	HeadOn/LinearDamping	Initial value.y	0x690	0	1
+f	HeadOn/LinearDamping	Final value.y	0x694	0	1
+f	HeadOn/LinearDamping	Hold time.y	0x698	0	10
+f	HeadOn/LinearDamping	Change time.y	0x69c	0	10
+f	HeadOn/LinearDamping	Initial value.z	0x6a0	0	1
+f	HeadOn/LinearDamping	Final value.z	0x6a4	0	1
+f	HeadOn/LinearDamping	Hold time.z	0x6a8	0	10
+f	HeadOn/LinearDamping	Change time.z	0x6ac	0	10
+f	HeadOn/Friction	Initial value	0x6b0	0	1
+f	HeadOn/Friction	Final value	0x6b4	0	1
+f	HeadOn/Friction	Hold time	0x6b8	0	10
+f	HeadOn/Friction	Change time	0x6bc	0	10
+f	HeadOn/WheelFrictionScale	Initial value	0x6c0	0	1
+f	HeadOn/WheelFrictionScale	Final value	0x6c4	0	1
+f	HeadOn/WheelFrictionScale	Hold time	0x6c8	0	10
+f	HeadOn/WheelFrictionScale	Change time	0x6cc	0	10
+f	HeadOn/ExtraDownAcceleration	Initial value	0x6d0	0	100
+f	HeadOn/ExtraDownAcceleration	Final value	0x6d4	0	100
+f	HeadOn/ExtraDownAcceleration	Hold time	0x6d8	0	10
+f	HeadOn/ExtraDownAcceleration	Change time	0x6dc	0	10
+f	HeadOn/ExtraDownAcceleration	Delay time	0x6e0	0	10
+f	HeadOn	Restitution	0x6e4	0	1
+f	HeadOn	Linear speed maximum (mph)	0x6e8	0	200
+f	HeadOn	Linear speed initial decel (mph per s)	0x6ec	0	200
+f	HeadOn	Triggering collision speed minimum	0x6f0	0	200
+f	HeadOn	Triggering collision speed maximum	0x6f4	0	200
+f	HeadOn	Triggering linear speed fraction minimum	0x6f8	0	1
+f	HeadOn	Triggering linear speed fraction maximum	0x6fc	0	1
+b	HeadOn	Triggering collision - Glancing	0x700	0	1
+b	HeadOn	Triggering collision - Head-on	0x701	0	1
+b	HeadOn	Triggering collision - corner	0x702	0	1
+f	Collision yaw and slide 1/AngularDamping	Initial value.x	0x704	0	1
+f	Collision yaw and slide 1/AngularDamping	Final value.x	0x708	0	1
+f	Collision yaw and slide 1/AngularDamping	Hold time.x	0x70c	0	10
+f	Collision yaw and slide 1/AngularDamping	Change time.x	0x710	0	10
+f	Collision yaw and slide 1/AngularDamping	Initial value.y	0x714	0	1
+f	Collision yaw and slide 1/AngularDamping	Final value.y	0x718	0	1
+f	Collision yaw and slide 1/AngularDamping	Hold time.y	0x71c	0	10
+f	Collision yaw and slide 1/AngularDamping	Change time.y	0x720	0	10
+f	Collision yaw and slide 1/AngularDamping	Initial value.z	0x724	0	1
+f	Collision yaw and slide 1/AngularDamping	Final value.z	0x728	0	1
+f	Collision yaw and slide 1/AngularDamping	Hold time.z	0x72c	0	10
+f	Collision yaw and slide 1/AngularDamping	Change time.z	0x730	0	10
+f	Collision yaw and slide 1/LinearDamping	Initial value.x	0x734	0	1
+f	Collision yaw and slide 1/LinearDamping	Final value.x	0x738	0	1
+f	Collision yaw and slide 1/LinearDamping	Hold time.x	0x73c	0	10
+f	Collision yaw and slide 1/LinearDamping	Change time.x	0x740	0	10
+f	Collision yaw and slide 1/LinearDamping	Initial value.y	0x744	0	1
+f	Collision yaw and slide 1/LinearDamping	Final value.y	0x748	0	1
+f	Collision yaw and slide 1/LinearDamping	Hold time.y	0x74c	0	10
+f	Collision yaw and slide 1/LinearDamping	Change time.y	0x750	0	10
+f	Collision yaw and slide 1/LinearDamping	Initial value.z	0x754	0	1
+f	Collision yaw and slide 1/LinearDamping	Final value.z	0x758	0	1
+f	Collision yaw and slide 1/LinearDamping	Hold time.z	0x75c	0	10
+f	Collision yaw and slide 1/LinearDamping	Change time.z	0x760	0	10
+f	Collision yaw and slide 1/Friction	Initial value	0x764	0	1
+f	Collision yaw and slide 1/Friction	Final value	0x768	0	1
+f	Collision yaw and slide 1/Friction	Hold time	0x76c	0	10
+f	Collision yaw and slide 1/Friction	Change time	0x770	0	10
+f	Collision yaw and slide 1/WheelFrictionScale	Initial value	0x774	0	1
+f	Collision yaw and slide 1/WheelFrictionScale	Final value	0x778	0	1
+f	Collision yaw and slide 1/WheelFrictionScale	Hold time	0x77c	0	10
+f	Collision yaw and slide 1/WheelFrictionScale	Change time	0x780	0	10
+f	Collision yaw and slide 1/ExtraDownAcceleration	Initial value	0x784	0	100
+f	Collision yaw and slide 1/ExtraDownAcceleration	Final value	0x788	0	100
+f	Collision yaw and slide 1/ExtraDownAcceleration	Hold time	0x78c	0	10
+f	Collision yaw and slide 1/ExtraDownAcceleration	Change time	0x790	0	10
+f	Collision yaw and slide 1/ExtraDownAcceleration	Delay time	0x794	0	10
+f	Collision yaw and slide 1	Restitution	0x798	0	1
+f	Collision yaw and slide 1	Linear speed maximum (mph)	0x79c	0	200
+f	Collision yaw and slide 1	Linear speed initial decel (mph per s)	0x7a0	0	200
+f	Collision yaw and slide 1	Triggering collision speed minimum	0x7a4	0	200
+f	Collision yaw and slide 1	Triggering collision speed maximum	0x7a8	0	200
+f	Collision yaw and slide 1	Triggering linear speed fraction minimum	0x7ac	0	1
+f	Collision yaw and slide 1	Triggering linear speed fraction maximum	0x7b0	0	1
+b	Collision yaw and slide 1	Triggering collision - Glancing	0x7b4	0	1
+b	Collision yaw and slide 1	Triggering collision - Head-on	0x7b5	0	1
+b	Collision yaw and slide 1	Triggering collision - corner	0x7b6	0	1
+f	Collision yaw and slide 2/AngularDamping	Initial value.x	0x7b8	0	1
+f	Collision yaw and slide 2/AngularDamping	Final value.x	0x7bc	0	1
+f	Collision yaw and slide 2/AngularDamping	Hold time.x	0x7c0	0	10
+f	Collision yaw and slide 2/AngularDamping	Change time.x	0x7c4	0	10
+f	Collision yaw and slide 2/AngularDamping	Initial value.y	0x7c8	0	1
+f	Collision yaw and slide 2/AngularDamping	Final value.y	0x7cc	0	1
+f	Collision yaw and slide 2/AngularDamping	Hold time.y	0x7d0	0	10
+f	Collision yaw and slide 2/AngularDamping	Change time.y	0x7d4	0	10
+f	Collision yaw and slide 2/AngularDamping	Initial value.z	0x7d8	0	1
+f	Collision yaw and slide 2/AngularDamping	Final value.z	0x7dc	0	1
+f	Collision yaw and slide 2/AngularDamping	Hold time.z	0x7e0	0	10
+f	Collision yaw and slide 2/AngularDamping	Change time.z	0x7e4	0	10
+f	Collision yaw and slide 2/LinearDamping	Initial value.x	0x7e8	0	1
+f	Collision yaw and slide 2/LinearDamping	Final value.x	0x7ec	0	1
+f	Collision yaw and slide 2/LinearDamping	Hold time.x	0x7f0	0	10
+f	Collision yaw and slide 2/LinearDamping	Change time.x	0x7f4	0	10
+f	Collision yaw and slide 2/LinearDamping	Initial value.y	0x7f8	0	1
+f	Collision yaw and slide 2/LinearDamping	Final value.y	0x7fc	0	1
+f	Collision yaw and slide 2/LinearDamping	Hold time.y	0x800	0	10
+f	Collision yaw and slide 2/LinearDamping	Change time.y	0x804	0	10
+f	Collision yaw and slide 2/LinearDamping	Initial value.z	0x808	0	1
+f	Collision yaw and slide 2/LinearDamping	Final value.z	0x80c	0	1
+f	Collision yaw and slide 2/LinearDamping	Hold time.z	0x810	0	10
+f	Collision yaw and slide 2/LinearDamping	Change time.z	0x814	0	10
+f	Collision yaw and slide 2/Friction	Initial value	0x818	0	1
+f	Collision yaw and slide 2/Friction	Final value	0x81c	0	1
+f	Collision yaw and slide 2/Friction	Hold time	0x820	0	10
+f	Collision yaw and slide 2/Friction	Change time	0x824	0	10
+f	Collision yaw and slide 2/WheelFrictionScale	Initial value	0x828	0	1
+f	Collision yaw and slide 2/WheelFrictionScale	Final value	0x82c	0	1
+f	Collision yaw and slide 2/WheelFrictionScale	Hold time	0x830	0	10
+f	Collision yaw and slide 2/WheelFrictionScale	Change time	0x834	0	10
+f	Collision yaw and slide 2/ExtraDownAcceleration	Initial value	0x838	0	100
+f	Collision yaw and slide 2/ExtraDownAcceleration	Final value	0x83c	0	100
+f	Collision yaw and slide 2/ExtraDownAcceleration	Hold time	0x840	0	10
+f	Collision yaw and slide 2/ExtraDownAcceleration	Change time	0x844	0	10
+f	Collision yaw and slide 2/ExtraDownAcceleration	Delay time	0x848	0	10
+f	Collision yaw and slide 2	Restitution	0x84c	0	1
+f	Collision yaw and slide 2	Linear speed maximum (mph)	0x850	0	200
+f	Collision yaw and slide 2	Linear speed initial decel (mph per s)	0x854	0	200
+f	Collision yaw and slide 2	Triggering collision speed minimum	0x858	0	200
+f	Collision yaw and slide 2	Triggering collision speed maximum	0x85c	0	200
+f	Collision yaw and slide 2	Triggering linear speed fraction minimum	0x860	0	1
+f	Collision yaw and slide 2	Triggering linear speed fraction maximum	0x864	0	1
+b	Collision yaw and slide 2	Triggering collision - Glancing	0x868	0	1
+b	Collision yaw and slide 2	Triggering collision - Head-on	0x869	0	1
+b	Collision yaw and slide 2	Triggering collision - corner	0x86a	0	1
+f	Collision yaw and slide 3/AngularDamping	Initial value.x	0x86c	0	1
+f	Collision yaw and slide 3/AngularDamping	Final value.x	0x870	0	1
+f	Collision yaw and slide 3/AngularDamping	Hold time.x	0x874	0	10
+f	Collision yaw and slide 3/AngularDamping	Change time.x	0x878	0	10
+f	Collision yaw and slide 3/AngularDamping	Initial value.y	0x87c	0	1
+f	Collision yaw and slide 3/AngularDamping	Final value.y	0x880	0	1
+f	Collision yaw and slide 3/AngularDamping	Hold time.y	0x884	0	10
+f	Collision yaw and slide 3/AngularDamping	Change time.y	0x888	0	10
+f	Collision yaw and slide 3/AngularDamping	Initial value.z	0x88c	0	1
+f	Collision yaw and slide 3/AngularDamping	Final value.z	0x890	0	1
+f	Collision yaw and slide 3/AngularDamping	Hold time.z	0x894	0	10
+f	Collision yaw and slide 3/AngularDamping	Change time.z	0x898	0	10
+f	Collision yaw and slide 3/LinearDamping	Initial value.x	0x89c	0	1
+f	Collision yaw and slide 3/LinearDamping	Final value.x	0x8a0	0	1
+f	Collision yaw and slide 3/LinearDamping	Hold time.x	0x8a4	0	10
+f	Collision yaw and slide 3/LinearDamping	Change time.x	0x8a8	0	10
+f	Collision yaw and slide 3/LinearDamping	Initial value.y	0x8ac	0	1
+f	Collision yaw and slide 3/LinearDamping	Final value.y	0x8b0	0	1
+f	Collision yaw and slide 3/LinearDamping	Hold time.y	0x8b4	0	10
+f	Collision yaw and slide 3/LinearDamping	Change time.y	0x8b8	0	10
+f	Collision yaw and slide 3/LinearDamping	Initial value.z	0x8bc	0	1
+f	Collision yaw and slide 3/LinearDamping	Final value.z	0x8c0	0	1
+f	Collision yaw and slide 3/LinearDamping	Hold time.z	0x8c4	0	10
+f	Collision yaw and slide 3/LinearDamping	Change time.z	0x8c8	0	10
+f	Collision yaw and slide 3/Friction	Initial value	0x8cc	0	1
+f	Collision yaw and slide 3/Friction	Final value	0x8d0	0	1
+f	Collision yaw and slide 3/Friction	Hold time	0x8d4	0	10
+f	Collision yaw and slide 3/Friction	Change time	0x8d8	0	10
+f	Collision yaw and slide 3/WheelFrictionScale	Initial value	0x8dc	0	1
+f	Collision yaw and slide 3/WheelFrictionScale	Final value	0x8e0	0	1
+f	Collision yaw and slide 3/WheelFrictionScale	Hold time	0x8e4	0	10
+f	Collision yaw and slide 3/WheelFrictionScale	Change time	0x8e8	0	10
+f	Collision yaw and slide 3/ExtraDownAcceleration	Initial value	0x8ec	0	100
+f	Collision yaw and slide 3/ExtraDownAcceleration	Final value	0x8f0	0	100
+f	Collision yaw and slide 3/ExtraDownAcceleration	Hold time	0x8f4	0	10
+f	Collision yaw and slide 3/ExtraDownAcceleration	Change time	0x8f8	0	10
+f	Collision yaw and slide 3/ExtraDownAcceleration	Delay time	0x8fc	0	10
+f	Collision yaw and slide 3	Restitution	0x900	0	1
+f	Collision yaw and slide 3	Linear speed maximum (mph)	0x904	0	200
+f	Collision yaw and slide 3	Linear speed initial decel (mph per s)	0x908	0	200
+f	Collision yaw and slide 3	Triggering collision speed minimum	0x90c	0	200
+f	Collision yaw and slide 3	Triggering collision speed maximum	0x910	0	200
+f	Collision yaw and slide 3	Triggering linear speed fraction minimum	0x914	0	1
+f	Collision yaw and slide 3	Triggering linear speed fraction maximum	0x918	0	1
+b	Collision yaw and slide 3	Triggering collision - Glancing	0x91c	0	1
+b	Collision yaw and slide 3	Triggering collision - Head-on	0x91d	0	1
+b	Collision yaw and slide 3	Triggering collision - corner	0x91e	0	1
+f	Explosion yaw and slide 1/AngularDamping	Initial value.x	0x920	0	1
+f	Explosion yaw and slide 1/AngularDamping	Final value.x	0x924	0	1
+f	Explosion yaw and slide 1/AngularDamping	Hold time.x	0x928	0	10
+f	Explosion yaw and slide 1/AngularDamping	Change time.x	0x92c	0	10
+f	Explosion yaw and slide 1/AngularDamping	Initial value.y	0x930	0	1
+f	Explosion yaw and slide 1/AngularDamping	Final value.y	0x934	0	1
+f	Explosion yaw and slide 1/AngularDamping	Hold time.y	0x938	0	10
+f	Explosion yaw and slide 1/AngularDamping	Change time.y	0x93c	0	10
+f	Explosion yaw and slide 1/AngularDamping	Initial value.z	0x940	0	1
+f	Explosion yaw and slide 1/AngularDamping	Final value.z	0x944	0	1
+f	Explosion yaw and slide 1/AngularDamping	Hold time.z	0x948	0	10
+f	Explosion yaw and slide 1/AngularDamping	Change time.z	0x94c	0	10
+f	Explosion yaw and slide 1/LinearDamping	Initial value.x	0x950	0	1
+f	Explosion yaw and slide 1/LinearDamping	Final value.x	0x954	0	1
+f	Explosion yaw and slide 1/LinearDamping	Hold time.x	0x958	0	10
+f	Explosion yaw and slide 1/LinearDamping	Change time.x	0x95c	0	10
+f	Explosion yaw and slide 1/LinearDamping	Initial value.y	0x960	0	1
+f	Explosion yaw and slide 1/LinearDamping	Final value.y	0x964	0	1
+f	Explosion yaw and slide 1/LinearDamping	Hold time.y	0x968	0	10
+f	Explosion yaw and slide 1/LinearDamping	Change time.y	0x96c	0	10
+f	Explosion yaw and slide 1/LinearDamping	Initial value.z	0x970	0	1
+f	Explosion yaw and slide 1/LinearDamping	Final value.z	0x974	0	1
+f	Explosion yaw and slide 1/LinearDamping	Hold time.z	0x978	0	10
+f	Explosion yaw and slide 1/LinearDamping	Change time.z	0x97c	0	10
+f	Explosion yaw and slide 1/Friction	Initial value	0x980	0	1
+f	Explosion yaw and slide 1/Friction	Final value	0x984	0	1
+f	Explosion yaw and slide 1/Friction	Hold time	0x988	0	10
+f	Explosion yaw and slide 1/Friction	Change time	0x98c	0	10
+f	Explosion yaw and slide 1/WheelFrictionScale	Initial value	0x990	0	1
+f	Explosion yaw and slide 1/WheelFrictionScale	Final value	0x994	0	1
+f	Explosion yaw and slide 1/WheelFrictionScale	Hold time	0x998	0	10
+f	Explosion yaw and slide 1/WheelFrictionScale	Change time	0x99c	0	10
+f	Explosion yaw and slide 1/ExtraDownAcceleration	Initial value	0x9a0	0	100
+f	Explosion yaw and slide 1/ExtraDownAcceleration	Final value	0x9a4	0	100
+f	Explosion yaw and slide 1/ExtraDownAcceleration	Hold time	0x9a8	0	10
+f	Explosion yaw and slide 1/ExtraDownAcceleration	Change time	0x9ac	0	10
+f	Explosion yaw and slide 1/ExtraDownAcceleration	Delay time	0x9b0	0	10
+f	Explosion yaw and slide 1	Restitution	0x9b4	0	1
+f	Explosion yaw and slide 1	Linear speed maximum (mph)	0x9b8	0	200
+f	Explosion yaw and slide 1	Linear speed initial decel (mph per s)	0x9bc	0	200
+f	Explosion yaw and slide 1	Triggering collision speed minimum	0x9c0	0	200
+f	Explosion yaw and slide 1	Triggering collision speed maximum	0x9c4	0	200
+f	Explosion yaw and slide 1	Triggering linear speed fraction minimum	0x9c8	0	1
+f	Explosion yaw and slide 1	Triggering linear speed fraction maximum	0x9cc	0	1
+b	Explosion yaw and slide 1	Triggering collision - Glancing	0x9d0	0	1
+b	Explosion yaw and slide 1	Triggering collision - Head-on	0x9d1	0	1
+b	Explosion yaw and slide 1	Triggering collision - corner	0x9d2	0	1
+f	Explosion yaw and slide 2/AngularDamping	Initial value.x	0x9d4	0	1
+f	Explosion yaw and slide 2/AngularDamping	Final value.x	0x9d8	0	1
+f	Explosion yaw and slide 2/AngularDamping	Hold time.x	0x9dc	0	10
+f	Explosion yaw and slide 2/AngularDamping	Change time.x	0x9e0	0	10
+f	Explosion yaw and slide 2/AngularDamping	Initial value.y	0x9e4	0	1
+f	Explosion yaw and slide 2/AngularDamping	Final value.y	0x9e8	0	1
+f	Explosion yaw and slide 2/AngularDamping	Hold time.y	0x9ec	0	10
+f	Explosion yaw and slide 2/AngularDamping	Change time.y	0x9f0	0	10
+f	Explosion yaw and slide 2/AngularDamping	Initial value.z	0x9f4	0	1
+f	Explosion yaw and slide 2/AngularDamping	Final value.z	0x9f8	0	1
+f	Explosion yaw and slide 2/AngularDamping	Hold time.z	0x9fc	0	10
+f	Explosion yaw and slide 2/AngularDamping	Change time.z	0xa00	0	10
+f	Explosion yaw and slide 2/LinearDamping	Initial value.x	0xa04	0	1
+f	Explosion yaw and slide 2/LinearDamping	Final value.x	0xa08	0	1
+f	Explosion yaw and slide 2/LinearDamping	Hold time.x	0xa0c	0	10
+f	Explosion yaw and slide 2/LinearDamping	Change time.x	0xa10	0	10
+f	Explosion yaw and slide 2/LinearDamping	Initial value.y	0xa14	0	1
+f	Explosion yaw and slide 2/LinearDamping	Final value.y	0xa18	0	1
+f	Explosion yaw and slide 2/LinearDamping	Hold time.y	0xa1c	0	10
+f	Explosion yaw and slide 2/LinearDamping	Change time.y	0xa20	0	10
+f	Explosion yaw and slide 2/LinearDamping	Initial value.z	0xa24	0	1
+f	Explosion yaw and slide 2/LinearDamping	Final value.z	0xa28	0	1
+f	Explosion yaw and slide 2/LinearDamping	Hold time.z	0xa2c	0	10
+f	Explosion yaw and slide 2/LinearDamping	Change time.z	0xa30	0	10
+f	Explosion yaw and slide 2/Friction	Initial value	0xa34	0	1
+f	Explosion yaw and slide 2/Friction	Final value	0xa38	0	1
+f	Explosion yaw and slide 2/Friction	Hold time	0xa3c	0	10
+f	Explosion yaw and slide 2/Friction	Change time	0xa40	0	10
+f	Explosion yaw and slide 2/WheelFrictionScale	Initial value	0xa44	0	1
+f	Explosion yaw and slide 2/WheelFrictionScale	Final value	0xa48	0	1
+f	Explosion yaw and slide 2/WheelFrictionScale	Hold time	0xa4c	0	10
+f	Explosion yaw and slide 2/WheelFrictionScale	Change time	0xa50	0	10
+f	Explosion yaw and slide 2/ExtraDownAcceleration	Initial value	0xa54	0	100
+f	Explosion yaw and slide 2/ExtraDownAcceleration	Final value	0xa58	0	100
+f	Explosion yaw and slide 2/ExtraDownAcceleration	Hold time	0xa5c	0	10
+f	Explosion yaw and slide 2/ExtraDownAcceleration	Change time	0xa60	0	10
+f	Explosion yaw and slide 2/ExtraDownAcceleration	Delay time	0xa64	0	10
+f	Explosion yaw and slide 2	Restitution	0xa68	0	1
+f	Explosion yaw and slide 2	Linear speed maximum (mph)	0xa6c	0	200
+f	Explosion yaw and slide 2	Linear speed initial decel (mph per s)	0xa70	0	200
+f	Explosion yaw and slide 2	Triggering collision speed minimum	0xa74	0	200
+f	Explosion yaw and slide 2	Triggering collision speed maximum	0xa78	0	200
+f	Explosion yaw and slide 2	Triggering linear speed fraction minimum	0xa7c	0	1
+f	Explosion yaw and slide 2	Triggering linear speed fraction maximum	0xa80	0	1
+b	Explosion yaw and slide 2	Triggering collision - Glancing	0xa84	0	1
+b	Explosion yaw and slide 2	Triggering collision - Head-on	0xa85	0	1
+b	Explosion yaw and slide 2	Triggering collision - corner	0xa86	0	1
+f	Explosion yaw and slide 3/AngularDamping	Initial value.x	0xa88	0	1
+f	Explosion yaw and slide 3/AngularDamping	Final value.x	0xa8c	0	1
+f	Explosion yaw and slide 3/AngularDamping	Hold time.x	0xa90	0	10
+f	Explosion yaw and slide 3/AngularDamping	Change time.x	0xa94	0	10
+f	Explosion yaw and slide 3/AngularDamping	Initial value.y	0xa98	0	1
+f	Explosion yaw and slide 3/AngularDamping	Final value.y	0xa9c	0	1
+f	Explosion yaw and slide 3/AngularDamping	Hold time.y	0xaa0	0	10
+f	Explosion yaw and slide 3/AngularDamping	Change time.y	0xaa4	0	10
+f	Explosion yaw and slide 3/AngularDamping	Initial value.z	0xaa8	0	1
+f	Explosion yaw and slide 3/AngularDamping	Final value.z	0xaac	0	1
+f	Explosion yaw and slide 3/AngularDamping	Hold time.z	0xab0	0	10
+f	Explosion yaw and slide 3/AngularDamping	Change time.z	0xab4	0	10
+f	Explosion yaw and slide 3/LinearDamping	Initial value.x	0xab8	0	1
+f	Explosion yaw and slide 3/LinearDamping	Final value.x	0xabc	0	1
+f	Explosion yaw and slide 3/LinearDamping	Hold time.x	0xac0	0	10
+f	Explosion yaw and slide 3/LinearDamping	Change time.x	0xac4	0	10
+f	Explosion yaw and slide 3/LinearDamping	Initial value.y	0xac8	0	1
+f	Explosion yaw and slide 3/LinearDamping	Final value.y	0xacc	0	1
+f	Explosion yaw and slide 3/LinearDamping	Hold time.y	0xad0	0	10
+f	Explosion yaw and slide 3/LinearDamping	Change time.y	0xad4	0	10
+f	Explosion yaw and slide 3/LinearDamping	Initial value.z	0xad8	0	1
+f	Explosion yaw and slide 3/LinearDamping	Final value.z	0xadc	0	1
+f	Explosion yaw and slide 3/LinearDamping	Hold time.z	0xae0	0	10
+f	Explosion yaw and slide 3/LinearDamping	Change time.z	0xae4	0	10
+f	Explosion yaw and slide 3/Friction	Initial value	0xae8	0	1
+f	Explosion yaw and slide 3/Friction	Final value	0xaec	0	1
+f	Explosion yaw and slide 3/Friction	Hold time	0xaf0	0	10
+f	Explosion yaw and slide 3/Friction	Change time	0xaf4	0	10
+f	Explosion yaw and slide 3/WheelFrictionScale	Initial value	0xaf8	0	1
+f	Explosion yaw and slide 3/WheelFrictionScale	Final value	0xafc	0	1
+f	Explosion yaw and slide 3/WheelFrictionScale	Hold time	0xb00	0	10
+f	Explosion yaw and slide 3/WheelFrictionScale	Change time	0xb04	0	10
+f	Explosion yaw and slide 3/ExtraDownAcceleration	Initial value	0xb08	0	100
+f	Explosion yaw and slide 3/ExtraDownAcceleration	Final value	0xb0c	0	100
+f	Explosion yaw and slide 3/ExtraDownAcceleration	Hold time	0xb10	0	10
+f	Explosion yaw and slide 3/ExtraDownAcceleration	Change time	0xb14	0	10
+f	Explosion yaw and slide 3/ExtraDownAcceleration	Delay time	0xb18	0	10
+f	Explosion yaw and slide 3	Restitution	0xb1c	0	1
+f	Explosion yaw and slide 3	Linear speed maximum (mph)	0xb20	0	200
+f	Explosion yaw and slide 3	Linear speed initial decel (mph per s)	0xb24	0	200
+f	Explosion yaw and slide 3	Triggering collision speed minimum	0xb28	0	200
+f	Explosion yaw and slide 3	Triggering collision speed maximum	0xb2c	0	200
+f	Explosion yaw and slide 3	Triggering linear speed fraction minimum	0xb30	0	1
+f	Explosion yaw and slide 3	Triggering linear speed fraction maximum	0xb34	0	1
+b	Explosion yaw and slide 3	Triggering collision - Glancing	0xb38	0	1
+b	Explosion yaw and slide 3	Triggering collision - Head-on	0xb39	0	1
+b	Explosion yaw and slide 3	Triggering collision - corner	0xb3a	0	1
+f	Collision yaw then roll 1/AngularDamping	Initial value.x	0xb3c	0	1
+f	Collision yaw then roll 1/AngularDamping	Final value.x	0xb40	0	1
+f	Collision yaw then roll 1/AngularDamping	Hold time.x	0xb44	0	10
+f	Collision yaw then roll 1/AngularDamping	Change time.x	0xb48	0	10
+f	Collision yaw then roll 1/AngularDamping	Initial value.y	0xb4c	0	1
+f	Collision yaw then roll 1/AngularDamping	Final value.y	0xb50	0	1
+f	Collision yaw then roll 1/AngularDamping	Hold time.y	0xb54	0	10
+f	Collision yaw then roll 1/AngularDamping	Change time.y	0xb58	0	10
+f	Collision yaw then roll 1/AngularDamping	Initial value.z	0xb5c	0	1
+f	Collision yaw then roll 1/AngularDamping	Final value.z	0xb60	0	1
+f	Collision yaw then roll 1/AngularDamping	Hold time.z	0xb64	0	10
+f	Collision yaw then roll 1/AngularDamping	Change time.z	0xb68	0	10
+f	Collision yaw then roll 1/LinearDamping	Initial value.x	0xb6c	0	1
+f	Collision yaw then roll 1/LinearDamping	Final value.x	0xb70	0	1
+f	Collision yaw then roll 1/LinearDamping	Hold time.x	0xb74	0	10
+f	Collision yaw then roll 1/LinearDamping	Change time.x	0xb78	0	10
+f	Collision yaw then roll 1/LinearDamping	Initial value.y	0xb7c	0	1
+f	Collision yaw then roll 1/LinearDamping	Final value.y	0xb80	0	1
+f	Collision yaw then roll 1/LinearDamping	Hold time.y	0xb84	0	10
+f	Collision yaw then roll 1/LinearDamping	Change time.y	0xb88	0	10
+f	Collision yaw then roll 1/LinearDamping	Initial value.z	0xb8c	0	1
+f	Collision yaw then roll 1/LinearDamping	Final value.z	0xb90	0	1
+f	Collision yaw then roll 1/LinearDamping	Hold time.z	0xb94	0	10
+f	Collision yaw then roll 1/LinearDamping	Change time.z	0xb98	0	10
+f	Collision yaw then roll 1/Friction	Initial value	0xb9c	0	1
+f	Collision yaw then roll 1/Friction	Final value	0xba0	0	1
+f	Collision yaw then roll 1/Friction	Hold time	0xba4	0	10
+f	Collision yaw then roll 1/Friction	Change time	0xba8	0	10
+f	Collision yaw then roll 1/WheelFrictionScale	Initial value	0xbac	0	1
+f	Collision yaw then roll 1/WheelFrictionScale	Final value	0xbb0	0	1
+f	Collision yaw then roll 1/WheelFrictionScale	Hold time	0xbb4	0	10
+f	Collision yaw then roll 1/WheelFrictionScale	Change time	0xbb8	0	10
+f	Collision yaw then roll 1/ExtraDownAcceleration	Initial value	0xbbc	0	100
+f	Collision yaw then roll 1/ExtraDownAcceleration	Final value	0xbc0	0	100
+f	Collision yaw then roll 1/ExtraDownAcceleration	Hold time	0xbc4	0	10
+f	Collision yaw then roll 1/ExtraDownAcceleration	Change time	0xbc8	0	10
+f	Collision yaw then roll 1/ExtraDownAcceleration	Delay time	0xbcc	0	10
+f	Collision yaw then roll 1	Restitution	0xbd0	0	1
+f	Collision yaw then roll 1	Linear speed maximum (mph)	0xbd4	0	200
+f	Collision yaw then roll 1	Linear speed initial decel (mph per s)	0xbd8	0	200
+f	Collision yaw then roll 1	Triggering collision speed minimum	0xbdc	0	200
+f	Collision yaw then roll 1	Triggering collision speed maximum	0xbe0	0	200
+f	Collision yaw then roll 1	Triggering linear speed fraction minimum	0xbe4	0	1
+f	Collision yaw then roll 1	Triggering linear speed fraction maximum	0xbe8	0	1
+b	Collision yaw then roll 1	Triggering collision - Glancing	0xbec	0	1
+b	Collision yaw then roll 1	Triggering collision - Head-on	0xbed	0	1
+b	Collision yaw then roll 1	Triggering collision - corner	0xbee	0	1
+f	Collision yaw then roll 2/AngularDamping	Initial value.x	0xbf0	0	1
+f	Collision yaw then roll 2/AngularDamping	Final value.x	0xbf4	0	1
+f	Collision yaw then roll 2/AngularDamping	Hold time.x	0xbf8	0	10
+f	Collision yaw then roll 2/AngularDamping	Change time.x	0xbfc	0	10
+f	Collision yaw then roll 2/AngularDamping	Initial value.y	0xc00	0	1
+f	Collision yaw then roll 2/AngularDamping	Final value.y	0xc04	0	1
+f	Collision yaw then roll 2/AngularDamping	Hold time.y	0xc08	0	10
+f	Collision yaw then roll 2/AngularDamping	Change time.y	0xc0c	0	10
+f	Collision yaw then roll 2/AngularDamping	Initial value.z	0xc10	0	1
+f	Collision yaw then roll 2/AngularDamping	Final value.z	0xc14	0	1
+f	Collision yaw then roll 2/AngularDamping	Hold time.z	0xc18	0	10
+f	Collision yaw then roll 2/AngularDamping	Change time.z	0xc1c	0	10
+f	Collision yaw then roll 2/LinearDamping	Initial value.x	0xc20	0	1
+f	Collision yaw then roll 2/LinearDamping	Final value.x	0xc24	0	1
+f	Collision yaw then roll 2/LinearDamping	Hold time.x	0xc28	0	10
+f	Collision yaw then roll 2/LinearDamping	Change time.x	0xc2c	0	10
+f	Collision yaw then roll 2/LinearDamping	Initial value.y	0xc30	0	1
+f	Collision yaw then roll 2/LinearDamping	Final value.y	0xc34	0	1
+f	Collision yaw then roll 2/LinearDamping	Hold time.y	0xc38	0	10
+f	Collision yaw then roll 2/LinearDamping	Change time.y	0xc3c	0	10
+f	Collision yaw then roll 2/LinearDamping	Initial value.z	0xc40	0	1
+f	Collision yaw then roll 2/LinearDamping	Final value.z	0xc44	0	1
+f	Collision yaw then roll 2/LinearDamping	Hold time.z	0xc48	0	10
+f	Collision yaw then roll 2/LinearDamping	Change time.z	0xc4c	0	10
+f	Collision yaw then roll 2/Friction	Initial value	0xc50	0	1
+f	Collision yaw then roll 2/Friction	Final value	0xc54	0	1
+f	Collision yaw then roll 2/Friction	Hold time	0xc58	0	10
+f	Collision yaw then roll 2/Friction	Change time	0xc5c	0	10
+f	Collision yaw then roll 2/WheelFrictionScale	Initial value	0xc60	0	1
+f	Collision yaw then roll 2/WheelFrictionScale	Final value	0xc64	0	1
+f	Collision yaw then roll 2/WheelFrictionScale	Hold time	0xc68	0	10
+f	Collision yaw then roll 2/WheelFrictionScale	Change time	0xc6c	0	10
+f	Collision yaw then roll 2/ExtraDownAcceleration	Initial value	0xc70	0	100
+f	Collision yaw then roll 2/ExtraDownAcceleration	Final value	0xc74	0	100
+f	Collision yaw then roll 2/ExtraDownAcceleration	Hold time	0xc78	0	10
+f	Collision yaw then roll 2/ExtraDownAcceleration	Change time	0xc7c	0	10
+f	Collision yaw then roll 2/ExtraDownAcceleration	Delay time	0xc80	0	10
+f	Collision yaw then roll 2	Restitution	0xc84	0	1
+f	Collision yaw then roll 2	Linear speed maximum (mph)	0xc88	0	200
+f	Collision yaw then roll 2	Linear speed initial decel (mph per s)	0xc8c	0	200
+f	Collision yaw then roll 2	Triggering collision speed minimum	0xc90	0	200
+f	Collision yaw then roll 2	Triggering collision speed maximum	0xc94	0	200
+f	Collision yaw then roll 2	Triggering linear speed fraction minimum	0xc98	0	1
+f	Collision yaw then roll 2	Triggering linear speed fraction maximum	0xc9c	0	1
+b	Collision yaw then roll 2	Triggering collision - Glancing	0xca0	0	1
+b	Collision yaw then roll 2	Triggering collision - Head-on	0xca1	0	1
+b	Collision yaw then roll 2	Triggering collision - corner	0xca2	0	1
+f	Collision yaw then roll 3/AngularDamping	Initial value.x	0xca4	0	1
+f	Collision yaw then roll 3/AngularDamping	Final value.x	0xca8	0	1
+f	Collision yaw then roll 3/AngularDamping	Hold time.x	0xcac	0	10
+f	Collision yaw then roll 3/AngularDamping	Change time.x	0xcb0	0	10
+f	Collision yaw then roll 3/AngularDamping	Initial value.y	0xcb4	0	1
+f	Collision yaw then roll 3/AngularDamping	Final value.y	0xcb8	0	1
+f	Collision yaw then roll 3/AngularDamping	Hold time.y	0xcbc	0	10
+f	Collision yaw then roll 3/AngularDamping	Change time.y	0xcc0	0	10
+f	Collision yaw then roll 3/AngularDamping	Initial value.z	0xcc4	0	1
+f	Collision yaw then roll 3/AngularDamping	Final value.z	0xcc8	0	1
+f	Collision yaw then roll 3/AngularDamping	Hold time.z	0xccc	0	10
+f	Collision yaw then roll 3/AngularDamping	Change time.z	0xcd0	0	10
+f	Collision yaw then roll 3/LinearDamping	Initial value.x	0xcd4	0	1
+f	Collision yaw then roll 3/LinearDamping	Final value.x	0xcd8	0	1
+f	Collision yaw then roll 3/LinearDamping	Hold time.x	0xcdc	0	10
+f	Collision yaw then roll 3/LinearDamping	Change time.x	0xce0	0	10
+f	Collision yaw then roll 3/LinearDamping	Initial value.y	0xce4	0	1
+f	Collision yaw then roll 3/LinearDamping	Final value.y	0xce8	0	1
+f	Collision yaw then roll 3/LinearDamping	Hold time.y	0xcec	0	10
+f	Collision yaw then roll 3/LinearDamping	Change time.y	0xcf0	0	10
+f	Collision yaw then roll 3/LinearDamping	Initial value.z	0xcf4	0	1
+f	Collision yaw then roll 3/LinearDamping	Final value.z	0xcf8	0	1
+f	Collision yaw then roll 3/LinearDamping	Hold time.z	0xcfc	0	10
+f	Collision yaw then roll 3/LinearDamping	Change time.z	0xd00	0	10
+f	Collision yaw then roll 3/Friction	Initial value	0xd04	0	1
+f	Collision yaw then roll 3/Friction	Final value	0xd08	0	1
+f	Collision yaw then roll 3/Friction	Hold time	0xd0c	0	10
+f	Collision yaw then roll 3/Friction	Change time	0xd10	0	10
+f	Collision yaw then roll 3/WheelFrictionScale	Initial value	0xd14	0	1
+f	Collision yaw then roll 3/WheelFrictionScale	Final value	0xd18	0	1
+f	Collision yaw then roll 3/WheelFrictionScale	Hold time	0xd1c	0	10
+f	Collision yaw then roll 3/WheelFrictionScale	Change time	0xd20	0	10
+f	Collision yaw then roll 3/ExtraDownAcceleration	Initial value	0xd24	0	100
+f	Collision yaw then roll 3/ExtraDownAcceleration	Final value	0xd28	0	100
+f	Collision yaw then roll 3/ExtraDownAcceleration	Hold time	0xd2c	0	10
+f	Collision yaw then roll 3/ExtraDownAcceleration	Change time	0xd30	0	10
+f	Collision yaw then roll 3/ExtraDownAcceleration	Delay time	0xd34	0	10
+f	Collision yaw then roll 3	Restitution	0xd38	0	1
+f	Collision yaw then roll 3	Linear speed maximum (mph)	0xd3c	0	200
+f	Collision yaw then roll 3	Linear speed initial decel (mph per s)	0xd40	0	200
+f	Collision yaw then roll 3	Triggering collision speed minimum	0xd44	0	200
+f	Collision yaw then roll 3	Triggering collision speed maximum	0xd48	0	200
+f	Collision yaw then roll 3	Triggering linear speed fraction minimum	0xd4c	0	1
+f	Collision yaw then roll 3	Triggering linear speed fraction maximum	0xd50	0	1
+b	Collision yaw then roll 3	Triggering collision - Glancing	0xd54	0	1
+b	Collision yaw then roll 3	Triggering collision - Head-on	0xd55	0	1
+b	Collision yaw then roll 3	Triggering collision - corner	0xd56	0	1
+f	Explosion yaw then roll 1/AngularDamping	Initial value.x	0xd58	0	1
+f	Explosion yaw then roll 1/AngularDamping	Final value.x	0xd5c	0	1
+f	Explosion yaw then roll 1/AngularDamping	Hold time.x	0xd60	0	10
+f	Explosion yaw then roll 1/AngularDamping	Change time.x	0xd64	0	10
+f	Explosion yaw then roll 1/AngularDamping	Initial value.y	0xd68	0	1
+f	Explosion yaw then roll 1/AngularDamping	Final value.y	0xd6c	0	1
+f	Explosion yaw then roll 1/AngularDamping	Hold time.y	0xd70	0	10
+f	Explosion yaw then roll 1/AngularDamping	Change time.y	0xd74	0	10
+f	Explosion yaw then roll 1/AngularDamping	Initial value.z	0xd78	0	1
+f	Explosion yaw then roll 1/AngularDamping	Final value.z	0xd7c	0	1
+f	Explosion yaw then roll 1/AngularDamping	Hold time.z	0xd80	0	10
+f	Explosion yaw then roll 1/AngularDamping	Change time.z	0xd84	0	10
+f	Explosion yaw then roll 1/LinearDamping	Initial value.x	0xd88	0	1
+f	Explosion yaw then roll 1/LinearDamping	Final value.x	0xd8c	0	1
+f	Explosion yaw then roll 1/LinearDamping	Hold time.x	0xd90	0	10
+f	Explosion yaw then roll 1/LinearDamping	Change time.x	0xd94	0	10
+f	Explosion yaw then roll 1/LinearDamping	Initial value.y	0xd98	0	1
+f	Explosion yaw then roll 1/LinearDamping	Final value.y	0xd9c	0	1
+f	Explosion yaw then roll 1/LinearDamping	Hold time.y	0xda0	0	10
+f	Explosion yaw then roll 1/LinearDamping	Change time.y	0xda4	0	10
+f	Explosion yaw then roll 1/LinearDamping	Initial value.z	0xda8	0	1
+f	Explosion yaw then roll 1/LinearDamping	Final value.z	0xdac	0	1
+f	Explosion yaw then roll 1/LinearDamping	Hold time.z	0xdb0	0	10
+f	Explosion yaw then roll 1/LinearDamping	Change time.z	0xdb4	0	10
+f	Explosion yaw then roll 1/Friction	Initial value	0xdb8	0	1
+f	Explosion yaw then roll 1/Friction	Final value	0xdbc	0	1
+f	Explosion yaw then roll 1/Friction	Hold time	0xdc0	0	10
+f	Explosion yaw then roll 1/Friction	Change time	0xdc4	0	10
+f	Explosion yaw then roll 1/WheelFrictionScale	Initial value	0xdc8	0	1
+f	Explosion yaw then roll 1/WheelFrictionScale	Final value	0xdcc	0	1
+f	Explosion yaw then roll 1/WheelFrictionScale	Hold time	0xdd0	0	10
+f	Explosion yaw then roll 1/WheelFrictionScale	Change time	0xdd4	0	10
+f	Explosion yaw then roll 1/ExtraDownAcceleration	Initial value	0xdd8	0	100
+f	Explosion yaw then roll 1/ExtraDownAcceleration	Final value	0xddc	0	100
+f	Explosion yaw then roll 1/ExtraDownAcceleration	Hold time	0xde0	0	10
+f	Explosion yaw then roll 1/ExtraDownAcceleration	Change time	0xde4	0	10
+f	Explosion yaw then roll 1/ExtraDownAcceleration	Delay time	0xde8	0	10
+f	Explosion yaw then roll 1	Restitution	0xdec	0	1
+f	Explosion yaw then roll 1	Linear speed maximum (mph)	0xdf0	0	200
+f	Explosion yaw then roll 1	Linear speed initial decel (mph per s)	0xdf4	0	200
+f	Explosion yaw then roll 1	Triggering collision speed minimum	0xdf8	0	200
+f	Explosion yaw then roll 1	Triggering collision speed maximum	0xdfc	0	200
+f	Explosion yaw then roll 1	Triggering linear speed fraction minimum	0xe00	0	1
+f	Explosion yaw then roll 1	Triggering linear speed fraction maximum	0xe04	0	1
+b	Explosion yaw then roll 1	Triggering collision - Glancing	0xe08	0	1
+b	Explosion yaw then roll 1	Triggering collision - Head-on	0xe09	0	1
+b	Explosion yaw then roll 1	Triggering collision - corner	0xe0a	0	1
+f	Explosion yaw then roll 2/AngularDamping	Initial value.x	0xe0c	0	1
+f	Explosion yaw then roll 2/AngularDamping	Final value.x	0xe10	0	1
+f	Explosion yaw then roll 2/AngularDamping	Hold time.x	0xe14	0	10
+f	Explosion yaw then roll 2/AngularDamping	Change time.x	0xe18	0	10
+f	Explosion yaw then roll 2/AngularDamping	Initial value.y	0xe1c	0	1
+f	Explosion yaw then roll 2/AngularDamping	Final value.y	0xe20	0	1
+f	Explosion yaw then roll 2/AngularDamping	Hold time.y	0xe24	0	10
+f	Explosion yaw then roll 2/AngularDamping	Change time.y	0xe28	0	10
+f	Explosion yaw then roll 2/AngularDamping	Initial value.z	0xe2c	0	1
+f	Explosion yaw then roll 2/AngularDamping	Final value.z	0xe30	0	1
+f	Explosion yaw then roll 2/AngularDamping	Hold time.z	0xe34	0	10
+f	Explosion yaw then roll 2/AngularDamping	Change time.z	0xe38	0	10
+f	Explosion yaw then roll 2/LinearDamping	Initial value.x	0xe3c	0	1
+f	Explosion yaw then roll 2/LinearDamping	Final value.x	0xe40	0	1
+f	Explosion yaw then roll 2/LinearDamping	Hold time.x	0xe44	0	10
+f	Explosion yaw then roll 2/LinearDamping	Change time.x	0xe48	0	10
+f	Explosion yaw then roll 2/LinearDamping	Initial value.y	0xe4c	0	1
+f	Explosion yaw then roll 2/LinearDamping	Final value.y	0xe50	0	1
+f	Explosion yaw then roll 2/LinearDamping	Hold time.y	0xe54	0	10
+f	Explosion yaw then roll 2/LinearDamping	Change time.y	0xe58	0	10
+f	Explosion yaw then roll 2/LinearDamping	Initial value.z	0xe5c	0	1
+f	Explosion yaw then roll 2/LinearDamping	Final value.z	0xe60	0	1
+f	Explosion yaw then roll 2/LinearDamping	Hold time.z	0xe64	0	10
+f	Explosion yaw then roll 2/LinearDamping	Change time.z	0xe68	0	10
+f	Explosion yaw then roll 2/Friction	Initial value	0xe6c	0	1
+f	Explosion yaw then roll 2/Friction	Final value	0xe70	0	1
+f	Explosion yaw then roll 2/Friction	Hold time	0xe74	0	10
+f	Explosion yaw then roll 2/Friction	Change time	0xe78	0	10
+f	Explosion yaw then roll 2/WheelFrictionScale	Initial value	0xe7c	0	1
+f	Explosion yaw then roll 2/WheelFrictionScale	Final value	0xe80	0	1
+f	Explosion yaw then roll 2/WheelFrictionScale	Hold time	0xe84	0	10
+f	Explosion yaw then roll 2/WheelFrictionScale	Change time	0xe88	0	10
+f	Explosion yaw then roll 2/ExtraDownAcceleration	Initial value	0xe8c	0	100
+f	Explosion yaw then roll 2/ExtraDownAcceleration	Final value	0xe90	0	100
+f	Explosion yaw then roll 2/ExtraDownAcceleration	Hold time	0xe94	0	10
+f	Explosion yaw then roll 2/ExtraDownAcceleration	Change time	0xe98	0	10
+f	Explosion yaw then roll 2/ExtraDownAcceleration	Delay time	0xe9c	0	10
+f	Explosion yaw then roll 2	Restitution	0xea0	0	1
+f	Explosion yaw then roll 2	Linear speed maximum (mph)	0xea4	0	200
+f	Explosion yaw then roll 2	Linear speed initial decel (mph per s)	0xea8	0	200
+f	Explosion yaw then roll 2	Triggering collision speed minimum	0xeac	0	200
+f	Explosion yaw then roll 2	Triggering collision speed maximum	0xeb0	0	200
+f	Explosion yaw then roll 2	Triggering linear speed fraction minimum	0xeb4	0	1
+f	Explosion yaw then roll 2	Triggering linear speed fraction maximum	0xeb8	0	1
+b	Explosion yaw then roll 2	Triggering collision - Glancing	0xebc	0	1
+b	Explosion yaw then roll 2	Triggering collision - Head-on	0xebd	0	1
+b	Explosion yaw then roll 2	Triggering collision - corner	0xebe	0	1
+f	Explosion yaw then roll 3/AngularDamping	Initial value.x	0xec0	0	1
+f	Explosion yaw then roll 3/AngularDamping	Final value.x	0xec4	0	1
+f	Explosion yaw then roll 3/AngularDamping	Hold time.x	0xec8	0	10
+f	Explosion yaw then roll 3/AngularDamping	Change time.x	0xecc	0	10
+f	Explosion yaw then roll 3/AngularDamping	Initial value.y	0xed0	0	1
+f	Explosion yaw then roll 3/AngularDamping	Final value.y	0xed4	0	1
+f	Explosion yaw then roll 3/AngularDamping	Hold time.y	0xed8	0	10
+f	Explosion yaw then roll 3/AngularDamping	Change time.y	0xedc	0	10
+f	Explosion yaw then roll 3/AngularDamping	Initial value.z	0xee0	0	1
+f	Explosion yaw then roll 3/AngularDamping	Final value.z	0xee4	0	1
+f	Explosion yaw then roll 3/AngularDamping	Hold time.z	0xee8	0	10
+f	Explosion yaw then roll 3/AngularDamping	Change time.z	0xeec	0	10
+f	Explosion yaw then roll 3/LinearDamping	Initial value.x	0xef0	0	1
+f	Explosion yaw then roll 3/LinearDamping	Final value.x	0xef4	0	1
+f	Explosion yaw then roll 3/LinearDamping	Hold time.x	0xef8	0	10
+f	Explosion yaw then roll 3/LinearDamping	Change time.x	0xefc	0	10
+f	Explosion yaw then roll 3/LinearDamping	Initial value.y	0xf00	0	1
+f	Explosion yaw then roll 3/LinearDamping	Final value.y	0xf04	0	1
+f	Explosion yaw then roll 3/LinearDamping	Hold time.y	0xf08	0	10
+f	Explosion yaw then roll 3/LinearDamping	Change time.y	0xf0c	0	10
+f	Explosion yaw then roll 3/LinearDamping	Initial value.z	0xf10	0	1
+f	Explosion yaw then roll 3/LinearDamping	Final value.z	0xf14	0	1
+f	Explosion yaw then roll 3/LinearDamping	Hold time.z	0xf18	0	10
+f	Explosion yaw then roll 3/LinearDamping	Change time.z	0xf1c	0	10
+f	Explosion yaw then roll 3/Friction	Initial value	0xf20	0	1
+f	Explosion yaw then roll 3/Friction	Final value	0xf24	0	1
+f	Explosion yaw then roll 3/Friction	Hold time	0xf28	0	10
+f	Explosion yaw then roll 3/Friction	Change time	0xf2c	0	10
+f	Explosion yaw then roll 3/WheelFrictionScale	Initial value	0xf30	0	1
+f	Explosion yaw then roll 3/WheelFrictionScale	Final value	0xf34	0	1
+f	Explosion yaw then roll 3/WheelFrictionScale	Hold time	0xf38	0	10
+f	Explosion yaw then roll 3/WheelFrictionScale	Change time	0xf3c	0	10
+f	Explosion yaw then roll 3/ExtraDownAcceleration	Initial value	0xf40	0	100
+f	Explosion yaw then roll 3/ExtraDownAcceleration	Final value	0xf44	0	100
+f	Explosion yaw then roll 3/ExtraDownAcceleration	Hold time	0xf48	0	10
+f	Explosion yaw then roll 3/ExtraDownAcceleration	Change time	0xf4c	0	10
+f	Explosion yaw then roll 3/ExtraDownAcceleration	Delay time	0xf50	0	10
+f	Explosion yaw then roll 3	Restitution	0xf54	0	1
+f	Explosion yaw then roll 3	Linear speed maximum (mph)	0xf58	0	200
+f	Explosion yaw then roll 3	Linear speed initial decel (mph per s)	0xf5c	0	200
+f	Explosion yaw then roll 3	Triggering collision speed minimum	0xf60	0	200
+f	Explosion yaw then roll 3	Triggering collision speed maximum	0xf64	0	200
+f	Explosion yaw then roll 3	Triggering linear speed fraction minimum	0xf68	0	1
+f	Explosion yaw then roll 3	Triggering linear speed fraction maximum	0xf6c	0	1
+b	Explosion yaw then roll 3	Triggering collision - Glancing	0xf70	0	1
+b	Explosion yaw then roll 3	Triggering collision - Head-on	0xf71	0	1
+b	Explosion yaw then roll 3	Triggering collision - corner	0xf72	0	1
+f	Forward flip/AngularDamping	Initial value.x	0xf74	0	1
+f	Forward flip/AngularDamping	Final value.x	0xf78	0	1
+f	Forward flip/AngularDamping	Hold time.x	0xf7c	0	10
+f	Forward flip/AngularDamping	Change time.x	0xf80	0	10
+f	Forward flip/AngularDamping	Initial value.y	0xf84	0	1
+f	Forward flip/AngularDamping	Final value.y	0xf88	0	1
+f	Forward flip/AngularDamping	Hold time.y	0xf8c	0	10
+f	Forward flip/AngularDamping	Change time.y	0xf90	0	10
+f	Forward flip/AngularDamping	Initial value.z	0xf94	0	1
+f	Forward flip/AngularDamping	Final value.z	0xf98	0	1
+f	Forward flip/AngularDamping	Hold time.z	0xf9c	0	10
+f	Forward flip/AngularDamping	Change time.z	0xfa0	0	10
+f	Forward flip/LinearDamping	Initial value.x	0xfa4	0	1
+f	Forward flip/LinearDamping	Final value.x	0xfa8	0	1
+f	Forward flip/LinearDamping	Hold time.x	0xfac	0	10
+f	Forward flip/LinearDamping	Change time.x	0xfb0	0	10
+f	Forward flip/LinearDamping	Initial value.y	0xfb4	0	1
+f	Forward flip/LinearDamping	Final value.y	0xfb8	0	1
+f	Forward flip/LinearDamping	Hold time.y	0xfbc	0	10
+f	Forward flip/LinearDamping	Change time.y	0xfc0	0	10
+f	Forward flip/LinearDamping	Initial value.z	0xfc4	0	1
+f	Forward flip/LinearDamping	Final value.z	0xfc8	0	1
+f	Forward flip/LinearDamping	Hold time.z	0xfcc	0	10
+f	Forward flip/LinearDamping	Change time.z	0xfd0	0	10
+f	Forward flip/Friction	Initial value	0xfd4	0	1
+f	Forward flip/Friction	Final value	0xfd8	0	1
+f	Forward flip/Friction	Hold time	0xfdc	0	10
+f	Forward flip/Friction	Change time	0xfe0	0	10
+f	Forward flip/WheelFrictionScale	Initial value	0xfe4	0	1
+f	Forward flip/WheelFrictionScale	Final value	0xfe8	0	1
+f	Forward flip/WheelFrictionScale	Hold time	0xfec	0	10
+f	Forward flip/WheelFrictionScale	Change time	0xff0	0	10
+f	Forward flip/ExtraDownAcceleration	Initial value	0xff4	0	100
+f	Forward flip/ExtraDownAcceleration	Final value	0xff8	0	100
+f	Forward flip/ExtraDownAcceleration	Hold time	0xffc	0	10
+f	Forward flip/ExtraDownAcceleration	Change time	0x1000	0	10
+f	Forward flip/ExtraDownAcceleration	Delay time	0x1004	0	10
+f	Forward flip	Restitution	0x1008	0	1
+f	Forward flip	Linear speed maximum (mph)	0x100c	0	200
+f	Forward flip	Linear speed initial decel (mph per s)	0x1010	0	200
+f	Forward flip	Triggering collision speed minimum	0x1014	0	200
+f	Forward flip	Triggering collision speed maximum	0x1018	0	200
+f	Forward flip	Triggering linear speed fraction minimum	0x101c	0	1
+f	Forward flip	Triggering linear speed fraction maximum	0x1020	0	1
+b	Forward flip	Triggering collision - Glancing	0x1024	0	1
+b	Forward flip	Triggering collision - Head-on	0x1025	0	1
+b	Forward flip	Triggering collision - corner	0x1026	0	1
+f	Backward flip/AngularDamping	Initial value.x	0x1028	0	1
+f	Backward flip/AngularDamping	Final value.x	0x102c	0	1
+f	Backward flip/AngularDamping	Hold time.x	0x1030	0	10
+f	Backward flip/AngularDamping	Change time.x	0x1034	0	10
+f	Backward flip/AngularDamping	Initial value.y	0x1038	0	1
+f	Backward flip/AngularDamping	Final value.y	0x103c	0	1
+f	Backward flip/AngularDamping	Hold time.y	0x1040	0	10
+f	Backward flip/AngularDamping	Change time.y	0x1044	0	10
+f	Backward flip/AngularDamping	Initial value.z	0x1048	0	1
+f	Backward flip/AngularDamping	Final value.z	0x104c	0	1
+f	Backward flip/AngularDamping	Hold time.z	0x1050	0	10
+f	Backward flip/AngularDamping	Change time.z	0x1054	0	10
+f	Backward flip/LinearDamping	Initial value.x	0x1058	0	1
+f	Backward flip/LinearDamping	Final value.x	0x105c	0	1
+f	Backward flip/LinearDamping	Hold time.x	0x1060	0	10
+f	Backward flip/LinearDamping	Change time.x	0x1064	0	10
+f	Backward flip/LinearDamping	Initial value.y	0x1068	0	1
+f	Backward flip/LinearDamping	Final value.y	0x106c	0	1
+f	Backward flip/LinearDamping	Hold time.y	0x1070	0	10
+f	Backward flip/LinearDamping	Change time.y	0x1074	0	10
+f	Backward flip/LinearDamping	Initial value.z	0x1078	0	1
+f	Backward flip/LinearDamping	Final value.z	0x107c	0	1
+f	Backward flip/LinearDamping	Hold time.z	0x1080	0	10
+f	Backward flip/LinearDamping	Change time.z	0x1084	0	10
+f	Backward flip/Friction	Initial value	0x1088	0	1
+f	Backward flip/Friction	Final value	0x108c	0	1
+f	Backward flip/Friction	Hold time	0x1090	0	10
+f	Backward flip/Friction	Change time	0x1094	0	10
+f	Backward flip/WheelFrictionScale	Initial value	0x1098	0	1
+f	Backward flip/WheelFrictionScale	Final value	0x109c	0	1
+f	Backward flip/WheelFrictionScale	Hold time	0x10a0	0	10
+f	Backward flip/WheelFrictionScale	Change time	0x10a4	0	10
+f	Backward flip/ExtraDownAcceleration	Initial value	0x10a8	0	100
+f	Backward flip/ExtraDownAcceleration	Final value	0x10ac	0	100
+f	Backward flip/ExtraDownAcceleration	Hold time	0x10b0	0	10
+f	Backward flip/ExtraDownAcceleration	Change time	0x10b4	0	10
+f	Backward flip/ExtraDownAcceleration	Delay time	0x10b8	0	10
+f	Backward flip	Restitution	0x10bc	0	1
+f	Backward flip	Linear speed maximum (mph)	0x10c0	0	200
+f	Backward flip	Linear speed initial decel (mph per s)	0x10c4	0	200
+f	Backward flip	Triggering collision speed minimum	0x10c8	0	200
+f	Backward flip	Triggering collision speed maximum	0x10cc	0	200
+f	Backward flip	Triggering linear speed fraction minimum	0x10d0	0	1
+f	Backward flip	Triggering linear speed fraction maximum	0x10d4	0	1
+b	Backward flip	Triggering collision - Glancing	0x10d8	0	1
+b	Backward flip	Triggering collision - Head-on	0x10d9	0	1
+b	Backward flip	Triggering collision - corner	0x10da	0	1
+f	Collision roll 1/AngularDamping	Initial value.x	0x10dc	0	1
+f	Collision roll 1/AngularDamping	Final value.x	0x10e0	0	1
+f	Collision roll 1/AngularDamping	Hold time.x	0x10e4	0	10
+f	Collision roll 1/AngularDamping	Change time.x	0x10e8	0	10
+f	Collision roll 1/AngularDamping	Initial value.y	0x10ec	0	1
+f	Collision roll 1/AngularDamping	Final value.y	0x10f0	0	1
+f	Collision roll 1/AngularDamping	Hold time.y	0x10f4	0	10
+f	Collision roll 1/AngularDamping	Change time.y	0x10f8	0	10
+f	Collision roll 1/AngularDamping	Initial value.z	0x10fc	0	1
+f	Collision roll 1/AngularDamping	Final value.z	0x1100	0	1
+f	Collision roll 1/AngularDamping	Hold time.z	0x1104	0	10
+f	Collision roll 1/AngularDamping	Change time.z	0x1108	0	10
+f	Collision roll 1/LinearDamping	Initial value.x	0x110c	0	1
+f	Collision roll 1/LinearDamping	Final value.x	0x1110	0	1
+f	Collision roll 1/LinearDamping	Hold time.x	0x1114	0	10
+f	Collision roll 1/LinearDamping	Change time.x	0x1118	0	10
+f	Collision roll 1/LinearDamping	Initial value.y	0x111c	0	1
+f	Collision roll 1/LinearDamping	Final value.y	0x1120	0	1
+f	Collision roll 1/LinearDamping	Hold time.y	0x1124	0	10
+f	Collision roll 1/LinearDamping	Change time.y	0x1128	0	10
+f	Collision roll 1/LinearDamping	Initial value.z	0x112c	0	1
+f	Collision roll 1/LinearDamping	Final value.z	0x1130	0	1
+f	Collision roll 1/LinearDamping	Hold time.z	0x1134	0	10
+f	Collision roll 1/LinearDamping	Change time.z	0x1138	0	10
+f	Collision roll 1/Friction	Initial value	0x113c	0	1
+f	Collision roll 1/Friction	Final value	0x1140	0	1
+f	Collision roll 1/Friction	Hold time	0x1144	0	10
+f	Collision roll 1/Friction	Change time	0x1148	0	10
+f	Collision roll 1/WheelFrictionScale	Initial value	0x114c	0	1
+f	Collision roll 1/WheelFrictionScale	Final value	0x1150	0	1
+f	Collision roll 1/WheelFrictionScale	Hold time	0x1154	0	10
+f	Collision roll 1/WheelFrictionScale	Change time	0x1158	0	10
+f	Collision roll 1/ExtraDownAcceleration	Initial value	0x115c	0	100
+f	Collision roll 1/ExtraDownAcceleration	Final value	0x1160	0	100
+f	Collision roll 1/ExtraDownAcceleration	Hold time	0x1164	0	10
+f	Collision roll 1/ExtraDownAcceleration	Change time	0x1168	0	10
+f	Collision roll 1/ExtraDownAcceleration	Delay time	0x116c	0	10
+f	Collision roll 1	Restitution	0x1170	0	1
+f	Collision roll 1	Linear speed maximum (mph)	0x1174	0	200
+f	Collision roll 1	Linear speed initial decel (mph per s)	0x1178	0	200
+f	Collision roll 1	Triggering collision speed minimum	0x117c	0	200
+f	Collision roll 1	Triggering collision speed maximum	0x1180	0	200
+f	Collision roll 1	Triggering linear speed fraction minimum	0x1184	0	1
+f	Collision roll 1	Triggering linear speed fraction maximum	0x1188	0	1
+b	Collision roll 1	Triggering collision - Glancing	0x118c	0	1
+b	Collision roll 1	Triggering collision - Head-on	0x118d	0	1
+b	Collision roll 1	Triggering collision - corner	0x118e	0	1
+f	Collision roll 2/AngularDamping	Initial value.x	0x1190	0	1
+f	Collision roll 2/AngularDamping	Final value.x	0x1194	0	1
+f	Collision roll 2/AngularDamping	Hold time.x	0x1198	0	10
+f	Collision roll 2/AngularDamping	Change time.x	0x119c	0	10
+f	Collision roll 2/AngularDamping	Initial value.y	0x11a0	0	1
+f	Collision roll 2/AngularDamping	Final value.y	0x11a4	0	1
+f	Collision roll 2/AngularDamping	Hold time.y	0x11a8	0	10
+f	Collision roll 2/AngularDamping	Change time.y	0x11ac	0	10
+f	Collision roll 2/AngularDamping	Initial value.z	0x11b0	0	1
+f	Collision roll 2/AngularDamping	Final value.z	0x11b4	0	1
+f	Collision roll 2/AngularDamping	Hold time.z	0x11b8	0	10
+f	Collision roll 2/AngularDamping	Change time.z	0x11bc	0	10
+f	Collision roll 2/LinearDamping	Initial value.x	0x11c0	0	1
+f	Collision roll 2/LinearDamping	Final value.x	0x11c4	0	1
+f	Collision roll 2/LinearDamping	Hold time.x	0x11c8	0	10
+f	Collision roll 2/LinearDamping	Change time.x	0x11cc	0	10
+f	Collision roll 2/LinearDamping	Initial value.y	0x11d0	0	1
+f	Collision roll 2/LinearDamping	Final value.y	0x11d4	0	1
+f	Collision roll 2/LinearDamping	Hold time.y	0x11d8	0	10
+f	Collision roll 2/LinearDamping	Change time.y	0x11dc	0	10
+f	Collision roll 2/LinearDamping	Initial value.z	0x11e0	0	1
+f	Collision roll 2/LinearDamping	Final value.z	0x11e4	0	1
+f	Collision roll 2/LinearDamping	Hold time.z	0x11e8	0	10
+f	Collision roll 2/LinearDamping	Change time.z	0x11ec	0	10
+f	Collision roll 2/Friction	Initial value	0x11f0	0	1
+f	Collision roll 2/Friction	Final value	0x11f4	0	1
+f	Collision roll 2/Friction	Hold time	0x11f8	0	10
+f	Collision roll 2/Friction	Change time	0x11fc	0	10
+f	Collision roll 2/WheelFrictionScale	Initial value	0x1200	0	1
+f	Collision roll 2/WheelFrictionScale	Final value	0x1204	0	1
+f	Collision roll 2/WheelFrictionScale	Hold time	0x1208	0	10
+f	Collision roll 2/WheelFrictionScale	Change time	0x120c	0	10
+f	Collision roll 2/ExtraDownAcceleration	Initial value	0x1210	0	100
+f	Collision roll 2/ExtraDownAcceleration	Final value	0x1214	0	100
+f	Collision roll 2/ExtraDownAcceleration	Hold time	0x1218	0	10
+f	Collision roll 2/ExtraDownAcceleration	Change time	0x121c	0	10
+f	Collision roll 2/ExtraDownAcceleration	Delay time	0x1220	0	10
+f	Collision roll 2	Restitution	0x1224	0	1
+f	Collision roll 2	Linear speed maximum (mph)	0x1228	0	200
+f	Collision roll 2	Linear speed initial decel (mph per s)	0x122c	0	200
+f	Collision roll 2	Triggering collision speed minimum	0x1230	0	200
+f	Collision roll 2	Triggering collision speed maximum	0x1234	0	200
+f	Collision roll 2	Triggering linear speed fraction minimum	0x1238	0	1
+f	Collision roll 2	Triggering linear speed fraction maximum	0x123c	0	1
+b	Collision roll 2	Triggering collision - Glancing	0x1240	0	1
+b	Collision roll 2	Triggering collision - Head-on	0x1241	0	1
+b	Collision roll 2	Triggering collision - corner	0x1242	0	1
+f	Collision roll 3/AngularDamping	Initial value.x	0x1244	0	1
+f	Collision roll 3/AngularDamping	Final value.x	0x1248	0	1
+f	Collision roll 3/AngularDamping	Hold time.x	0x124c	0	10
+f	Collision roll 3/AngularDamping	Change time.x	0x1250	0	10
+f	Collision roll 3/AngularDamping	Initial value.y	0x1254	0	1
+f	Collision roll 3/AngularDamping	Final value.y	0x1258	0	1
+f	Collision roll 3/AngularDamping	Hold time.y	0x125c	0	10
+f	Collision roll 3/AngularDamping	Change time.y	0x1260	0	10
+f	Collision roll 3/AngularDamping	Initial value.z	0x1264	0	1
+f	Collision roll 3/AngularDamping	Final value.z	0x1268	0	1
+f	Collision roll 3/AngularDamping	Hold time.z	0x126c	0	10
+f	Collision roll 3/AngularDamping	Change time.z	0x1270	0	10
+f	Collision roll 3/LinearDamping	Initial value.x	0x1274	0	1
+f	Collision roll 3/LinearDamping	Final value.x	0x1278	0	1
+f	Collision roll 3/LinearDamping	Hold time.x	0x127c	0	10
+f	Collision roll 3/LinearDamping	Change time.x	0x1280	0	10
+f	Collision roll 3/LinearDamping	Initial value.y	0x1284	0	1
+f	Collision roll 3/LinearDamping	Final value.y	0x1288	0	1
+f	Collision roll 3/LinearDamping	Hold time.y	0x128c	0	10
+f	Collision roll 3/LinearDamping	Change time.y	0x1290	0	10
+f	Collision roll 3/LinearDamping	Initial value.z	0x1294	0	1
+f	Collision roll 3/LinearDamping	Final value.z	0x1298	0	1
+f	Collision roll 3/LinearDamping	Hold time.z	0x129c	0	10
+f	Collision roll 3/LinearDamping	Change time.z	0x12a0	0	10
+f	Collision roll 3/Friction	Initial value	0x12a4	0	1
+f	Collision roll 3/Friction	Final value	0x12a8	0	1
+f	Collision roll 3/Friction	Hold time	0x12ac	0	10
+f	Collision roll 3/Friction	Change time	0x12b0	0	10
+f	Collision roll 3/WheelFrictionScale	Initial value	0x12b4	0	1
+f	Collision roll 3/WheelFrictionScale	Final value	0x12b8	0	1
+f	Collision roll 3/WheelFrictionScale	Hold time	0x12bc	0	10
+f	Collision roll 3/WheelFrictionScale	Change time	0x12c0	0	10
+f	Collision roll 3/ExtraDownAcceleration	Initial value	0x12c4	0	100
+f	Collision roll 3/ExtraDownAcceleration	Final value	0x12c8	0	100
+f	Collision roll 3/ExtraDownAcceleration	Hold time	0x12cc	0	10
+f	Collision roll 3/ExtraDownAcceleration	Change time	0x12d0	0	10
+f	Collision roll 3/ExtraDownAcceleration	Delay time	0x12d4	0	10
+f	Collision roll 3	Restitution	0x12d8	0	1
+f	Collision roll 3	Linear speed maximum (mph)	0x12dc	0	200
+f	Collision roll 3	Linear speed initial decel (mph per s)	0x12e0	0	200
+f	Collision roll 3	Triggering collision speed minimum	0x12e4	0	200
+f	Collision roll 3	Triggering collision speed maximum	0x12e8	0	200
+f	Collision roll 3	Triggering linear speed fraction minimum	0x12ec	0	1
+f	Collision roll 3	Triggering linear speed fraction maximum	0x12f0	0	1
+b	Collision roll 3	Triggering collision - Glancing	0x12f4	0	1
+b	Collision roll 3	Triggering collision - Head-on	0x12f5	0	1
+b	Collision roll 3	Triggering collision - corner	0x12f6	0	1
+f	Explosion roll 1/AngularDamping	Initial value.x	0x12f8	0	1
+f	Explosion roll 1/AngularDamping	Final value.x	0x12fc	0	1
+f	Explosion roll 1/AngularDamping	Hold time.x	0x1300	0	10
+f	Explosion roll 1/AngularDamping	Change time.x	0x1304	0	10
+f	Explosion roll 1/AngularDamping	Initial value.y	0x1308	0	1
+f	Explosion roll 1/AngularDamping	Final value.y	0x130c	0	1
+f	Explosion roll 1/AngularDamping	Hold time.y	0x1310	0	10
+f	Explosion roll 1/AngularDamping	Change time.y	0x1314	0	10
+f	Explosion roll 1/AngularDamping	Initial value.z	0x1318	0	1
+f	Explosion roll 1/AngularDamping	Final value.z	0x131c	0	1
+f	Explosion roll 1/AngularDamping	Hold time.z	0x1320	0	10
+f	Explosion roll 1/AngularDamping	Change time.z	0x1324	0	10
+f	Explosion roll 1/LinearDamping	Initial value.x	0x1328	0	1
+f	Explosion roll 1/LinearDamping	Final value.x	0x132c	0	1
+f	Explosion roll 1/LinearDamping	Hold time.x	0x1330	0	10
+f	Explosion roll 1/LinearDamping	Change time.x	0x1334	0	10
+f	Explosion roll 1/LinearDamping	Initial value.y	0x1338	0	1
+f	Explosion roll 1/LinearDamping	Final value.y	0x133c	0	1
+f	Explosion roll 1/LinearDamping	Hold time.y	0x1340	0	10
+f	Explosion roll 1/LinearDamping	Change time.y	0x1344	0	10
+f	Explosion roll 1/LinearDamping	Initial value.z	0x1348	0	1
+f	Explosion roll 1/LinearDamping	Final value.z	0x134c	0	1
+f	Explosion roll 1/LinearDamping	Hold time.z	0x1350	0	10
+f	Explosion roll 1/LinearDamping	Change time.z	0x1354	0	10
+f	Explosion roll 1/Friction	Initial value	0x1358	0	1
+f	Explosion roll 1/Friction	Final value	0x135c	0	1
+f	Explosion roll 1/Friction	Hold time	0x1360	0	10
+f	Explosion roll 1/Friction	Change time	0x1364	0	10
+f	Explosion roll 1/WheelFrictionScale	Initial value	0x1368	0	1
+f	Explosion roll 1/WheelFrictionScale	Final value	0x136c	0	1
+f	Explosion roll 1/WheelFrictionScale	Hold time	0x1370	0	10
+f	Explosion roll 1/WheelFrictionScale	Change time	0x1374	0	10
+f	Explosion roll 1/ExtraDownAcceleration	Initial value	0x1378	0	100
+f	Explosion roll 1/ExtraDownAcceleration	Final value	0x137c	0	100
+f	Explosion roll 1/ExtraDownAcceleration	Hold time	0x1380	0	10
+f	Explosion roll 1/ExtraDownAcceleration	Change time	0x1384	0	10
+f	Explosion roll 1/ExtraDownAcceleration	Delay time	0x1388	0	10
+f	Explosion roll 1	Restitution	0x138c	0	1
+f	Explosion roll 1	Linear speed maximum (mph)	0x1390	0	200
+f	Explosion roll 1	Linear speed initial decel (mph per s)	0x1394	0	200
+f	Explosion roll 1	Triggering collision speed minimum	0x1398	0	200
+f	Explosion roll 1	Triggering collision speed maximum	0x139c	0	200
+f	Explosion roll 1	Triggering linear speed fraction minimum	0x13a0	0	1
+f	Explosion roll 1	Triggering linear speed fraction maximum	0x13a4	0	1
+b	Explosion roll 1	Triggering collision - Glancing	0x13a8	0	1
+b	Explosion roll 1	Triggering collision - Head-on	0x13a9	0	1
+b	Explosion roll 1	Triggering collision - corner	0x13aa	0	1
+f	Explosion roll 2/AngularDamping	Initial value.x	0x13ac	0	1
+f	Explosion roll 2/AngularDamping	Final value.x	0x13b0	0	1
+f	Explosion roll 2/AngularDamping	Hold time.x	0x13b4	0	10
+f	Explosion roll 2/AngularDamping	Change time.x	0x13b8	0	10
+f	Explosion roll 2/AngularDamping	Initial value.y	0x13bc	0	1
+f	Explosion roll 2/AngularDamping	Final value.y	0x13c0	0	1
+f	Explosion roll 2/AngularDamping	Hold time.y	0x13c4	0	10
+f	Explosion roll 2/AngularDamping	Change time.y	0x13c8	0	10
+f	Explosion roll 2/AngularDamping	Initial value.z	0x13cc	0	1
+f	Explosion roll 2/AngularDamping	Final value.z	0x13d0	0	1
+f	Explosion roll 2/AngularDamping	Hold time.z	0x13d4	0	10
+f	Explosion roll 2/AngularDamping	Change time.z	0x13d8	0	10
+f	Explosion roll 2/LinearDamping	Initial value.x	0x13dc	0	1
+f	Explosion roll 2/LinearDamping	Final value.x	0x13e0	0	1
+f	Explosion roll 2/LinearDamping	Hold time.x	0x13e4	0	10
+f	Explosion roll 2/LinearDamping	Change time.x	0x13e8	0	10
+f	Explosion roll 2/LinearDamping	Initial value.y	0x13ec	0	1
+f	Explosion roll 2/LinearDamping	Final value.y	0x13f0	0	1
+f	Explosion roll 2/LinearDamping	Hold time.y	0x13f4	0	10
+f	Explosion roll 2/LinearDamping	Change time.y	0x13f8	0	10
+f	Explosion roll 2/LinearDamping	Initial value.z	0x13fc	0	1
+f	Explosion roll 2/LinearDamping	Final value.z	0x1400	0	1
+f	Explosion roll 2/LinearDamping	Hold time.z	0x1404	0	10
+f	Explosion roll 2/LinearDamping	Change time.z	0x1408	0	10
+f	Explosion roll 2/Friction	Initial value	0x140c	0	1
+f	Explosion roll 2/Friction	Final value	0x1410	0	1
+f	Explosion roll 2/Friction	Hold time	0x1414	0	10
+f	Explosion roll 2/Friction	Change time	0x1418	0	10
+f	Explosion roll 2/WheelFrictionScale	Initial value	0x141c	0	1
+f	Explosion roll 2/WheelFrictionScale	Final value	0x1420	0	1
+f	Explosion roll 2/WheelFrictionScale	Hold time	0x1424	0	10
+f	Explosion roll 2/WheelFrictionScale	Change time	0x1428	0	10
+f	Explosion roll 2/ExtraDownAcceleration	Initial value	0x142c	0	100
+f	Explosion roll 2/ExtraDownAcceleration	Final value	0x1430	0	100
+f	Explosion roll 2/ExtraDownAcceleration	Hold time	0x1434	0	10
+f	Explosion roll 2/ExtraDownAcceleration	Change time	0x1438	0	10
+f	Explosion roll 2/ExtraDownAcceleration	Delay time	0x143c	0	10
+f	Explosion roll 2	Restitution	0x1440	0	1
+f	Explosion roll 2	Linear speed maximum (mph)	0x1444	0	200
+f	Explosion roll 2	Linear speed initial decel (mph per s)	0x1448	0	200
+f	Explosion roll 2	Triggering collision speed minimum	0x144c	0	200
+f	Explosion roll 2	Triggering collision speed maximum	0x1450	0	200
+f	Explosion roll 2	Triggering linear speed fraction minimum	0x1454	0	1
+f	Explosion roll 2	Triggering linear speed fraction maximum	0x1458	0	1
+b	Explosion roll 2	Triggering collision - Glancing	0x145c	0	1
+b	Explosion roll 2	Triggering collision - Head-on	0x145d	0	1
+b	Explosion roll 2	Triggering collision - corner	0x145e	0	1
+f	Explosion roll 3/AngularDamping	Initial value.x	0x1460	0	1
+f	Explosion roll 3/AngularDamping	Final value.x	0x1464	0	1
+f	Explosion roll 3/AngularDamping	Hold time.x	0x1468	0	10
+f	Explosion roll 3/AngularDamping	Change time.x	0x146c	0	10
+f	Explosion roll 3/AngularDamping	Initial value.y	0x1470	0	1
+f	Explosion roll 3/AngularDamping	Final value.y	0x1474	0	1
+f	Explosion roll 3/AngularDamping	Hold time.y	0x1478	0	10
+f	Explosion roll 3/AngularDamping	Change time.y	0x147c	0	10
+f	Explosion roll 3/AngularDamping	Initial value.z	0x1480	0	1
+f	Explosion roll 3/AngularDamping	Final value.z	0x1484	0	1
+f	Explosion roll 3/AngularDamping	Hold time.z	0x1488	0	10
+f	Explosion roll 3/AngularDamping	Change time.z	0x148c	0	10
+f	Explosion roll 3/LinearDamping	Initial value.x	0x1490	0	1
+f	Explosion roll 3/LinearDamping	Final value.x	0x1494	0	1
+f	Explosion roll 3/LinearDamping	Hold time.x	0x1498	0	10
+f	Explosion roll 3/LinearDamping	Change time.x	0x149c	0	10
+f	Explosion roll 3/LinearDamping	Initial value.y	0x14a0	0	1
+f	Explosion roll 3/LinearDamping	Final value.y	0x14a4	0	1
+f	Explosion roll 3/LinearDamping	Hold time.y	0x14a8	0	10
+f	Explosion roll 3/LinearDamping	Change time.y	0x14ac	0	10
+f	Explosion roll 3/LinearDamping	Initial value.z	0x14b0	0	1
+f	Explosion roll 3/LinearDamping	Final value.z	0x14b4	0	1
+f	Explosion roll 3/LinearDamping	Hold time.z	0x14b8	0	10
+f	Explosion roll 3/LinearDamping	Change time.z	0x14bc	0	10
+f	Explosion roll 3/Friction	Initial value	0x14c0	0	1
+f	Explosion roll 3/Friction	Final value	0x14c4	0	1
+f	Explosion roll 3/Friction	Hold time	0x14c8	0	10
+f	Explosion roll 3/Friction	Change time	0x14cc	0	10
+f	Explosion roll 3/WheelFrictionScale	Initial value	0x14d0	0	1
+f	Explosion roll 3/WheelFrictionScale	Final value	0x14d4	0	1
+f	Explosion roll 3/WheelFrictionScale	Hold time	0x14d8	0	10
+f	Explosion roll 3/WheelFrictionScale	Change time	0x14dc	0	10
+f	Explosion roll 3/ExtraDownAcceleration	Initial value	0x14e0	0	100
+f	Explosion roll 3/ExtraDownAcceleration	Final value	0x14e4	0	100
+f	Explosion roll 3/ExtraDownAcceleration	Hold time	0x14e8	0	10
+f	Explosion roll 3/ExtraDownAcceleration	Change time	0x14ec	0	10
+f	Explosion roll 3/ExtraDownAcceleration	Delay time	0x14f0	0	10
+f	Explosion roll 3	Restitution	0x14f4	0	1
+f	Explosion roll 3	Linear speed maximum (mph)	0x14f8	0	200
+f	Explosion roll 3	Linear speed initial decel (mph per s)	0x14fc	0	200
+f	Explosion roll 3	Triggering collision speed minimum	0x1500	0	200
+f	Explosion roll 3	Triggering collision speed maximum	0x1504	0	200
+f	Explosion roll 3	Triggering linear speed fraction minimum	0x1508	0	1
+f	Explosion roll 3	Triggering linear speed fraction maximum	0x150c	0	1
+b	Explosion roll 3	Triggering collision - Glancing	0x1510	0	1
+b	Explosion roll 3	Triggering collision - Head-on	0x1511	0	1
+b	Explosion roll 3	Triggering collision - corner	0x1512	0	1
+f	Collision corner roll 1/AngularDamping	Initial value.x	0x1514	0	1
+f	Collision corner roll 1/AngularDamping	Final value.x	0x1518	0	1
+f	Collision corner roll 1/AngularDamping	Hold time.x	0x151c	0	10
+f	Collision corner roll 1/AngularDamping	Change time.x	0x1520	0	10
+f	Collision corner roll 1/AngularDamping	Initial value.y	0x1524	0	1
+f	Collision corner roll 1/AngularDamping	Final value.y	0x1528	0	1
+f	Collision corner roll 1/AngularDamping	Hold time.y	0x152c	0	10
+f	Collision corner roll 1/AngularDamping	Change time.y	0x1530	0	10
+f	Collision corner roll 1/AngularDamping	Initial value.z	0x1534	0	1
+f	Collision corner roll 1/AngularDamping	Final value.z	0x1538	0	1
+f	Collision corner roll 1/AngularDamping	Hold time.z	0x153c	0	10
+f	Collision corner roll 1/AngularDamping	Change time.z	0x1540	0	10
+f	Collision corner roll 1/LinearDamping	Initial value.x	0x1544	0	1
+f	Collision corner roll 1/LinearDamping	Final value.x	0x1548	0	1
+f	Collision corner roll 1/LinearDamping	Hold time.x	0x154c	0	10
+f	Collision corner roll 1/LinearDamping	Change time.x	0x1550	0	10
+f	Collision corner roll 1/LinearDamping	Initial value.y	0x1554	0	1
+f	Collision corner roll 1/LinearDamping	Final value.y	0x1558	0	1
+f	Collision corner roll 1/LinearDamping	Hold time.y	0x155c	0	10
+f	Collision corner roll 1/LinearDamping	Change time.y	0x1560	0	10
+f	Collision corner roll 1/LinearDamping	Initial value.z	0x1564	0	1
+f	Collision corner roll 1/LinearDamping	Final value.z	0x1568	0	1
+f	Collision corner roll 1/LinearDamping	Hold time.z	0x156c	0	10
+f	Collision corner roll 1/LinearDamping	Change time.z	0x1570	0	10
+f	Collision corner roll 1/Friction	Initial value	0x1574	0	1
+f	Collision corner roll 1/Friction	Final value	0x1578	0	1
+f	Collision corner roll 1/Friction	Hold time	0x157c	0	10
+f	Collision corner roll 1/Friction	Change time	0x1580	0	10
+f	Collision corner roll 1/WheelFrictionScale	Initial value	0x1584	0	1
+f	Collision corner roll 1/WheelFrictionScale	Final value	0x1588	0	1
+f	Collision corner roll 1/WheelFrictionScale	Hold time	0x158c	0	10
+f	Collision corner roll 1/WheelFrictionScale	Change time	0x1590	0	10
+f	Collision corner roll 1/ExtraDownAcceleration	Initial value	0x1594	0	100
+f	Collision corner roll 1/ExtraDownAcceleration	Final value	0x1598	0	100
+f	Collision corner roll 1/ExtraDownAcceleration	Hold time	0x159c	0	10
+f	Collision corner roll 1/ExtraDownAcceleration	Change time	0x15a0	0	10
+f	Collision corner roll 1/ExtraDownAcceleration	Delay time	0x15a4	0	10
+f	Collision corner roll 1	Restitution	0x15a8	0	1
+f	Collision corner roll 1	Linear speed maximum (mph)	0x15ac	0	200
+f	Collision corner roll 1	Linear speed initial decel (mph per s)	0x15b0	0	200
+f	Collision corner roll 1	Triggering collision speed minimum	0x15b4	0	200
+f	Collision corner roll 1	Triggering collision speed maximum	0x15b8	0	200
+f	Collision corner roll 1	Triggering linear speed fraction minimum	0x15bc	0	1
+f	Collision corner roll 1	Triggering linear speed fraction maximum	0x15c0	0	1
+b	Collision corner roll 1	Triggering collision - Glancing	0x15c4	0	1
+b	Collision corner roll 1	Triggering collision - Head-on	0x15c5	0	1
+b	Collision corner roll 1	Triggering collision - corner	0x15c6	0	1
+f	Collision corner roll 2/AngularDamping	Initial value.x	0x15c8	0	1
+f	Collision corner roll 2/AngularDamping	Final value.x	0x15cc	0	1
+f	Collision corner roll 2/AngularDamping	Hold time.x	0x15d0	0	10
+f	Collision corner roll 2/AngularDamping	Change time.x	0x15d4	0	10
+f	Collision corner roll 2/AngularDamping	Initial value.y	0x15d8	0	1
+f	Collision corner roll 2/AngularDamping	Final value.y	0x15dc	0	1
+f	Collision corner roll 2/AngularDamping	Hold time.y	0x15e0	0	10
+f	Collision corner roll 2/AngularDamping	Change time.y	0x15e4	0	10
+f	Collision corner roll 2/AngularDamping	Initial value.z	0x15e8	0	1
+f	Collision corner roll 2/AngularDamping	Final value.z	0x15ec	0	1
+f	Collision corner roll 2/AngularDamping	Hold time.z	0x15f0	0	10
+f	Collision corner roll 2/AngularDamping	Change time.z	0x15f4	0	10
+f	Collision corner roll 2/LinearDamping	Initial value.x	0x15f8	0	1
+f	Collision corner roll 2/LinearDamping	Final value.x	0x15fc	0	1
+f	Collision corner roll 2/LinearDamping	Hold time.x	0x1600	0	10
+f	Collision corner roll 2/LinearDamping	Change time.x	0x1604	0	10
+f	Collision corner roll 2/LinearDamping	Initial value.y	0x1608	0	1
+f	Collision corner roll 2/LinearDamping	Final value.y	0x160c	0	1
+f	Collision corner roll 2/LinearDamping	Hold time.y	0x1610	0	10
+f	Collision corner roll 2/LinearDamping	Change time.y	0x1614	0	10
+f	Collision corner roll 2/LinearDamping	Initial value.z	0x1618	0	1
+f	Collision corner roll 2/LinearDamping	Final value.z	0x161c	0	1
+f	Collision corner roll 2/LinearDamping	Hold time.z	0x1620	0	10
+f	Collision corner roll 2/LinearDamping	Change time.z	0x1624	0	10
+f	Collision corner roll 2/Friction	Initial value	0x1628	0	1
+f	Collision corner roll 2/Friction	Final value	0x162c	0	1
+f	Collision corner roll 2/Friction	Hold time	0x1630	0	10
+f	Collision corner roll 2/Friction	Change time	0x1634	0	10
+f	Collision corner roll 2/WheelFrictionScale	Initial value	0x1638	0	1
+f	Collision corner roll 2/WheelFrictionScale	Final value	0x163c	0	1
+f	Collision corner roll 2/WheelFrictionScale	Hold time	0x1640	0	10
+f	Collision corner roll 2/WheelFrictionScale	Change time	0x1644	0	10
+f	Collision corner roll 2/ExtraDownAcceleration	Initial value	0x1648	0	100
+f	Collision corner roll 2/ExtraDownAcceleration	Final value	0x164c	0	100
+f	Collision corner roll 2/ExtraDownAcceleration	Hold time	0x1650	0	10
+f	Collision corner roll 2/ExtraDownAcceleration	Change time	0x1654	0	10
+f	Collision corner roll 2/ExtraDownAcceleration	Delay time	0x1658	0	10
+f	Collision corner roll 2	Restitution	0x165c	0	1
+f	Collision corner roll 2	Linear speed maximum (mph)	0x1660	0	200
+f	Collision corner roll 2	Linear speed initial decel (mph per s)	0x1664	0	200
+f	Collision corner roll 2	Triggering collision speed minimum	0x1668	0	200
+f	Collision corner roll 2	Triggering collision speed maximum	0x166c	0	200
+f	Collision corner roll 2	Triggering linear speed fraction minimum	0x1670	0	1
+f	Collision corner roll 2	Triggering linear speed fraction maximum	0x1674	0	1
+b	Collision corner roll 2	Triggering collision - Glancing	0x1678	0	1
+b	Collision corner roll 2	Triggering collision - Head-on	0x1679	0	1
+b	Collision corner roll 2	Triggering collision - corner	0x167a	0	1
+f	Collision corner roll 3/AngularDamping	Initial value.x	0x167c	0	1
+f	Collision corner roll 3/AngularDamping	Final value.x	0x1680	0	1
+f	Collision corner roll 3/AngularDamping	Hold time.x	0x1684	0	10
+f	Collision corner roll 3/AngularDamping	Change time.x	0x1688	0	10
+f	Collision corner roll 3/AngularDamping	Initial value.y	0x168c	0	1
+f	Collision corner roll 3/AngularDamping	Final value.y	0x1690	0	1
+f	Collision corner roll 3/AngularDamping	Hold time.y	0x1694	0	10
+f	Collision corner roll 3/AngularDamping	Change time.y	0x1698	0	10
+f	Collision corner roll 3/AngularDamping	Initial value.z	0x169c	0	1
+f	Collision corner roll 3/AngularDamping	Final value.z	0x16a0	0	1
+f	Collision corner roll 3/AngularDamping	Hold time.z	0x16a4	0	10
+f	Collision corner roll 3/AngularDamping	Change time.z	0x16a8	0	10
+f	Collision corner roll 3/LinearDamping	Initial value.x	0x16ac	0	1
+f	Collision corner roll 3/LinearDamping	Final value.x	0x16b0	0	1
+f	Collision corner roll 3/LinearDamping	Hold time.x	0x16b4	0	10
+f	Collision corner roll 3/LinearDamping	Change time.x	0x16b8	0	10
+f	Collision corner roll 3/LinearDamping	Initial value.y	0x16bc	0	1
+f	Collision corner roll 3/LinearDamping	Final value.y	0x16c0	0	1
+f	Collision corner roll 3/LinearDamping	Hold time.y	0x16c4	0	10
+f	Collision corner roll 3/LinearDamping	Change time.y	0x16c8	0	10
+f	Collision corner roll 3/LinearDamping	Initial value.z	0x16cc	0	1
+f	Collision corner roll 3/LinearDamping	Final value.z	0x16d0	0	1
+f	Collision corner roll 3/LinearDamping	Hold time.z	0x16d4	0	10
+f	Collision corner roll 3/LinearDamping	Change time.z	0x16d8	0	10
+f	Collision corner roll 3/Friction	Initial value	0x16dc	0	1
+f	Collision corner roll 3/Friction	Final value	0x16e0	0	1
+f	Collision corner roll 3/Friction	Hold time	0x16e4	0	10
+f	Collision corner roll 3/Friction	Change time	0x16e8	0	10
+f	Collision corner roll 3/WheelFrictionScale	Initial value	0x16ec	0	1
+f	Collision corner roll 3/WheelFrictionScale	Final value	0x16f0	0	1
+f	Collision corner roll 3/WheelFrictionScale	Hold time	0x16f4	0	10
+f	Collision corner roll 3/WheelFrictionScale	Change time	0x16f8	0	10
+f	Collision corner roll 3/ExtraDownAcceleration	Initial value	0x16fc	0	100
+f	Collision corner roll 3/ExtraDownAcceleration	Final value	0x1700	0	100
+f	Collision corner roll 3/ExtraDownAcceleration	Hold time	0x1704	0	10
+f	Collision corner roll 3/ExtraDownAcceleration	Change time	0x1708	0	10
+f	Collision corner roll 3/ExtraDownAcceleration	Delay time	0x170c	0	10
+f	Collision corner roll 3	Restitution	0x1710	0	1
+f	Collision corner roll 3	Linear speed maximum (mph)	0x1714	0	200
+f	Collision corner roll 3	Linear speed initial decel (mph per s)	0x1718	0	200
+f	Collision corner roll 3	Triggering collision speed minimum	0x171c	0	200
+f	Collision corner roll 3	Triggering collision speed maximum	0x1720	0	200
+f	Collision corner roll 3	Triggering linear speed fraction minimum	0x1724	0	1
+f	Collision corner roll 3	Triggering linear speed fraction maximum	0x1728	0	1
+b	Collision corner roll 3	Triggering collision - Glancing	0x172c	0	1
+b	Collision corner roll 3	Triggering collision - Head-on	0x172d	0	1
+b	Collision corner roll 3	Triggering collision - corner	0x172e	0	1
+f	Drone takedown/AngularDamping	Initial value.x	0x1730	0	1
+f	Drone takedown/AngularDamping	Final value.x	0x1734	0	1
+f	Drone takedown/AngularDamping	Hold time.x	0x1738	0	10
+f	Drone takedown/AngularDamping	Change time.x	0x173c	0	10
+f	Drone takedown/AngularDamping	Initial value.y	0x1740	0	1
+f	Drone takedown/AngularDamping	Final value.y	0x1744	0	1
+f	Drone takedown/AngularDamping	Hold time.y	0x1748	0	10
+f	Drone takedown/AngularDamping	Change time.y	0x174c	0	10
+f	Drone takedown/AngularDamping	Initial value.z	0x1750	0	1
+f	Drone takedown/AngularDamping	Final value.z	0x1754	0	1
+f	Drone takedown/AngularDamping	Hold time.z	0x1758	0	10
+f	Drone takedown/AngularDamping	Change time.z	0x175c	0	10
+f	Drone takedown/LinearDamping	Initial value.x	0x1760	0	1
+f	Drone takedown/LinearDamping	Final value.x	0x1764	0	1
+f	Drone takedown/LinearDamping	Hold time.x	0x1768	0	10
+f	Drone takedown/LinearDamping	Change time.x	0x176c	0	10
+f	Drone takedown/LinearDamping	Initial value.y	0x1770	0	1
+f	Drone takedown/LinearDamping	Final value.y	0x1774	0	1
+f	Drone takedown/LinearDamping	Hold time.y	0x1778	0	10
+f	Drone takedown/LinearDamping	Change time.y	0x177c	0	10
+f	Drone takedown/LinearDamping	Initial value.z	0x1780	0	1
+f	Drone takedown/LinearDamping	Final value.z	0x1784	0	1
+f	Drone takedown/LinearDamping	Hold time.z	0x1788	0	10
+f	Drone takedown/LinearDamping	Change time.z	0x178c	0	10
+f	Drone takedown/Friction	Initial value	0x1790	0	1
+f	Drone takedown/Friction	Final value	0x1794	0	1
+f	Drone takedown/Friction	Hold time	0x1798	0	10
+f	Drone takedown/Friction	Change time	0x179c	0	10
+f	Drone takedown/WheelFrictionScale	Initial value	0x17a0	0	1
+f	Drone takedown/WheelFrictionScale	Final value	0x17a4	0	1
+f	Drone takedown/WheelFrictionScale	Hold time	0x17a8	0	10
+f	Drone takedown/WheelFrictionScale	Change time	0x17ac	0	10
+f	Drone takedown/ExtraDownAcceleration	Initial value	0x17b0	0	100
+f	Drone takedown/ExtraDownAcceleration	Final value	0x17b4	0	100
+f	Drone takedown/ExtraDownAcceleration	Hold time	0x17b8	0	10
+f	Drone takedown/ExtraDownAcceleration	Change time	0x17bc	0	10
+f	Drone takedown/ExtraDownAcceleration	Delay time	0x17c0	0	10
+f	Drone takedown	Restitution	0x17c4	0	1
+f	Drone takedown	Linear speed maximum (mph)	0x17c8	0	200
+f	Drone takedown	Linear speed initial decel (mph per s)	0x17cc	0	200
+f	Drone takedown	Triggering collision speed minimum	0x17d0	0	200
+f	Drone takedown	Triggering collision speed maximum	0x17d4	0	200
+f	Drone takedown	Triggering linear speed fraction minimum	0x17d8	0	1
+f	Drone takedown	Triggering linear speed fraction maximum	0x17dc	0	1
+b	Drone takedown	Triggering collision - Glancing	0x17e0	0	1
+b	Drone takedown	Triggering collision - Head-on	0x17e1	0	1
+b	Drone takedown	Triggering collision - corner	0x17e2	0	1
+f	Crushed/AngularDamping	Initial value.x	0x17e4	0	1
+f	Crushed/AngularDamping	Final value.x	0x17e8	0	1
+f	Crushed/AngularDamping	Hold time.x	0x17ec	0	10
+f	Crushed/AngularDamping	Change time.x	0x17f0	0	10
+f	Crushed/AngularDamping	Initial value.y	0x17f4	0	1
+f	Crushed/AngularDamping	Final value.y	0x17f8	0	1
+f	Crushed/AngularDamping	Hold time.y	0x17fc	0	10
+f	Crushed/AngularDamping	Change time.y	0x1800	0	10
+f	Crushed/AngularDamping	Initial value.z	0x1804	0	1
+f	Crushed/AngularDamping	Final value.z	0x1808	0	1
+f	Crushed/AngularDamping	Hold time.z	0x180c	0	10
+f	Crushed/AngularDamping	Change time.z	0x1810	0	10
+f	Crushed/LinearDamping	Initial value.x	0x1814	0	1
+f	Crushed/LinearDamping	Final value.x	0x1818	0	1
+f	Crushed/LinearDamping	Hold time.x	0x181c	0	10
+f	Crushed/LinearDamping	Change time.x	0x1820	0	10
+f	Crushed/LinearDamping	Initial value.y	0x1824	0	1
+f	Crushed/LinearDamping	Final value.y	0x1828	0	1
+f	Crushed/LinearDamping	Hold time.y	0x182c	0	10
+f	Crushed/LinearDamping	Change time.y	0x1830	0	10
+f	Crushed/LinearDamping	Initial value.z	0x1834	0	1
+f	Crushed/LinearDamping	Final value.z	0x1838	0	1
+f	Crushed/LinearDamping	Hold time.z	0x183c	0	10
+f	Crushed/LinearDamping	Change time.z	0x1840	0	10
+f	Crushed/Friction	Initial value	0x1844	0	1
+f	Crushed/Friction	Final value	0x1848	0	1
+f	Crushed/Friction	Hold time	0x184c	0	10
+f	Crushed/Friction	Change time	0x1850	0	10
+f	Crushed/WheelFrictionScale	Initial value	0x1854	0	1
+f	Crushed/WheelFrictionScale	Final value	0x1858	0	1
+f	Crushed/WheelFrictionScale	Hold time	0x185c	0	10
+f	Crushed/WheelFrictionScale	Change time	0x1860	0	10
+f	Crushed/ExtraDownAcceleration	Initial value	0x1864	0	100
+f	Crushed/ExtraDownAcceleration	Final value	0x1868	0	100
+f	Crushed/ExtraDownAcceleration	Hold time	0x186c	0	10
+f	Crushed/ExtraDownAcceleration	Change time	0x1870	0	10
+f	Crushed/ExtraDownAcceleration	Delay time	0x1874	0	10
+f	Crushed	Restitution	0x1878	0	1
+f	Crushed	Linear speed maximum (mph)	0x187c	0	200
+f	Crushed	Linear speed initial decel (mph per s)	0x1880	0	200
+f	HeadOn/RevLimits	Initial value.x	0x194c	0	5
+f	HeadOn/RevLimits	Final value.x	0x1950	0	5
+f	HeadOn/RevLimits	Hold time.x	0x1954	0	10
+f	HeadOn/RevLimits	Change time.x	0x1958	0	10
+f	HeadOn/RevLimits	Initial value.y	0x195c	0	5
+f	HeadOn/RevLimits	Final value.y	0x1960	0	5
+f	HeadOn/RevLimits	Hold time.y	0x1964	0	10
+f	HeadOn/RevLimits	Change time.y	0x1968	0	10
+f	HeadOn/RevLimits	Initial value.z	0x196c	0	5
+f	HeadOn/RevLimits	Final value.z	0x1970	0	5
+f	HeadOn/RevLimits	Hold time.z	0x1974	0	10
+f	HeadOn/RevLimits	Change time.z	0x1978	0	10
+f	HeadOn	Initial linear velocity scale	0x197c	0	1
+f	HeadOn	Initial angular velocity scale	0x1980	0	1
+f	Collision yaw and slide 1/RevLimits	Initial value.x	0x1984	0	5
+f	Collision yaw and slide 1/RevLimits	Final value.x	0x1988	0	5
+f	Collision yaw and slide 1/RevLimits	Hold time.x	0x198c	0	10
+f	Collision yaw and slide 1/RevLimits	Change time.x	0x1990	0	10
+f	Collision yaw and slide 1/RevLimits	Initial value.y	0x1994	0	5
+f	Collision yaw and slide 1/RevLimits	Final value.y	0x1998	0	5
+f	Collision yaw and slide 1/RevLimits	Hold time.y	0x199c	0	10
+f	Collision yaw and slide 1/RevLimits	Change time.y	0x19a0	0	10
+f	Collision yaw and slide 1/RevLimits	Initial value.z	0x19a4	0	5
+f	Collision yaw and slide 1/RevLimits	Final value.z	0x19a8	0	5
+f	Collision yaw and slide 1/RevLimits	Hold time.z	0x19ac	0	10
+f	Collision yaw and slide 1/RevLimits	Change time.z	0x19b0	0	10
+f	Collision yaw and slide 1	Initial angular velocity scale	0x19b4	0	1
+f	Collision yaw and slide 1	Initial yaw revs	0x19b8	0	5
+f	Collision yaw and slide 1	Slide speed	0x19bc	0	100
+f	Collision yaw and slide 1	Contact speed for max slide	0x19c0	0	200
+f	Collision yaw and slide 1	Maintain yaw revs time	0x19c4	0	5
+f	Collision yaw and slide 1	Maintain yaw revs max angle to ground up	0x19c8	0	90
+f	Collision yaw and slide 2/RevLimits	Initial value.x	0x19cc	0	5
+f	Collision yaw and slide 2/RevLimits	Final value.x	0x19d0	0	5
+f	Collision yaw and slide 2/RevLimits	Hold time.x	0x19d4	0	10
+f	Collision yaw and slide 2/RevLimits	Change time.x	0x19d8	0	10
+f	Collision yaw and slide 2/RevLimits	Initial value.y	0x19dc	0	5
+f	Collision yaw and slide 2/RevLimits	Final value.y	0x19e0	0	5
+f	Collision yaw and slide 2/RevLimits	Hold time.y	0x19e4	0	10
+f	Collision yaw and slide 2/RevLimits	Change time.y	0x19e8	0	10
+f	Collision yaw and slide 2/RevLimits	Initial value.z	0x19ec	0	5
+f	Collision yaw and slide 2/RevLimits	Final value.z	0x19f0	0	5
+f	Collision yaw and slide 2/RevLimits	Hold time.z	0x19f4	0	10
+f	Collision yaw and slide 2/RevLimits	Change time.z	0x19f8	0	10
+f	Collision yaw and slide 2	Initial angular velocity scale	0x19fc	0	1
+f	Collision yaw and slide 2	Initial yaw revs	0x1a00	0	5
+f	Collision yaw and slide 2	Slide speed	0x1a04	0	100
+f	Collision yaw and slide 2	Contact speed for max slide	0x1a08	0	200
+f	Collision yaw and slide 2	Maintain yaw revs time	0x1a0c	0	5
+f	Collision yaw and slide 2	Maintain yaw revs max angle to ground up	0x1a10	0	90
+f	Collision yaw and slide 3/RevLimits	Initial value.x	0x1a14	0	5
+f	Collision yaw and slide 3/RevLimits	Final value.x	0x1a18	0	5
+f	Collision yaw and slide 3/RevLimits	Hold time.x	0x1a1c	0	10
+f	Collision yaw and slide 3/RevLimits	Change time.x	0x1a20	0	10
+f	Collision yaw and slide 3/RevLimits	Initial value.y	0x1a24	0	5
+f	Collision yaw and slide 3/RevLimits	Final value.y	0x1a28	0	5
+f	Collision yaw and slide 3/RevLimits	Hold time.y	0x1a2c	0	10
+f	Collision yaw and slide 3/RevLimits	Change time.y	0x1a30	0	10
+f	Collision yaw and slide 3/RevLimits	Initial value.z	0x1a34	0	5
+f	Collision yaw and slide 3/RevLimits	Final value.z	0x1a38	0	5
+f	Collision yaw and slide 3/RevLimits	Hold time.z	0x1a3c	0	10
+f	Collision yaw and slide 3/RevLimits	Change time.z	0x1a40	0	10
+f	Collision yaw and slide 3	Initial angular velocity scale	0x1a44	0	1
+f	Collision yaw and slide 3	Initial yaw revs	0x1a48	0	5
+f	Collision yaw and slide 3	Slide speed	0x1a4c	0	100
+f	Collision yaw and slide 3	Contact speed for max slide	0x1a50	0	200
+f	Collision yaw and slide 3	Maintain yaw revs time	0x1a54	0	5
+f	Collision yaw and slide 3	Maintain yaw revs max angle to ground up	0x1a58	0	90
+f	Explosion yaw and slide 1/RevLimits	Initial value.x	0x1a5c	0	5
+f	Explosion yaw and slide 1/RevLimits	Final value.x	0x1a60	0	5
+f	Explosion yaw and slide 1/RevLimits	Hold time.x	0x1a64	0	10
+f	Explosion yaw and slide 1/RevLimits	Change time.x	0x1a68	0	10
+f	Explosion yaw and slide 1/RevLimits	Initial value.y	0x1a6c	0	5
+f	Explosion yaw and slide 1/RevLimits	Final value.y	0x1a70	0	5
+f	Explosion yaw and slide 1/RevLimits	Hold time.y	0x1a74	0	10
+f	Explosion yaw and slide 1/RevLimits	Change time.y	0x1a78	0	10
+f	Explosion yaw and slide 1/RevLimits	Initial value.z	0x1a7c	0	5
+f	Explosion yaw and slide 1/RevLimits	Final value.z	0x1a80	0	5
+f	Explosion yaw and slide 1/RevLimits	Hold time.z	0x1a84	0	10
+f	Explosion yaw and slide 1/RevLimits	Change time.z	0x1a88	0	10
+f	Explosion yaw and slide 1	Initial angular velocity scale	0x1a8c	0	1
+f	Explosion yaw and slide 1	Initial yaw revs	0x1a90	0	5
+f	Explosion yaw and slide 1	Slide speed	0x1a94	0	100
+f	Explosion yaw and slide 1	Contact speed for max slide	0x1a98	0	200
+f	Explosion yaw and slide 1	Maintain yaw revs time	0x1a9c	0	5
+f	Explosion yaw and slide 1	Maintain yaw revs max angle to ground up	0x1aa0	0	90
+f	Explosion yaw and slide 2/RevLimits	Initial value.x	0x1aa4	0	5
+f	Explosion yaw and slide 2/RevLimits	Final value.x	0x1aa8	0	5
+f	Explosion yaw and slide 2/RevLimits	Hold time.x	0x1aac	0	10
+f	Explosion yaw and slide 2/RevLimits	Change time.x	0x1ab0	0	10
+f	Explosion yaw and slide 2/RevLimits	Initial value.y	0x1ab4	0	5
+f	Explosion yaw and slide 2/RevLimits	Final value.y	0x1ab8	0	5
+f	Explosion yaw and slide 2/RevLimits	Hold time.y	0x1abc	0	10
+f	Explosion yaw and slide 2/RevLimits	Change time.y	0x1ac0	0	10
+f	Explosion yaw and slide 2/RevLimits	Initial value.z	0x1ac4	0	5
+f	Explosion yaw and slide 2/RevLimits	Final value.z	0x1ac8	0	5
+f	Explosion yaw and slide 2/RevLimits	Hold time.z	0x1acc	0	10
+f	Explosion yaw and slide 2/RevLimits	Change time.z	0x1ad0	0	10
+f	Explosion yaw and slide 2	Initial angular velocity scale	0x1ad4	0	1
+f	Explosion yaw and slide 2	Initial yaw revs	0x1ad8	0	5
+f	Explosion yaw and slide 2	Slide speed	0x1adc	0	100
+f	Explosion yaw and slide 2	Contact speed for max slide	0x1ae0	0	200
+f	Explosion yaw and slide 2	Maintain yaw revs time	0x1ae4	0	5
+f	Explosion yaw and slide 2	Maintain yaw revs max angle to ground up	0x1ae8	0	90
+f	Explosion yaw and slide 3/RevLimits	Initial value.x	0x1aec	0	5
+f	Explosion yaw and slide 3/RevLimits	Final value.x	0x1af0	0	5
+f	Explosion yaw and slide 3/RevLimits	Hold time.x	0x1af4	0	10
+f	Explosion yaw and slide 3/RevLimits	Change time.x	0x1af8	0	10
+f	Explosion yaw and slide 3/RevLimits	Initial value.y	0x1afc	0	5
+f	Explosion yaw and slide 3/RevLimits	Final value.y	0x1b00	0	5
+f	Explosion yaw and slide 3/RevLimits	Hold time.y	0x1b04	0	10
+f	Explosion yaw and slide 3/RevLimits	Change time.y	0x1b08	0	10
+f	Explosion yaw and slide 3/RevLimits	Initial value.z	0x1b0c	0	5
+f	Explosion yaw and slide 3/RevLimits	Final value.z	0x1b10	0	5
+f	Explosion yaw and slide 3/RevLimits	Hold time.z	0x1b14	0	10
+f	Explosion yaw and slide 3/RevLimits	Change time.z	0x1b18	0	10
+f	Explosion yaw and slide 3	Initial angular velocity scale	0x1b1c	0	1
+f	Explosion yaw and slide 3	Initial yaw revs	0x1b20	0	5
+f	Explosion yaw and slide 3	Slide speed	0x1b24	0	100
+f	Explosion yaw and slide 3	Contact speed for max slide	0x1b28	0	200
+f	Explosion yaw and slide 3	Maintain yaw revs time	0x1b2c	0	5
+f	Explosion yaw and slide 3	Maintain yaw revs max angle to ground up	0x1b30	0	90
+f	Collision yaw then roll 1/RevsLimits	While yawing.x	0x1b34	0	5
+f	Collision yaw then roll 1/RevsLimits	While yawing.y	0x1b38	0	5
+f	Collision yaw then roll 1/RevsLimits	While yawing.z	0x1b3c	0	5
+f	Collision yaw then roll 1/RevsLimits/While rolling	Initial value.x	0x1b44	0	5
+f	Collision yaw then roll 1/RevsLimits/While rolling	Final value.x	0x1b48	0	5
+f	Collision yaw then roll 1/RevsLimits/While rolling	Hold time.x	0x1b4c	0	10
+f	Collision yaw then roll 1/RevsLimits/While rolling	Change time.x	0x1b50	0	10
+f	Collision yaw then roll 1/RevsLimits/While rolling	Initial value.y	0x1b54	0	5
+f	Collision yaw then roll 1/RevsLimits/While rolling	Final value.y	0x1b58	0	5
+f	Collision yaw then roll 1/RevsLimits/While rolling	Hold time.y	0x1b5c	0	10
+f	Collision yaw then roll 1/RevsLimits/While rolling	Change time.y	0x1b60	0	10
+f	Collision yaw then roll 1/RevsLimits/While rolling	Initial value.z	0x1b64	0	5
+f	Collision yaw then roll 1/RevsLimits/While rolling	Final value.z	0x1b68	0	5
+f	Collision yaw then roll 1/RevsLimits/While rolling	Hold time.z	0x1b6c	0	10
+f	Collision yaw then roll 1/RevsLimits/While rolling	Change time.z	0x1b70	0	10
+f	Collision yaw then roll 1	Min trigger speed mph	0x1b74	1	100
+f	Collision yaw then roll 1	Cancel speed mph	0x1b78	0.00999999978	100
+f	Collision yaw then roll 1	Min yaw speed for yaw sign	0x1b7c	0.100000001	10
+f	Collision yaw then roll 1	Initial angular velocity scale	0x1b80	0	1
+f	Collision yaw then roll 1	Initial yaw revs	0x1b84	0	10
+i	Collision yaw then roll 1	Number of yaw half rotations	0x1b88	1	10
+f	Collision yaw then roll 1	Min sideslip for roll	0x1b8c	45	89
+f	Collision yaw then roll 1	Angular scale at transition	0x1b90	0	1
+f	Collision yaw then roll 1	Initial roll revs	0x1b94	0	10
+f	Collision yaw then roll 1	Maintain roll - minimum revs	0x1b98	0	10
+f	Collision yaw then roll 1	Maintain roll - hold time	0x1b9c	0	10
+f	Collision yaw then roll 1	Maintain roll - decay time	0x1ba0	0	10
+b	Collision yaw then roll 1	Use ground up for yaw	0x1ba4	0	1
+b	Collision yaw then roll 1	Use ground look for roll	0x1ba5	0	1
+f	Collision yaw then roll 2/RevsLimits	While yawing.x	0x1ba8	0	5
+f	Collision yaw then roll 2/RevsLimits	While yawing.y	0x1bac	0	5
+f	Collision yaw then roll 2/RevsLimits	While yawing.z	0x1bb0	0	5
+f	Collision yaw then roll 2/RevsLimits/While rolling	Initial value.x	0x1bb8	0	5
+f	Collision yaw then roll 2/RevsLimits/While rolling	Final value.x	0x1bbc	0	5
+f	Collision yaw then roll 2/RevsLimits/While rolling	Hold time.x	0x1bc0	0	10
+f	Collision yaw then roll 2/RevsLimits/While rolling	Change time.x	0x1bc4	0	10
+f	Collision yaw then roll 2/RevsLimits/While rolling	Initial value.y	0x1bc8	0	5
+f	Collision yaw then roll 2/RevsLimits/While rolling	Final value.y	0x1bcc	0	5
+f	Collision yaw then roll 2/RevsLimits/While rolling	Hold time.y	0x1bd0	0	10
+f	Collision yaw then roll 2/RevsLimits/While rolling	Change time.y	0x1bd4	0	10
+f	Collision yaw then roll 2/RevsLimits/While rolling	Initial value.z	0x1bd8	0	5
+f	Collision yaw then roll 2/RevsLimits/While rolling	Final value.z	0x1bdc	0	5
+f	Collision yaw then roll 2/RevsLimits/While rolling	Hold time.z	0x1be0	0	10
+f	Collision yaw then roll 2/RevsLimits/While rolling	Change time.z	0x1be4	0	10
+f	Collision yaw then roll 2	Min trigger speed mph	0x1be8	1	100
+f	Collision yaw then roll 2	Cancel speed mph	0x1bec	0.00999999978	100
+f	Collision yaw then roll 2	Min yaw speed for yaw sign	0x1bf0	0.100000001	10
+f	Collision yaw then roll 2	Initial angular velocity scale	0x1bf4	0	1
+f	Collision yaw then roll 2	Initial yaw revs	0x1bf8	0	10
+i	Collision yaw then roll 2	Number of yaw half rotations	0x1bfc	1	10
+f	Collision yaw then roll 2	Min sideslip for roll	0x1c00	45	89
+f	Collision yaw then roll 2	Angular scale at transition	0x1c04	0	1
+f	Collision yaw then roll 2	Initial roll revs	0x1c08	0	10
+f	Collision yaw then roll 2	Maintain roll - minimum revs	0x1c0c	0	10
+f	Collision yaw then roll 2	Maintain roll - hold time	0x1c10	0	10
+f	Collision yaw then roll 2	Maintain roll - decay time	0x1c14	0	10
+b	Collision yaw then roll 2	Use ground up for yaw	0x1c18	0	1
+b	Collision yaw then roll 2	Use ground look for roll	0x1c19	0	1
+f	Collision yaw then roll 3/RevsLimits	While yawing.x	0x1c1c	0	5
+f	Collision yaw then roll 3/RevsLimits	While yawing.y	0x1c20	0	5
+f	Collision yaw then roll 3/RevsLimits	While yawing.z	0x1c24	0	5
+f	Collision yaw then roll 3/RevsLimits/While rolling	Initial value.x	0x1c2c	0	5
+f	Collision yaw then roll 3/RevsLimits/While rolling	Final value.x	0x1c30	0	5
+f	Collision yaw then roll 3/RevsLimits/While rolling	Hold time.x	0x1c34	0	10
+f	Collision yaw then roll 3/RevsLimits/While rolling	Change time.x	0x1c38	0	10
+f	Collision yaw then roll 3/RevsLimits/While rolling	Initial value.y	0x1c3c	0	5
+f	Collision yaw then roll 3/RevsLimits/While rolling	Final value.y	0x1c40	0	5
+f	Collision yaw then roll 3/RevsLimits/While rolling	Hold time.y	0x1c44	0	10
+f	Collision yaw then roll 3/RevsLimits/While rolling	Change time.y	0x1c48	0	10
+f	Collision yaw then roll 3/RevsLimits/While rolling	Initial value.z	0x1c4c	0	5
+f	Collision yaw then roll 3/RevsLimits/While rolling	Final value.z	0x1c50	0	5
+f	Collision yaw then roll 3/RevsLimits/While rolling	Hold time.z	0x1c54	0	10
+f	Collision yaw then roll 3/RevsLimits/While rolling	Change time.z	0x1c58	0	10
+f	Collision yaw then roll 3	Min trigger speed mph	0x1c5c	1	100
+f	Collision yaw then roll 3	Cancel speed mph	0x1c60	0.00999999978	100
+f	Collision yaw then roll 3	Min yaw speed for yaw sign	0x1c64	0.100000001	10
+f	Collision yaw then roll 3	Initial angular velocity scale	0x1c68	0	1
+f	Collision yaw then roll 3	Initial yaw revs	0x1c6c	0	10
+i	Collision yaw then roll 3	Number of yaw half rotations	0x1c70	1	10
+f	Collision yaw then roll 3	Min sideslip for roll	0x1c74	45	89
+f	Collision yaw then roll 3	Angular scale at transition	0x1c78	0	1
+f	Collision yaw then roll 3	Initial roll revs	0x1c7c	0	10
+f	Collision yaw then roll 3	Maintain roll - minimum revs	0x1c80	0	10
+f	Collision yaw then roll 3	Maintain roll - hold time	0x1c84	0	10
+f	Collision yaw then roll 3	Maintain roll - decay time	0x1c88	0	10
+b	Collision yaw then roll 3	Use ground up for yaw	0x1c8c	0	1
+b	Collision yaw then roll 3	Use ground look for roll	0x1c8d	0	1
+f	Explosion yaw then roll 1/RevsLimits	While yawing.x	0x1c90	0	5
+f	Explosion yaw then roll 1/RevsLimits	While yawing.y	0x1c94	0	5
+f	Explosion yaw then roll 1/RevsLimits	While yawing.z	0x1c98	0	5
+f	Explosion yaw then roll 1/RevsLimits/While rolling	Initial value.x	0x1ca0	0	5
+f	Explosion yaw then roll 1/RevsLimits/While rolling	Final value.x	0x1ca4	0	5
+f	Explosion yaw then roll 1/RevsLimits/While rolling	Hold time.x	0x1ca8	0	10
+f	Explosion yaw then roll 1/RevsLimits/While rolling	Change time.x	0x1cac	0	10
+f	Explosion yaw then roll 1/RevsLimits/While rolling	Initial value.y	0x1cb0	0	5
+f	Explosion yaw then roll 1/RevsLimits/While rolling	Final value.y	0x1cb4	0	5
+f	Explosion yaw then roll 1/RevsLimits/While rolling	Hold time.y	0x1cb8	0	10
+f	Explosion yaw then roll 1/RevsLimits/While rolling	Change time.y	0x1cbc	0	10
+f	Explosion yaw then roll 1/RevsLimits/While rolling	Initial value.z	0x1cc0	0	5
+f	Explosion yaw then roll 1/RevsLimits/While rolling	Final value.z	0x1cc4	0	5
+f	Explosion yaw then roll 1/RevsLimits/While rolling	Hold time.z	0x1cc8	0	10
+f	Explosion yaw then roll 1/RevsLimits/While rolling	Change time.z	0x1ccc	0	10
+f	Explosion yaw then roll 1	Min trigger speed mph	0x1cd0	1	100
+f	Explosion yaw then roll 1	Cancel speed mph	0x1cd4	0.00999999978	100
+f	Explosion yaw then roll 1	Min yaw speed for yaw sign	0x1cd8	0.100000001	10
+f	Explosion yaw then roll 1	Initial angular velocity scale	0x1cdc	0	1
+f	Explosion yaw then roll 1	Initial yaw revs	0x1ce0	0	10
+i	Explosion yaw then roll 1	Number of yaw half rotations	0x1ce4	1	10
+f	Explosion yaw then roll 1	Min sideslip for roll	0x1ce8	45	89
+f	Explosion yaw then roll 1	Angular scale at transition	0x1cec	0	1
+f	Explosion yaw then roll 1	Initial roll revs	0x1cf0	0	10
+f	Explosion yaw then roll 1	Maintain roll - minimum revs	0x1cf4	0	10
+f	Explosion yaw then roll 1	Maintain roll - hold time	0x1cf8	0	10
+f	Explosion yaw then roll 1	Maintain roll - decay time	0x1cfc	0	10
+b	Explosion yaw then roll 1	Use ground up for yaw	0x1d00	0	1
+b	Explosion yaw then roll 1	Use ground look for roll	0x1d01	0	1
+f	Explosion yaw then roll 2/RevsLimits	While yawing.x	0x1d04	0	5
+f	Explosion yaw then roll 2/RevsLimits	While yawing.y	0x1d08	0	5
+f	Explosion yaw then roll 2/RevsLimits	While yawing.z	0x1d0c	0	5
+f	Explosion yaw then roll 2/RevsLimits/While rolling	Initial value.x	0x1d14	0	5
+f	Explosion yaw then roll 2/RevsLimits/While rolling	Final value.x	0x1d18	0	5
+f	Explosion yaw then roll 2/RevsLimits/While rolling	Hold time.x	0x1d1c	0	10
+f	Explosion yaw then roll 2/RevsLimits/While rolling	Change time.x	0x1d20	0	10
+f	Explosion yaw then roll 2/RevsLimits/While rolling	Initial value.y	0x1d24	0	5
+f	Explosion yaw then roll 2/RevsLimits/While rolling	Final value.y	0x1d28	0	5
+f	Explosion yaw then roll 2/RevsLimits/While rolling	Hold time.y	0x1d2c	0	10
+f	Explosion yaw then roll 2/RevsLimits/While rolling	Change time.y	0x1d30	0	10
+f	Explosion yaw then roll 2/RevsLimits/While rolling	Initial value.z	0x1d34	0	5
+f	Explosion yaw then roll 2/RevsLimits/While rolling	Final value.z	0x1d38	0	5
+f	Explosion yaw then roll 2/RevsLimits/While rolling	Hold time.z	0x1d3c	0	10
+f	Explosion yaw then roll 2/RevsLimits/While rolling	Change time.z	0x1d40	0	10
+f	Explosion yaw then roll 2	Min trigger speed mph	0x1d44	1	100
+f	Explosion yaw then roll 2	Cancel speed mph	0x1d48	0.00999999978	100
+f	Explosion yaw then roll 2	Min yaw speed for yaw sign	0x1d4c	0.100000001	10
+f	Explosion yaw then roll 2	Initial angular velocity scale	0x1d50	0	1
+f	Explosion yaw then roll 2	Initial yaw revs	0x1d54	0	10
+i	Explosion yaw then roll 2	Number of yaw half rotations	0x1d58	1	10
+f	Explosion yaw then roll 2	Min sideslip for roll	0x1d5c	45	89
+f	Explosion yaw then roll 2	Angular scale at transition	0x1d60	0	1
+f	Explosion yaw then roll 2	Initial roll revs	0x1d64	0	10
+f	Explosion yaw then roll 2	Maintain roll - minimum revs	0x1d68	0	10
+f	Explosion yaw then roll 2	Maintain roll - hold time	0x1d6c	0	10
+f	Explosion yaw then roll 2	Maintain roll - decay time	0x1d70	0	10
+b	Explosion yaw then roll 2	Use ground up for yaw	0x1d74	0	1
+b	Explosion yaw then roll 2	Use ground look for roll	0x1d75	0	1
+f	Explosion yaw then roll 3/RevsLimits	While yawing.x	0x1d78	0	5
+f	Explosion yaw then roll 3/RevsLimits	While yawing.y	0x1d7c	0	5
+f	Explosion yaw then roll 3/RevsLimits	While yawing.z	0x1d80	0	5
+f	Explosion yaw then roll 3/RevsLimits/While rolling	Initial value.x	0x1d88	0	5
+f	Explosion yaw then roll 3/RevsLimits/While rolling	Final value.x	0x1d8c	0	5
+f	Explosion yaw then roll 3/RevsLimits/While rolling	Hold time.x	0x1d90	0	10
+f	Explosion yaw then roll 3/RevsLimits/While rolling	Change time.x	0x1d94	0	10
+f	Explosion yaw then roll 3/RevsLimits/While rolling	Initial value.y	0x1d98	0	5
+f	Explosion yaw then roll 3/RevsLimits/While rolling	Final value.y	0x1d9c	0	5
+f	Explosion yaw then roll 3/RevsLimits/While rolling	Hold time.y	0x1da0	0	10
+f	Explosion yaw then roll 3/RevsLimits/While rolling	Change time.y	0x1da4	0	10
+f	Explosion yaw then roll 3/RevsLimits/While rolling	Initial value.z	0x1da8	0	5
+f	Explosion yaw then roll 3/RevsLimits/While rolling	Final value.z	0x1dac	0	5
+f	Explosion yaw then roll 3/RevsLimits/While rolling	Hold time.z	0x1db0	0	10
+f	Explosion yaw then roll 3/RevsLimits/While rolling	Change time.z	0x1db4	0	10
+f	Explosion yaw then roll 3	Min trigger speed mph	0x1db8	1	100
+f	Explosion yaw then roll 3	Cancel speed mph	0x1dbc	0.00999999978	100
+f	Explosion yaw then roll 3	Min yaw speed for yaw sign	0x1dc0	0.100000001	10
+f	Explosion yaw then roll 3	Initial angular velocity scale	0x1dc4	0	1
+f	Explosion yaw then roll 3	Initial yaw revs	0x1dc8	0	10
+i	Explosion yaw then roll 3	Number of yaw half rotations	0x1dcc	1	10
+f	Explosion yaw then roll 3	Min sideslip for roll	0x1dd0	45	89
+f	Explosion yaw then roll 3	Angular scale at transition	0x1dd4	0	1
+f	Explosion yaw then roll 3	Initial roll revs	0x1dd8	0	10
+f	Explosion yaw then roll 3	Maintain roll - minimum revs	0x1ddc	0	10
+f	Explosion yaw then roll 3	Maintain roll - hold time	0x1de0	0	10
+f	Explosion yaw then roll 3	Maintain roll - decay time	0x1de4	0	10
+b	Explosion yaw then roll 3	Use ground up for yaw	0x1de8	0	1
+b	Explosion yaw then roll 3	Use ground look for roll	0x1de9	0	1
+f	Forward flip/RevLimits	Initial value.x	0x1dec	0	5
+f	Forward flip/RevLimits	Final value.x	0x1df0	0	5
+f	Forward flip/RevLimits	Hold time.x	0x1df4	0	10
+f	Forward flip/RevLimits	Change time.x	0x1df8	0	10
+f	Forward flip/RevLimits	Initial value.y	0x1dfc	0	5
+f	Forward flip/RevLimits	Final value.y	0x1e00	0	5
+f	Forward flip/RevLimits	Hold time.y	0x1e04	0	10
+f	Forward flip/RevLimits	Change time.y	0x1e08	0	10
+f	Forward flip/RevLimits	Initial value.z	0x1e0c	0	5
+f	Forward flip/RevLimits	Final value.z	0x1e10	0	5
+f	Forward flip/RevLimits	Hold time.z	0x1e14	0	10
+f	Forward flip/RevLimits	Change time.z	0x1e18	0	10
+f	Forward flip	Maintain flip - minimum revs	0x1e1c	0	10
+f	Forward flip	Maintain flip - hold time	0x1e20	0	10
+f	Forward flip	Maintain flip - decay time	0x1e24	0	10
+f	Forward flip	Maintain roll - minimum revs	0x1e28	0	10
+f	Forward flip	Maintain roll - hold time	0x1e2c	0	10
+f	Forward flip	Maintain roll - decay time	0x1e30	0	10
+f	Forward flip	Initial angular velocity scale	0x1e34	0	1
+f	Forward flip	Initial flip revs	0x1e38	0	5
+f	Forward flip	Initial roll revs	0x1e3c	0	5
+f	Forward flip	Launch angle	0x1e40	0	90
+f	Forward flip	Launch speed	0x1e44	0	100
+f	Forward flip	Flip delay	0x1e48	0	10
+f	Forward flip	Roll delay	0x1e4c	0	10
+b	Forward flip	Initially use ground axes	0x1e50	0	1
+f	Backward flip/RevLimits	Initial value.x	0x1e54	0	5
+f	Backward flip/RevLimits	Final value.x	0x1e58	0	5
+f	Backward flip/RevLimits	Hold time.x	0x1e5c	0	10
+f	Backward flip/RevLimits	Change time.x	0x1e60	0	10
+f	Backward flip/RevLimits	Initial value.y	0x1e64	0	5
+f	Backward flip/RevLimits	Final value.y	0x1e68	0	5
+f	Backward flip/RevLimits	Hold time.y	0x1e6c	0	10
+f	Backward flip/RevLimits	Change time.y	0x1e70	0	10
+f	Backward flip/RevLimits	Initial value.z	0x1e74	0	5
+f	Backward flip/RevLimits	Final value.z	0x1e78	0	5
+f	Backward flip/RevLimits	Hold time.z	0x1e7c	0	10
+f	Backward flip/RevLimits	Change time.z	0x1e80	0	10
+f	Backward flip	Maintain flip - minimum revs	0x1e84	0	10
+f	Backward flip	Maintain flip - hold time	0x1e88	0	10
+f	Backward flip	Maintain flip - decay time	0x1e8c	0	10
+f	Backward flip	Maintain roll - minimum revs	0x1e90	0	10
+f	Backward flip	Maintain roll - hold time	0x1e94	0	10
+f	Backward flip	Maintain roll - decay time	0x1e98	0	10
+f	Backward flip	Initial angular velocity scale	0x1e9c	0	1
+f	Backward flip	Initial flip revs	0x1ea0	0	5
+f	Backward flip	Initial roll revs	0x1ea4	0	5
+f	Backward flip	Launch angle	0x1ea8	0	90
+f	Backward flip	Launch speed	0x1eac	0	100
+f	Backward flip	Flip delay	0x1eb0	0	10
+f	Backward flip	Roll delay	0x1eb4	0	10
+b	Backward flip	Initially use ground axes	0x1eb8	0	1
+f	Collision roll 1/RevLimits	Initial value.x	0x1ebc	0	5
+f	Collision roll 1/RevLimits	Final value.x	0x1ec0	0	5
+f	Collision roll 1/RevLimits	Hold time.x	0x1ec4	0	10
+f	Collision roll 1/RevLimits	Change time.x	0x1ec8	0	10
+f	Collision roll 1/RevLimits	Initial value.y	0x1ecc	0	5
+f	Collision roll 1/RevLimits	Final value.y	0x1ed0	0	5
+f	Collision roll 1/RevLimits	Hold time.y	0x1ed4	0	10
+f	Collision roll 1/RevLimits	Change time.y	0x1ed8	0	10
+f	Collision roll 1/RevLimits	Initial value.z	0x1edc	0	5
+f	Collision roll 1/RevLimits	Final value.z	0x1ee0	0	5
+f	Collision roll 1/RevLimits	Hold time.z	0x1ee4	0	10
+f	Collision roll 1/RevLimits	Change time.z	0x1ee8	0	10
+f	Collision roll 1	Maintain roll - minimum revs	0x1eec	0	10
+f	Collision roll 1	Maintain roll - hold time	0x1ef0	0	10
+f	Collision roll 1	Maintain roll - decay time	0x1ef4	0	10
+f	Collision roll 1	Initial angular velocity scale	0x1ef8	0	1
+f	Collision roll 1	Initial roll revs	0x1efc	0	5
+f	Collision roll 1	Launch angle	0x1f00	0	90
+f	Collision roll 1	Launch speed	0x1f04	0	100
+f	Collision roll 1	Maintain flip - minimum revs	0x1f08	0	10
+f	Collision roll 1	Maintain flip - hold time	0x1f0c	0	10
+f	Collision roll 1	Maintain flip - decay time	0x1f10	0	10
+f	Collision roll 1	Initial flip revs	0x1f14	0	5
+f	Collision roll 1	Flip damping delay time	0x1f18	0	5
+f	Collision roll 1	Flip damping maximum time	0x1f1c	0	5
+f	Collision roll 1	Flip damping off revs	0x1f20	0	5
+f	Collision roll 1	Flip damping scale	0x1f24	0	1
+f	Collision roll 1	Flip delay	0x1f28	0	10
+f	Collision roll 1	Roll delay	0x1f2c	0	10
+b	Collision roll 1	Initially use ground axes	0x1f30	0	1
+f	Collision roll 2/RevLimits	Initial value.x	0x1f34	0	5
+f	Collision roll 2/RevLimits	Final value.x	0x1f38	0	5
+f	Collision roll 2/RevLimits	Hold time.x	0x1f3c	0	10
+f	Collision roll 2/RevLimits	Change time.x	0x1f40	0	10
+f	Collision roll 2/RevLimits	Initial value.y	0x1f44	0	5
+f	Collision roll 2/RevLimits	Final value.y	0x1f48	0	5
+f	Collision roll 2/RevLimits	Hold time.y	0x1f4c	0	10
+f	Collision roll 2/RevLimits	Change time.y	0x1f50	0	10
+f	Collision roll 2/RevLimits	Initial value.z	0x1f54	0	5
+f	Collision roll 2/RevLimits	Final value.z	0x1f58	0	5
+f	Collision roll 2/RevLimits	Hold time.z	0x1f5c	0	10
+f	Collision roll 2/RevLimits	Change time.z	0x1f60	0	10
+f	Collision roll 2	Maintain roll - minimum revs	0x1f64	0	10
+f	Collision roll 2	Maintain roll - hold time	0x1f68	0	10
+f	Collision roll 2	Maintain roll - decay time	0x1f6c	0	10
+f	Collision roll 2	Initial angular velocity scale	0x1f70	0	1
+f	Collision roll 2	Initial roll revs	0x1f74	0	5
+f	Collision roll 2	Launch angle	0x1f78	0	90
+f	Collision roll 2	Launch speed	0x1f7c	0	100
+f	Collision roll 2	Maintain flip - minimum revs	0x1f80	0	10
+f	Collision roll 2	Maintain flip - hold time	0x1f84	0	10
+f	Collision roll 2	Maintain flip - decay time	0x1f88	0	10
+f	Collision roll 2	Initial flip revs	0x1f8c	0	5
+f	Collision roll 2	Flip damping delay time	0x1f90	0	5
+f	Collision roll 2	Flip damping maximum time	0x1f94	0	5
+f	Collision roll 2	Flip damping off revs	0x1f98	0	5
+f	Collision roll 2	Flip damping scale	0x1f9c	0	1
+f	Collision roll 2	Flip delay	0x1fa0	0	10
+f	Collision roll 2	Roll delay	0x1fa4	0	10
+b	Collision roll 2	Initially use ground axes	0x1fa8	0	1
+f	Collision roll 3/RevLimits	Initial value.x	0x1fac	0	5
+f	Collision roll 3/RevLimits	Final value.x	0x1fb0	0	5
+f	Collision roll 3/RevLimits	Hold time.x	0x1fb4	0	10
+f	Collision roll 3/RevLimits	Change time.x	0x1fb8	0	10
+f	Collision roll 3/RevLimits	Initial value.y	0x1fbc	0	5
+f	Collision roll 3/RevLimits	Final value.y	0x1fc0	0	5
+f	Collision roll 3/RevLimits	Hold time.y	0x1fc4	0	10
+f	Collision roll 3/RevLimits	Change time.y	0x1fc8	0	10
+f	Collision roll 3/RevLimits	Initial value.z	0x1fcc	0	5
+f	Collision roll 3/RevLimits	Final value.z	0x1fd0	0	5
+f	Collision roll 3/RevLimits	Hold time.z	0x1fd4	0	10
+f	Collision roll 3/RevLimits	Change time.z	0x1fd8	0	10
+f	Collision roll 3	Maintain roll - minimum revs	0x1fdc	0	10
+f	Collision roll 3	Maintain roll - hold time	0x1fe0	0	10
+f	Collision roll 3	Maintain roll - decay time	0x1fe4	0	10
+f	Collision roll 3	Initial angular velocity scale	0x1fe8	0	1
+f	Collision roll 3	Initial roll revs	0x1fec	0	5
+f	Collision roll 3	Launch angle	0x1ff0	0	90
+f	Collision roll 3	Launch speed	0x1ff4	0	100
+f	Collision roll 3	Maintain flip - minimum revs	0x1ff8	0	10
+f	Collision roll 3	Maintain flip - hold time	0x1ffc	0	10
+f	Collision roll 3	Maintain flip - decay time	0x2000	0	10
+f	Collision roll 3	Initial flip revs	0x2004	0	5
+f	Collision roll 3	Flip damping delay time	0x2008	0	5
+f	Collision roll 3	Flip damping maximum time	0x200c	0	5
+f	Collision roll 3	Flip damping off revs	0x2010	0	5
+f	Collision roll 3	Flip damping scale	0x2014	0	1
+f	Collision roll 3	Flip delay	0x2018	0	10
+f	Collision roll 3	Roll delay	0x201c	0	10
+b	Collision roll 3	Initially use ground axes	0x2020	0	1
+f	Explosion roll 1/RevLimits	Initial value.x	0x2024	0	5
+f	Explosion roll 1/RevLimits	Final value.x	0x2028	0	5
+f	Explosion roll 1/RevLimits	Hold time.x	0x202c	0	10
+f	Explosion roll 1/RevLimits	Change time.x	0x2030	0	10
+f	Explosion roll 1/RevLimits	Initial value.y	0x2034	0	5
+f	Explosion roll 1/RevLimits	Final value.y	0x2038	0	5
+f	Explosion roll 1/RevLimits	Hold time.y	0x203c	0	10
+f	Explosion roll 1/RevLimits	Change time.y	0x2040	0	10
+f	Explosion roll 1/RevLimits	Initial value.z	0x2044	0	5
+f	Explosion roll 1/RevLimits	Final value.z	0x2048	0	5
+f	Explosion roll 1/RevLimits	Hold time.z	0x204c	0	10
+f	Explosion roll 1/RevLimits	Change time.z	0x2050	0	10
+f	Explosion roll 1	Maintain roll - minimum revs	0x2054	0	10
+f	Explosion roll 1	Maintain roll - hold time	0x2058	0	10
+f	Explosion roll 1	Maintain roll - decay time	0x205c	0	10
+f	Explosion roll 1	Initial angular velocity scale	0x2060	0	1
+f	Explosion roll 1	Initial roll revs	0x2064	0	5
+f	Explosion roll 1	Launch angle	0x2068	0	90
+f	Explosion roll 1	Launch speed	0x206c	0	100
+f	Explosion roll 1	Maintain flip - minimum revs	0x2070	0	10
+f	Explosion roll 1	Maintain flip - hold time	0x2074	0	10
+f	Explosion roll 1	Maintain flip - decay time	0x2078	0	10
+f	Explosion roll 1	Initial flip revs	0x207c	0	5
+f	Explosion roll 1	Flip damping delay time	0x2080	0	5
+f	Explosion roll 1	Flip damping maximum time	0x2084	0	5
+f	Explosion roll 1	Flip damping off revs	0x2088	0	5
+f	Explosion roll 1	Flip damping scale	0x208c	0	1
+f	Explosion roll 1	Flip delay	0x2090	0	10
+f	Explosion roll 1	Roll delay	0x2094	0	10
+b	Explosion roll 1	Initially use ground axes	0x2098	0	1
+f	Explosion roll 2/RevLimits	Initial value.x	0x209c	0	5
+f	Explosion roll 2/RevLimits	Final value.x	0x20a0	0	5
+f	Explosion roll 2/RevLimits	Hold time.x	0x20a4	0	10
+f	Explosion roll 2/RevLimits	Change time.x	0x20a8	0	10
+f	Explosion roll 2/RevLimits	Initial value.y	0x20ac	0	5
+f	Explosion roll 2/RevLimits	Final value.y	0x20b0	0	5
+f	Explosion roll 2/RevLimits	Hold time.y	0x20b4	0	10
+f	Explosion roll 2/RevLimits	Change time.y	0x20b8	0	10
+f	Explosion roll 2/RevLimits	Initial value.z	0x20bc	0	5
+f	Explosion roll 2/RevLimits	Final value.z	0x20c0	0	5
+f	Explosion roll 2/RevLimits	Hold time.z	0x20c4	0	10
+f	Explosion roll 2/RevLimits	Change time.z	0x20c8	0	10
+f	Explosion roll 2	Maintain roll - minimum revs	0x20cc	0	10
+f	Explosion roll 2	Maintain roll - hold time	0x20d0	0	10
+f	Explosion roll 2	Maintain roll - decay time	0x20d4	0	10
+f	Explosion roll 2	Initial angular velocity scale	0x20d8	0	1
+f	Explosion roll 2	Initial roll revs	0x20dc	0	5
+f	Explosion roll 2	Launch angle	0x20e0	0	90
+f	Explosion roll 2	Launch speed	0x20e4	0	100
+f	Explosion roll 2	Maintain flip - minimum revs	0x20e8	0	10
+f	Explosion roll 2	Maintain flip - hold time	0x20ec	0	10
+f	Explosion roll 2	Maintain flip - decay time	0x20f0	0	10
+f	Explosion roll 2	Initial flip revs	0x20f4	0	5
+f	Explosion roll 2	Flip damping delay time	0x20f8	0	5
+f	Explosion roll 2	Flip damping maximum time	0x20fc	0	5
+f	Explosion roll 2	Flip damping off revs	0x2100	0	5
+f	Explosion roll 2	Flip damping scale	0x2104	0	1
+f	Explosion roll 2	Flip delay	0x2108	0	10
+f	Explosion roll 2	Roll delay	0x210c	0	10
+b	Explosion roll 2	Initially use ground axes	0x2110	0	1
+f	Explosion roll 3/RevLimits	Initial value.x	0x2114	0	5
+f	Explosion roll 3/RevLimits	Final value.x	0x2118	0	5
+f	Explosion roll 3/RevLimits	Hold time.x	0x211c	0	10
+f	Explosion roll 3/RevLimits	Change time.x	0x2120	0	10
+f	Explosion roll 3/RevLimits	Initial value.y	0x2124	0	5
+f	Explosion roll 3/RevLimits	Final value.y	0x2128	0	5
+f	Explosion roll 3/RevLimits	Hold time.y	0x212c	0	10
+f	Explosion roll 3/RevLimits	Change time.y	0x2130	0	10
+f	Explosion roll 3/RevLimits	Initial value.z	0x2134	0	5
+f	Explosion roll 3/RevLimits	Final value.z	0x2138	0	5
+f	Explosion roll 3/RevLimits	Hold time.z	0x213c	0	10
+f	Explosion roll 3/RevLimits	Change time.z	0x2140	0	10
+f	Explosion roll 3	Maintain roll - minimum revs	0x2144	0	10
+f	Explosion roll 3	Maintain roll - hold time	0x2148	0	10
+f	Explosion roll 3	Maintain roll - decay time	0x214c	0	10
+f	Explosion roll 3	Initial angular velocity scale	0x2150	0	1
+f	Explosion roll 3	Initial roll revs	0x2154	0	5
+f	Explosion roll 3	Launch angle	0x2158	0	90
+f	Explosion roll 3	Launch speed	0x215c	0	100
+f	Explosion roll 3	Maintain flip - minimum revs	0x2160	0	10
+f	Explosion roll 3	Maintain flip - hold time	0x2164	0	10
+f	Explosion roll 3	Maintain flip - decay time	0x2168	0	10
+f	Explosion roll 3	Initial flip revs	0x216c	0	5
+f	Explosion roll 3	Flip damping delay time	0x2170	0	5
+f	Explosion roll 3	Flip damping maximum time	0x2174	0	5
+f	Explosion roll 3	Flip damping off revs	0x2178	0	5
+f	Explosion roll 3	Flip damping scale	0x217c	0	1
+f	Explosion roll 3	Flip delay	0x2180	0	10
+f	Explosion roll 3	Roll delay	0x2184	0	10
+b	Explosion roll 3	Initially use ground axes	0x2188	0	1
+f	Collision corner roll 1/Revs limits	Initial value.x	0x218c	0	5
+f	Collision corner roll 1/Revs limits	Final value.x	0x2190	0	5
+f	Collision corner roll 1/Revs limits	Hold time.x	0x2194	0	10
+f	Collision corner roll 1/Revs limits	Change time.x	0x2198	0	10
+f	Collision corner roll 1/Revs limits	Initial value.y	0x219c	0	5
+f	Collision corner roll 1/Revs limits	Final value.y	0x21a0	0	5
+f	Collision corner roll 1/Revs limits	Hold time.y	0x21a4	0	10
+f	Collision corner roll 1/Revs limits	Change time.y	0x21a8	0	10
+f	Collision corner roll 1/Revs limits	Initial value.z	0x21ac	0	5
+f	Collision corner roll 1/Revs limits	Final value.z	0x21b0	0	5
+f	Collision corner roll 1/Revs limits	Hold time.z	0x21b4	0	10
+f	Collision corner roll 1/Revs limits	Change time.z	0x21b8	0	10
+f	Collision corner roll 1	Initial linear velocity scale	0x21bc	0	1
+f	Collision corner roll 1	Initial angular velocity scale	0x21c0	0	1
+f	Collision corner roll 1/ContinuationTargetSpeed	Initial speed	0x21c4	0	100
+f	Collision corner roll 1/ContinuationTargetSpeed	Final speed	0x21c8	0	100
+f	Collision corner roll 1/ContinuationTargetSpeed	Hold Time	0x21cc	0	10
+f	Collision corner roll 1/ContinuationTargetSpeed	Change time	0x21d0	0	10
+f	Collision corner roll 1/ContinuationTargetSpeed	Acceleration (mph per s)	0x21d4	0	100
+f	Collision corner roll 1/RollStart	Max current to pre-crash course angle	0x21d8	0	180
+f	Collision corner roll 1/RollStart	Min look to pre-crash course angle	0x21dc	0	180
+f	Collision corner roll 1/RollStart	Min sideslip angle	0x21e0	0	90
+f	Collision corner roll 1/RollStart	Angular velocity scale.x	0x21e4	0	1
+f	Collision corner roll 1/RollStart	Angular velocity scale.y	0x21e8	0	1
+f	Collision corner roll 1/RollStart	Angular velocity scale.z	0x21ec	0	1
+f	Collision corner roll 1	Initial flip revs	0x21f4	0	5
+f	Collision corner roll 1	Initial yaw revs	0x21f8	0	5
+f	Collision corner roll 1	Initial roll revs	0x21fc	0	5
+f	Collision corner roll 1	Slide speed	0x2200	0	100
+f	Collision corner roll 1	Maintain flip - minimum revs	0x2204	0	5
+f	Collision corner roll 1	Maintain flip - hold time	0x2208	0	10
+f	Collision corner roll 1	Maintain flip - decay time	0x220c	0	10
+f	Collision corner roll 1	Maintain yaw - minimum revs	0x2210	0	5
+f	Collision corner roll 1	Maintain yaw - hold time	0x2214	0	10
+f	Collision corner roll 1	Maintain yaw - decay time	0x2218	0	10
+f	Collision corner roll 1	Maintain roll - minimum revs	0x221c	0	5
+f	Collision corner roll 1	Maintain roll - hold time	0x2220	0	10
+f	Collision corner roll 1	Maintain roll - decay time	0x2224	0	10
+f	Collision corner roll 1	Maintain yaw - damp at look to pre-crash course angle	0x2228	0	90
+f	Collision corner roll 1	Maintain yaw - damping	0x222c	0	1
+b	Collision corner roll 1	Forward flip	0x2230	0	1
+f	Collision corner roll 2/Revs limits	Initial value.x	0x2234	0	5
+f	Collision corner roll 2/Revs limits	Final value.x	0x2238	0	5
+f	Collision corner roll 2/Revs limits	Hold time.x	0x223c	0	10
+f	Collision corner roll 2/Revs limits	Change time.x	0x2240	0	10
+f	Collision corner roll 2/Revs limits	Initial value.y	0x2244	0	5
+f	Collision corner roll 2/Revs limits	Final value.y	0x2248	0	5
+f	Collision corner roll 2/Revs limits	Hold time.y	0x224c	0	10
+f	Collision corner roll 2/Revs limits	Change time.y	0x2250	0	10
+f	Collision corner roll 2/Revs limits	Initial value.z	0x2254	0	5
+f	Collision corner roll 2/Revs limits	Final value.z	0x2258	0	5
+f	Collision corner roll 2/Revs limits	Hold time.z	0x225c	0	10
+f	Collision corner roll 2/Revs limits	Change time.z	0x2260	0	10
+f	Collision corner roll 2	Initial linear velocity scale	0x2264	0	1
+f	Collision corner roll 2	Initial angular velocity scale	0x2268	0	1
+f	Collision corner roll 2/ContinuationTargetSpeed	Initial speed	0x226c	0	100
+f	Collision corner roll 2/ContinuationTargetSpeed	Final speed	0x2270	0	100
+f	Collision corner roll 2/ContinuationTargetSpeed	Hold Time	0x2274	0	10
+f	Collision corner roll 2/ContinuationTargetSpeed	Change time	0x2278	0	10
+f	Collision corner roll 2/ContinuationTargetSpeed	Acceleration (mph per s)	0x227c	0	100
+f	Collision corner roll 2/RollStart	Max current to pre-crash course angle	0x2280	0	180
+f	Collision corner roll 2/RollStart	Min look to pre-crash course angle	0x2284	0	180
+f	Collision corner roll 2/RollStart	Min sideslip angle	0x2288	0	90
+f	Collision corner roll 2/RollStart	Angular velocity scale.x	0x228c	0	1
+f	Collision corner roll 2/RollStart	Angular velocity scale.y	0x2290	0	1
+f	Collision corner roll 2/RollStart	Angular velocity scale.z	0x2294	0	1
+f	Collision corner roll 2	Initial flip revs	0x229c	0	5
+f	Collision corner roll 2	Initial yaw revs	0x22a0	0	5
+f	Collision corner roll 2	Initial roll revs	0x22a4	0	5
+f	Collision corner roll 2	Slide speed	0x22a8	0	100
+f	Collision corner roll 2	Maintain flip - minimum revs	0x22ac	0	5
+f	Collision corner roll 2	Maintain flip - hold time	0x22b0	0	10
+f	Collision corner roll 2	Maintain flip - decay time	0x22b4	0	10
+f	Collision corner roll 2	Maintain yaw - minimum revs	0x22b8	0	5
+f	Collision corner roll 2	Maintain yaw - hold time	0x22bc	0	10
+f	Collision corner roll 2	Maintain yaw - decay time	0x22c0	0	10
+f	Collision corner roll 2	Maintain roll - minimum revs	0x22c4	0	5
+f	Collision corner roll 2	Maintain roll - hold time	0x22c8	0	10
+f	Collision corner roll 2	Maintain roll - decay time	0x22cc	0	10
+f	Collision corner roll 2	Maintain yaw - damp at look to pre-crash course angle	0x22d0	0	90
+f	Collision corner roll 2	Maintain yaw - damping	0x22d4	0	1
+b	Collision corner roll 2	Forward flip	0x22d8	0	1
+f	Collision corner roll 3/Revs limits	Initial value.x	0x22dc	0	5
+f	Collision corner roll 3/Revs limits	Final value.x	0x22e0	0	5
+f	Collision corner roll 3/Revs limits	Hold time.x	0x22e4	0	10
+f	Collision corner roll 3/Revs limits	Change time.x	0x22e8	0	10
+f	Collision corner roll 3/Revs limits	Initial value.y	0x22ec	0	5
+f	Collision corner roll 3/Revs limits	Final value.y	0x22f0	0	5
+f	Collision corner roll 3/Revs limits	Hold time.y	0x22f4	0	10
+f	Collision corner roll 3/Revs limits	Change time.y	0x22f8	0	10
+f	Collision corner roll 3/Revs limits	Initial value.z	0x22fc	0	5
+f	Collision corner roll 3/Revs limits	Final value.z	0x2300	0	5
+f	Collision corner roll 3/Revs limits	Hold time.z	0x2304	0	10
+f	Collision corner roll 3/Revs limits	Change time.z	0x2308	0	10
+f	Collision corner roll 3	Initial linear velocity scale	0x230c	0	1
+f	Collision corner roll 3	Initial angular velocity scale	0x2310	0	1
+f	Collision corner roll 3/ContinuationTargetSpeed	Initial speed	0x2314	0	100
+f	Collision corner roll 3/ContinuationTargetSpeed	Final speed	0x2318	0	100
+f	Collision corner roll 3/ContinuationTargetSpeed	Hold Time	0x231c	0	10
+f	Collision corner roll 3/ContinuationTargetSpeed	Change time	0x2320	0	10
+f	Collision corner roll 3/ContinuationTargetSpeed	Acceleration (mph per s)	0x2324	0	100
+f	Collision corner roll 3/RollStart	Max current to pre-crash course angle	0x2328	0	180
+f	Collision corner roll 3/RollStart	Min look to pre-crash course angle	0x232c	0	180
+f	Collision corner roll 3/RollStart	Min sideslip angle	0x2330	0	90
+f	Collision corner roll 3/RollStart	Angular velocity scale.x	0x2334	0	1
+f	Collision corner roll 3/RollStart	Angular velocity scale.y	0x2338	0	1
+f	Collision corner roll 3/RollStart	Angular velocity scale.z	0x233c	0	1
+f	Collision corner roll 3	Initial flip revs	0x2344	0	5
+f	Collision corner roll 3	Initial yaw revs	0x2348	0	5
+f	Collision corner roll 3	Initial roll revs	0x234c	0	5
+f	Collision corner roll 3	Slide speed	0x2350	0	100
+f	Collision corner roll 3	Maintain flip - minimum revs	0x2354	0	5
+f	Collision corner roll 3	Maintain flip - hold time	0x2358	0	10
+f	Collision corner roll 3	Maintain flip - decay time	0x235c	0	10
+f	Collision corner roll 3	Maintain yaw - minimum revs	0x2360	0	5
+f	Collision corner roll 3	Maintain yaw - hold time	0x2364	0	10
+f	Collision corner roll 3	Maintain yaw - decay time	0x2368	0	10
+f	Collision corner roll 3	Maintain roll - minimum revs	0x236c	0	5
+f	Collision corner roll 3	Maintain roll - hold time	0x2370	0	10
+f	Collision corner roll 3	Maintain roll - decay time	0x2374	0	10
+f	Collision corner roll 3	Maintain yaw - damp at look to pre-crash course angle	0x2378	0	90
+f	Collision corner roll 3	Maintain yaw - damping	0x237c	0	1
+b	Collision corner roll 3	Forward flip	0x2380	0	1
+f	Drone takedown	Minimum push speed (mph)	0x2384	0	50
+f	Drone takedown	Maximum push speed (mph)	0x2388	0	50
+f	Drone takedown	Initial yaw revs	0x238c	0	2
+b	Drone takedown	Use ground up for yaw	0x2390	0	1
+f	Drone takedown	Deceleration - minimum angle with trigger look angle	0x2394	0	180
+f	Drone takedown	Deceleration - mph per second	0x2398	0	100
+f	Drone takedown	Deceleration - cut-off speed (mph)	0x239c	0	200
+f	Crushed/RevLimits	Initial value.x	0x23a0	0	5
+f	Crushed/RevLimits	Final value.x	0x23a4	0	5
+f	Crushed/RevLimits	Hold time.x	0x23a8	0	10
+f	Crushed/RevLimits	Change time.x	0x23ac	0	10
+f	Crushed/RevLimits	Initial value.y	0x23b0	0	5
+f	Crushed/RevLimits	Final value.y	0x23b4	0	5
+f	Crushed/RevLimits	Hold time.y	0x23b8	0	10
+f	Crushed/RevLimits	Change time.y	0x23bc	0	10
+f	Crushed/RevLimits	Initial value.z	0x23c0	0	5
+f	Crushed/RevLimits	Final value.z	0x23c4	0	5
+f	Crushed/RevLimits	Hold time.z	0x23c8	0	10
+f	Crushed/RevLimits	Change time.z	0x23cc	0	10
