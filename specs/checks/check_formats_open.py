@@ -31,6 +31,10 @@ def scope(f):
     return os.path.relpath(os.path.dirname(os.path.dirname(f)), OUT)
 
 
+def ulp16(v):
+    return 2.0 ** (np.floor(np.log2(np.maximum(np.abs(v), 2.0 ** -14))) - 10)
+
+
 def archive_of(f):
     rel = os.path.relpath(f, OUT).split(os.sep)
     return "/".join(rel[:2]) if rel[0] == "levels" else rel[0]
@@ -38,6 +42,16 @@ def archive_of(f):
 
 def u32(d, o):
     return struct.unpack_from("<I", d, o)[0]
+
+
+def outside_by_half_step(m, r):
+    """True when the mesh exceeds its node box by at most half a float16 step per axis."""
+    nd = r["nodes"][m["node"]]
+    p = m["pos"][m["used"]]
+    lo, hi = np.array(nd["min"]), np.array(nd["max"])
+    ex = np.maximum(np.maximum(lo - p.min(0), p.max(0) - hi), 0)
+    mag = np.abs(np.stack([p.min(0), p.max(0), lo, hi])).max(0)
+    return bool((ex <= ulp16(mag) / 2 * 1.001 + 1e-6).all())
 
 
 # ---------------------------------------------------------------- B: variant B
@@ -60,6 +74,7 @@ for f in files("r0108"):
     c["internal"] += struct.unpack_from("<2I", d, len(d) - 8) != (1, 1)
     st = d[pb["stream_start"]:]
     grp_ok = size_ok = chain_ok = True
+    wnz = {}
     for gr in pb["groups"]:
         buf = r["buffers"][gr["buffer"]] if gr["buffer"] < len(r["buffers"]) else None
         n = gr["c"] * gr["m"]
@@ -85,7 +100,23 @@ for f in files("r0108"):
         sm = w.sum(1)
         c["w_ok"] += int(((w >= 0).all(1) & (w <= 1).all(1) & ((np.abs(sm - 1) < 0.02) | (sm == 0))).sum())
         c["w_zero"] += int((sm == 0).sum())
+        wnz[gr["buffer"]] = sm > 0
         c["groups"] += 1
+    ms = r0108.meshes(d, r, st)
+    c["b_draws"] += len(r["draws"])
+    c["b_meshes"] += len(ms)
+    for m in ms:
+        inside = m["score"] > 0.95
+        c["b_out_half"] += not inside and outside_by_half_step(m, r)
+        if m["buffer"] not in wnz:
+            c["b_nogroup_in"] += inside
+            c["b_nogroup_out"] += not inside
+        elif wnz[m["buffer"]][m["used"]].mean() > 0.5:
+            c["b_weighted_in"] += inside
+            c["b_weighted_out"] += not inside
+        else:
+            c["b_rigid_in"] += inside
+            c["b_rigid_out"] += not inside
     c["groups_ok"] += grp_ok
     c["sizes_ok"] += size_ok
     c["chain_ok"] += chain_ok
@@ -101,6 +132,11 @@ check("variant B: stream 1 w component is 1.0 for >= 98% of the rows", c["w_is_1
 check("variant B: stream 2 values are integers (bone indices) for 100% of the rows", c["idx_int"] == c["rows"], f"{c['idx_int']}/{c['rows']}")
 check("variant B: stream 3 values are weights in [0,1] summing to 1 or to exactly 0, for 100% of the rows", c["w_ok"] == c["rows"], f"{c['w_ok']}/{c['rows']}, zero-weight rows={c['w_zero']}")
 
+check("variant B: the body decodes like variant A (6,034 meshes for 6,035 draws)", c["b_draws"] == 6035 and c["b_meshes"] == 6034, f"meshes={c['b_meshes']}, draws={c['b_draws']}")
+check("variant B: every mesh whose vertices carry weights lies inside its node box; the 1,729 zero-weight meshes outside it exceed it by more than a float16 step",
+      c["b_out_half"] == 0 and c["b_weighted_out"] == 0 and c["b_weighted_in"] == 2889 and c["b_rigid_out"] == 1729 and c["b_rigid_in"] == 135 and c["b_nogroup_out"] == 0 and c["b_nogroup_in"] == 1281,
+      f"weighted in/out={c['b_weighted_in']}/{c['b_weighted_out']}, zero-weight in/out={c['b_rigid_in']}/{c['b_rigid_out']}, no group in/out={c['b_nogroup_in']}/{c['b_nogroup_out']}")
+
 # RDHS vertex inputs and the skinning shader of the exe data
 inp = collections.Counter()
 for f in files("rdhs"):
@@ -115,10 +151,6 @@ check("skin.ops (shader bytecode of the data) names the inputs vertexBoneIndex a
       b"vertexBoneIndex\0" in skin and b"vertexWeight\0" in skin and b"vertexTextureSkinning_packedData\0" in EXE, "")
 
 # ---------------------------------------------------------------- H: float16 meshes outside their node box
-def ulp16(v):
-    return 2.0 ** (np.floor(np.log2(np.maximum(np.abs(v), 2.0 ** -14))) - 10)
-
-
 h = collections.Counter()
 odd = set()
 for f in files("r0108"):
@@ -143,12 +175,7 @@ for f in files("r0108"):
         decl = r["decls"][m["decl"]]
         h["f16"] += next(e[2] for e in decl["elements"] if e[3] == 0) == 16
         h["internal"] += s is not None
-        nd = r["nodes"][m["node"]]
-        p = m["pos"][m["used"]]
-        lo, hi = np.array(nd["min"]), np.array(nd["max"])
-        ex = np.maximum(np.maximum(lo - p.min(0), p.max(0) - hi), 0)
-        mag = np.abs(np.stack([p.min(0), p.max(0), lo, hi])).max(0)
-        ok = bool((ex <= ulp16(mag) / 2 * 1.001 + 1e-6).all())
+        ok = outside_by_half_step(m, r)
         h["half_ulp"] += ok
         h["small"] += len(m["tris"]) < 30
         if not ok:
