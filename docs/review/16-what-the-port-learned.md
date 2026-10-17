@@ -20,7 +20,7 @@ inference; **[?]** an unknown.
 | Does the code compile for the browser? | yes, to `wasm32-unknown-unknown`, including the crate that uses the `wasm-bindgen` macros | [obs] |
 | Has it run in a browser? | no; the test of the web crate was never done (`docs/18`, `docs/21` C2) | stated in the notes |
 | Does the core stay free of files, threads and clocks? | yes: no `std::fs`, `std::thread`, `Instant::now` or `SystemTime` in the two core crates | [obs] |
-| Did checks-before-code change results? | yes, repeatedly; the log has 135 entries and 14 of them are claims found stronger than the check or evidence behind them | [obs] |
+| Did checks-before-code change results? | yes, repeatedly; the log had 135 entries when this was written and 14 of them are claims found stronger than the check or evidence behind them | [obs] |
 | Did early plans turn out wrong? | yes, at least four: the gamepad API (XInput vs DirectInput), the FOV convention, the active status of the Havok vehicle kit, the shader count | [obs] |
 | What is the largest gap? | nothing is drawn from game data, nothing is simulated, and the resolution goal is a plan, not code; the controller goal has its core but no host binding (`docs/18`) | stated in the notes |
 
@@ -126,7 +126,7 @@ original first. **[?]** The binding of this pipeline to a host gamepad API (`gil
 - **Checks have gaps by construction.** `specs/README.md` lists fewer checks than the folder holds; the annex of chapter 17 lists all of them.
 
 ### 3.5 Cost
-**[obs]** The suite runs in about a minute and a half (`specs/run.sh`: checks, the wasm builds, the Rust tests). **[inf]** The expense was mostly
+The suite (`specs/run.sh`: checks, the wasm builds, the Rust tests) took @@RUN@@ when last run for this chapter. **[inf]** The expense was mostly
 in writing: a check needs the measurement scaffolding that a quick look would skip, and the early checks were written one per chapter, which kept
 each of them readable. Several large checks (`check_physics_rest.py`, `check_memory.py`) hold 100 or more assertions in a single file; they are
 cheap to run and harder to maintain.
@@ -165,7 +165,7 @@ reading it later can tell a decision from an inference. The four open entries sh
 
 ## 5. What worked and what failed
 
-The log of mistakes (`docs/mistakes.md`) has **135 entries**. Chapter 17 sorts them into six families; the counts below are those of that classification
+The log of mistakes (`docs/mistakes.md`) had **135 entries** when this chapter was written. Chapter 17 sorts them into six families; the counts below are those of that classification
 (`specs/mistake_families.tsv`), one family per entry.
 
 ```mermaid
@@ -207,8 +207,8 @@ numerous ones: an inverted method direction (no. 24), a ring size read with swap
 each propagated into several documents before a check or a second reading removed them.
 
 ### 5.3 Plans that did not get delivered
-At the time of writing, the backlog still held as undone (`SUPERVISOR.md`): the host binding of the input pipeline (`gilrs`), the arbitrary-resolution
-render targets, the middleware usage analysis (`docs/22` is a plan), the physics and audio rewrites, the level editor, and any rendering of game data. The
+At the time of writing, the backlog still held as undone (`SUPERVISOR.md`): the host binding of the input pipeline (`gilrs`), the full set of
+resolution-independent render targets (only the depth target follows the surface so far), the middleware usage analysis (`docs/22` is a plan), the physics and audio rewrites, the level editor, and any rendering of game data. The
 web crate has not run in a browser, the native window start is intermittent under WSLg, and no screenshot of a drawn frame exists. These are the honest limits of
 the claim "the port learned" in the title: the port has so far learned from the *analysis* much more than the analysis has learned from the port, the input module being the exception.
 

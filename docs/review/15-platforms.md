@@ -17,11 +17,11 @@ fact first; **[inf]** is an inference; **[?]** an unknown; **[ctx]** is general 
 |---|---|---|
 | Does the PC build carry console traces? | yes, in every layer examined: data files, UI movies, shader constants, tweak variables, memory, threads, network | [obs] |
 | Which consoles? | two: the Xbox 360 ("Xenon") and the PlayStation 3 ("PS3", "NP", "SPU/PPU"); the only other machine named in the string list is the Wii, inside an FMOD Event property name (middleware, not game code) | [obs] names, [inf] reach |
-| Is there console *code* in the file? | no PowerPC code and no console shader bytecode: all 1,271 shader files are Direct3D 9 Shader Model 3 | [obs] |
+| Is there console *code* in the file? | no: the executable is an x86 Windows PE, and all 1,271 shader files are Direct3D 9 Shader Model 3, not console bytecode | [obs] |
 | Is the console *data* shared with the PC? | yes: the PC build reads a file named `playerlod_ps3.params`, the only variant that exists, and shader constants named `…Tex360` | [obs] |
 | Are both console variants of a setting kept? | yes in the places traced: the voice-over record holds a PS3 and a Xenon field (equal in all 259 pairs), the shadow biases of both consoles are registered side by side | [obs] |
 | Which variant does the PC pick? | not determined: the selection is not visible in the straight-line registration code | [?] |
-| Is the byte order of the data a console legacy? | the 64-bit values of the `r0108` models are stored high word first, which is the order a big-endian machine writes; the executable itself has no big-endian read | [obs] layout, [inf] cause |
+| Is the byte order of the data a console legacy? | in the variant A `r0108` models, 64-bit values are stored high word first, which is the order a big-endian machine writes; variant B and the executable's own reads were not examined | [obs] layout, [inf] cause |
 | Which console wrote the recorded audio command stream? | not determined; the file is big-endian | [obs] format, [?] source |
 
 ---
@@ -154,16 +154,17 @@ flowchart LR
     class W,C inf
 ```
 
-**[obs]** Every reader in this project reads the `r0108` models as little-endian 32-bit words; the draw table stores each 64-bit value as **two
-words, the high word first** (`wsw64` in `tools/formats/r0108.py`, validated by `check_r0108_format.py` on 11,385 files). **[obs]** No `'>'` format
-exists in that parser. Two earlier documents (`docs/21` B2, `digs.md` E11) summarise this as "big-endian fields in an otherwise little-endian
+**[obs]** The parser of the `r0108` models, variant A, reads 32-bit words as little-endian; the draw table stores each 64-bit value as **two
+words, the high word first** (`wsw64` in `tools/formats/r0108.py`, validated by `check_r0108_format.py` on 11,385 files). **[obs]** That parser contains no
+big-endian read (no `'>'` format, no `"big"`, no `byteswap`, no reversed slice). Variant B (961 files) has no parser; `docs/17` notes a word there that
+"appears to be big-endian" **[?]**. Two earlier documents (`docs/21` B2, `digs.md` E11) summarise this as "big-endian fields in an otherwise little-endian
 format". The measured fact is narrower: a **word order**, not a byte order. **[inf]** A 64-bit integer written on a big-endian machine puts its high
 word first; a conversion tool that swaps every 32-bit word but leaves 64-bit values alone would produce exactly this layout. That is the
 console-legacy hypothesis. It does not by itself explain the unit of 4 bytes of the draw offsets (`docs/17`), which stays **[?]**.
 
 The audio recording of §2.3 is the other big-endian artefact, and the only one that is big-endian in the byte sense **[obs]**. Both are data
-files that were authored or captured elsewhere and then shipped; the executable, a Windows binary, reads everything it loads on the PC path as
-little-endian.
+files that were authored or captured elsewhere and then shipped. How the executable reads them was not traced: the `r0108` loader is not located in the
+code (backlog T6), and the online code (Quazal) is expected to use network byte order **[?]**.
 
 ---
 
@@ -223,7 +224,7 @@ one label per platform. **[obs]** The two labels `ATV Net Manager: Update PS3` a
    original `Default` preset, which is the Xbox 360 surround mix (project rule: reproduce the original first, modern options disabled by default).
 3. **Read `playerlod_ps3.params` under its own name.** A port that looks for `playerlod.params` finds nothing.
 4. **Do not implement the console session APIs or the SPU heap.** They have no PC meaning; the port keeps the shape of the interface, not the console calls.
-5. **Read 64-bit values high word first** in `r0108`, and every other value as little-endian; no byte swapping is needed on the PC path.
+5. **Read 64-bit values high word first** in `r0108` variant A, and the other words as little-endian, as the parser does; variant B stays open.
 6. **Shader constants named `…Tex360` are real inputs**; the WGSL rewrite must declare them (chapter 4, §2; `docs/18` §7.3).
 
 ---
@@ -234,8 +235,8 @@ one label per platform. **[obs]** The two labels `ATV Net Manager: Update PS3` a
 - **[?]** The effect of the `SetPS3` calls (`0x8040f0`, `0x8042d0`, `0x804600`) and of `SetXBox` (`0x7feeb0`).
 - **[?]** The role of `ps3_zfar_reload` and `ps3_sfail_reload` (`0xaf3030`, `0xaf30d0`).
 - **[?]** Which console produced the audio command recording, and whether any code path loads it.
-- **[?]** Whether the 64-bit word order of `r0108` is the whole of the byte-order story: the `docs/17` note that buffer sizes are "big-endian" was not
-  reproduced by the parser, which reads them as little-endian words.
+- **[?]** Whether the 64-bit word order of `r0108` is the whole of the byte-order story. Mistake 49 and `docs/17` §10 record the fix as "size big-endian", but
+  the parser in the repository reads every word little-endian and contains no big-endian read: the two disagree and the supervisor has to reconcile them. Variant B is unparsed.
 - **[?]** Whether console builds shipped different `.ark` contents; the only console evidence is what remained in the PC files.
 - **[?]** The stale figure of 931 shaders in `docs/09`, `docs/11`, `docs/15` and `docs/18` against the 1,271 measured here: the older count came from an
   earlier extraction whose scope was not recorded (925 shaders are in `resident` alone).
@@ -250,5 +251,5 @@ of `InitPS3` in the executable. Reused without re-measuring: `check_audio.py` (p
 (§4, §6, §7) and everything marked **[inf]** or **[?]** have no check.
 
 ## 11. Mistakes made on the way
-See `docs/mistakes.md` (entries for the supervisor to log): "big-endian fields" carried from `docs/21` and `digs.md` while the parser reads little-endian
+See `docs/mistakes.md` (entries for the supervisor to log): "big-endian fields" carried from `docs/21` and `digs.md` while the variant A parser reads little-endian
 words with a word-swapped `u64`; the stale 931 shader count repeated in four documents; first check draft with two `Tex360` addresses swapped.

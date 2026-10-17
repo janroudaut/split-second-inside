@@ -204,7 +204,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 
 ## 4. The mistakes index by family
 
-`docs/mistakes.md` has 135 entries, numbered in the order they were logged. Each belongs to **one** family in
+`docs/mistakes.md` had 135 entries when this annex was written, numbered in the order they were logged. Each belongs to **one** family in
 [`specs/mistake_families.tsv`](../../specs/mistake_families.tsv); the partition is verified by the check, and the lists below are produced from it by
 `tools/review_annex.py`. The family is a judgement about the *main* cause; many entries touch two.
 

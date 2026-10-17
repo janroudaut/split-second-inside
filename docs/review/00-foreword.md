@@ -14,7 +14,7 @@ is an inference; **[?]** an unknown; **[ctx]** is general historical knowledge, 
 | Question | Answer | Mark |
 |---|---|---|
 | What was analysed? | one Windows executable (`SplitSecond.exe`, 14,004,224 bytes, linked 2010-05-05) and the data files of the same installation | [obs] |
-| How? | by reading the file on disk: tables exported from a disassembler, a byte-level scan of the code, parsers for the data formats; the game was **never started** | [obs] |
+| How? | by reading the file on disk: tables exported from a disassembler, a byte-level scan of the code, parsers for the data formats; the game was **never started** | provenance |
 | Is the code readable as shipped? | yes: `.text` has an entropy of about 6.6 bits per byte, ordinary x86 code; the protection wraps the entry point but does not encrypt the code section | [obs] |
 | What makes a statement `[obs]`? | a check in `specs/checks/` that measures it on the whole corpus and passes | rule |
 | What is the text *not*? | not the original source, not a record of run-time behaviour, not a statement about what the studio intended | rule |
@@ -54,7 +54,7 @@ check that fails is information; it corrects the hypothesis. Weakening a check t
 ## 2. Limits, and the rules the work kept to
 
 ### 2.1 Static analysis only
-**[obs]** The game was never launched during this work, and no process of the game was inspected, dumped or debugged. Everything stated about run-time
+The game was never launched during this work, and no process of the game was inspected, dumped or debugged. Everything stated about run-time
 behaviour is therefore an inference from code and data. Typical consequences, all visible in the chapters: a value read from a heap object at run time
 is **[?]**; a function that appears never to be called is "not reached by a direct call" and nothing stronger (chapters 9 and 12 each found a function
 reached only through a tail jump or a callback); a data file that the code never names may still be loaded under a name built at run time.
@@ -62,13 +62,13 @@ reached only through a tail jump or a callback); a data file that the code never
 ### 2.2 The protection
 **[obs]** The executable has a `.secu` section of 0x4a90 bytes and its entry point (`0x118f150`) lies inside it: the file is wrapped in SecuROM. The
 `.text` section, by contrast, has an entropy of 6.57 bits per byte, which is the range of ordinary compiled x86 code, and it is disassembled as is. The
-work **did not remove the protection and did not dump a running process** to recover code, and a proposal to do so was withdrawn (`docs/05`). Whether the
+work **did not remove the protection and did not dump a running process** to recover code (a rule; `docs/05` records a proposal that was withdrawn). Whether the
 protection patches the code at run time cannot be known from the file on disk: **[?]**. The entry point of the shipped file is therefore not the entry
 point of the game code (`digs.md`, E12).
 
 ### 2.3 Scope and handling
-- **[obs]** The installation is read-only for the work; extracted data stays under `out/`, which the version-control repository never tracks, and the
-  repository has no remote (`check_git_safety.py`). Nothing from the game is published by this project.
+- The installation is read-only for the work (a rule, not measured). **[obs]** Extracted data stays under `out/`, which the version-control repository never
+  tracks, and the repository has no remote (`check_git_safety.py`). Nothing from the game is published by this project.
 - Only the executable and the data are analysed. The middleware libraries (Havok, FMOD, Scaleform, Quazal, Bink) are examined as they appear
   *inside* the executable or as files in the installation; their sources were not consulted.
 - The tools are a disassembler session driven through an MCP server, `objdump`, a Python disassembly library, the project's own scripts and a Rust
