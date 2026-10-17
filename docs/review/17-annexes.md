@@ -201,6 +201,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_review_links.py` | the links of the review resolve, every check is listed here, the chapter map is complete, the cross-chapter corrections of the editorial pass hold | all |
 | `check_rewind_structure.py` | 11 rewind subsystems built by a single function, 4 virtual slots each | 7 |
 | `check_takedown_cameras.py` | takedown cameras, the rewind marker and its 16-slot queue, the rewind amount, control hand-back timers | 7 |
+| `check_touch.py` | the virtual controller: every on-screen control reaches a bound row of the Xbox 360 table, no I/O and no dead zone in the touch logic, web glue in `ss-web` only, section 8.7 and decision C8 present | 16 |
 | `check_tools.py` | the `TweakVar` system, the `.params` loader, the debug menus, live updates | 13 |
 | `check_vehicle_configs.py` | two vehicle-setting trees: the game's config linked by name (71 files) and the Havok vehicle kit data | 6 |
 | `check_vehicle_tree_b.py` | the second vehicle-settings tree has no reader, the 32 collision layers have names, the role of the chassis ray-reject listener | 6 |
