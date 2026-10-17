@@ -4,7 +4,7 @@
 "what the arcade model `0x7d4740` and the update `0x8c1450` compute"). This chapter opens that box: where the update sits in a substep, which object it works on, how the 71 configuration files reach it,
 what it does in what order, and — for the pieces that could be read completely — the formulas, with the constants taken from the executable.
 
-Tags: **[obs]** is measured by [`specs/checks/check_vehicle_update.py`](../../specs/checks/check_vehicle_update.py) (about 2 s, 71 assertions) or by a unit test of the crate `ss/ss-vehicle`; **[inf]** is inferred from names, tweak
+Tags: **[obs]** is measured by [`specs/checks/check_vehicle_update.py`](../../specs/checks/check_vehicle_update.py) (about 15 s, 79 assertions) or by a unit test of the crate `ss/ss-vehicle`; **[inf]** is inferred from names, tweak
 strings or data flow; **[?]** is not known. Code excerpts are disassembler output, not original source. Offsets are bytes; `veh+K` is a field of the vehicle object, `body+K` a field of the Havok rigid body, `cfg+K` a field
 of the configuration object (the offsets of `analysis/vehicle-registry-all.tsv`).
 
@@ -12,7 +12,7 @@ of the configuration object (the offsets of `analysis/vehicle-registry-all.tsv`)
 
 | Question | Answer | Mark |
 |---|---|---|
-| Is `0x7d4740` "the arcade model of the cars"? | **No.** It is the update of the **Nemesis keyframed truck** component (`GcNemesisKeyframedPhysicsComponent`), driven by its own 0x260-byte settings object `NemesisTruckPhysics`; chapters 3, 5 and 6 named it the cars' arcade model by mistake | [obs] |
+| Is `0x7d4740` "the arcade model of the cars"? | **No.** It is the update of the **Nemesis keyframed truck** component (`SplitSecondNemesis::cNemesisKeyframedPhysicsComponent`, component name string `GcNemesisKeyframedPhysicsComponent`), driven by its own 0x260-byte settings object `NemesisTruckPhysics`; chapters 3, 5 and 6 named it the cars' arcade model by mistake | [obs] |
 | Where does the car update sit in a substep? | `0x8c4340` (32 slots, one call to `0x8c1450` each) runs **after** the Havok step `0x53a390`, after the wheel rays (`0x8c3d60`, `0x8c3ce0`) and the truck pre-step `0x7be150`, and **before** the truck model `0x7be400` | [obs] |
 | What is the unit of work? | one vehicle object of **0x19a0 bytes** (constructor `0x8bc810`), 19 constructed members and 4 wheel objects of 0x390 bytes; its 15 settings holders receive `cfg + base` pointers from the binder `0x8bd830` | [obs] |
 | How do the 71 files reach it? | file `Vehicles/Handling/Configs/<car>.params` -> cache lookup `0x8c3590` -> 0x14e0-byte object filled by the 18 registrar calls of `0x8da2e0` -> binder `0x8bd830` -> holder pointers inside the vehicle | [obs] |
@@ -25,7 +25,7 @@ of the configuration object (the offsets of `analysis/vehicle-registry-all.tsv`)
 ## 1. Corrections to chapters 3, 5 and 6
 
 1. **`0x7d4740` belongs to the trucks.** The chain is measured: `0x7d4740` has one caller, `0x7be400`; the 32 slot objects are built only by `0x7be1a0`, whose only caller is `0x4f1380`; `0x4f1380` is slot 3 of
-   the vtable `0xbbd3a8`, whose type is `GcNemesisKeyframedPhysicsComponent`; the constructor `0x7d4020` stores its fourth argument at `model+0x120`, and that argument is `manager+0x84`, a 0x260-byte object built in
+   the vtable `0xbbd3a8`, whose RTTI name (vtable `[-1]` -> locator -> type descriptor) is `.?AVcNemesisKeyframedPhysicsComponent@SplitSecondNemesis@@`; the constructor `0x7d4020` stores its fourth argument at `model+0x120`, and that argument is `manager+0x84`, a 0x260-byte object built in
    `0x7be040` from the name `NemesisTruckPhysics`. Every settings read of `0x7d4740` goes through `+0x120`. The `9.81` literal and the velocity-setter calls that chapters 5 and 6 attributed to "the cars' arcade layer" are the
    truck's. The tweaks `MGF/NemesisTruckPhysics/{MaxOffCourse (25), minoffCourse (2), correctionAngVelScaler (0.5)}` belong to the same model **[obs]**.
 2. **The "vehicle pre-step" of chapter 5 (row 10) is the truck pre-step.** `0x7be150` calls `0x7d4680` for each of the 32 truck slots. The cars have no pre-step between the Havok step and the update: their per-substep calls are
@@ -93,11 +93,12 @@ and increments `[mgr+0x84]`. `0x8bc810` zero-initialises the scalar fields and r
 | `+0x1908`, `+0x190c`, `+0x1910` | (allocated in the constructor) | three ray-job objects | [obs] |
 
 ### 3.2 From the file to the vehicle
-1. The car name selects the file `Resident(noassert)|Vehicles/Handling/Configs/<name>.params` (format string `%s%s.params`, prefix at `0xc35c80`) in `0x8c3590`; that function caches one configuration object per
-   name in a hash map at `[holder+0x100]` **[obs]**.
+1. The car name selects the file `<prefix><name>.params` (format string `%s%s.params`, prefix `Resident(noassert)|Vehicles/Handling/Configs/` at `0xc35c80`, global `0xd48720`) in `0x8c3590`; that function caches one configuration
+   object per name in a hash map at `[holder+0x100]` **[obs]**. In the archive the file is named by the hash of the **lowercased** path `vehicles/handling/configs/<name>.params` (the `Default` file included): 68 of the
+   71 extracted files carry exactly that hash **[obs]**; the other 3 repeat the header name of another car (`Musclecar_09`, `Supercar_09`, `AISupercar_02b` occur twice) and their archive path is **[?]**.
 2. A miss allocates **0x14e0 bytes**, runs its constructor `0x8d9e20(name)` and the loader `0x8da2e0`, which calls the 17 registrars 18 times (docs/19 section A.3) and parses the file through the `.params` parser; the groups
    inside the file are `Vehicles/Config/<name>/...` (string `0xc38c88`) **[obs]**.
-3. `0x8c30a0` stores the vehicle in `[holder + 8*slot]`, takes the configuration from `[holder + 8*slot + 4]` and calls the binder `0x8bd830(vehicle, cfg, name-object)`.
+3. `0x8c30a0` stores the vehicle in `[holder + 8*slot]`, takes the configuration from `[holder + 8*slot + 4]` and calls the binder `0x8bd830(vehicle, cfg, name-object)` (its two direct callers are `0x8c30a0` and `0x8c3ab0`).
 4. The binder writes the **sub-block pointers** (check, section 3):
 
 | Holder in the vehicle | `cfg +` | Block | | Holder | `cfg +` | Block |
@@ -114,7 +115,7 @@ and increments `[mgr+0x84]`. `0x8bc810` zero-initialises the scalar fields and r
 
    The wheel initialiser stores the settings pointer at `wheel+0x40` and the index at `wheel+0xac` **[obs]**. The binder passes the same 18 bases as the registry (check: the two sets are equal).
 5. **Missing settings.** The loader has no defaults; a setting absent from a file keeps its constructor value. Measured by the Rust test `all_71_car_configs_load`: **54 of the 71 files carry all 227 registered settings**; the
-   other 17 lack between 6 and 137 (the thinnest are the `Default`-like files and the AI/truck variants). Whether the constructor value is zero is **[?]** (`0x8d9e20` was not read).
+   other 17 lack between 6 and 137 (the thinnest: `Default` 128, `Truck_Demolition` and `Musclecar_Drone` 107, the two duplicate-header files 137; the remaining twelve lack 6 to 23). Whether the constructor value is zero is **[?]** (`0x8d9e20` was not read).
 
 ### 3.3 The Havok body (`body = [veh+0x584]`)
 `hkpRigidBody` layout as the update uses it **[obs]** (offsets in the body): `+0xd0` the motion object (an `hkpBoxMotion`), `+0xe0 / +0xf0 / +0x100` the three rotation columns (column 0 lateral, 1 up, 2 forward in the
@@ -125,14 +126,16 @@ update's usage **[inf]**), `+0x110` position, `+0x150` rotation quaternion, `+0x
 
 ### 4.1 Single precision
 `IDirect3D9::CreateDevice` is called at `0x50e295` with `BehaviorFlags = 0x44` = `D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_MULTITHREADED` and **without** `D3DCREATE_FPU_PRESERVE (0x2)` **[obs]**. Direct3D 9
-documents that a device created without that flag sets the creating thread's x87 control word to single precision **[ctx]**. The update runs in the main loop thread, which is the thread that created the device **[inf]**.
+documents that a device created without that flag sets the creating thread's x87 control word to single precision **[ctx]**. The update runs in the main loop thread, which is the thread that created the device **[inf]**. Caveat **[?]**: the image holds 630 `fldcw`; 596 are the round-toward-zero switch of float-to-int conversion
+(316 with `or eax,0xc00`, 280 restores), 26 are not classified, and 8 sites in five CRT floating-point control functions (`0x763370`, `0x763b76`, `0x763d7c`, `0x763e2e`, `0x766bb4`: `or eax,0x300` / `0x33f`) can set the precision bits; whether any of
+them runs after the device creation is not established statically.
 Consequences adopted by the port: every x87 sequence is transcribed as `f32` arithmetic **in the operand order of the disassembly** (an `fmul`/`fadd` pair rounds twice, like two `f32` operations); `sqrt` is exact;
 `atan2` (`fpatan`) and `sin` (`fsin`) are implemented by the x87 unit and may differ from Rust's in the last bit **[?]**; the Rust tests therefore use tolerances of 1e-4..1e-6 relative to the hand-computed values.
 
 ### 4.2 Constants
 Literals are in `.rdata` (`0xb9b000..`), never written. `.data` values (`0xcf5000..0xd65000` on disk) are writable globals: those registered by `0x487ae0` / `0x487b40` are tweak variables and the on-disk value is only
 their **initial value** (the tweak system can change it at run time: `Vehicles/InAirStabilisation/*`, `MultplayerCatchup/*`, `Vehicles/InAirState/*`...); the others (`0xd4870c`, `0xd48710`, `0xd48714`, `0xd48718`,
-`0xd48e0c..18`, `0xd48af0`, `0xd48af4`) have no registration and no writer, so they are constants in practice **[obs]**. Addresses at or above `0xd65000` are BSS and have no value in the file.
+`0xd48e0c..18`, `0xd48af0`, `0xd48af4`) have no registration, and every reference to them in the whole image (decoded one by one) is a read-only operand, so they are constants in practice **[obs]**. Addresses at or above `0xd65000` are BSS and have no value in the file.
 
 | Constant | Value | Where | Used by |
 |---|---|---|---|
@@ -349,7 +352,7 @@ flowchart LR
 
 ## 12. Checks and code
 
-- [`specs/checks/check_vehicle_update.py`](../../specs/checks/check_vehicle_update.py): 71 assertions (order, bounds, call sequence, object layout, binder, truck chain, motion slots, curve evaluator, device flags,
+- [`specs/checks/check_vehicle_update.py`](../../specs/checks/check_vehicle_update.py): 79 assertions (order, bounds, call sequence, object layout, binder, truck chain, motion slots, curve evaluator, device flags,
   constants, instruction patterns of every transcribed function, byte fingerprints, float32 recomputation of the test examples, generated settings in sync).
 - Crate `ss/ss-vehicle` (pure, `#![forbid(unsafe_code)]`, builds for `wasm32-unknown-unknown`): `curve`, `params` (lookup trait), `settings` (generated by `tools/vehicle/gen_settings.py` from the registry: 18 structs,
   227 registry entries), `motion`, `kinematics`, `gates`, `ground`, `high_speed`, `catchup`, `input_timer`, `weight_transfer`, `aero`, `brake`, `in_air`, `rest`; 37 unit tests and 2 data tests (all 71 files load, 54 complete).

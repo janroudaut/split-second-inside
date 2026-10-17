@@ -214,8 +214,8 @@ flowchart LR
 `0x8bd034`, with the chassis body `[vehicle+0x584]`), stored at `vehicle+0x1930` and added to the world (`0x62e7c0`). Every step it computes the force
 `(0, (G − 9.81) × m, 0, 0)` with `G` read through the holder pointer and `m = 1 / inverseMass` (`0x629150`), and passes it to the body's motion through
 virtual slot `+0x58`. **[inf]** That slot is `applyForce(dt, force)`, so with G = 16 a vehicle receives an upward force of `6.19 m` and **feels 9.81**
-while every other dynamic body (furniture, debris, barrels) falls at 16 m/s². **[?]** The per-vehicle arcade model (`0x7d4740`, §11) also contains a
-literal `9.81` in a velocity update; whether it adds to or replaces Havok's gravity is not resolved (chapter 6).
+while every other dynamic body (furniture, debris, barrels) falls at 16 m/s². **[?]** The Nemesis truck model (`0x7d4740`, §11; chapter 6b §1 corrects the earlier "arcade model of the cars" reading) also contains a
+literal `9.81` in a velocity update; whether it adds to or replaces Havok's gravity is not resolved. The cars' own `9.81` uses are in chapter 6b.
 
 ### 4.3 Who steps the world, and on which thread
 
@@ -575,13 +575,13 @@ byte `[game+0xda8]` is set, the substep reduces to `0x8c3ed0` (the vehicle slots
 | 12 | `0x7ad3b0`, `0x7abac0`, `0x7bbb50`, `0x8c4030`, `0x4bd520` | furniture step (`0x81d160`); a loop over the 1000-odd 0x6c8-byte records at `0xd7446c` (`0x817fc0` each, which includes the phantom overlap collector `0x8102a0`); a particle / object cleanup pass; per vehicle show / hide toggles from a mask; a scan that sends kind-4 entries to `0x519190` | [obs] loops, [?] roles |
 | 13 | `0x53a580`, `0x53a010` | the debug inspection ray (`Physics/Debug/inspection raycast`) and a flush | [obs] strings |
 | 14 | `0x7ad390(dt)`, `0x53a2f0`, `0x8c4340` | furniture update (`0x821d00`, `0x8221f0`); wait for the ray-job queue and reset it (`0x540c50`); the big **per-vehicle update** (`0x8c1450`, 5,504 bytes, and others) | [obs] |
-| 15 | `0x7be400(dt)` | `0x7be390` (per vehicle `0x7d3b20`), then per vehicle `0x7d4740`: the **arcade model**, a velocity update with a literal `9.81`, `sin`, steering, written back to the Havok body through motion virtual slots `+0x40` / `+0x44` (velocity setters [inf]) | [obs] constants and the two velocity-setter calls |
+| 15 | `0x7be400(dt)` | `0x7be390` (per vehicle `0x7d3b20`), then per Nemesis truck slot `0x7d4740` (**correction, chapter 6b §1:** these are the keyframed-truck components, not the cars): a velocity update with a literal `9.81`, `sin`, steering, written back to the Havok body through motion virtual slots `+0x40` / `+0x44` (velocity setters, resolved in 6b §4.3) | [obs] constants and the two velocity-setter calls |
 | 16 | `0x7bd7c0`, then `0x4afcd0`, `0x7cd060`, `0x7cc810`, `0x7cc490`, (`0x7c9770`) | **record** the state if not rewinding | chapter 7 |
 | 17 | `0x7ad990` | reset two per-step counters of the furniture managers (`[mgr0+0x28]`, `[mgr1+0x428]`) | [obs] |
 | 18 | observer `+0x14` | end of substep | chapter 3 |
 
 **[obs]** `0x7d8120`, called three times with the manager (or the heap) in `ecx` (around the step and at the end), is a single `ret` byte (`0xc3`): a stripped profiling hook, shared
-with more than 2,000 other call sites. **[inf]** The substep is therefore: restore (rewind) → vehicle pre-steps → **Havok step** → wheel rays → vehicle post-steps → arcade model →
+with more than 2,000 other call sites. **[inf]** The substep is therefore: restore (rewind) → vehicle pre-steps → **Havok step** → wheel rays → truck pre-step (`0x7be150`, not a vehicle step) → ray-queue wait → car update (`0x8c4340` -> `0x8c1450`, chapter 6b) → truck model (`0x7d4740`) →
 record (rewind).
 
 ---
@@ -647,7 +647,7 @@ callbacks, TOI selection, gravity, pools.
 2. **[?]** `highFrequencyDeactivationPeriod` and `lowFrequencyDeactivationPeriod`: neither the cinfo constructor nor `0x53a110` writes them; the effective values, and thus when
    bodies fall asleep, are not fixed by the exe.
 3. **[?]** The consumers of the phantom enter / leave queues and the mapping to powerplay triggers; the draining code of the timeline queue.
-4. **[?]** The purpose of the four dummy keyframed bodies; whether the arcade model's literal 9.81 adds to Havok's gravity on top of the compensation action.
+4. **[?]** The purpose of the four dummy keyframed bodies; whether the truck model's literal 9.81 adds to Havok's gravity on top of the compensation action.
 5. **[?]** Roles of `0x7bbb50`, `0x8c4030`, `0x4bd520` and of the 1000-record array at `0xd7446c` in group 12; the content of the 256-slot event record beyond the fields named.
 6. **[?]** Who registers the callback instances in the manager's sorted container and under which key (`body+0xc0`); docs/19's registrars suggest the vehicle code.
 7. **[?]** Whether `game_setup/havok_tool` can be set from a menu in the shipping game, and so whether modes 1–3 are reachable; the origin of the fallback string `0xd728f0`.

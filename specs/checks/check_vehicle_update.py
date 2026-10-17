@@ -11,6 +11,7 @@
   - the transcribed pieces (hash of their bytes, their literals and tweak variables), and the numeric examples of the
     Rust tests, recomputed here in float32 with the operand order of the disassembly
 """
+import bisect
 import csv
 import hashlib
 import os
@@ -20,7 +21,7 @@ import subprocess
 import sys
 
 import numpy as np
-from common import GAME, ROOT, check, done
+from common import GAME, ROOT, check, done, hash_path
 
 sys.path.insert(0, os.path.join(ROOT, "tools/vehicle"))
 import capstone  # noqa: E402
@@ -49,6 +50,45 @@ def digest(start, size=None):
     return hashlib.sha256(read(data, start, size if size is not None else F[start])).hexdigest()[:16]
 
 
+TEXT_LO, TEXT_HI = 0x401000, 0x401000 + 0x799F91
+FUNCS = sorted(F)
+
+
+def owner(va):
+    return FUNCS[bisect.bisect_right(FUNCS, va) - 1]
+
+
+def rel32_sites(target):
+    """Every call/jmp rel32 to `target` in .text, confirmed by decoding the owning function."""
+    text = data[0x1000:0x1000 + 0x799F91]
+    out = []
+    for m in re.finditer(b"[\xe8\xe9]", text):
+        i = m.start()
+        if i + 5 > len(text):
+            continue
+        va = TEXT_LO + i
+        if (va + 5 + struct.unpack_from("<i", text, i + 1)[0]) & 0xFFFFFFFF == target:
+            o = owner(va)
+            if any(x.address == va and x.mnemonic in ("call", "jmp") for x in insns(o, function_size(o))):
+                out.append((va, o))
+    return out
+
+
+def word_sites(target):
+    """Every 4-byte occurrence of `target` in .text, .rdata and .data."""
+    p = struct.pack("<I", target)
+    out = []
+    for lo, size in ((0x1000, 0x799F91), (0x79B000, 0x159837), (0x8F5000, 0x70000)):
+        i = lo
+        while True:
+            i = data.find(p, i, lo + size)
+            if i < 0:
+                break
+            out.append(i + 0x400000)
+            i += 1
+    return out
+
+
 # ---------------------------------------------------------------- 1. the substep and the callers
 sub = [i for i in insns(0x4B2670) if 0x4B2DD0 <= i.address < 0x4B31BE and i.mnemonic == "call" and i.op_str.startswith("0x")]
 order = [int(i.op_str, 16) for i in sub]
@@ -66,6 +106,14 @@ check("0x8c4340 reads slot pointers at [mgr+4+4*i] (lea esi,[ebx+4]; add esi,4)"
 check("flag [mgr+0x88] gates the per-slot catch-up value [slot+0x1858] (cmp byte ptr [eax+0x88]; fld [esi+0x88]; fstp [edx+0x1858])",
       any(i.mnemonic == "cmp" and i.op_str == "byte ptr [eax + 0x88], 0" for i in loop)
       and any(i.mnemonic == "fstp" and i.op_str == "dword ptr [edx + 0x1858]" for i in loop))
+
+excl = {0x7D4740: ([0x7BE422], []), 0x7BE1A0: ([0x4F143D], []), 0x7BE400: ([0x4B30EE], []), 0x8C1450: ([0x8C441F], []), 0x8C4340: ([0x4B30DB], []),
+        0x7D4020: ([0x7BE1EF], []), 0x4F1380: ([], [0xBBD3B4]), 0x8C4C00: ([], [0xC23E34, 0xC35F84])}
+got = {t: ([a for a, _ in rel32_sites(t)], word_sites(t)) for t in excl}
+check("exclusive references (every E8/E9 rel32 in .text decoded, every 4-byte word in .text/.rdata/.data): 0x7d4740 <- 0x7be400 only, 0x7be1a0 <- 0x4f1380 only, "
+      "0x7be400 and 0x8c4340 <- 0x4b2670 only, 0x8c1450 <- 0x8c4340 only, 0x7d4020 <- 0x7be1a0 only, 0x4f1380 only in vtable 0xbbd3a8, 0x8c4c00 only in two vtables",
+      got == excl, str({hex(k): ([hex(x) for x in v[0]], [hex(x) for x in v[1]]) for k, v in got.items()}))
+check("the binder 0x8bd830 has exactly two direct callers (0x8c30a0, 0x8c3ab0)", sorted(a for a, _ in rel32_sites(0x8BD830)) == [0x8C30BB, 0x8C3AE2])
 
 # ---------------------------------------------------------------- 2. bounds and call sequence of 0x8c1450
 upd = insns(0x8C1450)
@@ -144,8 +192,9 @@ vt = 0xBBD3A8
 slots_k = [u32(data, vt + 4 * k) for k in range(10)]
 col = u32(data, vt - 4)
 td = u32(data, col + 12)
-check("0x4f1380 is a slot of the vtable 0xbbd3a8 whose type descriptor is GcNemesisKeyframedPhysicsComponent",
-      0x4F1380 in slots_k and "GcNemesisKeyframedPhysicsComponent" in cstr(data, 0xBBD37F), cstr(data, 0xBBD37F))
+rtti_name = cstr(data, td + 8)
+check("0x4f1380 is slot 3 of the vtable 0xbbd3a8; vtable[-1] -> complete object locator -> type descriptor name is `.?AVcNemesisKeyframedPhysicsComponent@SplitSecondNemesis@@`",
+      slots_k[3] == 0x4F1380 and rtti_name == ".?AVcNemesisKeyframedPhysicsComponent@SplitSecondNemesis@@", rtti_name)
 check("0x4f1380 is the only caller of 0x7be1a0, which calls the model constructor 0x7d4020 (config = manager+0x84)",
       calls(0x4F1380).count(0x7BE1A0) == 1 and calls(0x7BE1A0) == [0x530290, 0x7D4020, 0x7D8120]
       and any(i.mnemonic == "mov" and i.op_str == "ecx, dword ptr [esi + 0x84]" for i in insns(0x7BE1A0)))
@@ -209,6 +258,19 @@ check("IDirect3D9::CreateDevice is called with BehaviorFlags = 0x44 (hardware ve
       [i.op_str for i in tail if i.mnemonic == "push"][2:5] == ["0x44", "edi", "1"] and any(i.mnemonic == "mov" and i.op_str == "eax, dword ptr [ecx + 0x40]" for i in tail)
       and (0x44 & 0x2) == 0)
 
+# every fldcw of the image: where the precision-control bits can change
+fl, sets_pc = 0, []
+for fs_ in FUNCS:
+    if not TEXT_LO <= fs_ < 0xB9B000:
+        continue
+    for x in insns(fs_, function_size(fs_)):
+        if x.mnemonic == "fldcw":
+            fl += 1
+        elif x.mnemonic == "or" and x.op_str in ("eax, 0x300", "eax, 0x33f"):
+            sets_pc.append(fs_)
+check("whole-image fldcw scan: 630 sites; the 8 that can set precision-control bits (or eax,0x300 / 0x33f) all lie in five CRT floating-point control functions 0x763370 0x763b76 0x763d7c 0x763e2e 0x766bb4",
+      fl == 630 and sorted(set(sets_pc)) == [0x763370, 0x763B76, 0x763D7C, 0x763E2E, 0x766BB4] and len(sets_pc) == 8, "fldcw=%d sets=%s" % (fl, [hex(x) for x in sets_pc]))
+
 # ---------------------------------------------------------------- 8. constants and tweak variables used by the transcribed functions
 lit = {0xBB7CC4: 2.2374146, 0xC35234: 9.81, 0xBA1A80: 0.2, 0xBA0EC4: 0.5, 0xBA108C: 0.05, 0xBA0B20: 1.0, 0xC35238: 50.0, 0xC39030: 0.9, 0xC39034: 0.1}
 check("literals in .rdata: mph per m/s 2.2374146, g 9.81, 0.2, 0.5, 0.05, 1, 50 (miss distance), 0.9 / 0.1 (input thresholds)",
@@ -223,13 +285,21 @@ ias = [(0xD4863C, "000; In-air stabilisation enabled"), (0xD48644, "001; Max ang
        (0xD4866C, "006; In-air time to start"), (0xD48674, "007; AdvanceTimeToCheckOrientation")]
 check("8 tweaks Vehicles/InAirStabilisation/000..007 are read by 0x8c1450",
       all((tweak_name(data, a) or "").startswith("Vehicles/InAirStabilisation/" + n[:3]) for a, n in ias))
-plain = {0xD4870C: 3.0, 0xD48710: 0.25, 0xD48714: 1.0, 0xD48718: 5.0}
-refs = {}
-for a in plain:
-    p = struct.pack("<I", a)
-    refs[a] = [i for i in range(0x1000, 0x1000 + 0x79A000) if data[i:i + 4] == p] if False else []
-check("rest (3.0 s, 0.25), roll limit 1.0 and ground-force factor 5.0 are plain .data constants (no tweak registration)",
-      all(abs(f32(data, a) - v) < 1e-9 and tweak_name(data, a) is None for a, v in plain.items()))
+plain = {0xD4870C: 3.0, 0xD48710: 0.25, 0xD48714: 1.0, 0xD48718: 5.0, 0xD48E0C: 2.0, 0xD48E10: 0.995, 0xD48E14: 0.9, 0xD48E18: 1.0, 0xD48AF0: 0.02, 0xD48AF4: 0.8}
+READ_ONLY = {"movss", "comiss", "ucomiss", "mulss", "addss", "subss", "divss", "fld", "fadd", "fmul", "fsub", "fdiv", "fcom", "fcomp", "cmp", "movaps"}
+bad_sites, n_sites = [], 0
+for a_ in plain:
+    for w in word_sites(a_):
+        if not TEXT_LO <= w < TEXT_HI:
+            bad_sites.append((hex(a_), "not in .text", hex(w)))
+            continue
+        o = owner(w)
+        hit = [x for x in insns(o, function_size(o)) if x.address <= w < x.address + x.size and any(op.type == X.X86_OP_MEM and (op.mem.disp & 0xFFFFFFFF) == a_ for op in x.operands)]
+        n_sites += 1
+        if not hit or hit[0].mnemonic not in READ_ONLY or hit[0].operands[0].type == X.X86_OP_MEM and hit[0].mnemonic in ("movss", "movaps"):
+            bad_sites.append((hex(a_), hex(w), hit[0].mnemonic + " " + hit[0].op_str if hit else "undecoded"))
+check("the 10 plain .data constants (3.0 rest time, 0.25, 1.0, 5.0, brake 2/0.995/0.9/1, 0.02, 0.8): no tweak registration, and each of their %d references in the whole image is a read-only operand" % n_sites,
+      all(abs(f32(data, a_) - v) < 1e-6 and tweak_name(data, a_) is None for a_, v in plain.items()) and not bad_sites, str(bad_sites[:3]))
 
 # 8c1450 pieces: literal operands in place
 def has(start, size, mn, op):
@@ -344,9 +414,9 @@ if os.path.exists(fpfile):
     exp = dict(r.split("\t") for r in open(fpfile).read().split("\n") if r)
     check("sha256 fingerprints of the 18 transcribed functions match the pinned values", all(exp.get(k) == v for k, v in prints.items()), "pinned=%d" % len(exp))
 else:
-    os.makedirs(os.path.dirname(fpfile), exist_ok=True)
+    check("fingerprint file specs/data/vehicle-update-fingerprints.tsv exists (re-pin deliberately with --pin)", False)
+if "--pin" in sys.argv:
     open(fpfile, "w").write("\n".join("%s\t%s" % kv for kv in prints.items()) + "\n")
-    check("fingerprints written (first run)", True)
 
 # ---------------------------------------------------------------- 10. float32 recomputation of the numeric examples of the Rust tests
 f = np.float32
@@ -378,6 +448,21 @@ check("lateral gravity example: m = 1000, col0 = (0.6, 0.8, 0, 0) -> (4708.8, 62
 check("catch-up example: amount 0.25 -> friction 1.5, top speed delta 7.5; amount -0.9 -> lower limit 0.2",
       f(2.0) * f(0.25) + f(1.0) == f(1.5) and f(30.0) * f(0.25) == f(7.5) and max(f(2.0) * f(-0.9) + f(1.0), f(0.2)) == f(0.2))
 
+# the 71 configuration files and their archive names
+cars = {}
+for dp, _d, fs_ in os.walk(os.path.join(ROOT, "out")):
+    for f_ in fs_:
+        if f_.endswith(".txt"):
+            head = open(os.path.join(dp, f_), "rb").read(120)
+            m_ = re.match(rb"!directory: /Vehicles/Config/([^\r\n/]*)", head)
+            if m_:
+                cars[f_[:-4]] = m_.group(1).decode()
+if cars:
+    named = [h_ for h_, c_ in cars.items() if "%08x" % hash_path(("Vehicles/Handling/Configs/" + c_ + ".params").lower()) == h_]
+    check("71 /Vehicles/Config files; 68 are named by the hash of the LOWERCASED path `vehicles/handling/configs/<car>.params` (the Default file included); the other 3 repeat the header of another car",
+          len(cars) == 71 and len(named) == 68 and sorted(c_ for h_, c_ in cars.items() if h_ not in named) == ["AISupercar_02b", "Musclecar_09", "Supercar_09"])
+    check("the format string of the file name is `%s%s.params` and its prefix `Resident(noassert)|Vehicles/Handling/Configs/`", cstr(data, 0xC35CCC) == "%s%s.params" and cstr(data, u32(data, 0xD48720)) == "Resident(noassert)|Vehicles/Handling/Configs/")
+
 # ---------------------------------------------------------------- 11. generated settings are in sync with the registry
 r = subprocess.run([sys.executable, os.path.join(ROOT, "tools/vehicle/gen_settings.py"), "--check"])
 check("ss/ss-vehicle/src/settings.rs is exactly what tools/vehicle/gen_settings.py generates from analysis/vehicle-registry-all.tsv", r.returncode == 0)
@@ -387,4 +472,12 @@ lib = open(os.path.join(ROOT, "ss/ss-vehicle/src/lib.rs")).read()
 check("ss-vehicle has #![forbid(unsafe_code)] and no I/O in its sources",
       "#![forbid(unsafe_code)]" in lib and not any(re.search(r"std::(fs|net|process)|File::", open(os.path.join(ROOT, "ss/ss-vehicle/src", f)).read())
                                                     for f in os.listdir(os.path.join(ROOT, "ss/ss-vehicle/src"))))
+cargo_env = dict(os.environ, CARGO_TARGET_DIR=os.path.join(ROOT, "ss/target"))
+if subprocess.run(["cargo", "--version"], capture_output=True).returncode == 0:
+    r = subprocess.run(["nice", "cargo", "test", "-q", "-p", "ss-vehicle"], cwd=os.path.join(ROOT, "ss"), env=cargo_env, capture_output=True, text=True)
+    check("cargo test -p ss-vehicle passes (unit tests with hand-computed values and the data tests)", r.returncode == 0, (r.stdout + r.stderr)[-200:].replace("\n", " "))
+    r = subprocess.run(["nice", "cargo", "check", "-q", "--target", "wasm32-unknown-unknown", "-p", "ss-vehicle"], cwd=os.path.join(ROOT, "ss"), env=cargo_env, capture_output=True, text=True)
+    check("ss-vehicle builds for wasm32-unknown-unknown", r.returncode == 0, r.stderr[-200:].replace("\n", " "))
+tracked = subprocess.run(["git", "ls-files", "tools/vehicle", "ss/ss-vehicle"], cwd=ROOT, capture_output=True, text=True).stdout
+check("no __pycache__ or build output is tracked under tools/vehicle and ss/ss-vehicle", "__pycache__" not in tracked and "/target/" not in tracked)
 done()

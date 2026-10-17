@@ -13,7 +13,7 @@ historical knowledge. Code excerpts are **disassembler output**, not original so
 | Question | Answer | Mark |
 |---|---|---|
 | Does Havok's vehicle kit drive the cars? | **No.** Its 14 classes are linked (88 functions, 21,131 bytes in one block) and **never constructed**; the only entry from outside is a type-info stub; no packfile names a kit class | [obs] |
-| Then what moves the car? | the studio's own per-vehicle code around the Havok step: wheel rays, a 5,496-byte update, an "arcade model" that writes velocities back, and a gravity-compensation action per vehicle; Havok keeps only the rigid body, the contacts and the world | [obs] structure, [inf] roles |
+| Then what moves the car? | the studio's own per-vehicle code around the Havok step: wheel rays, a 5,496-byte update, the per-vehicle update that writes forces and velocities back through the motion object (chapter 6b; the "arcade model" `0x7d4740` found here first is the Nemesis truck's), and a gravity-compensation action per vehicle; Havok keeps only the rigid body, the contacts and the world | [obs] structure, [inf] roles |
 | Where are the driving parameters? | in **71 text files**, one per vehicle (`/Vehicles/Config/<name>`), bound **by name** to 227 settings declared by 17 registrar functions in a configuration object | [obs] |
 | What shapes a crash? | a **32 x 32 table of collision types** (30 layer pairs, 17 types, 15 layers) filled at start-up, read by four callback methods and the timeline listener; mass factors and thresholds from the configuration | [obs] |
 | Who decides how heavy a car is in a contact? | nine mass settings in the Chassis block, chosen by the categories of the two cars (standard, drone, boss); seven are read by the contact response | [obs] layout and values, [inf] categories |
@@ -69,10 +69,10 @@ The per-substep order (chapter 5, section 11) puts the studio's vehicle code on 
 | Piece | Evidence | Role |
 |---|---|---|
 | `0x8bcf60`, per vehicle | calls the factory `0x7aee60` with the chassis body `[vehicle+0x584]`, stores the result at `[vehicle+0x1930]`, adds it to the world (`0x62e7c0`); the factory stores vtable `0xc16a04` of `cUndoArtificialGravityAction`, an `hkpUnaryAction` | a gravity-compensation action: the world gravity is set high by a file (chapter 5) and each vehicle gets an upward force `(G - 9.81) x mass` **[inf]** |
-| `0x8c1450` | 5,496-byte body; the next function starts 5,504 bytes later (chapter 5 quotes the start-to-start figure) | the big per-vehicle update **[inf]** |
-| `0x7d4740` | contains a `9.81` literal, an `fsin`, and indirect calls through slots `+0x44` and `+0x40` of the object at `body+0xd0` | the "arcade model": a velocity update written back to the Havok body **[inf]** |
+| `0x8c1450` | 5,496-byte body; the next function starts 5,504 bytes later (chapter 5 quotes the start-to-start figure) | the per-vehicle update **[obs]**, transcribed in [chapter 6b](06b-vehicle-update.md) |
+| `0x7d4740` | contains a `9.81` literal, an `fsin`, and indirect calls through slots `+0x44` and `+0x40` of the object at `body+0xd0` | **correction (6b §1):** not the cars' model: the update of the Nemesis keyframed truck component, with its own 0x260-byte settings object **[obs]** |
 
-**[?]** Whether the literal `9.81` of the arcade model adds to Havok's gravity on top of the compensation, and what each term of the model computes, are not decided (chapter 5, open question 4).
+**[?]** The `9.81` literal of the truck model is the truck's; the cars' own `9.81` uses (the lateral gravity force and the weight transfer, chapter 6b §5 and §6.1) apply on top of the Havok gravity of the world, and the gravity-compensation action of the first row leaves the cars at 9.81 downwards (chapter 5).
 
 ---
 
@@ -288,7 +288,7 @@ copied is the solver's response to the same inputs (chapter 5).
 ---
 
 ## What is not known yet
-- **[?]** The model itself: what the arcade model `0x7d4740` and the update `0x8c1450` compute from the 227 settings. A scan of code displacements against the registered offsets proved useless, because common displacements match unrelated structures; the readers have to be found by following the configuration pointer.
+- **[?]** The model itself — partly answered in [chapter 6b](06b-vehicle-update.md): the readers were found by following the configuration pointers of the binder `0x8bd830`; 13 pieces of the update `0x8c1450` are transcribed, the steering, drift, collision, low-speed, drive-torque and wheel handlers are not. The "arcade model" `0x7d4740` is the truck's.
 - **[?]** The readers of the Chassis offsets `+0x7c` and `+0x80`, the origin of the thresholds at object offsets `+0x11bc` and `+0x11c0`, and the three unregistered gaps (0x54, 4, 4 bytes).
 - **[?]** Why tree B carries the kit's vocabulary and where its path went (nothing reads it, section 7).
 - **[?]** The meaning of types 11 to 18. The 32 layer names are known (an enum table at `0xd37308`, docs/19 section 2): layers 3, 6 and 26 are the chassis skins `CAR_VS_ENV_SKIN`, `CAR_CORE_SKIN` and `CRASHINGCAR_VS_ENV_SKIN`, not player/opponent/special state.

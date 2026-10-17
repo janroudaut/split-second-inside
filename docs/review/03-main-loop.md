@@ -309,7 +309,7 @@ The order is **[obs]** (check `sub-step order`, anchors searched only in `0x4b2d
 | 12 | `0x7ad3b0`, `0x7abac0`, `0x7bbb50`, `0x8c4030`, `0x4bd520` | flag cleanup, per-player loops, object pool… |
 | 13 | `0x53a580`, `0x53a010` | inspection ray cast (debug) and flush |
 | 14 | `0x7ad390(dt)`, `0x53a2f0`, `0x8c4340` | optional object `+0xc`; contact queue flush; large vehicle step (1,420 bytes) |
-| 15 | `0x7be400(dt)` | `0x7be390` + 32 × `0x7d4740(dt)`: vehicle model based on `9.81·dt`, `sin`, speeds (**the "arcade" layer** of `docs/19`) |
+| 15 | `0x7be400(dt)` | `0x7be390` + 32 × `0x7d4740(dt)`: Nemesis truck model based on `9.81·dt`, `sin`, speeds (chapter 6b §1: **not** the cars' layer; the cars are updated by row 14's `0x8c4340`) |
 | 16 | if recording (`0x7bd7c0` = 0): `0x4afcd0`, `0x7cd060`, `0x7cc810`, `0x7cc490`, (`0x7c9770`) | **recording** of the state for the rewind |
 | 17 | `0x7ad990` | reset of two fields |
 | 18 | observer `+0x370` slot `+0x14` | end of the substep |

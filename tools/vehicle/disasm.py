@@ -54,20 +54,23 @@ def disasm(data, start, end):
     return md.disasm(read(data, start, end - start), start)
 
 
+_sizes = {}
+
+
 def function_size(addr):
     """Size from analysis/functions.tsv, extended over a final `ret` the export leaves out (functions that end in a jump table)."""
     import csv
-    with open(os.path.join(ROOT, "analysis/functions.tsv")) as f:
-        for r in list(csv.reader(f, delimiter="\t"))[1:]:
-            if int(r[0], 16) == addr:
-                size = int(r[2])
-                tail = read(load_cached(), addr + size, 3)
-                if tail[0] == 0xC3:
-                    return size + 1
-                if tail[0] == 0xC2:
-                    return size + 3
-                return size
-    raise KeyError(hex(addr))
+    if not _sizes:
+        with open(os.path.join(ROOT, "analysis/functions.tsv")) as f:
+            for r in list(csv.reader(f, delimiter="\t"))[1:]:
+                _sizes[int(r[0], 16)] = int(r[2])
+    size = _sizes[addr]
+    tail = read(load_cached(), addr + size, 3)
+    if tail[0] == 0xC3:
+        return size + 1
+    if tail[0] == 0xC2:
+        return size + 3
+    return size
 
 
 _cache = []
