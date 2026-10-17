@@ -45,12 +45,7 @@ pub const EXE_BUFFER_DISTANCE: f32 = 20.0;
 /// positive side by the "max" amplitude, which is cut to 0 within `end_distance_no_increase` of the finish and ramps up
 /// to `end_distance_start_reducing`.
 pub fn skill_gain(delta_m: f32, remaining_m: f32, buffer_m: f32, t: f32, amp: &Amplitudes, block: &DifficultySetting) -> f32 {
-    let mut x = delta_m / buffer_m;
-    if x < -1.0 {
-        x = -1.0;
-    } else if x > 1.0 {
-        x = 1.0;
-    }
+    let x = (delta_m / buffer_m).clamp(-1.0, 1.0);
     let neg = (amp.final_min - amp.initial_min) * t + amp.initial_min;
     let pos_full = (amp.final_max - amp.initial_max) * t + amp.initial_max;
     let mut pos = pos_full;

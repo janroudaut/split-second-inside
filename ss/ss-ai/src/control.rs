@@ -181,7 +181,7 @@ impl Driver {
         } else if i.forward > 0.0 {
             i.speed
         } else {
-            i.speed * -1.0
+            -i.speed
         };
         let e = target - signed;
         if target == i.speed_limit || e >= tw.full_throttle_offset {
@@ -199,7 +199,7 @@ impl Driver {
     pub fn pi_steer(&mut self, i: &DriveInput, t: &DriveTarget, demand: f32) -> f32 {
         let tw = &self.tweaks;
         let cross = (t.pos[1] - i.pos[1]) * i.heading[0] - i.heading[1] * (t.pos[0] - i.pos[0]);
-        let err = if cross < 0.0 { demand * -1.0 } else { demand };
+        let err = if cross < 0.0 { -demand } else { demand };
         let mut sum = 0.0_f32;
         for h in &self.history {
             sum += *h;

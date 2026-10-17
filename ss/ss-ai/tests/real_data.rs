@@ -135,13 +135,11 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
         let p = e.path();
         if p.is_dir() {
             walk(&p, out);
-        } else if e.metadata().map(|m| m.len() < 200_000).unwrap_or(false) {
-            if let Ok(b) = std::fs::read(&p) {
-                if b.starts_with(b"!directory: /SSAI/PerCarInfo/") {
+        } else if e.metadata().map(|m| m.len() < 200_000).unwrap_or(false)
+            && let Ok(b) = std::fs::read(&p)
+                && b.starts_with(b"!directory: /SSAI/PerCarInfo/") {
                     out.push(p);
                 }
-            }
-        }
     }
 }
 

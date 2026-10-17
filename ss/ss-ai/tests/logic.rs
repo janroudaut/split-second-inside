@@ -121,8 +121,7 @@ fn neighbour_rules_pull_toward_one_or_zero() {
 
 #[test]
 fn fail_safe_off_disables_the_neighbour_rules() {
-    let mut b = DifficultySetting::default();
-    b.fail_safe = false;
+    let b = DifficultySetting { fail_safe: false, ..DifficultySetting::default() };
     let n = Neighbour { my_place: 3, ref_place: 2, my_progress_m: 0.0, ref_progress_m: 1000.0 };
     assert_eq!(neighbour_rules(0.4, &n, &b), 0.4);
 }
@@ -353,8 +352,7 @@ fn driver_kinds_build_contexts_then_actions() {
     assert_eq!(player::contexts(Kind::Player), &[Context::PlayerDriving, Context::Powerplay]);
     assert_eq!(player::contexts(Kind::DemolitionBoss), &[Context::DemolitionBossDriving, Context::Powerplay]);
     assert_eq!(player::contexts(Kind::NemesisTruck), &[Context::NemesisTruckDriving]);
-    assert!(player::FORZA_LIKE_DEFAULT);
-    let on = |c| player::actions(c, true);
+    let on = |c| player::actions(c, player::FORZA_LIKE_DEFAULT);
     let off = |c| player::actions(c, false);
     assert_eq!(on(Context::PlayerDriving), &[FollowCloseRacingLine, Drift, Respawn, TurnAround, HoldFormation]);
     assert_eq!(off(Context::PlayerDriving), &[FollowRacingLine, Respawn, TurnAround, HoldFormation]);
@@ -472,10 +470,7 @@ fn first_pending_route_arms_one_cooldown_and_cooldowns_count_down() {
 
 #[test]
 fn initial_skill_is_the_sum_of_four_terms() {
-    let mut dcb = RaceSetupDcb::default();
-    dcb.easy = 0.55;
-    dcb.medium = 0.8;
-    dcb.hard = 1.1;
+    let dcb = RaceSetupDcb { easy: 0.55, medium: 0.8, hard: 1.1, ..RaceSetupDcb::default() };
     let t = SkillTerms { profile: dcb.difficulty_choice(2), event: 0.05, vehicle: -0.02, track_circuit: 0.1 };
     assert!(close(t.initial_skill(ProfileOverride::None, &dcb), 1.1 + 0.05 - 0.02 + 0.1, 1e-6));
     assert!(close(t.initial_skill(ProfileOverride::Difficulty(0), &dcb), 0.55 + 0.05 - 0.02 + 0.1, 1e-6));

@@ -84,16 +84,14 @@ fn parse_value(text: &str) -> Value {
 }
 
 fn split_range(body: &str) -> (&str, Option<(f64, f64)>) {
-    if body.ends_with(')') {
-        if let Some(i) = body.rfind(" (") {
+    if body.ends_with(')')
+        && let Some(i) = body.rfind(" (") {
             let inner = &body[i + 2..body.len() - 1];
-            if let Some((a, b)) = inner.split_once(", ") {
-                if let (Ok(a), Ok(b)) = (a.parse(), b.parse()) {
+            if let Some((a, b)) = inner.split_once(", ")
+                && let (Ok(a), Ok(b)) = (a.parse(), b.parse()) {
                     return (&body[..i], Some((a, b)));
                 }
-            }
         }
-    }
     (body, None)
 }
 
@@ -142,11 +140,10 @@ pub fn parse(text: &str) -> Params {
             let Some((name, body)) = split_assignment(rest.trim_end().trim_end_matches(';')) else { continue };
             let (v, range) = split_range(body);
             g.entries.push(Entry { name: strip_order(&name).to_string(), value: parse_value(v), range });
-        } else if let Some(path) = line.strip_suffix(':') {
-            if path.starts_with('/') {
+        } else if let Some(path) = line.strip_suffix(':')
+            && path.starts_with('/') {
                 out.groups.push(Group { path: path.to_string(), entries: Vec::new() });
             }
-        }
     }
     out
 }

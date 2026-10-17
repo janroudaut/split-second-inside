@@ -134,12 +134,11 @@ impl<A: Actor> Manager<A> {
         let mut armed = false;
         for ((a, i), o) in self.actors.iter_mut().zip(inputs).zip(outputs.iter_mut()) {
             a.post(i, o);
-            if let Some(p) = a.pending_route() {
-                if !armed {
+            if let Some(p) = a.pending_route()
+                && !armed {
                     armed = true;
                     arm(&mut self.cooldowns, p.kind, block, skill_center);
                 }
-            }
         }
         hooks.blackboards();
     }
