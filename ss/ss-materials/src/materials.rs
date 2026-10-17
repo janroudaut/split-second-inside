@@ -46,6 +46,13 @@ pub struct Binding<'a> {
     pub source: Source<'a>,
 }
 
+impl Binding<'_> {
+    /// Register the stored bytecode reads: the CTAB one when the constant has a CTAB entry, else the table one.
+    pub fn code_register(&self) -> u32 {
+        self.ctab.as_ref().map_or(self.register, |c| u32::from(c.index))
+    }
+}
+
 /// First library holding the key wins. `variant` is the device digit of `0x5105f0` (docs/33 section 4).
 pub fn resolve<'a>(libs: &[&'a Library], key: u32, variant: u8) -> Result<Material<'a>, Missing> {
     let (library, record) = libs.iter().find_map(|l| l.record(key).map(|r| (*l, r))).ok_or(Missing::Record)?;
@@ -93,6 +100,19 @@ pub struct ModelMaterials<'a> {
     pub entries: Vec<PassEntry<'a>>,
     /// Draws that no entry references.
     pub unreferenced_draws: Vec<usize>,
+}
+
+impl<'a> ModelMaterials<'a> {
+    /// The (pass, material) pairs of each referenced draw, in model order.
+    pub fn by_draw(&self) -> std::collections::BTreeMap<usize, Vec<&PassEntry<'a>>> {
+        let mut m = std::collections::BTreeMap::<usize, Vec<&PassEntry<'a>>>::new();
+        for e in &self.entries {
+            if let Some(d) = e.draw {
+                m.entry(d).or_default().push(e);
+            }
+        }
+        m
+    }
 }
 
 pub fn model_materials<'a>(m: &Model, libs: &[&'a Library], variant: u8) -> ModelMaterials<'a> {

@@ -173,7 +173,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_assets_crate.py` | the `ss-assets` crate: census, `r0108` A/B over 12,361 models, DDS/SXET structure, `.params` lexer tables in the exe, level manifest, wasm build | 2 |
 | `check_shader_crate.py` | the `ss-shader` crate: 75,262 bytecodes parsed, translated and validated, interpreter against `sm3sim.py`, GPU run of the WGSL | 4 |
 | `check_ai.py` | AI class hierarchies, `cAIManager` update and placement in the frame, driver construction, per-car difficulty data, dead code | 8 |
-| `check_materials.py` | the `ss-materials` crate: 1,280 `CXF` files parsed, blocks equal to the `RDHS` blocks, device variant digit and the exe code that applies it, record/shader/CTAB agreement, 12,361 models resolved to shader pairs (378 unresolved), pass key hashes, sampler state routine, `cargo test`, wasm32 build | 25 |
+| `check_materials.py` | the `ss-materials` crate: 1,280 `CXF` files parsed, blocks equal to the `RDHS` blocks, device variant digit and the exe code that applies it, record/shader/CTAB agreement, 12,361 models resolved to shader pairs (378 unresolved), pass key hashes, sampler state routine, `cargo test`, wasm32 build | 27 |
 | `check_ai_crate.py` | the `ss-ai` crate against the exe and the data: generated difficulty block (registrar, constructor, duplicate and missing registrations), rubber-banding and control-chain operands, update order, `cAIInputStream` record copy, DCB sum, `cargo test`, wasm32 build | 8 |
 | `check_ark_decode.py` | every entry of every archive decodes (LZSS, 4-byte prefix as size) | 2 |
 | `check_ark_hash.py` | the path hash is `h*31 + c`; the 19 paths of `frontendpowerplays.ark` find their entries | 2 |

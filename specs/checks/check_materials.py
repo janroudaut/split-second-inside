@@ -52,7 +52,7 @@ else:
     r = subprocess.run(["cargo", "test", "--release", "-p", "ss-materials", "--", "--nocapture", "--test-threads=1"], cwd=SS, env=env, capture_output=True, text=True)
     if LOG:
         open(LOG, "w").write(r.stdout)
-check("cargo test --release -p ss-materials passes (3 unit tests + 5 data tests with their assertions)", r.returncode == 0, r.stdout[-200:].replace("\n", " | ") + r.stderr[-200:])
+check("cargo test --release -p ss-materials passes (4 unit tests + 6 data tests with their assertions)", r.returncode == 0, r.stdout[-200:].replace("\n", " | ") + r.stderr[-200:])
 fig = {}
 for line in r.stdout.splitlines():
     if "FIG " in line:
@@ -61,6 +61,9 @@ for line in r.stdout.splitlines():
             if v.lstrip("-").isdigit():
                 fig[k] = int(v)
 fig["hits"] = [int(x) for x in re.findall(r"hits_by_digit=\[([^\]]*)\]", r.stdout)[0].split(",")] if "hits_by_digit" in r.stdout else []
+import ast  # noqa: E402
+
+reg = ast.literal_eval(re.search(r"registers=(\{.*?\})\n", r.stdout).group(1)) if "registers=" in r.stdout else {}
 w = subprocess.run(["cargo", "check", "--target", "wasm32-unknown-unknown", "-p", "ss-materials"], cwd=SS, env=env, capture_output=True, text=True)
 check("ss-materials builds for wasm32-unknown-unknown", w.returncode == 0, w.stderr[-300:])
 src = "".join(open(os.path.join(SS, "ss-materials/src", f)).read() for f in os.listdir(os.path.join(SS, "ss-materials/src")))
@@ -187,6 +190,13 @@ check("every IRDS parameter and sampler present in the stage table has the same 
       (ptot, pin, pok, stot, sin, sok) == (fig["params"], fig["params_in_table"], fig["params_register_ok"], fig["samplers"], fig["samplers_in_table"], fig["samplers_slot_ok"])
       and pin == pok == 121252 and sin == sok == 50974 and ptot == 134169 and stot == 51483, (ptot, pin, pok, stot, sin, sok))
 
+check("the stored bytecode reads the CTAB register of gPackedOutput (15,176 of 15,176 stages), never the stage-table one; of the other 38 float rows with another register 36 are read at both and 2 at the CTAB one",
+      reg.get("  gPackedOutput: CTAB only") == 15176 == reg.get("  (gPackedOutput)") and reg.get("  code reads the CTAB register only") == 15178 and reg.get("  code reads both") == 36
+      and reg.get("float rows with other registers") == 15214 and reg.get("  code reads neither", 0) == 0, reg)
+check("the 6,418 float rows and 4,108 sampler rows that only the stage table lists are not used by the stored code (6,413 float rows unread, 4,108 samplers undeclared): they belong to code the engine links in",
+      reg.get("float table-only rows") == 6418 and reg.get("  code does not read it") == 6413 and reg.get("  code reads the table register") == 5
+      and reg.get("sampler table-only rows") == 4108 and reg.get("  not declared there") == 4108, reg)
+
 # ---------------------------------------------------------------- 3. pass keys
 KEYS = {
     "opaque": 0xf7748979, "alphatest": 0x800c69b3, "shadow_opaque": 0xd926c6b4, "shadow_alphatest": 0xebff0f9c,
@@ -270,9 +280,10 @@ check("0x50d340 runs on the object [0xd64708] (call site 0xa1392f: mov ecx, [0xd
       has(0xa13922, 0x14, "mov ecx, dword ptr [0xd64708]", "call 0x50d340"))
 check("0x507f90 stores the first 32-bit value read from the stream into the material at +0x6c (the record key), unhashed",
       has(0x507fb7, 0x10, "call edx", "mov dword ptr [esi + 0x6c], eax"))
-check("0x512d00 reads 'SSNI' (0x494e5353), builds one material per record with 0x507f90 and inserts it in a key-sorted array; 0x512ee0 searches it with 0x53c5e0 and reports \"Can't find material combo with CRC 0x%08x\"",
+check("0x512d00 reads 'SSNI' (0x494e5353), builds one material per record with 0x507f90 and inserts it in a key-sorted array; 0x512ee0 searches it with 0x53c5e0, reports \"Can't find material combo with CRC 0x%08x\" and then builds the material \"error\" (0xbc05c8)",
       has(0x512d40, 8, "0x494e5353") and has(0x512db4, 0x80, "call 0x508130", "call 0x507f90") and has(0x512ee0, 0x90, "call 0x53c5e0", "push 0xbc05d0")
-      and exe[0xbc05d0 - 0x400000:].startswith(b"Can't find material combo with CRC 0x%08x"))
+      and exe[0xbc05d0 - 0x400000:].startswith(b"Can't find material combo with CRC 0x%08x") and exe[0xbc05c8 - 0x400000:].startswith(b"error\0")
+      and has(0x512f52, 0x40, "push 0xbc05c8"))
 f516a80 = [t for _, t in dis(0x516a80, 0x290)]
 check("0x516a80 applies a sampler state block: SetSamplerState (device slot +0x114) with types 1..9, 0xa, 0xb, 0xc, 0xd; vertex samplers at index + 0xf1",
       sum("dword ptr [ebp + 0x114]" in t or "dword ptr [edx + 0x114]" in t or "dword ptr [ebx + 0x114]" in t or "dword ptr [ecx + 0x114]" in t for t in f516a80) >= 13

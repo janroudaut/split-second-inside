@@ -9,6 +9,7 @@ pub mod materials;
 pub mod passes;
 pub mod rdhs;
 pub mod sampler;
+pub mod variant;
 
 mod reader;
 pub use library::{Library, ShaderRef};

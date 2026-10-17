@@ -1,7 +1,6 @@
-//! Sampler states of an IRDS sampler (docs/33 section 5).
+//! Sampler states of an IRDS sampler (docs/33 section 5.2).
 //!
-//! The eight pairs are always keys `0 1 2 4 5 6 7 9` in this order: `D3DSAMP_*` minus one, matching the order in which
-//! the exe's apply routine `0x516a80` calls `SetSamplerState`.
+//! The eight pairs are always the keys `0 1 2 4 5 6 7 9` in this order, read as `D3DSAMP_*` minus one **[inf]**.
 
 use crate::irds::Sampler;
 

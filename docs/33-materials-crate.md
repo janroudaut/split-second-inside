@@ -29,9 +29,10 @@ flowchart LR
 | `rdhs` | `Rdhs::parse`: schema blocks (4 parameter groups, 4 sampler lists, vertex inputs). |
 | `cxf` | `Cxf::parse`: blocks with a vertex and a pixel stage (constant table + bytecode range); `Cxf::code`. |
 | `library` | `Library::from_ark(&dyn ArkSource)`: every IRDS/RDHS/CXF entry of one archive; `record`, `candidates`, `shader(name, variant)`, `schema`. |
-| `materials` | `resolve(libs, key, variant)`, `Material::bindings`, `model_materials(model, libs, variant)` (entries grouped by draw). |
+| `materials` | `resolve(libs, key, variant)`, `Material::bindings`, `model_materials(model, libs, variant)`: every (pass, material) entry with its draw, `by_draw()` grouping them per draw. |
 | `passes` | `crc32`, `pass_key`, `pass_name`, the 24 pass names of the exe. |
 | `sampler` | `SamplerStates::of`: the 8 raw state pairs as named fields. |
+| `variant` | `depth_variant(&DepthSupport)`: the device variant digit as `0x50d340` computes it. |
 
 The crate depends on `ss-assets` (models, `ArkSource`) and `ss-shader` (bytecode parser, CTAB); no I/O, `#![forbid(unsafe_code)]`, builds for `wasm32-unknown-unknown` **[obs]** (`check_materials.py`).
 
@@ -63,7 +64,7 @@ for e in &mm.entries {                       // one per (pass, material) pair, w
 - `word2` has 262 distinct values over the 1,280 files; it is neither the file size nor an obvious sum **[?]**.
 - **Variant digit.** The first character of a block name is a device variant (section 4.2): per file, a base name has either the digits `{0,2}` (10,600 sets) or `{0,1,2,3,4}` (3,323 sets). In the 3,323 five-digit sets, digits 0, 1, 3, 4 share one pixel shader, digits 1, 3, 4 share one vertex shader, and digit 0 has another vertex shader and digit 2 another pixel shader in every set **[obs]**; what the shaders of a digit do differently is **[?]**.
 - No shader name has two different bytecodes inside one archive (0 conflicts), so the lookup by name is unambiguous in a `Library`. `Library` keeps the first definition anyway.
-- **The stage table is not the CTAB.** Each table row is a constant or sampler the engine binds; the bytecode's own CTAB (read by `ss-shader`) agrees on (register, count) for 556,608 rows and differs on 15,230 (15,176 of them `gPackedOutput`: CTAB register 16, table register 46 to 48), 10,526 table rows have no CTAB entry (vertex-texture skinning `vertexTextureSkinning_*`, `DeformVertexPosition_*`, `StandardParticle_*`) and 335 CTAB entries have no table row (`DeformVertexPosition_*_export_*`, `color_cube_float_texel_size`) **[obs]**. **[inf]** The table is the list after the engine linked fragments (skinning, deform) to the compiled code, and the registers it lists are those the engine writes; the exe's reader of this file was not located (`docs/17` §5.5: no reader located for the variant B prefix either), so which of the two registers reaches the device for `gPackedOutput` is **[?]**.
+- **The stage table is not the CTAB.** Each table row is a constant or sampler the engine binds; the bytecode's own CTAB (read by `ss-shader`) agrees on (register, count) for 556,608 rows and differs on 15,230 (15,176 of them `gPackedOutput`: CTAB register 16, table register 46 to 48), 10,526 table rows have no CTAB entry (vertex-texture skinning `vertexTextureSkinning_*`, `DeformVertexPosition_*`, `StandardParticle_*`) and 335 CTAB entries have no table row (`DeformVertexPosition_*_export_*`, `color_cube_float_texel_size`) **[obs]**. The stored bytecode itself reads the **CTAB** register: for `gPackedOutput` all 15,176 stages read the CTAB register (16) and never the table one; the other 38 float rows with another register are read at both registers (36) or at the CTAB one (2); the 6,418 float rows and 4,108 sampler rows that only the table lists are not used by the stored code (6,413 of the float rows unread, 5 read; none of the samplers declared) **[obs]** (`registers_read_by_the_code`, `check_materials.py`). **[inf]** The table describes the program after the engine links fragments to the stored code (skinning from `skin.ops`/`skin.ovs`, deform, particle code), with registers renumbered by the linker; `Binding::code_register()` gives the register the stored code reads. The exe's reader of this file was not located (`docs/17` §5.5: no reader located for the variant B prefix either), so whether the engine patches the code, relinks it, or writes `gPackedOutput` at the table register is **[?]**.
 - `RDHS` groups against the tables: groups A and B only ever hold vertex-stage constants and C and D pixel-stage ones (A and B are never inside a pixel table, C and D never inside a vertex table), and S1 holds vertex samplers (820 of 820 inside the vertex table) **[obs]**; the groups list the constants a material can set and the compiler removed the unused ones, so a group is a superset of what the stage table keeps.
 
 ## 4. From a material key to a shader pair
@@ -72,7 +73,7 @@ for e in &mm.entries {                       // one per (pass, material) pair, w
 
 - A model entry (`docs/17` §5.2) carries a pass key and a material key. The material key is the key of an `IRDS` record (`Library::record`).
 - **The key is not computed by the exe.** `0x512d00` (`SSNI` reader) builds one material per record with the constructor `0x508130` and the loader `0x507f90`, which stores the first 32-bit value read from the stream at `+0x6c` of the material (a virtual read through slot `+0x2c`) and then reads the class string and the shader name; the materials are inserted in a key-sorted array and `0x512ee0` finds a record by binary search (`0x53c5e0`). Nothing hashes a string into the key, so it is a build-time identifier. This closes the point left open by `docs/17` §5.6 (19,577 candidate strings tried, none matched): none can match.
-- `0x512ee0` reports `Can't find material combo with CRC 0x%08x.. replacing with error combo!` (string `0xbc05d0`) and then builds a material named `error` (`0xbc05c8`, the shader `0xa222438e`). It is called only by the `PAMS` reader `0x513020` (two call sites), so it is the substitution-map lookup that has this fallback; the lookup that resolves the key of a *model* was not located **[?]** (the r0108 reader is not located either), and the crate therefore reports an unknown key as `Missing::Record` and does not substitute the error combo.
+- `0x512ee0` reports `Can't find material combo with CRC 0x%08x.. replacing with error combo!` (string `0xbc05d0`) and then builds, once, a material named `error` (string `0xbc05c8`, constructor `0x508130`); its shader is presumably `0xa222438e`, the hash of `error` **[inf]**. It is called only by the `PAMS` reader `0x513020` (two call sites), so it is the substitution-map lookup that has this fallback; the lookup that resolves the key of a *model* was not located **[?]** (the r0108 reader is not located either), and the crate therefore reports an unknown key as `Missing::Record` and does not substitute the error combo.
 - **Duplicates.** 23,425 records repeat the key of a record of another `IRDS` file of the same archive; 474 of them differ from the first one, always in the sampler states (the same texture hashes). `Library::record` returns the first, `Library::candidates` all of them; 298 of the 317,389 resolved entries have such an ambiguity. Which file a model's key is looked up in is **[?]**: each `IRDS` file is its own object with its own array in the exe (`0x512d00`, array at `+0xc`).
 - **Scope.** A key is looked up in the library of the model's archive: powerplays and resident in themselves, a `.static` archive in the level archive `NAME.ark` (`docs/17` §6.1). With this rule 317,389 of 317,767 entries resolve **[obs]**; none of the 378 others resolves in any of the 18 libraries.
 
@@ -80,9 +81,9 @@ for e in &mm.entries {                       // one per (pass, material) pair, w
 
 `0x5105f0(libraryName, shaderName)` formats the shader name of the record with `sprintf("%s")` into a static buffer (`0xd72364`), then overwrites its first character with `'0' + byte [[0xd64708] + 0xb50]`, looks the patched name up in the shader library, and, when no block has it, looks up the name as stored; neither found: `couldn't find shader %s` (`0xbc0488`). `Library::shader(name, variant)` is this rule.
 
-The byte is set by `0x50d340`, run on the object `[0xd64708]` (call site `0xa1392f`), by `CheckDeviceFormat` (device slot `+0x28`) tests of depth-texture formats in this order: `INTZ` (`0x5a544e49`) gives 1, `RAWZ` (`0x5a574152`) 2, `DF24` (`0x34324644`) 3, `DF16` (`0x36314644`) 3, none 0. When it is 3 or 4 and a further test of a vertex-texture format (`0x71` = `D3DFMT_A16B16G16R16F`, usage `0x100000`) fails, it becomes 5 **[inf]** for the meaning of the usage. A write of 4 on this object was not found (other classes store at `+0xb50` too).
+The byte is set by `0x50d340`, run on the object `[0xd64708]` (call site `0xa1392f`), by `IDirect3D9::CheckDeviceFormat` (the Direct3D object at `+0x574` of `[0xd64708]`, vtable slot `+0x28`; arguments adapter 0, HAL, display format, `D3DUSAGE_DEPTHSTENCIL`, `D3DRTYPE_TEXTURE`, the four-character format) tests in this order: `INTZ` (`0x5a544e49`) gives 1, `RAWZ` (`0x5a574152`) 2, `DF24` (`0x34324644`) 3, `DF16` (`0x36314644`) 3, none 0. When it is 3 or 4 and a further test of `D3DFMT_A16B16G16R16F` (`0x71`) with usage `0x100000` (`D3DUSAGE_QUERY_VERTEXTEXTURE` **[inf]**) fails, it becomes 5. `variant::depth_variant` reproduces this rule from the test results. A write of 4 on this object was not found (other classes store at `+0xb50` too).
 
-Consequences, measured over the 43,079 records: the base block exists for every record, the digit 2 block too; digits 1, 3, 4 exist for 8,554 records (19.9%); digit 5 for none. The variant is therefore a **parameter** of the crate, not a property of the pass; the shipped default of a PC that supports `INTZ` is 1, the fallback gives the base block when no `1x` block exists. The digit does not select a pass: records are per (material, pass), see section 5.
+Consequences, measured over the 43,079 records: the base block exists for every record, the digit 2 block too; digits 1, 3, 4 exist for 8,554 records (19.9%); digit 5 for none. The variant is therefore a **parameter** of the crate, not a property of the pass; `depth_variant` gives 1 on a device that supports `INTZ` (the first test, which every Direct3D 10 class GPU passes), the fallback gives the base block when no `1x` block exists. The digit does not select a pass: records are per (material, pass), see section 5.
 
 ### 4.3 Bindings **[obs]**
 
@@ -124,18 +125,18 @@ The mapping key = `D3DSAMP` - 1 is **[inf]** (the loader that fills the block fr
 
 ## 6. What is not in the data, and open points
 
-- **Blend, depth, cull, alpha test as data: not found.** None of `IRDS`, `RDHS`, `CXF` or the model carries them; the shaders and records contain constants and sampler states only. The pass names suggest the roles (`opaque`, `alphatest`, `alpha`, `decal_*`, `shadow_*`, `corona`, `skydome`...) but nothing ties a pass to a Direct3D state in the data. The exe sets them in code: the frame builder `0x4b6300` and its siblings activate passes by hash (`0x7a6db0`, `0x7a6dd0` through `0x815150`, `0x8152f0`), the per-pass objects are in the renderer (`+0xd00`), and the `SetRenderState` calls (device slot `+0xe4`) are spread over about 300 sites. Tracing them to a per-pass table is the open work; until then `ss-materials` carries no render-state type and nothing is derived from the pass names. **[?]**
+- **Blend, depth, cull, alpha test as data: not found.** None of `IRDS`, `RDHS`, `CXF` or the model carries them; the shaders and records contain constants and sampler states only. The pass names suggest the roles (`opaque`, `alphatest`, `alpha`, `decal_*`, `shadow_*`, `corona`, `skydome`...) but nothing ties a pass to a Direct3D state in the data. The exe sets them in code: the frame builder `0x4b6300` and its siblings activate passes by hash (`0x7a6db0`, `0x7a6dd0` through `0x815150`, `0x8152f0`), the per-pass objects are in the renderer (`+0xd00`), and 257 instructions in 98 code pages load a vtable slot `+0xe4` (the `SetRenderState` slot of the device, but other classes use the offset too). Tracing them to a per-pass table is the open work; until then `ss-materials` carries no render-state type and nothing is derived from the pass names. **[?]**
 - The model-side lookup that turns a material key into a material, and the behaviour for a key it does not find (the 378 entries, 12 key values): **[?]**; `0x512ee0`'s error combo applies to the substitution map only.
 - Which `IRDS` file of a library a model's key is looked up in when several define it (298 entries): **[?]**.
 - Meaning of `word2` of the `CXF` header, of `PAMS` `nsub` and of the index passed to `0x512fc0`: **[?]**.
-- Which register of `gPackedOutput` the engine writes (CTAB or stage table): **[?]**.
+- Which register of `gPackedOutput` the engine writes (the stored code reads the CTAB one, the stage table says another): **[?]**.
 - Writers of the value 4 in the variant byte: not found on the object `[0xd64708]` **[?]**.
 - Mapping of the sampler address values (section 5.2) **[inf]**.
 - Texture binding: the `texture` hash of a sampler is the key of an `SXET` entry (`docs/17` §6.1); `ss-materials` keeps the hash and does not resolve it.
 
 ## 7. Measured figures **[obs]**
 
-Rust tests (`ss/ss-materials/tests/materials.rs`, 5 data tests) print `FIG` lines; `check_materials.py` recomputes the counts in Python from `tools/formats` (`cxf.py`, `irds.py`, `rdhs.py`, `r0108.py`) and from the exe bytes.
+Rust tests (`ss/ss-materials/tests/materials.rs`, 6 data tests) print `FIG` lines; `check_materials.py` recomputes the counts in Python from `tools/formats` (`cxf.py`, `irds.py`, `rdhs.py`, `r0108.py`) and from the exe bytes.
 
 | Quantity | Value |
 |---|---|
@@ -159,8 +160,8 @@ Unresolved histogram: 378 entries, 24 (archive, key) pairs (12 distinct key valu
 
 ## 8. Checks and tests
 
-- `specs/checks/check_materials.py` (25 statements): runs `cargo test --release -p ss-materials`, the wasm32 build, the `unsafe`/I/O scan; recomputes in Python the CXF structure, block equality with `RDHS`, digit sets, CTAB classification, record-to-table agreement, digit hits, pass key hashes, the model resolution over the 12,361 models, and eight facts about the exe (`0x5105f0`, `0x50d340` and its call site, `0x507f90`, `0x512d00`/`0x512ee0`, `0x516a80`).
-- `ss/ss-materials`: 3 unit tests (synthetic `IRDS`, truncation, pass keys), 5 data tests (parse and agreement over all archives, record-to-table binding, model resolution, bindings, truncation); they skip when the game data is absent.
+- `specs/checks/check_materials.py` (27 statements): runs `cargo test --release -p ss-materials`, the wasm32 build, the `unsafe`/I/O scan; recomputes in Python the CXF structure, block equality with `RDHS`, digit sets, CTAB classification, the registers the code reads, record-to-table agreement, digit hits, pass key hashes, the model resolution over the 12,361 models, and eight facts about the exe (`0x5105f0`, `0x50d340` and its call site, `0x507f90`, `0x512d00`/`0x512ee0`, `0x516a80`).
+- `ss/ss-materials`: 4 unit tests (synthetic `IRDS`, truncation, pass keys, variant rule), 6 data tests (parse and agreement over all archives, record-to-table binding, model resolution with grouping per draw, bindings, truncation, registers read by the code); they skip when the game data is absent.
 - Performance: the whole suite takes about 75 s in release (it reads the 833 MB resident archive three times).
 
 ## 9. History (statements corrected)
@@ -168,7 +169,7 @@ Unresolved histogram: 378 entries, 24 (archive, key) pairs (12 distinct key valu
 | Claim | Why it failed | Fix |
 |---|---|---|
 | "A CXF holds a list of names" (`docs/17` §4.1) | header word 3 is the block count; each block is a full program with two stages | structure in section 3 |
-| "the stage table equals the CTAB" | 17,316 of 75,630 stages differ (remapped register, rows on one side only) | per-row classification |
+| "the stage table equals the CTAB" | 17,316 of 75,630 stages differ (remapped register, rows on one side only) | per-row classification; the code reads the CTAB register |
 | "record keys are unique inside an archive" | 23,425 repeats across `IRDS` files, 474 with different sampler states | `Library::candidates` |
 | "the leading digit of a block name is the pass" | records are per pass already; the exe overwrites the digit with a device byte | section 4.2 |
 | "unresolved keys are hashes of strings" | the exe reads the key from the stream and never hashes it | section 4.1 |

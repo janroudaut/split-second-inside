@@ -152,6 +152,9 @@ fn model_materials_resolve() {
             let mm = model_materials(&m, &[own], 0);
             draws_total += m.draws.len();
             unref += mm.unreferenced_draws.len();
+            let grouped = mm.by_draw();
+            assert_eq!(grouped.len() + mm.unreferenced_draws.len(), m.draws.len());
+            assert_eq!(grouped.values().map(Vec::len).sum::<usize>(), mm.entries.iter().filter(|e| e.draw.is_some()).count());
             for pe in &mm.entries {
                 entries += 1;
                 draws_no_entry_node += usize::from(pe.draw.is_none());
@@ -233,4 +236,65 @@ fn truncated_files_never_panic() {
         }
     }
     println!("FIG truncations={n}");
+}
+
+/// Which register the code itself reads for constants where the stage table and the CTAB disagree.
+#[test]
+fn registers_read_by_the_code() {
+    use ss_shader::File;
+    let data = data_or_skip!();
+    let mut c = BTreeMap::<&str, usize>::new();
+    let mut bump = |k: &'static str| *c.entry(k).or_default() += 1;
+    for ark in common::all_arks(&data) {
+        let lib = Library::from_ark(&ark);
+        for f in &lib.cxf {
+            for b in &f.blocks {
+                for st in [&b.vs, &b.ps] {
+                    let sh = ss_shader::parse(f.code(st)).unwrap();
+                    let mut read = BTreeSet::new();
+                    let mut rel = false;
+                    for i in &sh.insts {
+                        for s in &i.srcs {
+                            if s.file == File::Const {
+                                rel |= s.rel.is_some();
+                                read.insert(s.index);
+                            }
+                        }
+                    }
+                    let hit = |lo: u32, n: u32| (lo..lo + n).any(|r| read.contains(&r));
+                    let sampler_declared = |r: u32| sh.decls.iter().any(|d| d.file == File::Sampler && d.index == r);
+                    for t in &st.consts {
+                        let ct = sh.ctab.iter().find(|x| x.name == t.name && (x.reg_set == 3) == (t.kind == SAMPLER));
+                        match (t.kind, ct) {
+                            (FLOAT4, Some(x)) if u32::from(x.index) != t.register => {
+                                bump("float rows with other registers");
+                                let (a, z) = (hit(u32::from(x.index), u32::from(x.count)), hit(t.register, t.count));
+                                bump(match (a, z) {
+                                    (true, false) => "  code reads the CTAB register only",
+                                    (false, true) => "  code reads the table register only",
+                                    (true, true) => "  code reads both",
+                                    (false, false) => "  code reads neither",
+                                });
+                                bump(if t.name == "gPackedOutput" { "  (gPackedOutput)" } else { "  (other name)" });
+                                if t.name == "gPackedOutput" && a && !z {
+                                    bump("  gPackedOutput: CTAB only");
+                                }
+                            }
+                            (FLOAT4, None) => {
+                                bump("float table-only rows");
+                                bump(if hit(t.register, t.count) { "  code reads the table register" } else { "  code does not read it" });
+                                bump(if rel { "  (stage has relative addressing)" } else { "  (no relative addressing)" });
+                            }
+                            (SAMPLER, None) => {
+                                bump("sampler table-only rows");
+                                bump(if sampler_declared(t.register) { "  declared in the code at the table register" } else { "  not declared there" });
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+        }
+    }
+    println!("FIG registers={c:?}");
 }
