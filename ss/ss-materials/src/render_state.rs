@@ -225,7 +225,7 @@ pub enum Op {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SceneOp {
     pub address: u32,
-    pub guarded: bool,
+    pub guards: &'static [&'static str],
     pub op: Op,
 }
 

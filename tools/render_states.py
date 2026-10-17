@@ -27,7 +27,7 @@ SECTIONS = [(0x401000, 0x799F91, 0x1000), (0xB9B000, 0x159837, 0x79B000), (0xCF5
 
 # D3DRENDERSTATETYPE ids used by the cache, D3D9 SDK enumeration [inf] (the cache loops over ids < 0xd2 = 210).
 RS_NAMES = {
-    7: "ZENABLE", 8: "FILLMODE", 9: "SHADEMODE", 14: "ZWRITEENABLE", 15: "ALPHATESTENABLE", 19: "SRCBLEND",
+    7: "ZENABLE", 8: "FILLMODE", 14: "ZWRITEENABLE", 15: "ALPHATESTENABLE", 19: "SRCBLEND",
     20: "DESTBLEND", 22: "CULLMODE", 23: "ZFUNC", 24: "ALPHAREF", 25: "ALPHAFUNC", 27: "ALPHABLENDENABLE",
     52: "STENCILENABLE", 53: "STENCILFAIL", 54: "STENCILZFAIL", 55: "STENCILPASS", 56: "STENCILFUNC",
     57: "STENCILREF", 58: "STENCILMASK", 59: "STENCILWRITEMASK", 137: "LIGHTING", 154: "POINTSIZE",
@@ -605,11 +605,11 @@ def scene_program(exe):
     for ev in w.walk(SCENE):
         k = ev["kind"]
         if k == "set":
-            out.append(dict(kind="set", addr=ev["addr"], setter=ev["setter"], id=ev["id"], value=ev["value"], guarded=bool(ev["guards"] or ev["gates"])))
+            out.append(dict(kind="set", addr=ev["addr"], setter=ev["setter"], id=ev["id"], value=ev["value"], guards=ev["guards"]))
         elif k in ("push", "pop", "undo", "flush"):
-            out.append(dict(kind=k, addr=ev["addr"], guarded=bool(ev["guards"] or ev["gates"])))
+            out.append(dict(kind=k, addr=ev["addr"], guards=ev["guards"]))
         elif k == "call":
-            out.append(dict(kind="call", addr=ev["addr"], target=ev["target"], guarded=bool(ev["guards"] or ev["gates"])))
+            out.append(dict(kind="call", addr=ev["addr"], target=ev["target"], guards=ev["guards"]))
     return out
 
 
@@ -725,17 +725,17 @@ def to_rust(d):
             w(f"        Variant {{ definite: &[{de}], guarded: &[{gu}], sites: &[{si}] }},")
         w("    ] },")
     w("];\n")
-    w("/// Operations of the scene renderer `0x4b7bb0` itself, in code order (`guarded`: inside a conditional or gated region).")
+    w("/// Operations of the scene renderer `0x4b7bb0` itself, in code order (`guards`: the conditions of the forward jumps that enclose the operation, loop bounds included).")
     w("pub const SCENE: &[SceneOp] = &[")
     for e in d["scene"]:
-        g = "true" if e["guarded"] else "false"
+        g = "&[" + ", ".join(_rs(x.split(": ", 1)[1]) for x in e["guards"]) + "]"
         if e["kind"] == "set":
             op = f'Op::Set {{ setter: "{e["setter"]}", state: {_sid(e["id"])}, value: {_rv(e["value"])} }}'
         elif e["kind"] == "call":
             op = f'Op::Call({e["target"]:#x})'
         else:
             op = "Op::" + e["kind"].capitalize()
-        w(f"    SceneOp {{ address: {e['addr']:#x}, guarded: {g}, op: {op} }},")
+        w(f"    SceneOp {{ address: {e['addr']:#x}, guards: {g}, op: {op} }},")
     w("];\n")
     w("/// Every state write made through the cache by a function of the exe (typed setters expanded), 0xffff = state chosen at run time.")
     w("pub const CODE_WRITES: &[CodeWrite] = &[")
