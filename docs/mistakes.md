@@ -451,3 +451,12 @@ Chronological. Format: *what happened → cause → fix*.
 330. **Literal `\t` separators (reference runs)**: a PowerShell backtick before `\t` wrote a literal backslash-t, so the first before/after pair used it. Format string fixed; the first pair parsed with the literal separator; recorded in docs/38.
 331. **Locale formatting (reference runs)**: the French locale produced `3?225?675` and comma decimals in the cadence output. Invariant culture set in `ref.ps1`.
 332. **Enter hold too short (reference runs)**: an 80 ms Enter was ignored on the vehicle screen, so the first race attempt failed. Default hold 300 ms.
+333. **In-game builder args read from the wrong kind (scene)**: sizes were taken from `0xa06c80` (kind 1), which has no static caller. Kind 2 (`0xa06de0`) is selected by `0x470b60`/`0x415480`; docs/37 states both and flags the shadow-size ambiguity.
+334. **Mid-instruction disassembly, three times (scene)**: at 0x41484c, 0x4b8358 and 0x4b82a0, from disassembling at 'address minus N'. Boundaries now come from the `insns` table.
+335. **Decimal address passed to a hex-only helper (scene)**: the script printed nothing. Use `printf %x`.
+336. **Shell tool blocked a `sleep 60` chained with other commands (scene)**: use Monitor or timeout-bounded `until` loops.
+337. **Clear descriptor of `0x888ef0` read with a shifted stack layout (scene)**: re-derived from the argument layout: flags 6 unless arg2 is non-zero; `0x4b8870` passes 0.
+338. **First pipeline sweep failed 82 of 98 pipelines on `centroid` (scene)**: the translated vertex and pixel WGSL were assumed to link across stages. `centroid` is stripped in `pixel_source`; the sweep now has 0 errors.
+339. **Decal depth-write test looked in the pass table (scene)**: the state only exists in `CODE_WRITES`. The test reads `writes_of(0x78bc20)`.
+340. **Writes behind BSS flags `[0xd71560]` and `[0xd71550]` applied as if they ran (scene)**: alpha test on and `pre_zed` drawn: the 'default of a dynamic input' rule had been applied to the decal toggles only. Guards are evaluated at their defaults (`FLAG_DEFAULTS`, `guard_passes`, `Tweaks`, check statements, unit test, docs/37 section 2.6 and docs/35).
+341. **Check-script slips (scene)**: a junk first mask-derivation loop, a regex split on the doc comment instead of the constant, an off-by-one index in the sky push check; fixed on the spot.
