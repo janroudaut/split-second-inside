@@ -329,3 +329,22 @@ Chronological. Format: *what happened → cause → fix*.
 208. **`check_review_links` red after adding a check (touch)**: every `specs/checks/check_*.py` must be listed in the chapter 17 annex; `check_touch.py` was missing. Row added with the chapter of `check_input.py` (16).
 209. **First touch tests tapped the stick outside its region**: tests pressed at `centre +- 500 px`, but a touch must start inside the stick region. A `drag_to` helper presses at the stick centre, then moves.
 210. **`specs/run.sh` red because of parallel agents**: another agent added workspace members (`ss-physics`, `ss-assets`, `ss-camera`) before their sources existed, breaking cargo in the whole workspace. Verify in an isolated copy, rerun once the workspace is consistent; new crates should be added to the members only together with a minimal `lib.rs`.
+211. **Post-loop address list typed by hand (ss-game)**: the 137-address constant was retyped instead of generated. The check compares the Rust constant with the chapter block.
+212. **Task wording inverted the rewind ordering (ss-rewind)**: the brief said "save-before/restore-after" while the chapters measure restore, then physics, then record. The measured order is followed.
+213. **Rewind offset rounding unspecified (ss-rewind)**: the formula `N = last - offset x 62.5 - reference` omitted that the offset is truncated before the subtraction (`cvttss2si` at `0xa9b576`, `0xa9b59d`). Encoded from the disassembly.
+214. **Near/Far clip planes read from the data only (ss-camera)**: the data median `Near = 0.067` was taken as the run-time value; `0xa607c0` raises Near to at least 0.2. Checked by `check_camera_crate.py`.
+215. **`cZoomBehavior` assumed to change the FoV (ss-camera)**: deduced from the class name. `0xa5c200` moves the position along forward; the FoV ramp is `cZoomLinear`, which sets the 4:3 value to 0.75 times the 16:9 one.
+216. **Octave count read as the number of noise layers (ss-camera)**: the parameter is named `Octaves`; both noise sums (`0xa74ff0`, `0x57a330`) run `octaves - 1` layers.
+217. **FSB4 header block size assumed equal to the sum of sample headers (audio)**: 6 banks carry 12 or 16 zero bytes of padding so the data block starts on a 32-byte boundary. `(0x30 + header block) % 32 == 0` is required.
+218. **A strict MPEG decoder assumed to suit FMOD banks (audio)**: the data holds Layer II frames that the ISO bitrate and channel-mode table forbids (stereo at 32 to 80 kbps); symphonia also rejects the MPEG-2 stereo ones. Own Layer II decoder verified against ffmpeg (1 LSB maximum).
+219. **FEV1 group count taken as the total number of groups (audio)**: the count covers top-level groups only; children follow their parent. Recursive parse, confirmed by the `4 + 64 N` record arithmetic.
+220. **Fonts with zero glyphs assumed to have no layout block (gfx)**: kerning-only stubs carry a layout although `HasLayout` is clear. The layout is read whenever bytes remain.
+221. **Commit included other agents' workspace members and a debug example (physics)**: `snapshot.sh` on `ss/Cargo.toml` and `ss/ss-physics` while others edit. Stage only own lines; debug examples removed.
+222. **clippy --fix rewrote float literals of the generated tables (physics)**: the `excessive_precision` autofix. The generator emits the shortest round-tripping f32.
+223. **GJK returned wrong distances against a 2 km box (physics)**: closest-point dot products on 1e6-scale simplices lose precision. `clip_box` cuts boxes to the neighbourhood of the other shape.
+224. **Edge-edge SAT picked the wrong edge pair (physics)**: parallel edges tie on the axis. The edges lying on the supporting planes are selected.
+225. **BVH queries returned whole leaves (physics)**: leaf primitives were not tested against the query box. Per-primitive boxes.
+226. **Rolling capsules and cylinders gained speed (physics)**: persistent manifolds kept stale points. The patch is rebuilt each frame by tilted GJK queries.
+227. **A flat tetrahedron treated as "origin inside" in GJK (physics)**: all face tests are zero. The flat case checks every face.
+228. **Hard rows left stacks chattering at 8 iterations (physics)**: friction at corner points plus lagging bounds. Friction at the manifold centre is solved before the normals; resting normal rows are soft.
+229. **Wrong test expectations caught by the tests (physics)**: capsule top is 3.5, not 3.0; friction 1.0 is stored as 1.067; the edge-contact position was wrong.
