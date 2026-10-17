@@ -1,0 +1,15 @@
+[package]
+name = "ss-driving"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ss-physics = { path = "../ss-physics" }
+ss-vehicle = { path = "../ss-vehicle" }
+ss-rewind = { path = "../ss-rewind" }
+ss-level = { path = "../ss-level" }
+hkx = { path = "../../hkx" }
+
+[dev-dependencies]
+ss-assets = { path = "../ss-assets" }
+ssark.workspace = true

@@ -1727,6 +1727,19 @@ name = "ss-display"
 version = "0.1.0"
 
 [[package]]
+name = "ss-driving"
+version = "0.1.0"
+dependencies = [
+ "hkx",
+ "ss-assets",
+ "ss-level",
+ "ss-physics",
+ "ss-rewind",
+ "ss-vehicle",
+ "ssark",
+]
+
+[[package]]
 name = "ss-engine"
 version = "0.1.0"
 dependencies = [
