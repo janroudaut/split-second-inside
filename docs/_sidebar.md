@@ -34,6 +34,8 @@
 - [32 — Display rate and adapter selection](32-display-and-adapter.md)
 - [33 — Material crate](33-materials-crate.md)
 - [34 — The level crate](34-level-crate.md)
+- [35 — Render states and vertex declarations](35-render-states.md)
+- [36 — The driving crate](36-driving-crate.md)
 - Review
   - [Review plan](review/00-plan.md)
   - [Ch. 0 — Foreword](review/00-foreword.md)
