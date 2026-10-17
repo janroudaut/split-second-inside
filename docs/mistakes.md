@@ -446,3 +446,8 @@ Chronological. Format: *what happened → cause → fix*.
 325. **Table row written before measuring (display)**: a 240 Hz tick rate was drafted from a run made before the report included ticks. Re-run (240.02 fps, 59.90 ticks/s) and the row replaced before commit.
 326. **`check_touch` failed after adding dependencies (web)**: it pinned the exact `ss-web` dependency list. List updated with the two workspace crates.
 327. **Headless Chromium cannot test a rAF loop (web)**: `--dump-dom` never fires `requestAnimationFrame`, so `measure_refresh_mhz` hung. Windows Chrome headful with remote debugging used instead, result read from the page title via `/json`.
+328. **User's save rewritten without a backup (reference runs)**: the first menu walk rewrote `_4a616e.sav` (same size, new modification time) because no save backup preceded the run. `ref.sh backupsaves` added; the backup holds the post-run state, so the original bytes are lost. The user was told.
+329. **Snapshot walked too much (reference runs)**: the first `snapshot` walked all of ProgramData and AppData (over 100 s, 51,938 cache files). Known noise skipped and depth capped outside the install folder (about 28 s).
+330. **Literal `\t` separators (reference runs)**: a PowerShell backtick before `\t` wrote a literal backslash-t, so the first before/after pair used it. Format string fixed; the first pair parsed with the literal separator; recorded in docs/38.
+331. **Locale formatting (reference runs)**: the French locale produced `3?225?675` and comma decimals in the cadence output. Invariant culture set in `ref.ps1`.
+332. **Enter hold too short (reference runs)**: an 80 ms Enter was ignored on the vehicle screen, so the first race attempt failed. Default hold 300 ms.
