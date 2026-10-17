@@ -11,6 +11,7 @@ pub mod body_roll;
 pub mod brake;
 pub mod catchup;
 pub mod collision;
+pub mod contact;
 pub mod drift;
 pub mod dicking_about;
 pub mod draft;

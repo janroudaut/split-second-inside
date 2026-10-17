@@ -149,7 +149,7 @@ check("greased wall 0x8d0290 (21 bytes, ret 8) -> 0x8cfe60 (403 bytes, ret 8) ca
       and f32(data, 0xC0E218) == 150000.0 and gw == {"MaxSpeed": "0xc8", "MinSteer": "0xcc", "MinThrottle": "0xd0", "TorqueMagnitude": "0xd4"}, str(gw))
 
 # ---------------------------------------------------------------- 7. golden vectors and Rust
-names = ["suspension", "snapshot", "clearance", "hungup", "draft", "areaeffect", "greasedwall"]
+names = ["suspension", "snapshot", "clearance", "hungup", "draft", "areaeffect", "greasedwall", "dicking", "contact"]
 check("golden vectors of the new functions are exactly what the interpreter tools/vehicle/emu.py produces from the executable bytes",
       subprocess.run([sys.executable, os.path.join(ROOT, "tools/vehicle/golden.py"), "check"] + names, capture_output=True).returncode == 0)
 fp = os.path.join(ROOT, "specs/data/vehicle-golden-")

@@ -503,3 +503,159 @@ def dicking(seed=47, n=100):
         o = [("ovel", e.getf(BODY, 0x1A0, 4)), ("owake", len([c for c in e.cmds if c[0] == "wake"]))]
         rows.append((inp, o))
     return rows
+
+
+def contact_events(seed=53, n=120):
+    """`0x8bf520` with `0x8bc1d0`, `0x8bc140`, `0x8d0000` and `0x8bbb30`: the contact-event list walk."""
+    r = random.Random(seed)
+    rows = []
+    for _ in range(n):
+        e = Env()
+        inp = []
+        # settings
+        cs, ch = CFG + 0x12A0, CFG + 0x1120
+        e.w32(VEH + 0x59C, cs)
+        e.w32(VEH + 0x580, ch)
+        e.w32(VEH + 0x584, BODY)
+        csv_ = {}
+        for nm, off, lo, hi in (("c5c", 0x5C, 1, 10), ("c60", 0x60, 0, 30), ("c64", 0x64, 0, 30), ("c68", 0x68, 0, 20), ("c6c", 0x6C, 0, 30), ("c70", 0x70, 0, 30), ("c74", 0x74, 0, 30), ("c78", 0x78, 0, 30)):
+            v = rnd_f(r, lo, hi)
+            e.wf(cs + off, v)
+            csv_[nm] = v
+        chv = {}
+        for nm, off, lo, hi in (("lb8", 0xB8, 0, 6), ("lbc", 0xBC, 0, 6), ("lc0", 0xC0, 0, 6), ("lc4", 0xC4, 0, 6)):
+            v = rnd_f(r, lo, hi)
+            e.wf(ch + off, v)
+            chv[nm] = v
+        inp += list(csv_.items()) + list(chv.items())
+        tw_off, tw_keep = int(r.random() < 0.1), int(r.random() < 0.3)
+        e.wb(0xD97A64, bytes([tw_off]))
+        e.wb(0xD97AA0, bytes([tw_keep]))
+        state = r.choice([0x1D, 0x1D, 0x1D, 0x1A])
+        e.w32(VEH + 0x67C, state)
+        wheels = r.choice([0, 2, 3, 4, 4, 4])
+        e.w32(VEH + 0x1854, wheels)
+        aoe = r.choice([0.0, 0.0, rnd_f(r, 0.1, 2)])
+        e.wf(VEH + 0x620 + 0x3C, aoe)
+        inp += [("itw_off", tw_off), ("itw_keep", tw_keep), ("istate", state), ("iwheels", wheels), ("faoe", aoe)]
+        # vehicle fields
+        counter = r.choice([0, 0, 1, 2])
+        car_car = r.choice([0, 1, 0, 3])
+        e.w32(VEH + 0x1C, counter)
+        e.w32(VEH + 0x24, car_car)
+        upd = r.choice([0, 1, 5])
+        e.w32(VEH + 0x2C, upd)
+        wh, ch_ = int(r.random() < 0.3), int(r.random() < 0.3)
+        e.wb(VEH + 0x30, bytes([wh]))
+        e.wb(VEH + 0x31, bytes([ch_]))
+        e.w32(VEH + 0x14, 0x77770000)
+        e.w32(VEH + 0x18, 0x66660000)
+        side0 = rnd_f(r, -1, 1)
+        e.wf(VEH + 0x34, side0)
+        ta, tb = rnd_f(r, 0, 3), rnd_f(r, 0, 3)
+        e.wf(VEH + 0x38, ta)
+        e.wf(VEH + 0x3C, tb)
+        for k in range(3):
+            e.wf(VEH + 0x40 + 4 * k, rnd_f(r, -2, 2))
+            e.wf(VEH + 0x50 + 4 * k, rnd_f(r, -2, 2))
+            e.wf(VEH + 0x64 + 4 * k, rnd_f(r, -2, 2))
+            e.wf(VEH + 0x74 + 4 * k, rnd_f(r, -1, 1))
+        e.w32(VEH + 0x60, 0x55550000)
+        t84 = rnd_f(r, 0, 2)
+        e.wf(VEH + 0x84, t84)
+        kind0 = r.choice([0, 0, 1, 2])
+        e.w32(VEH + 0x1870, kind0)
+        e.w32(VEH + 0x1874, 0x44440000)
+        for k in range(3):
+            e.wf(VEH + 0x1970 + 4 * k, rnd_f(r, -1, 1))
+            e.wf(VEH + 0x1980 + 4 * k, rnd_f(r, -1, 1))
+        inp += [("icounter", counter), ("icarcar", car_car), ("iupd", upd), ("bw", wh), ("bc", ch_), ("fside0", side0), ("fta", ta), ("ftb", tb), ("ft84", t84), ("ikind0", kind0),
+                ("flocal_off", [e.rf(VEH + 0x40 + 4 * k) for k in range(3)]), ("flocal_vel", [e.rf(VEH + 0x50 + 4 * k) for k in range(3)]),
+                ("fhp", [e.rf(VEH + 0x64 + 4 * k) for k in range(3)]), ("fhn", [e.rf(VEH + 0x74 + 4 * k) for k in range(3)]),
+                ("frecc", [e.rf(VEH + 0x1970 + 4 * k) for k in range(3)]), ("frecd", [e.rf(VEH + 0x1980 + 4 * k) for k in range(3)])]
+        # body
+        yaw, pit = rnd_f(r, -3, 3), rnd_f(r, -0.3, 0.3)
+        cy, sy, cp, sp = math.cos(yaw), math.sin(yaw), math.cos(pit), math.sin(pit)
+        R = [[cy, 0, -sy], [sy * sp, cp, cy * sp], [sy * cp, -sp, cy * cp]]
+        for k in range(3):
+            for j in range(3):
+                e.wf(BODY + 0xE0 + 0x10 * k + 4 * j, f32(R[k][j]))
+        cols = [e.rf(BODY + 0xE0 + 0x10 * k + 4 * j) for k in range(3) for j in range(4)]
+        org = [rnd_f(r, -20, 20), rnd_f(r, 0, 3), rnd_f(r, -20, 20), 0.0]
+        e.setf(BODY, 0x110, org)
+        vel = [rnd_f(r, -20, 20), rnd_f(r, -2, 2), rnd_f(r, -20, 40), 0.0]
+        e.setf(BODY, 0x1A0, vel)
+        e.wf(BODY + 0x19C, 0.001)
+        e.setf(BODY, 0x190, [0.0005, 0.0006, 0.0004])
+        # snapshot (columns of the previous update's frame, omega)
+        scols = [rnd_f(r, -1, 1) for _ in range(9)]
+        for k in range(3):
+            e.setf(VEH, [0x177C, 0x178C, 0x179C][k], scols[3 * k:3 * k + 3])
+        som = [rnd_f(r, -8, 8) for _ in range(3)]
+        e.setf(VEH, 0x17CC, som)
+        inp += [("fcols", cols), ("forg", org), ("fvel", vel), ("fscols", scols), ("fsom", som)]
+        # the list
+        k_ev = r.randrange(1, 5)
+        EV = [0x29000000 + 0x100 * k for k in range(k_ev)]
+        e.w32(VEH + 0x10, EV[0])
+        ev_in = []
+        for k in range(k_ev):
+            a = EV[k]
+            OB, UO, GO, PV = 0x2A000000 + 0x1000 * k, 0x2A800000 + 0x100 * k, 0x2C000000 + 0x100 * k, 0x2B000000 + 0x100 * k
+            cons = int(r.random() < 0.15)
+            typ = r.choice([4, 9, 0x13, 0x18, 0x1F, 4, 9, 0x13, 5, 7])
+            e.w32(a + 0, cons)
+            e.w32(a + 4, typ)
+            sx, sz = rnd_f(r, -1, 1), rnd_f(r, -1, 1)
+            e.wf(a + 0x10, sx)
+            e.wf(a + 0x18, sz)
+            e.w32(a + 0x20, OB)
+            vs = {}
+            for nm, off, lo, hi in (("a", 0x30, -40, 40), ("b", 0x40, -40, 40), ("c", 0x50, -3, 3), ("d", 0x70, -1, 1)):
+                v = [rnd_f(r, lo, hi) for _ in range(3)]
+                if nm == "d":
+                    ln = math.sqrt(sum(x * x for x in v)) or 1.0
+                    v = [f32(x / ln) for x in v]
+                    if r.random() < 0.3:
+                        v[1] = f32(0.96)
+                for j in range(3):
+                    e.wf(a + off + 4 * j, v[j])
+                vs[nm] = v
+            has_go = int(r.random() < 0.6)
+            e.w32(a + 0x80, GO if has_go else 0)
+            gid = r.randrange(0, 32)
+            e.w32(GO + 0x10, gid)
+            has_pv = int(r.random() < 0.6)
+            e.w32(a + 0x88, PV if has_pv else 0)
+            e.w32(PV + 0x1754, r.randrange(32))
+            gate = int(r.random() < 0.85)
+            e.wb(a + 0x8C, bytes([gate]))
+            e.wb(a + 0x8D, bytes([0xEE]))
+            e.w32(a + 0x84, 0xABCD)
+            e.w32(a + 0x90, EV[k + 1] if k + 1 < k_ev else 0)
+            # other body
+            for j in range(3):
+                e.wf(OB + 0x110 + 4 * j, rnd_f(r, -20, 20))
+                e.wf(OB + 0xE0 + 4 * j, rnd_f(r, -1, 1))
+                e.wf(OB + 0x1A0 + 4 * j, rnd_f(r, -20, 40))
+            has_uo = int(r.random() < 0.7)
+            e.w32(OB + 0xC, UO if has_uo else 0)
+            uk, fd, fe = r.choice([0x12, 0x12, 7]), r.choice([0, 1]), r.choice([0, 1])
+            e.wb(UO, bytes([uk]))
+            e.wb(UO + 0xD, bytes([fd]))
+            e.wb(UO + 0xE, bytes([fe]))
+            inp += [("evcons%d" % k, cons), ("evtyp%d" % k, typ), ("evsx%d" % k, sx), ("evsz%d" % k, sz), ("eva%d" % k, vs["a"]), ("evb%d" % k, vs["b"]), ("evc%d" % k, vs["c"]), ("evd%d" % k, vs["d"]),
+                    ("evgo%d" % k, has_go), ("evgid%d" % k, gid), ("evpv%d" % k, has_pv), ("evpslot%d" % k, e.r32(PV + 0x1754)), ("evgate%d" % k, gate),
+                    ("evob_org%d" % k, [e.rf(OB + 0x110 + 4 * j) for j in range(3)]), ("evob_c0%d" % k, [e.rf(OB + 0xE0 + 4 * j) for j in range(3)]), ("evob_v%d" % k, [e.rf(OB + 0x1A0 + 4 * j) for j in range(3)]),
+                    ("evuo%d" % k, has_uo), ("evuk%d" % k, uk), ("evfd%d" % k, fd), ("evfe%d" % k, fe)]
+        inp.append(("nev", k_ev))
+        e.run_fn(0x8BF520, ecx=VEH, args=[f32(1 / 60)])
+        o = [("o14", e.r32(VEH + 0x14)), ("o18", e.r32(VEH + 0x18)), ("o1c", e.r32(VEH + 0x1C)), ("o2c", e.r32(VEH + 0x2C)), ("o30", [e.rb(VEH + 0x30, 1)[0], e.rb(VEH + 0x31, 1)[0]]), ("o34", e.rf(VEH + 0x34)),
+             ("otm", [e.rf(VEH + 0x38), e.rf(VEH + 0x3C)]), ("o40", [e.rf(VEH + 0x40 + 4 * k) for k in range(3)]), ("o50", [e.rf(VEH + 0x50 + 4 * k) for k in range(3)]),
+             ("o60", e.r32(VEH + 0x60)), ("o64", [e.rf(VEH + 0x64 + 4 * k) for k in range(3)]), ("o74", [e.rf(VEH + 0x74 + 4 * k) for k in range(3)]),
+             ("o1870", e.r32(VEH + 0x1870)), ("o1874", e.r32(VEH + 0x1874)), ("o1970", [e.rf(VEH + 0x1970 + 4 * k) for k in range(3)]), ("o1980", [e.rf(VEH + 0x1980 + 4 * k) for k in range(3)]),
+             ("oom", [e.rf(VEH + 0x17CC + 4 * k) for k in range(3)]), ("oang", e.getf(BODY, 0x1B0, 4)),
+             ("oev", [x for k in range(k_ev) for x in (e.r32(EV[k] + 0x84), e.rb(EV[k] + 0x8D, 1)[0])])]
+        o.append(("oevptr", EV))
+        rows.append((inp, o))
+    return rows
