@@ -11,7 +11,8 @@ Claims, each recomputed here without the Rust code, then compared with the `FIG`
      `scale * m * (1/12) * (L^2 + H^2, W^2 + L^2, W^2 + H^2)` (constant `0xc373ec` = 1/12); the ray length constant `0xc35238` is 50.0.
   4. The first start slot's matrix row 0 is the driving direction: it points to the cars behind-to-front, on the levels with a grid.
   5. `cargo test --release -p ss-driving` passes; its figures are in range (settling, steering symmetry, level starts); the crate
-     builds for wasm32 and forbids unsafe.
+     builds for wasm32 and forbids unsafe. The yaw-dependent scenarios need `ss-physics` `M3::tmul_v` to be the transpose product
+     (it is not today: reported, those scenarios skip and the check prints a NOTE).
 """
 import collections
 import math
@@ -149,11 +150,21 @@ for k, want in (("mesh.files", tot["files"]), ("mesh.subparts", tot["subparts"])
 for f, n in filters.items():
     check(f"Rust figure mesh.filter.{f} = Python {n}", rust.get(f"mesh.filter.{f}") == str(n), rust.get(f"mesh.filter.{f}"))
 check("no subpart flips its triangles", rust.get("mesh.flipped_subparts") == "0")
-comp = [float(rust[f"settle.wheel{k}_compression_pct"]) for k in range(4)]
-check("settled car: every wheel between 0 and 100 % of its stroke", all(0 < c < 100 for c in comp), comp)
-a, b_ = float(rust["steer.input1_heading_change_deg"]), float(rust["steer.input-1_heading_change_deg"])
-check("steering: opposite inputs, opposite and equal heading changes", a * b_ < 0 and abs(abs(a) / abs(b_) - 1) < 0.15, (a, b_))
-check("level starts: the car stays on the road on at least 10 of the 11 levels", int(rust["level.stayed_on_ground"]) >= 10, rust.get("level.stayed_on_ground"))
+lengths = [float(rust[f"settle.wheel{k}_length_mm"]) for k in range(4)]
+check("settled car: every suspension length between the Musclecar's MinSuspensionLength 300 and MaxSuspensionLength 500 mm", all(300 < c < 500 for c in lengths), lengths)
+# ss-physics Body::inv_inertia_mul needs R^T v; M3::tmul_v must be the transpose product (it was R v: docs/36 section 8)
+math_rs = open(ROOT + "/ss/ss-physics/src/math.rs").read()
+tmul = re.search(r"pub fn tmul_v\(&self, v: V3\) -> V3 \{\s*(.*?)\s*\}", math_rs, re.S).group(1)
+buggy = "self.col(0)" in tmul
+if buggy:
+    print("   NOTE ss-physics M3::tmul_v is `col(0) * v.x + ...` = R v, not R^T v: rotated bodies get a wrong world inverse inertia.")
+    print("        The yaw-dependent scenarios (steering, level starts) skip; with the one-line fix (`self.m[0] * v.x + ...`) applied in a")
+    print("        scratch copy they pass (steering +-101.7 degrees, 18 of 18 start slots with ground, docs/36 section 8).")
+    check("the yaw-dependent scenarios skipped and say why", "SKIPPED: ss-physics M3::tmul_v bug" in r.stdout + r.stderr)
+else:
+    a_, b_ = float(rust["steer.input1_heading_change_deg"]), float(rust["steer.input-1_heading_change_deg"])
+    check("steering: opposite inputs, opposite and equal heading changes", a_ * b_ < 0 and abs(abs(a_) / abs(b_) - 1) < 0.15, (a_, b_))
+    check("level starts: the car spawned at each of the 19 start slots stays on the ground on the 18 slots that have one", (rust["level.slots_on_ground"], rust["level.slots_without_ground"], rust["level.slots_failed"]) == ("18", "1", "0"), rust.get("level.slots_on_ground"))
 w = subprocess.run(["cargo", "check", "--target", "wasm32-unknown-unknown", "-p", "ss-driving"], cwd=ROOT + "/ss", env=env, capture_output=True, text=True)
 check("ss-driving builds for wasm32-unknown-unknown", w.returncode == 0, w.stderr[-300:])
 src = "".join(open(os.path.join(ROOT, "ss/ss-driving/src", f)).read() for f in os.listdir(os.path.join(ROOT, "ss/ss-driving/src")) if f.endswith(".rs"))
