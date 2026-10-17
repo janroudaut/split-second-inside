@@ -64,7 +64,23 @@ check("the four MGF/HorizontalUpComponentCrashDetection tweaks hold 5.0, 0.8, 0.
       all(abs(f32(data, a_) - v) < 1e-6 for a_, v in tw.items()))
 refs = [i for i in range(0x1000, 0x79B000) if data[i:i + 4] == struct.pack("<I", 0xD97A38)]
 check("the byte 0xd97a38 (kinematic recompute of step 5) is read once and never written: the branch is dead", len(refs) == 1)
-names = ["crashcorner", "crashrng", "crashramps", "crashclassify", "crashmachine", "crashspin", "crashstep", "crashowner"]
+check("multi-phase handler 0x8cb190 (1,759 bytes, ret 8, states 8-13): records at own + 0x1794 + 0x74 s, phase table of four entries at 0x8cb870, callees 0x7d7cc0 0x4496d0 0x65f7f0 0x6345f0 0x54bf40 0x630e20 0x8cabf0 0x8d5410",
+      (F[0x8CB190], retn(0x8CB190)) == (1759, "8") and sorted(set(calls(0x8CB190))) == [0x4496D0, 0x54BF40, 0x630E20, 0x6345F0, 0x65F7F0, 0x7D7CC0, 0x8CABF0, 0x8D5410]
+      and [u32(data, 0x8CB870 + 4 * i) for i in range(4)] == [0x8CB23E, 0x8CB522, 0x8CB7A6, 0x8CB866]
+      and any(i.mnemonic == "imul" and i.op_str == "eax, eax, 0x74" for i in insns(0x8CB190)) and any("0x1794" in i.op_str for i in insns(0x8CB190)))
+check("multi-phase handler 0x8cbf60 (2,780 bytes, ret 8, states 16-21): records at own + 0x173c + 0x78 s, callees 0x629150 0x65f850 0x667590 0x8c84e0 0x8cabf0 0x8d5410 0x54bf40",
+      (F[0x8CBF60], retn(0x8CBF60)) == (2780, "8") and sorted(set(calls(0x8CBF60))) == [0x54BF40, 0x629150, 0x6345F0, 0x65F7F0, 0x65F850, 0x667590, 0x8C84E0, 0x8CABF0, 0x8D5410]
+      and any(i.op_str == "ebx, [edx + ecx*8 + 0x173c]" for i in insns(0x8CBF60)))
+check("multi-phase handler 0x8cca40 (3,304 bytes, ret 8, states 22-24): records at own + 0x131c + 0xa8 s, callees 0x629150 0x7d7cc0 0x8cabf0 0x8d5290 0x8d5410",
+      (F[0x8CCA40], retn(0x8CCA40)) == (3304, "8") and sorted(set(calls(0x8CCA40))) == [0x629150, 0x6345F0, 0x7D7CC0, 0x8CABF0, 0x8D5290, 0x8D5410]
+      and any(i.mnemonic == "imul" and i.op_str == "eax, eax, 0xa8" for i in insns(0x8CCA40)) and any("0x131c" in i.op_str for i in insns(0x8CCA40)))
+cs = {0xBC07AC: 0.01, 0xD489BC: 0.9, 0xBC4A50: 90.0, 0xBC4E78: 2.0, 0xBA0D24: 60.0, 0xBA0EC4: 0.5, 0xBA1C8C: -0.0, 0xBFB2DC: 0.15915494}
+check("constants of the three handlers: frame epsilon 0.01, corner roll angular scale 0.9 (0xd489bc), 90, 2, 60, 0.5, -0, 1/(2 pi)", all(abs(f32(data, a_) - v) < 1e-7 for a_, v in cs.items()))
+import re  # noqa: E402
+stores = [i.address for i in md.disasm(read(data, 0x8C8000, 0x5B00), 0x8C8000) if i.mnemonic == "mov" and re.match(r"dword ptr \[e.. \+ 0xc\], 0x1d$", i.op_str)]
+check("the normal-driving state 0x1d is stored into a state object only by the reset 0x8c9270 and the constructor 0x8cafb0: no handler ends a crash motion (the setter 0x8c8490 has the single caller 0x8bc730, the rewind restore)",
+      stores == [0x8C928A, 0x8CAFC4])
+names = ["crashcorner", "crashrng", "crashramps", "crashclassify", "crashmachine", "crashspin", "crashstep", "crashowner", "crashyawroll", "crashroll", "crashcorner2", "crashmachine2"]
 check("golden vectors are exactly what the interpreter produces from the executable bytes",
       subprocess.run([sys.executable, os.path.join(ROOT, "tools/vehicle/golden.py"), "check"] + names, capture_output=True).returncode == 0)
 fp = os.path.join(ROOT, "specs/data/vehicle-golden-")

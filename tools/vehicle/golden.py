@@ -524,6 +524,16 @@ def _crash(name):
 FILES = {"collision": lambda: render(collision()), "drive": lambda: render(drive()), "engine": lambda: render(engine()), "truck": lambda: render(truck()), "suspension": _susp, "snapshot": _snap, "clearance": _clear, "hungup": _more("hung_up"), "draft": _more("draft"), "areaeffect": _more("area_effect"), "greasedwall": _more("greased_wall"), "dicking": _more("dicking"), "contact": _more("contact_events"), "crashcorner": _crash("corner"), "crashrng": _crash("rng"), "crashramps": _crash("ramps"), "crashclassify": _crash("classify"), "crashmachine": _crash("machine"), "crashspin": _crash("spin"), "crashstep": _crash("step"), "crashowner": lambda: __import__("golden_crash").owner_hex()}
 
 
+def _handlers(name):
+    def f():
+        import golden_handlers
+        return render(getattr(golden_handlers, name)())
+    return f
+
+
+FILES.update({"crashyawroll": _handlers("yawroll"), "crashroll": _handlers("roll"), "crashcorner2": _handlers("cornerroll"), "crashmachine2": _handlers("machine2"), "draftfeed": _handlers("draft_feed"), "boxpush": _handlers("box_push")})
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "check"
     bad = 0

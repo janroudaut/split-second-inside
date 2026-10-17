@@ -11,8 +11,8 @@ use crate::crash_state::{CrashConfig, NORMAL, RECORDS, RECORD_SIZE};
 use crate::interface::{RigidBodyCommands, RigidBodyView};
 
 const TWO_PI_HALF: f32 = 3.1415927; // 0xbbbb08, multiplied after a 2.0
-const MPH_PER_MPS: f32 = 2.2374146; // 0xbb7cc4
-const MPS_PER_MPH: f32 = 0.44694445; // 0xba7b7c
+pub(crate) const MPH_PER_MPS: f32 = 2.2374146; // 0xbb7cc4
+pub(crate) const MPS_PER_MPH: f32 = 0.44694445; // 0xba7b7c
 const TICKS: f32 = 60.0; // 0xba0d24
 
 /// A rigid body plus the chassis box that `0x8228a0` reads through the vehicle handle.
@@ -34,20 +34,20 @@ pub trait CrashBody: RigidBodyView + RigidBodyCommands + CornerWorld {
     }
 }
 
-const FRAME_EPS: f32 = 0.01; // 0xbc07ac
-const REVS_PER_RAD: f32 = 0.15915494; // 0xbfb2dc
-const TWO_PI: f32 = 6.2831855; // 0xba0c10
-const DEG_TO_RAD: f32 = 0.017453292; // 0xba4c8c
+pub(crate) const FRAME_EPS: f32 = 0.01; // 0xbc07ac
+pub(crate) const REVS_PER_RAD: f32 = 0.15915494; // 0xbfb2dc
+pub(crate) const TWO_PI: f32 = 6.2831855; // 0xba0c10
+pub(crate) const DEG_TO_RAD: f32 = 0.017453292; // 0xba4c8c
 
 /// `0x65f7f0`: world point to the body frame, `(((z c.z) + (y c.y)) + (x c.x))` per column of the rotation after subtracting the origin.
-fn to_local(cols: [[f32; 4]; 3], origin: [f32; 3], p: [f32; 3]) -> [f32; 3] {
+pub(crate) fn to_local(cols: [[f32; 4]; 3], origin: [f32; 3], p: [f32; 3]) -> [f32; 3] {
     let d = [p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]];
     let dot = |c: [f32; 4]| ((d[2] * c[2]) + (d[1] * c[1])) + (d[0] * c[0]);
     [dot(cols[0]), dot(cols[1]), dot(cols[2])]
 }
 
 /// The angular impulse that spins the body about `axis` towards `revs` turns, signed by `side` (shared by the entry and the maintain step).
-fn yaw_impulse(body: &mut impl CrashBody, axis: [f32; 4], yaw_rate: f32, side: f32, initial_revs: f32) {
+pub(crate) fn yaw_impulse(body: &mut impl CrashBody, axis: [f32; 4], yaw_rate: f32, side: f32, initial_revs: f32) {
     let inertia = body.inverse_inertia_diagonal();
     let i_yy = 1.0 / inertia[1];
     let mut revs = initial_revs;
@@ -134,7 +134,7 @@ fn rotate_inverse(q: [f32; 4], v: [f32; 4]) -> [f32; 4] {
 }
 
 /// Rotation of `n` by `q`; the fourth lane of `n` is the already damped one.
-fn rotate(q: [f32; 4], n: [f32; 4]) -> [f32; 4] {
+pub(crate) fn rotate(q: [f32; 4], n: [f32; 4]) -> [f32; 4] {
     let (qx, qy, qz, qw) = (q[0], q[1], q[2], q[3]);
     let k = (qw * qw) - 0.5;
     let s = ((qy * n[1]) + (qz * n[2])) + (qx * n[0]);
@@ -259,7 +259,7 @@ fn crushed(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body: &mut im
 }
 
 /// `0x8c84e0(ctx, eps)`: the three rows of the ground frame are unit length within `eps` and no row leans onto the next (`row_i . row_(i+1) <= eps`).
-fn frame_ok(ctx: &CrashCtx, eps: f32) -> bool {
+pub(crate) fn frame_ok(ctx: &CrashCtx, eps: f32) -> bool {
     for i in 0..3 {
         let r = ctx.frame[i];
         let n = (((r[0] * r[0]) + (r[2] * r[2])) + (r[1] * r[1])) - 1.0;
@@ -278,19 +278,19 @@ fn frame_ok(ctx: &CrashCtx, eps: f32) -> bool {
 
 /// The block that `0x8cabf0` reads: keep the body spinning about one frame axis at `revs` turns per second (signed by `sign`) once the
 /// `hold` time is over, fading to zero over `decay`.
-struct Spin {
-    axis: usize,
-    sign: f32,
-    revs: f32,
-    threshold: f32,
-    elapsed: f32,
-    hold: f32,
-    decay: f32,
-    ground: bool,
+pub(crate) struct Spin {
+    pub axis: usize,
+    pub sign: f32,
+    pub revs: f32,
+    pub threshold: f32,
+    pub elapsed: f32,
+    pub hold: f32,
+    pub decay: f32,
+    pub ground: bool,
 }
 
 /// `0x8cabf0(this = state, ctx, spin)`. The flag byte `st+0x84+axis` is cleared when the spin is done.
-fn maintain_spin(st: &mut CrashState, ctx: &CrashCtx, body: &mut impl CrashBody, b: &Spin) {
+pub(crate) fn maintain_spin(st: &mut CrashState, ctx: &CrashCtx, body: &mut impl CrashBody, b: &Spin) {
     if st.b(0x84 + b.axis) == 0 {
         return;
     }
@@ -350,14 +350,14 @@ fn matrix_of(q: [f32; 4]) -> [[f32; 3]; 3] {
 }
 
 /// `0x667590`: the rotation about `axis` by `angle` (`0x667af0` then `0x6674d0`).
-fn rotation_about(axis: [f32; 3], angle: f32) -> [[f32; 3]; 3] {
+pub(crate) fn rotation_about(axis: [f32; 3], angle: f32) -> [[f32; 3]; 3] {
     let h = angle * 0.5;
     let s = (h as f64).sin() as f32;
     matrix_of([axis[0] * s, axis[1] * s, axis[2] * s, (h as f64).cos() as f32])
 }
 
 /// `0x65f850`: a vector times the three rows.
-fn row_combine(m: &[[f32; 3]; 3], v: [f32; 3]) -> [f32; 4] {
+pub(crate) fn row_combine(m: &[[f32; 3]; 3], v: [f32; 3]) -> [f32; 4] {
     let (x, y, z) = (v[0], v[1], v[2]);
     [((m[2][0] * z) + (m[1][0] * y)) + (m[0][0] * x), ((m[2][1] * z) + (m[1][1] * y)) + (m[0][1] * x), ((m[2][2] * z) + (m[1][2] * y)) + (m[0][2] * x), 0.0]
 }
@@ -508,7 +508,10 @@ pub fn update(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body: &mut
     match now {
         1 => head_on(st, cfg, body, entering),
         2..=7 => yaw_and_slide(st, cfg, ctx, body, entering),
+        8..=13 => crate::crash_roll::yaw_then_roll(st, cfg, ctx, body),
         14 | 15 => flip(st, cfg, ctx, body, entering),
+        16..=21 => crate::crash_roll::roll(st, cfg, ctx, body, entering),
+        22..=24 => crate::crash_roll::corner_roll(st, cfg, ctx, body, entering),
         25 => drone_takedown(cfg, ctx, body, other, entering),
         0x1a => crushed(st, cfg, ctx, body, entering),
         _ => {}
@@ -727,7 +730,21 @@ pub(crate) mod tests {
 
     #[test]
     fn machine_replays_the_original() {
-        let rows = parse(include_str!("../../../specs/data/vehicle-golden-crashmachine.tsv"));
+        let (seen, entered) = machine_rows(include_str!("../../../specs/data/vehicle-golden-crashmachine.tsv"));
+        assert!(seen.len() >= 8, "coverage {seen:?}");
+        let fam = |r: &[u32]| r.iter().map(|s| entered.get(s).copied().unwrap_or(0)).sum::<u32>();
+        assert!([&[1][..], &[2, 3, 4, 5, 6, 7], &[14, 15], &[25], &[26]].iter().all(|f| fam(f) >= 2), "entries {entered:?}");
+    }
+
+    #[test]
+    fn machine_replays_the_multi_phase_states() {
+        let (seen, entered) = machine_rows(include_str!("../../../specs/data/vehicle-golden-crashmachine2.tsv"));
+        let fam = |r: &[u32]| r.iter().map(|s| entered.get(s).copied().unwrap_or(0)).sum::<u32>();
+        assert!([&[8, 9, 10, 11, 12, 13][..], &[16, 17, 18, 19, 20, 21], &[22, 23, 24]].iter().all(|f| fam(f) >= 5), "entries {entered:?} seen {seen:?}");
+    }
+
+    fn machine_rows(file: &str) -> (HashMap<u32, u32>, HashMap<u32, u32>) {
+        let rows = parse(file);
         let base = base_config();
         let mut seen: HashMap<u32, u32> = HashMap::new();
         let mut entered: HashMap<u32, u32> = HashMap::new();
@@ -758,8 +775,6 @@ pub(crate) mod tests {
             }
         }
         println!("{seen:?} entered {entered:?}");
-        assert!(seen.len() >= 8, "coverage {seen:?}");
-        let fam = |r: &[u32]| r.iter().map(|s| entered.get(s).copied().unwrap_or(0)).sum::<u32>();
-        assert!([&[1][..], &[2, 3, 4, 5, 6, 7], &[14, 15], &[25], &[26]].iter().all(|f| fam(f) >= 2), "entries {entered:?}");
+        (seen, entered)
     }
 }

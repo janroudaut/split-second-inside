@@ -217,16 +217,17 @@ def unit_quat(r):
     return [f32(x / n) for x in q]
 
 
-def machine(seed=71, n=260):
+def machine(seed=71, n=260, pool=None):
     """`0x8cd730(ctx)`: dispatcher, common work and the handlers in `IMPLEMENTED`; owner = the base image plus few deltas."""
     r = random.Random(seed)
     rows = []
     tries = 0
+    pool = IMPLEMENTED if pool is None else pool
     while len(rows) < n:
         tries += 1
         e = CrashEnv()
         inp, o = [], []
-        prev = 0x1D if r.random() < 0.5 else r.choice(sorted(IMPLEMENTED - {0x1D}))
+        prev = 0x1D if r.random() < 0.5 else r.choice(sorted(pool - {0x1D}))
         kind = r.choice([0, 1, 2, 2, 3, 4, 5, 7, 7])
         human = r.randrange(2)
         e.w32(ST + 0xC, prev)
@@ -259,7 +260,7 @@ def machine(seed=71, n=260):
         for off in (0x570, 0x574, 0x578, 0x57C, 0x580, 0x584, 0x588, 0x58C, 0x590):
             own_f(e, inp, off, rnd_f(r, 0.1, 3) if off in (0x574, 0x578, 0x57C, 0x580) else rnd_f(r, 10, 85))
         if prev == 0x1D and kind != 7 and r.random() < 0.7:
-            target = r.choice(sorted(IMPLEMENTED - {0x1D, 0x1B}))
+            target = r.choice(sorted(pool - {0x1D, 0x1B}))
             row = kind + (0 if human else 6)
             table = 0x70 * row if row < 6 else 0x2A0 + 0x70 * (row - 6)
             for i in range(28):
@@ -334,7 +335,7 @@ def machine(seed=71, n=260):
         rays_script(e, r, inp)
         e.run_fn(0x8CD730, ecx=ST, args=[CTXA])
         after = e.r32(ST + 0xC)
-        if after not in IMPLEMENTED:
+        if after not in pool:
             continue
         o.append(("ost", [e.r32(ST + 4 * k) for k in range(0x130 // 4)]))
         o += [("ovel", e.getf(BODY, 0x1A0, 4)), ("oang", e.getf(BODY, 0x1B0, 4)), ("orng", e.r32(RNG))]
