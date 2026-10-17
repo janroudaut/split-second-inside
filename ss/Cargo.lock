@@ -1696,6 +1696,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "ss-game"
+version = "0.1.0"
+
+[[package]]
 name = "ss-native"
 version = "0.1.0"
 dependencies = [
@@ -1718,6 +1722,19 @@ dependencies = [
 name = "ss-render"
 version = "0.1.0"
 dependencies = [
+ "wgpu",
+]
+
+[[package]]
+name = "ss-rewind"
+version = "0.1.0"
+
+[[package]]
+name = "ss-shader"
+version = "0.1.0"
+dependencies = [
+ "naga",
+ "pollster",
  "wgpu",
 ]
 
