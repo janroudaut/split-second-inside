@@ -103,3 +103,19 @@ One line per adapter (`[i] name (vendor, type, api, driver, surface ok|rejected)
 - Variable-refresh detection; battery-aware choice (a "low power" preference).
 - A settings screen: `offered_rates` is ready, the menu belongs to the interface work.
 - Applying the plan in a browser frame loop.
+
+## Test on the user's Windows laptop (2026-10-17)
+
+Hardware: Intel Iris Xe + NVIDIA GeForce RTX 3070 Ti Laptop GPU, a 240 Hz panel. `ss-native` built for `x86_64-pc-windows-gnu` from WSL (`tools/win-run.sh`) and run through WSL interop. `SS_FRAMES` reaches the Windows process only with `WSLENV=SS_FRAMES`.
+
+| Observation | Tag |
+|---|---|
+| wgpu lists 5 adapters: Intel (Vulkan, DX12), NVIDIA (Vulkan, DX12), Microsoft Basic Render Driver (CPU, DX12); all report `surface ok`, including the discrete GPU on a hybrid laptop. | [obs] |
+| Default choice: NVIDIA RTX 3070 Ti, DX12, "hybrid system, discrete GPU preferred over integrated Intel". `--adapter Intel` selects the Intel DX12 entry by override. | [obs] |
+| winit reports the monitor at 240000 mHz; offered rates: 30, 60, 120, 144, 165, 240. | [obs] |
+| `--display-rate 240` gives target 240 Hz, FIFO, vsync-locked, 4 renders per tick; `144` gives a timer plan, 2.4 renders per tick; `uncapped` selects Mailbox. | [obs] |
+| Measured pacing (frames over wall time, startup of 2.8 s subtracted): 30 Hz about 31 fps, 60 Hz about 63, 144 Hz 152 fps (+5.8 %), 240 Hz 247.6 fps (+3 %), uncapped about 496 fps for the triangle. | [obs], approximate |
+| In Chrome on the same machine the three WebGPU power preferences all return the Intel Iris Xe: the web build cannot select the NVIDIA GPU. | [obs] |
+
+**[?]** The 144 Hz timer plan overshoots by about 6 %: the 2 ms spin and the Windows sleep granularity were not tuned (a higher-resolution timer is the candidate). Whether FIFO presentation gates frames on a 240 Hz panel in windowed mode, or the compositor does, was not isolated. DX12 is preferred over Vulkan by hypothesis; both work. The window opens on the desktop during the runs.
+
