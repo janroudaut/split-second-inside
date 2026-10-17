@@ -1,0 +1,29 @@
+//! Deterministic rigid-body world replacing the Havok 5.5 subset Split/Second uses (docs/25-physics-crate.md).
+//! Pure computation: no I/O, no threads, no clock; the platform layer owns time and files.
+#![forbid(unsafe_code)]
+
+pub mod body;
+pub mod broadphase;
+pub mod bvh;
+pub mod ccd;
+pub mod config;
+pub mod constraint;
+pub mod contact;
+pub mod filter;
+pub mod gjk;
+pub mod math;
+pub mod narrow;
+pub mod poly;
+pub mod query;
+pub mod shape;
+pub mod solver;
+pub mod tables;
+pub mod toi;
+pub mod world;
+
+pub use body::{Body, BodyDesc, BodyId, MotionType};
+pub use config::{WorldConfig, FIXED_DT, SHIPPED_GRAVITY};
+pub use filter::CollisionFilter;
+pub use math::{v3, Aabb, Quat, Tf, V3};
+pub use shape::Shape;
+pub use world::World;
