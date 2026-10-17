@@ -296,6 +296,7 @@ check("without funclets and the protection stub: 33,217 functions, 7,037,939 byt
       == (33217, 7037939, 7864, 17707, 3814032, 27575, 8919, 22822, 4784497, 29057))
 check("game+rest (studio code, STL instantiations, small libraries not separable): 17,224 functions, 3,749,530 bytes; strict L 5,309, M 7,768, H 13,922; with tails 5,955 / 11,555 / 14,625",
       t("game+rest")[:5] == (17224, 3749530, 5309, 7768, 13922) and te("game+rest")[2:5] == (5955, 11555, 14625))
+check("588 functions (190,121 bytes) have no reference at all in the whole executable, 451 of them Havok", (len(noref), b(noref), len(set(by["Havok 5.5"]) & noref)) == (588, 190121, 451))
 check("every zone obeys L <= M <= H in both graphs, and strict <= with tails", all(t(l)[2] <= t(l)[3] <= t(l)[4] and te(l)[2] <= te(l)[3] <= te(l)[4] and S[1] <= SE[1] and S[2] <= SE[2] for l in LIBS))
 check("with tails the whole executable reaches L 19.5 %, M 50.0 %, H 70.1 % of the 45,679 functions", [round(100 * len(x) / len(fns), 1) for x in SE] == [19.5, 50.0, 70.1])
 pie = [("Game code and unseparated rest", b(by["game+rest"])), ("Unlisted bytes (no function entry)", unlisted), ("Havok 5.5", b(by["Havok 5.5"])),
@@ -448,6 +449,14 @@ thunk = next(u for u in users[addDSP] if is_thunk(u))
 ok_imm = {owner_ext(x) for x in thunk_imm[thunk] if owner_ext(x) is not None and x in imm_fields(owner_ext(x))}
 check("the plain 4-byte scan lists Havok function 0x634340 as holding the address of the FMOD addDSP thunk (bytes inside an x87 sequence, no operand); decoding the owner rejects it, so every importer count above is instruction-validated",
       0x634340 in ime[thunk] and 0x634340 not in ok_imm, sorted(hex(c) for c in ime[thunk]))
+
+hc = [a for a, (d, n) in iat.items() if n in ("HeapCreate", "HeapDestroy")]
+check("the OEP 0x118f150 lies in .secu, so the CRT start-up chain is not a root: HeapCreate and HeapDestroy (called from 0x75e135, a CRT function) are the only 2 imports unreached at H",
+      pe.OPTIONAL_HEADER.AddressOfEntryPoint + pe.OPTIONAL_HEADER.ImageBase == 0x118F150 and 0x118F150 >= 0x118E000
+      and {o for a in hc for o in users[a]} == {0x75E135} and 0x75E135 not in SE[2] and sum(r[0] - r[4] for r in imp.values()) == 2, sum(r[0] - r[4] for r in imp.values()))
+check("Havok licence strings: the Animation evaluation-key message is used by 0x6a5ff0 (reached by no bound), the Physics one by 0x6e29b0 (reached at M and H, not at L)",
+      [v for k, v in gz.items() if k.startswith("Havok Animation evaluation key")] == ["006a5ff0"] and [v for k, v in gz.items() if k.startswith("Havok Physics evaluation key")] == ["006e29b0"] and
+      0x6A5FF0 not in SE[2] and 0x6E29B0 in S[1] and 0x6E29B0 not in S[0] and L[0x6A5FF0] == L[0x6E29B0] == "Havok 5.5")
 exe_imp = sum(r[0] for r in imp.values())
 used_M = sum(r[3] for r in imp.values())
 print("    ", [hex(f) for f in out_]); print("    all imports", exe_imp, [sum(r[i] for r in imp.values()) for i in range(1, 6)])
