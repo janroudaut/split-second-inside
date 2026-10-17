@@ -136,12 +136,12 @@ cheap to run and harder to maintain.
 
 ## 4. The decision registry
 
-`docs/21` records the answers to the questions the agents raised (six from the Rust agent, six from the formats agent, plus two decisions of the user). **[obs]** The table has 15
+`docs/21` records the answers to the questions the agents raised (six from the Rust agent, six from the formats agent, plus two decisions of the user). **[obs]** The table has 16
 entries.
 
 | Status | Entries | Count |
 |---|---|---|
-| decided | C1 (no synchronous `Storage`), C3 (colour chain, values to finish), C4 (FOV), C5 (no direct `ss-render` to `ssark` link), C7 (accept as many pads as possible), C8 (virtual controller on touch devices), C9 (display rates above 30 fps) | 6 |
+| decided | C1 (no synchronous `Storage`), C3 (colour chain, values to finish), C4 (FOV), C5 (no direct `ss-render` to `ssark` link), C7 (accept as many pads as possible), C8 (virtual controller on touch devices), C9 (display rates above 30 fps), C10 (graphics adapter selection) | 6 |
 | in progress | C2 (browser test, `wasm-bindgen`) | 1 |
 | result | C6 (gamepads) | 1 |
 | inferred | B2 (×4 offsets and word-swapped `u64`) | 1 |
