@@ -24,6 +24,9 @@
   - [22 — Middleware usage](22-middleware-usage.md)
 - Review
   - [Review plan](review/00-plan.md)
+  - [Ch. 0 — Foreword](review/00-foreword.md)
+  - [Ch. 1 — Overview](review/01-overview.md)
+  - [Ch. 2 — Data and archives](review/02-data-and-archives.md)
   - [Digs (datable facts)](review/digs.md)
   - [Ch. 3 — Main loop](review/03-main-loop.md)
   - [Cameras](review/cameras.md)
@@ -37,6 +40,11 @@
   - [Ch. 10 — Interface](review/10-interface.md)
   - [Ch. 11 — Network](review/11-network.md)
   - [Ch. 12 — Memory, jobs and streaming](review/12-memory-and-streaming.md)
+  - [Ch. 6 — Driving and collisions](review/06-driving-and-collisions.md)
+  - [Ch. 14 — The middlewares](review/14-middleware.md)
+  - [Ch. 15 — Platforms and console legacy](review/15-platforms.md)
+  - [Ch. 16 — What the port learned](review/16-what-the-port-learned.md)
+  - [Ch. 17 — Annexes](review/17-annexes.md)
 - Follow-up
   - [Mistakes](mistakes.md)
   - [Questions](QUESTIONS.md)

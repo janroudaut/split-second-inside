@@ -23,12 +23,15 @@ Logbook kept as the work progresses (successes **and** mistakes). The summary po
 | [15-original-game-architecture.md](15-original-game-architecture.md) | Architecture of the original game, with Mermaid diagrams |
 | [16-havok-packfiles.md](16-havok-packfiles.md) | Rust reader for Havok 5.5 packfiles (agent A): 193 files, 102,058 objects |
 | [17-irds-r0108-formats.md](17-irds-r0108-formats.md) | IRDS, RDHS, r0108 formats (agent B): materials, shaders, models; 4 checks |
-| [18-rust-skeleton.md](18-rust-skeleton.md) | Native + wasm Rust skeleton (agent C): wgpu 30, winit 0.30, controller and resolution plan |
+| [18-rust-skeleton.md](18-rust-skeleton.md) | Rust workspace skeleton; gamepad input (original DirectInput pipeline, 45 default rows) and arbitrary resolutions (C4 FOV rule) |
 | [19-vehicle-collisions.md](19-vehicle-collisions.md) | Chassis collisions: 32×32 type table, filter, response, events |
 | [20-specs-and-checks.md](20-specs-and-checks.md) | Specs/checks-before-code method, `unsafe` rule, what the checks corrected |
 | [21-decision-registry.md](21-decision-registry.md) | Decision register: answers to the agents' questions, evidence, certainty |
-| [22-middleware-usage.md](22-middleware-usage.md) | Plan: linked vs used functions (Havok, FMOD, D3D, XInput), dead code |
+| [22-middleware-usage.md](22-middleware-usage.md) | Middleware linked vs reached: one closure for Havok, Scaleform, Quazal, zlib, CRT and 17 DLLs, strict and function-tail graphs, 45,679 functions, dead-code shares (Havok 11.9 % unreferenced) |
 | [review/00-plan.md](review/00-plan.md) | **Architecture review in the Sanglard style**: charter, chapters, status, work order |
+| [review/00-foreword.md](review/00-foreword.md) | Chapter 0: method (static analysis only), limits (protection, no launching), certainty tags, conventions, provenance (written by Claude under human direction), chapter map (`check_chapters_0_15_16_17.py`) |
+| [review/01-overview.md](review/01-overview.md) | Chapter 1: the executable (sections, link date, protection stub), third-party share of .text, platforms, engine layers, map of the review |
+| [review/02-data-and-archives.md](review/02-data-and-archives.md) | Chapter 2 — Data and archives: 42 archives, flag-byte LZSS, case-insensitive `h*31+c` path hash (exe `0x571080`), 2,594 of 26,665 names recovered, content kinds (`check_chapter2.py`) |
 | [review/digs.md](review/digs.md) | Digs: measured datable facts, rules for the period sidebars |
 | [review/03-main-loop.md](review/03-main-loop.md) | Chapter 3: startup, game states, 30 Hz frame loop, 1/60 s fixed timestep, substep order |
 | [review/cameras.md](review/cameras.md) | Cameras: Tripod/Cameras, `Cameras/Data` data, director grammar |
@@ -42,6 +45,11 @@ Logbook kept as the work progresses (successes **and** mistakes). The summary po
 | [review/10-interface.md](review/10-interface.md) | Chapter 10: Scaleform GFx 2.x linked vs reached, home-made `AppGfx::cRenderer`, 324 typed `Gfx…_T`/`as…_T` commands = bound ActionScript function names, 136 `.gfx` movies, front-end as a 3D scene (22 layers = 22 screen classes), HUD params, UI position in the frame loop (`check_interface.py`, 66 assertions) |
 | [review/11-network.md](review/11-network.md) | Chapter 11: Quazal NetZ/Rendez-Vous, the Net/ATVNet layers, the `cATVNetManager` singleton and its modes, the three server environments, state machines, leaderboards, `NetTemp` tick variables, what the port keeps or stubs (`check_network.py`, 44 checks) |
 | [review/12-memory-and-streaming.md](review/12-memory-and-streaming.md) | Chapter 12: allocators (Slag heap, per-thread, 64 MiB), thread census (15 sites), JobStream, BackgroundLoader, overlapped file reads, sector streaming budgets, unread tweaks, port requirements (`check_memory.py`, 102 checks) |
+| [review/06-driving-and-collisions.md](review/06-driving-and-collisions.md) | Chapter 6 — Driving and collisions: Havok vehicle kit linked but never built, 227 settings in 17 registrars, 32x32 collision-type table, mass factors, tree B unread (`check_chapter6.py`) |
+| [review/14-middleware.md](review/14-middleware.md) | Chapter 14: the middlewares linked, used, replaced and dead; ranges between a strict and a tails reachability graph; imports per DLL (`check_middleware_usage.py`) |
+| [review/15-platforms.md](review/15-platforms.md) | Chapter 15: console heritage in the PC build: PS3/Xenon voice-over pairs, mixer presets, console-named params file, per-console shadow tweaks, UI movie entry points, `…Tex360` shader names, word order in `r0108`; what the PC build selects is open |
+| [review/16-what-the-port-learned.md](review/16-what-the-port-learned.md) | Chapter 16: Rust without `unsafe`, the browser target, checks before code, the decision registry, what worked and what failed by mistake family |
+| [review/17-annexes.md](review/17-annexes.md) | Chapter 17: glossary, index of cited addresses, all checks with their claims, mistakes index by family |
 | [mistakes.md](mistakes.md) | Chronological log of all mistakes |
 | [QUESTIONS.md](QUESTIONS.md) | Pending questions for the user (non-blocking for the supervisor) |
 
