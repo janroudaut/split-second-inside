@@ -239,3 +239,18 @@ Chronological. Format: *what happened → cause → fix*.
 118. **`GetOverlappedResult` missing from an IAT call scan (T19)**: it is called through `call ebp` after `mov ebp,[iat]`. Fix: search the IAT access, not the `call`. Same family as no. 62 and 89.
 119. **Callers invisible in `calls.tsv` (T19)**: `0x5733a0` (`CreateFile` wrapper) and `0xa17030` (Scaleform page commit) are reached only through vtable slices or off-table calls. Fix: raw `rel32` scan plus a search for stored addresses.
 120. **Check labels stronger than their code, first draft (T19)**: several tautological assertions (`or True`, `is False and True`) found on review. Removed or rewritten. Same family as no. 64, 67, 74 and 98.
+121. **Havok zone drawn too wide (T5)**: the first upper bound `0x759000` included the `jmp [iat]` thunks and the CRT (`0x7566xx`, `0xb18xxx`), creating false entry points (called 1,226 times). Bounds now sit on the first hk vtable store and the start of the thunks (`0x755d54`).
+122. **Data references taken for game calls (T5)**: 214 `.rdata` words pointing into Havok (`hkClass` reflection tables, exception-cleanup funclets) were counted as roots. Only calls, immediates and slots of non-hk classes count now.
+123. **Constructors "without callers" by mistake (T5)**: raw words found in the file were vtable slots (destructors). Exclude vtable positions before concluding.
+124. **`hkpVehicleViewer` classed in the vehicle kit (T5)**: the regex `hkpVehicle` matched it. Viewer excluded; the kit stays at 14 classes.
+125. **Tautological assertion written then removed (T5)**: `all(not any(c for c in [text[:0]]))` in the stub check. Replaced by tests on rel32 and immediates.
+126. **Vehicle kit assumed active from shared member names (T5)**: `docs/12` and `docs/19` deduced use from name identity alone (earlier no. 61-62 family). A reachability test shows 14 classes linked, never built; the only outside entry is the type-info stub `0xb79080`; no packfile names them.
+127. **Event slots sized 0xb0 (T3)**: the stride came from a partial listing. The slots are 0xc0 bytes, confirmed against the allocation and the dispatch offsets.
+128. **"Physics step" taken for a step (T3)**: the call only starts the worker and waits for it; the step runs on the worker thread.
+129. **Gravity default quoted instead of the shipped value (T3)**: the constructor default was read instead of the loaded value. The shipped value is 16.0, read through the holder pointer `0xd710ac`.
+130. **Truncated function size in the filter replay (T3)**: the function end was cut short. The replay counts 117 call sites, 112 executing under the static flags.
+131. **Tautological assertions in the first check draft (T3)**: assertions that could not fail (`... if False else None`). Replaced by assertions measured on the exe bytes.
+132. **Unverified entry count 15,199 (T7)**: a total copied from a note without recounting. `check_names.py` recounts 26,665 distinct entry hashes; the old figure is withdrawn.
+133. **Cross product of two 272k vocabularies (T7)**: the `pool × pool` audio stage was not sized before launch and was killed for memory. Each cross product now prints its size first; the stage crosses a 47-name list with the vocabulary.
+134. **Digit-only legacy names accepted (T7)**: the shape filter did not require a letter in the file name. A letter is now required in the last path component.
+135. **Chance-hit bound read as grade (T7)**: the bound ignores the type filter and overestimates coincidences (grade C) while letting visible coincidences through. Grade C rows stay in the table but are not exported to `ssark/names.tsv`.
