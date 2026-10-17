@@ -94,6 +94,9 @@ check("RTTI: 8 Quazal classes name a console (cRVPS3Player(Results), cRVXenonPla
       len(plat) == 8 and all(c.endswith("@Quazal@@") for c in plat), f"{len(plat)}")
 
 shadow = [s for s in STR if re.search(r"(^|/)(ps3|xenon)/(bias|slope)\d$", s)]
+sh_funcs = {func_of(x) for n in shadow for a in STR[n] for x in text_refs(a)}
+check("all 16 per-console shadow names are referenced from code, and only from 0x84d850 and 0x84eef0", sh_funcs == {0x84D850, 0x84EEF0}
+      and all(text_refs(a) for n in shadow for a in STR[n]), f"{sorted(map(hex, sh_funcs))}")
 check("16 per-console shadow tweak names: 12 sun-shadow single-player (ps3|xenon x bias|slope x 0..2) + 4 SplitScreen (index 0)",
       len(shadow) == 16 and sum(s.startswith("SplitScreen/") for s in shadow) == 4, f"{len(shadow)}: {sorted(shadow)[:3]}...")
 
