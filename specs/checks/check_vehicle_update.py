@@ -404,15 +404,104 @@ check("ray set-up 0x8c0bf0: the ray runs 50.0 beyond the wheel position origin +
       has(0x8C0BF0, F[0x8C0BF0], "movss", "xmm0, dword ptr [0xc35238]") or has(0x8C0BF0, F[0x8C0BF0], "mulss", "xmm0, dword ptr [0xc35238]")
       or any("0xc35238" in i.op_str for i in insns(0x8C0BF0)))
 
+# ---------------------------------------------------------------- 8b. phase B: body roll, low-speed, steering, nudge, Nemesis settings
+def seq(start, size=None):
+    return [(i.mnemonic, i.op_str) for i in insns(start, size if size is not None else function_size(start))]
+
+
+def retn(start):
+    return seq(start)[-1]
+
+
+def real_end(start):
+    """Real size: functions.tsv size, extended over a final `ret` the export leaves out."""
+    return function_size(start)
+
+
+sp = seq(0xB20650)
+check("spring step 0xb20650 (177 bytes, ret 4): accumulator -= (pos - target) * k, v = a * inv_mass * dt - damping * v + v, both clamps through -0.0 - limit, accumulator cleared at the end",
+      real_end(0xB20650) == 177 and retn(0xB20650) == ("ret", "4") and ("movss", "xmm1, dword ptr [ecx + 0x1c]") in sp and ("subss", "xmm1, dword ptr [ecx + 0x14]") in sp
+      and ("mulss", "xmm1, dword ptr [ecx + 4]") in sp and ("mulss", "xmm0, dword ptr [ecx]") in sp and ("movss", "xmm1, dword ptr [0xba1c8c]") in sp
+      and ("subss", "xmm0, dword ptr [ecx + 0x10]") in sp and ("subss", "xmm1, dword ptr [ecx + 0xc]") in sp and sp[-2] == ("movss", "dword ptr [ecx + 0x18], xmm0")
+      and f32(data, 0xBA1C8C) == 0.0 and str(f32(data, 0xBA1C8C)) == "-0.0")
+sc = seq(0xB20600)
+check("spring init 0xb20600 (ret 0x14): [0] = 1.0 / arg0, [4] = arg1, [8] = arg2, [0xc] = arg3, [0x10] = arg4; reset 0xb20570 clears +0x14..+0x20",
+      real_end(0xB20600) == 65 and retn(0xB20600) == ("ret", "0x14") and sc[:2] == [("movss", "xmm0, dword ptr [0xba0b20]"), ("divss", "xmm0, dword ptr [esp + 4]")]
+      and [m for m, o in seq(0xB20570)].count("movss") == 4 and f32(data, 0xBA0B20) == 1.0)
+br = seq(0x8D1F10)
+check("body roll 0x8d1f10 (433 bytes, ret 0x10): two spring inits, two steps, two rotation matrices (0x5768a0), one product (0x449710); drift selects +0x14/+0x3c, normal +0 /+0x28 of the settings",
+      real_end(0x8D1F10) == 433 and retn(0x8D1F10) == ("ret", "0x10")
+      and calls(0x8D1F10) == [0xB20600, 0xB20600, 0xB20650, 0xB20650, 0x5768A0, 0x5768A0, 0x449710]
+      and ("lea", "edi, [eax + 0x14]") in br and ("lea", "ebx, [eax + 0x3c]") in br and ("lea", "ebx, [edi + 0x28]") in br
+      and ("lea", "ebp, [esi + 0x34]") in br and ("lea", "ecx, [esi + 0x58]") in br
+      and ("mulss", "xmm0, dword ptr [0xba4c8c]") in br and ("mulss", "xmm0, dword ptr [edi + 8]") not in br and ("mulss", "xmm0, dword ptr [esp + 0xb4]") in br)
+check("0x5768a0 axis-angle matrix (354 bytes, ret 8): fcos then fsin of the same angle, 9 stores at +0, 4, 8, 0x10, 0x14, 0x18, 0x20, 0x24, 0x28; 0x449710 is a cdecl 3x3 product (596 bytes, 9 stores through eax)",
+      real_end(0x5768A0) == 354 and retn(0x5768A0) == ("ret", "8") and [m for m, o in seq(0x5768A0)].count("fcos") == 1 and [m for m, o in seq(0x5768A0)].count("fsin") == 1
+      and sorted(o for m, o in seq(0x5768A0) if m == "movss" and o.startswith("dword ptr [eax")) == sorted(("dword ptr [eax + %s], xmm1" % (hex(k) if k > 9 else k)) if k else "dword ptr [eax], xmm1" for k in (0, 4, 8, 0x10, 0x14, 0x18, 0x20, 0x24, 0x28))
+      and real_end(0x449710) == 596 and retn(0x449710) == ("ret", "")
+      and sorted(o.split(",")[0] for m, o in seq(0x449710) if m == "movss" and o.startswith("dword ptr [eax")) == sorted(("dword ptr [eax + %s]" % (hex(k) if k > 9 else k)) if k else "dword ptr [eax]" for k in (0, 4, 8, 0x10, 0x14, 0x18, 0x20, 0x24, 0x28)))
+ls_ = seq(0x8D2360)
+check("low-speed 0x8d2360 (276 bytes, ret 0x28) calls 0x8d21b0 (422 bytes, ret 0x1c) once; rear power -> vehicle +0x1084/+0x1414, front -> +0x964/+0xcf4; 0.05 (0xba108c) switches the front term off",
+      real_end(0x8D2360) == 276 and retn(0x8D2360) == ("ret", "0x28") and calls(0x8D2360) == [0x8D21B0] and real_end(0x8D21B0) == 422 and retn(0x8D21B0) == ("ret", "0x1c")
+      and all(("movss", "dword ptr [edi + 0x%x], xmm%d" % (o, r_)) in ls_ for o, r_ in ((0x1084, 1), (0x1414, 1), (0x964, 0), (0xCF4, 0)))
+      and ("comiss", "xmm2, dword ptr [0xba108c]") in ls_ and abs(f32(data, 0xBA108C) - 0.05) < 1e-8)
+lc = [(a_, f32(data, a_)) for a_ in range(0xD48CE8, 0xD48D08, 4)]
+check("low-speed constants: 40, 40, 0.7, 15, 30, 20, 20, -20 at 0xd48ce8..0xd48d04 (none registered as a tweak), thresholds 0.25 (0xc6fe50), 1e-6 (0xc37d78), 0.9 (0xba1c50), 0.1 (0xba0d5c), -1.0 (0xba0d54)",
+      [round(v, 6) for _, v in lc] == [40.0, 40.0, 0.7, 15.0, 30.0, 20.0, 20.0, -20.0] and all(tweak_name(data, a_) is None for a_, _ in lc)
+      and [round(f32(data, a_), 7) for a_ in (0xC6FE50, 0xC37D78, 0xBA1C50, 0xBA0D5C, 0xBA0D54)] == [0.25, 1e-6, 0.9, 0.1, -1.0])
+cs_ = seq(0x8C1DB6, 0x8C1E39 - 0x8C1DB6)
+check("call site 0x8c1e34: low-speed gets this = veh+0x83c, veh, input state (ebx = veh+0x500), engine +0x280/+0x284, veh+0x564, veh+0x54c, (wheels < 4) and dt",
+      ("lea", "ecx, [esi + 0x83c]") in cs_ and ("fld", "dword ptr [eax + 0x284]") in cs_ and ("fld", "dword ptr [eax + 0x280]") in cs_ and ("movss", "xmm0, dword ptr [esi + 0x564]") in cs_
+      and ("mov", "cl, byte ptr [esi + 0x54c]") in cs_ and ("setb", "dl") in cs_ and ("cmp", "dword ptr [esi + 0x1854], 4") in cs_
+      and ("lea", "ebx, [esi + 0x500]") in seq(0x8C19A9, 16))
+st_ = seq(0x8D38E0)
+check("steering 0x8d38e0 (1,909 bytes, ret 0x20): calls acos 0x757e40, mass 0x629150 x2, curves 0x579220 x5, 0x8d3830, nudge 0x8d3170 and the drag force 0x8bdef0",
+      real_end(0x8D38E0) == 1909 and retn(0x8D38E0) == ("ret", "0x20")
+      and calls(0x8D38E0) == [0x757E40, 0x629150, 0x579220, 0x579220, 0x629150, 0x8D3830, 0x579220, 0x8D3170, 0x579220, 0x579220, 0x8BDEF0]
+      and ("add", "ecx, 0x48") in st_ and ("add", "ecx, 0x168") in st_ and ("add", "ecx, 0x1b0") in st_ and ("lea", "ecx, [eax + 0xd8]") in st_ and ("lea", "ecx, [eax + 0x90]") in st_
+      and ("lea", "ecx, [edx + 0x120]") in st_ and ("cmp", "byte ptr [edx + 0x278], 0") in st_)
+check("steering call site 0x8c1ac6: this = veh+0x550, 8 stack arguments (speed_mph, two mid-point pointers, veh, input state, flag byte, veh+0x124, dt)",
+      ("lea", "ecx, [esi + 0x550]") in seq(0x8C1A72, 0x8C1ACB - 0x8C1A72) and ("fld", "dword ptr [esi + 0x124]") in seq(0x8C1A72, 0x8C1ACB - 0x8C1A72)
+      and ("push", "ebx") in seq(0x8C1A72, 0x8C1ACB - 0x8C1A72) and calls(0x8C1A72, 0x8C1ACB - 0x8C1A72) == [0x8D38E0])
+sta = seq(0x8D3830)
+check("0x8d3830 (163 bytes, ret 0x14): max(stop force, 0.1), ratio clamped to [0, 1], curve at cfg+0, atan(ratio) by fpatan * 57.29578, plus the BSS tweak 0xd97c64 * throttle above 130 mph",
+      real_end(0x8D3830) == 163 and retn(0x8D3830) == ("ret", "0x14") and [m for m, o in sta].count("fpatan") == 1 and ("fmul", "dword ptr [0xbb8da0]") in sta
+      and ("comiss", "xmm0, dword ptr [0xd48dd0]") in sta and ("movss", "xmm0, dword ptr [0xd97c64]") in sta and f32(data, 0xD48DD0) == 130.0
+      and abs(f32(data, 0xBB8DA0) - 180 / np.pi) < 1e-4)
+nd = seq(0x8D3170)
+check("nudge 0x8d3170 (1,683 bytes, ret 8): returns when cfg+0x220 == 0, exp() through f2xm1/fscale twice, one fpatan for the azimuth, six azimuth bands (-60, -30, 0, 30, 60 and the 1/30 scale), wake + slots +0x40 / +0x44, set position, quaternion product, set rotation",
+      real_end(0x8D3170) == 1683 and retn(0x8D3170) == ("ret", "8") and [m for m, o in nd].count("f2xm1") == 2 and [m for m, o in nd].count("fscale") == 2 and [m for m, o in nd].count("fpatan") == 1
+      and [x.op_str for x in insns(0x8D3170) if x.mnemonic == "call" and x.op_str.startswith("0x")] == ["0x629150", "0x629150", "0x6345f0", "0x6345f0", "0x6319d0", "0x667af0", "0x61f960", "0x631a00"]
+      and [round(f32(data, a_), 6) for a_ in (0xBD595C, 0xBBF6C4, 0xBA38DC, 0xBA0D24, 0xBC4A50, 0xBA0C14, 0xBC4E78, 0xBC07AC)] == [-60.0, -30.0, 30.0, 60.0, 90.0, 0.033333, 2.0, 0.01])
+dr = seq(0x8BDEF0)
+check("0x8bdef0 (357 bytes, ret 8): force = vector * mass through slot +0x58 (0x58 read from the motion vtable), wheel floats +0x928/+0xcb8/+0x1048/+0x13d8 += (dir . v) / [wheel settings + 0xe0] * dt",
+      real_end(0x8BDEF0) == 357 and retn(0x8BDEF0) == ("ret", "8") and ("mov", "edx, dword ptr [eax + 0x58]") in dr
+      and all(("movss", "dword ptr [esi + 0x%x], xmm%d" % (o, r_)) in dr for o, r_ in ((0x928, 3), (0xCB8, 0), (0x1048, 0), (0x13D8, 1)))
+      and all(("divss", "xmm%d, dword ptr [%s + 0xe0]" % (r_, rg)) in dr for r_, rg in ((3, "eax"), (0, "ecx"), (0, "edx"), (1, "eax"))))
+tr = open(os.path.join(ROOT, "analysis/nemesis-truck-registry.tsv")).read().split("\n")[1:-1]
+sys.path.insert(0, os.path.join(ROOT, "tools/vehicle"))
+import registry_extract  # noqa: E402
+ev = registry_extract.run(0x82A2E0, 5730)
+check("Nemesis truck registrar 0x82a2e0 (5,730 bytes): 47 settings (41 floats, 3 curves, 1 vec3 ... ) reproduced by registry_extract and equal to analysis/nemesis-truck-registry.tsv; every offset is below 0x260",
+      real_end(0x82A2E0) == 5730 and len(ev) == 47 == len(tr) and [(e[0], e[2], hex(e[3])) for e in ev] == [(t.split("\t")[4], t.split("\t")[3], t.split("\t")[5]) for t in tr]
+      and max(e[3] for e in ev) < 0x260 and sorted(e[0] for e in ev).count("curve") == 3 and sorted(e[0] for e in ev).count("vec3") == 1)
+check("the truck update 0x7d4740 reads its curves 0x579220 at settings +0xc, +0x54, +0x114 (AccelerationVsSpeed, DecelerationVsSpeed, AccelMultiplierVsSteerAngle) and Max steer angle +4, TopSpeed +8, SteerDamping +0x15c",
+      has(0x7D4740, F[0x7D4740], "add", "ecx, 0xc") and has(0x7D4740, F[0x7D4740], "add", "ecx, 0x54") and has(0x7D4740, F[0x7D4740], "add", "ecx, 0x114")
+      and [x for x in insns(0x7D4740) if "+ 0x15c]" in x.op_str] != [] and [x for x in insns(0x7D4740) if "[eax + 8]" in x.op_str or "[ecx + 8]" in x.op_str] != [])
+check("not yet transcribed, bounded (real end, ret N): collision 0x8d2720 2,258 B ret 0x24, drift 0x8d4670 2,536 B ret 0x28, drive torque 0x8bff30 1,848 B ret 4 (calls 0x667590, 4 x 0x8ce010, 0x8ce780, 0x8cdaa0)",
+      (real_end(0x8D2720), retn(0x8D2720)) == (2258, ("ret", "0x24")) and (real_end(0x8D4670), retn(0x8D4670)) == (2536, ("ret", "0x28"))
+      and (real_end(0x8BFF30), retn(0x8BFF30)) == (1848, ("ret", "4")) and calls(0x8BFF30) == [0x667590, 0x8CE010, 0x8CE010, 0x8CE010, 0x8CE010, 0x8CE780, 0x8CDAA0])
+
 # ---------------------------------------------------------------- 9. byte fingerprints of the transcribed functions
 fp = {0x8C1450: None, 0x8BE590: None, 0x8BFD60: None, 0x8D2490: None, 0x8D1DC0: None, 0x8D1890: None, 0x579220: None, 0x5791F0: None,
       0x8D4120: None, 0x8DC600: None, 0x8DC6C0: None, 0x8BD830: None, 0x8BC810: None, 0x8CF4F0: None, 0x8CF1B0: None, 0x8D3000: None,
-      0x8D4270: None, 0x8C4C00: None}
+      0x8D4270: None, 0x8C4C00: None, 0xB20650: None, 0xB20600: None, 0x8D1F10: None, 0x5768A0: None, 0x449710: None, 0x8D2360: None, 0x8D21B0: None,
+      0x8D38E0: None, 0x8D3830: None, 0x8D3170: None, 0x8BDEF0: None, 0x82A2E0: None}
 prints = {hex(a): digest(a) for a in fp}
 fpfile = os.path.join(ROOT, "specs/data/vehicle-update-fingerprints.tsv")
 if os.path.exists(fpfile):
     exp = dict(r.split("\t") for r in open(fpfile).read().split("\n") if r)
-    check("sha256 fingerprints of the 18 transcribed functions match the pinned values", all(exp.get(k) == v for k, v in prints.items()), "pinned=%d" % len(exp))
+    check("sha256 fingerprints of the 30 transcribed functions match the pinned values", all(exp.get(k) == v for k, v in prints.items()), "pinned=%d" % len(exp))
 else:
     check("fingerprint file specs/data/vehicle-update-fingerprints.tsv exists (re-pin deliberately with --pin)", False)
 if "--pin" in sys.argv:
@@ -447,6 +536,27 @@ s = f(1000) * f(0.8) * f(9.81)
 check("lateral gravity example: m = 1000, col0 = (0.6, 0.8, 0, 0) -> (4708.8, 6278.4)", abs(s * f(0.6) - 4708.8) < 0.01 and abs(s * f(0.8) - 6278.4) < 0.01)
 check("catch-up example: amount 0.25 -> friction 1.5, top speed delta 7.5; amount -0.9 -> lower limit 0.2",
       f(2.0) * f(0.25) + f(1.0) == f(1.5) and f(30.0) * f(0.25) == f(7.5) and max(f(2.0) * f(-0.9) + f(1.0), f(0.2)) == f(0.2))
+
+# phase B examples (the numbers asserted by the Rust tests of spring, low_speed, steering)
+v1 = f(20) * f(1) * f(0.1) - f(0.5) * f(0) + f(0)
+p1 = v1 * f(0.1) + f(0)
+a2 = f(0) - (p1 - f(2)) * f(10)
+v2 = a2 * f(1) * f(0.1) - f(0.5) * v1 + v1
+check("spring examples: step 1 -> v 2.0, p 0.2; step 2 -> a 18, v 2.8, p 0.48 (float32)",
+      abs(v1 - 2.0) < 1e-6 and abs(p1 - 0.2) < 1e-6 and abs(a2 - 18) < 1e-5 and abs(v2 - 2.8) < 1e-5 and abs(v2 * f(0.1) + p1 - 0.48) < 1e-5)
+c2 = f(0.5) * f(0.5)
+fl = (f(1) - f(0.7)) * c2 + f(0.7)
+xs = (f(1) - fl) / fl
+sp_ = f(40) * xs * f(0.1)
+check("low-speed examples: speed 7.5 mph, gas 1 -> c2 0.25, limit 30, f 0.775, x 0.290323, spin 1.16129; rear 0.580645",
+      abs(c2 - 0.25) < 1e-7 and abs(fl - 0.775) < 1e-6 and abs(xs - 0.290323) < 1e-6 and abs(sp_ - 1.16129) < 1e-5 and abs(sp_ * f(0.5) - 0.580645) < 1e-5
+      and f(7.5) / f(15) == f(0.5))
+eff = f(-1.0) + f(np.exp(-(f(0.1) + f(0.5) * f(np.log(2)) - f(0.1)) / f(0.5)))
+S = f(1) * f(1) * f(0.25) * f(0.5) * f(0.8) * eff
+check("nudge example: effect -1 + 0.5 = -0.5, strength 1 * 0.25 * 0.5 * 0.8 * -0.5 = -0.05, angle 10 - 10 * -0.05 = 10.5, rotation 0.02 * -0.05 = -0.001",
+      abs(eff + 0.5) < 1e-6 and abs(S + 0.05) < 1e-6 and abs(f(10) - f(10) * S - 10.5) < 1e-5 and abs(f(0.02) * S + 0.001) < 1e-7)
+check("steering example: atan(0.01) = 0.572938 deg, 30 + that = 30.572939; drag vector z = -(1 * 0.2 * 1) * 2.2374146 = -0.44748292",
+      abs(f(np.degrees(np.arctan(0.01))) - 0.572938) < 1e-5 and abs(-(f(0.2) * K) + 0.44748292) < 1e-7 and abs(f(0.5) * f(2) * f(1000) / f(100000) - 0.01) < 1e-9)
 
 # the 71 configuration files and their archive names
 cars = {}
