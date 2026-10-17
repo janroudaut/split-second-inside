@@ -1,0 +1,9 @@
+[package]
+name = "ss-shader"
+version.workspace = true
+edition.workspace = true
+
+[dev-dependencies]
+naga = { version = "30", default-features = false, features = ["wgsl-in"] }
+wgpu = { workspace = true, features = ["vulkan", "gles"] }
+pollster = "1"
