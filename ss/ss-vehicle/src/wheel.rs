@@ -12,10 +12,12 @@ pub struct WheelRotation {
 }
 
 impl WheelRotation {
-    /// `radius` is `[wheel+0x40] + 0xe0` (the wheel settings; the quotient `80.45 / x` caps the angular velocity,
-    /// so `x` is read as the rolling radius **[inf]**; `wheel+0x48` is also overwritten by the dispatcher `0x8cd730`, see chapter 6b section 7).
-    pub fn integrate(&mut self, radius: f32, dt: f32) {
-        let hi = MAX_RIM_SPEED / radius;
+    /// `divisor` is `[wheel+0x40] + 0xe0`: an unregistered word of the wheel settings (the Wheels registrar registers
+    /// `WheelInertia` at `+0xe4`, nothing at `+0xe0`; no store to it exists in the vehicle code). `80.45 / divisor` caps
+    /// the velocity, which reads as a rolling radius if the word holds one **[?]**. `wheel+0x48` is also overwritten
+    /// by the dispatcher `0x8cd730` (chapter 6b section 7).
+    pub fn integrate(&mut self, divisor: f32, dt: f32) {
+        let hi = MAX_RIM_SPEED / divisor;
         let lo = -0.0 - hi;
         if lo > self.velocity {
             self.velocity = lo;
@@ -32,7 +34,7 @@ mod tests {
 
     #[test]
     fn clamps_to_rim_speed_over_radius_then_integrates() {
-        // radius 0.5 -> limit 80.45 / 0.5 = 160.9; velocity 200 -> 160.9; angle = (10 + 160.9) * 0.1 + 1 = 18.09
+        // divisor 0.5 -> limit 80.45 / 0.5 = 160.9; velocity 200 -> 160.9; angle = (10 + 160.9) * 0.1 + 1 = 18.09
         let mut w = WheelRotation { angle: 1.0, velocity: 200.0, extra_spin: 10.0 };
         w.integrate(0.5, 0.1);
         assert!((w.velocity - 160.9).abs() < 1e-3 && (w.angle - 18.09).abs() < 1e-3);

@@ -1,15 +1,18 @@
 //! Boundary between the driving model and the rigid-body world (docs/review/06b-vehicle-update.md section 7).
 //!
 //! The update reads the body, the wheel ray results and the contact data of the substep, and writes back only
-//! through the five motion slots below (offsets are the `hkpBoxMotion` vtable slots resolved in section 4.3 of the
+//! through the six motion slots below (offsets are the `hkpBoxMotion` vtable slots resolved in section 4.3 of the
 //! chapter). `ss-physics` is not a dependency: an adapter in the game crate implements these traits over its `World`.
 
 /// State of the rigid body at the start of the update (`body = [veh+0x584]`, offsets of the Havok body).
 pub trait RigidBodyView {
     /// `0x629150`: `1 / inverse mass`, 0 for an infinite mass.
     fn mass(&self) -> f32;
-    /// `+0x130`
-    fn position(&self) -> [f32; 3];
+    /// `+0x110`: translation of the body transform (the origin); what `0x6319d0` sets and the nudge moves.
+    fn origin(&self) -> [f32; 3];
+    /// `+0x130`: world centre of mass (`motion+0x60`); the lever arm of point forces (`0x644f60` subtracts it) and
+    /// of the steering point velocity. Differs from the origin by the rotated `Chassis/COM`.
+    fn center_of_mass(&self) -> [f32; 3];
     /// `+0x150` orientation quaternion x y z w
     fn orientation(&self) -> [f32; 4];
     /// rotation columns `+0xe0` (lateral), `+0xf0` (up), `+0x100` (forward), x y z w
@@ -27,13 +30,15 @@ pub trait RigidBodyCommands {
     fn set_linear_velocity(&mut self, v: [f32; 4]);
     /// slot `+0x44` (`0x629270`): replace the angular velocity.
     fn set_angular_velocity(&mut self, w: [f32; 4]);
-    /// slot `+0x54` (`0x644e80`): `impulse = force * dt` applied at `point` (slot `+0x4c`).
+    /// slot `+0x48` (`0x6292a0`): `v += impulse * inverse_mass`, 4 lanes.
+    fn apply_impulse(&mut self, impulse: [f32; 4]);
+    /// slot `+0x54` (`0x644e80`): `impulse = force * dt` applied at the world `point`, lever arm `point - center of mass` (slot `+0x4c`).
     fn apply_force_at_point(&mut self, dt: f32, force: [f32; 4], point: [f32; 4]);
     /// slot `+0x58` (`0x644e10`): `v += (force * dt) * inverse_mass`.
     fn apply_force(&mut self, dt: f32, force: [f32; 4]);
     /// slot `+0x5c` (`0x644ed0`): angular counterpart of `+0x58`.
     fn apply_torque(&mut self, dt: f32, torque: [f32; 4]);
-    /// `0x6319d0` / `0x631a00`: used by the rest freeze and the steering nudge.
+    /// `0x6319d0` (sets the origin, motion slot `+0x30`) / `0x631a00` (orientation, slot `+0x34`): used by the rest freeze and the steering nudge.
     fn set_position(&mut self, p: [f32; 4]);
     fn set_orientation(&mut self, q: [f32; 4]);
 }
@@ -82,6 +87,7 @@ pub struct ContactState {
 pub enum Command {
     LinearVelocity([f32; 4]),
     AngularVelocity([f32; 4]),
+    Impulse([f32; 4]),
     PointForce { dt: f32, force: [f32; 4], point: [f32; 4] },
     Force { dt: f32, force: [f32; 4] },
     Torque { dt: f32, torque: [f32; 4] },
@@ -94,6 +100,7 @@ impl Command {
         match *self {
             Command::LinearVelocity(v) => b.set_linear_velocity(v),
             Command::AngularVelocity(w) => b.set_angular_velocity(w),
+            Command::Impulse(i) => b.apply_impulse(i),
             Command::PointForce { dt, force, point } => b.apply_force_at_point(dt, force, point),
             Command::Force { dt, force } => b.apply_force(dt, force),
             Command::Torque { dt, torque } => b.apply_torque(dt, torque),
@@ -103,7 +110,7 @@ impl Command {
     }
 }
 
-/// Motion state with the exact semantics of slots `+0x40`, `+0x44`, `+0x58` and `+0x5c`, so the commands can be
+/// Motion state with the exact semantics of slots `+0x40`, `+0x44`, `+0x48`, `+0x58` and `+0x5c`, so the commands can be
 /// checked without a physics world.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct SimpleMotion {
@@ -119,6 +126,11 @@ impl RigidBodyCommands for SimpleMotion {
     }
     fn set_angular_velocity(&mut self, w: [f32; 4]) {
         self.angular = w;
+    }
+    fn apply_impulse(&mut self, impulse: [f32; 4]) {
+        for i in 0..4 {
+            self.velocity[i] += impulse[i] * self.inverse_mass;
+        }
     }
     fn apply_force_at_point(&mut self, _dt: f32, _force: [f32; 4], _point: [f32; 4]) {}
     fn apply_force(&mut self, dt: f32, force: [f32; 4]) {

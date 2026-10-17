@@ -10,7 +10,8 @@ const SECOND_MAX: f32 = 20.0; // 0xd48cfc
 const SECOND_HIGH: f32 = 20.0; // 0xd48d00
 const SECOND_LOW: f32 = -20.0; // 0xd48d04
 
-/// Fields `+0x04` `spin`, `+0x08` `extra` (never written here), `+0x0c` `second` (all cleared by `0x8d2190`).
+/// Fields `+0x04` `spin`, `+0x08` `extra`, `+0x0c` `second` (all cleared by `0x8d2190`). `extra` (vehicle `+0x844`) has
+/// no other store in `.text`: it stays 0 in the original **[obs]**, the field is kept for the sum's operand order.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct LowSpeed {
     pub spin: f32,

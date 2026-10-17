@@ -36,8 +36,8 @@ pub struct SteeringState {
 /// The body quantities the update reads (rigid body offsets in the names).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct BodyView {
-    /// `+0x130`
-    pub position: [f32; 3],
+    /// `+0x130`, the world centre of mass
+    pub center_of_mass: [f32; 3],
     /// `+0x1a0`
     pub linear_velocity: [f32; 3],
     /// `+0x1b0`
@@ -93,7 +93,7 @@ pub struct NudgeEffect {
     pub velocity: [f32; 4],
     /// `col1 * (SpinAway * s)`, added to the angular velocity (slot `+0x44`)
     pub angular_velocity: [f32; 4],
-    /// `col0 * (RepositionsAway * s)`, added to the position (`0x6319d0`)
+    /// `col0 * (RepositionsAway * s)`, added to the body origin `+0x110` (`0x6319d0`)
     pub position: [f32; 4],
     /// rotation about column 1 of the body, radians, composed into the orientation (`0x667af0`, `0x61f960`, `0x631a00`)
     pub rotation_about_col1: f32,
@@ -142,12 +142,12 @@ pub fn drag_force(v: [f32; 4], mass: f32) -> [f32; 4] {
 }
 
 /// `0x8bdef0` wheel part: increments of the per-wheel float at wheel `+0x48` (vehicle `+0x928`, `+0xcb8`, `+0x1048`,
-/// `+0x13d8`). `front_dir`/`rear_dir` are the vectors at vehicle `+0x8f0` and `+0x1010`; `inertia[k]` is `+0xe0` of
-/// the wheel settings (`wheel+0x40`).
-pub fn wheel_increments(front_dir: [f32; 3], rear_dir: [f32; 3], v: [f32; 4], inertia: [f32; 4], dt: f32) -> [f32; 4] {
+/// `+0x13d8`). `front_dir`/`rear_dir` are the vectors at vehicle `+0x8f0` and `+0x1010`; `divisor[k]` is `+0xe0` of
+/// the wheel settings object (`wheel+0x40`), an unregistered word (the registered neighbour at `+0xe4` is `WheelInertia`).
+pub fn wheel_increments(front_dir: [f32; 3], rear_dir: [f32; 3], v: [f32; 4], divisor: [f32; 4], dt: f32) -> [f32; 4] {
     let front = (front_dir[2] * v[2] + front_dir[1] * v[1]) + front_dir[0] * v[0];
     let rear = (rear_dir[2] * v[2] + rear_dir[1] * v[1]) + v[0] * rear_dir[0];
-    [front / inertia[0] * dt, front / inertia[1] * dt, rear / inertia[2] * dt, rear / inertia[3] * dt]
+    [front / divisor[0] * dt, front / divisor[1] * dt, rear / divisor[2] * dt, rear / divisor[3] * dt]
 }
 
 /// `0x8d3170`. `angle_deg` is `[this+8]`; the body effects are returned.
@@ -240,7 +240,7 @@ impl SteeringState {
         skip_drag: bool,
         dt: f32,
     ) -> SteeringOutput {
-        let r = [point[0] - b.position[0], point[1] - b.position[1], point[2] - b.position[2]];
+        let r = [point[0] - b.center_of_mass[0], point[1] - b.center_of_mass[1], point[2] - b.center_of_mass[2]];
         let (v, w) = (b.linear_velocity, b.angular_velocity);
         let vp = [
             (w[1] * r[2] - w[2] * r[1]) + v[0],

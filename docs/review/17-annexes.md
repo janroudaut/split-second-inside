@@ -216,7 +216,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_touch.py` | the virtual controller: every on-screen control reaches a bound row of the Xbox 360 table, no I/O and no dead zone in the touch logic, web glue in `ss-web` only, section 8.7 and decision C8 present | 16 |
 | `check_tools.py` | the `TweakVar` system, the `.params` loader, the debug menus, live updates | 13 |
 | `check_vehicle_configs.py` | two vehicle-setting trees: the game's config linked by name (71 files) and the Havok vehicle kit data | 6 |
-| `check_vehicle_update.py` | the per-vehicle update `0x8c1450`: substep order, call sequence, vehicle object and binder, the truck correction of `0x7d4740`, Havok motion slots, curve evaluator, constants and the 17 transcribed pieces, the Nemesis truck settings, the `ss-vehicle` crate | 6 |
+| `check_vehicle_update.py` | the per-vehicle update `0x8c1450`: substep order, call sequence, vehicle object and binder, the truck correction of `0x7d4740`, Havok motion slots, curve evaluator, constants and the 18 transcribed pieces, the Nemesis truck settings, the `ss-vehicle` crate | 6 |
 | `check_workspace_crates.py` | every member of the `ss/` workspace exists and has a role row in `docs/18` section 2 (the member list is read, no count is pinned) | 16 |
 | `check_vehicle_tree_b.py` | the second vehicle-settings tree has no reader, the 32 collision layers have names, the role of the chassis ray-reject listener | 6 |
 | `check_vehicle_registrars.py` | the 17 sibling registrars of `0x8df100` and the settings table they define (227 lines) | 6 |

@@ -449,6 +449,34 @@ lc = [(a_, f32(data, a_)) for a_ in range(0xD48CE8, 0xD48D08, 4)]
 check("low-speed constants: 40, 40, 0.7, 15, 30, 20, 20, -20 at 0xd48ce8..0xd48d04 (none registered as a tweak), thresholds 0.25 (0xc6fe50), 1e-6 (0xc37d78), 0.9 (0xba1c50), 0.1 (0xba0d5c), -1.0 (0xba0d54)",
       [round(v, 6) for _, v in lc] == [40.0, 40.0, 0.7, 15.0, 30.0, 20.0, 20.0, -20.0] and all(tweak_name(data, a_) is None for a_, _ in lc)
       and [round(f32(data, a_), 7) for a_ in (0xC6FE50, 0xC37D78, 0xBA1C50, 0xBA0D5C, 0xBA0D54)] == [0.25, 1e-6, 0.9, 0.1, -1.0])
+plain2 = {a_: v for a_, v in zip(range(0xD48CE8, 0xD48D08, 4), (40.0, 40.0, 0.7, 15.0, 30.0, 20.0, 20.0, -20.0))}
+plain2[0xD48DD0] = 130.0
+bad2, n2 = [], 0
+for a_ in list(plain2) + [0xD97C64]:
+    for w in word_sites(a_):
+        if not TEXT_LO <= w < TEXT_HI:
+            bad2.append((hex(a_), "not in .text", hex(w)))
+            continue
+        o = owner(w)
+        hit = [x for x in insns(o, function_size(o)) if x.address <= w < x.address + x.size and any(op.type == X.X86_OP_MEM and (op.mem.disp & 0xFFFFFFFF) == a_ for op in x.operands)]
+        n2 += 1
+        if not hit or hit[0].mnemonic not in READ_ONLY or hit[0].operands[0].type == X.X86_OP_MEM and hit[0].mnemonic in ("movss", "movaps"):
+            bad2.append((hex(a_), hex(w), hit[0].mnemonic + " " + hit[0].op_str if hit else "undecoded"))
+check("low-speed and steering constants (0xd48ce8..0xd48d04, 130 mph at 0xd48dd0) and the BSS tweak 0xd97c64: each of their %d references in the whole image is a read-only operand" % n2,
+      all(abs(f32(data, a_) - v) < 1e-6 for a_, v in plain2.items()) and not bad2 and n2 >= 10, str(bad2[:3]))
+stores_844, stores_e0 = [], []
+for fs_ in FUNCS:
+    if not TEXT_LO <= fs_ < 0xB9B000:
+        continue
+    for x in insns(fs_, function_size(fs_)):
+        if x.mnemonic in ("mov", "movss", "fstp", "fst", "movaps", "movups") and x.operands and x.operands[0].type == X.X86_OP_MEM:
+            d_ = x.operands[0].mem.disp & 0xFFFFFFFF
+            if d_ == 0x844 and x.operands[0].mem.base and 0x8B0000 <= x.address < 0x8E0000:
+                stores_844.append(hex(x.address))
+            if d_ == 0xE0 and 0x8B0000 <= x.address < 0x8E0000 and x.operands[0].mem.base and md.reg_name(x.operands[0].mem.base) != "esp":
+                stores_e0.append(hex(x.address))
+check("vehicle code 0x8b0000..0x8e0000: no store to a [reg + 0x844] (the low-speed `extra` term stays at its constructor 0); the only non-stack store to [reg + 0xe0] is the constructor 0x8dbe50 of the wheel sub-object at wheel+0x190 (called from 0x8cdb70), so the wheel-settings word +0xe0 is never written there",
+      stores_844 == [] and stores_e0 == ["0x8dbeb0"] and calls(0x8CDB00, F[0x8CDB00]).count(0x8DBE50) == 1, str(stores_844[:3]) + str(stores_e0[:5]))
 cs_ = seq(0x8C1DB6, 0x8C1E39 - 0x8C1DB6)
 check("call site 0x8c1e34: low-speed gets this = veh+0x83c, veh, input state (ebx = veh+0x500), engine +0x280/+0x284, veh+0x564, veh+0x54c, (wheels < 4) and dt",
       ("lea", "ecx, [esi + 0x83c]") in cs_ and ("fld", "dword ptr [eax + 0x284]") in cs_ and ("fld", "dword ptr [eax + 0x280]") in cs_ and ("movss", "xmm0, dword ptr [esi + 0x564]") in cs_
@@ -488,6 +516,20 @@ check("Nemesis truck registrar 0x82a2e0 (5,730 bytes): 47 settings (41 floats, 3
 check("the truck update 0x7d4740 reads its curves 0x579220 at settings +0xc, +0x54, +0x114 (AccelerationVsSpeed, DecelerationVsSpeed, AccelMultiplierVsSteerAngle) and Max steer angle +4, TopSpeed +8, SteerDamping +0x15c",
       has(0x7D4740, F[0x7D4740], "add", "ecx, 0xc") and has(0x7D4740, F[0x7D4740], "add", "ecx, 0x54") and has(0x7D4740, F[0x7D4740], "add", "ecx, 0x114")
       and [x for x in insns(0x7D4740) if "+ 0x15c]" in x.op_str] != [] and [x for x in insns(0x7D4740) if "[eax + 8]" in x.op_str or "[ecx + 8]" in x.op_str] != [])
+dft = seq(0x8D4670)
+check("drift 0x8d4670 (2,536 bytes, ret 0x28 = 10 stack arguments): 23 calls (curves 0x579220 x 12, wake + motion slots x 3, 0x8bdef0, mass x 3, 0x7aebd0, sign 0x4496d0); the callees 0x8d12d0 and 0x8d0ea0 end in a plain ret, so the six words pushed before them are arguments of the drift",
+      real_end(0x8D4670) == 2536 and retn(0x8D4670) == ("ret", "0x28")
+      and [x.op_str for x in insns(0x8D4670) if x.mnemonic == "call"] == ["0x579220"] * 5 + ["0x6345f0", "edx", "0x579220", "0x8bdef0", "0x579220", "0x629150", "0x7aebd0"] + ["0x579220"] * 3 + ["0x629150", "0x6345f0", "edx", "0x579220", "0x629150", "0x4496d0", "0x6345f0", "edx"]
+      and retn(0x8D12D0) == ("ret", "") and retn(0x8D0EA0) == ("ret", "") and ("call", "0x8d12d0") in seq(0x8C1D02, 0x8C1D74 - 0x8C1D02) and ("call", "0x8d0ea0") in seq(0x8C1D02, 0x8C1D74 - 0x8C1D02)
+      and ("call", "0x8d4670") in seq(0x8C1D02, 0x8C1D74 - 0x8C1D02))
+check("drift constants and settings: 10 mph in m/s (0xc3816c = 4.469444), 40 mph in m/s (0xc38168 = 17.877777), 1/2.2374146 (0xba7b7c), yaw limit 1.0 (0xd48e4c, no tweak registration); settings offsets 0x3ac (RearLatSlipToApplyExtraTorque) and 0x3b4 (RearLatSlipToApplyDampening); curves +0x48 +0x90 +0xd8 +0x120 +0x168 +0x1b0 +0x1f8 +0x240 +0x288 +0x2d0 +0x318 +0x360",
+      [round(f32(data, a_), 6) for a_ in (0xC3816C, 0xC38168, 0xD48E4C)] == [4.469444, 17.877777, 1.0] and tweak_name(data, 0xD48E4C) is None
+      and all(("movss", "xmm0, dword ptr [edx + 0x%x]" % o) in dft or ("comiss", "xmm0, dword ptr [edx + 0x%x]" % o) in dft for o in (0x3AC,)) and ("comiss", "xmm4, dword ptr [edx + 0x3b4]") in dft
+      and all(any(x.mnemonic in ("add", "lea") and ("0x%x" % o) in x.op_str for x in insns(0x8D4670)) for o in (0x48, 0x90, 0xD8, 0x120, 0x168, 0x1B0, 0x1F8, 0x240, 0x288, 0x2D0, 0x318, 0x360)))
+check("motion slot +0x48 = 0x6292a0 (v += impulse * inverse mass, 78 bytes) and 0x7aebd0 (42 bytes) wakes the body then calls slot +0x58; 0x4496d0 is the sign function (-1 if the argument is negative, else +1)",
+      u32(data, 0xBF077C + 0x48) == 0x6292A0 and real_end(0x6292A0) == 78 and ("fadd", "dword ptr [ecx + 0xd0]") in seq(0x6292A0) and ("fmul", "st(1)") in seq(0x6292A0)
+      and real_end(0x7AEBD0) == 42 and calls(0x7AEBD0)[:1] == [0x6345F0] and ("mov", "eax, dword ptr [eax + 0x58]") in seq(0x7AEBD0)
+      and ("movss", "xmm0, dword ptr [0xba0d54]") in seq(0x4496D0) and ("movss", "xmm0, dword ptr [0xba0b20]") in seq(0x4496D0))
 wl = seq(0x8CDAA0)
 check("wheel rotation 0x8cdaa0 (90 bytes, ret 8): +-(80.45 / [settings+0xe0]) clamp of wheel+0x48, wheel+0x44 += (wheel+0x84 + wheel+0x48) * dt",
       real_end(0x8CDAA0) == 90 and retn(0x8CDAA0) == ("ret", "8") and abs(f32(data, 0xC36D90) - 80.45) < 1e-5 and ("divss", "xmm0, dword ptr [eax + 0xe0]") in wl
@@ -500,20 +542,20 @@ check("wheel dispatcher 0x8cd730 (634 bytes, ret 4): state 1 -> 0x8c8200, 2-7 ->
       real_end(0x8CD730) == 634 and retn(0x8CD730) == ("ret", "4") and len(idx) == 0x1E
       and by_state == [None, 0x8C8200] + [0x8C9380] * 6 + [0x8CB190] * 6 + [0x8CB880] * 2 + [0x8CBF60] * 6 + [0x8CCA40] * 3 + [0x8C9B00, 0x8C8370, None, None, None]
       and sum(real_end(a_) for a_ in (0x8C8200, 0x8C9380, 0x8CB190, 0x8CB880, 0x8CBF60, 0x8CCA40, 0x8C9B00, 0x8C8370)) == 13248)
-check("not yet transcribed, bounded (real end, ret N): collision 0x8d2720 2,258 B ret 0x24, drift 0x8d4670 2,536 B ret 0x28, drive torque 0x8bff30 1,848 B ret 4 (calls 0x667590, 4 x 0x8ce010, 0x8ce780, 0x8cdaa0)",
-      (real_end(0x8D2720), retn(0x8D2720)) == (2258, ("ret", "0x24")) and (real_end(0x8D4670), retn(0x8D4670)) == (2536, ("ret", "0x28"))
+check("not yet transcribed, bounded (real end, ret N): collision 0x8d2720 2,258 B ret 0x24, drive torque 0x8bff30 1,848 B ret 4 (calls 0x667590, 4 x 0x8ce010, 0x8ce780, 0x8cdaa0)",
+      (real_end(0x8D2720), retn(0x8D2720)) == (2258, ("ret", "0x24"))
       and (real_end(0x8BFF30), retn(0x8BFF30)) == (1848, ("ret", "4")) and calls(0x8BFF30) == [0x667590, 0x8CE010, 0x8CE010, 0x8CE010, 0x8CE010, 0x8CE780, 0x8CDAA0])
 
 # ---------------------------------------------------------------- 9. byte fingerprints of the transcribed functions
 fp = {0x8C1450: None, 0x8BE590: None, 0x8BFD60: None, 0x8D2490: None, 0x8D1DC0: None, 0x8D1890: None, 0x579220: None, 0x5791F0: None,
       0x8D4120: None, 0x8DC600: None, 0x8DC6C0: None, 0x8BD830: None, 0x8BC810: None, 0x8CF4F0: None, 0x8CF1B0: None, 0x8D3000: None,
       0x8D4270: None, 0x8C4C00: None, 0xB20650: None, 0xB20600: None, 0x8D1F10: None, 0x5768A0: None, 0x449710: None, 0x8D2360: None, 0x8D21B0: None,
-      0x8D38E0: None, 0x8D3830: None, 0x8D3170: None, 0x8BDEF0: None, 0x82A2E0: None, 0x8CDAA0: None, 0x8CD730: None}
+      0x8D38E0: None, 0x8D3830: None, 0x8D3170: None, 0x8BDEF0: None, 0x82A2E0: None, 0x8CDAA0: None, 0x8CD730: None, 0x8D4670: None, 0x6292A0: None, 0x7AEBD0: None}
 prints = {hex(a): digest(a) for a in fp}
 fpfile = os.path.join(ROOT, "specs/data/vehicle-update-fingerprints.tsv")
 if os.path.exists(fpfile):
     exp = dict(r.split("\t") for r in open(fpfile).read().split("\n") if r)
-    check("sha256 fingerprints of the 32 transcribed functions match the pinned values", all(exp.get(k) == v for k, v in prints.items()), "pinned=%d" % len(exp))
+    check("sha256 fingerprints of the 35 transcribed functions match the pinned values", all(exp.get(k) == v for k, v in prints.items()), "pinned=%d" % len(exp))
 else:
     check("fingerprint file specs/data/vehicle-update-fingerprints.tsv exists (re-pin deliberately with --pin)", False)
 if "--pin" in sys.argv:
