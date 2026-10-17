@@ -40,19 +40,22 @@ def dds_offsets(d):
 
 
 def dds_levels(d, i):
-    """(fourcc, [(w, h, offset, size) per mip], end) of the DDS at i; None for formats without a block size."""
-    h, w, mips = struct.unpack_from('<2I', d, i + 12)[0], struct.unpack_from('<I', d, i + 16)[0], struct.unpack_from('<I', d, i + 28)[0]
+    """(fourcc, [(w, h, offset, size) per mip of one face], end, faces) of the DDS at i; None for an unknown format.
+    Uncompressed images (fourcc 0) use RGBBitCount / 8 bytes per pixel; cube maps (caps2 bit 0x200) store 6 faces."""
+    h, w, mips = struct.unpack_from('<3I', d, i + 12)[0], struct.unpack_from('<I', d, i + 16)[0], struct.unpack_from('<I', d, i + 28)[0]
     cc = d[i + 84:i + 88]
+    bits, caps2 = struct.unpack_from('<I', d, i + 88)[0], struct.unpack_from('<I', d, i + 112)[0]
     bs = BLOCK.get(cc)
-    if not bs:
+    if not bs and not (cc == b'\0\0\0\0' and bits in (8, 16, 32)):
         return None
     o, lv, a, b = i + 128, [], w, h
     for _ in range(max(mips, 1)):
-        s = max(1, (a + 3) // 4) * max(1, (b + 3) // 4) * bs
+        s = max(1, (a + 3) // 4) * max(1, (b + 3) // 4) * bs if bs else a * b * bits // 8
         lv.append((a, b, o, s))
         o += s
         a, b = max(1, a // 2), max(1, b // 2)
-    return cc, lv, o
+    faces = 6 if caps2 & 0x200 else 1
+    return cc, lv, i + 128 + faces * (o - i - 128), faces
 
 
 if __name__ == '__main__':
