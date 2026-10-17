@@ -238,7 +238,7 @@ Measured over the 71 files (`check_vehicle_registrars.py`):
   the occurrences with a diverging range, 7 values are outside the file range, 5 of them within the code range (`BrakingVsSpeed`: value 150 for a file range of 0 to 50, code 0 to 400).
   Whole groups are also absent from the older files (`AreaOfEffect` has only one `Vulnerability` row in 11 files against 4 settings in the code;
   `CarCarCollisions` and `CrashCriterion`: 57 files against 9 with the current numbering) **[?]** not measured by a check.
-- **136 data values are outside the registered range** (6 settings: `VelocityAssist/MaxSideSpeedAtFullScale` is 50 in all 71 files for a range of 0 to 20,
+- **136 data values are outside the registered range** (6 settings: `VelocityAssist/MaxSideSpeedAtFullScale` is 500 in 32 files, 50 in 25 and 40 in 14 for a range of 0 to 20 (corrected by `check_chapter6.py`: the first version said 50 in all 71 files),
   `MaxSideSpeedAtZeroScale`, `AreaOfEffect/DriftYaw`, `HighSpeedEffects/mHighSpeedMPH`, `MaxLongSensitivity`, `RearLatSlipToApplyAdhesiveLimitScale`).
 - The **float setter** (method 6 of `0xbb2468`, `0x487540`) copies the value **without comparing it** to `min`/`max`; the bounds are used only when writing the file
   (method 1 `0x4874f0`, which passes value, `min` and `max` to an object received as argument). **[inf]** The range is an editor/file bound, not an engine clamp. The serialiser read path
