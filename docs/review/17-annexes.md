@@ -1,0 +1,394 @@
+# Chapter 17 — Annexes: glossary, addresses, checks, mistakes
+
+**The question.** After sixteen chapters, a reader needs four things to check a claim or to find the way back: the vocabulary, the places in the
+executable the chapters keep coming back to, the checks that lock the numbers, and the log of what went wrong. This chapter collects them. Nothing in
+it is new analysis; every entry points to the chapter or the check where the fact was established.
+
+The annexes are, in order: a glossary (§1), an index of the addresses cited across chapters (§2), the list of checks with their claims (§3), the
+mistakes index by family (§4), then what is not known (§5). **[obs]** marks point to
+[`specs/checks/check_chapters_0_15_16_17.py`](../../specs/checks/check_chapters_0_15_16_17.py), which verifies the tables below (the figures, the files
+named, the addresses, the partition of the mistakes); **[inf]** is an inference; **[?]** an unknown.
+
+```mermaid
+flowchart LR
+    EXE["SplitSecond.exe<br/>+ 42 archives"] --> AN["analysis/<br/>exported tables"]
+    EXE --> OUT["out/<br/>extracted data, untracked"]
+    AN --> CHK["specs/checks/<br/>executable claims"]
+    OUT --> CHK
+    CHK --> REV["docs/review/<br/>chapters, tagged claims"]
+    CHK --> MIS["docs/mistakes.md<br/>log of errors"]
+    MIS --> FAM["specs/mistake_families.tsv<br/>six families"]
+    FAM --> ANN["this chapter, §4"]
+    NOTES["docs/NN-*.md<br/>working notes"] --> REV
+    REV --> PORT["ssark, hkx, ss/<br/>Rust, forbid(unsafe_code)"]
+```
+
+---
+
+## 1. Glossary
+
+Terms are listed alphabetically. "Where" gives the chapter (or working note) that explains the term in context.
+
+| Term | Meaning | Where |
+|---|---|---|
+| AppGfx | the studio's own layer over Scaleform, including the custom renderer `AppGfx::cRenderer` | ch. 10 |
+| `.ark` | the archive container of the game: a header, a table of 20-byte entries, then the stored data; 42 archives | `docs/02`, ch. 0 |
+| ATVNet | the studio's online layers (`Net`, `ATVNet`) above Quazal; `cATVNetManager` is the singleton | ch. 11 |
+| BackgroundLoader | the second job system, one worker thread, for sector streaming and audio loading | ch. 12 |
+| Bootup | the initial game state, a static object constructed before `WinMain` | ch. 3 |
+| BSS | the zero-initialised part of the image after the stored `.data`; it cannot be read from the file | ch. 5, mistakes 38, 83 |
+| Catnip | the family of tweak servers and live editors in the run-time type information (`PowerplayTimelineCatnip`, `PhysicsEntitiesCatnip`...) | ch. 13 |
+| check | an executable script in `specs/checks/` that measures a claim on the real data and passes or fails | ch. 0, `docs/20` |
+| Crayon | the studio's rendering engine (namespace `Crayon`, layer `Crayon2`) | ch. 4 |
+| `.cxf` | compiled shader bytecode; 1,271 files, all Direct3D 9 Shader Model 3 | ch. 4, ch. 15 |
+| decision registry | `docs/21`: the answers to the agents' questions, each with its evidence and certainty | ch. 16 |
+| dig | a period sidebar: one measured dated fact plus at most one sentence of context | `digs.md` |
+| DirectInput | the Windows input API through which the original reads pads (DirectInput 8); XInput is used for vibration only | ch. 16, `docs/21` (C6) |
+| DynamicMixer | the studio's audio mixer layer driven by `DynamicMixer.xml` (groups, stacks, presets) | ch. 9 |
+| fixed timestep | the 1/60 s step with which the simulation advances, several times per 1/30 s frame | ch. 3 |
+| FMOD | the audio middleware; Ex 4.28.9 plus the Event library, 92 of 1,114 exported functions imported | ch. 9 |
+| FSB / FEV | FMOD sample banks and event projects | ch. 9 |
+| GFx / Scaleform | the Flash-based interface middleware; the movies are `.gfx` files | ch. 10 |
+| Havok | the physics middleware, version 5.5, statically linked | ch. 5, `docs/12` |
+| hkx / packfile | the Havok binary packfile format (`.w57` files); `hkx` is also the Rust reader | `docs/16`, ch. 16 |
+| IAT | import address table: the pointers to the functions of the system DLLs | ch. 9, ch. 12 |
+| `imm32` | a 32-bit immediate operand in code; the raw scan for it finds the code that uses an address | ch. 15 |
+| IRDS / RDHS / SXET / `r0108` | material instances, shader-program schemas, texture containers and mesh files of the data | `docs/17`, ch. 2 |
+| JobStream | the first job system: particles and frustum culling, two streamers and four workers | ch. 12 |
+| LLAudio2 | the low-level audio layer over FMOD (35 classes) | ch. 9 |
+| LZSS | the compression of the archive entries: a 4,096-byte ring, zero-filled, write position 4,078 | `docs/02`, mistake 4 |
+| MOPP | the bounding-volume tree code of Havok collision shapes, found in the packfiles | `docs/16` |
+| Nemesis | the truck-and-helicopter opponent system (`SplitSecondNemesis` components), independent of the `SSAI` hierarchy | ch. 8 |
+| Oats | the three serializers of the tweak data (binary, XML, tweak variables) | ch. 13 |
+| `.params` | the text format of tweak data: `!directory:` lines, group headers, `'name' = value (min, max);` rows | ch. 13, `docs/19` |
+| path hash | `h = h*31 + c` over the path; the archives carry hashes, not names | `docs/03` |
+| port | the Rust reimplementation built beside the analysis | ch. 16 |
+| powerplay | a scripted event on the track, authored as a timeline in the level data | ch. 7 |
+| PPU / SPU | the PlayStation 3's general-purpose core and its satellite cores, named in some tweak variables and log strings | ch. 15 |
+| Quazal / NetZ / Rendez-Vous | the networking middleware: object replication and matchmaking | ch. 11 |
+| `rel32` | the 32-bit relative operand of `call` and `jmp`; the raw scan over it finds callers the call table misses | ch. 9, ch. 12 |
+| rewind | the game's time rewind: the state of 11 subsystems is recorded in rings and played back | ch. 7 |
+| RTTI | run-time type information of the compiler, the source of class names and hierarchies | `docs/09` |
+| SecuROM | the copy protection that wraps the executable (`.secu` section); not removed by this work | ch. 0, `docs/05` |
+| Slag | the studio's heap, built on one 64 MiB block | ch. 12 |
+| SM3 | Direct3D 9 Shader Model 3, the shader generation shared with the consoles | ch. 15 |
+| spec | one testable sentence stated before the check that measures it | `docs/20` |
+| substep | one 1/60 s iteration inside a frame; the order of the calls in it is fixed | ch. 3, ch. 5 |
+| supervisor | the steering file and loop (`SUPERVISOR.md`) that merges the work of the agents | ch. 0 |
+| tail jump | a `jmp` used instead of `call` plus `ret`; invisible to a call table | mistake 89 |
+| takedown camera | the camera mode that replays a wrecked rival from several angles | ch. 7 |
+| thunk | a one-instruction function that jumps to another; the `jmp [IAT]` stubs, the state-slot jump `0x413530` | ch. 3 |
+| TOI | time of impact: Havok's continuous collision handling | ch. 5 |
+| Tonic | the studio's engine-sound synthesis (`Tonic::Grain::Playback`) | ch. 9 |
+| Tripod | the namespace of the camera code | `cameras.md` |
+| TweakVar | the registry of tuning variables, each with a pointer, a range and a name | ch. 13 |
+| vtable | a class's table of virtual-function pointers; stores of its address mark constructors | ch. 5, ch. 9 |
+| wasm / WGSL | WebAssembly and the WebGPU shading language: the browser target and its shader language | ch. 16 |
+| Xenon | the code name of the Xbox 360 **[ctx]** | ch. 15 |
+
+---
+
+## 2. Index of the addresses cited across chapters
+
+Virtual addresses in the loaded image (base `0x400000`), as everywhere in the review. The table, in address order, keeps the addresses a reader meets in several chapters
+and the keystones of the single-chapter arguments. **[obs]** The check verifies that every address appears in every chapter listed beside it, and that every address
+cited in three or more of the chapters 3 to 13 and 15 appears here.
+
+| Address | Role | Chapters |
+|---|---|---|
+| `0x401040` | body run by the `Init::Main` thread, leading to the state loop | 3 |
+| `0x405eb0` | thread-creation wrapper (create, priority, affinity, resume) | 9, 12 |
+| `0x410f60` | bootstrap step that creates the audio system and reads the audio thread's configuration | 3, 9, 12 |
+| `0x413530` | slot-2 thunk shared by all states, jumping to `0x558880` | 3 |
+| `0x417940` | `Update(ticks)` of the in-game state | 3, 9, 10, 12 |
+| `0x417e70` | `Render` of the in-game state | 3, 10 |
+| `0x429170` | reader of the per-stage record with the two voice-over fields | 15 |
+| `0x4513e0` | per-frame update of the view extents (field of view) | 4 |
+| `0x487a20` | integer tweak-variable registrar | 12, 13 |
+| `0x487ae0` | float tweak-variable registrar | 7, 12, 13 |
+| `0x4af6a0` | the function reached from `Update` that calls the flush | 3, 9, 10 |
+| `0x4b2670` | the fixed-timestep substep runner | 3, 4, 8, 9, 10, 11, 12 |
+| `0x4b2dd0` | start of the substep loop body in `0x4b2670` | 3, 5, 8 |
+| `0x4b31be` | end of the substep loop body in `0x4b2670` (the order was measured between the two) | 3, 5, 8 |
+| `0x4b4f90` | the fixed-step runner called from `Update` | 3, 9, 10 |
+| `0x4bd520` | the substep call that sends type-4 events to the AI queue (`0x519190`) | 3, 5, 8 |
+| `0x50aaf0` | the projection matrix | 4 |
+| `0x50b180` | the view-extent layout used by the projection | 4 |
+| `0x5193f0` | the `SSAI` wrapper of the AI update | 8 |
+| `0x522e20` | registrar of the `Powerplays/Multipliers` variables | 8 |
+| `0x530290` | the global `operator new` (current thread's heap) | 12, 13 |
+| `0x539e30` | builds the physics job pool `0x53ec60` | 5, 12 |
+| `0x53a390` | the physics-world step (starts a worker and waits) | 3, 5 |
+| `0x558760` | the state loop | 3, 10 |
+| `0x558880` | the frame loop (1/30 s, two ticks) | 3, 10, 11, 13 |
+| `0x56a680` | shared empty callback stub (`ret 4`) | 5, 10, 12 |
+| `0x662420` | the thread wrapper used by the physics workers | 5, 12 |
+| `0x7b1540` | loader of `PlayerLOD_ps3.params` | 15 |
+| `0x7bdea0` | returns N, the number of substeps | 3, 8 |
+| `0x7bdf30` | the rewind machine, once per frame | 3, 7, 8 |
+| `0x7d8120` | shared empty stub (audio command handler, renderer slot 3) | 5, 9, 10 |
+| `0x7d9b20` | initialiser of the 32 × 32 collision-type matrix | 5 |
+| `0x7ec270` | end of the flush chain that hands the command queue to the audio thread | 3, 9 |
+| `0x7ec9b0` | the audio thread's loop | 3, 9 |
+| `0x7ecac0` | creation of the audio thread by `cApu` | 9, 12 |
+| `0x84d850` | registration of the per-console shadow tweak variables | 15 |
+| `0x84eef0` | second function referencing the per-console shadow names | 15 |
+| `0x8634c0` | `LLAudio2::Update` | 9 |
+| `0x867210` | code holding the only `registerDSP` site | 9 |
+| `0x8674f0` | `LLAudio2` system constructor | 9 |
+| `0x872c40` | constructor of the online manager (its call of `0x9fdf70` is guarded by `0xd91d8c`) | 11 |
+| `0x8df100` | the vehicle settings registrar (31 float-tweak calls) | 13 |
+| `0x9fdf70` | the only constructor of the Rendez-Vous implementation | 11 |
+| `0xa172b0` | `WinMain` | 3 |
+| `0xa18020` | creation of the `Init::Main` thread (entry `0xa17ff0`) | 3, 12 |
+| `0xa9b4b0` | the takedown mode computing the rewind frame count | 7 |
+| `0xab2c60` | polling of the camera-helper marker queue | 7 |
+| `0xabcb30` | `AIBase::cAIManager::Update` | 8 |
+| `0xac61a0` | the vehicle loader log line with the PS3 SPU heap | 12, 15 |
+| `0xb662d0` | static constructors: the 8 game states and the tuning variables | 3, 13 |
+| `0xd57e80` | the table of network mode names | 11 |
+| `0xd64e88` | the initial state object (`Bootup`) | 3 |
+| `0xd65ff4` | global object whose method is called at the start of `Render` | 3, 10 |
+| `0xd830c0` | the collision-type matrix (in `.bss`) | 5 |
+| `0xd91c48` | the audio system global | 3, 9 |
+| `0xd91d8c` | the flag that gates the Rendez-Vous implementation | 11 |
+
+---
+
+## 3. The checks and the claims they lock
+
+Every file of `specs/checks/` is listed with the claim it measures. `specs/README.md` carries a shorter table (17 rows when this annex was written); the
+list below is built from the docstrings of the files themselves. `Ch.` is the chapter the check locks, `—` when it serves a working note.
+
+| Check | Claim measured | Ch. |
+|---|---|---|
+| `check_ai.py` | AI class hierarchies, `cAIManager` update and placement in the frame, driver construction, per-car difficulty data, dead code | 8 |
+| `check_ark_decode.py` | every entry of every archive decodes (LZSS, 4-byte prefix as size) | 2 |
+| `check_ark_hash.py` | the path hash is `h*31 + c`; the 19 paths of `frontendpowerplays.ark` find their entries | 2 |
+| `check_ark_header.py` | identical header skeleton and consistent table across the 42 archives (37,113 entries) | 2 |
+| `check_audio.py` | FMOD imports (92 of 1,114), the `EventSystem` through its vtable, the audio thread and command queue (52 handlers), banks vs code, mixer data, the recorded command stream | 9 |
+| `check_camera_dataset.py` | the camera dataset equals the `Cameras/Data` sections; 108 director scenarios, 1,310 plans | — |
+| `check_chapter2.py` | numbers of the data-and-archives chapter re-measured: inventory, LZSS, path hash, recovered names, contents | 2 |
+| `check_chapter6.py` | numbers of the driving chapter: vehicle kit linked but never built, collision-type table replay, loader and registrars, Chassis block | 6 |
+| `check_chapters_0_15_16_17.py` | console traces (strings, references, data), the foreword numbers, the Rust workspace, the mistakes families, the annex tables and the cross references of chapters 0, 15, 16 and 17 | 0, 15, 16, 17 |
+| `check_collision_matrix.py` | replaying `0x7d9b20` yields the documented 32 × 32 collision matrix (symmetric, 30 pairs, 17 types) | 5, 6 |
+| `check_cxf_links.py` | 1,271 `.cxf` files, all Shader Model 3, each named after an `RDHS` block of its archive | 4, 15 |
+| `check_dating.py` | the datable facts of the executable: link date 2010-05-05, MSVC 8.0, build unit of 30 April 2010, zlib 1.2.3, Havok 5.0 to 5.5 formats, static C runtime | 0, digs |
+| `check_formats_links.py` | links between files: `IRDS` to `RDHS`, textures to `SXET`, `r0108` material keys to `IRDS` | — |
+| `check_git_safety.py` | the repository is local: no remote, no tracked file over 5 MB, nothing tracked from `out/` or the Ghidra project | 0 |
+| `check_havok_usage.py` | where Havok sits in `.text`, the entry surface from the game, three nested reachability bounds, which Havok parts the game uses | 5 |
+| `check_input.py` | how the original reads pads (DirectInput 8 setup, half-axis normalisation, thresholds, default binding tables) and that the Rust input module equals the executable rows | 16 |
+| `check_interface.py` | the 136 `.gfx` movies, the 324 typed commands, Scaleform linked vs reached, the custom renderer, the front end and the HUD parameters | 10 |
+| `check_irds_format.py` | 3,899 `IRDS` files parse byte for byte, with their invariants | — |
+| `check_main_loop.py` | startup chain, the frame loop at 1/30 s with two ticks, the fixed 1/60 s step, the substep order of `0x4b2670` | 3 |
+| `check_memory.py` | allocators (Slag heap, per-thread, 64 MiB), the thread census, `JobStream`, `BackgroundLoader`, overlapped reads, sector streaming budgets, unread tweaks | 12 |
+| `check_middleware_pies.py` | the byte shares drawn in the middleware plan (`.text` by origin; Havok referenced vs never referenced) | 14 |
+| `check_middleware_usage.py` | linked versus reached for every library by one reachability method with three nested bounds | 14 |
+| `check_names.py` | the recovered archive paths all hash into the archive tables; counts of the recovery run | 2 |
+| `check_network.py` | Quazal and the `Net`/`ATVNet` layers: RTTI census, imports, servers, the manager singleton, state tables, the flag gating Rendez-Vous, the Xbox-style session strings, the data side | 11 |
+| `check_no_unsafe.py` | `#![forbid(unsafe_code)]` at every crate root, no `unsafe` keyword, and a negative test proving the rule bites | 16 |
+| `check_params_exe_names.py` | only 6 of the 25 `Mods/Collisions` setting names exist as strings in the executable | 6 |
+| `check_params_format.py` | the grammar of the 1,302 `.params` files (492,992 rows, no deviation) | 13 |
+| `check_physics_rest.py` | the physics layer around Havok: bring-up, world configuration, collision filter, callbacks, triggers, break-off, activation, time of impact, pools, substep order | 5 |
+| `check_r0108_format.py` | `r0108` variant A (11,385 files): `.stream` naming rule, nodes, geometry inside the boxes; 64-bit values read as two words, high word first | — |
+| `check_rdhs_format.py` | 1,274 `RDHS` files parse byte for byte; 36,987 blocks | — |
+| `check_render_chain.py` | projection construction, `.fxc` containers, the 16 tone-mapper shaders, luminance, rendering RTTI | 4 |
+| `check_rewind_structure.py` | 11 rewind subsystems built by a single function, 4 virtual slots each | 7 |
+| `check_takedown_cameras.py` | takedown cameras, the rewind marker and its 16-slot queue, the rewind amount, control hand-back timers | 7 |
+| `check_tools.py` | the `TweakVar` system, the `.params` loader, the debug menus, live updates | 13 |
+| `check_vehicle_configs.py` | two vehicle-setting trees: the game's config linked by name (71 files) and the Havok vehicle kit data | 6 |
+| `check_vehicle_registrars.py` | the 17 sibling registrars of `0x8df100` and the settings table they define (227 lines) | 6 |
+| `check_vehicle_registry.py` | the Chassis registrar `0x8df100`: 2,053 occurrences in the registered group, data ranges equal code ranges, nine mass slots | 6 |
+
+---
+
+## 4. The mistakes index by family
+
+`docs/mistakes.md` has 135 entries, numbered in the order they were logged. Each belongs to **one** family in
+[`specs/mistake_families.tsv`](../../specs/mistake_families.tsv); the partition is verified by the check, and the lists below are produced from it by
+`tools/review_annex.py`. The family is a judgement about the *main* cause; many entries touch two.
+
+| Family | Entries | The lesson that stuck |
+|---|---|---|
+| F1 Format or model hypothesis too narrow | 21 | a rule that holds on the examples seen is a hypothesis; rerun the check on everything and refine |
+| F2 Absence taken for proof | 15 | name the scope of an absence: the right file, the right prefix, the raw scan, the pointer search |
+| F3 Wrong place, wrong shape, wrong reading | 41 | bound reads by a section's raw size, disassemble before writing a check, read the element type |
+| F4 Claim stronger than its check or evidence | 14 | word the label exactly as the assertion; a check that cannot fail proves nothing |
+| F5 Numbers carried without recounting | 9 | a count is recomputed by the check that quotes it |
+| F6 Tooling, environment and process | 35 | read the clock, bound the output, use a unique scratch folder |
+
+<!-- mistakes-index:begin -->
+### F1 — Format or model hypothesis too narrow (21)
+
+- 2. LZ brute force no. 1 without result
+- 4. LZSS ring filled with `0x20`
+- 5. Classic hashes without result
+- 6. Hypothesis "name table = entry at the minimum offset"
+- 7. False lead `!directory:`
+- 20. Uncompressed size in the table unreliable in `.stream.ark`
+- 29. `hkClassMember`: 24 bytes, not 20
+- 42. `.params` grammar assumed too narrow, four times
+- 43. Hypothesis "4 spaces of tabulation" forgotten
+- 46. IRDS: "11 null bytes" after a name, then wrong reading
+- 47. IRDS: groups read as `(n, n)`: 500 files failing
+- 48. RDHS: 5 groups + 2 sampler lists, then reversed `END\0` terminator
+- 49. r0108: buffer size read little-endian, `u64` read big-endian
+- 50. r0108: vertex positions "at byte 10"
+- 51. r0108: vertex buffer chosen by stride then by box score
+- 52. r0108: a single "bounds" entry read, 4,232 files without member
+- 53. SXET: empty table, constant `0xffff0000`
+- 54. `.static` → `.stream` link by size: 1,103 ambiguous cases
+- 55. r0108 check: "draw == node index" fails (299,261 / 299,444)
+- 69. Wrong sign in the `ExpLuminance` hypothesis
+- 134. Digit-only legacy names accepted (T7)
+
+### F2 — Absence taken for proof (15)
+
+- 13. Search for format signatures in the exe
+- 41. File searched by hash although extracted under its name
+- 62. Count of "0 occurrences" taken for a real absence
+- 79. Absences asserted on a call graph without indirect calls
+- 80. Flag assumed constant
+- 86. `E8` byte scan without overlap
+- 89. "Unused" concluded from an absence in `calls.tsv` (T15)
+- 97. Absence measured in the wrong place (T16)
+- 99. Dead-code analysis stopped one level too early (T16)
+- 104. Stray leading byte in an extracted string address (T18)
+- 109. Global reachability underestimated by unrecognised roots (T17)
+- 112. Fields of a record judged never written (T11)
+- 118. `GetOverlappedResult` missing from an IAT call scan (T19)
+- 119. Callers invisible in `calls.tsv` (T19)
+- 123. Constructors "without callers" by mistake (T5)
+
+### F3 — Wrong place, wrong shape, wrong reading (41)
+
+- 24. Direction of two methods inverted
+- 25. History ring wrongly sized
+- 31. Wrong columns in the first friction statistics
+- 38. Table read at the wrong place (BSS)
+- 39. Bytes instead of words
+- 40. `switch` cases read as floats
+- 59. Function decompiled on the strength of a middleware string
+- 60. Search for XInput constants without checking the imports
+- 61. Code names attached to the wrong data file
+- 63. Friction and restitution swapped
+- 68. Ghidra pseudo-code taken for the binary
+- 71. `Mass` omitted from the plan of the `Chassis` sub-block
+- 72. Function size guessed
+- 73. Settings extractor: wrong offsets and ranges, found by cross-checking
+- 76. Hypothesis "the physics step receives the raw constant 1/60" (T13)
+- 77. Loop read from the decompiled type
+- 78. Function ranges truncated by `functions.tsv`
+- 83. Initial values read from outside the file
+- 87. `Catnip` prefix searched as a referenced string
+- 90. FMOD imports taken for the FMOD API actually used (T15)
+- 91. Constructor `this` read from `ecx` (T15)
+- 92. FEV project paths treated as file names (T15)
+- 93. Streamed list split on spaces (T15)
+- 95. Disassembly windows too short (T16)
+- 103. Name table read as (name, value) instead of (value, name) (T18)
+- 106. `0x537d00` taken for an interface command queue (T17)
+- 107. `Gfx…_T` classes assumed to be message objects (T17)
+- 108. MSVC mangling `$0A@` read as 10 instead of 0 (T17)
+- 111. `RewindTimeMarker` taken for a runtime object placed on impact (T11)
+- 113. Sequence-name flag read backwards (T11)
+- 114. BSS read as `.data` (T19)
+- 115. Min/max regex of tweaks (T19)
+- 116. `esp` shift after `push` (T19)
+- 117. Unreliable thread-config emulator (T19)
+- 121. Havok zone drawn too wide (T5)
+- 122. Data references taken for game calls (T5)
+- 124. `hkpVehicleViewer` classed in the vehicle kit (T5)
+- 127. Event slots sized 0xb0 (T3)
+- 128. "Physics step" taken for a step (T3)
+- 129. Gravity default quoted instead of the shipped value (T3)
+- 130. Truncated function size in the filter replay (T3)
+
+### F4 — Claim stronger than its check or evidence (14)
+
+- 33. Native `wgpu` backends not enabled
+- 44. Code-to-data links asserted before measurement
+- 64. First registry check too broad
+- 66. FOV verdict too broad
+- 67. Check labels stronger than their code
+- 74. Check labels stronger than their code (again, cf. no. 67)
+- 85. Check label inverting min and max
+- 98. Claim stronger than its check (T16)
+- 100. Unverified "format string" assertion (T16)
+- 120. Check labels stronger than their code, first draft (T19)
+- 125. Tautological assertion written then removed (T5)
+- 126. Vehicle kit assumed active from shared member names (T5)
+- 131. Tautological assertions in the first check draft (T3)
+- 135. Chance-hit bound read as grade (T7)
+
+### F5 — Numbers carried without recounting (9)
+
+- 19. Incomplete extraction presented as complete
+- 28. Wrong number of `.w57` files ("295")
+- 65. Shot grammar figures not reproducible
+- 82. Token table counted as 17 instead of 18
+- 84. Claim "only `cSerialiseTweakVar` is constructed" written before counting
+- 94. First-draft counts corrected by the check (T16)
+- 102. Quazal class count differs between documents (T18)
+- 110. UI class counts quoted from memory (T17)
+- 132. Unverified entry count 15,199 (T7)
+
+### F6 — Tooling, environment and process (35)
+
+- 1. Skill installation blocked
+- 3. `python3 -I` + local import
+- 8. Radare2 `/ ` + `axt` on the whole binary
+- 9. SecuROM inconsistency
+- 10. `setup` without a filter
+- 11. `claude mcp add -e … rea`
+- 12. Ghidra timeouts at 330 s
+- 14. Tracing back from the LZSS decoder
+- 15. `analyzeHeadless -max-memory 3G`
+- 16. `tools/rtti.py`
+- 17. `ExportAnalysis.java` does not compile
+- 18. Status misread
+- 21. Duplicate output folders
+- 22. Invented timestamp
+- 23. `tools/q.py` crashed
+- 26. Invalid Mermaid diagram
+- 27. Recurrence of error no. 22 (invented timestamp)
+- 30. Out-of-buffer read
+- 32. `hkx-dump` header lines mixed into the TSV output
+- 34. `frame.present()` no longer exists in `wgpu` 30
+- 35. Commands that time out or kill the shell
+- 36. Compilation memory peak not measured
+- 37. Dependency `gilrs` declared but unused
+- 45. `python3 -I` on own scripts: `ModuleNotFoundError: common`
+- 56. Parsers' `common.py` conflicting with `specs/checks/common.py`
+- 57. Temporary files `rdhs/cxf/irds.txt` written to `/home/jroudaut/tmp_dir` (outside authorized...
+- 58. JSON output of `link_streams.py` redirected into `mesures.txt` (825 KB)
+- 70. Context throughput and memory
+- 75. Context cost of REA reads
+- 81. Needless voluminous output
+- 88. `objdump` fails with "Cannot allocate memory" when the machine is loaded (T20, minor) →...
+- 96. Parser crash on the `rtti-all.txt` summary line (T16)
+- 101. Over-complex check abandoned (T16)
+- 105. Shared scratch directory overwritten by another agent (T18)
+- 133. Cross product of two 272k vocabularies (T7)
+
+<!-- mistakes-index:end -->
+
+---
+
+## 5. What is not known yet
+- **[?]** The glossary is not exhaustive: it holds the terms the chapters use without defining each time, not every class name.
+- **[?]** The address index keeps the addresses cited in three or more chapters plus keystones; a function cited twice may be missing. The complete list is the text
+  search of the chapters.
+- **[?]** Entries logged after the 135th are not classified; the family file would need extending.
+- **[?]** The family of an entry is a judgement; a different reader might split F3 (the largest) further.
+- **[?]** `specs/README.md` has not been extended to the checks absent from its table; the list in §3 is the complete one.
+
+## 6. Checks that lock this chapter's numbers
+[`specs/checks/check_chapters_0_15_16_17.py`](../../specs/checks/check_chapters_0_15_16_17.py) (annex section): every file of `specs/checks/` is listed in §3 (a file
+added after this chapter is reported, not failed), every address of §2 appears in each chapter named beside it and every address cited in three or more chapters is
+listed, every glossary term occurs in another document, the family file partitions entries 1 to 135 and its counts equal the table of §4, the generated lists of
+§4 equal the output of the generator, and the figures quoted by the other three chapters of this review exist in their sources. The wording of the glossary, the roles in
+§2 and the claims in §3 are summaries and have no check beyond the presence of what they name.
+
+## 7. Mistakes made on the way
+See §4. No mistake specific to this annex was logged.
