@@ -15,3 +15,12 @@ etw_file_trace	recorded	-	logman Microsoft-Windows-Kernel-File, elevated, 200 s	
 menu_path	title;main menu (Saison, Jeu rapide, En ligne...);Jeu rapide;Course;Centre ville;Brawler;grid	-	ref.sh walk, keyboard scancodes	Enter hold 300 ms needed on the vehicle screen (80 ms ignored); Enter on the grid opens the pause menu
 open_order_paths	274	paths	tools/ref/open_order.py on the elevated trace	distinct paths opened by the game process
 open_order_ark	42	files	tools/ref/open_order.py on the elevated trace	.ark files among them
+drive_walk_to_brief	61.7 and 68.9	s	tools/ref/to_race.py (2 runs that reached the briefing page, screenshot closed loop)	after launch; the vehicle screen was reached at 35.8 s in one run and 65.9 s in another, which is why the open-loop delays failed
+drive_throttle_key	Up arrow (scancode E0 48)	-	ref.sh burst -Hold up, screenshots	car pulls away; W (scancode 0x11) did nothing on the grid or in the race
+drive_steer_keys	Left / Right arrows (E0 4B / E0 4D)	-	ref.sh burst -Hold up,left and up,right, screenshots	car yaws visibly to each side and enters the drift state (DERAPAGE label); opposite sides for opposite keys
+cadence_drive_centre	29.91	changes/s	cadence.py cad_drive_centre (2500 grabs, Hold up)	distinct frames of the 256x256 centre region while driving
+cadence_drive_strip	28.53	changes/s	cadence.py cad_drive_strip (2500 grabs, Hold up)	top 2560x64 strip (mostly sky, under-counts)
+cadence_drive_gap_median	33.3	ms	cadence.py (both drive traces)	median time between distinct frames while driving; p90 45.7 and 46.3 ms
+hud_speedometer	absent	-	screenshots of the grid and of driving	HUD shows position (8E /8), lap (TR 1/3), energy gauge and a drift label, no numeric speed
+speed_curve_from_motion	not measurable	-	tools/ref/flow.py phase correlation of a road patch, 600 frames at 61 ms	shifts inconsistent in sign and size (turns, perspective, other cars): no usable speed curve
+race_start_without_input	car drives itself	-	ref.sh shot, to_race.py without driving keys	with no key after the briefing the car followed the track for over 60 s, took drift state and ranked 3 of 8; cause (assist or autopilot) not established

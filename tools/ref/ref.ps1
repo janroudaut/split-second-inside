@@ -8,6 +8,7 @@ param(
   [int]$Count = 30,
   [int]$IntervalMs = 0,
   [int]$Wait = 60,
+  [string]$Hold = '',       # keys held down (comma list) for the whole burst/cadence, released at the end
   [string]$Region = ''      # x,y,w,h in screen pixels (cadence, burst); default = central 256x256 of the window
 )
 $ErrorActionPreference = 'Stop'
@@ -57,6 +58,10 @@ function Press($key, $holdMs = 80) {
   [W]::keybd_event(0, $code, $f, [UIntPtr]::Zero); Start-Sleep -Milliseconds $holdMs
   [W]::keybd_event(0, $code, $f -bor 2, [UIntPtr]::Zero)
 }
+function Down($keys, $up) {
+  foreach ($key in ($keys -split '[,\s]+' | Where-Object { $_ })) { $kc = $SC[$key.ToLower()]; if (-not $kc) { throw "unknown key $key" }
+    $f = 8 + $(if ($kc -gt 0xFF) { 1 } else { 0 }) + $(if ($up) { 2 } else { 0 }); [W]::keybd_event(0, [byte]($kc -band 0xFF), $f, [UIntPtr]::Zero) }
+}
 function Focus { $g = Get-Game; if ($g) { [void][W]::SetForegroundWindow($g.MainWindowHandle) } }
 function Hash($bmp) {
   $ms = New-Object IO.MemoryStream; $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Bmp)
@@ -75,19 +80,23 @@ switch ($Action) {
   'stop' { Stop-Process -Name SplitSecond -Force -ErrorAction SilentlyContinue; 'stopped' }
   'shot' { Shot "$Out\$Name.png" }
   'burst' {   # full-client PNGs at timestamps; IntervalMs between frames
-    $sw = [Diagnostics.Stopwatch]::StartNew(); $log = @()
+    Focus; Down $Hold $false; $sw = [Diagnostics.Stopwatch]::StartNew(); $log = @()
     for ($i = 0; $i -lt $Count; $i++) {
-      $t = $sw.ElapsedMilliseconds; [void](Shot ("$Out\{0}_{1:D3}.png" -f $Name, $i)); $log += "$i`t$t"
+      $t = $sw.ElapsedMilliseconds
+      if ($Region) { $r = Get-Rect; $b = Grab $r[0] $r[1] $r[2] $r[3]; $b.Save(("$Out\{0}_{1:D3}.png" -f $Name, $i), [System.Drawing.Imaging.ImageFormat]::Png); $b.Dispose() }
+      else { [void](Shot ("$Out\{0}_{1:D3}.png" -f $Name, $i)) }
+      $log += "$i`t$t"
       $next = ($i + 1) * $IntervalMs; $d = $next - $sw.ElapsedMilliseconds; if ($d -gt 0) { Start-Sleep -Milliseconds $d } }
-    $log
+    Down $Hold $true; $log
   }
   'cadence' {  # grab a small region as fast as possible; one row per grab: index, time_us, hash. Python derives the cadence.
     $r = Get-Rect; $sw = [Diagnostics.Stopwatch]::StartNew(); $rows = New-Object Collections.Generic.List[string]
     "region`t$($r -join ',')"
+    Focus; Down $Hold $false; $sw.Restart()
     for ($i = 0; $i -lt $Count; $i++) {
       $b = Grab $r[0] $r[1] $r[2] $r[3]; $t = $sw.Elapsed.TotalMilliseconds * 1000
       $rows.Add(("{0}`t{1:F0}`t{2}" -f $i, $t, (Hash $b))); $b.Dispose() }
-    $rows
+    Down $Hold $true; $rows
   }
   'keys' { Focus; foreach ($s in $Steps -split ',') { $k, $w, $hd = $s -split ":"; Press $k $(if ($hd) { [int]$hd } else { 300 }); Start-Sleep -Milliseconds ([int]($(if ($w) { $w } else { 800 }))) } }
   'walk' { Focus; $n = 0; [void](Shot ("$Out\{0}_{1:D2}_start.png" -f $Name, $n))

@@ -7,8 +7,10 @@ Tooling in `tools/ref/` observes the unmodified original from outside (guardrail
 | File | Role |
 |---|---|
 | `tools/ref/ref.sh <action>` | wrapper: runs `ref.ps1` through `powershell.exe`, output to `scratchpad/ref/` (`REF_OUT` to change) |
-| `tools/ref/ref.ps1` | actions `launch` (start, wait for the window titled `Split/Second`), `stop`, `shot` (client area PNG), `burst` (PNGs at a fixed interval), `cadence` (fast grabs of a small region, one hash per grab), `keys` / `walk` (scancode input, `walk` takes a screenshot after each step), `snapshot` (file listing), `backupsaves` |
-| `tools/ref/to_race.sh` | `launch` + `walk` from the intro to the race grid (open loop, see limits) |
+| `tools/ref/ref.ps1` | actions `launch` (start, wait for the window titled `Split/Second`), `stop`, `shot` (client area PNG), `burst` (PNGs at a fixed interval), `cadence` (fast grabs of a small region, one hash per grab), `keys` / `walk` (scancode input, `walk` takes a screenshot after each step); `burst` and `cadence` accept `-Hold up,left` (keys held for the whole capture) and `burst` accepts `-Region`, `snapshot` (file listing), `backupsaves` |
+| `tools/ref/to_race.py` (`to_race.sh`) | closed loop from the intro to the race: screenshot, classify the screen (`screens.py`), send Enter only on a recognised screen |
+| `tools/ref/screens.py` | screen classifier: bright-pixel masks of a text band, templates cut from game screenshots stay in `scratchpad/ref/tpl/` |
+| `tools/ref/flow.py` | frame changes and phase-correlation scroll between consecutive frames of a region burst |
 | `tools/ref/cadence.py` | changes per second and gap statistics from a `cadence` trace |
 | `tools/ref/diff_snapshots.py` | created, removed or modified files between two snapshots |
 
@@ -29,8 +31,29 @@ Tags: `[run]` = observed by running the original through these tools; `[cad]` = 
 
 - File open order: a non-elevated shell is refused ("Access denied"); recorded on 2026-10-18 with an elevated `logman` Microsoft-Windows-Kernel-File trace (`tools/ref/trace_kernel_file.ps1`, 200 s, keywords 0x90) while the menus were walked to the vehicle screen and the user played. `tools/ref/open_order.py` reduces the CSV to `tools/ref/open-order.tsv`: 274 distinct paths opened by the game process, 42 of them `.ark`. At start-up all level archives (`*.ark`, `sectors/*.static.ark`, `sectors/*.stream.ark`) are opened first, in the order downtown, end_sequence, graveyard, nem_downtown, nem_graveyard, nem_storm, nem_training, nem_warehouse, powerplant, airport_test_03, docks, then `resident.ark`, the `*powerplays.ark` and `seclusion.ark`. This is the open order, not the read order inside an archive (the create event carries no offsets). The raw trace (230 MB) stays in the git-ignored `scratchpad/ref/`.
 - Frame cadence by PresentMon or DXGI ETW: neither is available without installing or elevating. The screen-grab cadence cannot see frames faster than about 9 ms nor repeated identical frames.
-- `to_race.sh` is open loop: the intro length changed between two runs, and the same Enter sequence that reached the main menu once landed on the title screen the second time. Inspect the shots and pass a different `STEPS`.
-- Driving input (throttle, steering), replays and the race itself were not captured.
+- Replays, the HUD speed and an absolute speed curve were not captured (see the driving section).
+
+## Driving capture (P9b)
+
+Tags: `[loop]` = `to_race.py` closed loop; `[burst]` = screenshots with keys held; `[cad]` = `cadence.py`; `[flow]` = `flow.py`.
+
+- `[loop]` The walk Saison (Enter on every menu: main menu, episode, event, vehicle) then two briefing pages (Course tutorial, event) reaches the race in about 62 to 69 s after launch. The vehicle screen came at 35.8 s in one run and 65.9 s in another: fixed delays cannot work, hence the screenshot loop. A new profile or save state changes the screens; the walk starts from the profile that already exists (saves backed up first; the profile file had already been rewritten once by the first walk).
+- `[loop]` Each briefing page needs its own Enter; the first Enter of the second page is ignored if sent during the page transition, so the loop repeats Enter every 6 polls on the same screen.
+- `[burst]` Enter during the start cinematic opens the pause menu (Reprendre, Recommencer, Changer evenement, Quitter). The start is: briefing, black, SPLIT/SECOND logo, car close-ups, a grid view with explosions, then the race (about 10 s after the last Enter).
+- `[burst]` Throttle is the Up arrow; W (scancode 0x11) is ignored (French keyboard: that key is Z). Left and Right steer: the car yaws to the matching side and the drift state appears (label DERAPAGE); opposite keys give opposite sides. The camera follows behind the car and the car body shows at a large angle to the view during the drift.
+- `[cad]` While driving, distinct frames reach the screen at 29.9 per second (centre region, 2500 grabs, median gap 33.3 ms, p90 45.7 ms), the same 30 Hz presentation as in the menus.
+- `[burst]` The HUD has no numeric speedometer: position (8E /8), lap (TR 1/3), an energy gauge and action labels only.
+- `[flow]` No speed curve could be obtained: the phase-correlation shift of a road patch (600 frames, 61 ms apart) changes sign and size from frame to frame because of turns, perspective and other cars. The mean absolute frame difference follows the scene, not the speed.
+- `[loop]` With no key after the briefing the player car drove itself for over 60 s (it took the drift state and held 3rd of 8). Whether this is an assist, an autopilot or the cause is something else was not established.
+
+Comparison with `ss-driving` (docs/36: 51 mph at 5 s, 14.1 mph per second peak, plus or minus 51.3 degrees of heading at full lock):
+
+| ss-driving scenario | original, measured | verdict |
+|---|---|---|
+| speed after 5 s of throttle, peak acceleration | not measurable from screenshots (no speedometer, flow unusable) | not compared |
+| steering symmetric, plus and minus 51.3 degrees | left and right inputs give mirrored yaw and drift (qualitative) | symmetry agrees, magnitude not measured |
+| 60 Hz step | 30 Hz distinct frames while driving | presentation rate only; step rate unknown |
+| a car with no input stands still (the port) | the original car drove itself without input in one run | discrepancy to explain before replaying a start |
 
 ## Comparison opportunities
 

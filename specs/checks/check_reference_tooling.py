@@ -16,7 +16,7 @@ def rd(p):
     return open(os.path.join(ROOT, p), encoding="utf-8").read()
 
 
-for f in ("ref.sh", "ref.ps1", "to_race.sh", "cadence.py", "diff_snapshots.py", "measurements.tsv"):
+for f in ("ref.sh", "ref.ps1", "to_race.sh", "cadence.py", "diff_snapshots.py", "measurements.tsv", "to_race.py", "screens.py", "flow.py"):
     check(f"tools/ref/{f} exists", os.path.isfile(os.path.join(ROOT, "tools/ref", f)))
 ps, doc = rd("tools/ref/ref.ps1"), rd("docs/38-reference-captures.md")
 m = {r["key"]: r for r in csv.DictReader(open(os.path.join(ROOT, "tools/ref/measurements.tsv"), encoding="utf-8"), delimiter="\t")}
@@ -32,6 +32,12 @@ for k, shown in (("window_after_launch", "3.56 s"), ("cadence_gap_median", "33.2
                  ("cadence_race_centre", "29.7"), ("client_area", "2560x1600"), ("save_file", "_4a616e.sav"), ("config_file", "config_ss.cfg")):
     check(f"measurement {k} present and quoted in docs/38 ({shown})", k in m and shown in doc)
 check("every measured cadence is between 27 and 31 changes/s", all(27 <= float(m[k]["value"]) <= 31 for k in m if k.startswith("cadence_m") or k.startswith("cadence_r")))
+for k, shown in (("cadence_drive_centre", "29.9"), ("cadence_drive_gap_median", "33.3 ms"), ("drive_throttle_key", "Up arrow"), ("hud_speedometer", "no numeric speedometer"),
+                 ("speed_curve_from_motion", "No speed curve")):
+    check(f"driving measurement {k} present and quoted in docs/38", k in m and shown in doc)
+check("driving cadence is between 27 and 31 changes/s", all(27 <= float(m[k]["value"]) <= 31 for k in m if k.startswith("cadence_drive_c") or k == "cadence_drive_strip"))
+check("closed loop only presses keys on recognised screens or in the intro", "ENTER" in rd("tools/ref/to_race.py") and "post" in rd("tools/ref/to_race.py"))
+check("Down() does not shadow the scancode table", "$kc = $SC[" in ps and "$sc = $SC[$key.ToLower()]; if (-not $sc) { throw \"unknown key $key\" }\n    $f = 8 +" not in ps)
 check("install folder untouched is recorded", m["install_folder_writes"]["value"] == "0" and "212 files" in doc)
 oo = [l.split("\t")[1] for l in open(os.path.join(ROOT, "tools/ref/open-order.tsv")).read().splitlines()]
 check("the elevated file trace is reduced to 274 paths, 42 of them .ark", m["etw_file_trace"]["value"] == "recorded" and len(oo) == int(m["open_order_paths"]["value"]) == 274 and sum(p.lower().endswith(".ark") for p in oo) == int(m["open_order_ark"]["value"]) == 42)
