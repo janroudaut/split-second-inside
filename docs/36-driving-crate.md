@@ -4,7 +4,7 @@ Task P4b (phase 2). Code in `ss/ss-driving/`, check `specs/checks/check_driving_
 
 ## 1. Result in one sentence
 
-**[obs]** A Musclecar_12 spawned from its `.params` file drops onto a plane and rests on four spring-loaded wheel rays, drives and steers under input, and, on the real collision of 10 of the 11 levels (world mesh, track mesh, props), stays on the road at its start slot; **[inf]** the forces that make it do so (spring, drive, grip) come from a placeholder, because the original's wheel handlers (13 KB, chapter 6b section 6.2) are not transcribed. The pieces around the placeholder (geometry, filtering, body creation, rays, command semantics, steering state, aero, rest) are the original's.
+**[obs]** A Musclecar_12 spawned from its `.params` file drops onto a plane and rests on four spring-loaded wheel rays, drives and steers under input, and, spawned at the authored start slot on the real collision (world mesh, track mesh, props), settles with four wheels on the ground at all 18 start slots that have ground under them (19 slots in 11 levels) **once `ss-physics` is corrected** (section 8: `M3::tmul_v` computes `R v` instead of `R^T v`, which makes any yawed car roll itself over; verified in a scratch copy, not fixed here because the crate is not this task's). **[inf]** The forces that make the car stand, drive and turn (spring, drive, grip) come from a placeholder, because the original's wheel handlers (13 KB, chapter 6b section 6.2) are not transcribed. The pieces around the placeholder (geometry, filtering, body creation, rays, command semantics, steering state, aero, rest) are the original's.
 
 ## 2. What is original and what is a stand-in
 
@@ -13,7 +13,7 @@ Task P4b (phase 2). Code in `ss/ss-driving/`, check `specs/checks/check_driving_
 | Collision geometry of `.hkColl` | `HavokMaterialExport` records (section 3) | **[obs]** |
 | Per-triangle layer, wheel rays seeing only layer 9, chassis seeing 27 and not 28 | `ss-physics` layer table + layer-9 rule, measured on the data | **[obs]** |
 | Chassis mass, COM, damping, diagonal inertia | `0x8cfa70`, section 4 | **[obs]** |
-| Chassis collision box | inertia dimensions, bottom on the origin plane | **[?]** |
+| Chassis collision box | inertia dimensions, bottom 0.25 m above the origin plane | **[?]** |
 | Wheel ray length 50.0 | literal `0xc35238` | **[obs]** |
 | Ray start point | the hard point (chapter 6b section 7 says `origin + dir * len`; `len` is not resolved) | **[?]** |
 | Reject-self listener, phantom on layer 8 | `RejectBody` over `Phantoms` | **[obs]** mechanism, **[?]** phantom box |
@@ -62,27 +62,33 @@ flowchart LR
 
 ## 6. The scenarios
 
-All headless, 1/60 s steps, Musclecar_12 (rear-wheel drive) read from `vehicles/handling/configs/musclecar_12.params` of `resident.ark`.
+All headless, 1/60 s steps, Musclecar_12 (rear-wheel drive) read from `vehicles/handling/configs/musclecar_12.params` of `resident.ark`. The figures marked (fix) were measured with the `ss-physics` correction of section 8 applied in a scratch copy; the committed tests of the yaw-dependent scenarios skip while the defect is present.
 
 | Scenario | Result | Mark |
 |---|---|---|
-| Drop from 0.4 m over a flat slab (layer 9) | rests after 170 steps with the four wheels in contact, upright (up.y > 0.995), speed < 0.05; compression 9.5 % (front) and 7.4 % (rear) of the spring stroke, origin 124 mm above the ground | rest and range **[obs]**; ride height **[inf]** (stand-in spring) |
-| Full throttle, 5 s | speed grows, never above `curve max * scale * 5 s` (+5 %), straight line (|x| < 0.5 m); with the literal unit `StandIn::accel_scale = 1` the car gains **0.39 mph** in 5 s, with scale 60 it reaches 23.3 mph (peak 5.4 mph/s) | bound **[obs]** on the stand-in; unit **[?]** |
-| Steering +1 / -1 after 4 s of throttle | wheel angle follows `SteeringState::update`; the heading changes by **+47.3 / -47.3 degrees** in 3 s | symmetry **[obs]**; sign convention (+ turns towards the +x axis, x = up x forward) **[?]** |
+| Drop 0.4 m over a flat slab (layer 9) | rests with the four wheels in contact, upright, speed < 0.05; suspension lengths 340 mm (front) and 452 mm (rear) inside the Min/Max 300 to 500 mm; origin 43 mm below the ground | rest and range **[obs]**; lengths **[inf]** (stand-in spring) |
+| Full throttle, 5 s | speed grows, never above `curve peak * scale * 5 s` (+5 %) nor above the speed where the curve reaches 0; with the literal unit `accel_scale = 1` the car gains **0.39 mph** in 5 s, with 60 it reaches 23.3 mph (peak 5.4 mph/s) | bound **[obs]** on the stand-in; unit **[?]** |
+| Steering +1 / -1 after 4 s of throttle (fix) | heading change **+101.7 / -101.7 degrees** in 3 s (wheel angle 12.4 degrees) | symmetry **[obs]**; sign convention (+ turns towards the +x axis, x = up x forward) **[?]** |
 | Origin / centre of mass, point force, command semantics, rewind frame, ray rejection | unit tests | **[obs]** |
-| Start slot 1 of each level, real collision cropped to 150 m, 4 s | the wheels find ground under the slot and the car stays within 1.5 m above it on **10 of 11 levels**; on 5 of them the authored slot is 0.49 to 0.51 m above the layer-9 ground (docks 494 mm, airport 496, downtown 504, nem_storm 509, powerplant 502), graveyard 448 mm | **[obs]** |
+| Car spawned at the authored position of slot 1 of every subtrack (19), real collision cropped to 150 m, 4 s (fix) | 18 slots: four wheels in contact, origin 42 mm below the layer-9 ground, upright; nem_downtown A falls 6.5 m and lands the same way | **[obs]** |
 
-Levels that do not match: **nem_graveyard** has no triangle below its slot in any layer in the files read (world, subtrack a track, subtrack a props) **[?]**; **downtown** and **nem_downtown** end 734 and 287 mm above the sampled ground on two wheels (a slope, a kerb or a prop; not examined); **nem_downtown** and **nem_warehouse** have slots 6.5 m and 1.04 m above the ground; **nem_storm** ends 18 mm below the sampled point on three wheels.
+The authored slot is 0.46 to 0.54 m above the layer-9 ground on 14 of the 19 slots (docks A 494 mm, B 510, C 465, D 495; airport 496; downtown A 504, B 479, C 476; graveyard B 507; nem_storm 509; powerplant A 502, B 539), which is a drop of about 0.5 m onto a ride at the ground (**[inf]** the origin of the original rests near the ground: `HardPoint.y - WheelRadius` = 0.438 m lies between `MinSuspensionLength` 0.3 and `MaxSuspensionLength` 0.5). Other slots: graveyard A 448 mm, nem_graveyard B 201, nem_training 153, nem_warehouse 1,044, end_sequence 1,617, nem_downtown 6,500.
+
+**nem_graveyard subtrack A** has no triangle below its slot in any layer in the world, track and rigid-body files read (the world floor is 1.73 m *above* the slot); subtrack B's slot is 0.2 m above the floor. **[?]** The A slot is probably served by geometry that belongs to the powerplay data (`.hkPPs`, not built); the test names this slot as the one exception.
 
 **Start-grid frame.** **[obs]** The entity matrix has determinant -1 (a mirrored export frame). Row 0 is the driving direction on the 10 levels with a normal grid (cosine 0.96 to 1.0 against the grid's front direction; `end_sequence`, a cinematic, gives -0.47), row 1 is up; the crate builds a right-handed frame from row 0 and row 1 (`frame_from_forward_up`) and never converts the mirrored matrix itself.
 
 ## 7. The stand-in wheel model
 
-`wheels::WheelForceModel` is the seam; `StandIn` is **not** the original and says so. Per wheel in reach (`distance < SpringLength + WheelRadius`): spring acceleration `SuspensionForceVsExtension(f)` on an equal quarter of the mass, with `f` the compressed fraction of the spring length, ramped over the first 10 % (the curve starts at 10 m/s^2 against a 9.81 equilibrium, so the car would otherwise sit on the top of the stroke and chatter), damping at half the critical value; drive acceleration `AccelerationVsSpeed(mph) * accel_scale` times the pedal and the axle power share; lateral grip that cancels half the sideways velocity per step up to `LatAdhesiveLimit * 9.81`; below 1 m/s with no pedal, the same on the longitudinal axis, because the aero drag (always along -forward in the original, even at rest) would walk a parked car backwards. Not used: `MinSuspensionLength`, `MaxSuspensionLength`, `Ride height adjustment`, `BodyHeightOffset`, `SuspensionRelaxVsSuspVelocity`, `MaxSuspensionVelocity`, brake, handbrake, reverse, traction control.
+`wheels::WheelForceModel` is the seam; `StandIn` is **not** the original and says so. Per wheel with a ray hit: suspension length `L = ray distance - WheelRadius`; the wheel carries load while `L < MaxSuspensionLength` (the free `SuspensionSpringLength` in the files where Max is 0), ramped to zero over the last 5 cm; spring acceleration `9.81 * SuspensionForceVsExtension(f) / SuspensionForceVsExtension(f_rest)` on an equal quarter of the mass, with `f = (SpringLength - L) / SpringLength` and the rest length in the middle of the travel (the curve alone starts at 10 m/s^2, above the 9.81 equilibrium, and would leave the car on the top of the stroke); a bump term under `MinSuspensionLength`; damping at half the critical value on the hub-to-ground rate. Forces are applied at the ground contact point and the velocity fed to the grip is that of the contact point (a hub velocity acts as negative roll damping). Drive acceleration `AccelerationVsSpeed(mph) * accel_scale`, times the pedal and the axle power share, in the ground plane; lateral grip that cancels half the sideways velocity per step up to `LatAdhesiveLimit * 9.81`; below 1 m/s with no pedal, the same on the longitudinal axis, because the aero drag (always along -forward in the original, even at rest) would walk a parked car backwards. Not used: `Ride height adjustment`, `BodyHeightOffset`, `SuspensionRelaxVsSuspVelocity`, `MaxSuspensionVelocity`, brake, handbrake, reverse, traction control.
 
 **Data gap.** The 71 files carry `Steering/TimeSteeringToSensitivity` and its `TimeMax` but not its scale row, so `VehicleSettings::load` yields an empty curve and the steering never moves. `CarSpec::from_params` sets the scale to 1.0 (the registered range is [0, 1]) **[inf]**; the constructor value of absent settings (chapter 6b question 4) would settle it.
 
-## 8. Inputs that are guesses, collected
+## 8. Defect found in `ss-physics` (not fixed here)
+
+**[obs]** `M3::tmul_v` (`ss-physics/src/math.rs`) is `col(0) * v.x + col(1) * v.y + col(2) * v.z`, which is `M v`, the same as `mul_v`; the transpose product is `m[0] * v.x + m[1] * v.y + m[2] * v.z`. Its only use, `Body::inv_inertia_mul`, therefore computes `R D R v` instead of `R D R^T v`: right for an unrotated body, wrong otherwise. A yawed Musclecar seeded with a 0.03 rad pitch ends with a 0.25 tilt and growing roll (an unrotated one settles to 0.04); with the one-line fix in a scratch copy the same runs are identical at every yaw (max roll 0.000) and the 18 start slots settle. Evidence: the probe in `tests/common/mod.rs` (`physics_rotated_inertia_is_correct`) and `check_driving_crate.py`, which prints a NOTE while the source is unfixed. Every rotated, non-isotropic body of the world (props, debris) is affected. Fix: replace the three `col(i)` by `m[i]` in `tmul_v`.
+
+## 9. Inputs that are guesses, collected
 
 1. Ray start point (hard point versus `origin + dir * len`); phantom box.
 2. Reference axis of the 0.35 cos limit (car up here).
@@ -92,10 +98,10 @@ Levels that do not match: **nem_graveyard** has no triangle below its slot in an
 6. Unit of `Engine/AccelerationVsSpeed`: the registry label says mph per second, the 71 files give a scale of 0.06 to 0.22; one reading (mph per step, x60) gives plausible figures. The drive torque is being transcribed in `ss-vehicle` by another task; replace `StandIn`'s drive then.
 7. Surface type (`WheelRay.surface_type`) is 0: the map from `cHavokMeshMaterial.type` (14, 22, ...) to the 12 `SurfaceMaterials` is open (chapter 6b question 5).
 
-## 9. Not done
+## 10. Not done
 
 Collision response (`ss-vehicle::collision` is being written; `ContactState` has no writer: the chassis contact callback of docs/19 is not hooked to `ContactListener`), car-car contact, the rest of the 27 steps of `0x8c1450` (catch-up, drift, brake, weight transfer, body roll, high speed, low speed, in-air stabilisation), `.hkPPs` bodies, MOPP-less rays against moving props, multi-car stepping order, rewind restore (only the capture of a frame), the `Respot` boxes.
 
-## 10. Check and tests
+## 11. Check and tests
 
-`specs/checks/check_driving_crate.py` (61 assertions): the geometry totals recomputed from `hkx-dump` against the Rust reader, the filter infos against the layer table, the chassis creation code and constants against the executable, the start-slot orientation, the Rust figures in range, the wasm32 build, no `unsafe`, no I/O. Rust: `cargo test --release -p ss-driving` (3 unit, 2 real-collision files, 1 level-start test of about 15 s, 9 scenarios); the tests that need the game folder skip cleanly without it.
+`specs/checks/check_driving_crate.py` (about 60 assertions): the geometry totals recomputed from `hkx-dump` against the Rust reader, the filter infos against the layer table, the chassis creation code and constants against the executable, the start-slot orientation, the Rust figures in range, the wasm32 build, no `unsafe`, no I/O. Rust: `cargo test --release -p ss-driving` (3 unit, 2 real-collision files, 1 level-start test of about 18 s over 19 start slots, 9 scenarios; the steering and level-start tests skip while the `ss-physics` defect is present); the tests that need the game folder skip cleanly without it.
