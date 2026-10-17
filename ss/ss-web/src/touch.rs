@@ -21,6 +21,11 @@ thread_local! {
     static INPUT: RefCell<EventInput> = RefCell::new(EventInput::new(InputOptions::default()));
 }
 
+/// Shared pad input: touch overlay and gamepad events end up in the same `EventInput`.
+pub(crate) fn with_input<R>(f: impl FnOnce(&mut EventInput) -> R) -> R {
+    INPUT.with(|i| f(&mut i.borrow_mut()))
+}
+
 fn with_ui(f: impl FnOnce(&mut Ui)) {
     UI.with(|u| {
         if let Some(ui) = u.borrow_mut().as_mut() {

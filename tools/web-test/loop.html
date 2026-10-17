@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>ss-web loop</title>
+<canvas id="c" width="640" height="360"></canvas>
+<pre id="log">booting</pre>
+<script type="module">
+import init, { start, start_loop, set_display_rate, loop_stats, offered_rates } from "./pkg/ss_web.js";
+const log = (m) => { document.getElementById("log").textContent += "\n" + m; };
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const stat = () => Object.fromEntries(loop_stats().split(" ").map(p => p.split("=")));
+try {
+  await init();
+  await start(document.getElementById("c"));
+  log("PASS start");
+  log("plan " + await start_loop("original"));
+  log("offered(0)=" + offered_rates(0).join(",") + " offered(144000)=" + offered_rates(144000).join(","));
+  await sleep(2000);
+  let a = stat(); log("original: " + loop_stats());
+  log("plan " + set_display_rate("uncapped"));
+  await sleep(2000);
+  let b = stat(); log("uncapped: " + loop_stats());
+  log((a.frames > 0 && a.ticks > 0 && +b.frames > +a.frames ? "PASS" : "FAIL") + " loop runs");
+  document.title = "DONE | " + document.getElementById("log").textContent.replace(/\n/g, " | ");
+} catch (e) { log("FAIL " + e); document.title = "FAIL " + e; }
+</script>

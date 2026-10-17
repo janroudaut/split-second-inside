@@ -10,6 +10,8 @@ crate-type = ["cdylib", "rlib"]
 ss-engine = { path = "../ss-engine" }
 ss-render = { path = "../ss-render" }
 ss-display = { path = "../ss-display" }
+ss-game = { path = "../ss-game" }
+ss-pad = { path = "../ss-pad" }
 wgpu.workspace = true
 js-sys = "0.3"
 wasm-bindgen = "0.2"
