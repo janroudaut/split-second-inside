@@ -5,7 +5,7 @@ use ss_assets::ark::{find, sniff, stream_hash, ArkSource, Kind};
 use ss_assets::model::{Model, StreamLoc};
 use ss_materials::Library;
 use ss_scene::scene::{Camera, IDENTITY};
-use ss_scene::{Scene, Targets};
+use ss_scene::{Scene, Targets, Tweaks};
 use std::collections::BTreeMap;
 use std::time::Instant;
 
@@ -29,13 +29,16 @@ fn level_pipelines_and_frame() {
     let data = data_or_skip!();
     let Some((device, queue)) = gpu() else { return eprintln!("no adapter: skipped") };
     for (name, main, statics, stream) in common::levels(&data).into_iter().filter(|l| wanted(&l.0)) {
-        one_level(&device, &queue, &name, &main, &statics, &stream);
+        one_level(&device, &queue, &name, &main, &statics, &stream, Tweaks::default());
+        if name == "end_sequence" || name == "airport_test_03" {
+            one_level(&device, &queue, &format!("{name}+tweaks"), &main, &statics, &stream, Tweaks { pre_z: true, alpha_test: true });
+        }
     }
 }
 
-fn one_level(device: &wgpu::Device, queue: &wgpu::Queue, name: &str, main: &common::FileArk, statics: &common::FileArk, stream: &common::FileArk) {
+fn one_level(device: &wgpu::Device, queue: &wgpu::Queue, name: &str, main: &common::FileArk, statics: &common::FileArk, stream: &common::FileArk, tweaks: Tweaks) {
     let lib = Library::from_ark(main);
-    let mut scene = Scene::new(device, queue);
+    let mut scene = Scene::with_tweaks(device, queue, tweaks);
     let t0 = Instant::now();
     let (mut models, mut draws, mut skipped, mut missing, mut not_drawn, mut gaps) = (0, 0, 0, 0, 0, 0);
     let mut errors: BTreeMap<String, usize> = BTreeMap::new();

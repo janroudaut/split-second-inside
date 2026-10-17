@@ -3,7 +3,7 @@
 //! Static models are stored in world space (docs/23 section 7), so a draw needs no instance matrix. Textures are 1x1
 //! placeholders; constants come from the material record and, for the names in [`engine_constant`], from the camera.
 use crate::pipeline::{create, PipelineDesc, ShaderCache, VertexInput};
-use crate::state::Pass;
+use crate::state::{Pass, Tweaks};
 use ss_assets::model::Model;
 use ss_materials::cxf::FLOAT4;
 use ss_materials::materials::Source;
@@ -124,6 +124,7 @@ pub struct Scene {
     models: Vec<ModelGpu>,
     draws: Vec<Draw>,
     placeholders: Placeholders,
+    tweaks: Tweaks,
 }
 
 struct Placeholders {
@@ -162,6 +163,10 @@ fn fnv(b: &[u8]) -> u64 {
 
 impl Scene {
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Scene {
+        Scene::with_tweaks(device, queue, Tweaks::default())
+    }
+
+    pub fn with_tweaks(device: &wgpu::Device, queue: &wgpu::Queue, tweaks: Tweaks) -> Scene {
         let placeholders = Placeholders {
             d2: placeholder(device, queue, wgpu::TextureDimension::D2, 1, wgpu::TextureViewDimension::D2),
             cube: placeholder(device, queue, wgpu::TextureDimension::D2, 6, wgpu::TextureViewDimension::Cube),
@@ -185,6 +190,7 @@ impl Scene {
             models: Vec::new(),
             draws: Vec::new(),
             placeholders,
+            tweaks,
         }
     }
 
@@ -254,7 +260,8 @@ impl Scene {
             };
             let (input, gaps) = VertexInput::of(decl, &vs_sh);
             rep.input_gaps += gaps;
-            let alpha_ref = state_alpha_ref(pass);
+            let state = pass.state_with(&self.tweaks);
+            let alpha_ref = state.alpha_test;
             let key = PipeKey { pass, vs: fnv(vs_code), ps: fnv(ps_code), input };
             let pipeline = match self.pipe_index.get(&key) {
                 Some(&i) => i,
@@ -263,7 +270,7 @@ impl Scene {
                     let built = async {
                         let vs = self.cache.vertex(device, vs_code).await?;
                         let ps = self.cache.pixel(device, ps_code, alpha_ref).await?;
-                        let p = create(device, &PipelineDesc { pass, state: pass.state(), vs: &vs, ps: &ps, input: &key.input }).await?;
+                        let p = create(device, &PipelineDesc { pass, state, vs: &vs, ps: &ps, input: &key.input }).await?;
                         Ok::<_, crate::pipeline::BuildError>((p, vs.translated.info.clone(), ps.translated.info.clone()))
                     }
                     .await;
@@ -368,7 +375,7 @@ impl Scene {
     /// Draws `passes` (in the given order) that `cam` sees into `rp`.
     pub fn draw_passes(&self, rp: &mut wgpu::RenderPass<'_>, passes: &[Pass], cam: &Camera) -> usize {
         let mut n = 0;
-        for &pass in passes {
+        for &pass in passes.iter().filter(|p| p.drawn(&self.tweaks)) {
             for d in self.draws.iter().filter(|d| d.pass == pass && cam.sees(d.sphere)) {
                 let m = &self.models[d.model];
                 rp.set_pipeline(&self.pipelines[d.pipeline]);
@@ -471,10 +478,6 @@ impl Targets {
             size: (width, height),
         }
     }
-}
-
-fn state_alpha_ref(pass: Pass) -> Option<u8> {
-    pass.state().alpha_test
 }
 
 fn pad4(b: &[u8]) -> Vec<u8> {

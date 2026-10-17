@@ -8,4 +8,4 @@ pub mod scene;
 pub mod state;
 
 pub use scene::{Camera, Scene, Targets};
-pub use state::Pass;
+pub use state::{Pass, Tweaks};

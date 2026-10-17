@@ -1,5 +1,6 @@
 //! The Direct3D 9 state sets of the passes (docs/35 section 6) as typed values, and their conversion to wgpu.
-//! Values the exe reads from a global at run time take the initial value of that global (`.data`) or the baseline.
+//! Values and guards the exe reads from a global at run time take the initial value of that global (`.data`, or 0 for the
+//! BSS tweak variables that no data file sets): [`FLAG_DEFAULTS`] and [`Tweaks`].
 use crate::graph::Phase;
 use wgpu::{BlendComponent, BlendFactor, BlendOperation, BlendState, ColorWrites, CompareFunction, Face, FrontFace};
 
@@ -85,7 +86,16 @@ impl Pass {
         Pass::ALL.iter().position(|p| *p == self).unwrap()
     }
 
+    /// Whether the scene renderer submits the pass at all: `pre_zed` lives behind `[0xd71550]` ("Rendering/Render Sector Pre-Z").
+    pub fn drawn(self, t: &Tweaks) -> bool {
+        self != Pass::PreZed || t.pre_z
+    }
+
     pub fn state(self) -> PassState {
+        self.state_with(&Tweaks::default())
+    }
+
+    pub fn state_with(self, t: &Tweaks) -> PassState {
         let base = PassState::BASELINE;
         let decal = |src, dst| PassState {
             depth_write: false,
@@ -97,7 +107,8 @@ impl Pass {
         match self {
             Pass::PreZed => PassState { masks: [0; 3], depth_bias: Some((1.0e-6, 0.0)), ..base },
             Pass::Opaque | Pass::OpaqueBackdrop => base,
-            Pass::AlphaTest => PassState { masks: [7, 0xf, 0xf], alpha_test: Some(127), ..base },
+            Pass::AlphaTest if t.alpha_test => PassState { masks: [7, 0xf, 0xf], alpha_test: Some(127), ..base },
+            Pass::AlphaTest => base,
             Pass::DecalAlphaBlend => decal(SRCALPHA, INVSRCALPHA),
             Pass::DecalAdd => decal(ONE, ONE),
             Pass::DecalMul => decal(ZERO, SRCCOLOR),
@@ -125,6 +136,50 @@ impl Pass {
             }
         }
     }
+}
+
+/// The tweak variables that switch whole blocks of the scene renderer; both are BSS booleans of the exe, so off unless set.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Tweaks {
+    /// `[0xd71550]` "Rendering/Render Sector Pre-Z": the `pre_zed` draw of `0x4b6300`.
+    pub pre_z: bool,
+    /// `[0xd71560]` "Lighting/AlphaTest/a;Enabled": the fixed-function alpha test of `0x4b6e50`. Every `alphatest` pixel shader
+    /// discards by itself (`texkill`), so the test only repeats it.
+    pub alpha_test: bool,
+}
+
+/// Initial value of each flag that guards a state write or a pass block (`.data` value, or 0 in BSS).
+pub const FLAG_DEFAULTS: [(u32, u8); 11] = [
+    (0xd71550, 0),
+    (0xd71560, 0),
+    (0xd71578, 0),
+    (0xd11720, 1),
+    (0xd3689c, 1),
+    (0xd36884, 1),
+    (0xd3688c, 1),
+    (0xd36894, 1),
+    (0xd0e53c, 1),
+    (0xd0e54c, 1),
+    (0xd11758, 1),
+];
+
+/// Evaluates the flag clauses of a guard string of the pass tables (`cmp byte ptr [0x...], 0 ; je && ...`: the write runs when
+/// no jump is taken) with [`FLAG_DEFAULTS`]. Clauses on registers or fields (the decal mode, the draw's blend index) are
+/// left to the caller; `None` when the guard has no flag clause.
+pub fn guard_passes(guard: &str) -> Option<bool> {
+    let mut all = None;
+    for clause in guard.split(" && ") {
+        let Some((cmp, jump)) = clause.split_once(" ; ") else { continue };
+        let Some(addr) = cmp.strip_prefix("cmp byte ptr [0x").and_then(|c| c.split_once("], 0")) else { continue };
+        let Some(addr) = u32::from_str_radix(addr.0, 16).ok() else { continue };
+        let Some(v) = FLAG_DEFAULTS.iter().find(|(a, _)| *a == addr).map(|x| x.1) else { continue };
+        let pass = match jump {
+            "je" => v != 0,
+            _ => v == 0,
+        };
+        all = Some(all.unwrap_or(true) && pass);
+    }
+    all
 }
 
 pub const ZERO: u32 = 1;
@@ -293,6 +348,26 @@ mod tests {
         }
         assert!(Pass::Opaque.state().depth_write && Pass::Opaque.state().depth_func == 4);
         assert_eq!(Pass::PreZed.state().masks, [0; 3]);
+    }
+
+    #[test]
+    fn guards_at_their_defaults_decide_which_writes_run() {
+        // alpha test: the block of 0x4b6e50 is skipped while [0xd71560] is 0, so the pass is the baseline
+        let at: Vec<_> = pass("alphatest").unwrap().variants.iter().flat_map(|v| v.guarded).filter(|w| w.state == rs::ALPHATESTENABLE).collect();
+        assert!(!at.is_empty() && at.iter().all(|w| guard_passes(w.guard) == Some(false)));
+        assert_eq!(Pass::AlphaTest.state(), PassState::BASELINE);
+        assert_eq!(Pass::AlphaTest.state_with(&Tweaks { alpha_test: true, ..Default::default() }).alpha_test, Some(127));
+        // pre-z: [0xd71550] is 0, the whole draw is skipped
+        assert!(!Pass::PreZed.drawn(&Tweaks::default()) && Pass::PreZed.drawn(&Tweaks { pre_z: true, ..Default::default() }));
+        assert!(Pass::ALL.iter().filter(|p| **p != Pass::PreZed).all(|p| p.drawn(&Tweaks::default())));
+        // decals: all four toggles and the section flag are 1, [0xd71578] is 0: the blend writes run
+        for (p, src) in [(Pass::DecalAlphaBlend, SRCALPHA), (Pass::DecalAdd, ONE), (Pass::DecalMul, ZERO)] {
+            let w: Vec<_> = pass(p.name()).unwrap().variants.iter().flat_map(|v| v.guarded).filter(|w| w.state == rs::SRCBLEND).collect();
+            let ran: Vec<_> = w.iter().filter(|w| guard_passes(w.guard) == Some(true)).collect();
+            assert!(ran.iter().any(|w| w.value == Value::Const(src)), "{}", p.name());
+            assert_eq!(p.state().blend.unwrap().src, src);
+        }
+        assert_eq!(guard_passes("cmp eax, 1 ; je"), None);
     }
 
     #[test]
