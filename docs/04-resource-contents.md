@@ -12,15 +12,15 @@ After a full extraction (37,113 entries in the 42 archives, 37,062 non-empty; 6.
 | `SXET` | sxet | 1,230 | texture container; standard DDS embedded |
 | `GFX` | gfx | 136 | Scaleform (Flash) for the UI |
 | `57 E0 E0 57 10 C0 C0 10` | w57 | 195 | **Havok 5.5 packfiles** (identified thanks to the known magic) |
-| text/XML | txt/xml | 3,023 | "powerplays" timelines, params, tweak-variable dumps |
-| none | bin | 13,639 | model streams and other payloads without a magic |
+| text/XML | txt/xml | 3,123 | "powerplays" timelines, params, tweak-variable dumps |
+| none | bin | 13,539 | model streams and other payloads without a magic |
 
 ```mermaid
 pie showData title Extracted entries by type (37,062 non-empty)
-  "bin (no magic)" : 13639
+  "bin (no magic)" : 13539
   "r0108" : 12361
   "IRDS" : 3918
-  "text / XML" : 3023
+  "text / XML" : 3123
   "RDHS" : 1280
   "CXF (shaders)" : 1280
   "SXET (textures)" : 1230

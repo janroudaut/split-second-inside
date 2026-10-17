@@ -45,7 +45,7 @@ flowchart LR
 | `Params` (text `!directory: /`) | 1,302 | `W57` / `Gfx` | 195 / 136 |
 | other text | 1,821 | `Bin` | 13,539 |
 
-**[obs]** `check_chapter2.py` reads 16 bytes at the entry offset, which runs into the next entry for the 104 non-empty entries shorter than 16 bytes; 100 of them sniff as `bin` there and as `text` here (13,639 / 3,023 against 13,539 / 3,123). The figures of `docs/review/02` for `bin` and `text` are therefore off by 100 (see section 10).
+**[obs]** `check_chapter2.py` read 16 bytes at the entry offset, which ran into the next entry for the 104 non-empty entries shorter than 16 bytes; 100 of them sniff as `bin` there and as `text` here (13,639 / 3,023 against 13,539 / 3,123). The sniff is now bounded to the entry size and `check_chapter2.py`, `docs/04`, `docs/review/02` carry 13,539 / 3,123 (see section 10).
 
 ## 4. `r0108` models
 

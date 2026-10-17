@@ -129,6 +129,7 @@ for p in files:
                 head = bytes(m[off:off + 16])
             fam[f]["stored_bytes"] += st
             fam[f]["real_bytes"] += real
+            head = head[:real]
             kind = sniff(head)
             fam[f]["m_" + kind] += 1
             sniffed[kind] += 1
@@ -276,10 +277,10 @@ check("resolved per family: powerplays 1,429, resident 891, level 258, stream 8,
 rs = {int(r["hash"], 16) for r in rows}
 anon = collections.Counter((fam_of[h][0] if len(fam_of[h]) == 1 else "+".join(fam_of[h]), first_magic[h]) for h in hashes if h not in rs)
 big = {k: v for k, v in anon.items() if v > 500}
-check("unresolved hashes (24,071) by family and sniffed type: stream bin 6,990; static r0108 3,176; powerplays IRDS 2,646, bin 2,607, r0108 1,615; resident/seclusion RDHS 930, CXF 930, IRDS 926, r0108 923, SXET 602, text 981, bin 591",
+check("unresolved hashes (24,071) by family and sniffed type: stream bin 6,990; static r0108 3,176; powerplays IRDS 2,646, bin 2,607, r0108 1,615; resident/seclusion RDHS 930, CXF 930, IRDS 926, r0108 923, SXET 602, text 1,026, bin 546",
       sum(anon.values()) == 24071 and big == {("stream", "bin"): 6990, ("static", "r0108"): 3176, ("powerplays", "IRDS"): 2646, ("powerplays", "bin"): 2607, ("powerplays", "r0108"): 1615,
                                               ("global", "RDHS"): 930, ("global", "CXF"): 930, ("global", "IRDS"): 926, ("global", "r0108"): 923, ("global", "SXET"): 602,
-                                              ("global", "text"): 981, ("global", "bin"): 591}, (sum(anon.values()), big))
+                                              ("global", "text"): 1026, ("global", "bin"): 546}, (sum(anon.values()), big))
 mod = [r for r in rows if r["path"].endswith(".model")]
 check("1,067 recovered paths end in .model and every one names an r0108 entry",
       len(mod) == 1067 and all(first_magic[int(r["hash"], 16)] == "r0108" for r in mod)
@@ -302,18 +303,18 @@ check("hash('.stream') = 0x4c33f52e, so hash(path + '.stream') = hash(path) * 31
       SFX == 0x4C33F52E and total == 8424 and len(matched) == 4204, (hex(SFX), total, len(matched)))
 
 # --- E. content --------------------------------------------------------------------------------------------------------
-check("magics over all 37,062 non-empty entries: bin 13,639, r0108 12,361, IRDS 3,918, text 3,023, RDHS 1,280, CXF 1,280, SXET 1,230, w57 195, GFX 136",
-      dict(sniffed) == {"bin": 13639, "r0108": 12361, "IRDS": 3918, "text": 3023, "RDHS": 1280, "CXF": 1280, "SXET": 1230, "w57": 195, "GFX": 136}, dict(sniffed))
-MAG = {"powerplays": {"IRDS": 2646, "r0108": 2646, "bin": 2629, "text": 662, "RDHS": 6, "CXF": 6},
+check("magics over all 37,062 non-empty entries: bin 13,539, r0108 12,361, IRDS 3,918, text 3,123, RDHS 1,280, CXF 1,280, SXET 1,230, w57 195, GFX 136",
+      dict(sniffed) == {"bin": 13539, "r0108": 12361, "IRDS": 3918, "text": 3123, "RDHS": 1280, "CXF": 1280, "SXET": 1230, "w57": 195, "GFX": 136}, dict(sniffed))
+MAG = {"powerplays": {"IRDS": 2646, "r0108": 2646, "bin": 2623, "text": 668, "RDHS": 6, "CXF": 6},
        "level": {"r0108": 364, "CXF": 340, "SXET": 514, "text": 847, "IRDS": 340, "bin": 739, "w57": 102, "RDHS": 340},
        "static": {"r0108": 8424}, "stream": {"bin": 9613},
-       "global": {"RDHS": 934, "r0108": 927, "text": 1514, "SXET": 716, "bin": 658, "CXF": 934, "IRDS": 932, "w57": 93, "GFX": 136}}
+       "global": {"RDHS": 934, "r0108": 927, "text": 1608, "SXET": 716, "bin": 564, "CXF": 934, "IRDS": 932, "w57": 93, "GFX": 136}}
 check("magic by family (the table of section 6): " + str(MAG),
       all({k[2:]: v for k, v in fam[f].items() if k.startswith("m_")} == m for f, m in MAG.items()), {f: {k[2:]: v for k, v in fam[f].items() if k.startswith("m_")} for f in MAG})
 check("every stream-archive entry has no magic (bin, 9,613); every static-archive entry is r0108 (8,424); IRDS and RDHS entries occur in powerplays, level and resident archives only",
       fam["stream"]["m_bin"] == 9613 and fam["static"]["m_r0108"] == 8424 and fam["static"]["m_IRDS"] == fam["stream"]["m_IRDS"] == fam["static"]["m_RDHS"] == fam["stream"]["m_RDHS"] == 0)
-check("text entries: 3,023, of which 1,302 start with '!directory: /' (settings files, the count of check_params_format), the others XML or other text",
-      text_kind["params"] == 1302 and sum(text_kind.values()) == 3023, dict(text_kind))
+check("text entries: 3,123, of which 1,302 start with '!directory: /' (settings files, the count of check_params_format), the others XML or other text",
+      text_kind["params"] == 1302 and sum(text_kind.values()) == 3123, dict(text_kind))
 dds = collections.Counter()
 none = 0
 for p in glob.glob(ROOT + "/out/**/*.sxet", recursive=True):

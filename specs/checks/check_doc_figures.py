@@ -22,17 +22,17 @@ def stale_only_corrected(path, pattern):
 c2 = read("specs/checks/check_chapter2.py")
 
 # Archive contents (docs/03, docs/04): ground truth is check_chapter2.py
-mag = "bin 13,639, r0108 12,361, IRDS 3,918, text 3,023, RDHS 1,280, CXF 1,280, SXET 1,230, w57 195, GFX 136"
+mag = "bin 13,539, r0108 12,361, IRDS 3,918, text 3,123, RDHS 1,280, CXF 1,280, SXET 1,230, w57 195, GFX 136"
 check("check_chapter2 pins the magic counts", mag in c2)
 d4 = read("docs/04-resource-contents.md")
-check("docs/04 states every sniffed magic count", all(n in d4 for n in ("13,639", "12,361", "3,918", "3,023", "1,280", "1,230", "195", "136")))
+check("docs/04 states every sniffed magic count", all(n in d4 for n in ("13,539", "12,361", "3,918", "3,123", "1,280", "1,230", "195", "136")))
 check("docs/04: 37,113 entries, no 15,466 outside a correction note", "37,113 entries" in c2 and "37,113" in d4 and stale_only_corrected("docs/04-resource-contents.md", "15,466"))
 check("docs/04: ~3,560 and 2,592 gone or corrected", "~3,560" not in d4 and stale_only_corrected("docs/04-resource-contents.md", "2,592"))
 check("docs/04: 10,654 DDS headers as measured", "10,654 DDS headers" in c2 and "10,654" in d4)
 d3 = read("docs/03-names-and-hashes.md")
 check("check_chapter2 pins the unresolved powerplays counts", "powerplays IRDS 2,646, bin 2,607, r0108 1,615" in c2)
 check("docs/03 states 2,646 / 2,607 / 1,615; 2,635 / 2,590 / 1,605 only in the correction", "2,646 / 2,607 / 1,615" in d3 and stale_only_corrected("docs/03-names-and-hashes.md", "2,635 / 2,590 / 1,605"))
-check("docs/03 resident row follows the sniffed counts", "resident/seclusion RDHS 930, CXF 930, IRDS 926, r0108 923, SXET 602, text 981, bin 591" in c2 and "981 / 930 / 930 / 926 / 923 / 602 / 591" in d3)
+check("docs/03 resident row follows the sniffed counts", "resident/seclusion RDHS 930, CXF 930, IRDS 926, r0108 923, SXET 602, text 1,026, bin 546" in c2 and "1,026 / 930 / 930 / 926 / 923 / 602 / 546" in d3)
 
 # Shaders (docs/09, 11, 15, 18)
 cxf = glob.glob(ROOT + "/out/**/*.cxf", recursive=True)

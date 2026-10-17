@@ -232,7 +232,7 @@ the stage "data paths x `.model`" alone adds **1,030** names **[obs]**, from pat
 | stream archives | 6,990 | no magic (model streams) |
 | static archives | 3,176 | `r0108` models |
 | powerplays | 2,646 / 2,607 / 1,615 | `IRDS` / no magic / `r0108` |
-| resident and seclusion | 930 / 930 / 926 / 923 / 602 / 981 / 591 | `RDHS` / `CXF` / `IRDS` / `r0108` / `SXET` / text / no magic |
+| resident and seclusion | 930 / 930 / 926 / 923 / 602 / 1,026 / 546 | `RDHS` / `CXF` / `IRDS` / `r0108` / `SXET` / text / no magic |
 
 **[inf]** These are per-level meshes, shader instances and textures whose paths are built from artists' file names that occur neither in the executable nor in the shipped text, and a model's own
 path is not stored in its payload. A **sibling rule** helps only when one member of a family is known. Since the hash is a polynomial and `hash('.stream') = 0x4c33f52e`,
@@ -248,22 +248,22 @@ No field of the container types an entry. The first bytes do, and the table belo
 
 | Family | `r0108` | `IRDS` | `RDHS` | `CXF` | `SXET` | `GFX` | packfile | text | no magic |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| global | 927 | 932 | 934 | 934 | 716 | 136 | 93 | 1,514 | 658 |
-| powerplays | 2,646 | 2,646 | 6 | 6 | - | - | - | 662 | 2,629 |
+| global | 927 | 932 | 934 | 934 | 716 | 136 | 93 | 1,608 | 564 |
+| powerplays | 2,646 | 2,646 | 6 | 6 | - | - | - | 668 | 2,623 |
 | level | 364 | 340 | 340 | 340 | 514 | - | 102 | 847 | 739 |
 | static | 8,424 | - | - | - | - | - | - | - | - |
 | stream | - | - | - | - | - | - | - | - | 9,613 |
-| **all** | **12,361** | **3,918** | **1,280** | **1,280** | **1,230** | **136** | **195** | **3,023** | **13,639** |
+| **all** | **12,361** | **3,918** | **1,280** | **1,280** | **1,230** | **136** | **195** | **3,123** | **13,539** |
 
 The packfile column counts the Havok 5.5 files whose 8-byte magic is `57 e0 e0 57 10 c0 c0 10` (193 are extracted as `.w57`, the sniffed count is 195, see the open questions). The executable's code contains
 none of the constants `IRDS`, `RDHS`, `SXET`, `CXF\0` or the packfile magic, so its readers do not test a signature: the formats are known by position **[obs]**.
 
 ```mermaid
 pie showData title Non-empty entries by content (37,062)
-    "no magic (streams, binaries)" : 13639
+    "no magic (streams, binaries)" : 13539
     "r0108 models" : 12361
     "IRDS materials" : 3918
-    "text" : 3023
+    "text" : 3123
     "RDHS shader schemas" : 1280
     "CXF shader bytecode" : 1280
     "SXET textures" : 1230
@@ -290,7 +290,7 @@ All of the following are decoded from the extracted data alone and locked by the
 - **`SXET`**, a texture container: 1,230 containers hold **10,654 DDS headers** (DXT1 5,977, DXT4 4,015, DXT5 116, uncompressed 546), and 100 hold none **[obs]**. `tools/sxet_dds.py` does not extract the
   uncompressed ones. The level containers list two entries per streamed texture: the small one is embedded, the full-size one is a DDS in a `.bin` of the `.stream` archive (5,409 textures; the
   5,751 `.bin` files without a model header are these and 342 files of `resident`; `docs/17` §6.6) **[obs]**.
-- **Settings text**: 3,023 text entries, of which **1,302** start with `!directory: /`. These are the tweak-variable files; every one of the 492,992 lines of the extracted files follows a fixed grammar
+- **Settings text**: 3,123 text entries, of which **1,302** start with `!directory: /`. These are the tweak-variable files; every one of the 492,992 lines of the extracted files follows a fixed grammar
   ([`check_params_format.py`](../../specs/checks/check_params_format.py)), and chapters 6 and 13 use them. The remaining text is XML (1,618) and 103 other texts.
 - **`GFX`** (136) are Scaleform movies and the 195 packfiles are Havok data ([`docs/16`](../16-havok-packfiles.md), chapter 5); neither is re-decoded here.
 

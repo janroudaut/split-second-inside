@@ -92,7 +92,7 @@ for p in arks:
             spill[sniff(b)] += 1
             params_n += a.startswith(b"!directory: /") and sniff(a) == "text"
 check("42 archives, 37,113 entries", len(arks) == 42 and entries == 37113 == fig["entries"] and fig["archives"] == 42, f"{len(arks)}, {entries}")
-check("the 16-byte sniff of check_chapter2 (reading past short entries) gives 13,639 bin / 3,023 text; bounded to the entry it gives 13,539 / 3,123: 100 entries move",
+check("the unbounded 16-byte sniff (check_chapter2 before the fix, reading past short entries) gives 13,639 bin / 3,023 text; bounded to the entry it gives 13,539 / 3,123: 100 entries move",
       (spill["bin"], spill["text"], bounded["bin"], bounded["text"]) == (13639, 3023, 13539, 3123), (dict(spill), dict(bounded)))
 check("Rust kinds equal the bounded Python census (r0108, IRDS, RDHS, CXF, SXET, w57, GFX, bin, text, params)",
       (fig["bin"], fig["r0108"], fig["irds"], fig["text"], fig["rdhs"], fig["cxf"], fig["sxet"], fig["w57"], fig["gfx"], fig["params"])

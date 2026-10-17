@@ -99,7 +99,7 @@ Resolved: **2,594 / 26,665 (9.7 %)**, against 594 before. The unresolved bulk is
 | stream archives | ~6,990 | model streams (`bin`) |
 | static archives | ~3,176 | models (`r0108`) |
 | powerplays | 2,646 / 2,607 / 1,615 | `irds` / `bin` / `r0108` |
-| resident and seclusion | 981 / 930 / 930 / 926 / 923 / 602 / 591 | text / `rdhs` / `cxf` / `irds` / `r0108` / `sxet` / `bin` |
+| resident and seclusion | 1,026 / 930 / 930 / 926 / 923 / 602 / 546 | text / `rdhs` / `cxf` / `irds` / `r0108` / `sxet` / `bin` |
 
 > Corrected: the powerplays counts were 2,635 / 2,590 / 1,605 and the resident row "~1,200 each"; the sniffed counts of `check_chapter2.py` supersede them (the 2,635 of `docs/17` counts extracted files).
 
