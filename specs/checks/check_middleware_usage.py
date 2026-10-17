@@ -459,6 +459,26 @@ check("the OEP 0x118f150 lies in .secu, so the CRT start-up chain is not a root:
 check("Havok licence strings: the Animation evaluation-key message is used by 0x6a5ff0 (reached by no bound), the Physics one by 0x6e29b0 (reached at M and H, not at L)",
       [v for k, v in gz.items() if k.startswith("Havok Animation evaluation key")] == ["006a5ff0"] and [v for k, v in gz.items() if k.startswith("Havok Physics evaluation key")] == ["006e29b0"] and
       0x6A5FF0 not in SE[2] and 0x6E29B0 in S[1] and 0x6E29B0 not in S[0] and L[0x6A5FF0] == L[0x6E29B0] == "Havok 5.5")
+
+# --- the executable (docs/review/01-overview.md) ----------------------------------------------------------------
+import datetime
+secs = {x.Name.rstrip(b"\0").decode(): (x.Misc_VirtualSize, x.SizeOfRawData) for x in pe.sections}
+check("PE32 x86 of 14,004,224 bytes: .text 7,970,705, .rdata 1,415,223, .data 686,396, .tls 6,161, .rsrc 4,123,316, .secu 19,088 bytes (virtual); raw sizes plus the 0x1000 header add up to the file",
+      len(exe) == 14004224 and pe.FILE_HEADER.Machine == 0x14C and {k: v[0] for k, v in secs.items()} == {".text": 7970705, ".rdata": 1415223, ".data": 686396, ".tls": 6161, ".rsrc": 4123316, ".secu": 19088}
+      and sum(v[1] for v in secs.values()) + pe.OPTIONAL_HEADER.SizeOfHeaders == 14004224, secs)
+check("linker 8.0 and link time 2010-05-05 09:37:42 UTC (also locked by check_dating.py)",
+      (pe.OPTIONAL_HEADER.MajorLinkerVersion, pe.OPTIONAL_HEADER.MinorLinkerVersion) == (8, 0) and datetime.datetime.fromtimestamp(pe.FILE_HEADER.TimeDateStamp, datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S") == "2010-05-05 09:37:42")
+rs = collections.Counter()
+rn = collections.Counter()
+for ty in pe.DIRECTORY_ENTRY_RESOURCE.entries:
+    for r1 in ty.directory.entries:
+        for r2 in r1.directory.entries:
+            rs[pefile.RESOURCE_TYPE.get(ty.id, str(ty.id))] += r2.data.struct.Size
+            rn[pefile.RESOURCE_TYPE.get(ty.id, str(ty.id))] += 1
+check(".rsrc is 99 % icons: 110 RT_ICON images (4,089,008 bytes) in 11 icon groups, 11 resources of a custom type (25,674 bytes), one version block and one manifest",
+      (rs["RT_ICON"], rn["RT_ICON"], rn["RT_GROUP_ICON"], rs["None"], rn["None"], rn["RT_VERSION"], rn["RT_MANIFEST"]) == (4089008, 110, 11, 25674, 11, 1, 1), (dict(rs), dict(rn)))
+check("the 17 DLLs of the import table: 3 middleware DLLs (fmodex, fmod_event, binkw32), 14 system DLLs; 330 functions, 92 + 16 middleware",
+      len(imp) == 17 and imp["fmodex.dll"][0] + imp["fmod_event.dll"][0] == 92 and imp["binkw32.dll"][0] == 16)
 exe_imp = sum(r[0] for r in imp.values())
 used_M = sum(r[3] for r in imp.values())
 print("    ", [hex(f) for f in out_]); print("    all imports", exe_imp, [sum(r[i] for r in imp.values()) for i in range(1, 6)])
