@@ -6,20 +6,24 @@
 #![forbid(unsafe_code)]
 
 pub mod aero;
+pub mod area_effect;
 pub mod body_roll;
 pub mod brake;
 pub mod catchup;
 pub mod collision;
 pub mod drift;
+pub mod draft;
 pub mod drive;
 pub mod engine;
 pub mod curve;
 pub mod gates;
 #[cfg(test)]
 mod golden;
+pub mod greased_wall;
 pub mod ground;
 pub mod handling;
 pub mod high_speed;
+pub mod hung_up;
 pub mod in_air;
 pub mod interface;
 pub mod input_timer;

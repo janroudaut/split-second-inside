@@ -7,6 +7,10 @@
 //! they would write are plain data in [`Fields`] that a caller (or a test) may set.
 
 use crate::aero;
+use crate::area_effect::AreaEffect;
+use crate::draft::Draft;
+use crate::greased_wall::{self, GreasedWallInputs};
+use crate::hung_up::{HungUp, HungUpInputs};
 use crate::body_roll::BodyRollState;
 use crate::brake::{self, Brake};
 use crate::catchup::{Catchup, CatchupTweaks};
@@ -99,8 +103,6 @@ pub struct Fields {
     pub hit_point: [f32; 3],
     pub hit_normal: [f32; 3],
     pub nudge: NudgeContext,
-    /// timer of the area-of-effect holder (`veh+0x64c`, `0x8d1010`)
-    pub aoe_timer: f32,
     /// `veh+0x2c`, `veh+0x84`, `veh+0x88`, `veh+0x8c`, `veh+0x90`, `veh+0x38`, `veh+0x3c`, `veh+0x18`, `veh+0x189c`
     pub update_count: u32,
     pub t84: f32,
@@ -151,7 +153,6 @@ impl Default for Fields {
             hit_point: [0.0; 3],
             hit_normal: [0.0; 3],
             nudge: NudgeContext::default(),
-            aoe_timer: 0.0,
             update_count: 0,
             t84: NO_EVENT,
             t88: NO_EVENT,
@@ -180,16 +181,10 @@ impl Default for Fields {
 /// Pieces of the update that are not ported. Each default does nothing; the address names the original function.
 #[allow(unused_variables)]
 pub trait Hooks {
-    /// `0x8be590` (rest), `0x8bf520`, `0x8bf170`, `0x8bf2f0`: kinematics, crash nudge points, dicking about, hung up (step 3).
+    /// `0x8bf520`, `0x8bf170`: crash nudge points and dicking about (step 3, after the snapshot).
     fn after_ground_state(&mut self, f: &mut Fields) {}
     /// `0x8c0e30` -> `0x8cd730`: the mode state machine (docs/review/06b section 7.2); may change `f.state`.
     fn mode_machine(&mut self, f: &mut Fields, wheels: &mut [Wheel; 4]) {}
-    /// `0x8d1010`: area-of-effect state machine (step 11).
-    fn area_of_effect(&mut self, f: &mut Fields) {}
-    /// `0x8d1380` (with `0x8d1510` fed by the proximity pass): the 4-state draft machine (step 17, after the engine).
-    fn draft_state(&mut self, f: &mut Fields) {}
-    /// `0x8bfd60` second half, `0x8d0290`: wheel clearance and the chassis block (step 21).
-    fn chassis(&mut self, f: &mut Fields) {}
 }
 
 /// Hooks that do nothing.
@@ -316,6 +311,9 @@ pub struct VehicleSim<H: Hooks = NoHooks> {
     pub air: AirTweaks,
     pub in_air: InAirTweaks,
     pub catchup_tweaks: CatchupTweaks,
+    pub hung_up: HungUp,
+    pub draft: Draft,
+    pub area: AreaEffect,
     pub susp: SuspensionState,
     pub snap: Snapshot,
     /// long wheel rays of the substep (`veh+0x190c`), filled by the world adapter before [`VehicleSim::step`]
@@ -371,6 +369,9 @@ impl<H: Hooks> VehicleSim<H> {
             air: AirTweaks::default(),
             in_air: InAirTweaks::default(),
             catchup_tweaks: CatchupTweaks::default(),
+            hung_up: HungUp::default(),
+            draft: Draft::default(),
+            area: AreaEffect::default(),
             susp: SuspensionState::default(),
             snap: Snapshot::default(),
             clearance_rays: [ClearanceRay::default(); 4],
@@ -455,6 +456,15 @@ impl<H: Hooks> VehicleSim<H> {
             speed_mps
         };
         self.hooks.after_ground_state(&mut self.f);
+        self.hung_up.update(&HungUpInputs {
+            front_power: self.cfg.engine.front_wheel_power,
+            rear_power: self.cfg.engine.rear_wheel_power,
+            grounded: std::array::from_fn(|k| rays[k].grounded),
+            speed: speed_mps,
+            ground_state: self.ground.state,
+            flag: self.f.b18a5,
+            dt,
+        });
         // 4
         let normal = self.f.state == NORMAL_STATE;
         if !normal {
@@ -486,7 +496,7 @@ impl<H: Hooks> VehicleSim<H> {
         let (front_mid, rear_mid, _points) = Self::mid_points(rays);
         // 11
         if !self.f.flag_1759 {
-            self.hooks.area_of_effect(&mut self.f);
+            self.area.update(&self.cfg.area_of_effect, self.input.steer, self.input.p38, self.f.counter_1c, &mut self.drift, body, dt);
             if self.f.catchup_enabled {
                 self.catchup.update(&self.catchup_tweaks, speed_mph, self.f.catchup_amount);
             }
@@ -592,7 +602,7 @@ impl<H: Hooks> VehicleSim<H> {
             dt,
         );
         self.engine.update(&self.cfg.engine, &ei, body);
-        self.hooks.draft_state(&mut self.f);
+        self.draft.update(dt);
         // 18
         let b = body.rotation_columns();
         let bw = body.angular_velocity();
@@ -633,8 +643,8 @@ impl<H: Hooks> VehicleSim<H> {
         };
         self.weight.update(&self.cfg.weight_transfer, &wi);
         // 20
-        let area_flag = gates::area_active(self.f.aoe_timer);
-        let area_factor = gates::area_speed_maintain(self.cfg.area_of_effect.forced_drift_speed_maintain, self.f.aoe_timer);
+        let area_flag = gates::area_active(self.area.kick_time);
+        let area_factor = gates::area_speed_maintain(self.cfg.area_of_effect.forced_drift_speed_maintain, self.area.kick_time);
         let da = DriftArgs {
             area_flag,
             area_factor,
@@ -691,7 +701,17 @@ impl<H: Hooks> VehicleSim<H> {
             let su = &self.cfg.suspension;
             self.ground.update_clearance(std::array::from_fn(|k| h[k].is_some()), &self.clearance_rays, [su.front_axle_wheel_radius, su.rear_axle_wheel_radius]);
         }
-        self.hooks.chassis(&mut self.f);
+        let gw = GreasedWallInputs {
+            speed: speed_mps,
+            steer: self.input.steer,
+            gas: self.input.p38,
+            brake: self.input.p18,
+            counter: self.f.counter_1c,
+            wheels_on_ground: self.ground.wheels_on_ground,
+            ground_normal: [self.f.ground_normal[0], self.f.ground_normal[1], self.f.ground_normal[2]],
+            dt,
+        };
+        greased_wall::update(&self.cfg.chassis, &gw, body);
         self.high_speed.update(&self.cfg.high_speed_effects, speed_mps, dt);
         // 22
         let lo = low_speed::Inputs {

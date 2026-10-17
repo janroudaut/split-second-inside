@@ -291,3 +291,172 @@ def clearance(seed=29, n=80):
         o = [("otm", [e.rf(VEH + 0x1890), e.rf(VEH + 0x1894), e.rf(VEH + 0x1898), e.rf(VEH + 0x1900)]), ("oclr", [e.rf(VEH + 0x18D0 + 4 * k) for k in range(4)])]
         rows.append((inp, o))
     return rows
+
+
+def hung_up(seed=31, n=80):
+    """`0x8bf2f0`: the car-hung-up timer."""
+    r = random.Random(seed)
+    rows = []
+    for _ in range(n):
+        e = Env()
+        inp = []
+        eng = CFG + 0x48C
+        e.w32(VEH + 0x100, eng)
+        rp, fp = r.choice([0.0, rnd_f(r, 0, 1)]), r.choice([0.0, rnd_f(r, 0, 1)])
+        e.wf(eng + 0x280, rp)
+        e.wf(eng + 0x284, fp)
+        gr = [int(r.random() < 0.5) for _ in range(4)]
+        for k in range(4):
+            e.wb(VEH + 0x18A6 + k, bytes([gr[k]]))
+        speed = r.choice([rnd_f(r, 0, 2), rnd_f(r, 0, 8), rnd_f(r, 0, 20)])
+        e.wf(VEH + 0x17FC, speed)
+        state = r.choice([0, 1, 2, 3, 4, 5])
+        e.w32(VEH + 0x186C, state)
+        flag = int(r.random() < 0.8)
+        e.wb(VEH + 0x18A5, bytes([flag]))
+        timer = r.choice([0.0, rnd_f(r, 0, 5.2), 4.99, 4.999])
+        e.wf(VEH + 0x18A0, timer)
+        dt = r.choice([f32(1 / 60), f32(1 / 30), f32(0.1)])
+        inp += [("frp", rp), ("ffp", fp), ("igr", gr), ("fspeed", speed), ("istate", state), ("iflag", flag), ("ftimer", timer), ("fdt", dt)]
+        e.run_fn(0x8BF2F0, ecx=VEH, args=[dt])
+        o = [("otimer", e.rf(VEH + 0x18A0)), ("oflag", e.rb(VEH + 0x18A4, 1)[0])]
+        rows.append((inp, o))
+    return rows
+
+
+def draft(seed=37, n=80):
+    """`0x8d1380`: the draft state machine."""
+    r = random.Random(seed)
+    rows = []
+    for _ in range(n):
+        e = Env()
+        inp = []
+        D = VEH + 0x5D8
+        st = r.choice([0, 1, 2, 3, 4])
+        e.w32(D, st)
+        vals = {}
+        for off, nm in ((4, "f4"), (8, "f8"), (0xC, "fc")):
+            vals[nm] = rnd_f(r, 0, 3)
+            e.wf(D + off, vals[nm])
+        e.w32(D + 0x14, r.choice([0xFFFFFFFF, 3, 7]))
+        for off in (0x18, 0x1C, 0x20):
+            v = r.choice([0.0, rnd_f(r, -2, 2)])
+            e.wf(D + off, v)
+            vals["v%x" % off] = v
+        for off in (0x28, 0x2C, 0x30):
+            v = r.choice([99999.0, 99999.0, rnd_f(r, 0, 5)])
+            e.wf(D + off, v)
+            vals["s%x" % off] = v
+        dt = r.choice([f32(1 / 60), f32(1 / 30)])
+        inp += [("istate", st)] + [(k, v) for k, v in vals.items()] + [("i14", e.r32(D + 0x14)), ("fdt", dt)]
+        e.run_fn(0x8D1380, ecx=D, args=[VEH, VEH + 0x538, dt])
+        o = [("ostate", e.r32(D)), ("of", [e.rf(D + off) for off in (4, 8, 0xC, 0x18, 0x1C, 0x20)]), ("o14", e.r32(D + 0x14))]
+        rows.append((inp, o))
+    return rows
+
+
+def area_effect(seed=41, n=100):
+    """`0x8d1010`: area-of-effect timers, the drift-yaw kick and the lateral impulse."""
+    r = random.Random(seed)
+    rows = []
+    for _ in range(n):
+        e = Env()
+        inp = []
+        e.hook(0x6345F0, lambda e_: e_.cmds.append(("wake",)), pops=0)
+        A = VEH + 0x620
+        S = CFG + 0x13C4
+        e.w32(A, S)
+        dy = rnd_f(r, 0, 1)
+        e.wf(S + 0xC, dy)
+        inp.append(("fdy", dy))
+        hold = {}
+        for off, nm, lo, hi, zero in ((0x2C, "t2c", 0, 2, 0.4), (0x3C, "t3c", 0, 2, 0.5), (0x30, "f30", -1, 1, 0.5), (0x24, "f24", -1, 2, 0.3), (0x20, "f20", -0.5, 1, 0.2)):
+            v = 0.0 if r.random() < zero else rnd_f(r, lo, hi)
+            e.wf(A + off, v)
+            hold[nm] = v
+        dirv = [rnd_f(r, -1, 1) for _ in range(4)]
+        for k in range(4):
+            e.wf(A + 0x10 + 4 * k, dirv[k])
+        hold["dir"] = dirv
+        inp += [(k, v) for k, v in hold.items()]
+        e.wb(A + 0x40, bytes([r.choice([0, 1])]))
+        # vehicle
+        yaw = rnd_f(r, -3, 3)
+        c, s_ = math.cos(yaw), math.sin(yaw)
+        cols = [[c, 0, -s_, 0], [0, 1, 0, 0], [s_, 0, c, 0]]
+        for k in range(3):
+            for j in range(4):
+                e.wf(BODY + 0xE0 + 0x10 * k + 4 * j, f32(cols[k][j]))
+        inp.append(("fcols", [e.rf(BODY + 0xE0 + 0x10 * k + 4 * j) for k in range(3) for j in range(4)]))
+        vel = [rnd_f(r, -4, 4), rnd_f(r, -1, 1), rnd_f(r, -10, 60), 0.0]
+        e.setf(BODY, 0x1A0, vel)
+        invm = rnd_f(r, 0.0005, 0.002)
+        e.wf(BODY + 0x19C, invm)
+        inp += [("fvel", vel), ("finvm", invm)]
+        v138 = rnd_f(r, -1, 1)
+        e.wf(VEH + 0x138, v138)
+        cnt = r.choice([0, 0, 1])
+        e.w32(VEH + 0x1C, cnt)
+        # input state: [0] steer, [0x38] gas
+        steer, gas = rnd_f(r, -1, 1), rnd_f(r, 0, 1)
+        e.wf(VEH + 0x500, steer)
+        e.wf(VEH + 0x538, gas)
+        dt = r.choice([f32(1 / 60), f32(1 / 30)])
+        inp += [("f138", v138), ("icnt", cnt), ("fsteer", steer), ("fgas", gas), ("fdt", dt)]
+        e.run_fn(0x8D1010, ecx=A, args=[VEH, VEH + 0x500, dt])
+        o = [("o138", e.rf(VEH + 0x138)), ("ovel", e.getf(BODY, 0x1A0, 4)), ("ohold", [e.rf(A + off) for off in (0x20, 0x24, 0x2C, 0x30, 0x3C)]), ("oflag", e.rb(A + 0x40, 1)[0]),
+             ("owake", len([c for c in e.cmds if c[0] == "wake"]))]
+        rows.append((inp, o))
+    return rows
+
+
+def greased_wall(seed=43, n=100):
+    """`0x8d0290` -> `0x8cfe60`: the greased-wall torque."""
+    r = random.Random(seed)
+    rows = []
+    for _ in range(n):
+        e = Env()
+        e.hook(0x6345F0, lambda e_: e_.cmds.append(("wake",)), pops=0)
+        inp = []
+        C = VEH + 0x580
+        S = CFG + 0x1120
+        e.w32(C, S)
+        e.w32(C + 4, BODY)
+        cfgv = {}
+        for nm, off, lo, hi in (("mx", 0xC8, 2, 5), ("mst", 0xCC, 0, 0.5), ("mth", 0xD0, 0, 0.5), ("tq", 0xD4, 0, 1)):
+            v = rnd_f(r, lo, hi)
+            e.wf(S + off, v)
+            cfgv[nm] = v
+        inp += list(cfgv.items())
+        speed_mps = r.choice([rnd_f(r, 0, 1.5), rnd_f(r, 0, 8)])
+        e.wf(VEH + 0x17FC, speed_mps)
+        steer = r.choice([rnd_f(r, -1, 1), rnd_f(r, -1, 1), 0.0, 0.9, -0.95])
+        gas = r.choice([rnd_f(r, 0, 1), rnd_f(r, 0.5, 1), 0.0, 1.0])
+        brake = r.choice([0.0, 0.0, 0.0, 0.0, 0.0, rnd_f(r, 0, 1)])
+        e.wf(VEH + 0x500, steer)
+        e.wf(VEH + 0x538, gas)
+        e.wf(VEH + 0x518, brake)
+        cnt = r.choice([1, 2, 1, 0, -1])
+        e.w32(VEH + 0x1C, cnt)
+        wh = r.choice([4, 4, 4, 4, 3, 0])
+        e.w32(VEH + 0x1854, wh)
+        fr = [rnd_f(r, -1, 1) for _ in range(9)]
+        for k in range(3):
+            e.setf(VEH, 0x1824 + 0x10 * k, fr[3 * k:3 * k + 3])
+        dt = r.choice([f32(1 / 60), f32(1 / 30)])
+        inv = rnd_f(r, 0.0005, 0.002)
+        e.wf(BODY + 0x19C, inv)
+        invI = [rnd_f(r, 0.0002, 0.001) for _ in range(3)]
+        e.setf(BODY, 0x190, invI)
+        yaw = rnd_f(r, -3, 3)
+        c, s_ = math.cos(yaw), math.sin(yaw)
+        cols = [[c, 0, -s_, 0], [0, 1, 0, 0], [s_, 0, c, 0]]
+        for k in range(3):
+            for j in range(4):
+                e.wf(BODY + 0xE0 + 0x10 * k + 4 * j, f32(cols[k][j]))
+        inp += [("fspeed", speed_mps), ("fsteer", steer), ("fgas", gas), ("fbrake", brake), ("icnt", cnt), ("iwheels", wh), ("fframe", fr), ("fdt", dt), ("finvm", inv), ("finvi", invI),
+                ("fcols", [e.rf(BODY + 0xE0 + 0x10 * k + 4 * j) for k in range(3) for j in range(4)])]
+        e.run_fn(0x8D0290, args=[VEH, dt], ecx=C)
+        o = [("oang", e.getf(BODY, 0x1B0, 4)), ("owake", len([c for c in e.cmds if c[0] == "wake"]))]
+        rows.append((inp, o))
+    return rows

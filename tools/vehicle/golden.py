@@ -502,12 +502,19 @@ def _snap():
     return render(golden_susp.snapshot())
 
 
+def _more(name):
+    def f():
+        import golden_susp
+        return render(getattr(golden_susp, name)())
+    return f
+
+
 def _clear():
     import golden_susp
     return render(golden_susp.clearance())
 
 
-FILES = {"collision": lambda: render(collision()), "drive": lambda: render(drive()), "engine": lambda: render(engine()), "truck": lambda: render(truck()), "suspension": _susp, "snapshot": _snap, "clearance": _clear}
+FILES = {"collision": lambda: render(collision()), "drive": lambda: render(drive()), "engine": lambda: render(engine()), "truck": lambda: render(truck()), "suspension": _susp, "snapshot": _snap, "clearance": _clear, "hungup": _more("hung_up"), "draft": _more("draft"), "areaeffect": _more("area_effect"), "greasedwall": _more("greased_wall")}
 
 
 def main():
