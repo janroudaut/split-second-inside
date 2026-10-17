@@ -1,6 +1,11 @@
 #![forbid(unsafe_code)]
 use std::ops::Range;
 
+mod input;
+mod view;
+pub use input::*;
+pub use view::*;
+
 use ssark::{ENTRY_SIZE, Entry, TABLE_START};
 
 #[derive(Debug)]
@@ -24,47 +29,6 @@ pub async fn read_entry<S: Storage>(s: &S, name: &str, e: &Entry) -> Result<Vec<
     let r = ssark::stored_range(e);
     let raw = s.read_range(name, r.start as u64..r.end as u64).await?;
     ssark::decode(e, &raw).ok_or_else(|| StorageError(format!("{name}: entrée {:08x} illisible", e.hash)))
-}
-
-pub const DEAD_ZONE: f32 = 0.15;
-
-#[derive(Clone, Copy, Default, Debug, PartialEq)]
-pub struct Pad {
-    pub left: [f32; 2],
-    pub right: [f32; 2],
-    pub triggers: [f32; 2],
-    pub buttons: u32,
-}
-
-pub mod button {
-    pub const A: u32 = 1;
-    pub const B: u32 = 1 << 1;
-    pub const X: u32 = 1 << 2;
-    pub const Y: u32 = 1 << 3;
-    pub const LB: u32 = 1 << 4;
-    pub const RB: u32 = 1 << 5;
-    pub const START: u32 = 1 << 6;
-    pub const BACK: u32 = 1 << 7;
-}
-
-#[derive(Clone, Default, Debug)]
-pub struct InputState {
-    pub pads: Vec<Pad>,
-    pub keys: Vec<String>,
-}
-
-pub trait Input {
-    fn poll(&mut self) -> InputState;
-}
-
-/// Radial dead zone with rescaling: 0 below `dz`, then a continuous ramp up to 1.
-pub fn dead_zone(v: [f32; 2], dz: f32) -> [f32; 2] {
-    let m = v[0].hypot(v[1]);
-    if m <= dz {
-        return [0.0; 2];
-    }
-    let k = ((m - dz) / (1.0 - dz)).min(1.0) / m;
-    [v[0] * k, v[1] * k]
 }
 
 #[cfg(test)]
@@ -93,13 +57,5 @@ mod tests {
         let t = pollster::block_on(read_table(&m, "x")).unwrap();
         assert_eq!(t.len(), 1);
         assert_eq!(pollster::block_on(read_entry(&m, "x", &t[0])).unwrap(), b"abc");
-    }
-
-    #[test]
-    fn zone_morte() {
-        assert_eq!(dead_zone([0.1, 0.05], DEAD_ZONE), [0.0, 0.0]);
-        assert_eq!(dead_zone([1.0, 0.0], DEAD_ZONE), [1.0, 0.0]);
-        let [x, _] = dead_zone([0.5, 0.0], DEAD_ZONE);
-        assert!((x - 0.35 / 0.85).abs() < 1e-6);
     }
 }
