@@ -385,3 +385,6 @@ Chronological. Format: *what happened → cause → fix*.
 264. **Quoted string values not unquoted (ss-ai)**: values like `'LIVE WIRE'` kept their quotes. Unquoted by the reader.
 265. **Chapter 8 listed six player actions (ss-ai)**: the code builds five, or four with the Forza-like flag off, and the flag changes the construction. `player::actions(context, flag)`; the check pins the branch polarity at instruction level.
 266. **Wrong test expectations (ss-ai)**: steering sign, reverse throttle 0.75, constructor defaults 75 m and 10 s. Expectations corrected from the code.
+267. **`specs/run.sh` run with an empty `CARGO_TARGET_DIR` (display)**: a leftover `export CARGO_TARGET_DIR=` made cargo refuse the variable. Always export a full path before `run.sh`.
+268. **WSLg output cut by `| head` (display)**: closing the pipe broke the Wayland connection, which looked like a code bug. Redirect output to a file and use `WAYLAND_DISPLAY=` (X11) for window tests in the sandbox.
+269. **`specs/run.sh` exceeds 590 s when several agents compile (display)**: cold target and shared machine. Reuse the agent target directory between runs and run `run.sh` in the background.

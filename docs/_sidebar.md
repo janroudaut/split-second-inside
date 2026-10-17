@@ -31,6 +31,7 @@
 - [29 — Renderer core](29-renderer-core.md)
 - [30 — The ss-ai crate](30-ai-crate.md)
 - [31 — The ss-gfx-vm crate](31-gfx-vm-crate.md)
+- [32 — Display rate and adapter selection](32-display-and-adapter.md)
 - Review
   - [Review plan](review/00-plan.md)
   - [Ch. 0 — Foreword](review/00-foreword.md)
