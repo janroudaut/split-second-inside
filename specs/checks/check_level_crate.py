@@ -279,6 +279,8 @@ for l in L:
             else:
                 cnt["timelines"] += 1
                 cnt["timeline_effects"] += b.count(b"<TimeLine_Effect ")
+                for m_ in re.finditer(rb'Effect_Type="(\d+)"', b):
+                    cnt["effects_type_" + m_.group(1).decode()] += 1
         for t_ in trig:
             p_ = t_.find("Powerplay")
             d = by_crc.get(int(p_.get("idCRC"), 16))
@@ -336,7 +338,7 @@ check("one timeline name is referenced and absent from every archive", dangling_
 for k in ("triggers", "visibility_rows", "visibility_entries", "tl_instances", "definitions", "timelines", "timeline_effects", "highlight_tags", "collision_timelines",
           "camera_splines", "camera_spline_points", "moving_nodes", "moving_instances", "pp_moving_nodes", "pp_moving_instances", "placed_models",
           "trigger_resolved_powerplay", "trigger_dangling_powerplay", "trigger_timeline_in_timelines", "trigger_timeline_in_events_only", "trigger_timeline_dangling",
-          "tag_powerplay_resolved", "dangling_timeline_names"):
+          "tag_powerplay_resolved", "dangling_timeline_names", *[f"effects_type_{t}" for t in (0, 1, 3, 4, 5, 7, 8, 9, 11, 12, 13, 14, 15)]):
     FIG[k] = cnt[k]
 FIG["start_positions"] = 8 * nsub
 print("  counted:", {k: cnt[k] for k in ("triggers", "definitions", "timelines", "timeline_effects", "placed_models")})

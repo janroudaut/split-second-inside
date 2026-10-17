@@ -79,6 +79,23 @@ fn all_levels_describe_and_agree() {
             add("props_groups", s.props.len() as u64);
             add("props_bodies", s.props.iter().map(|p| p.bodies as u64).sum());
             if let Some(p) = &s.powerplay_parts {
+                let ids: BTreeSet<&str> = s.triggers.iter().map(|t| t.id.as_str()).collect();
+                let pp_ids: BTreeSet<&str> = s.definitions.iter().map(|d| d.id.as_str()).collect();
+                let events: BTreeSet<&str> = s.definitions.iter().flat_map(|d| d.events.iter().map(|e| e.id_string.as_str())).collect();
+                for t in &p.triggers {
+                    add("pp_trigger_names_trigger_id", ids.contains(t.event_name.as_str()) as u64);
+                    add("pp_trigger_names_powerplay_id", pp_ids.contains(t.event_name.as_str()) as u64);
+                    add("pp_trigger_has_box", t.body.as_ref().is_some_and(|b| b.box_half_extents.is_some()) as u64);
+                }
+                for a in &p.areas {
+                    add("pp_area_names_event", events.contains(a.event_name.as_str()) as u64);
+                    let mut it = a.event_name.split(',');
+                    let (pid, tid) = (it.next().unwrap_or(""), it.next().unwrap_or(""));
+                    let tl_ids: BTreeSet<&str> = s.definitions.iter().flat_map(|d| d.timelines.iter().map(|t| t.id.as_str())).collect();
+                    add("pp_area_names_powerplay", pp_ids.contains(pid) as u64);
+                    add("pp_area_names_timeline", tl_ids.contains(tid) as u64);
+                    add("pp_area_has_three_parts", (a.event_name.split(',').count() == 3) as u64);
+                }
                 add("pp_triggers", p.triggers.len() as u64);
                 add("pp_areas", p.areas.len() as u64);
                 add("pp_systems", p.systems.len() as u64);
@@ -115,6 +132,10 @@ fn all_levels_describe_and_agree() {
                 }
             }
             for (_n, t) in &s.timelines {
+                for e in &t.effects {
+                    add(&format!("effects_type_{}", e.kind), 1);
+                    add("effects_other_kind", matches!(e.effect_kind(), ss_level::powerplay::EffectKind::Other(_)) as u64);
+                }
                 assert_eq!(t.effects.len() as u32, t.declared_effects);
                 add("effects_start_after_end", t.effects.iter().filter(|e| e.start > e.end).count() as u64);
                 add("effects_negative_start", t.effects.iter().filter(|e| e.start < 0.0).count() as u64);
@@ -125,6 +146,7 @@ fn all_levels_describe_and_agree() {
         // respot boxes, placed models, tags, splines, assets
         add("respot_boxes", d.respot_boxes.len() as u64);
         assert!(d.respot_boxes.iter().all(|b| b.body.shape == "hkpBoxShape" && b.body.box_half_extents.is_some_and(|h| h.iter().all(|&x| x > 0.0))));
+        add("respot_inside_world_xz", d.respot_boxes.iter().filter(|b| inside(b.body.position, 0.0)).count() as u64);
         add("respot_force_crash", d.respot_boxes.iter().filter(|b| b.force_crash).count() as u64);
         add("placed_models", d.placed_models.len() as u64);
         for m in &d.placed_models {
@@ -171,8 +193,8 @@ fn all_levels_describe_and_agree() {
             ("levels", 11), ("sectors", 1268), ("streamtex", 5409), ("sector_lists", 38163), ("pool_multiple_of_4096", 5409), ("subtracks", 19), ("start_positions", 152),
             ("triggers", 424), ("trigger_resolved_powerplay", 409), ("trigger_dangling_powerplay", 15), ("trigger_timeline_in_timelines", 494), ("trigger_timeline_in_events_only", 7),
             ("trigger_timeline_dangling", 1), ("visibility_rows", 1324), ("visibility_entries", 207_338), ("tl_instances", 4353), ("definitions", 1663), ("timelines", 793),
-            ("timeline_effects", 16_961), ("effects_start_after_end", 889), ("dangling_timeline_names", 1), ("props_groups", 372), ("props_bodies", 9065), ("respot_boxes", 118),
-            ("respot_force_crash", 80), ("placed_models", 340), ("placed_pre_matches_suffix", 340), ("highlight_tags", 107), ("tag_powerplay_resolved", 98), ("collision_timelines", 249),
+            ("timeline_effects", 16_961), ("effects_start_after_end", 889), ("effects_other_kind", 0), ("effects_type_0", 8642), ("effects_type_1", 808), ("effects_type_3", 228), ("effects_type_4", 1797), ("effects_type_5", 1228), ("effects_type_7", 1229), ("effects_type_8", 2090), ("effects_type_9", 429), ("effects_type_11", 40), ("effects_type_12", 116), ("effects_type_13", 172), ("effects_type_14", 168), ("effects_type_15", 14), ("dangling_timeline_names", 1), ("props_groups", 372), ("props_bodies", 9065), ("respot_boxes", 118),
+            ("respot_force_crash", 80), ("pp_triggers", 439), ("pp_trigger_names_trigger_id", 424), ("pp_trigger_has_box", 439), ("pp_areas", 1450), ("pp_area_names_powerplay", 1150), ("pp_area_names_timeline", 1150), ("pp_systems", 2742), ("pp_animated_bodies", 2570), ("placed_models", 340), ("placed_pre_matches_suffix", 340), ("highlight_tags", 107), ("tag_powerplay_resolved", 98), ("collision_timelines", 249),
             ("camera_splines", 183), ("camera_spline_points", 485), ("moving_nodes", 441), ("moving_instances", 252), ("pp_moving_nodes", 281), ("pp_moving_instances", 156),
             ("light_rig_uses", 28), ("light_rigs_present", 28), ("absent_files", 1), ("tracks", 18), ("world_triangles", 719_813),
         ],

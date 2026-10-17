@@ -356,7 +356,7 @@ raise the bar" is **[inf]**; the combination and the order of the queue are **[?
 
 ### 5.3 The loader creates the names
 `0x7c6140` (the 7 KB level loader) builds, for a level name, `%s.Static.ark` and `%s.Stream.ark` (the archives of docs/15), `%s|%s.streamtex`,
-`%sMD.model.stream`, and builds a `.sectorInfo` path (reading it is **[inf]**); it prints `Sector size: %.0f`, `Sector count: %d` and `Stream memory pool is %.3fmb`, and
+`%sMD.model.stream`, and builds a `.sectorInfo` path (reading it was **[inf]**; it is `sectors/<level>.sectorinfo` inside the level archive and [docs/34](../34-level-crate.md) section 3 decodes it **[obs]**); it prints `Sector size: %.0f`, `Sector count: %d` and `Stream memory pool is %.3fmb`, and
 names four resource groups: **`CityStatic`, `CityStream`, `CityStaticOverlay`, `CityStreamOverlay`** **[obs]**. The resources are
 `EnvironmentSS::cStreamModelResource` and `cStreamTextureResource`, both deriving `DataStream::cResourceObject` **[obs]**; two error strings say
 `Stream texture resource too big to stream: %s` and `Stream model resource too big to stream: %s` **[obs]**, so a single resource larger than the stage

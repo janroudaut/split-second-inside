@@ -191,7 +191,7 @@ Reconciliation with `docs/review/13` §5.1 (390,935 assignment lines, regular ex
 | stream-archive entries that are neither a model stream nor a DDS | 0 |
 | IRDS entries in the level archives, params files | 340, 401 |
 
-**[inf] Placements.** The boxes of the static sector models are at level scale (the float16 meshes round at the steps of magnitudes 512 to 2,048, `docs/17` §5.4), so these models appear to be stored in world space and to need no instance transform. The instance data of powerplays and resident, the sector layout (`.sectorInfo`) and the streaming priorities are **not decoded**.
+**[inf] Placements.** The boxes of the static sector models are at level scale (the float16 meshes round at the steps of magnitudes 512 to 2,048, `docs/17` §5.4), so these models appear to be stored in world space and to need no instance transform. The instance data of powerplays and resident, the sector layout (`.sectorInfo`) and the streaming priorities are **not decoded**. *(Update: the sector layout, the powerplay placements and the streaming tables are decoded by `ss-level`, `docs/34`.)*
 
 ## 8. Tests and check
 
@@ -208,11 +208,11 @@ All data tests read `…/Split Second/data` (override with `SS_GAME_DIR`), read-
 
 ## 9. Not decoded or not done
 
-- **Placements**: instance transforms of powerplays and resident, sector layout, `.sectorInfo`, `w57` (a Havok packfile, `hkx`), `GFX`, the XML and other text entries. **[?]**
+- **Placements**: now in `docs/34` (`ss-level`): sector layout, powerplay placements, start grids, triggers, collision packfile references. Still open here: `GFX`, the remaining XML entries of resident. **[?]**
 - **IRDS, RDHS, CXF**: listed and counted by kind here; they are parsed by `ss-materials` (`docs/33`), which also resolves the material key of a mesh to its record and shader pair.
 - **Vertex attributes** other than the position and the variant B streams (texcoords, tangents, packed normals): the declaration is parsed, the elements are not decoded. The variant B extra unit (673 groups), the draw offset unit and the zero words of nodes and entries are still **[?]**.
 - **Textures**: no CPU decoder for BC (needed without `TEXTURE_COMPRESSION_BC`); sRGB versus linear; the hash of the texture names and the name prefix of the streamed `.bin` files; the record table of doubled containers; the entries of resident doubled containers that are not pairs.
-- **Streamed texture order**: the pairing follows the order rule of `docs/17` §6.6 (verified by agreement of format, size and mips on all 5,409 pairs); whether the exe reads the order from the container is **[?]**.
+- **Streamed texture order**: the pairing follows the order rule of `docs/17` §6.6 (verified by agreement of format, size and mips on all 5,409 pairs); whether the exe reads the order from the container is **[?]**. *Settled by `docs/34` section 3: the entries of the stream archive are named `<level>.streamtex.NNN`, the k-th streaming half of the containers is `NNN = k` on all 5,409 pairs, and the sector info addresses them by that index.*
 - **Models**: meshes are rebuilt per node; no strips, no merging by pass; the 8 float16 outliers of one graveyard model keep their **[?]** cause.
 
 ## 10. Corrections for earlier chapters

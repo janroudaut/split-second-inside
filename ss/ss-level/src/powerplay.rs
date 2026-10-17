@@ -153,6 +153,12 @@ pub struct PlacedModel {
     pub subtrack_mask: u32,
 }
 
+impl Effect {
+    pub fn effect_kind(&self) -> EffectKind {
+        EffectKind::from_type(self.kind)
+    }
+}
+
 impl PlacedModel {
     /// Archive path stem of the model: the authored `.cat` name is the asset, the archive entry is `<stem>.model`
     /// under `powerplays/animations/` (not resolved, see docs/34 section 8).
@@ -185,6 +191,59 @@ pub fn parse_info(d: &[u8]) -> Result<Vec<PlacedModel>> {
         return err("trailing bytes after the placed models", r.at);
     }
     Ok(out)
+}
+
+/// Kind of a timeline entry, named from the `Effect_Name` the data carries for it (the exe has 26 entry classes, docs/review/07 section 2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum EffectKind {
+    /// 0: particle emitter, `...\Effects\Particles\<group>\X.cat`
+    Particle,
+    /// 1: light, `...\Effects\Lights\X.cat`
+    Light,
+    /// 3: geometry particle, `...\Effects\Particles\Geometry\X.cat`
+    GeometryParticle,
+    /// 4: nested timeline, `Powerplays\Timelines\X_T`
+    Timeline,
+    /// 5: animated model, `Powerplays\Animations\<level>\<powerplay>\X`
+    AnimatedModel,
+    /// 7: moving asset or box, `instance|box.cat` or empty name
+    MovingAsset,
+    /// 8: audio event, `AudioEvent '<name>'`
+    Audio,
+    /// 9: `AreaOfEffect`
+    AreaOfEffect,
+    /// 11: `ActionZone`
+    ActionZone,
+    /// 12: `CameraHelper`
+    CameraHelper,
+    /// 13: `DangerZone`
+    DangerZone,
+    /// 14: lens flare
+    LensFlare,
+    /// 15: screen particle
+    ScreenParticle,
+    Other(i32),
+}
+
+impl EffectKind {
+    pub fn from_type(t: i32) -> EffectKind {
+        match t {
+            0 => EffectKind::Particle,
+            1 => EffectKind::Light,
+            3 => EffectKind::GeometryParticle,
+            4 => EffectKind::Timeline,
+            5 => EffectKind::AnimatedModel,
+            7 => EffectKind::MovingAsset,
+            8 => EffectKind::Audio,
+            9 => EffectKind::AreaOfEffect,
+            11 => EffectKind::ActionZone,
+            12 => EffectKind::CameraHelper,
+            13 => EffectKind::DangerZone,
+            14 => EffectKind::LensFlare,
+            15 => EffectKind::ScreenParticle,
+            t => EffectKind::Other(t),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
