@@ -1,6 +1,6 @@
 # 18 — Rust workspace skeleton (native + WebAssembly, `wgpu`)
 
-Task T8 (skeleton) and plan T9 (gamepads, resolutions, shaders). Code in `ss/` (standalone workspace, no `Cargo.toml` at the project root). Marks: **[obs]** observed/executed, **[inf]** deduced, **[?]** not verified.
+Task T8 (skeleton), task T9 (gamepads and resolutions, section 8) and the shader plan (section 7.3). Code in `ss/` (standalone workspace, no `Cargo.toml` at the project root). Marks: **[obs]** observed/executed, **[inf]** deduced, **[?]** not verified.
 
 ## 1. Result in one sentence
 **[obs]** The workspace compiles natively and for `wasm32-unknown-unknown`; a WGSL triangle is displayed in a `winit` window under WSLg (software GPU `llvmpipe`, Vulkan). **[?]** Nothing was run in a browser: `ss-web` is verified at compile time only.
@@ -23,8 +23,8 @@ flowchart TD
 
 | Crate | Content **[obs]** |
 |---|---|
-| `ss-engine` | `trait Storage` (`async read_range(name, range)`), `read_table` and `read_entry` (on top of `ssark::parse_table`/`stored_range`/`decode`), `trait Input` + `InputState`/`Pad`, `dead_zone`. No I/O. |
-| `ss-render` | `Renderer::new(&Instance, Surface, w, h)`, `resize`, `render`. The triangle and the background are drawn by `triangle.wgsl` (hard-coded vertices, `vertex_index`). Does not create the surface: the caller supplies it (window on native, canvas on the web). |
+| `ss-engine` | `trait Storage` (`async read_range(name, range)`), `read_table` and `read_entry` (on top of `ssark::parse_table`/`stored_range`/`decode`); `input.rs`: `trait Input`, `Pad`, `DiState`, the original binding table, `EventInput`; `view.rs`: FOV and projection. No I/O. |
+| `ss-render` | `Renderer::new(&Instance, Surface, w, h)`, `resize` (reconfigures the surface and recreates the depth target, size clamped to the adapter limit), `size`, `render`. The triangle and the background are drawn by `triangle.wgsl` (hard-coded vertices, `vertex_index`). Does not create the surface: the caller supplies it (window on native, canvas on the web). |
 | `ss-native` | `FileStorage` (`std::fs`, seek + read_exact), `winit` 0.30 loop (`ApplicationHandler`), argument = `.ark` archive whose table is listed. `SS_FRAMES=N` quits after N frames (test). |
 | `ss-web` | `#![cfg(target_arch = "wasm32")]`; `start(canvas)`, `resize(w, h)` exported by `wasm-bindgen`; `BlobStorage` (`File.slice` + `arrayBuffer`). |
 
@@ -77,7 +77,7 @@ flowchart LR
 | `ssark` | path `../ssark` | imposed |
 | `wasm-bindgen` / `web-sys` / `js-sys` / `wasm-bindgen-futures` | 0.2.129 / 0.3.106 / 0.3.106 / 0.4 | **[obs]** required by `wgpu` on wasm anyway. `web-sys` features limited to `Window, Document, HtmlCanvasElement, File, Blob, console`. |
 | `pollster` | 1.0.1 | **[obs]** run the `wgpu` and `Storage` futures on native without a runtime. |
-| `gilrs` | not added | **[obs]** removed from the skeleton: unused. **[?]** On Linux, probable dependency on `libudev`; not verified. |
+| `gilrs` | not added (T9) | **[obs]** gilrs 0.11.2 fetches and `cargo check --target wasm32-unknown-unknown` passes; the native Linux build fails here (`libudev-sys` build script: `libudev.pc` not found, system package `libudev-dev` absent). Installing it is forbidden, so the dependency stays out of the workspace; see section 8.4. |
 
 Edition 2024, resolver 3. **[obs]** The `wgpu` 30 API diverged from the previously known one: `multiview_mask` in `RenderPipelineDescriptor`, `depth_slice`, `CurrentSurfaceTexture` (enum, not `Result`), `Queue::present`, `request_adapter` returns a `Result`.
 
@@ -121,9 +121,11 @@ GPU initialisé : AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", ..., b
   `cargo install wasm-bindgen-cli --version 0.2.129` then `wasm-bindgen --target web --out-dir pkg target/wasm32-unknown-unknown/release/ss_web.wasm`, then a page that imports `pkg/ss_web.js` and calls `start(canvas)`. **[?]** Chain not tested.
 - **Memory [?]**: the peak RSS of `rustc` was not measured (`/usr/bin/time -v` printed nothing). Available before: ~5.4 GB; no compilation was interrupted and none brought the machine down. `ss/target` weighs 2.7 GB on disk (native + wasm, debug).
 
-## 7. Plan T9
+## 7. Plan T9 (first draft, superseded by section 8)
 
 ### 7.1 Xbox gamepads (`gilrs`)
+**Superseded:** the original reads pads through DirectInput 8, not XInput, and uses vibration; thresholds and mapping are measured in section 8. The list below is the pre-measurement plan.
+
 1. **[inf]** `Input` trait (already in place): `poll() -> InputState`. Native and web each provide a `gilrs` implementation; the engine sees only `Pad` (sticks `[-1,1]`, triggers `[0,1]`, button mask `button::*`).
 2. Standard Xbox mapping: left/right sticks = `Axis::LeftStickX/Y`, `RightStickX/Y`; triggers = `LeftZ`/`RightZ` or buttons `LeftTrigger2`/`RightTrigger2` depending on the platform (**[?]** to verify: native XInput gives axes, the "standard" Gamepad API gives analog buttons); A/B/X/Y, LB/RB, Start/Back = buttons `South/East/West/North`, `LeftTrigger`/`RightTrigger`, `Start`/`Select`. Y convention: invert `Y` so that up is positive.
 3. Dead zones: `dead_zone` (radial with rescaling, threshold `DEAD_ZONE = 0.15`) is already written and tested. **[?]** Original thresholds (XInput recommends 7849/32767 left, 8689/32767 right, 30/255 triggers) to compare with the game's behavior: the exe imports XInput 1.3 (`docs/15`), the `XInputGetState` call and its thresholds can be read in the binary.
@@ -132,6 +134,8 @@ GPU initialisé : AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", ..., b
 6. Test: replay synthetic event sequences in `ss-engine`; manual test with a real gamepad on native (Windows) and in a browser (the Gamepad API requires a first button press).
 
 ### 7.2 Arbitrary resolutions
+**Partly done:** steps (a) depth target and (b) projection rule are implemented, see section 8.5; the rest stays open.
+
 1. **[obs]** The surface is reconfigured on every `Resized` (`Renderer::resize`, 0 ignored). Dimensions are never hard-coded in the engine.
 2. Steps: (a) all off-screen renders (depth, HDR scene, shadows, post-processing) are created by a factory taking `(width, height, scale factor)` and recreated in `resize`; (b) the projection takes the surface ratio (constant vertical FOV, or constant horizontal: choice to make, see Q4); (c) the interface (Scaleform in the original, `docs/15`) is scaled independently of the 3D; (d) limits: `Limits::max_texture_dimension_2d` of the adapter (fallback WebGL2: 2048 by default without `using_resolution`).
 3. **Size-dependent effects [inf]** (classes `cSSBloomEffect`, `cPostProcessManager`, `cRenderTargetManager`; **[?]** no shader read): bloom and blurs usually operate on reduced targets (1/2, 1/4) and texel offsets of `1/width`; they will have to be expressed in target pixels, not in constants, otherwise the halo becomes thinner at high resolution. SSAO/depth of field, if present, also depend on the pixel. Shadows depend on the camera, not on the resolution.
@@ -148,7 +152,99 @@ GPU initialisé : AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", ..., b
 7. **Verification**: reference images from the original game (screenshots on Windows taken by the user) compared with an image metric; a test bench of one material at a time on a known object.
 8. **Textures**: DXT → BC1/3 if `texture-compression-bc`, otherwise a CPU decoder (`docs/11`).
 
-## 8. Errors
+## 8. Input and resolution (T9)
+
+Check: `specs/checks/check_input.py` (47 assertions: exe bytes, then the Rust sources). Every address below is measured by it unless tagged.
+
+### 8.1 What the original does
+
+```mermaid
+flowchart LR
+  DI["DirectInput 8 device<br/>DIJOYSTATE2, 0x110 bytes"] -->|"Poll + GetDeviceState<br/>0x40d920"| ST["per-device state<br/>stride 0x110"]
+  ST --> HALF["half axis 0..1<br/>raw / 32767.5<br/>0x410af0"]
+  ST --> HAT["POV window 45 deg<br/>0x40df40"]
+  HALF --> DZ["dead zone d<br/>d = 0 at start-up<br/>0x410820"]
+  DZ --> BND["binding row<br/>action, kind, token"]
+  HAT --> BND
+  BND --> TH["press when value > 0.5<br/>0x410770"]
+  RUM["rumble floats x 10000"] -->|"XInput ordinal 3<br/>0x40fe4f"| PAD["Xbox motors"]
+```
+
+| Aspect | Measured | Tag |
+|---|---|---|
+| Reading API | `DirectInput8Create` (thunk `0x771de0`, one call at `0x410598` in the manager init `0x410550`); per device `Poll` (vtable slot `0x64`) then `GetDeviceState(0x110)` in `0x40d920`. | [obs] |
+| XInput | a single import, ordinal 3 (IAT `0xb9b370`, thunk `0x771de6`), a single call at `0x40fe4f` with `(user index, pointer)`; the pointer is a 4-byte-per-user array filled by two WORD stores (`+0` and `+2`) from floats scaled by 10000.0 (`0xba2914`) and never read back. The shape is that of `XInputSetState` (rumble); it is never polled for state. The name behind ordinal 3 is not in the exe. | [obs] shape, [inf] identity |
+| Vibration | therefore **used** (section 7.1 item 5 was wrong); a DirectInput force-feedback path also exists in the same function (`DIEFFECT` size `0x38`, magnitude `sqrt(l^2 + r^2)`). Its effect on game feel is not traced. | [obs] / [?] |
+| Data format | `0xc0bf2c`: 0x18 / 0x10 / `DIDF_ABSAXIS` / 0x110 / 0xa4 objects = `c_dfDIJoystick2`. | [obs] |
+| Device properties (`0x40ffc0`) | `AUTOCENTER` off, `AXISMODE` absolute, `RANGE` -32767..+32767 on the six axes and the two sliders, `DEADZONE` 0 on the six axes, cooperative level 5 (exclusive, foreground). For the Logitech products `c299` and `c29b` slider 1 is limited to -32767..0. | [obs] |
+| Axis to value | each axis splits into two half axes (token `2k` positive, `2k+1` negative; k = lX lY lZ lRx lRy lRz slider0 slider1); `value = clamp(raw, 0, 32767.5) / 32767.5`. No curve. | [obs] |
+| Dead zone | one software value `d` (`+0xcf54`) applied per half axis: `v < d` gives 0, otherwise `(v - d) / (1 - d)`. It is **0.0**: the constructor (`0x40f400`), the init structure built by `0x4033a0` and the only other call to the setter (`0x40f762`, `fldz`) all store 0, and the raw `E8` scan finds no other caller of the setter. The game therefore applies **no dead zone** at this layer. | [obs] |
+| Digital threshold | an analog value counts as pressed above **0.5** (`0xba0ec4`, stored in the manager at `0x40ee79`, compared in `0x410770`). | [obs] |
+| POV hat | angle in hundredths of a degree; `0xffff` = centred; value `x 1/36000`, `+1.0` below 4500 so that "up" wraps; pressed when `value x 360` lies in `[target - 45, target + 45]`, inclusive. Float arithmetic is single precision in the port. | [obs] / [inf] precision |
+| Device classes | 15 product GUIDs at `0xba2700`; `0x40db50` returns class 0 for the Xbox 360 pads (`045e:028e` wired, `045e:02a1` wireless), 14 for `046d:c293`, 2 to 13 for wheels and other pads, **1 for any unknown product**. | [obs] |
+| Default bindings | 15 tables of 57 rows (5 dwords: action, keyboard virtual key, token, kind, hat angle; stride `0x474` from `0xcfabf8`), copied by `0x40ebf3`. Kinds: 0 button (token = DirectInput button index), 1 half axis, 2 hat window, 3 unbound. Table 0 (Xbox 360) has 45 bound rows; **table 1 (unknown pad) has none**, so an unknown pad does nothing until the user binds it. | [obs] |
+| Xbox 360 gameplay rows | actions 41, 42, 43, 44 = half axes Z-, Z+, X-, X+ with keyboard defaults Up, Down, Left, Right; actions 55..58 = Ry-, Ry+, Rx-, Rx+ with numpad 8, 2, 4, 6; the D-pad is hat 0 with windows 360, 180, 270, 90 (actions 3..6 and 25..28). Both triggers are the **two halves of the same axis lZ**: pressing both cancels. | [obs] rows, [inf] names (throttle, brake, steer, look) |
+
+**[inf]** Names. The action list shown by the control screen (`TEXT_WIN32_ACTION_*`, 12 names at `0xd0e2ec`) uses its own numbering; no code link between it and the row ids (1..69) was found, so the semantic names of the rows come only from the keyboard defaults. Trigger polarity (left trigger positive, right negative on lZ) is a DirectInput property of the Xbox 360 driver, not read in the exe.
+
+### 8.2 Port design (`ss-engine/src/input.rs`)
+
+```mermaid
+flowchart LR
+  EV["PadEvent<br/>connect, button, axis"] --> EI["EventInput<br/>folds events, hot plug"]
+  EI -->|"Input::poll"| IS["InputState<br/>Vec of Pad"]
+  IS -->|"Pad::to_di"| DS["DiState<br/>axes, buttons, POV"]
+  DS --> B["XBOX360_PAD rows<br/>Binding::value"]
+  B --> A["action_pressed<br/>threshold 0.5"]
+  OPT["InputOptions<br/>radial_dead_zone: None"] -.->|"opt-in"| EI
+```
+
+| Piece | Behaviour |
+|---|---|
+| `Pad` | sticks [-1, 1] with **up positive**, triggers [0, 1] separate, button mask in DirectInput order (A B X Y LB RB Back Start LS RS) plus four D-pad bits. |
+| `Pad::to_di` | reproduces what the DirectInput driver of an Xbox 360 pad reports: Y inverted (down positive), lZ = left - right trigger, POV from the D-pad. [inf] polarity. |
+| `half_axis`, `hat_value`, `Binding::value`, `action_pressed` | the original arithmetic, constants `AXIS_FULL_SCALE`, `PRESS_THRESHOLD` and the 45 rows of table 0 (`XBOX360_PAD`, compared with the exe by the check). |
+| `InputOptions` | `radial_dead_zone: None` is the original. `Some(DEAD_ZONE)` (0.15, the earlier radial rescaled zone) is opt-in and only touches the sticks. |
+| `EventInput` | `Input` implementation fed by `PadEvent`s: `Connected` / `Disconnected` add or remove a pad (the number of pads is never fixed), unknown pads are ignored, triggers are clamped to [0, 1]. |
+
+Not reproduced: the keyboard column of the rows, pad classes 2..14 (wheels), rumble output, rebinding and the profile serialization ("Controls" block, version float).
+
+### 8.3 Tests
+
+`cargo test -p ss-engine`: 18 tests, among them the half-axis split, no dead zone by default, the hat windows (including the wrap below 4500), the Xbox rows (steer, throttle, brake, look), the cancellation of both triggers, a half-pressed trigger at 0.4 and 0.6 against the 0.5 threshold, event folding with hot plug, and the opt-in dead zone. `cargo build` native and `cargo build --target wasm32-unknown-unknown -p ss-web` pass.
+
+### 8.4 Blocker: the `gilrs` dependency
+
+| Target | Result |
+|---|---|
+| `wasm32-unknown-unknown` | **[obs]** gilrs 0.11.2 and gilrs-core 0.6.8 compile (`cargo check`). |
+| native Linux (this machine) | **[obs]** fails in the build script of `libudev-sys` 0.1.4: `Package libudev was not found in the pkg-config search path` (system package `libudev-dev`). Installing it is outside the rules of this task. |
+| native Windows | **[?]** untested: no Windows target is installed. |
+
+The condition set for T9 was "compiles for wasm32 and native", so `gilrs` was **not** added to the workspace, and the `azul` fork (which only changes the udev linkage) was not tried. The abstraction is complete without it: a gilrs adapter is a loop translating `gilrs::EventType` into `PadEvent` (button and axis names to `button::*` and `PadAxis`, `Connected` / `Disconnected`) and pushing it into `EventInput`; the question is recorded in `docs/QUESTIONS.md`. **[?]** Whether `gilrs` applies its own dead zone to the values it reports is not verified; the adapter must read the unfiltered axis value to keep the original behaviour.
+
+### 8.5 Arbitrary resolutions
+
+| Piece | Behaviour |
+|---|---|
+| `ss-render::Renderer::resize` | reconfigures the surface, recreates the depth target at the new size, ignores a zero size, clamps each dimension to `max_texture_dimension_2d` of the adapter (also at creation). `size()` gives the effective size. |
+| `ss-engine::view::extents(fov, aspect, mode)` | `FovMode::Reference`: `t = 2 tan(fov / 2)`, `H = t x (16/9) / aspect`, `W = t x 16/9` (decision C4, `0x4513e0`). `FovMode::HorPlus` (option, off): `H = t`, `W = t x aspect`. |
+| `view::projection(w, h, near, far)` | Direct3D left-handed matrix, depth 0..1 (`0x50aaf0`), row-major. |
+| `view::aspect(width, height)` | never divides by zero. |
+
+Test oracle: the vertical angles of chapter 4 for a data angle of 50 degrees (63.7, 50.0, 39.1 for 4:3, 16:9, 21:9) and the Hor+ invariance. **Correction to chapter 4:** the horizontal angle of the table is **79.3 degrees**, not 79.6 (`2 atan(tan 25 x 16/9)`); the check prints both. The vertical angles are right.
+
+**[?]** `resize` is exercised only at start-up (the native run shows a 800x600 surface and 10 frames); no real window resize, no browser. The other targets of section 7.2 (HDR scene, bloom, shadows) do not exist yet; the rule written there (express offsets in target pixels) still applies when they are added.
+
+### 8.6 Not determined yet
+- The mapping between the control screen's 12 actions and the row ids; the exact action ids of power plays, camera switch and rewind.
+- The classes 2..13 (wheels) beyond their tables, and the keyboard layer.
+- Where the vehicle model consumes steering (the curves `Sensitivity`, `TimeSteeringToSensitivity` of the vehicle parameters) and whether anything between the action value and the driving model adds a dead zone or curve.
+- Trigger polarity and Y orientation of the Xbox 360 DirectInput driver (needs a device or the driver documentation).
+- Force feedback and rumble behaviour (`Rumble/OnDrift` strings, magnitude formula at `0x40feec`).
+- The `gilrs` adapter itself (blocked, section 8.4) and a Windows build.
+
+## 9. Errors
 
 | What | Cause | Fix |
 |---|---|---|
@@ -158,12 +254,12 @@ GPU initialisé : AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", ..., b
 | `pkill -f "find / -name"` killed the agent's own shell (code 144) | the pattern matched the command line of the agent's own shell | rerun without `pkill`; build redone |
 | `/usr/bin/time -v` printed nothing; memory peak not measured | output filtered by `grep`; binary possibly absent | not fixed: measurement left as **[?]** |
 | Native launch: three different results for the same command (success, `NoCompositor`, Vulkan error "Surface does not support the adapter's queue family" with the x11 backend) | WSLg unstable at times **[?]**; llvmpipe via XCB without presentation support **[?]** | not fixed: only the Wayland+Vulkan/GL success is asserted. No automatic fallback implemented |
-| `gilrs` added to the `Cargo.toml` of `ss-native` without being used | anticipation | removed (YAGNI); will be added in T9 |
+| `gilrs` added to the `Cargo.toml` of `ss-native` without being used | anticipation | removed (YAGNI); T9 could not add it back, see section 8.4 |
 
-## 9. Questions
+## 10. Questions
 - **Q1** The browser: is async `Storage` enough, or is a synchronous path via Worker (`FileReaderSync`) also wanted to simplify archive loading?
 - **Q2** Who verifies `ss-web` in a real browser (WebGPU, WebGL2 fallback)? It needs the `wasm-bindgen` CLI and a local static server; permission to install the tool in the project?
 - **Q3** Which color chain to reproduce (sRGB/gamma, HDR + tone mapping, `cSSColourCube`)? The skeleton writes in linear without conversion.
-- **Q4** Constant vertical or horizontal FOV on ultra-wide? Depends on the behavior of the original game **[?]**.
+- **Q4** ~~Constant vertical or horizontal FOV on ultra-wide?~~ Answered by decision C4 (`docs/21`, chapter 4 of the review): width fixed for 16:9, "Hor+" is an option, off by default. Implemented in `ss-engine/src/view.rs`.
 - **Q5** Keep the `ss-render` → `ssark` link mentioned in `docs/11` or let it disappear (current state)?
-- **Q6** Exact gamepad thresholds and mapping in the original exe (reading `XInputGetState` and `PlayerInput`): to entrust to the analysis session.
+- **Q6** ~~Exact gamepad thresholds and mapping in the original exe~~ Answered in section 8.1 (no dead zone, threshold 0.5, 45 binding rows); the `gilrs` blocker is in `docs/QUESTIONS.md`.
