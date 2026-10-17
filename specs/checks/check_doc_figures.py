@@ -38,6 +38,13 @@ check("docs/03: 8,114 / 26,665 (30.4 %), 18,551 anonymous, stream group 5,413; 2
       and stale_only_corrected("docs/03-names-and-hashes.md", "24,071|~6,990|9\\.7 %") and "2,594 before the level rules" in d3)
 check("docs/03 resident row follows the sniffed counts", "resident/seclusion RDHS 930, CXF 930, IRDS 926, r0108 923, SXET 602, text 1,026, bin 546" in c2 and "1,026 / 930 / 930 / 926 / 923 / 602 / 546" in d3)
 
+d2 = read("docs/review/02-data-and-archives.md")
+check("review/02: 8,114 of 26,665 (30.4 %), 7,900 exported, 18,551 unresolved, stream 5,413 / level 367 / powerplays 1,435; the old totals only on a correction or 'before' line",
+      all(t in d2 for t in ("8,114 of 26,665", "30.4 %", "7,900", "**18,551**", "| 5,413 |", "| 367 |", "| 1,435 |", "| 2,646 / 2,601 / 1,615 |"))
+      and stale_only_corrected("docs/review/02-data-and-archives.md", "9\\.7 %|2,594 \\(|24,071"))
+d34 = read("docs/34-level-crate.md")
+check("docs/34 states the merge (8,114 names, stream 5,413)", "8,114 names, stream group 8 -> 5,413" in d34)
+
 # Shaders (docs/09, 11, 15, 18)
 cxf = glob.glob(ROOT + "/out/**/*.cxf", recursive=True)
 res = [f for f in cxf if "/out/resident/" in f]

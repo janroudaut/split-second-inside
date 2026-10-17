@@ -257,7 +257,7 @@ Design: pure and byte-based (callers hand over archives through `ss_assets::ark:
 
 ## 10. Names recovered
 
-**[obs]** `tools/names/levels.py` applies the rules of section 2 and writes `analysis/ark-names-levels.tsv`: 5,520 new names, all hash-validated and content-typed (5,405 stream textures `<level>.streamtex.NNN`, 115 level and powerplay files), 286 rows already in `ark-names.tsv`. Eight rows contradict grade C rows of `ark-names.tsv` (chance hits of the wide stages) and are kept out of the file: `params/pp_drawdists_powerplant_a.params`, `subtracks/a/powerplant.triggers`, `physics/downtown.hkcoll`, `physics/downtown.hkrbxs`, `graveyard.streamtex.166`, `downtown.streamtex.307`, `downtown.streamtex.512`, `nem_graveyard.streamtex.059`. Merging the table into `ark-names.tsv` and `ssark/names.tsv` is left to the supervisor.
+**[obs]** `tools/names/levels.py` applies the rules of section 2 and writes `analysis/ark-names-levels.tsv`: 5,520 new names, all hash-validated and content-typed (5,405 stream textures `<level>.streamtex.NNN`, 115 level and powerplay files), 286 rows already in `ark-names.tsv`. Eight rows contradict grade C rows of `ark-names.tsv` (chance hits of the wide stages) and are kept out of the file: `params/pp_drawdists_powerplant_a.params`, `subtracks/a/powerplant.triggers`, `physics/downtown.hkcoll`, `physics/downtown.hkrbxs`, `graveyard.streamtex.166`, `downtown.streamtex.307`, `downtown.streamtex.512`, `nem_graveyard.streamtex.059`. The table is merged into `ark-names.tsv` and `ssark/names.tsv` (`tools/names/merge_levels.py`): 8,114 names, stream group 8 -> 5,413 (corrected: this line said the merge was pending).
 
 ## 11. Not decoded or not done
 
@@ -277,7 +277,7 @@ Design: pure and byte-based (callers hand over archives through `ss_assets::ark:
 - `docs/review/12` section 5.3: `.sectorInfo` is read, not inferred; a note was added.
 - `docs/23` sections 7 and 9: placements and the streamed texture order are settled here; notes added.
 - `docs/review/07` section 2: 605 timeline files are present (587 outside the front end), 15,231 entries outside the front end, both reproduced by the check.
-- The names of the stream archive (`ark-names.tsv`: 8 resolved of 6,998) rise by 5,405 with the table of section 10.
+- The names of the stream archive (`ark-names.tsv`: 8 resolved of 6,998) rise by 5,405 with the table of section 10 (merged: 5,413 resolved of 6,998).
 
 ## 13. Reproducing
 
