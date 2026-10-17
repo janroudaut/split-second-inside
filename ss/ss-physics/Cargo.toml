@@ -1,0 +1,6 @@
+[package]
+name = "ss-physics"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
