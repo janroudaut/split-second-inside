@@ -123,6 +123,7 @@ cited in three or more of the chapters 3 to 13 and 15 appears here.
 | `0x558880` | the frame loop (1/30 s, two ticks) | 3, 10, 11, 13 |
 | `0x56a680` | shared empty callback stub (`ret 4`) | 5, 10, 12 |
 | `0x662420` | the thread wrapper used by the physics workers | 5, 12 |
+| `0x78f2f0` | engine-core init step: builds the Direct3D back buffer request (A8R8G8B8, D24S8) and the two streamer configuration records | 3, 4, 12 |
 | `0x7b1540` | loader of `PlayerLOD_ps3.params` | 15 |
 | `0x7bdea0` | returns N, the number of substeps | 3, 8 |
 | `0x7bdf30` | the rewind machine, once per frame | 3, 7, 8 |
