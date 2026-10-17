@@ -1,0 +1,22 @@
+//! Driving model of Split/Second, transcribed from the executable (see docs/review/06b-vehicle-update.md).
+//!
+//! Pure functions and plain state: no I/O, no allocation outside the curve samples. Every function names the
+//! executable address it transcribes; arithmetic keeps the operand order of the original so that the
+//! single-precision results match (Direct3D 9 runs the process with the x87 unit in 24-bit precision).
+#![forbid(unsafe_code)]
+
+pub mod catchup;
+pub mod curve;
+pub mod gates;
+pub mod ground;
+pub mod high_speed;
+pub mod input_timer;
+pub mod kinematics;
+pub mod motion;
+pub mod params;
+pub mod rest;
+pub mod settings;
+
+pub use curve::Curve;
+pub use params::Params;
+pub use settings::VehicleSettings;
