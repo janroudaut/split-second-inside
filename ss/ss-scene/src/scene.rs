@@ -1,0 +1,514 @@
+//! Level geometry on the GPU and the draw loop in the original pass order (docs/37).
+//!
+//! Static models are stored in world space (docs/23 section 7), so a draw needs no instance matrix. Textures are 1x1
+//! placeholders; constants come from the material record and, for the names in [`engine_constant`], from the camera.
+use crate::pipeline::{create, PipelineDesc, ShaderCache, VertexInput};
+use crate::state::Pass;
+use ss_assets::model::Model;
+use ss_materials::cxf::FLOAT4;
+use ss_materials::materials::Source;
+use ss_materials::{model_materials, Library, Missing};
+use ss_shader::wgsl::ShaderInfo;
+use std::collections::HashMap;
+use std::rc::Rc;
+use wgpu::util::DeviceExt;
+
+/// Row-major D3D matrices (row vectors, `v * M`), uploaded as they are: WGSL's `m * v` then sees the D3D rows as columns.
+#[derive(Debug, Clone, Copy)]
+pub struct Camera {
+    pub view: [f32; 16],
+    pub proj: [f32; 16],
+    pub eye: [f32; 3],
+}
+
+pub fn mul(a: &[f32; 16], b: &[f32; 16]) -> [f32; 16] {
+    let mut o = [0.0; 16];
+    for r in 0..4 {
+        for c in 0..4 {
+            o[r * 4 + c] = (0..4).map(|k| a[r * 4 + k] * b[k * 4 + c]).sum();
+        }
+    }
+    o
+}
+
+pub const IDENTITY: [f32; 16] = [1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.];
+
+impl Camera {
+    pub fn view_proj(&self) -> [f32; 16] {
+        mul(&self.view, &self.proj)
+    }
+
+    /// Frustum planes (inside is `dot(n, p) + d >= 0`) of the D3D clip volume `-w <= x, y <= w`, `0 <= z <= w`.
+    pub fn planes(&self) -> [[f32; 4]; 6] {
+        let m = self.view_proj();
+        let col = |c: usize| [m[c], m[4 + c], m[8 + c], m[12 + c]];
+        let (c0, c1, c2, c3) = (col(0), col(1), col(2), col(3));
+        let add = |a: [f32; 4], b: [f32; 4], s: f32| [a[0] + s * b[0], a[1] + s * b[1], a[2] + s * b[2], a[3] + s * b[3]];
+        [add(c3, c0, 1.0), add(c3, c0, -1.0), add(c3, c1, 1.0), add(c3, c1, -1.0), c2, add(c3, c2, -1.0)]
+    }
+
+    pub fn sees(&self, sphere: [f32; 4]) -> bool {
+        self.planes().iter().all(|p| {
+            let len = (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt().max(1e-12);
+            (p[0] * sphere[0] + p[1] * sphere[1] + p[2] * sphere[2] + p[3]) / len >= -sphere[3]
+        })
+    }
+}
+
+/// Engine-fed shader constants by name (docs/33 section 4.3 counts them under `Engine`; docs/37 section 5 lists the most
+/// frequent ones). `D3DX` matrices are row-major with row vectors, and the shaders multiply with `dp4`, so register `k`
+/// of a matrix holds its column `k`. Statics are in world space: `Trans` and `NormalTrans` are identities.
+pub fn engine_constant(name: &str, count: usize, cam: &Camera) -> Option<Vec<[f32; 4]>> {
+    let cols = |m: &[f32; 16], n: usize| -> Vec<[f32; 4]> { (0..n).map(|c| [m[c], m[4 + c], m[8 + c], m[12 + c]]).collect() };
+    let v = match name {
+        "TransViewProj" => cols(&cam.view_proj(), 4),
+        "Trans" | "NormalTrans" => cols(&IDENTITY, count.min(4)),
+        "WorldCameraPos" => vec![[cam.eye[0], cam.eye[1], cam.eye[2], 1.0]],
+        _ => return None,
+    };
+    (v.len() == count).then_some(v)
+}
+
+struct MaterialGpu {
+    vs: wgpu::Buffer,
+    ps: wgpu::Buffer,
+    ints: wgpu::Buffer,
+    bools: wgpu::Buffer,
+    /// (stage is pixel, byte offset, name, registers) of camera-dependent constants.
+    live: Vec<(bool, u64, String, usize)>,
+}
+
+#[derive(Default)]
+pub struct Report {
+    pub draws: usize,
+    pub meshes_skipped: usize,
+    pub missing_material: usize,
+    pub not_drawn_pass: usize,
+    pub build_errors: Vec<String>,
+    pub input_gaps: usize,
+}
+
+struct Draw {
+    pass: Pass,
+    pipeline: usize,
+    material: usize,
+    model: usize,
+    vb: usize,
+    first: u32,
+    count: u32,
+    sphere: [f32; 4],
+}
+
+struct ModelGpu {
+    ib: wgpu::Buffer,
+    vbs: HashMap<usize, wgpu::Buffer>,
+}
+
+#[derive(Hash, PartialEq, Eq)]
+struct PipeKey {
+    pass: Pass,
+    vs: u64,
+    ps: u64,
+    input: VertexInput,
+}
+
+pub struct Scene {
+    cache: ShaderCache,
+    pipelines: Vec<wgpu::RenderPipeline>,
+    pipe_infos: Vec<(ShaderInfo, ShaderInfo)>,
+    pipe_index: HashMap<PipeKey, usize>,
+    bad_pipes: HashMap<PipeKey, String>,
+    materials: Vec<MaterialGpu>,
+    material_index: HashMap<(u32, u64), usize>,
+    binds: HashMap<(usize, usize), Rc<[Option<wgpu::BindGroup>; 3]>>,
+    models: Vec<ModelGpu>,
+    draws: Vec<Draw>,
+    placeholders: Placeholders,
+}
+
+struct Placeholders {
+    d2: wgpu::TextureView,
+    cube: wgpu::TextureView,
+    d3: wgpu::TextureView,
+    sampler: wgpu::Sampler,
+}
+
+fn placeholder(device: &wgpu::Device, queue: &wgpu::Queue, dim: wgpu::TextureDimension, layers: u32, view: wgpu::TextureViewDimension) -> wgpu::TextureView {
+    let size = match dim {
+        wgpu::TextureDimension::D3 => wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
+        _ => wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: layers },
+    };
+    let t = device.create_texture_with_data(
+        queue,
+        &wgpu::TextureDescriptor {
+            label: Some("placeholder"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: dim,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        },
+        wgpu::util::TextureDataOrder::LayerMajor,
+        &vec![255u8; 4 * layers as usize],
+    );
+    t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(view), ..Default::default() })
+}
+
+fn fnv(b: &[u8]) -> u64 {
+    b.iter().fold(0xcbf2_9ce4_8422_2325, |h, &c| (h ^ u64::from(c)).wrapping_mul(0x100_0000_01b3))
+}
+
+impl Scene {
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Scene {
+        let placeholders = Placeholders {
+            d2: placeholder(device, queue, wgpu::TextureDimension::D2, 1, wgpu::TextureViewDimension::D2),
+            cube: placeholder(device, queue, wgpu::TextureDimension::D2, 6, wgpu::TextureViewDimension::Cube),
+            d3: placeholder(device, queue, wgpu::TextureDimension::D3, 1, wgpu::TextureViewDimension::D3),
+            sampler: device.create_sampler(&wgpu::SamplerDescriptor {
+                mag_filter: wgpu::FilterMode::Linear,
+                min_filter: wgpu::FilterMode::Linear,
+                mipmap_filter: wgpu::MipmapFilterMode::Linear,
+                ..Default::default()
+            }),
+        };
+        Scene {
+            cache: ShaderCache::default(),
+            pipelines: Vec::new(),
+            pipe_infos: Vec::new(),
+            pipe_index: HashMap::new(),
+            bad_pipes: HashMap::new(),
+            materials: Vec::new(),
+            material_index: HashMap::new(),
+            binds: HashMap::new(),
+            models: Vec::new(),
+            draws: Vec::new(),
+            placeholders,
+        }
+    }
+
+    pub fn pipeline_count(&self) -> usize {
+        self.pipelines.len()
+    }
+
+    pub fn draw_count(&self) -> usize {
+        self.draws.len()
+    }
+
+    pub fn shader_count(&self) -> (usize, usize) {
+        self.cache.len()
+    }
+
+    /// Distinct failed pipeline keys with their messages.
+    pub fn failures(&self) -> impl Iterator<Item = &String> {
+        self.bad_pipes.values()
+    }
+
+    /// Resolves the materials of `model` against `libs`, builds the pipelines it needs (once per distinct combination) and
+    /// keeps one draw per (pass, node). `stream` is the model's vertex and index stream.
+    pub async fn add_model(&mut self, device: &wgpu::Device, model: &Model, stream: &[u8], libs: &[&Library], variant: u8) -> Report {
+        let mut rep = Report::default();
+        let mm = model_materials(model, libs, variant);
+        let Some(min_off) = model.buffers.iter().map(|b| b.offset as usize).min() else { return rep };
+        let ib_len = (min_off / 2 * 2).min(stream.len());
+        let mut ib_bytes = stream[..ib_len].to_vec();
+        ib_bytes.resize(ib_bytes.len().next_multiple_of(4).max(4), 0);
+        let ib_u16: Vec<u16> = stream[..ib_len].chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+        let model_id = self.models.len();
+        let mut vbs: HashMap<usize, wgpu::Buffer> = HashMap::new();
+        for e in &mm.entries {
+            let Some(pass) = Pass::from_key(e.pass_key) else {
+                rep.not_drawn_pass += 1;
+                continue;
+            };
+            let mat = match &e.material {
+                Ok(m) => m,
+                Err(Missing::Record | Missing::Shader) => {
+                    rep.missing_material += 1;
+                    continue;
+                }
+            };
+            let (Some(node_i), Some(di)) = (e.node, e.draw) else { continue };
+            let node = &model.nodes[node_i];
+            let (Some(bi), Some(decl)) = (node.buffer, model.decls.get(e.decl as usize)) else { continue };
+            let (dr, b) = (model.draws[di], model.buffers[bi]);
+            let (first, cnt) = (dr.first_index(), dr.count as usize);
+            let vb_end = b.offset as usize + b.count as usize * b.stride as usize;
+            let ok = decl.stride == b.stride
+                && cnt % 3 == 0
+                && cnt > 0
+                && ib_u16.get(first..first + cnt).is_some_and(|s| s.iter().all(|&x| u32::from(x) < b.count))
+                && vb_end <= stream.len();
+            if !ok {
+                rep.meshes_skipped += 1;
+                continue;
+            }
+            let (vs_code, ps_code) = (mat.shader.vs_code(), mat.shader.ps_code());
+            let vs_sh = match ss_shader::parse(vs_code) {
+                Ok(s) => s,
+                Err(err) => {
+                    rep.build_errors.push(format!("{}: vs parse: {err}", pass.name()));
+                    continue;
+                }
+            };
+            let (input, gaps) = VertexInput::of(decl, &vs_sh);
+            rep.input_gaps += gaps;
+            let alpha_ref = state_alpha_ref(pass);
+            let key = PipeKey { pass, vs: fnv(vs_code), ps: fnv(ps_code), input };
+            let pipeline = match self.pipe_index.get(&key) {
+                Some(&i) => i,
+                None if self.bad_pipes.contains_key(&key) => continue,
+                None => {
+                    let built = async {
+                        let vs = self.cache.vertex(device, vs_code).await?;
+                        let ps = self.cache.pixel(device, ps_code, alpha_ref).await?;
+                        let p = create(device, &PipelineDesc { pass, state: pass.state(), vs: &vs, ps: &ps, input: &key.input }).await?;
+                        Ok::<_, crate::pipeline::BuildError>((p, vs.translated.info.clone(), ps.translated.info.clone()))
+                    }
+                    .await;
+                    match built {
+                        Ok((p, vi, pi)) => {
+                            self.pipelines.push(p);
+                            self.pipe_infos.push((vi, pi));
+                            self.pipe_index.insert(key, self.pipelines.len() - 1);
+                            self.pipelines.len() - 1
+                        }
+                        Err(err) => {
+                            rep.build_errors.push(format!("{}: {err}", pass.name()));
+                            self.bad_pipes.insert(key, format!("{}: {err}", pass.name()));
+                            continue;
+                        }
+                    }
+                }
+            };
+            let mkey = (e.material_key, fnv(vs_code) ^ fnv(ps_code).rotate_left(1));
+            let material = match self.material_index.get(&mkey) {
+                Some(&i) => i,
+                None => {
+                    let m = material_gpu(device, mat);
+                    self.materials.push(m);
+                    self.material_index.insert(mkey, self.materials.len() - 1);
+                    self.materials.len() - 1
+                }
+            };
+            if !self.binds.contains_key(&(pipeline, material)) {
+                let b = self.make_binds(device, pipeline, material);
+                self.binds.insert((pipeline, material), Rc::new(b));
+            }
+            vbs.entry(bi).or_insert_with(|| {
+                device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("vb"),
+                    contents: &pad4(&stream[b.offset as usize..vb_end]),
+                    usage: wgpu::BufferUsages::VERTEX,
+                })
+            });
+            self.draws.push(Draw {
+                pass,
+                pipeline,
+                material,
+                model: model_id,
+                vb: bi,
+                first: first as u32,
+                count: cnt as u32,
+                sphere: [node.center[0], node.center[1], node.center[2], node.radius],
+            });
+            rep.draws += 1;
+        }
+        let ib = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("ib"), contents: &ib_bytes, usage: wgpu::BufferUsages::INDEX });
+        self.models.push(ModelGpu { ib, vbs });
+        rep
+    }
+
+    fn make_binds(&self, device: &wgpu::Device, pipeline: usize, material: usize) -> [Option<wgpu::BindGroup>; 3] {
+        let (vi, pi) = &self.pipe_infos[pipeline];
+        let m = &self.materials[material];
+        let p = &self.pipelines[pipeline];
+        fn consts<'b>(i: &ShaderInfo, cf: &'b wgpu::Buffer, m: &'b MaterialGpu) -> Vec<wgpu::BindGroupEntry<'b>> {
+            let mut e = Vec::new();
+            if i.uses_float_consts {
+                e.push(wgpu::BindGroupEntry { binding: 0, resource: cf.as_entire_binding() });
+            }
+            if i.uses_int_consts {
+                e.push(wgpu::BindGroupEntry { binding: 1, resource: m.ints.as_entire_binding() });
+            }
+            if i.uses_bool_consts {
+                e.push(wgpu::BindGroupEntry { binding: 2, resource: m.bools.as_entire_binding() });
+            }
+            e
+        }
+        let group = |index: u32, entries: &[wgpu::BindGroupEntry<'_>]| {
+            (!entries.is_empty()).then(|| device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &p.get_bind_group_layout(index), entries }))
+        };
+        let mut tex = Vec::new();
+        for s in vi.samplers.iter().chain(&pi.samplers) {
+            let view = match s.kind {
+                ss_shader::SamplerKind::Dim2 => &self.placeholders.d2,
+                ss_shader::SamplerKind::Cube => &self.placeholders.cube,
+                ss_shader::SamplerKind::Volume => &self.placeholders.d3,
+            };
+            tex.push(wgpu::BindGroupEntry { binding: s.texture_binding, resource: wgpu::BindingResource::TextureView(view) });
+            tex.push(wgpu::BindGroupEntry { binding: s.sampler_binding, resource: wgpu::BindingResource::Sampler(&self.placeholders.sampler) });
+        }
+        [group(0, &consts(vi, &m.vs, m)), group(1, &tex), group(2, &consts(pi, &m.ps, m))]
+    }
+
+    /// Writes the camera-dependent constants of every material. Call before submitting a frame; one camera per submission.
+    pub fn set_camera(&self, queue: &wgpu::Queue, cam: &Camera) {
+        for m in &self.materials {
+            for (pixel, offset, name, count) in &m.live {
+                if let Some(v) = engine_constant(name, *count, cam) {
+                    let bytes: Vec<u8> = v.iter().flatten().flat_map(|x| x.to_le_bytes()).collect();
+                    queue.write_buffer(if *pixel { &m.ps } else { &m.vs }, *offset, &bytes);
+                }
+            }
+        }
+    }
+
+    /// Draws `passes` (in the given order) that `cam` sees into `rp`.
+    pub fn draw_passes(&self, rp: &mut wgpu::RenderPass<'_>, passes: &[Pass], cam: &Camera) -> usize {
+        let mut n = 0;
+        for &pass in passes {
+            for d in self.draws.iter().filter(|d| d.pass == pass && cam.sees(d.sphere)) {
+                let m = &self.models[d.model];
+                rp.set_pipeline(&self.pipelines[d.pipeline]);
+                for (i, g) in self.binds[&(d.pipeline, d.material)].iter().enumerate() {
+                    if let Some(g) = g {
+                        rp.set_bind_group(i as u32, g, &[]);
+                    }
+                }
+                rp.set_vertex_buffer(0, m.vbs[&d.vb].slice(..));
+                rp.set_index_buffer(m.ib.slice(..), wgpu::IndexFormat::Uint16);
+                rp.draw_indexed(d.first..d.first + d.count, 0, 0..1);
+                n += 1;
+            }
+        }
+        n
+    }
+
+    /// One frame of the scene part: the G-buffer phase, then the forward phase (docs/37 section 4). Lighting between the two
+    /// is not drawn. Returns the number of draws issued per phase.
+    pub fn render(&self, enc: &mut wgpu::CommandEncoder, t: &Targets, cam: &Camera, viewport: [f32; 4]) -> [usize; 2] {
+        let views: Vec<wgpu::TextureView> = t.gbuffer.iter().map(|x| x.create_view(&Default::default())).collect();
+        let depth = t.depth.create_view(&Default::default());
+        let hdr = t.hdr.create_view(&Default::default());
+        let [x, y, w, h] = crate::graph::viewport_pixels(viewport, t.size.0, t.size.1);
+        let clear = |view| wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } };
+        let depth_att = |load| wgpu::RenderPassDepthStencilAttachment {
+            view: &depth,
+            depth_ops: Some(wgpu::Operations { load, store: wgpu::StoreOp::Store }),
+            stencil_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0), store: wgpu::StoreOp::Store }),
+        };
+        let mut counts = [0; 2];
+        {
+            let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("gbuffer"),
+                color_attachments: &[Some(clear(&views[0])), Some(clear(&views[1])), Some(clear(&views[2]))],
+                depth_stencil_attachment: Some(depth_att(wgpu::LoadOp::Clear(1.0))),
+                ..Default::default()
+            });
+            rp.set_viewport(x as f32, y as f32, w as f32, h as f32, 0.0, 1.0);
+            counts[0] = self.draw_passes(&mut rp, &GBUFFER_PASSES, cam);
+        }
+        {
+            let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("forward"),
+                color_attachments: &[Some(clear(&hdr))],
+                depth_stencil_attachment: Some(depth_att(wgpu::LoadOp::Load)),
+                ..Default::default()
+            });
+            rp.set_viewport(x as f32, y as f32, w as f32, h as f32, 0.0, 1.0);
+            counts[1] = self.draw_passes(&mut rp, &FORWARD_PASSES, cam);
+        }
+        counts
+    }
+}
+
+/// Passes of the G-buffer phase in draw order: the opaque section `0x4b6300` (pre-z, opaque, the four decal sub-passes,
+/// backdrop), `0x4b6e50`, the sky `0x78ba90`, `0x4b71b0`.
+pub const GBUFFER_PASSES: [Pass; 10] = [
+    Pass::PreZed,
+    Pass::Opaque,
+    Pass::DecalAlphaBlend,
+    Pass::DecalAdd,
+    Pass::DecalMul,
+    Pass::DecalAlphaTest,
+    Pass::OpaqueBackdrop,
+    Pass::AlphaTest,
+    Pass::Skydome,
+    Pass::PoshAlpha,
+];
+
+/// Forward phase after the lighting stage: `0x4b7340`, `0x4b6840`.
+pub const FORWARD_PASSES: [Pass; 2] = [Pass::Alpha, Pass::Corona];
+
+/// The colour and depth targets of the scene phases at one render size.
+pub struct Targets {
+    pub gbuffer: [wgpu::Texture; 3],
+    pub depth: wgpu::Texture,
+    pub hdr: wgpu::Texture,
+    pub size: (u32, u32),
+}
+
+impl Targets {
+    pub fn new(device: &wgpu::Device, width: u32, height: u32) -> Targets {
+        let make = |format, label| {
+            device.create_texture(&wgpu::TextureDescriptor {
+                label: Some(label),
+                size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC,
+                view_formats: &[],
+            })
+        };
+        Targets {
+            gbuffer: [make(crate::graph::GBUFFER_FORMAT, "g_color_0"), make(crate::graph::GBUFFER_FORMAT, "g_color_1"), make(crate::graph::GBUFFER_FORMAT, "g_color_2")],
+            depth: make(crate::graph::DEPTH_FORMAT, "g_depth"),
+            hdr: make(crate::graph::HDR_FORMAT, "color"),
+            size: (width, height),
+        }
+    }
+}
+
+fn state_alpha_ref(pass: Pass) -> Option<u8> {
+    pass.state().alpha_test
+}
+
+fn pad4(b: &[u8]) -> Vec<u8> {
+    let mut v = b.to_vec();
+    v.resize(v.len().next_multiple_of(4).max(4), 0);
+    v
+}
+
+fn material_gpu(device: &wgpu::Device, m: &ss_materials::Material<'_>) -> MaterialGpu {
+    let mut vs = vec![[0f32; 4]; 256];
+    let mut ps = vec![[0f32; 4]; 224];
+    let mut live = Vec::new();
+    for b in m.bindings().unwrap_or_default() {
+        if b.kind != FLOAT4 {
+            continue;
+        }
+        let pixel = b.stage == ss_shader::Stage::Pixel;
+        let (bank, cap) = if pixel { (&mut ps, 224) } else { (&mut vs, 256) };
+        let reg = b.code_register() as usize;
+        match b.source {
+            Source::Material(p) => {
+                for (i, v) in p.values.iter().enumerate().take(b.count as usize) {
+                    if reg + i < cap {
+                        bank[reg + i] = *v;
+                    }
+                }
+            }
+            Source::Engine if reg + b.count as usize <= cap => live.push((pixel, (reg * 16) as u64, b.name.to_owned(), b.count as usize)),
+            _ => {}
+        }
+    }
+    let buf = |label, bytes: Vec<u8>| {
+        device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents: &bytes, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST })
+    };
+    let f = |v: &Vec<[f32; 4]>| v.iter().flatten().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>();
+    MaterialGpu { vs: buf("vs consts", f(&vs)), ps: buf("ps consts", f(&ps)), ints: buf("int consts", vec![0; 256]), bools: buf("bool consts", vec![0; 128]), live }
+}

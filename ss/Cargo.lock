@@ -1824,6 +1824,18 @@ name = "ss-rewind"
 version = "0.1.0"
 
 [[package]]
+name = "ss-scene"
+version = "0.1.0"
+dependencies = [
+ "pollster",
+ "ss-assets",
+ "ss-materials",
+ "ss-shader",
+ "ssark",
+ "wgpu",
+]
+
+[[package]]
 name = "ss-shader"
 version = "0.1.0"
 dependencies = [

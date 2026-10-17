@@ -1,0 +1,11 @@
+//! Scene renderer: level geometry, materials, shaders and the render-state tables of the exe put together in the
+//! original pass order (docs/37). Pure wgpu, no I/O; the caller hands over parsed models and streams.
+#![forbid(unsafe_code)]
+
+pub mod graph;
+pub mod pipeline;
+pub mod scene;
+pub mod state;
+
+pub use scene::{Camera, Scene, Targets};
+pub use state::Pass;

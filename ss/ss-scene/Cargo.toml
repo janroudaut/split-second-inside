@@ -1,0 +1,15 @@
+[package]
+name = "ss-scene"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+wgpu.workspace = true
+ss-assets = { path = "../ss-assets" }
+ss-materials = { path = "../ss-materials" }
+ss-shader = { path = "../ss-shader" }
+
+[dev-dependencies]
+pollster = "1"
+ssark.workspace = true
+wgpu = { workspace = true, features = ["vulkan"] }
