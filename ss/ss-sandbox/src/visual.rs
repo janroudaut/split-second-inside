@@ -26,6 +26,10 @@ pub type ViewMode = u32;
 
 pub struct Visual {
     pub level: Scene,
+    /// The car body, placed as a whole by the car matrix; `None` when the model does not load.
+    car_body: Option<Scene>,
+    /// One scene per wheel with its matrix in the car frame (front +x, front -x, rear +x, rear -x).
+    wheels: Vec<(Scene, [f32; 16])>,
     pub targets: Targets,
     car_box: CarBox,
     resolve: wgpu::RenderPipeline,
@@ -70,6 +74,52 @@ async fn add_all(scene: &mut Scene, device: &wgpu::Device, queue: &wgpu::Queue, 
     any
 }
 
+/// Body model of the car on the grid (docs/40 section 2): `vehicles/bodies/<car>/<car>_high.model` with the cage points of `<car>.deform`.
+pub const CAR: &str = "musclecar_12";
+
+async fn load_car(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, stats: &mut LoadStats) -> Option<Scene> {
+    let d = crate::archives::entry(a.resident, &format!("vehicles/bodies/{CAR}/{CAR}_high.model"))?;
+    let m = Model::parse(&d).ok()?;
+    let StreamLoc::Internal(s) = m.stream_loc(&d) else { return None };
+    let points = ss_assets::deform::points(&crate::archives::entry(a.resident, &format!("vehicles/bodies/{CAR}/{CAR}.deform"))?).ok()?;
+    let mut scene = Scene::new(device, queue);
+    scene.set_deform_points(device, queue, &points);
+    let r = scene.add_model_textured(device, Some((queue, tex)), &m, &d[s..], &[lib], 1).await;
+    stats.draws += r.draws;
+    stats.build_errors += r.build_errors.len();
+    if stats.first_error.is_none() {
+        stats.first_error = r.build_errors.into_iter().next();
+    }
+    scene.finish();
+    (r.draws > 0).then_some(scene)
+}
+
+/// Wheel model entries of the resident archive (front, rear), chosen by `SS_WHEEL=<front hex>,<rear hex>` while the naming is open.
+const DEFAULT_WHEELS: &str = "1f008d6c,09ca4190";
+
+async fn load_wheels(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, stats: &mut LoadStats) -> Vec<(Scene, [f32; 16])> {
+    let mut out = Vec::new();
+    let sel = std::env::var("SS_WHEEL").unwrap_or_else(|_| DEFAULT_WHEELS.into());
+    let hashes: Vec<u32> = sel.split(',').filter_map(|h| u32::from_str_radix(h, 16).ok()).collect();
+    let Some(centres) = crate::archives::entry(a.resident, &format!("vehicles/handling/configs/{CAR}.rdata")).and_then(|d| ss_driving::car::wheel_centres(&d)) else { return out };
+    for (i, c) in centres.iter().enumerate() {
+        let Some(&h) = hashes.get(usize::from(i >= 2)).or(hashes.first()) else { break };
+        let Some(e) = find(a.resident.entries(), h) else { continue };
+        let Some(d) = a.resident.read(e) else { continue };
+        let Ok(m) = Model::parse(&d) else { continue };
+        let StreamLoc::Internal(s) = m.stream_loc(&d) else { continue };
+        let mut scene = Scene::new(device, queue);
+        let r = scene.add_model_textured(device, Some((queue, tex)), &m, &d[s..], &[lib], 1).await;
+        stats.draws += r.draws;
+        scene.finish();
+        let flip = if c[0] < 0.0 { [-1., 0., 0., 0., 0., 1., 0., 0., 0., 0., -1., 0., 0., 0., 0., 1.] } else { ss_scene::scene::IDENTITY };
+        let mut t = ss_scene::scene::IDENTITY;
+        t[12..15].copy_from_slice(&c[..3]);
+        out.push((scene, ss_scene::scene::mul(&flip, &t)));
+    }
+    out
+}
+
 impl Visual {
     pub async fn new(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, size: (u32, u32), format: wgpu::TextureFormat) -> Visual {
         let tex = Textures::new(a);
@@ -78,11 +128,13 @@ impl Visual {
         let mut level = Scene::new(device, queue);
         add_all(&mut level, device, queue, &tex, a.statics, a.stream, &[&lib], &mut stats).await;
         level.finish();
+        let wheels = load_wheels(device, queue, a, &tex, &Library::from_ark(a.resident), &mut stats).await;
+        let car_body = load_car(device, queue, a, &tex, &Library::from_ark(a.resident), &mut stats).await;
         stats.pipelines = level.pipeline_count();
         (stats.textures_requested, stats.textures_uploaded) = level.texture_counts();
         let targets = Targets::new(device, size.0, size.1);
         let (resolve, resolve_bind, mode) = resolve_pass(device, &targets, format);
-        Visual { level, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats }
+        Visual { level, car_body, wheels, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats }
     }
 
     pub fn resize(&mut self, device: &wgpu::Device, format: wgpu::TextureFormat, size: (u32, u32)) {
@@ -99,11 +151,22 @@ impl Visual {
         let (w, h) = self.targets.size;
         let cam = chase::scene_camera(camera, w, h);
         self.level.set_camera(queue, &cam);
+        if let Some(b) = &self.car_body {
+            b.set_camera_model(queue, &cam, &car.model);
+        }
+        for (w, local) in &self.wheels {
+            w.set_camera_model(queue, &cam, &ss_scene::scene::mul(local, &car.model));
+        }
         self.car_box.write(queue, &ss_scene::scene::mul(&car.model, &cam.view_proj()), car);
         queue.write_buffer(&self.mode, 0, &view.to_le_bytes());
         let mut enc = device.create_command_encoder(&Default::default());
-        Scene::render(&self.level, &mut enc, &self.targets, &cam, [0.0, 0.0, 1.0, 1.0]);
-        self.car_box.draw(&mut enc, &self.targets);
+        let mut scenes = vec![(&self.level, &cam)];
+        scenes.extend(self.car_body.iter().map(|b| (b, &cam)));
+        scenes.extend(self.wheels.iter().map(|(w, _)| (w, &cam)));
+        Scene::render_all(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0]);
+        if self.car_body.is_none() && self.wheels.is_empty() {
+            self.car_box.draw(&mut enc, &self.targets);
+        }
         {
             let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("resolve"),

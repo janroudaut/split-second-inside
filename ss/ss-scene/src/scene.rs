@@ -149,6 +149,8 @@ pub struct Scene {
     model: Cell<[f32; 16]>,
     textures: HashMap<u32, Option<Rc<GpuTexture>>>,
     sampler_cache: HashMap<[u32; 8], Rc<wgpu::Sampler>>,
+    /// Vertex-stage deformation texture (cage points) and its width.
+    deform: Option<(wgpu::TextureView, u32)>,
 }
 
 struct Placeholders {
@@ -185,6 +187,34 @@ fn placeholder_value(device: &wgpu::Device, queue: &wgpu::Queue, dim: wgpu::Text
         &vec![value; 4 * layers as usize],
     );
     t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(view), ..Default::default() })
+}
+
+/// IEEE half from `f` (round to nearest even; overflow to infinity, tiny values flush to subnormal or zero).
+fn f16_bits(f: f32) -> u16 {
+    let b = f.to_bits();
+    let sign = ((b >> 16) & 0x8000) as u16;
+    let e = ((b >> 23) & 0xff) as i32 - 127 + 15;
+    let m = b & 0x7f_ffff;
+    if (b >> 23) & 0xff == 0xff {
+        return sign | 0x7c00 | u16::from(m != 0) << 9;
+    }
+    if e >= 31 {
+        return sign | 0x7c00;
+    }
+    if e <= 0 {
+        if e < -10 {
+            return sign;
+        }
+        let m = m | 0x80_0000;
+        let shift = (14 - e) as u32;
+        let h = (m >> shift) as u16;
+        let rem = m & ((1 << shift) - 1);
+        let half = 1 << (shift - 1);
+        return sign | (h + u16::from(rem > half || (rem == half && h & 1 == 1)));
+    }
+    let h = ((e as u32) << 10 | m >> 13) as u16;
+    let rem = m & 0x1fff;
+    sign | (h + u16::from(rem > 0x1000 || (rem == 0x1000 && h & 1 == 1)))
 }
 
 fn fnv(b: &[u8]) -> u64 {
@@ -225,7 +255,30 @@ impl Scene {
             model: Cell::new(IDENTITY),
             textures: HashMap::new(),
             sampler_cache: HashMap::new(),
+            deform: None,
         }
+    }
+
+    /// Gives the models added afterwards the deformation texture their vertex shaders read (`DeformVertexPosition_DeformTexture`): one
+    /// texel per cage point of the `.deform` file, `1 x n` (docs/40 section 2).
+    pub fn set_deform_points(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, points: &[[f32; 4]]) {
+        let data: Vec<u8> = points.iter().flatten().flat_map(|&x| f16_bits(x).to_le_bytes()).collect();
+        let t = device.create_texture_with_data(
+            queue,
+            &wgpu::TextureDescriptor {
+                label: Some("deform points"),
+                size: wgpu::Extent3d { width: points.len() as u32, height: 1, depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba16Float,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                view_formats: &[],
+            },
+            wgpu::util::TextureDataOrder::LayerMajor,
+            &data,
+        );
+        self.deform = Some((t.create_view(&Default::default()), points.len() as u32));
     }
 
     /// Engine-fed constants of the materials in use, with the number of materials that read each.
@@ -428,7 +481,7 @@ impl Scene {
             let view = match gpu {
                 Some(t) => &t.view,
                 None => match s.kind {
-                    ss_shader::SamplerKind::Dim2 if !pixel => &self.placeholders.vertex_d2,
+                    ss_shader::SamplerKind::Dim2 if !pixel => self.deform.as_ref().map_or(&self.placeholders.vertex_d2, |d| &d.0),
                     ss_shader::SamplerKind::Dim2 => &self.placeholders.d2,
                     ss_shader::SamplerKind::Cube => &self.placeholders.cube,
                     ss_shader::SamplerKind::Volume => &self.placeholders.d3,
@@ -453,7 +506,11 @@ impl Scene {
             let mut shadow = m.shadow.borrow_mut();
             let mut touched = [false; 2];
             for (pixel, offset, name, count) in &m.live {
-                if let Some(v) = engine_constant_model(name, *count, cam, model) {
+                let v = match (&self.deform, name.as_str()) {
+                    (Some((_, w)), "DeformVertexPosition_DeformTextureProperties") => Some(vec![[1.0 / *w as f32, 0.5 / *w as f32, 0.0, 0.0]]),
+                    _ => engine_constant_model(name, *count, cam, model),
+                };
+                if let Some(v) = v {
                     let bytes: Vec<u8> = v.iter().flatten().flat_map(|x| x.to_le_bytes()).collect();
                     let o = *offset as usize;
                     shadow[usize::from(*pixel)][o..o + bytes.len()].copy_from_slice(&bytes);
