@@ -303,6 +303,21 @@ impl Model {
         }
     }
 
+    /// Box of the bounds elements that have records (all of them when none has): the model's header box.
+    pub fn header_box(&self) -> Option<([f32; 3], [f32; 3])> {
+        let with: Vec<_> = self.bounds.iter().filter(|b| !b.records.is_empty()).collect();
+        let els: Vec<_> = if with.is_empty() { self.bounds.iter().collect() } else { with };
+        let f = els.first()?;
+        let (mut lo, mut hi) = (f.min, f.max);
+        for b in &els {
+            for k in 0..3 {
+                lo[k] = lo[k].min(b.min[k]);
+                hi[k] = hi[k].max(b.max[k]);
+            }
+        }
+        Some((lo, hi))
+    }
+
     /// All pass-record entries, flattened.
     pub fn members(&self) -> impl Iterator<Item = (u32, &Member)> {
         self.bounds.iter().flat_map(|b| b.records.iter()).flat_map(|r| r.entries.iter().map(move |e| (r.key, e)))
@@ -411,6 +426,21 @@ impl Mesh<'_> {
     /// Positions of the whole buffer: FLOAT3, or the first three components of FLOAT16_4.
     pub fn positions(&self, decl: &Decl) -> Result<Vec<[f32; 3]>> {
         decode_positions(self.vertices, self.stride, decl)
+    }
+
+    /// Min and max of the vertices the indices use.
+    pub fn used_extent(&self, decl: &Decl) -> Result<([f32; 3], [f32; 3])> {
+        let pos = self.positions(decl)?;
+        let mut lo = [f32::INFINITY; 3];
+        let mut hi = [f32::NEG_INFINITY; 3];
+        for &i in &self.indices {
+            for k in 0..3 {
+                let v = pos[i as usize][k];
+                lo[k] = lo[k].min(v);
+                hi[k] = hi[k].max(v);
+            }
+        }
+        Ok((lo, hi))
     }
 
     /// Raw vertex of the buffer.

@@ -13,7 +13,8 @@
 //!  tail  optional "MN2C" | repeat (u32 hash, u32 len, name bytes)   one name per image
 //! ```
 //! DDS: 128-byte header (`DDS ` + 124), then for each layer (6 for a cube map) its mip chain, which is the layout of
-//! wgpu `TextureDataOrder::LayerMajor`. Block-compressed mips are rounded up to 4x4 blocks.
+//! wgpu `TextureDataOrder::LayerMajor`. Block-compressed mips are rounded up to 4x4 blocks (see [`Mip`]); BC formats
+//! need the `TEXTURE_COMPRESSION_BC` feature, often missing on WebGL2: there is no CPU decoder yet.
 use crate::bytes::{err, need, u32_at};
 use crate::Result;
 use std::ops::Range;
@@ -58,6 +59,12 @@ pub struct Mip {
     pub width: u32,
     pub height: u32,
     pub depth: u32,
+    /// Extent to give wgpu: rounded up to 4x4 blocks for BC formats (a 1x1 DXT1 mip is a 4x4 texture region).
+    pub physical_width: u32,
+    pub physical_height: u32,
+    /// Row pitch for `write_texture`; `rows_per_image` counts block rows for BC formats.
+    pub bytes_per_row: usize,
+    pub rows_per_image: usize,
     /// Offset in the payload, relative to the start of the layer.
     pub offset: usize,
     pub size: usize,
@@ -137,12 +144,14 @@ impl<'a> Dds<'a> {
         let (mut w, mut h, mut dp, mut o) = (self.width, self.height, self.depth, 0usize);
         (0..self.mip_count)
             .map(|_| {
-                let size = if self.format.is_compressed() {
-                    (w as usize).div_ceil(4) * (h as usize).div_ceil(4) * self.format.block_bytes()
+                let (bh, bpr) = if self.format.is_compressed() {
+                    ((h as usize).div_ceil(4), (w as usize).div_ceil(4) * self.format.block_bytes())
                 } else {
-                    w as usize * h as usize * 4
-                } * dp as usize;
-                let m = Mip { width: w, height: h, depth: dp, offset: o, size };
+                    (h as usize, w as usize * 4)
+                };
+                let size = bpr * bh * dp as usize;
+                let pad = |v: u32| if self.format.is_compressed() { v.div_ceil(4) * 4 } else { v };
+                let m = Mip { width: w, height: h, depth: dp, physical_width: pad(w), physical_height: pad(h), bytes_per_row: bpr, rows_per_image: bh, offset: o, size };
                 o += size;
                 (w, h, dp) = ((w / 2).max(1), (h / 2).max(1), (dp / 2).max(1));
                 m
@@ -326,6 +335,13 @@ mod tests {
         assert_eq!(t.mips().iter().map(|m| m.size).collect::<Vec<_>>(), [32, 8, 8, 8]);
         assert_eq!(t.total_len(), HEADER + 56);
         assert_eq!(t.format, PixelFormat::Bc1);
+    }
+
+    #[test]
+    fn one_by_one_dxt1_mip_is_a_4x4_block() {
+        let buf = dds(b"DXT1", 1, 1, 1, 0, 8);
+        let m = Dds::parse(&buf).unwrap().mips()[0];
+        assert_eq!((m.physical_width, m.physical_height, m.bytes_per_row, m.rows_per_image, m.size), (4, 4, 8, 1, 8));
     }
 
     #[test]

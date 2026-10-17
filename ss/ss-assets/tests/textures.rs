@@ -33,6 +33,7 @@ fn sxet_and_streamed_textures() {
                     bump(&mut t, "sxet_doubled", u64::from(sx.doubled));
                     bump(&mut t, "sxet_entries", sx.entries.len() as u64);
                     bump(&mut t, "sxet_named", u64::from(!sx.names.is_empty()));
+                    bump(&mut t, "names_not_ascii", sx.names.iter().filter(|n| !n.1.is_ascii()).count() as u64);
                     for i in 0..sx.images.len() {
                         let dds = sx.dds(&d, i).unwrap();
                         bump(&mut t, "dds", 1);
@@ -96,4 +97,6 @@ fn sxet_and_streamed_textures() {
     assert_eq!(g("entry_matches_image"), g("entry_with_image"));
     assert_eq!((g("bin_dds"), g("bin_Bc1"), g("bin_Bc3"), g("bin_Bgra8"), g("bin_cube")), (5_409, 3_104, 2_275, 30, 170));
     assert_eq!(g("streamed_half"), 5_411);
+    assert_eq!(g("names_not_ascii"), 0);
+    assert_eq!((g("dds_cube"), g("dds_volume")), (278, 121));
 }

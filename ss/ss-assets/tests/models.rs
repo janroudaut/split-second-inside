@@ -27,7 +27,11 @@ fn models_over_all_archives() {
     let mut t = Tally::default();
     for a in &arks {
         let name = a.name();
-        let sibling = name.strip_suffix(".static.ark").map(|n| &arks[by_name[&format!("{n}.stream.ark")]]);
+        let is_static = name.ends_with(".static.ark");
+        let sibling = match name.strip_suffix(".static.ark") {
+            Some(n) => Some(&arks[by_name[&format!("{n}.stream.ark")]]),
+            None => Some(a),
+        };
         for e in model_entries(a) {
             let d = a.read(&e).unwrap();
             t.add("models", 1);
@@ -39,6 +43,13 @@ fn models_over_all_archives() {
                 }
             };
             let is_b = m.variant == Variant::B;
+            t.add("all_decls", m.decls.len() as u64);
+            t.add("all_buffers", m.buffers.len() as u64);
+            t.add("all_bounds", m.bounds.len() as u64);
+            t.add("all_records", m.bounds.iter().map(|b| b.records.len() as u64).sum());
+            t.add("all_members", m.members().count() as u64);
+            t.add("all_nodes", m.nodes.len() as u64);
+            t.add("all_draws", m.draws.len() as u64);
             t.add(if is_b { "B" } else { "A" }, 1);
             if is_b {
                 t.add(if name.ends_with("powerplays.ark") || name == "resident.ark" { "B_in_pp_resident" } else { "B_elsewhere" }, 1);
@@ -73,6 +84,9 @@ fn models_over_all_archives() {
                     if !is_b {
                         t.add("A_footer_ext_ok", 1);
                     }
+                    if !is_static {
+                        t.add("R_external", 1);
+                    }
                     match sibling {
                         Some(sib) => {
                             let h = stream_hash(e.hash);
@@ -80,35 +94,51 @@ fn models_over_all_archives() {
                                 Some(be) => {
                                     bin = sib.read(be).unwrap();
                                     let sz = u32::from_le_bytes(bin[4..8].try_into().unwrap()) as usize;
-                                    t.add("ext_bin", 1);
-                                    t.add("ext_hdr_ok", u64::from(bin[..4] == [0; 4] && bin[8..12] == [0; 4] && sz == bin.len() - 12));
+                                    t.add(if is_static { "ext_bin" } else { "R_ext_bin" }, 1);
+                                    t.add(if is_static { "ext_hdr_ok" } else { "R_ext_hdr_ok" }, u64::from(bin[..4] == [0; 4] && bin[8..12] == [0; 4] && sz == bin.len() - 12));
                                     let end = m.buffers.iter().map(|b| (b.offset + b.size) as usize).max().unwrap_or(0);
-                                    t.add("ext_size_ok", u64::from(end >= sz && sz + 40 >= end));
+                                    t.add(if is_static { "ext_size_ok" } else { "R_ext_size_ok" }, u64::from(end >= sz && sz + 40 >= end));
                                     Some(&bin[12..])
                                 }
                                 None => {
-                                    t.add("ext_static_missing", 1);
+                                    t.add("ext_missing", 1);
                                     None
                                 }
                             }
                         }
-                        None => {
-                            t.add("ext_unresolved_no_sibling", 1);
-                            None
-                        }
+                        None => None
                     }
                 }
                 StreamLoc::None => None,
             };
             let Some(st) = stream else { continue };
             let ms = m.meshes(st);
-            let tag = if is_b { "B" } else { "A" };
-            let (dk, mk, gk): (&'static str, &'static str, &'static str) =
-                if is_b { ("B_draws", "B_meshes", "B_good") } else { ("A_draws_decoded", "A_meshes", "A_good") };
+            let resident_ext = !is_static && loc == StreamLoc::External;
+            let (dk, mk, gk): (&'static str, &'static str, &'static str) = if is_b {
+                ("B_draws", "B_meshes", "B_good")
+            } else if resident_ext {
+                ("R_draws", "R_meshes", "R_good")
+            } else {
+                ("A_draws_decoded", "A_meshes", "A_good")
+            };
             t.add(dk, m.draws.len() as u64);
             t.add(mk, ms.len() as u64);
             t.add(gk, ms.iter().filter(|x| x.score > 0.95).count() as u64);
-            let _ = tag;
+            if !is_b && !resident_ext && !m.bounds.is_empty() && !m.nodes.is_empty() && !ms.is_empty() {
+                let (mut lo, mut hi) = ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]);
+                for x in &ms {
+                    let (l, h) = x.used_extent(&m.decls[x.decl]).unwrap();
+                    for k in 0..3 {
+                        lo[k] = lo[k].min(l[k]);
+                        hi[k] = hi[k].max(h[k]);
+                    }
+                }
+                let (blo, bhi) = m.header_box().unwrap();
+                let err = (0..3).map(|k| (lo[k] - blo[k]).abs().max((hi[k] - bhi[k]).abs())).fold(0f32, f32::max);
+                let diag = (0..3).map(|k| ((bhi[k] - blo[k]) as f64).powi(2)).sum::<f64>().sqrt();
+                t.add("union_models", 1);
+                t.add("union_ok", u64::from((err as f64) < 0.005 * diag + 0.1));
+            }
             if let Some(p) = &m.prefix {
                 for g in &p.groups {
                     let Some(buf) = m.buffers.get(g.buffer as usize) else { continue };
@@ -150,6 +180,11 @@ fn models_over_all_archives() {
     assert_eq!((t.get("stream_external"), t.get("stream_none")), (4_220, 26));
     assert_eq!(t.get("A_footer_ext_ok"), 4_220);
     assert_eq!((t.get("ext_bin"), t.get("ext_hdr_ok"), t.get("ext_size_ok")), (4_165, 4_165, 4_165));
+    // the 55 external models of resident find their .bin in resident itself (docs/17 section 6.2)
+    assert_eq!((t.get("R_external"), t.get("R_ext_bin"), t.get("R_ext_hdr_ok"), t.get("R_ext_size_ok"), t.get("ext_missing")), (55, 55, 55, 55, 0));
+    assert_eq!(t.get("B_good"), 4_337);
+    // docs/17: the union of the meshes matches the header box for 11,021 of 11,265 models (+11 / +11 for the odd files)
+    assert_eq!((t.get("union_models"), t.get("union_ok")), (11_276, 11_032));
     assert_eq!(t.get("B_footer_ok"), 965);
     assert_eq!(t.get("A_footer_int_ok"), 7_111);
     assert_eq!((t.get("A_nodes"), t.get("A_draw_eq_node")), (299_537, 299_338));

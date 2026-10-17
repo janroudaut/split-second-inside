@@ -22,6 +22,20 @@ fn manifests_of_all_levels() {
             mf.stream_mismatch
         );
         add("levels", 1);
+        for tx in mf.textures.iter().filter(|t| t.streamed.is_some()) {
+            let be = find(stream.entries(), tx.streamed.unwrap()).unwrap();
+            let bin = stream.read(be).unwrap();
+            let dds = ss_assets::texture::streamed_bin(&bin).unwrap();
+            let fmt = match dds.format {
+                ss_assets::texture::PixelFormat::Bc1 => 33,
+                ss_assets::texture::PixelFormat::Bc3 if dds.premultiplied => 36,
+                ss_assets::texture::PixelFormat::Bc3 => 37,
+                ss_assets::texture::PixelFormat::Bgra8 => 2,
+                ss_assets::texture::PixelFormat::Bc2 => 0,
+            };
+            let i = &tx.info;
+            add("pair_agrees", u64::from((i.fmt, i.mips, i.width, i.height) == (fmt, dds.mip_count, dds.width, dds.height) && i.faces == dds.layers() * if dds.dim == ss_assets::texture::Dim::Volume { dds.depth } else { 1 }));
+        }
         add("models", mf.models.len() as u64);
         add("model_errors", mf.model_errors.len() as u64);
         add("ext", mf.models.iter().filter(|m| matches!(m.stream, ModelStream::External { .. })).count() as u64);
@@ -45,4 +59,5 @@ fn manifests_of_all_levels() {
     assert_eq!((tot["ext"], tot["ext_present"], tot["internal"], tot["internal_with_bin"]), (4_165, 4_165, 4_259, 39));
     assert_eq!((tot["streamed"], tot["streamed_named"], tot["stream_unknown"], tot["stream_mismatch"]), (5_409, 5_409, 0, 0));
     assert_eq!(tot["irds"], 340);
+    assert_eq!(tot["pair_agrees"], 5_409);
 }

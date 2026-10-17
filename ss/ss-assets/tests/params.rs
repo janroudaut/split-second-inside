@@ -15,6 +15,7 @@ fn params_over_all_archives() {
                 continue;
             }
             let d = a.read(e).unwrap();
+            add("non_ascii_files", u64::from(!d.is_ascii()));
             let p = parse(&d);
             add("files", 1);
             add("directories", p.directories.len() as u64);
@@ -51,4 +52,5 @@ fn params_over_all_archives() {
     assert_eq!((t["str_word"] + 24, t["array"] + 1, t["dropped_values"]), (9_669, 4_879, 25));
     assert_eq!(t["entries"] + t["empty"] + t["dropped_values"] + 6_306, 390_935);
     assert_eq!((t["too_long"], t["crlf"]), (0, 1_302));
+    assert_eq!(t.get("non_ascii_files").copied().unwrap_or(0), 0);
 }
