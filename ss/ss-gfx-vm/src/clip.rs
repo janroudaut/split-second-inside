@@ -404,16 +404,23 @@ impl<H: Host> Vm<H> {
         }
     }
 
+    /// Clips that advance this tick, parents first. With `_global.gfxExtensions` on, a clip whose `noAdvance` is true,
+    /// or that is invisible while `_global.noInvisibleAdvance` is true, freezes its whole subtree **[inf]**.
     fn tree_order(&self) -> Vec<ClipId> {
-        fn go<H: Host>(vm: &Vm<H>, c: ClipId, out: &mut Vec<ClipId>) {
+        fn go<H: Host>(vm: &Vm<H>, c: ClipId, ext: bool, no_invisible: bool, out: &mut Vec<ClipId>) {
+            let cl = vm.clip(c);
+            if ext && ((no_invisible && !cl.visible) || vm.lookup(cl.obj, "noAdvance").is_some_and(|(v, _)| vm.to_bool(&v))) {
+                return;
+            }
             out.push(c);
-            for &k in vm.clip(c).children.values() {
-                go(vm, k, out);
+            for &k in cl.children.values() {
+                go(vm, k, ext, no_invisible, out);
             }
         }
+        let flag = |n: &str| self.lookup(self.global, n).is_some_and(|(v, _)| self.to_bool(&v));
         let mut out = Vec::new();
         if let Some(r) = self.root {
-            go(self, r, &mut out);
+            go(self, r, flag("gfxExtensions"), flag("noInvisibleAdvance"), &mut out);
         }
         out
     }

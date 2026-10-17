@@ -31,6 +31,20 @@ fn movies() -> Vec<(PathBuf, GfxFile)> {
     paths.into_iter().map(|p| (p.clone(), GfxFile::parse(&std::fs::read(&p).unwrap()).unwrap())).collect()
 }
 
+fn golden_dir() -> PathBuf {
+    root().join("tests/golden")
+}
+
+/// `UPDATE_GOLDEN=1 cargo test -p ss-gfx-vm` rewrites the expected files.
+fn check_golden(path: &Path, got: &str) {
+    if std::env::var_os("UPDATE_GOLDEN").is_some() {
+        std::fs::write(path, got).unwrap();
+        return;
+    }
+    let want = std::fs::read_to_string(path).unwrap_or_else(|_| panic!("{} missing: run with UPDATE_GOLDEN=1", path.display()));
+    assert_eq!(got, want, "{} differs", path.display());
+}
+
 /// Diagnostics that mean the VM failed, as opposed to the movie referring to something its container provides.
 fn is_vm_failure(d: &str) -> bool {
     ["script error", "unsupported opcode", "step budget", "call depth", "is not implemented", "outside the pool"].iter().any(|k| d.contains(k))
@@ -52,11 +66,11 @@ fn every_movie_runs_without_vm_failures() {
         }
         for d in &vm.diag {
             assert!(!is_vm_failure(d), "{}: {d}", p.display());
-            let kind = d.split(|c: char| c.is_ascii_digit() || c == '[').next().unwrap_or("").trim().to_string();
-            *kinds.entry(kind).or_default() += 1;
+            *kinds.entry(format!("{}: {d}", p.file_name().unwrap().to_string_lossy())).or_default() += 1;
         }
     }
-    eprintln!("unresolved references by kind: {kinds:#?}");
+    let got: String = kinds.iter().map(|(k, n)| format!("{k} x{n}\n")).collect();
+    check_golden(&golden_dir().join("residual.txt"), &got);
 }
 
 /// The typed commands the movies define as functions can be called with their argument count; the 49 opcodes are reached.
@@ -74,7 +88,7 @@ fn typed_commands_can_be_invoked_and_opcodes_reached() {
         .skip(1)
         .filter_map(|l| {
             let c: Vec<&str> = l.split('\t').collect();
-            let name = c.get(1)?.trim_start_matches("_root.");
+            let name = *c.get(1)?;
             if name.is_empty() {
                 return None;
             }
@@ -94,7 +108,7 @@ fn typed_commands_can_be_invoked_and_opcodes_reached() {
         for _ in 0..100 {
             vm.tick();
         }
-        for (name, nargs) in cmds.iter().filter(|(n, _)| cov.function_names.contains_key(*n)) {
+        for (name, nargs) in cmds.iter().filter(|(n, _)| cov.function_names.contains_key(n.rsplit('.').next().unwrap())) {
             let args: Vec<Arg> = (0..*nargs).map(|i| if i % 2 == 0 { Arg::Num(1.0) } else { Arg::str("x") }).collect();
             match vm.invoke(name, &args) {
                 Ok(_) => {
@@ -114,19 +128,14 @@ fn typed_commands_can_be_invoked_and_opcodes_reached() {
         }
         assert!(!vm.diag.iter().any(|d| is_vm_failure(d)), "{}: {:?}", p.display(), vm.diag.iter().find(|d| is_vm_failure(d)));
     }
-    eprintln!("{} commands called at _root, {} defined below _root: {nested:?}", called.len(), nested.len());
+    assert_eq!(nested.into_iter().collect::<Vec<_>>(), [("fe_ingameeventselect2.gfx".to_string(), "SetCar".to_string())], "commands defined below _root");
     assert_eq!(used.len(), 50, "49 opcodes and End");
     let missed: Vec<&str> = used.iter().filter(|c| hits[**c as usize] == 0).map(|c| ss_gfx_formats::mnemonic(*c).unwrap()).collect();
-    eprintln!("opcodes decoded and unit-tested but never executed by these runs: {missed:?}");
-    assert!(missed.len() <= 3, "{missed:?}");
-    assert!(called.len() >= 200, "{} commands resolved from _root", called.len());
+    assert_eq!(missed, ["Delete", "Decrement", "GotoFrame2"], "decoded and unit-tested, never executed by these runs");
+    assert_eq!(called.len(), 252, "typed-command paths resolved and called");
 }
 
-fn golden_dir() -> PathBuf {
-    root().join("tests/golden")
-}
 
-/// `UPDATE_GOLDEN=1 cargo test -p ss-gfx-vm` rewrites the `.trace` files.
 #[test]
 fn golden_traces() {
     let mut n = 0;
@@ -137,13 +146,7 @@ fn golden_traces() {
         let movie = text.lines().next().and_then(|l| l.strip_prefix("movie ")).expect("first line `movie <path>`").trim();
         let Ok(bytes) = std::fs::read(resident().join(movie)) else { continue };
         let got = scenario(&GfxFile::parse(&bytes).unwrap(), &text).unwrap();
-        let golden = scn.with_extension("trace");
-        if std::env::var_os("UPDATE_GOLDEN").is_some() {
-            std::fs::write(&golden, &got).unwrap();
-        } else {
-            let want = std::fs::read_to_string(&golden).unwrap_or_else(|_| panic!("{} missing: run with UPDATE_GOLDEN=1", golden.display()));
-            assert_eq!(got, want, "{} differs", golden.display());
-        }
+        check_golden(&scn.with_extension("trace"), &got);
         n += 1;
     }
     eprintln!("{n} golden traces checked");

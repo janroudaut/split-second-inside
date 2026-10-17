@@ -1,0 +1,22 @@
+13d35e01.gfx: GotoLabel In: no such label [_level0.instance1] x1
+3cdd8404.gfx: method SetOptionList not found on movieclip [_level0] x1
+3cdd8404.gfx: method SetScreenTitle not found on movieclip [_level0] x1
+demotutorialoverlay.gfx: setImageSubstitutions() called on undefined at 0x481 [_level0] x1
+demotutorialoverlay.gfx: setImageSubstitutions() called on undefined at 0x4b5 [_level0] x1
+demotutorialoverlay.gfx: setImageSubstitutions() called on undefined at 0x5d3 [_level0] x1
+dialsinfo.gfx: call of undefined function secondaryScoreHide [_level0] x1
+dialspower.gfx: play() called on undefined at 0x108 [_level0.dialsPower.BCpowerLevels_mc.segment3.fill_mc.idle_mc] x1
+dialspower.gfx: play() called on undefined at 0x108 [_level0.dialsPower.BCpowerLevels_mc.segment3.idle_mc] x1
+dialspower.gfx: play() called on undefined at 0x11e [_level0.dialsPower.BCpowerLevels_mc.segment3.fill_mc.idle_mc] x1
+dialspower.gfx: play() called on undefined at 0x11e [_level0.dialsPower.BCpowerLevels_mc.segment3.idle_mc] x1
+dialspower.gfx: play() called on undefined at 0xf2 [_level0.dialsPower.BCpowerLevels_mc.segment3.fill_mc.idle_mc] x1
+dialspower.gfx: play() called on undefined at 0xf2 [_level0.dialsPower.BCpowerLevels_mc.segment3.idle_mc] x1
+fe_ingameeventselect2.gfx: gotoAndStop() called on undefined at 0x45 [_level0.billboard1.txtStatus_mc] x1
+fe_ingameeventselect2.gfx: gotoAndStop() called on undefined at 0x45 [_level0.billboard2.txtStatus_mc] x1
+fe_ingameeventselect2.gfx: gotoAndStop() called on undefined at 0x45 [_level0.billboard3.txtStatus_mc] x1
+fe_ingameeventselect2.gfx: gotoAndStop() called on undefined at 0x45 [_level0.billboard4.txtStatus_mc] x1
+fe_ingameeventselect2.gfx: gotoAndStop() called on undefined at 0x45 [_level0.billboard5.txtStatus_mc] x1
+fe_ingameeventselect2.gfx: gotoAndStop() called on undefined at 0x45 [_level0.billboard6.txtStatus_mc] x1
+hud.gfx: setImageSubstitutions() called on undefined at 0x288f [_level0] x1
+installgamedata.gfx: gotoAndPlay() called on undefined at 0x79 [_level0.mcSystemScreenTransition] x1
+raceresults.gfx: call of undefined function ShowButtons [_level0.main] x1

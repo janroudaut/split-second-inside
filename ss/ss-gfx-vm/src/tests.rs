@@ -523,3 +523,45 @@ fn runaway_loop_is_cut() {
     let vm = vm_of(&script(&A::new().jump("Jump", -5)));
     assert!(vm.diag.iter().any(|d| d.contains("step budget")), "{:?}", vm.diag);
 }
+
+#[test]
+fn stop_then_play_opcodes() {
+    let f = movie(&[do_action(&A::new().op("Stop").op("Play")), show_frame(), do_action(&A::new().s("two").trace()), show_frame()]);
+    let mut vm = vm_of(&f);
+    vm.tick();
+    assert_eq!(traces(&vm), ["two"]);
+}
+
+#[test]
+fn gfx_extensions_define_gfx_version() {
+    let on = A::new().set_member(A::new().var("_global"), "gfxExtensions", A::new().push(&[P::B(true)])).var("_global").member("gfxVersion");
+    assert_eq!(ev(on), "2.2.64");
+    assert_eq!(ev(A::new().var("_global").member("gfxVersion")), "undefined", "off until the movie turns the extensions on");
+    let off = A::new()
+        .set_member(A::new().var("_global"), "gfxExtensions", A::new().push(&[P::B(true)]))
+        .set_member(A::new().var("_global"), "gfxExtensions", A::new().push(&[P::B(false)]))
+        .var("_global")
+        .member("gfxVersion");
+    assert_eq!(ev(off), "undefined");
+}
+
+#[test]
+fn no_advance_and_no_invisible_advance_need_the_extensions() {
+    let child = sprite(10, 2, &[show_frame(), show_frame()]);
+    let flags = |ext: bool| {
+        A::new()
+            .set_member(A::new().var("_global"), "gfxExtensions", A::new().push(&[P::B(ext)]))
+            .set_member(A::new().var("_global"), "noInvisibleAdvance", A::new().push(&[P::B(true)]))
+            .set_member(A::new().var("a"), "_visible", A::new().push(&[P::B(false)]))
+            .set_member(A::new().var("b"), "noAdvance", A::new().push(&[P::B(true)]))
+    };
+    let build = |ext: bool| {
+        movie(&[child.clone(), place(1, Some(10), Some("a"), false), place(2, Some(10), Some("b"), false), place(3, Some(10), Some("c"), false), do_action(&flags(ext)), show_frame(), show_frame()])
+    };
+    let mut vm = vm_of(&build(true));
+    vm.tick();
+    assert_eq!((vm.current_frame("a"), vm.current_frame("b"), vm.current_frame("c")), (Some(1), Some(1), Some(2)));
+    let mut vm = vm_of(&build(false));
+    vm.tick();
+    assert_eq!((vm.current_frame("a"), vm.current_frame("b"), vm.current_frame("c")), (Some(2), Some(2), Some(2)), "ignored without gfxExtensions");
+}

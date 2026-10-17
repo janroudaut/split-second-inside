@@ -167,6 +167,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_audio_gfx_formats.py` | FSB4/FEV1 banks, Layer II samples, mixer XML, GFX tags and AS1/2 coverage over the 136 movies | 9 |
 | `check_camera_crate.py` | the `ss-camera` crate against the exe: generated parameter structs, update and blend slots, setter offsets, constants | 7 |
 | `check_game_loop_crate.py` | the `ss-game` and `ss-rewind` crates against the exe and chapter 3: loop constants, 137-call list, state graph, rewind constants | 3 |
+| `check_gfx_vm.py` | the `ss-gfx-vm` crate: opcode census of the 136 movies against the interpreter and its unit tests, no `unsafe` and no I/O, golden traces, the `_global.gfxVersion` string and its code in the exe, `cargo test` and the wasm32 build | 10 |
 | `check_display_adapter.py` | the `ss-display` crate (rate plan, adapter ranking), its glue in `ss-native`/`ss-web`/`ss-render`, the flags documented in docs/18 and docs/32, constants against the exe and `ss-game` | 3 |
 | `check_physics_crate.py` | the `ss-physics` crate: tables replayed from the exe, world constants, TOI policy, scenarios | 5 |
 | `check_assets_crate.py` | the `ss-assets` crate: census, `r0108` A/B over 12,361 models, DDS/SXET structure, `.params` lexer tables in the exe, level manifest, wasm build | 2 |

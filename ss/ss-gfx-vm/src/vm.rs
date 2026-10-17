@@ -113,6 +113,8 @@ pub struct Vm<H: Host> {
     pub diag: Vec<String>,
 }
 
+/// String at 0xc40900 of the exe.
+const GFX_VERSION: &str = "2.2.64";
 const MAX_DEPTH: u32 = 128;
 const MAX_STEPS: u64 = 5_000_000;
 
@@ -323,6 +325,16 @@ impl<H: Host> Vm<H> {
     pub fn set_member(&mut self, base: &Value, name: &str, v: Value) {
         match base {
             Value::Object(id) => {
+                if *id == self.global && name == "gfxExtensions" {
+                    // The exe defines `_global.gfxVersion` while the extensions are on (function 0x976830).
+                    let on = self.to_bool(&v);
+                    let g = self.obj_mut(self.global);
+                    if on {
+                        g.props.insert("gfxVersion".into(), Value::str(GFX_VERSION));
+                    } else {
+                        g.props.remove("gfxVersion");
+                    }
+                }
                 let o = self.obj_mut(*id);
                 if name == "__proto__" {
                     o.proto = if let Value::Object(p) = v { Some(p) } else { None };

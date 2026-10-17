@@ -61,18 +61,9 @@ load
   = Some(Num(1.0))
 > get dialsPower._alpha
   = Some(Num(30.078125))
-diag: play() called on undefined at 0xf2 [_level0.dialsPower.BCpowerLevels_mc.segment3.idle_mc] (x4)
-diag: play() called on undefined at 0x108 [_level0.dialsPower.BCpowerLevels_mc.segment3.idle_mc] (x4)
-diag: play() called on undefined at 0x11e [_level0.dialsPower.BCpowerLevels_mc.segment3.idle_mc] (x4)
-diag: play() called on undefined at 0xf2 [_level0.dialsPower.BCpowerLevels_mc.segment3.fill_mc.idle_mc] (x4)
-diag: play() called on undefined at 0x108 [_level0.dialsPower.BCpowerLevels_mc.segment3.fill_mc.idle_mc] (x4)
-diag: play() called on undefined at 0x11e [_level0.dialsPower.BCpowerLevels_mc.segment3.fill_mc.idle_mc] (x4)
-diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill19] (x6)
-diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill20] (x6)
-diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill21] (x6)
-diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill22] (x6)
-diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill23] (x6)
-diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill24] (x6)
-diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill25] (x6)
-diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill26] (x6)
-diag: goto play: no such frame or label in _level0.dialsPower.BCdetailLines_mc [_level0.dialsPower.BCpowerLevels_mc.fill27] (x6)
+diag: play() called on undefined at 0xf2 [_level0.dialsPower.BCpowerLevels_mc.segment3.idle_mc]
+diag: play() called on undefined at 0x108 [_level0.dialsPower.BCpowerLevels_mc.segment3.idle_mc]
+diag: play() called on undefined at 0x11e [_level0.dialsPower.BCpowerLevels_mc.segment3.idle_mc]
+diag: play() called on undefined at 0xf2 [_level0.dialsPower.BCpowerLevels_mc.segment3.fill_mc.idle_mc]
+diag: play() called on undefined at 0x108 [_level0.dialsPower.BCpowerLevels_mc.segment3.fill_mc.idle_mc]
+diag: play() called on undefined at 0x11e [_level0.dialsPower.BCpowerLevels_mc.segment3.fill_mc.idle_mc]

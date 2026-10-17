@@ -58,4 +58,3 @@ load
 > call NoSuchCommand 1
   error: no function NoSuchCommand
 diag: setImageSubstitutions() called on undefined at 0x288f [_level0]
-diag: GotoLabel expand_brackets: no such label [_level0.theMessage] (x5)
