@@ -157,6 +157,128 @@ def collision(seed=7, n=80):
     return rows
 
 
+# ---------------------------------------------------------------- drive torque and tyre forces 0x8bff30 (-> 0x8ce010, 0x8ce780, 0x8cdaa0)
+def wheel_settings(e, r, base, front):
+    """Fill a `Wheels` settings block (cfg+0x910 rear / +0xae0 front) with random values; returns the dict of inputs."""
+    out = {}
+    e.curve(base + 0x00, [rnd_f(r, 0, 1.2) for _ in range(10)], 1.0, 1.0)
+    e.curve(base + 0x70, [rnd_f(r, 0, 1.2) for _ in range(10)], 1.0, 1.0)
+    e.curve(base + 0xF8, [f32(10000.0 * k / 9) for k in range(10)], 10000.0, r.choice([1.0, 1.0, 0.5, 0.2]))
+    e.curve(base + 0x140, [rnd_f(r, 0, 1) for _ in range(6)], 200.0, rnd_f(r, 0.5, 2))
+    e.curve(base + 0x188, [rnd_f(r, 0, 1) for _ in range(6)], 90.0, rnd_f(r, 0.5, 2))
+    e.wf(base + 0xE0, 1.0)
+    for off, lo, hi in ((0xE4, 5, 120), (0xE8, 0.5, 2), (0xEC, 0.5, 2)):
+        e.wf(base + off, rnd_f(r, lo, hi))
+    for off in (0x00, 0x70, 0xF8, 0x140, 0x188):
+        n = e.r32(base + off + 8)
+        out["c%x" % off] = [e.rf(base + off + 0x20 + 4 * k) for k in range(n)] + [e.rf(base + off + 0x10), e.rf(base + off + 0x1C)]
+    out["e4"], out["e8"], out["ec"] = e.rf(base + 0xE4), e.rf(base + 0xE8), e.rf(base + 0xEC)
+    return out
+
+
+def drive(seed=11, n=60):
+    import math
+    r = random.Random(seed)
+    rows = []
+    for _ in range(n):
+        e = Env()
+        e.hook(0x757E40, lambda e_: e_.st.__setitem__(0, f32(math.acos(max(-1.0, min(1.0, e_.st[0]))))), pops=0)
+        inp = []
+        yaw, pit, rol = rnd_f(r, -3, 3), rnd_f(r, -0.15, 0.15), rnd_f(r, -0.15, 0.15)
+        cy, sy, cp, sp, cr, sr = math.cos(yaw), math.sin(yaw), math.cos(pit), math.sin(pit), math.cos(rol), math.sin(rol)
+        # rows: lateral, up, forward (right-handed, y up)
+        R = [[cy * cr + sy * sp * sr, cp * sr, -sy * cr + cy * sp * sr], [-cy * sr + sy * sp * cr, cp * cr, sy * sr + cy * sp * cr], [sy * cp, -sp, cy * cp]]
+        for k in range(3):
+            for j in range(3):
+                e.wf(BODY + 0xE0 + 0x10 * k + 4 * j, f32(R[k][j]))
+        cols = [[e.rf(BODY + 0xE0 + 0x10 * k + 4 * j) for j in range(4)] for k in range(3)]
+        inp.append(("fcols", [x for row in cols for x in row]))
+        com = [rnd_f(r, -50, 50), rnd_f(r, 0, 5), rnd_f(r, -50, 50)]
+        e.setf(BODY, 0x130, com + [0.0])
+        inp.append(("fcom", com))
+        invm = rnd_f(r, 0.0005, 0.002)
+        e.wf(BODY + 0x19C, invm)
+        invI = [rnd_f(r, 0.0002, 0.001) for _ in range(3)]
+        e.setf(BODY, 0x190, invI)
+        inp += [("finvm", invm), ("finvi", invI)]
+        vel = [rnd_f(r, -4, 4), rnd_f(r, -1, 1), rnd_f(r, -10, 60), 0.0]
+        # velocity given in world: rotate local (lat, up, fwd) by the rows
+        loc = vel[:3]
+        vw = [f32(sum(loc[k] * cols[k][j] for k in range(3))) for j in range(3)] + [0.0]
+        ang = [rnd_f(r, -1, 1), rnd_f(r, -1.5, 1.5), rnd_f(r, -1, 1), 0.0]
+        e.setf(BODY, 0x1A0, vw)
+        e.setf(BODY, 0x1B0, ang)
+        inp += [("fvel", vw), ("fang", ang)]
+        # settings
+        eng = CFG + 0x48C
+        e.w32(VEH + 0x100, eng)
+        rp, fp = rnd_f(r, 0, 1), rnd_f(r, 0, 1)
+        e.wf(eng + 0x280, rp)
+        e.wf(eng + 0x284, fp)
+        inp += [("frp", rp), ("ffp", fp)]
+        ps = {}
+        for name, base in (("rear", CFG + 0x910), ("front", CFG + 0xAE0)):
+            ps[name] = wheel_settings(e, r, base, name == "front")
+            for key, v in ps[name].items():
+                inp.append((name + "." + key, v))
+        for k in range(4):
+            w = VEH + 0x8E0 + 0x390 * k
+            e.run_fn(0x8CDA00, ecx=w)
+            e.w32(w + 0x40, CFG + (0x910 if k >= 2 else 0xAE0))
+            e.w32(w + 0xAC, k)
+        # vehicle fields
+        wheels_on = r.choice([0, 1, 2, 3, 4, 4, 4])
+        e.w32(VEH + 0x1854, wheels_on)
+        inp.append(("iwheels", wheels_on))
+        for key, off, lo, hi in (("e108", 0x108, 0, 1), ("e10c", 0x10C, 0, 1), ("e110", 0x110, 0, 1), ("f134", 0x134, 0, 1), ("b160", 0x160, 0, 3000), ("b164", 0x164, 0, 3000),
+                                 ("f1724", 0x1724, -0.5, 0.5), ("f564", 0x564, 0, 90), ("f6a4", 0x6A4, 0.5, 1.2), ("m7a4", 0x7A4, 0.3, 1.2), ("m7a8", 0x7A8, 0.3, 1.2),
+                                 ("m7ac", 0x7AC, 0.3, 1.2), ("m7b0", 0x7B0, 0.3, 1.2), ("ld0", 0xC0, 1000, 6000), ("ld1", 0xC4, 1000, 6000), ("ld2", 0xC8, 1000, 6000), ("ld3", 0xCC, 1000, 6000)):
+            v = rnd_f(r, lo, hi)
+            e.wf(VEH + off, v)
+            inp.append((key, v))
+        cnt = r.choice([0, 0, 1, 3])
+        e.w32(VEH + 0x1C, cnt)
+        wh, ch = int(r.random() < 0.3), int(r.random() < 0.3)
+        e.wb(VEH + 0x30, bytes([wh]))
+        e.wb(VEH + 0x31, bytes([ch]))
+        b12d = r.choice([0, 1])
+        e.wb(VEH + 0x12D, bytes([b12d]))
+        gr = [r.choice([0, 1]) for _ in range(4)]
+        for k in range(4):
+            e.wb(VEH + 0x18A6 + k, bytes([gr[k]]))
+        inp += [("icnt", cnt), ("bworld", wh), ("bcar", ch), ("b12d", b12d), ("bground", gr)]
+        mounts = [(-0.8, 1.3), (0.8, 1.3), (-0.8, -1.3), (0.8, -1.3)]
+        for k in range(4):
+            lat, lon = mounts[k]
+            org = [com[j] + lat * cols[0][j] + 0.3 * cols[1][j] + lon * cols[2][j] for j in range(3)]
+            org = [f32(x) for x in org] + [0.0]
+            dirv = [f32(-cols[1][j] + rnd_f(r, -0.05, 0.05)) for j in range(3)] + [0.0]
+            ln = rnd_f(r, 0.3, 0.9)
+            e.setf(VEH, 0x340 + 0x10 * k, org)
+            e.setf(VEH, 0x420 + 0x10 * k, dirv)
+            e.wf(VEH + 0x400 + 4 * k, ln)
+            nrm = [rnd_f(r, -0.2, 0.2), 1.0, rnd_f(r, -0.2, 0.2), 0.0]
+            e.setf(VEH, 0x460 + 0x10 * k, nrm)
+            inp += [("org%d" % k, org), ("dir%d" % k, dirv), ("len%d" % k, ln), ("nrm%d" % k, nrm)]
+            e.wf(VEH + 0x8E0 + 0x390 * k + 0x48, rnd_f(r, -20, 80))
+            e.wf(VEH + 0x8E0 + 0x390 * k + 0x84, rnd_f(r, -2, 2))
+            inp += [("spin%d" % k, e.rf(VEH + 0x8E0 + 0x390 * k + 0x48)), ("xspin%d" % k, e.rf(VEH + 0x8E0 + 0x390 * k + 0x84))]
+        dt = r.choice([f32(1 / 60), f32(1 / 30)])
+        inp.append(("fdt", dt))
+        e.run_fn(0x8BFF30, ecx=VEH, args=[dt])
+        o = [("fvel", e.getf(BODY, 0x1A0, 4)), ("fang", e.getf(BODY, 0x1B0, 4))]
+        for k in range(4):
+            w = VEH + 0x8E0 + 0x390 * k
+            o.append(("w%d" % k, [e.r32(w + 4 * j) for j in range(0xA4 // 4)] + [e.r32(w + 0x2F8), e.r32(w + 0x2FC)]))
+        rows.append((inp, o))
+    return rows
+
+
+def u32_(va):
+    from disasm import load, u32
+    return u32(load(), va)
+
+
 def unbits_(u):
     import struct
     return struct.unpack("<f", struct.pack("<I", u))[0]
@@ -177,7 +299,7 @@ def render(rows):
     return "\n".join(line(flat(i), flat(o)) for i, o in rows) + "\n"
 
 
-FILES = {"collision": lambda: render(collision())}
+FILES = {"collision": lambda: render(collision()), "drive": lambda: render(drive())}
 
 
 def main():

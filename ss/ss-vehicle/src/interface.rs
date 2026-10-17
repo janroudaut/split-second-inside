@@ -41,6 +41,17 @@ pub trait RigidBodyCommands {
     /// `0x6319d0` (sets the origin, motion slot `+0x30`) / `0x631a00` (orientation, slot `+0x34`): used by the rest freeze and the steering nudge.
     fn set_position(&mut self, p: [f32; 4]);
     fn set_orientation(&mut self, q: [f32; 4]);
+    /// slot `+0x4c` (`0x644f60`): `v += impulse * inverse mass`, `w += I_world^-1 ((point - com) x impulse)`.
+    fn apply_point_impulse(&mut self, impulse: [f32; 4], point: [f32; 4]) {
+        self.apply_force_at_point(1.0, impulse, point);
+    }
+}
+
+/// Inverse inertia of the body, read through motion slot `+0x28` and `motion+0xcc`.
+pub trait InertiaView {
+    /// three rows of four floats; the world-space inverse inertia tensor
+    fn inverse_inertia_world(&self) -> [[f32; 4]; 3];
+    fn inverse_mass(&self) -> f32;
 }
 
 /// Result of one wheel ray of the substep (`veh+0x1908` and `veh+0x190c` batches, read by `0x8bfd60` and the wheel
@@ -146,19 +157,19 @@ impl RigidBodyCommands for SimpleMotion {
 /// A body the update can read and command, plus the force-and-spin routine `0x8bdef0` that couples the body to the four
 /// wheel spin floats (`steering::drag_force`, `steering::wheel_increments`). The vehicle assembly implements it over its
 /// wheels; tests use [`SimpleBody`], which ignores the wheels.
-pub trait CarBody: RigidBodyView + RigidBodyCommands {
+pub trait CarBody: RigidBodyView + RigidBodyCommands + InertiaView {
     /// `0x8bdef0(this = vehicle, vector, dt)`: `apply_force(dt, vector * mass)` then the wheel increments.
     fn force_and_spin(&mut self, v: [f32; 4], dt: f32);
 }
 
-/// Rigid body with the exact semantics of the motion slots the update uses and scalar inertia.
-///
-/// ponytail: the angular response of the point force uses one scalar inverse inertia; the real motion applies the world
-/// inertia tensor (slot `+0x4c`, `0x644f60`). Replace by the `ss-physics` adapter when the tensor matters.
+/// Rigid body with the arithmetic of the motion slots the update uses (`hkpBoxMotion` of the executable): the
+/// angular response applies the inverse inertia diagonal `D` of the body frame through the three rotation rows
+/// (slots `+0x4c`, `+0x50`; `D` is `motion+0xc0..0xc8`), in the operand order of the original.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SimpleBody {
     pub inverse_mass: f32,
-    pub inverse_inertia: f32,
+    /// inverse inertia along the three rotation rows
+    pub inverse_inertia: [f32; 3],
     pub origin: [f32; 3],
     pub com: [f32; 3],
     pub orientation: [f32; 4],
@@ -171,7 +182,7 @@ impl Default for SimpleBody {
     fn default() -> Self {
         Self {
             inverse_mass: 1.0,
-            inverse_inertia: 1.0,
+            inverse_inertia: [1.0; 3],
             origin: [0.0; 3],
             com: [0.0; 3],
             orientation: [0.0, 0.0, 0.0, 1.0],
@@ -179,6 +190,20 @@ impl Default for SimpleBody {
             velocity: [0.0; 4],
             angular: [0.0; 4],
         }
+    }
+}
+
+impl SimpleBody {
+    /// Slot `+0x50` (`0x6450c0`): `w += R^T D R f`.
+    fn angular_impulse(&mut self, f: [f32; 4]) {
+        let (r0, r1, r2) = (self.columns[0], self.columns[1], self.columns[2]);
+        let d = self.inverse_inertia;
+        let t0 = ((f[0] * r2[0]) + ((f[1] * r2[1]) + (f[2] * r2[2]))) * d[2];
+        let t1 = (((r1[2] * f[2]) + (r1[1] * f[1])) + (r1[0] * f[0])) * d[1];
+        let t2 = (((r0[2] * f[2]) + (r0[1] * f[1])) + (f[0] * r0[0])) * d[0];
+        self.angular[0] = (((r2[0] * t0) + (r1[0] * t1)) + (t2 * r0[0])) + self.angular[0];
+        self.angular[1] = (((r2[1] * t0) + (r1[1] * t1)) + (r0[1] * t2)) + self.angular[1];
+        self.angular[2] = ((t2 * r0[2]) + ((t1 * r1[2]) + (t0 * r2[2]))) + self.angular[2];
     }
 }
 
@@ -219,25 +244,61 @@ impl RigidBodyCommands for SimpleBody {
         }
     }
     fn apply_force_at_point(&mut self, dt: f32, force: [f32; 4], point: [f32; 4]) {
-        let imp = [force[0] * dt, force[1] * dt, force[2] * dt];
-        let r = [point[0] - self.com[0], point[1] - self.com[1], point[2] - self.com[2]];
-        let torque = [r[1] * imp[2] - r[2] * imp[1], r[2] * imp[0] - r[0] * imp[2], r[0] * imp[1] - r[1] * imp[0]];
-        for i in 0..3 {
-            self.velocity[i] += imp[i] * self.inverse_mass;
-            self.angular[i] += torque[i] * self.inverse_inertia;
-        }
+        self.apply_point_impulse([force[0] * dt, force[1] * dt, force[2] * dt, dt * force[3]], point);
+    }
+    /// Slot `+0x4c` (`0x644f60`).
+    fn apply_point_impulse(&mut self, i: [f32; 4], p: [f32; 4]) {
+        let m = self.inverse_mass;
+        self.velocity = [(i[0] * m) + self.velocity[0], (i[1] * m) + self.velocity[1], (i[2] * m) + self.velocity[2], (m * i[3]) + self.velocity[3]];
+        let (rx, ry, rz) = (p[0] - self.com[0], p[1] - self.com[1], p[2] - self.com[2]);
+        let cx = (i[2] * ry) - (i[1] * rz);
+        let cz = (rx * i[1]) - (ry * i[0]);
+        let cy = (rz * i[0]) - (i[2] * rx);
+        let (r0, r1, r2) = (self.columns[0], self.columns[1], self.columns[2]);
+        let d = self.inverse_inertia;
+        let t6 = ((cx * r2[0]) + ((cz * r2[2]) + (cy * r2[1]))) * d[2];
+        let t7 = (((r1[1] * cy) + (r1[2] * cz)) + (r1[0] * cx)) * d[1];
+        let t8 = (((r0[1] * cy) + (r0[2] * cz)) + (r0[0] * cx)) * d[0];
+        self.angular[0] = (((r2[0] * t6) + (r1[0] * t7)) + (r0[0] * t8)) + self.angular[0];
+        self.angular[1] = (((r2[1] * t6) + (r1[1] * t7)) + (r0[1] * t8)) + self.angular[1];
+        self.angular[2] = ((t8 * r0[2]) + ((t7 * r1[2]) + (t6 * r2[2]))) + self.angular[2];
     }
     fn apply_force(&mut self, dt: f32, force: [f32; 4]) {
-        crate::motion::apply_force(&mut self.velocity, force, dt, self.inverse_mass);
+        let m = self.inverse_mass;
+        let v = &mut self.velocity;
+        for k in 0..3 {
+            v[k] = ((force[k] * dt) * m) + v[k];
+        }
+        v[3] = (m * (dt * force[3])) + v[3];
     }
-    fn apply_torque(&mut self, dt: f32, torque: [f32; 4]) {
-        crate::motion::apply_force(&mut self.angular, torque, dt, self.inverse_inertia);
+    /// Slot `+0x5c` (`0x644ed0`): `(torque * dt)` through slot `+0x50`.
+    fn apply_torque(&mut self, dt: f32, t: [f32; 4]) {
+        self.angular_impulse([t[0] * dt, t[1] * dt, t[2] * dt, dt * t[3]]);
     }
     fn set_position(&mut self, p: [f32; 4]) {
         self.origin = [p[0], p[1], p[2]];
     }
     fn set_orientation(&mut self, q: [f32; 4]) {
         self.orientation = q;
+    }
+}
+
+impl InertiaView for SimpleBody {
+    /// Slot `+0x28` (`0x644ce0` and the product `0x6689b0`): `sum_k R_k^T D_k R_k`.
+    fn inverse_inertia_world(&self) -> [[f32; 4]; 3] {
+        let (r0, r1, r2) = (self.columns[0], self.columns[1], self.columns[2]);
+        let d = self.inverse_inertia;
+        let (t0, t1, t2) = (r1[0] * d[1], d[0] * r0[0], r2[0] * d[2]);
+        let (t3, t4, t5) = (r2[1] * d[2], r1[1] * d[1], r0[1] * d[0]);
+        let (t6, t7, t8) = (r1[2] * d[1], r2[2] * d[2], r0[2] * d[0]);
+        [
+            [((t0 * r1[0]) + (r0[0] * t1)) + (r2[0] * t2), ((t3 * r2[0]) + (t4 * r1[0])) + (r0[0] * t5), ((r1[0] * t6) + (r2[0] * t7)) + (r0[0] * t8), 0.0],
+            [((t0 * r1[1]) + (r0[1] * t1)) + (r2[1] * t2), ((t3 * r2[1]) + (t4 * r1[1])) + (r0[1] * t5), ((r1[1] * t6) + (r2[1] * t7)) + (r0[1] * t8), 0.0],
+            [((t0 * r1[2]) + (r0[2] * t1)) + (r2[2] * t2), ((t3 * r2[2]) + (t4 * r1[2])) + (r0[2] * t5), ((r1[2] * t6) + (r2[2] * t7)) + (r0[2] * t8), 0.0],
+        ]
+    }
+    fn inverse_mass(&self) -> f32 {
+        self.inverse_mass
     }
 }
 

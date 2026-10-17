@@ -596,16 +596,55 @@ check("helpers of the collision: 0x410ab0 is fabs (x if 0 <= x else 0 - x... thr
       and ("mov", "eax, dword ptr [0xd36ee8]") in seq(0x791BE0) and retn(0x4AF7B0) == ("ret", "4") and ("cmp", "eax, 0x20") in seq(0x8284B0) and ("mov", "eax, dword ptr [ecx + 0x1500]") in seq(0x8284B0)
       and ("mov", "dword ptr [ecx + edx*4 + 0xd80], eax") in seq(0x8284B0))
 
+# ---------------------------------------------------------------- 8d. phase C: drive and tyre forces
+dv = seq(0x8BFF30)
+check("drive 0x8bff30 (1,848 bytes, ret 4): ray-ground test, 4 calls of the tyre force routine 0x8ce010 (wheels 3, 2, 0, 1: this = veh+0x1390, +0x1000, +0x8e0, +0xc70), the sub-step loop calling 0x8ce780 on the 4 wheels, "
+      "the wheel rotation 0x8cdaa0 x 4; the steering basis comes from 0x667590 (axis (0, 1, 0), angle veh+0x1724)",
+      real_end(0x8BFF30) == 1848 and retn(0x8BFF30) == ("ret", "4")
+      and calls(0x8BFF30) == [0x667590, 0x8CE010, 0x8CE010, 0x8CE010, 0x8CE010, 0x8CE780, 0x8CDAA0]
+      and [x.op_str for x in insns(0x8BFF30) if x.mnemonic == "lea" and x.op_str.startswith("ecx, [esi + 0x")][:4] == ["ecx, [esi + 0x1390]", "ecx, [esi + 0x1000]", "ecx, [esi + 0x8e0]", "ecx, [esi + 0xc70]"])
+check("drive 0x8bff30: tweaks 0xd48708 (int 2, sub-steps) and 0xd48704 (1.0, axle spin band) are plain .data words with no tweak registration and only read; rear drive = ((veh+0x10c + veh+0x108) * veh+0x110) * engine+0x280, "
+      "front drive = (engine+0x284 * veh+0x110) * veh+0x108; front wheels get a7 = 1.0 (fld1), rear wheels veh+0x134",
+      u32(data, 0xD48708) == 2 and f32(data, 0xD48704) == 1.0 and tweak_name(data, 0xD48708) is None and tweak_name(data, 0xD48704) is None
+      and all(w_ in range(0x8BFF30, 0x8BFF30 + 1848) for w_ in word_sites(0xD48708) + word_sites(0xD48704))
+      and ("movss", "xmm0, dword ptr [esi + 0x10c]") in dv and ("addss", "xmm0, dword ptr [esi + 0x108]") in dv and ("mulss", "xmm0, dword ptr [esi + 0x110]") in dv and ("mulss", "xmm0, dword ptr [eax + 0x280]") in dv
+      and ("mulss", "xmm0, dword ptr [esi + 0x110]") in dv and ("mulss", "xmm0, dword ptr [esi + 0x108]") in dv and ("movss", "xmm0, dword ptr [ecx + 0x284]") in dv and ("fld1", "") in dv)
+tf = seq(0x8CE010)
+check("tyre forces 0x8ce010 (1,903 bytes, ret 0x30): copy of the body rotation 0x405600, two effective masses 0x8d5130, two basis transforms 0x65f850, curves at settings +0, +0x70, +0x140, +0x188, +0xf8, acos 0x757e40, "
+      "mass x 2; ceilings use settings +0xec (long) and +0xe8 (lat) times 9.81 (0xc36d8c); +0xe0 divides the drive and brake terms; stores wheel +0x00..0xa0, +0x2f8, +0x2fc",
+      real_end(0x8CE010) == 1903 and retn(0x8CE010) == ("ret", "0x30")
+      and calls(0x8CE010) == [0x405600, 0x65F850, 0x65F850, 0x8D5130, 0x8D5130, 0x579220, 0x757E40, 0x579220, 0x579220, 0x579220, 0x579220, 0x629150, 0x629150]
+      and abs(f32(data, 0xC36D8C) - 9.81) < 1e-5 and abs(f32(data, 0xC27F60) - 1 / 90) < 1e-8 and f32(data, 0xD48A8C) == 150.0 and tweak_name(data, 0xD48A8C) is None
+      and ("fmul", "dword ptr [ecx + 0xec]") in tf and ("fmul", "dword ptr [edx + 0xe8]") in tf and ("divss", "xmm0, dword ptr [ecx + 0xe0]") in tf
+      and ("movss", "dword ptr [esi + 0x2fc], xmm0") in tf and ("movss", "dword ptr [esi + 0x2f8], xmm0") in tf and ("mov", "byte ptr [esi + 0x88], 0") in tf)
+ss_ = seq(0x8CE780)
+check("tyre sub-step 0x8ce780 (1,044 bytes, ret 0x10: body, dt, 1/dt, fraction): friction circle (sum of squares > 1.0 -> 1/sqrt, flag byte wheel+0x88), accumulators wheel+0x74/+0x78, "
+      "spin update with settings+0xe0, impulse through motion slot +0x4c after the wake-up 0x6345f0",
+      real_end(0x8CE780) == 1044 and retn(0x8CE780) == ("ret", "0x10") and calls(0x8CE780) == [0x6345F0] and [x.op_str for x in insns(0x8CE780) if x.mnemonic == "call"] == ["0x6345f0", "edx"]
+      and ("mov", "edx, dword ptr [eax + 0x4c]") in ss_ and ("mov", "byte ptr [esi + 0x88], 1") in ss_ and [m_ for m_, o_ in ss_].count("fsqrt") == 1
+      and ("movss", "dword ptr [esi + 0x78], xmm0") in ss_ and ("movss", "dword ptr [esi + 0x74], xmm0") in ss_ and ("divss", "xmm5, dword ptr [edx + 0xe0]") in ss_)
+check("helpers: 0x8d5130 effective mass (338 bytes, cdecl, motion slot +0x28 and 0x65f8b0; 1 / (...) with fld1/fdivrp), 0x65f850 / 0x65f8b0 (86 bytes, ret 8), 0x667590 (51 bytes, ret 8) = 0x667af0 (54 bytes, ret 8) + 0x6674d0 (189 bytes, ret 4), "
+      "0x405600 (103 bytes, ret 4); motion slots 0x4c = 0x644f60, 0x50 = 0x6450c0, 0x28 = 0x644ce0, 0x5c = 0x644ed0 (calls slot +0x50), 0x58 = 0x644e10",
+      (real_end(0x8D5130), real_end(0x65F850), real_end(0x65F8B0), real_end(0x667590), real_end(0x667AF0), real_end(0x6674D0), real_end(0x405600)) == (338, 86, 86, 51, 54, 189, 103)
+      and retn(0x667590) == ("ret", "8") and retn(0x6674D0) == ("ret", "4") and retn(0x667AF0) == ("ret", "8") and retn(0x8D5130) == ("ret", "") and calls(0x667590) == [0x667AF0, 0x6674D0]
+      and [u32(data, 0xBF077C + s_) for s_ in (0x28, 0x4C, 0x50, 0x58, 0x5C)] == [0x644CE0, 0x644F60, 0x6450C0, 0x644E10, 0x644ED0]
+      and ("mov", "eax, dword ptr [eax + 0x50]") in seq(0x644ED0) and [m_ for m_, o_ in seq(0x667AF0)].count("fsin") == 1 and [m_ for m_, o_ in seq(0x667AF0)].count("fcos") == 1)
+check("golden vectors: specs/data/vehicle-golden-*.tsv are exactly what the interpreter tools/vehicle/emu.py produces from the executable bytes (inputs seeded; the Rust tests compare bit-for-bit)",
+      subprocess.run([sys.executable, os.path.join(ROOT, "tools/vehicle/golden.py"), "check"], capture_output=True).returncode == 0)
+
 # ---------------------------------------------------------------- 9. byte fingerprints of the transcribed functions
 fp = {0x8C1450: None, 0x8BE590: None, 0x8BFD60: None, 0x8D2490: None, 0x8D1DC0: None, 0x8D1890: None, 0x579220: None, 0x5791F0: None,
       0x8D4120: None, 0x8DC600: None, 0x8DC6C0: None, 0x8BD830: None, 0x8BC810: None, 0x8CF4F0: None, 0x8CF1B0: None, 0x8D3000: None,
       0x8D4270: None, 0x8C4C00: None, 0xB20650: None, 0xB20600: None, 0x8D1F10: None, 0x5768A0: None, 0x449710: None, 0x8D2360: None, 0x8D21B0: None,
-      0x8D38E0: None, 0x8D3830: None, 0x8D3170: None, 0x8BDEF0: None, 0x82A2E0: None, 0x8CDAA0: None, 0x8CD730: None, 0x8D4670: None, 0x6292A0: None, 0x7AEBD0: None}
+      0x8D38E0: None, 0x8D3830: None, 0x8D3170: None, 0x8BDEF0: None, 0x82A2E0: None, 0x8CDAA0: None, 0x8CD730: None, 0x8D4670: None, 0x6292A0: None, 0x7AEBD0: None,
+      0x8D2720: None, 0x8BFF30: None, 0x8CE010: None, 0x8CE780: None, 0x8E2650: None, 0x8BE060: None, 0x8BEAE0: None, 0x8D5130: None, 0x65F850: None, 0x65F8B0: None,
+      0x667590: None, 0x667AF0: None, 0x6674D0: None, 0x405600: None, 0x644F60: None, 0x6450C0: None, 0x644CE0: None, 0x644ED0: None, 0x644E10: None, 0x4AF7B0: None,
+      0x410AB0: None, 0x4496D0: None, 0x8284B0: None, 0x791BE0: None}
 prints = {hex(a): digest(a) for a in fp}
 fpfile = os.path.join(ROOT, "specs/data/vehicle-update-fingerprints.tsv")
 if os.path.exists(fpfile):
     exp = dict(r.split("\t") for r in open(fpfile).read().split("\n") if r)
-    check("sha256 fingerprints of the 35 transcribed functions match the pinned values", all(exp.get(k) == v for k, v in prints.items()), "pinned=%d" % len(exp))
+    check("sha256 fingerprints of the transcribed functions match the pinned values", all(exp.get(k) == v for k, v in prints.items()), "pinned=%d" % len(exp))
 else:
     check("fingerprint file specs/data/vehicle-update-fingerprints.tsv exists (re-pin deliberately with --pin)", False)
 if "--pin" in sys.argv:

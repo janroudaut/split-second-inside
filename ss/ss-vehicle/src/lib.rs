@@ -11,6 +11,7 @@ pub mod brake;
 pub mod catchup;
 pub mod collision;
 pub mod drift;
+pub mod drive;
 pub mod curve;
 pub mod gates;
 #[cfg(test)]
@@ -29,6 +30,7 @@ pub mod rest;
 pub mod settings;
 pub mod spring;
 pub mod steering;
+pub mod tyre;
 pub mod weight_transfer;
 pub mod wheel;
 
