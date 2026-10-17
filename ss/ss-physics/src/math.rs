@@ -135,7 +135,7 @@ impl M3 {
         v3(self.m[0].dot(v), self.m[1].dot(v), self.m[2].dot(v))
     }
     pub fn tmul_v(&self, v: V3) -> V3 {
-        self.col(0) * v.x + self.col(1) * v.y + self.col(2) * v.z
+        self.m[0] * v.x + self.m[1] * v.y + self.m[2] * v.z
     }
     pub fn transpose(&self) -> M3 {
         M3::from_cols(self.m[0], self.m[1], self.m[2])
