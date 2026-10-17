@@ -120,7 +120,7 @@ Scan of the 12,346 models of `out/` (`check_render_states.py`; 317,210 entries r
 | `oC0`, `oC1`, `oC2` | `alphatest`, `decal_alphablend`, `decal_alphatest`, `opaquebackdrop`, `posh_alpha`, `alpha_motion`; most of `opaque` (193,651 of 216,934 entries), `default`, `unlit`, `skydome` (44 of 124) |
 | `oC0` only | `alpha`, `corona`, `pre_zed`, `opaque_far`, `opaque_reflection`, `alphatest_reflection`, `shadow_opaque`, `shadow_alphatest`, `ss_water`; the rest of `opaque` (23,283), `skydome`, `default`, `unlit` |
 
-**[inf]** This is the three-target G-buffer (`GBuffer_RT`, section 5) for the deferred passes and a single target for forward and depth-only passes. It agrees with the masks: the decals write RT0 and RT2 and mask RT1; `corona` writes RT0 only; `pre_zed` masks all three. The meaning of each channel is **[?]**.
+**[inf]** This is the three-target G-buffer (`GBuffer_RT`, section 5) for the deferred passes and a single target for forward and depth-only passes. It agrees with the masks: the decals write RT0 and RT2 and mask RT1; `corona` writes RT0 only; `pre_zed` masks all three. The grouping of the channels and their meaning (from the debug toggles) are in `docs/37` section 2.3.
 
 ## 8. Vertex declarations **[obs]**
 
@@ -180,7 +180,7 @@ Eight direct `SetRenderState(D3DRS_POINTSIZE = 154, v)` calls with `v` = `0x70ff
 ## 11. Open points (TODO)
 
 - **Render targets and viewports per pass: resolved in `docs/37` (task P5d).** The targets are declared by the render graph that `0xa06f80` builds (kind 2 `0xa06de0` after a video-mode reset): `GBuffer_RT` = `g_color_0..2` (`A8R8G8B8`) + `g_depth` at the render size, `lighting` writes the full-size `A16B16G16R16F` target `color`, `forward_alpha` draws on `color` and the scene depth; the five debug toggles of `0x4b8870` give the channel grouping (RT0 albedo + unlit, RT1 normal + unlit, RT2 unlit, specular, motion); the viewport of each view is the rectangle of `0x7943e0` (1 to 4 views) scaled by `0x50db90`. Still open (docs/37 sections 2.2 and 6): the PC value of the builders' mode word, the effective shadow-map size (kind 2 declares 1 x 3 dummies), the packing of normals and motion, `0x794610`.
-- The flags that guard the pass blocks (section 6) and the split-screen condition of the stencil replay: writers not traced.
+- The flags that guard the pass blocks (section 6): their values at start are known (`docs/37` section 2.6: `[0xd71550]`, `[0xd71560]`, `[0xd71578]` are BSS tweak booleans, so `pre_zed` is not drawn and `alphatest` has no alpha-test state by default; the others are 1); writers other than the tweak system were not found. The split-screen condition of the stencil replay: writers not traced.
 - Depth bias, alpha reference and blend factor values (`[0xd7e678]`, `[0xd368bc]`, `[0xd11788]`, `[0xd71590]`): the settings that fill them.
 - Shadow, reflection and skydome pass states: the shadow-map draws set only the cull mode and the target is depth-only (plus a dummy colour target in one mode), so the baseline plus the cull mode is the state set; the sky is drawn inside the G-buffer by `0x78ba90` under `Depth(1, 0, LESSEQUAL)` and `Cull(CCW)` (`docs/37` section 2.6).
 - The five debug channel toggles of the G-buffer mask and the stencil replay conditions are debug features; whether they matter for a faithful reimplementation is a decision for the supervisor.
