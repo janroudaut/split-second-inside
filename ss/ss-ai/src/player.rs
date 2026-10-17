@@ -1,5 +1,6 @@
 //! Driver construction (`cAIPlayer::Init`, `0x519d00`): the kind selects contexts, each context its actions.
-//! Chapter 8 section 4; the constructor addresses are asserted by `check_ai_crate.py`.
+//! The constructor and action classes are asserted by `check_ai_crate.py` (chapter 8 section 4 listed six actions for the
+//! player; the code builds five, or four with the Forza-like flag off).
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -61,17 +62,23 @@ pub fn contexts(kind: Kind) -> &'static [Context] {
     }
 }
 
-/// Actions built by the slot 1 of each context.
-pub fn actions(c: Context) -> &'static [Action] {
+/// `SSAI/Driving/Use Forza-like Follow Racing Line Action` (`0xd16f9c`, `.data` value 1, no data file sets it): selects the
+/// follower built by slot 1 of the player, boss and demolition contexts and the control path of `cAIPlayer` slot 3
+/// (`0x524ac0` when set, `0x525530` otherwise).
+pub const FORZA_LIKE_DEFAULT: bool = true;
+
+/// Actions built by slot 1 of each context, in construction order (`0x525c20` player and boss, `0x525f80` demolition,
+/// `0x526070` truck, `0x525b30` drone, `0x5263a0` powerplay). The base `cDrivingContext` (`0x5281d0`) is never built on its own.
+pub fn actions(c: Context, forza_like: bool) -> &'static [Action] {
     use Action::*;
-    match c {
-        Context::PlayerDriving | Context::DemolitionBossDriving => {
-            &[Drift, FollowCloseRacingLine, FollowRacingLine, HoldFormation, TurnAround, Respawn]
-        }
-        Context::NemesisTruckDriving => &[NemesisBlockVehicle, TruckFollowRacingLine],
-        Context::NemesisDemolitionDriving => &[DroneFollowRacingLane],
-        Context::TutorialDrone => &[TutorialDroneFollowRacingLine],
-        Context::Powerplay => &[TriggerNemesis, GainPowerBar, TriggerPowerplay],
+    match (c, forza_like) {
+        (Context::PlayerDriving | Context::DemolitionBossDriving, true) => &[FollowCloseRacingLine, Drift, Respawn, TurnAround, HoldFormation],
+        (Context::PlayerDriving | Context::DemolitionBossDriving, false) => &[FollowRacingLine, Respawn, TurnAround, HoldFormation],
+        (Context::NemesisTruckDriving, _) => &[TruckFollowRacingLine, NemesisBlockVehicle],
+        (Context::NemesisDemolitionDriving, true) => &[DroneFollowRacingLane],
+        (Context::NemesisDemolitionDriving, false) => &[FollowRacingLine],
+        (Context::TutorialDrone, _) => &[TutorialDroneFollowRacingLine],
+        (Context::Powerplay, _) => &[TriggerPowerplay, GainPowerBar, TriggerNemesis],
     }
 }
 

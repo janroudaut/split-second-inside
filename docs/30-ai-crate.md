@@ -7,7 +7,7 @@ dependency on the vehicle or physics crates: the vehicle side is an abstract tra
 ([`review/08-ai.md`](review/08-ai.md)) described the structure and left the computation as **[?]**; this chapter records what the
 update and decision code of the executable does, with addresses.
 
-Marks: **[obs]** measured by [`specs/checks/check_ai_crate.py`](../specs/checks/check_ai_crate.py) (59 assertions on the
+Marks: **[obs]** measured by [`specs/checks/check_ai_crate.py`](../specs/checks/check_ai_crate.py) (64 assertions on the
 executable bytes and the extracted data) or by a Rust test; **[inf]** deduced from the code; **[?]** unread. Disassembly (objdump)
 was used for every transcription; Ghidra pseudo-code only located the functions (its x87 output is unreliable, see `mistakes.md`).
 
@@ -21,7 +21,7 @@ was used for every transcription; Ghidra pseudo-code only located the functions 
 | `src/difficulty.rs`, `src/percar.rs`, `src/drivers.rs`, `src/dcb.rs` | loaders for the five difficulty files, the 62 cars and 47 overrides, the 120 drivers, `RaceSetupStatic` DCB |
 | `src/skill.rs` | rubber banding: `0x5276b0`, `0x527140`, `0x527470` |
 | `src/control.rs` | control chain `0x524ac0` and the abstract `VehicleControl` |
-| `src/manager.rs`, `src/queue.rs`, `src/player.rs` | update order, powerplay cooldown arming, 512-entry queue, driver kinds, contexts, actions, statistics |
+| `src/manager.rs`, `src/queue.rs`, `src/player.rs` | update order, powerplay cooldown arming, 512-entry queue, driver kinds, contexts, actions (per flag), statistics |
 | `src/params.rs`, `src/curve.rs` | `.params` reader (quoted names, `\'`, order prefixes `NNN;`, lists, ranges); the shared piecewise-linear curve |
 
 The generator is [`tools/ai/gen_ai_params.py`](../tools/ai/gen_ai_params.py) (`--check` compares with the committed files); it
@@ -57,8 +57,22 @@ record kind is 4. [?] The consumer, the meaning of the lists and of kind 4.
 
 [obs] **Driver construction** (`0x519d00`, jump table `0x519ec8`): kind 0 builds the player driving context (`0x526a70`) then the
 powerplay context (`0x526380`); kind 1 the truck context (`0x526050`); kind 2 demolition (`0x525f60`); kind 3 boss (`0x525c00`) then
-powerplay; kind 4 the tutorial drone (`0x525b00`). The actions per context are those of chapter 8 §4 (`player::actions`).
-[obs] The 17 `AIStat_*` names are exe strings; the driver script adds `IdealDistanceFromPlayer`, `InitialDistance`, `FinalDistance`.
+powerplay; kind 4 the tutorial drone (`0x525b00`). Each context builds its actions in slot 1 (`player::actions`):
+
+| Context (slot 1) | Flag `0xd16f9c` set (default) | Flag cleared |
+|---|---|---|
+| player, boss (`0x525c20`) | FollowCloseRacingLine, Drift, Respawn, TurnAround, HoldFormation | FollowRacingLine, Respawn, TurnAround, HoldFormation |
+| demolition (`0x525f80`) | DroneFollowRacingLane | FollowRacingLine |
+| truck (`0x526070`) | TruckFollowRacingLine, NemesisBlockVehicle | same |
+| tutorial drone (`0x525b30`) | TutorialDroneFollowRacingLine | same |
+| powerplay (`0x5263a0`) | TriggerPowerplay, GainPowerBar, TriggerNemesis | same |
+| base `cDrivingContext` (`0x5281d0`), never built alone | FollowClose, Drift, Respawn, TurnAround, BlockVehicle, HoldFormation | FollowRacingLine, Respawn, TurnAround, BlockVehicle, HoldFormation |
+
+The flag is `SSAI/Driving/Use Forza-like Follow Racing Line Action` (`.data` 1, set by no extracted file). [obs] It is read in the SSAI zone
+only by `0x51a8b0` and the three builders above. Chapter 8 listed six actions for the player; the code builds five (four with the flag
+cleared), and the "Forza-like" variant is `cFollowCloseRacingLine` + `cDriftAction`, so RTTI does carry it. `cBlockVehicleAction` is still
+reached only through the base context (never built). [obs] The 17 `AIStat_*` names are exe strings; the driver script adds
+`IdealDistanceFromPlayer`, `InitialDistance`, `FinalDistance`.
 
 ## 3. Difficulty data
 
@@ -91,10 +105,13 @@ Not present in the extraction: the per-level `AI/AI_<level>.params` read by `0x5
 
 ## 4. Skill (competence computation)
 
-Skill is a float in `[0, 1]` stored in the player (`+0x24`). [obs] `0x4bee50` stores `curve(skill)` (`0x579220`, the data curve
-above) in the vehicle component at `+0x548` for every AI car; the vehicle step 14 copies `veh+0x548` to `veh+0x114`
-(`0x8c1a64..0x8c1a79`). **This is a fourth channel besides steering, throttle and brake**: a speed factor between 0.6 and 1.0 in the
-default file, 1.0 flat in the hardest. [?] Where `veh+0x114` is consumed belongs to ss-vehicle.
+Skill is a float in `[0, 1]` stored in the player (`+0x24`). [obs] `0x4bee50` computes, per car, `speed factor = curve(skill)`
+(`0x579220`, the data curve above) and stores it in the vehicle component at `+0x548` (`0x4bf00f`); the vehicle step 14 copies
+`veh+0x548` to `veh+0x114` (`0x8c1a64..0x8c1a79`). The factor stays 1.0 when `0x78e270(i) != -1` or `0xab8b50()` is true (a car owned
+by a local human or a condition of the network layer [?]); the skill itself is read as 1.0 for cars with `+0x169e` set, and a component
+(`0xd02928` slot, flag `+4`) can replace the factor by its own `+0x18` (`0x4bf021`). **This is a fourth channel besides steering,
+throttle and brake**: a speed factor between 0.6 and 1.0 in the default file, flat 1.0 in the hardest. [?] Where `veh+0x114` is consumed
+belongs to ss-vehicle.
 
 **Initial skill** (`0x51c990` -> `0x78d0e0`): the sum, in `addss` order, of the profile term, the event term, the vehicle term and the
 track-circuit term (logged as "DCB Player Profile", "DCB Modifier Event", "DCB Modifier Vehicle", "Track Circuit DCB Modifier"). The
@@ -142,7 +159,7 @@ AI 1 (slot -250 m at the start) 200 m behind its slot at `t ~ 0`, buffer 200, ba
 
 ## 5. Control chain and link to the vehicle
 
-[obs] `cAIPlayer` slot 3 (`0x51a8b0`) calls `0x524ac0` when the flag `0xd16f9c` is set and `0x525530` otherwise. The flag's `.data` value is 1
+[obs] `cAIPlayer` slot 3 (`0x51a8b0`) calls `0x524ac0` (on `player+0x40`) when the flag `0xd16f9c` is set (`jne`) and `0x525530` (on `player+0x28`) otherwise. The flag's `.data` value is 1
 and none of the extracted files under 2 MB mentions it (nor `PIController`, nor `DrivingControlProcessor`), so **`0x524ac0` is the default path** (chapter 8 read it as the alternative). `0x525530` (with the
 `0xa47220` per-car tables) is not implemented.
 
@@ -189,7 +206,7 @@ above (brake). The abstract interface is `control::VehicleControl` (steer, throt
 
 ## 7. Checks and tests
 
-- `specs/checks/check_ai_crate.py` (59 assertions): generated files equal the generator; 55 + 24 + 3 variables of the difficulty files against
+- `specs/checks/check_ai_crate.py` (64 assertions): generated files equal the generator; 55 + 24 + 3 variables of the difficulty files against
   the registrar, loops, duplicate and missing registrations, 13 unknown names absent from the exe, constructor replay; operand and constant
   checks of `0x527140`, `0x527470`, `0x5276b0`, `0x518d60`, `0x518e10`, `0x5193f0`, `0xabcb30`, `0x519190`, `0x519d00`, `0x524ac0`,
   `0x5243e0`, `0x524710`, `0x524870`, `0x7cd550`, `0x51c990`, `0x78d0e0`, `0x78cca0`; Rust sources cite the addresses; forbid(unsafe), no I/O,

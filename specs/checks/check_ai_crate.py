@@ -211,9 +211,76 @@ check("0x524870 reads history entry [ecx+0x34] (index 5) when the count is above
       0x34 in disps(0x524870, "ecx") and {0x1634, 0x4} <= disps(0x524870, "edi") and where(0x524870, r"cmp esi,0x6"))
 check("the controller constructor 0x524c80 starts both histories with 10 zeros",
       len(where(0x524C80, r"mov eax,DWORD PTR \[esi\+0x10\]")) == 10 and len(where(0x524C80, r"mov eax,DWORD PTR \[esi\+0x50\]")) == 10)
-check("0x51a8b0 can call 0x524ac0 or 0x525530; the flag 0xd16f9c selects 0x524ac0 and its .data value is 1 (default path)",
-      0x524AC0 in calls(0x51A8B0) and 0x525530 in calls(0x51A8B0) and 0xD16F9C in globals_read(0x51A8B0) | {int(m.group(1), 16) for _, t in code(0x51A8B0) for m in re.finditer(r"ds:0x([0-9a-f]+)", t)}
-      and u32(0xD16F9C) & 0xFF == 1)
+f51 = code(0x51A8B0)
+ix = [k for k, (ad, t) in enumerate(f51) if t == "cmp BYTE PTR ds:0xd16f9c,0x0"]
+jne = f51[ix[0] + 1] if ix else (0, "")
+tgt = int(jne[1].split("0x")[-1], 16) if jne[1].startswith("jne") else 0
+ca = lambda lo, hi: [t for ad, t in f51 if lo <= ad < hi and t.startswith("call 0x")]
+check("0x51a8b0 polarity: with the flag 0xd16f9c set (jne) it calls 0x524ac0 on player+0x40; cleared it falls through to 0x525530 on player+0x28; .data value 1",
+      len(ix) == 1 and jne[1].startswith("jne") and any(ad == tgt and t == "push edi" for ad, t in f51)
+      and ca(jne[0] + 1, tgt) == ["call 0x525530"] and ca(tgt, tgt + 8) == ["call 0x524ac0"]
+      and "lea ecx,[esi+0x28]" in [t for ad, t in f51 if jne[0] < ad < tgt] and "lea ecx,[esi+0x40]" in [t for ad, t in f51 if tgt <= ad < tgt + 8]
+      and u32(0xD16F9C) & 0xFF == 1, (hex(tgt),))
+
+# driver actions: which classes each slot 1 builds, and how the flag selects
+VT = {}
+for line in open(ROOT + "/analysis/rtti-all.txt"):
+    p = line.split()
+    if len(p) >= 4 and p[2] != p[3]:
+        VT.setdefault(int(p[3], 16), re.sub(r"^\.\?AV(\w+)@.*", r"\1", p[0]))
+
+
+def ctor_class(ca_):
+    if ca_ not in SIZES or SIZES[ca_] > 600:
+        return None
+    vs = [VT[int(m.group(1), 16)] for _, t in code(ca_) for m in [re.fullmatch(r"mov DWORD PTR \[\w+(?:\+0x[0-9a-f]+)?\],0x([0-9a-f]+)", t)]
+          if m and int(m.group(1), 16) in VT]
+    return vs[-1] if vs else None
+
+
+def built(a_):
+    return [(ad, ctor_class(int(t.split("0x")[1], 16))) for ad, t in code(a_) if t.startswith("call 0x") and ctor_class(int(t.split("0x")[1], 16))]
+
+
+def zero_branch(a_):
+    """address the flag-cleared path jumps to (je after the flag test)"""
+    c_ = code(a_)
+    k = [i for i, (ad, t) in enumerate(c_) if t == "cmp BYTE PTR ds:0xd16f9c,0x0"]
+    return int(c_[k[0] + 1][1].split("0x")[-1], 16) if len(k) == 1 and c_[k[0] + 1][1].startswith("je") else None
+
+
+SLOT1 = {"cPlayerDrivingContext": 0x525C20, "cNemesisDemolitionBossDrivingContext": 0x525C20, "cNemesisDemolitionDrivingContext": 0x525F80,
+         "cNemesisTruckDrivingContext": 0x526070, "cTutorialDroneContext": 0x525B30, "cPowerplayContext": 0x5263A0, "cDrivingContext": 0x5281D0}
+vt_by_class = {c: v for v, c in VT.items() if c in SLOT1 and 0xBC3000 < v < 0xBC4000}
+check("slot 1 of the seven context vtables: player and boss 0x525c20, demolition 0x525f80, truck 0x526070, drone 0x525b30, powerplay 0x5263a0, base 0x5281d0",
+      {c: u32(v + 4) for c, v in vt_by_class.items()} == SLOT1, {c: hex(u32(v + 4)) for c, v in vt_by_class.items()})
+EXPECT = {
+    0x525C20: ["cFollowCloseRacingLine", "cDriftAction", "cFollowRacingLine", "cRespawnAction", "cTurnAroundAction", "cHoldFormationAction"],
+    0x5281D0: ["cFollowCloseRacingLine", "cDriftAction", "cFollowRacingLine", "cRespawnAction", "cTurnAroundAction", "cBlockVehicleAction", "cHoldFormationAction"],
+    0x525F80: ["cDroneFollowRacingLane", "cFollowRacingLine"],
+    0x526070: ["cTruckFollowRacingLine", "cNemesisBlockVehicleAction"],
+    0x525B30: ["cTutorialDroneFollowRacingLine"],
+    0x5263A0: ["cTriggerPowerplayAction", "cGainPowerBarAction", "cTriggerNemesisAction"],
+}
+check("action constructors of the slot 1 functions, in address order (the class of each constructor is its last vtable store)",
+      {a_: [c for _, c in built(a_)] for a_ in EXPECT} == EXPECT, {hex(a_): [c for _, c in built(a_)] for a_ in EXPECT})
+zb = {a_: zero_branch(a_) for a_ in (0x525C20, 0x5281D0, 0x525F80)}
+plain = {a_: [ad for ad, c in built(a_) if c == "cFollowRacingLine"][0] for a_ in zb}
+check("the Forza-like flag selects the follower: set builds cFollowCloseRacingLine + cDriftAction (player, boss, base) or cDroneFollowRacingLane (demolition); cleared builds the plain cFollowRacingLine",
+      all(zb[a_] and zb[a_] < plain[a_] and plain[a_] - zb[a_] < 0x30 for a_ in zb)
+      and [c for ad, c in built(0x525C20) if ad < zb[0x525C20]] == ["cFollowCloseRacingLine", "cDriftAction"]
+      and [c for ad, c in built(0x525F80) if ad < zb[0x525F80]] == ["cDroneFollowRacingLane"], {hex(a_): hex(v) for a_, v in zb.items()})
+zone = subprocess.run(["objdump", "-d", "-M", "intel", "--no-show-raw-insn", "--start-address=0x518c00", "--stop-address=0x52e910", EXE],
+                      capture_output=True, text=True).stdout
+refs = sorted(int(m.group(1), 16) for m in re.finditer(r"\s([0-9a-f]+):\t[^\n]*ds:0xd16f9c", zone))
+check("the flag 0xd16f9c is read in the SSAI zone only by 0x51a8b0 (control path) and the three action builders 0x525c20, 0x525f80, 0x5281d0",
+      refs == [0x51A8CC, 0x525C48, 0x525FA7, 0x5281F8], [hex(r) for r in refs])
+src = open(CRATE + "/src/player.rs").read()
+short = lambda c: c[1:].replace("Action", "") if c.endswith("Action") else c[1:]
+check("player::actions lists the same classes in the same order (flag set and cleared) as the constructors",
+      "FollowCloseRacingLine, Drift, Respawn, TurnAround, HoldFormation" in src and "FollowRacingLine, Respawn, TurnAround, HoldFormation" in src
+      and "TruckFollowRacingLine, NemesisBlockVehicle" in src and "TriggerPowerplay, GainPowerBar, TriggerNemesis" in src
+      and "DroneFollowRacingLane" in src and "TutorialDroneFollowRacingLine" in src)
 hits = subprocess.run("find out -type f -size -2000k -print0 | xargs -0 grep -l -a -e Forza-like -e PIController -e DrivingControlProcessor",
                       shell=True, cwd=ROOT, capture_output=True, text=True).stdout.split()
 check("no extracted file under 2 MB sets the control tweaks (Forza-like flag, PIController/*, DrivingControlProcessor/*): the .data values are the ones in force",
