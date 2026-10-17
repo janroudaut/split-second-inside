@@ -169,6 +169,22 @@ check("0x48ba40 builds the three per-slot prefixes of the post-processing nodes"
 check("0x48bd00 builds the prefixes (0x48ba40) before it constructs the Loader and parses",
       {0x48BA40, 0x41D180, 0xABC460} <= callees(0x48BD00))
 
+check("0x48ba40 calls 0x54d350 / 0x54d700, which register / unregister string, float and bool nodes at 'prefix/a; Name', 'prefix/b; Fade In Time'...",
+      {0x54D350, 0x54D700} <= callees(0x48BA40) and {0x487C50, 0x487AE0, 0x487B40} <= callees(0x54D350)
+      and all(struct.pack("<I", 0xB9B000 + exe.index(b"\0" + t + b"\0", 0x79B000) + 1 - 0x79B000) in code(0x54D350, SIZE[0x54D350]) for t in (b"/a; Name", b"/b; Fade In Time")))
+slashless, ppd_names = collections.Counter(), 0
+for p in glob.glob(ROOT + "/out/**/*.txt", recursive=True):
+    data = open(p, "rb").read()
+    if not data.startswith(b"!directory:"):
+        continue
+    for ln in data.decode("latin1").split("\r\n"):
+        if ln.endswith(":") and not ln.startswith(("/", "\t", " ")):
+            slashless[ln.split("/")[0]] += 1
+    ppd_names += data.count(b"\t'b; Fade In Time' = ")
+check("group headers without a leading '/' start with 'Cameras/' (prefix of the camera managers) or 'CameraDirector/' only",
+      set(slashless) == {"Cameras", "CameraDirector"}, dict(slashless))
+check("the post-processing files carry the names registered by 0x54d350 ('b; Fade In Time')", ppd_names > 100, f"lines={ppd_names}")
+
 # 6. Write path
 tw = [l.split("\t") for l in open(ROOT + "/analysis/rtti-hierarchy.tsv").read().split("\n") if "TweakInterface@NServer" in l]
 check("the only class deriving from NServer::TweakInterface is NullTweakInterface",
