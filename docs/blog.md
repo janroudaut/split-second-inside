@@ -18,7 +18,7 @@ exported from a disassembler. Nothing was run, dumped or unprotected. A statemen
 The human set the goals and the guardrails. Claude read the code, wrote the checks and wrote the text. One rule did most of the work: **a check is
 written and run before the sentence that relies on it**. When a check fails, the hypothesis changes, never the check.
 
-This caught real errors, and the review keeps the list (165 entries so far). The first guess was that the cars are driven by Havok's vehicle
+This caught real errors, and the review keeps the list ([mistakes](mistakes.md)). The first guess was that the cars are driven by Havok's vehicle
 kit; a reachability test said otherwise. Early notes said 931 shaders; the archives hold 1,271. A pad was assumed to be read through XInput; the
 import table showed DirectInput. The method also has a blind spot: the checks and the text have one author, so an assumption shared by both would
 survive. The review says so on its first page. No outside reader has verified it.
@@ -70,8 +70,7 @@ the code ever writes that flag. Whether LAN play works in the PC build is not kn
 
 The screen presentation call was not located, so whether vertical synchronisation is awaited is open. The audio banks of this installation are partly
 missing. The wire format of the network protocol was not decoded. What the protection does at run time cannot be seen from a file on disk. And the Rust
-port that motivated all this is a skeleton: it reads the archives, reproduces the original input pipeline and compiles to the browser, but it draws
-nothing from game data yet.
+port that motivated all this is still being written, crate by crate, and reproduces the original before adding anything modern.
 
 ## Where to go next
 
