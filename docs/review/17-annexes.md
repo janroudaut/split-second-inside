@@ -169,6 +169,9 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_game_loop_crate.py` | the `ss-game` and `ss-rewind` crates against the exe and chapter 3: loop constants, 137-call list, state graph, rewind constants | 3 |
 | `check_display_adapter.py` | the `ss-display` crate (rate plan, adapter ranking), its glue in `ss-native`/`ss-web`/`ss-render`, the flags documented in docs/18 and docs/32, constants against the exe and `ss-game` | 3 |
 | `check_physics_crate.py` | the `ss-physics` crate: tables replayed from the exe, world constants, TOI policy, scenarios | 5 |
+| `check_assets_crate.py` | the `ss-assets` crate: census, `r0108` A/B over 12,361 models, DDS/SXET structure, `.params` lexer tables in the exe, level manifest, wasm build | 2 |
+| `check_shader_crate.py` | the `ss-shader` crate: 75,262 bytecodes parsed, translated and validated, interpreter against `sm3sim.py`, GPU run of the WGSL | 4 |
+| `check_vehicle_update.py` | the vehicle update `0x8c1450`: call chain, 27 steps, constants, function fingerprints, the `ss-vehicle` crate | 6 |
 | `check_ai.py` | AI class hierarchies, `cAIManager` update and placement in the frame, driver construction, per-car difficulty data, dead code | 8 |
 | `check_ark_decode.py` | every entry of every archive decodes (LZSS, 4-byte prefix as size) | 2 |
 | `check_ark_hash.py` | the path hash is `h*31 + c`; the 19 paths of `frontendpowerplays.ark` find their entries | 2 |
