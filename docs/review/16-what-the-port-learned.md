@@ -126,7 +126,8 @@ original first. **[?]** The binding of this pipeline to a host gamepad API (`gil
 - **Checks have gaps by construction.** `specs/README.md` lists fewer checks than the folder holds; the annex of chapter 17 lists all of them.
 
 ### 3.5 Cost
-The suite (`specs/run.sh`: checks, the wasm builds, the Rust tests) took @@RUN@@ when last run for this chapter. **[inf]** The expense was mostly
+The suite (`specs/run.sh`: checks, the wasm builds, the Rust tests) ended with `ALL SPECS PASS` when last run for this chapter. `specs/README.md` gives about a minute
+and a half on an idle machine; the same run took several minutes while other agents were working. **[inf]** The expense was mostly
 in writing: a check needs the measurement scaffolding that a quick look would skip, and the early checks were written one per chapter, which kept
 each of them readable. Several large checks (`check_physics_rest.py`, `check_memory.py`) hold 100 or more assertions in a single file; they are
 cheap to run and harder to maintain.
