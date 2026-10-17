@@ -1,0 +1,323 @@
+# Chapter 2 — Data and archives: 42 containers, one hash, and nine tenths of the names missing
+
+**The question.** Everything the game shows or plays is inside 42 `.ark` files totalling 4.3 GiB, and none of them stores a file name.
+How does the executable find a resource, how is a payload unpacked, and how much of what is inside can be named again from the outside?
+The chapter follows the data from the container to its contents: the inventory (§1), the container format (§2), the compression (§3), the path hash (§4),
+the recovery of names (§5), the kinds of content (§6), then what a port must reproduce (§7) and what is not known.
+
+Tags: **[obs]** is measured by [`specs/checks/check_chapter2.py`](../../specs/checks/check_chapter2.py) (about 40 s) or by a check named next to the claim;
+**[inf]** is inferred; **[?]** is unknown; **[ctx]** is general historical knowledge, never measured here. Code excerpts are
+**disassembler output**, not original source.
+
+## Summary: what the data settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| How many archives, how big? | **42**, 4,617,290,039 bytes (4.30 GiB), 37,113 table entries, 37,062 of them non-empty | [obs] |
+| How is an entry addressed? | by a **32-bit hash of the lower-cased path**, `h = h*31 + c`; the table of each archive is sorted by ascending hash and the exe binary-searches it | [obs] |
+| How is it packed? | **11,933** entries stored as they are, **25,129** compressed with a byte-oriented **LZSS** (4,096-byte ring, 12-bit position, 4-bit length); the flag field has no other value | [obs] |
+| Does the exe contain a path list? | **no**; 19 paths are shipped inside `frontendpowerplays.ark` and all the others were recovered from outside (§5) | [obs] |
+| How many names are known? | **2,594 of 26,665** distinct hashes (9.7 %); 2,380 of them are trusted enough to be exported | [obs] |
+| Are entries typed? | **no field says so**; the first bytes do (`IRDS`, `RDHS`, `CXF`, `SXET`, `GFX`, a packfile magic, `01 00 08 00` for models) and the exe's code contains none of these constants | [obs] |
+| Is a path shared between archives? | 3,880 hashes occur in several archives; only 326 of them have the same size everywhere, so a shared path usually names **different content per level** | [obs] |
+
+---
+
+## 1. The inventory
+
+```mermaid
+flowchart TB
+    subgraph G["data/"]
+        R["resident.ark<br/>794.5 MiB"]
+        S["seclusion.ark"]
+        F["frontendpowerplays.ark"]
+        P["6 level powerplays<br/>NAMEpowerplays.ark"]
+    end
+    subgraph L["data/environments/levels/"]
+        LV["11 x NAME.ark"]
+        subgraph SEC["NAME/sectors/"]
+            ST["11 x NAME.static.ark"]
+            SM["11 x NAME.stream.ark"]
+        end
+    end
+```
+
+| Family | Archives | Entries | Empty | Stored | Compressed | File bytes | Payload stored -> real | Ratio |
+|---|---:|---:|---:|---:|---:|---:|---|---:|
+| global (`resident`, `seclusion`) | 2 | 6,867 | 23 | 535 | 6,309 | 834,770,944 | 834,631,752 -> 1,423,344,780 | 0.586 |
+| powerplays (6 levels + front end) | 7 | 8,618 | 23 | 2,645 | 5,950 | 312,936,448 | 312,754,265 -> 602,204,296 | 0.519 |
+| level `NAME.ark` | 11 | 3,591 | 5 | 329 | 3,257 | 651,421,696 | 651,337,734 -> 1,155,272,973 | 0.564 |
+| `NAME.static.ark` | 11 | 8,424 | 0 | 8,424 | 0 | 558,019,366 | 557,850,622 (stored) | 1.000 |
+| `NAME.stream.ark` | 11 | 9,613 | 0 | 0 | 9,613 | 2,260,141,585 | 2,259,949,061 -> 3,169,816,320 | 0.713 |
+
+**[obs]** The five families have a rigid division of roles. The static archives hold only stored models (8,424 entries, all `r0108`); the stream archives hold
+only compressed entries that carry no magic (9,613, "bin"), which is where most of the 2.26 GB sits; the three other families mix both
+forms and hold the text and the small binary assets. Empty entries (offset 0, size 0) are rare (51) and occur only in the powerplays, level and global archives. In total, 4,616,523,434
+bytes of payload expand to 6,908,488,991 (ratio 0.668, about 6.4 GiB).
+
+The names of the archives are built by the executable: the format strings `%s.Static.ark` and `%s.Stream.ark` (both referenced by `0x7c6140`) and `%sPowerplays.ark` (`0x7a5100`),
+plus the literal names `Resident.ark`, `Seclusion.ark`, `FrontendPowerplays.ark` and `Data/resident.ark`, and a `-noark` command-line switch **[obs]**. The case differs
+from the files on disk (`.Static.ark` against `.static.ark`), which a case-insensitive Windows file system hides **[inf]**.
+
+---
+
+## 2. The container
+
+Every archive has the same skeleton **[obs]** (42 of 42, on all 37,113 entries; also [`check_ark_header.py`](../../specs/checks/check_ark_header.py)):
+
+```text
+        +0      +4      +8      +12     +16     +20
+      +-------+-------+-------+-------+-------+-------+
+ 0x00 |0x10000| end of| count |  0x10 |   0   | end of|    header, 6 words;
+      |       | table |   n   |       |       | table |    end of table = 0x10 + 20 * n
+      +-------+-------+-------+-------+-------+-------+
+ 0x18 | flag  | offset|stored |  real |  hash |            entry 0 ... entry n-1, 20 bytes each,
+      |       |       | size  |  size |       |            sorted by ascending hash
+      +-------+-------+-------+-------+-------+
+ off  | u32 real size | LZSS stream ...                    (flag = 1)
+ off  | raw bytes ...                                      (flag = 0, size > 0)
+```
+
+- **flag** is 0 or 1. With flag 1 the payload starts with a `u32` decompressed size followed by the LZSS stream. With flag 0 and a non-zero size, the bytes are stored
+  as they are (all of `.static.ark`); with a zero size, the entry is empty.
+- **Two size fields, one of them unreliable in the stream archives.** In every archive except `.stream.ark`, the 4-byte prefix equals the table's real size. In a stream archive the table
+  repeats the *stored* size in both fields, and `prefix == stored` never happens. The prefix is therefore the authority (mistake 20).
+- **Order.** Every table is sorted by ascending hash (42 of 42) and no hash occurs twice inside an archive. The executable relies on this order (§4).
+- **No names.** Neither the header nor the table stores a path. Exactly one entry of `frontendpowerplays.ark`, the one stored right after the table, is a text list of 19 paths; the 21 entries
+  of that archive are those 19, the list itself and one other **[obs]** (`check_ark_hash.py`).
+
+```mermaid
+flowchart LR
+    A["ArkFactory<br/>vtable 0xba0338"] -->|creates| B["ArkLoader<br/>vtable 0xba03a4<br/>do_open 0x571390"]
+    B --> C["lookup 0x5710c0"]
+    C -->|"hash + binary search"| D["entry: flag, offset,<br/>stored, real, hash"]
+    D --> E["CachedLoader<br/>vtable 0xba08bc"]
+    E --> F["LZSS decoder 0x5747c0"]
+```
+
+**[obs]** The RTTI places the four classes at those vtables, and `0x5710c0` is called from `0x571390` (`ArkLoader::do_open`, named by its own log string) and from `0x571a60`.
+**[inf]** The chain `ArkFactory -> ArkLoader -> CachedLoader` is the one `docs/15` section 2 describes; the order of creation is not re-traced here.
+
+---
+
+## 3. The compression: an LZSS from 1989 in a 2010 game
+
+A flag byte is read; its eight bits, least significant first, say literal (1) or token (0). A literal is copied to the output and to a 4,096-byte ring buffer. A token is two bytes
+`b0 b1`: the ring position is `b0 | (b1 & 0xf0) << 4` and the length is `(b1 & 0x0f) + 3`, so a copy is 3 to 18 bytes. The ring write position starts at **4,078** (`0xfee`).
+
+```mermaid
+flowchart TD
+    R["read a flag byte<br/>flags = byte or 0xFF00"] --> B{"bit 0"}
+    B -- "1: literal" --> Lit["copy one byte to output and ring[pos]"]
+    B -- "0: token b0 b1" --> Tok["src = b0 or (b1 and 0xF0) shl 4<br/>len = (b1 and 0x0F) + 3"]
+    Tok --> Copy["copy len bytes from ring[src]<br/>indices and 0xFFF"]
+    Lit --> N{"flags shr 1<br/>sentinel used up?"}
+    Copy --> N
+    N -- no --> B
+    N -- yes --> R
+```
+
+**How it was found.** The first attempts treated the distance as relative and found nothing. A run of consecutive tokens `[22 3f][34 4f]...` showed byte 0 growing by 18 while byte 1
+stayed put: same length, successive *absolute* positions. That is the layout of Okumura's LZSS **[inf]**, which the executable later confirmed: the constant 4078 appears twice in `.text`, once inside
+`0x5747c0`, the incremental decoder, which also contains the ring mask `0xfff`, the flag sentinel `0xff00`, the nibble masks `0xf0` and `0xf` and a `0x400`-byte read block **[obs]**.
+The second occurrence (`0x8b2f0e`, inside `0x8b2e80`) sits in a function that has none of those other constants.
+
+**The trap: the initial ring fill.** Classic Okumura code fills the ring with spaces (`0x20`); this format fills it with `0x00`. The XML-only archive cannot tell them apart, because its text never
+reads the untouched part of the ring: with a `0x20` fill the output of all 21 compressed entries of `frontendpowerplays.ark` is identical. The binary `seclusion.ark` can tell: with a `0x20` fill all 16 of its entries
+change **[obs]**. The decoder in the exe does not initialise the ring itself, which agrees with a zeroed object **[inf]**.
+
+**Independent decoding [obs].** A 30-line Python decoder reproduces, in length, all 16 entries of `seclusion.ark`, all 21 of `frontendpowerplays.ark` and all 310 compressed entries of
+`end_sequencepowerplays.ark`, each equal to its prefix and to the table size; the Rust reader (`ssark verify`) agrees on the two small archives and decodes all 37,113 entries
+of the 42 archives without a failure (`check_ark_decode.py`).
+
+> **Dig: an algorithm from 1989 beside a library from 2005.** The executable links **zlib 1.2.3** (`docs/review/digs.md`, E4, `check_dating.py`) yet every archive uses a flag-byte LZSS with a
+> 4 KiB window, whose decoder is 862 bytes long (`0x5747c0`) **[obs]**. **[ctx]** This scheme was published by Haruhiko Okumura in 1989 and is simple to run in small
+> steps, which suits a reader fed in 0x400-byte blocks; the reason for the choice is not documented in the executable **[?]**.
+
+---
+
+## 4. The path hash
+
+### 4.1 In the archives
+`h = h * 31 + c` on 32 bits, seed 0 (the function Java calls `String.hashCode` **[ctx]**). All 19 paths of `frontendpowerplays.ark` hash to entries of its own table **[obs]**
+(`check_ark_hash.py`). The search is told in `docs/03`: a battery of CRC, FNV, djb2 and other hashes failed first, then the `h*m + c` family gave 19 out of 19.
+
+### 4.2 In the executable
+The function the loader uses is `0x571080`; its loop body is seven instructions **[obs]**:
+
+```text
+0x571090  movsx eax, al
+0x571093  push  eax
+0x571094  call  0x5312f0      ; lower-case the character
+0x571099  mov   ecx, esi      ; esi = h
+0x57109b  shl   ecx, 5
+0x57109e  sub   ecx, esi      ; ecx = h * 31
+0x5710a0  add   eax, ecx      ; h = h * 31 + lower(c)
+```
+
+`0x5312f0` maps `A` to `Z` to `a` to `z` in its first four instructions (and handles Latin-1 letters further down). **The hash is therefore case-insensitive in the executable.** All 2,594 recovered paths
+are lower case with `/` separators and hash to their entry, and upper-casing a path changes its hash (200 samples tested): without the lower-casing step only the lower-case form could match **[obs]**.
+
+The lookup is `0x5710c0`: it hashes the name, then binary-searches a table of 20-byte entries by the `u32` at `+0x10` (the hash field of the on-disk entry) with an **unsigned** compare;
+the count is at `[this]` and the table at `[this+4]`. If the hash is not found it falls back to a second table, searched by string comparison (`0x530970`). The in-memory table has therefore the
+layout of the on-disk table **[obs]**; that the second table is a name-based override list is **[inf]**.
+
+### 4.3 Collisions
+A 32-bit hash over 26,665 distinct values gives n(n-1)/2 / 2^32 = **0.083** expected colliding pairs **[obs]** (computed in the check). No hash repeats inside an archive; a hash shared across archives is
+treated as one path, which the data supports where sizes agree (326 of 3,880) and leaves open elsewhere.
+
+---
+
+## 5. Recovering names
+
+### 5.1 The size of the problem
+There are **26,665** distinct hashes of non-empty entries. They split cleanly by family of archive, with one exception **[obs]**:
+
+| Hashes found only in | Distinct | Resolved |
+|---|---:|---:|
+| powerplays archives | 8,328 | 1,429 |
+| stream archives | 6,998 | 8 |
+| resident / seclusion | 6,842 | 891 |
+| static archives | 3,182 | 6 |
+| level archives | 1,313 | 258 |
+| both powerplays and resident | 2 | 2 |
+| **total** | **26,665** | **2,594 (9.7 %)** |
+
+### 5.2 The method
+A candidate path is accepted if and only if its hash equals the hash of an entry; plausibility is never enough. The pipeline, in `tools/names/`, generates candidates from three sources and filters
+the hits:
+
+```mermaid
+flowchart LR
+    A["exe strings<br/>analysis/strings.tsv"] --> T["format strings<br/>%s / %d slots"]
+    V["vocabularies: levels, vehicle ids,<br/>subtracks, directory.txt"] --> T
+    D["paths read in the<br/>extracted data"] --> X["x resource extensions"]
+    T --> H{"hash in the<br/>entry tables?"}
+    X --> H
+    H -- yes --> F{"type, content,<br/>level filters"}
+    F -- pass --> N["ark-names.tsv"]
+    N --> S["sibling extensions"]
+    S --> H
+```
+
+The filters reject a hit when the extension disagrees with the sniffed type of the entry (`.model` must be a model entry, `.shaderinst` an `IRDS`, and so on), when a text extension does not match the
+first bytes of the payload, or when a path that names a level occurs in another level's archive. The `.model` hits are the cleanest case: **1,067** recovered paths end in `.model` and every one names an `r0108` entry **[obs]**.
+
+Because a 32-bit hash against 26,665 entries gives a chance hit with probability about 6.2e-6 per candidate, every stage records its number of candidates and the bound `candidates x targets / 2^32`
+(`analysis/ark-names-stages.tsv`). Grades follow from that bound per stage: **A** below 0.05 expected chance hits, **B** below 1, **C** above; **L** is the table inherited from the first round.
+
+| Grade | Rows | Meaning |
+|---|---:|---|
+| A | 500 | stage bound under 0.05 chance hits |
+| B | 1,352 | stage bound under 1 |
+| L | 528 | first-round table, every row hash-matches |
+| C | 214 | stage bound above 1; kept in `analysis/ark-names.tsv`, not exported to `ssark/names.tsv` |
+
+**[obs]** The summed chance-hit bound is **27.74** for the 1,852 grade A and B rows (1.5 %) and **99.79** for the 214 grade C rows (47 %): the C rows are mostly noise, and the
+bound is loose since it ignores the type filter. The new names per stage add up exactly to the grade counts. The file `ssark/names.tsv` carries the 2,380 rows that are not grade C.
+
+The stage that scales is the **format string**: the exe holds strings such as `vehicles/bodies/%s/surfacedamage.params` or `ui/ingame/carunlock/%s/carunlock_%s.gfx`, and expanding them with the
+vehicle, level and subtrack vocabularies and with 75,871 identifiers harvested from strings and text assets resolves the bulk of the vehicle and interface files. The other rich source is the data itself:
+the stage "data paths x `.model`" alone adds **1,030** names **[obs]**, from paths found in text assets.
+
+### 5.3 What stays anonymous
+**24,071** hashes stay unresolved **[obs]**; the unresolved bulk is regular:
+
+| Unresolved | Hashes | What the entry is |
+|---|---:|---|
+| stream archives | 6,990 | no magic (model streams) |
+| static archives | 3,176 | `r0108` models |
+| powerplays | 2,646 / 2,607 / 1,615 | `IRDS` / no magic / `r0108` |
+| resident and seclusion | 930 / 930 / 926 / 923 / 602 / 981 / 591 | `RDHS` / `CXF` / `IRDS` / `r0108` / `SXET` / text / no magic |
+
+**[inf]** These are per-level meshes, shader instances and textures whose paths are built from artists' file names that occur neither in the executable nor in the shipped text, and a model's own
+path is not stored in its payload. A **sibling rule** helps only when one member of a family is known. Since the hash is a polynomial and `hash('.stream') = 0x4c33f52e`,
+`hash(path + '.stream') = hash(path) * 31^7 + 0x4c33f52e`; 4,204 of the 8,424 static models have that hash in their sibling stream archive **[obs]**, so those stream entries are paired with their model
+without being named. The other 5,409 stream entries have no model under this rule **[?]**.
+
+---
+
+## 6. What is inside
+
+### 6.1 By magic and by family
+No field of the container types an entry. The first bytes do, and the table below counts all 37,062 non-empty entries by them **[obs]**:
+
+| Family | `r0108` | `IRDS` | `RDHS` | `CXF` | `SXET` | `GFX` | packfile | text | no magic |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| global | 927 | 932 | 934 | 934 | 716 | 136 | 93 | 1,514 | 658 |
+| powerplays | 2,646 | 2,646 | 6 | 6 | - | - | - | 662 | 2,629 |
+| level | 364 | 340 | 340 | 340 | 514 | - | 102 | 847 | 739 |
+| static | 8,424 | - | - | - | - | - | - | - | - |
+| stream | - | - | - | - | - | - | - | - | 9,613 |
+| **all** | **12,361** | **3,918** | **1,280** | **1,280** | **1,230** | **136** | **195** | **3,023** | **13,639** |
+
+The packfile column counts the Havok 5.5 files whose 8-byte magic is `57 e0 e0 57 10 c0 c0 10` (193 are extracted as `.w57`, the sniffed count is 195, see the open questions). The executable's code contains
+none of the constants `IRDS`, `RDHS`, `SXET`, `CXF\0` or the packfile magic, so its readers do not test a signature: the formats are known by position **[obs]**.
+
+```mermaid
+pie showData title Non-empty entries by content (37,062)
+    "no magic (streams, binaries)" : 13639
+    "r0108 models" : 12361
+    "IRDS materials" : 3918
+    "text" : 3023
+    "RDHS shader schemas" : 1280
+    "CXF shader bytecode" : 1280
+    "SXET textures" : 1230
+    "Havok packfiles" : 195
+    "GFX (Scaleform)" : 136
+```
+
+### 6.2 The formats, in one paragraph each
+All of the following are decoded from the extracted data alone and locked by their own checks; the layouts and the measurements are in [`docs/17`](../17-irds-r0108-formats.md), and chapter 4 uses them for rendering.
+
+- **`IRDS`**, a material instance: a list of records (shader program name, vector parameters for the vertex and pixel stage, samplers with texture hash and 8 sampler states). All 3,899 extracted files parse with no
+  remaining byte, 42,947 records ([`check_irds_format.py`](../../specs/checks/check_irds_format.py)).
+- **`RDHS`**, the schema of a shader program: version 6, 36,987 blocks with 4,650 distinct names, four parameter groups, four sampler lists and the vertex inputs. All 1,274 parse
+  ([`check_rdhs_format.py`](../../specs/checks/check_rdhs_format.py)). Each `IRDS` record names an `RDHS` block of the same archive in 42,947 of 42,947 cases
+  ([`check_formats_links.py`](../../specs/checks/check_formats_links.py)).
+- **`CXF`**, the bytecode of those programs: 1,271 extracted files, magic `CXF\0`, version 2, each holding `vs_3_0` and `ps_3_0` tokens and no Shader Model 2 token; every identifier is an `RDHS` block name of
+  the same archive ([`check_cxf_links.py`](../../specs/checks/check_cxf_links.py)).
+- **`r0108`**, a model: nodes with boxes, draws, vertex declarations and buffers, with the geometry either inside the file or in a `.bin` stream. Variant A (11,385 of 12,346 extracted files) is decoded; 961
+  files of variant B are not ([`check_r0108_format.py`](../../specs/checks/check_r0108_format.py), about a minute). The `.stream` rule of §5.3 pairs static models with stream entries.
+- **`SXET`**, a texture container: 1,230 containers hold **10,654 DDS headers** (DXT1 5,977, DXT4 4,015, DXT5 116, uncompressed 546), and 100 hold none **[obs]**. `tools/sxet_dds.py` does not extract the
+  uncompressed ones.
+- **Settings text**: 3,023 text entries, of which **1,302** start with `!directory: /`. These are the tweak-variable files; every one of the 492,992 lines of the extracted files follows a fixed grammar
+  ([`check_params_format.py`](../../specs/checks/check_params_format.py)), and chapters 6 and 13 use them. The remaining text is XML (1,618) and 103 other texts.
+- **`GFX`** (136) are Scaleform movies and the 195 packfiles are Havok data ([`docs/16`](../16-havok-packfiles.md), chapter 5); neither is re-decoded here.
+
+---
+
+## 7. What the port must reproduce
+
+| Requirement | Why | Source |
+|---|---|---|
+| Hash the path **lower-cased**, with `h*31 + c` on 32 bits, and binary-search the sorted table with an unsigned compare | this is what the original does; a case-sensitive hash would miss every mixed-case path | §4.2 |
+| Read the **prefix** as the decompressed size; never trust the table in stream archives | the table repeats the stored size there | §2 |
+| LZSS with a **zero-filled** ring and a write position of 4,078 | the only combination that decodes the binary entries | §3 |
+| Type entries by position, not by magic | the original does not test any magic; a port may sniff for tooling only | §6.1 |
+| Treat a path shared by several archives as **per-archive content** | 3,554 of 3,880 shared hashes differ in size | §1 |
+| Names are not required to run | the engine hashes the path it wants; `ssark/names.tsv` is a debugging aid | §4.2, §5 |
+
+---
+
+## What is not known yet
+- **[?]** The paths of **24,071** entries: the ~6,990 stream entries and ~3,176 static models, and the powerplays and resident shaders, materials and textures. A vocabulary of the artists' file names is missing.
+- **[?]** Whether shaders and textures are addressed through a path hash with a prefix other than the plain path (the hit rate of `.shaderinst`, `.shaders`, `.fxc` and `.textures` candidates is 3 to 11 against thousands
+  of entries), and how the 5,409 stream entries without a model under the `.stream` rule are named.
+- **[?]** Whether the second table of `0x5710c0` (searched by string) holds override names or something else, and who fills it.
+- **[?]** Why the studio chose LZSS although zlib is linked (§3).
+- **[?]** Why the sniffed counts (12,361 `r0108`, 3,918 `IRDS`, 1,280 `RDHS`, 1,280 `CXF`, 195 packfiles) exceed the extracted-file counts of `docs/17` and `docs/16` (12,346, 3,899, 1,274, 1,271, 193). The
+  extraction predates the latest names and counts files by extension, so renamed files may account for the gap; this is not reconciled.
+- **[?]** Audio: no `.fev` or `.fsb` candidate from 272,583 FMOD identifiers gave a hit, so audio banks are probably not addressed through `audio/<name>.fev` in the archives (`docs/03`).
+- **[?]** Whether two different paths collide inside one archive family: the bound (0.083 expected pairs) is small but no measurement can exclude it without the paths.
+
+## Checks that lock this chapter
+[`specs/checks/check_chapter2.py`](../../specs/checks/check_chapter2.py): the inventory and the family table; header skeleton, table order, absence of repeated hashes; entry kinds and byte totals; the 26,665 distinct
+hashes, shared hashes and their sizes; the independent LZSS decode of three archives, the ring-fill trap, the decoder constants in `0x5747c0`; the hash functions `0x571080`, `0x5312f0`, `0x5710c0` and the loader
+classes; the 2,594 recovered paths, their grades, stages and families, the unresolved table; the `.stream` rule; the magic table, text kinds and DDS counts. Related: `check_ark_header.py`,
+`check_ark_decode.py`, `check_ark_hash.py`, `check_names.py`, `check_irds_format.py`, `check_rdhs_format.py`, `check_r0108_format.py`, `check_formats_links.py`, `check_cxf_links.py`, `check_params_format.py`.
+
+## Mistakes related to this chapter
+See `docs/mistakes.md` and the entries proposed in this chapter's report: a count of 15,199 hashes that no table reproduces (corrected to 26,665); an initial-ring-fill assumption borrowed from classic Okumura code (`0x20`
+instead of `0x00`); a stream archive read through its table sizes (the prefix is authoritative); the statement that the exe "probably" lower-cases paths, which stayed an inference until `0x5312f0` was read;
+a byte-string regular expression containing `\x7c`, which the regex engine reads as an alternation, that first made the DDS count 300 times too large.
