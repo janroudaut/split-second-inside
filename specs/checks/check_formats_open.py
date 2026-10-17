@@ -6,6 +6,15 @@
   S  the SRDS sections of RDHS are empty; the shader names of every RDHS block are listed in the CXF files.
   T  the .bin files without r0108 are streamed DDS textures, the large half of the SXET entry pairs.
   P  the pass keys are the engine string hash (CRC-32, exe 0xa37720) of the pass names registered at 0x7a0ce0..0x7a1700.
+  History (statements that failed first and were corrected, never loosened to pass):
+  - B groups: "c == vertex count" failed on 673 of 1,899 groups; the data show count, count + 1, or one extra 512-chunk.
+  - B stream 1 positions: "100% equal" failed on 376 rows; they sit in 5 groups (one declaration picked by stride alone,
+    four with 16 zero rows), so the claim became >= 99.98% with exactly 5 groups named.
+  - SXET: "n == 2 x images means pairs" is false in resident (85 files); restricted to the 11 level containers.
+  - DDS size: cube maps (6 faces, 170) and uncompressed images (30) were missing from the first size formula.
+  - Archive scope: named CXF/RDHS files under resident subfolders were assigned to the wrong archive.
+  - Pass-key entry total: 312,866 was a guess, measured 317,608. The 8 float16 exceptions were first attributed to the
+    airport_test_03 model of the same stem; they are in the graveyard one (draw == node index holds there too).
 """
 import collections
 import csv
@@ -183,7 +192,7 @@ for f in files("r0108"):
 check("1,255 meshes have < 95% of their vertices inside the node box (as in check_r0108_format)", h["out"] == 1255 and h["meshes"] == 298400, f"outside={h['out']}/{h['meshes']}")
 check("all of them are float16 position meshes of internal streams", h["f16"] == h["out"] and h["internal"] == h["out"], f"float16={h['f16']}, internal={h['internal']}")
 check("1,247 of them lie outside the box by at most half a float16 step at their coordinate magnitude", h["half_ulp"] >= 1247, f"within half step={h['half_ulp']}/{h['out']}")
-check("the other 8 all belong to one model (airport_test_03, c14a787d)", len(odd) == 1 and next(iter(odd)).endswith("c14a787d.r0108"), f"models={sorted(odd)}")
+check("the other 8 all belong to one model (graveyard, c14a787d)", len(odd) == 1 and next(iter(odd)).endswith("c14a787d.r0108"), f"models={sorted(odd)}")
 
 # ---------------------------------------------------------------- S: SRDS and CXF
 magic = collections.defaultdict(list)

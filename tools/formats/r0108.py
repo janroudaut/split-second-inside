@@ -1,4 +1,4 @@
-"""r0108: model (mesh split in parts), variant A (16-byte header). Documents what parse() reads; verified on 11385 files.
+"""r0108: model (mesh split in parts). Documents what parse() reads: variant A on 11385 files, variant B (parse(d, True)) on 961.
 
   byte   0       1       2       3
        +-------+-------+-------+-------+
@@ -29,6 +29,15 @@
   entry | 0, 0, node ptr, 0, decl, material key, 0, 0 |  32 bytes
        +-------+-------+-------+-------+
   stream| [1,0,0,P,0] footer then P bytes (internal)   or footer [1,1] (external, in a .bin: 12-byte header 0,size,0)
+  Variant B (word1 != 0x10): the same body behind a prefix, parse_b_prefix():
+       +-------+-------+-------+-------+
+  +0x00 | 0x00080001 | W1 | W2 | 0x10   |  W1 = ptr + 36 G
+  +0x10 | G | ptr                       |  ptr = 0x18 + 24 W2 - 8
+  +0x18 | W2 x 24 B: decl, 0, element, 2, offset, 16   |  element 0 -> offset 0, other -> offset 8
+        | G x 36 B: buffer, c, m, 3 x (size, offset)     |  sizes 16/8/8 x c*m bytes; float16 pos+normal, indices, weights
+  W1+8  | ndecl, decls ... as variant A (parse reads from here) |
+       +-------+-------+-------+-------+
+  stream: the A buffers then the auxiliary streams; footer [1,0,0,P,0] ends exactly at the last auxiliary stream.
   Not interpreted: the 8-byte header words, X, zero words inside nodes/entries, descriptor tables (0x02000020 signature),
   vertex attributes other than POSITION.
 """
