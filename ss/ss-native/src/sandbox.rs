@@ -95,6 +95,7 @@ pub struct Args {
     pub view: Option<u32>,
     pub replay: Option<PathBuf>,
     pub ticks: Option<u64>,
+    pub pad_debug: bool,
 }
 
 impl Args {
@@ -112,6 +113,7 @@ impl Args {
             "--every" => self.every = Some(num(value()?)? as u32),
             "--view" => self.view = Some(num(value()?)? as u32),
             "--replay" => self.replay = Some(value()?.into()),
+            "--pad-debug" => self.pad_debug = true,
             "--ticks" => self.ticks = Some(num(value()?)?),
             "--size" => {
                 let v = value()?;

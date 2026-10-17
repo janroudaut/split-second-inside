@@ -52,6 +52,7 @@ struct Host {
     input: EventInput,
     state: InputState,
     ticks: u64,
+    pad_debug: Option<Instant>,
 }
 
 impl DisplayHost for Host {
@@ -70,6 +71,14 @@ impl DisplayHost for Host {
             let c = ss_sandbox::input::controls(&self.state);
             for _ in 0..ticks {
                 g.session.tick(&c);
+            }
+            if let (Some(last), Some(t)) = (&mut self.pad_debug, &g.session.last) {
+                if last.elapsed() >= Duration::from_secs(1) {
+                    *last = Instant::now();
+                    let [x, _, z, w] = [t.rot[0], t.rot[1], t.rot[2], t.rot[3]];
+                    let (fx, fz) = (2.0 * (x * z + t.rot[1] * w), 1.0 - 2.0 * (x * x + t.rot[1] * t.rot[1]));
+                    println!("{}", ss_sandbox::input::diagnostic(&self.state, &c, t.report.speed_mph, fx.atan2(fz).to_degrees()));
+                }
             }
         }
     }
@@ -215,7 +224,7 @@ impl ApplicationHandler for App {
         if game.is_some() {
             input.push(PadEvent::Connected(KEYBOARD_PAD));
         }
-        self.host = Some(Host { game, renderer, gilrs, input, state: InputState::default(), ticks: 0 });
+        self.host = Some(Host { game, renderer, gilrs, input, state: InputState::default(), ticks: 0, pad_debug: self.sandbox.pad_debug.then(Instant::now) });
         self.t0 = Instant::now();
         window.request_redraw();
         self.window = Some(window);

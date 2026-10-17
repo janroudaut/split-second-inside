@@ -58,15 +58,15 @@ fn turn(steer: f32) -> Option<f32> {
     };
     let rows: Vec<&str> = tsv.lines().skip(1).collect();
     let (a, b) = (fwd(rows[179]), fwd(rows[239]));
-    // right-hand side of the heading on screen: the left-handed view has right = up x forward
-    let right = [a[2], -a[0]];
+    // right-hand side of the heading on screen: the picture is mirrored (chase::view), so right = forward x up
+    let right = [-a[2], a[0]];
     Some((b[0] - a[0]) * right[0] + (b[2] - a[2]) * right[1])
 }
 
 #[test]
-fn a_negative_steer_value_turns_right_on_screen() {
-    let Some(r) = turn(-0.3) else { return eprintln!("game data absent: skipped") };
-    let (l, s) = (turn(0.3).unwrap(), turn(0.0).unwrap());
-    println!("FIG replay.turn_toward_right_steer_neg={r:.3} replay.turn_toward_right_steer_pos={l:.3} replay.turn_toward_right_straight={s:.3}");
+fn a_positive_steer_value_turns_right_on_screen() {
+    let Some(r) = turn(0.3) else { return eprintln!("game data absent: skipped") };
+    let (l, s) = (turn(-0.3).unwrap(), turn(0.0).unwrap());
+    println!("FIG replay.turn_toward_right_steer_pos={r:.3} replay.turn_toward_right_steer_neg={l:.3} replay.turn_toward_right_straight={s:.3}");
     assert!(r > s + 0.05 && l < s - 0.05, "right {r}, left {l}, straight {s}");
 }
