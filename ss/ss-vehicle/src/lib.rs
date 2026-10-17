@@ -32,6 +32,7 @@ pub mod settings;
 pub mod sim;
 pub mod spring;
 pub mod steering;
+pub mod suspension;
 pub mod truck;
 pub mod tyre;
 pub mod weight_transfer;

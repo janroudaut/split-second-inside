@@ -284,6 +284,15 @@ class Emu:
             elif mn == "and" or mn == "test":
                 r = a & b
                 self.flags_logic(r, w)
+            elif mn in ("adc", "sbb"):
+                c = self.cf
+                if mn == "adc":
+                    r = (a + b + c) & m
+                    self.flags_logic(r, w)
+                    self.cf = int(a + b + c > m)
+                else:
+                    r = (a - b - c) & m
+                    self.flags_sub(a, b + c, r, w)
             elif mn == "or":
                 r = a | b
                 self.flags_logic(r, w)

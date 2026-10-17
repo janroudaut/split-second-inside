@@ -492,7 +492,12 @@ def render(rows):
     return "\n".join(line(flat(i), flat(o)) for i, o in rows) + "\n"
 
 
-FILES = {"collision": lambda: render(collision()), "drive": lambda: render(drive()), "engine": lambda: render(engine()), "truck": lambda: render(truck())}
+def _susp():
+    import golden_susp
+    return render(golden_susp.suspension())
+
+
+FILES = {"collision": lambda: render(collision()), "drive": lambda: render(drive()), "engine": lambda: render(engine()), "truck": lambda: render(truck()), "suspension": _susp}
 
 
 def main():
