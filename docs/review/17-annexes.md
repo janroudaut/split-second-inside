@@ -177,6 +177,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_doc_figures.py` | the figures corrected in the working notes `docs/01` to `docs/22` agree with the checks and data that supersede them | — |
 | `check_dating.py` | the datable facts of the executable: link date 2010-05-05, MSVC 8.0, build unit of 30 April 2010, zlib 1.2.3, Havok 5.0 to 5.5 formats, static C runtime | 0, digs |
 | `check_formats_links.py` | links between files: `IRDS` to `RDHS`, textures to `SXET`, `r0108` material keys to `IRDS` | — |
+| `check_formats_open.py` | `r0108` variant B, float16 outliers, `SRDS`/`CXF` names, streamed textures, CRC-32 pass keys | — |
 | `check_git_safety.py` | the repository is local: no remote, no tracked file over 5 MB, nothing tracked from `out/` or the Ghidra project | 0 |
 | `check_havok_usage.py` | where Havok sits in `.text`, the entry surface from the game, three nested reachability bounds, which Havok parts the game uses | 5 |
 | `check_input.py` | how the original reads pads (DirectInput 8 setup, half-axis normalisation, thresholds, default binding tables) and that the Rust input module equals the executable rows | 16 |

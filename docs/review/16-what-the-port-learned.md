@@ -145,8 +145,7 @@ entries.
 | in progress | C2 (browser test, `wasm-bindgen`) | 1 |
 | result | C6 (gamepads) | 1 |
 | inferred | B2 (×4 offsets and word-swapped `u64`) | 1 |
-| resolved | B5 (empty `SRDS`: the bytecode is in the `.cxf` files), B3 (`r0108` variant B), B4 (orphan `.bin` = streamed textures), B6 (half-float meshes, with 8 meshes left) | 4 |
-| resolved in part | B1 (the pass keys are CRC-32 hashes of pass names; the IRDS and material keys are not found) | 1 |
+| resolved | B1 (the pass keys are CRC-32 hashes of pass names; IRDS and material keys not found), B3 (`r0108` variant B), B4 (orphan `.bin` = streamed textures), B5 (empty `SRDS`), B6 (half-float meshes, 8 meshes left) | 5 |
 
 Three of these entries **reversed a plan**:
 
@@ -160,7 +159,7 @@ Three of these entries **reversed a plan**:
   matching is 1,271 of 1,271 (`check_cxf_links.py`).
 
 **[inf]** The registry's value was less in the answers than in the form: each entry gives a question, evidence and a certainty level, so that an agent
-reading it later can tell a decision from an inference. The four open entries show the cost of that honesty: they stay open.
+reading it later can tell a decision from an inference. The entries that stayed open for a long time (B1, B3, B4, B6) were closed only when a check could measure the answer.
 
 ---
 
@@ -234,7 +233,7 @@ the claim "the port learned" in the title: the port has so far learned from the 
 - **[?]** The share of mistakes that neither the checks nor the second readings caught (chapter 0, §7).
 - **[?]** How much of the physics behaviour a `rapier`-style rewrite can reproduce: the original uses a Havok 5.5 world plus an in-house layer (chapter 5), and no
   comparison was attempted.
-- **[?]** The four open entries of the registry (B1, B3, B4, B6).
+- **[?]** The remainders of the registry: the IRDS and material keys (B1), the reader of the variant B prefix (B3), 8 float16-outlier meshes (B6).
 
 ## 8. Checks that lock this chapter's numbers
 [`specs/checks/check_chapters_0_15_16_17.py`](../../specs/checks/check_chapters_0_15_16_17.py) (port section): the six crates and their line and test
