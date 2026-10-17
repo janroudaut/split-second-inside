@@ -167,7 +167,8 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_ark_hash.py` | the path hash is `h*31 + c`; the 19 paths of `frontendpowerplays.ark` find their entries | 2 |
 | `check_ark_header.py` | identical header skeleton and consistent table across the 42 archives (37,113 entries) | 2 |
 | `check_audio.py` | FMOD imports (92 of 1,114), the `EventSystem` through its vtable, the audio thread and command queue (52 handlers), banks vs code, mixer data, the recorded command stream | 9 |
-| `check_camera_dataset.py` | the camera dataset equals the `Cameras/Data` sections; 108 director scenarios, 1,310 plans | — |
+| `check_camera_dataset.py` | the camera dataset equals the `Cameras/Data` sections; 108 director scenarios, 1,310 plans; 28 CrashMode scenarios, 112 shots | — |
+| `check_camera_classes.py` | 48 of 49 parameter signatures equal the parameter set of one `*Data` class; the 4:3 field of view is stored, blended and never read (dead ratio test at three sites) | 4 |
 | `check_chapter2.py` | numbers of the data-and-archives chapter re-measured: inventory, LZSS, path hash, recovered names, contents | 2 |
 | `check_chapter6.py` | numbers of the driving chapter: vehicle kit linked but never built, collision-type table replay, loader and registrars, Chassis block | 6 |
 | `check_chapters_0_15_16_17.py` | console traces (strings, references, data), the foreword numbers, the Rust workspace, the mistakes families, the annex tables and the cross references of chapters 0, 15, 16 and 17 | 0, 15, 16, 17 |
