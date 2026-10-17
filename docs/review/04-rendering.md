@@ -69,9 +69,9 @@ the ratio changes, it is the horizontal extent that stays fixed:
 
 | Ratio | Effective vertical angle (given FoV = 50°) | Horizontal angle |
 |---|---|---|
-| 4:3 | 63.7° | 79.6° |
-| 16:9 | **50.0°** | 79.6° |
-| 21:9 | 39.1° | 79.6° |
+| 4:3 | 63.7° | 79.3° |
+| 16:9 | **50.0°** | 79.3° |
+| 21:9 | 39.1° | 79.3° |
 
 *(Application of the verified formula; this table is not an additional measurement.)* An ultra-wide screen therefore gets **less
 height**, not more width: the opposite of a "Hor+".
