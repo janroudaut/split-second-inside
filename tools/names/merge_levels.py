@@ -5,14 +5,33 @@ of ark-names.tsv are not in the levels table (see tools/names/levels.py stderr);
 decision. A row in the levels table that meets a non-C row with another path is never written. After `--apply` rerun
 `python3 specs/checks/check_names.py` and `check_doc_figures.py`: the counts of docs/03 move (stream group 8 -> 5,413 resolved).
 """
+import collections
+import glob
 import os
+import struct
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
+GAME = "/mnt/c/Program Files (x86)/Disney Interactive Studios/Split Second"
+
+
+def entry_archives():
+    """hash -> sorted archives holding a non-empty entry with that hash (the levels table lists one archive per row)."""
+    out = collections.defaultdict(set)
+    for p in glob.glob(GAME + "/data/**/*.ark", recursive=True):
+        d = open(p, "rb").read()
+        for i in range(struct.unpack_from("<I", d, 8)[0]):
+            _, _, st, _, hh = struct.unpack_from("<5I", d, 0x18 + 20 * i)
+            if st:
+                out[hh].add(os.path.basename(p))
+    return out
+
+
 def main():
     apply = "--apply" in sys.argv
+    arch = entry_archives()
     main_p, lev_p, ss_p = ROOT + "/analysis/ark-names.tsv", ROOT + "/analysis/ark-names-levels.tsv", ROOT + "/ssark/names.tsv"
     head, *old = open(main_p).read().splitlines()
     rows = {r.split("\t")[0]: r for r in old}
@@ -20,8 +39,12 @@ def main():
     added = replaced = 0
     for r in new:
         h = r.split("\t")[0]
+        f = r.split("\t")
+        f[6] = ",".join(sorted(arch[int(h, 16)]))
+        r = "\t".join(f)
         if h in rows:
             if rows[h].split("\t")[1] == r.split("\t")[1]:
+                rows[h] = r if rows[h].split("\t")[5] == r.split("\t")[5] else rows[h]
                 continue
             if rows[h].split("\t")[5] != "C":
                 print("KEEP (existing row is not grade C):", rows[h].split("\t")[:2], "vs", r.split("\t")[1])
