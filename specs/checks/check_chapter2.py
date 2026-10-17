@@ -228,7 +228,7 @@ for i in range(len(text) - 4):
     if text[i] == 0xE8 and TL + i + 5 + struct.unpack_from("<i", text, i + 1)[0] == 0x5710C0:
         callers.add(owner(TL + i))
 check("0x5710c0 is called from 0x571390 (the function named by the string 'ArkLoader::do_open(\"%s\")' in strings.tsv)",
-      len(callers) >= 1 and 0x571390 in callers and any(r[1].startswith('ArkLoader::do_open("%s"): mInstanceCount') and "00571390" in r[2] for r in STR), sorted(hex(c) for c in callers))
+      callers == {0x571390, 0x571A60} and any(r[1].startswith('ArkLoader::do_open("%s"): mInstanceCount') and "00571390" in r[2] for r in STR), sorted(hex(c) for c in callers))
 vt = {(r[0][4:-2], int(r[3], 16)) for r in (l.split() for l in open(ROOT + "/analysis/rtti-all.txt") if l.startswith(".?AV")) if r[0][4:-2] in ("ArkFactory", "ArkFileFinder", "ArkLoader", "CachedLoader")}
 check("RTTI: ArkFactory vtable 0xba0338, ArkLoader 0xba03a4, ArkFileFinder 0xba03ec, CachedLoader 0xba08bc",
       {("ArkFactory", 0xBA0338), ("ArkLoader", 0xBA03A4), ("ArkFileFinder", 0xBA03EC), ("CachedLoader", 0xBA08BC)} <= vt, sorted(vt))
@@ -239,7 +239,12 @@ check("all 2,594 recovered paths are lower case with '/' separators and hash to 
       len(rows) == 2594 and all(r["path"] == r["path"].lower() and "\\" not in r["path"] and hash_path(r["path"]) == int(r["hash"], 16) for r in rows))
 upper = [r for r in rows if r["path"].upper() != r["path"]][:200]
 check("the hash is case-sensitive without the lower-casing step: upper-casing a recovered path changes its hash (200 samples)", all(hash_path(r["path"].upper()) != int(r["hash"], 16) for r in upper))
+arkref = {r[1]: set(r[2].split(",")) for r in STR}
+check("string references: %s.Static.ark and %s.Stream.ark by 0x7c6140, %sPowerplays.ark and FrontendPowerplays.ark by 0x7a5100",
+      arkref["%s.Static.ark"] == {"007c6140"} and arkref["%s.Stream.ark"] == {"007c6140"} and arkref["%sPowerplays.ark"] == {"007a5100"} and arkref["FrontendPowerplays.ark"] == {"007a5100"})
 arkstr = {r[1] for r in STR}
+check("the exe also holds prefixed names: data|Resident.ark, installData|%s.ARK, installData|%sPOWERPLAYS.ARK, Resident(noassert)|Vehicles/Handling/Configs/",
+      {"data|Resident.ark", "installData|%s.ARK", "installData|%sPOWERPLAYS.ARK", "Resident(noassert)|Vehicles/Handling/Configs/"} <= {r[1] for r in STR})
 check("the exe builds archive names from %s.Static.ark, %s.Stream.ark, %sPowerplays.ark (function 0x7c6140 and 0x7a5100), and names Resident.ark, Seclusion.ark, FrontendPowerplays.ark, Data/resident.ark and the -noark switch",
       {"%s.Static.ark", "%s.Stream.ark", "%sPowerplays.ark", "Resident.ark", "Seclusion.ark", "FrontendPowerplays.ark", "Data/resident.ark", "-noark"} <= arkstr)
 

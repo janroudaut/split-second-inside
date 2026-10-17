@@ -92,19 +92,24 @@ for i in range(len(text) - 4):
         if t in vfn and not inV(TL + i):
             entry[t].add(("rel32", owner(TL + i)))
 fset = set(vfn)
-isfn = lambda x: TL <= x < TL + TS
-second = set()
+all_vt = {int(r[3], 16) for r in RTTI}
+all_slot_pos = {v + 4 * k for v in all_vt for k in range(len(vtable(v)))}
+second = collections.defaultdict(set)
 for base, n, raw in SECS[:3]:
     for i in range(0, n - 3):
         x = struct.unpack_from("<I", exe, raw + i)[0]
-        if x in fset and base + i not in vslot_pos and not inV(base + i):
-            if i % 4 == 0 and any(isfn(struct.unpack_from("<I", exe, raw + i + d)[0]) for d in (-4, 4)):
-                second.add(x)
+        if x in fset and not inV(base + i) and base + i not in vslot_pos:
+            if base + i in all_slot_pos:
+                second[x].add(base + i)
             else:
                 entry[x].add(("word", base + i))
-check("the block has exactly one entry from outside: the rel32 call from 0xb79080 to 0x691310. Every other 4-byte word equal to a block function sits in a run of code pointers (secondary vtables), never in code or as a lone pointer",
+check("the block has exactly one entry from outside: the rel32 call from 0xb79080 to 0x691310. Every other 4-byte word equal to a block function is a slot of a vtable listed in the RTTI (of any class), never code or a lone pointer",
       dict(entry) == {0x691310: {("rel32", 0xB79080)}}, {hex(k): sorted(map(str, v)) for k, v in entry.items()})
-print("INFO block functions reached only through secondary-vtable runs:", sorted(hex(x) for x in second))
+owner_vt = {x: sorted({max(v for v in all_vt if v <= p) for p in ps}) for x, ps in second.items()}
+rtti_name = {int(r[3], 16): r[0][4:-2] for r in RTTI}
+check("the four non-kit-pattern vtable slots that point into the block (0x68d150, 0x68d160, 0x691360, 0x691380) all belong to the vtable 0xbfa8e4 or 0xbfa8f4 of hkpRejectRayChassisListener, a kit class outside the 14-name pattern",
+      {x: [rtti_name[v] for v in vs] for x, vs in owner_vt.items()} == {0x68D150: ["hkpRejectRayChassisListener"], 0x68D160: ["hkpRejectRayChassisListener"], 0x691360: ["hkpRejectRayChassisListener"], 0x691380: ["hkpRejectRayChassisListener"]}
+      and {p for ps in second.values() for p in ps} == {0xBFA8E4, 0xBFA8E8, 0xBFA8EC, 0xBFA8F4}, {hex(x): vs for x, vs in owner_vt.items()})
 stub = ins(0xB79080)
 check("0xb79080 (about 90 bytes, the type-info stub) calls 0x691310 and is not itself the target of any call or jump",
       fsize[0xB79080] < 100 and any(i.mnemonic == "call" and i.operands[0].imm == 0x691310 for i in stub)
@@ -138,8 +143,12 @@ for i in range(len(text) - 3):
     if TB <= x < TB + 4096:
         users[owner(TL + i)].append(x - TB)
 real = {f for f, ds in users.items() if f in (0x8C6760, 0x8C67F0, 0x8C6E10, 0x8C7570, 0x53FBE0, 0x7D9B20)}
+stray = {f for f in users if f and f not in (0x8C6760, 0x8C67F0, 0x8C6E10, 0x8C7570, 0x53FBE0, 0x7D9B20)}
+stray_ops = {f: [i.address for i in ins(f) for op in i.operands if (op.type == X86.X86_OP_MEM and TB <= op.mem.disp < TB + 4096) or (op.type == X86.X86_OP_IMM and TB <= op.imm < TB + 4096)] for f in stray}
+check("the 5 other functions whose bytes contain a word in the table range (0x4c43f0, 0x4c5c40, 0x5f4ad0, 0x75d6a4, 0x75d844) have no instruction operand in that range: the words are data or instruction bytes, not accesses",
+      stray == {0x4C43F0, 0x4C5C40, 0x5F4AD0, 0x75D6A4, 0x75D844} and not any(stray_ops.values()), {hex(f): v for f, v in stray_ops.items() if v})
 check("the table address range is mentioned by exactly 5 readers (reaction, filter, response, event of the chassis callback, and the timeline listener 0x53fbe0) and one writer, 0x7d9b20; other hits are unrelated constants",
-      real == {0x8C6760, 0x8C67F0, 0x8C6E10, 0x8C7570, 0x53FBE0, 0x7D9B20} and all(f in real or len(ds) == 1 and ds[0] not in range(0, 4096, 4) or f not in real for f, ds in users.items()),
+      real == {0x8C6760, 0x8C67F0, 0x8C6E10, 0x8C7570, 0x53FBE0, 0x7D9B20} and None not in users,
       {hex(f): len(d) for f, d in users.items() if f})
 
 # --- C. the initialiser replayed from its instructions -----------------------------------------------------------------
@@ -291,7 +300,7 @@ check("the Default file 974adf53 is the hash of vehicles/handling/configs/defaul
 B = tree(ROOT + "/out/resident/_unnamed/90cdaf0b.txt")
 nB = sum(len(x) for x in B.values())
 top = collections.Counter(g.split("/")[4] for g in B)
-check("tree B (one file, hash 90cdaf0b, no resolved path): groups under Mods and Standard only", set(top) == {"Mods", "Standard"} and hash_path in (hash_path,)
+check("tree B (one file, hash 90cdaf0b, no resolved path): groups under Mods and Standard only", set(top) == {"Mods", "Standard"}
       and 0x90CDAF0B not in {int(r["hash"], 16) for r in csv.DictReader(open(ROOT + "/analysis/ark-names.tsv"), delimiter="\t")}, dict(top))
 check("tree B holds 64 groups (44 under Mods, 20 under Standard) and 612 settings, 424 of them with an ordinal prefix", (len(B), nB, top["Mods"], top["Standard"], len([o for g in B.values() for o, _n, _v in g if o is not None])) == (64, 612, 44, 20, 424),
       (len(B), nB, dict(top)))
@@ -357,7 +366,8 @@ txt47 = [f"{i.mnemonic} {i.op_str}" for i in a47]
 check("0x7d4740 contains a 9.81 literal, an fsin, and two indirect calls through slots +0x44 / +0x40 of the object at body+0xd0",
       any("0xbe9ba4" in t for t in txt47) and abs(f32(0xBE9BA4) - 9.81) < 1e-5 and any(t.startswith("fsin") for t in txt47)
       and any(re.match(r"mov \w+, dword ptr \[\w+ \+ 0x44\]", t) for t in txt47) and any(re.match(r"mov \w+, dword ptr \[\w+ \+ 0x40\]", t) for t in txt47))
-check("the per-vehicle update 0x8c1450 is 5,496 bytes (chapter 5 quotes 5,504)", fsize[0x8C1450] == 5496, fsize[0x8C1450])
+nxt = starts[starts.index(0x8C1450) + 1]
+check("the per-vehicle update 0x8c1450 has a 5,496-byte body and the next function starts 5,504 bytes later (the figure of chapter 5 is start-to-start, this one the body)", fsize[0x8C1450] == 5496 and nxt - 0x8C1450 == 5504, (fsize[0x8C1450], hex(nxt)))
 ug = ins(0x8BCF60)
 ug_calls = {i.operands[0].imm for i in ug if i.mnemonic == "call" and i.operands[0].type == X86.X86_OP_IMM}
 check("0x8bcf60 (per vehicle) calls the factory 0x7aee60 with the chassis body [vehicle+0x584], stores the result at [vehicle+0x1930] and adds it to the world (0x62e7c0); the factory stores vtable 0xc16a04 of cUndoArtificialGravityAction",
