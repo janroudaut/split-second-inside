@@ -45,6 +45,7 @@
   - [Ch. 15 — Platforms and console legacy](review/15-platforms.md)
   - [Ch. 16 — What the port learned](review/16-what-the-port-learned.md)
   - [Ch. 17 — Annexes](review/17-annexes.md)
+  - [Blog: reading Split/Second from the inside](blog.md)
 - Follow-up
   - [Mistakes](mistakes.md)
   - [Questions](QUESTIONS.md)

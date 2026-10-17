@@ -25,7 +25,7 @@ Logbook kept as the work progresses (successes **and** mistakes). The summary po
 | [17-irds-r0108-formats.md](17-irds-r0108-formats.md) | IRDS, RDHS, r0108 formats (agent B): materials, shaders, models; 4 checks |
 | [18-rust-skeleton.md](18-rust-skeleton.md) | Rust workspace skeleton; gamepad input (original DirectInput pipeline, 45 default rows) and arbitrary resolutions (C4 FOV rule) |
 | [19-vehicle-collisions.md](19-vehicle-collisions.md) | Chassis collisions: 32×32 type table, filter, response, events |
-| [20-specs-and-checks.md](20-specs-and-checks.md) | Specs/checks-before-code method, `unsafe` rule, what the checks corrected |
+| [20-specs-and-checks.md](20-specs-and-checks.md) | Specs/checks-before-code method, `unsafe` rule, what the checks corrected; also `check_doc_figures.py` (corrected figures pinned against the checks, the corpus and the exe), `check_vehicle_tree_b.py`, `check_review_links.py` |
 | [21-decision-registry.md](21-decision-registry.md) | Decision register: answers to the agents' questions, evidence, certainty |
 | [22-middleware-usage.md](22-middleware-usage.md) | Middleware linked vs reached: one closure for Havok, Scaleform, Quazal, zlib, CRT and 17 DLLs, strict and function-tail graphs, 45,679 functions, dead-code shares (Havok 11.9 % unreferenced) |
 | [review/00-plan.md](review/00-plan.md) | **Architecture review in the Sanglard style**: charter, chapters, status, work order |
@@ -50,6 +50,7 @@ Logbook kept as the work progresses (successes **and** mistakes). The summary po
 | [review/15-platforms.md](review/15-platforms.md) | Chapter 15: console heritage in the PC build: PS3/Xenon voice-over pairs, mixer presets, console-named params file, per-console shadow tweaks, UI movie entry points, `…Tex360` shader names, word order in `r0108`; what the PC build selects is open |
 | [review/16-what-the-port-learned.md](review/16-what-the-port-learned.md) | Chapter 16: Rust without `unsafe`, the browser target, checks before code, the decision registry, what worked and what failed by mistake family |
 | [review/17-annexes.md](review/17-annexes.md) | Chapter 17: glossary, index of cited addresses, all checks with their claims, mistakes index by family |
+| [blog.md](blog.md) | Short summary of the review: frame loop, rewind, vehicle model, cameras, middleware share, network; four numbers backed by checks |
 | [mistakes.md](mistakes.md) | Chronological log of all mistakes |
 | [QUESTIONS.md](QUESTIONS.md) | Pending questions for the user (non-blocking for the supervisor) |
 
