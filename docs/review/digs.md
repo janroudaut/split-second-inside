@@ -29,7 +29,7 @@ Template:
 | E8 | Shaders | **1,271** D3D9 Shader Model 3 bytecodes (`vs_3_0`, `ps_3_0`), no SM2 | `check_cxf_links.py` |
 | E9 | Gamepad input | **DirectInput 8**; XInput = a single imported function (`XInputSetState`, ordinal 3) | `docs/21` (C6) |
 | E10 | Per-platform data | `VoiceOverPS3`, `VoiceOverXenon` (259 times); `TEXT_WIN32_*` labels for the PC branch | `docs/21` |
-| E11 | Big-endian fields in the `r0108` models | buffer sizes, word-swapped `u64` | `docs/17` |
+| E11 | Word-swapped `u64` in the `r0108` models | each 64-bit value stored as two little-endian words, high word first; no big-endian read in the parser (corrected from "big-endian fields, buffer sizes", mistake 142) | `check_r0108_format.py`, `docs/review/15-platforms.md` §4 |
 | E12 | Protection | `.secu` section, `paul.dll` and `rld.dll` components (online activation messages, reads `lang.ini` to localise them) | `docs/05` |
 | E13 | Windows integration | `dishp.dll`: registration with the **Games Explorer** (`GameUX` key); `FirewallInstallHelper.dll`: Microsoft firewall-exception tool | DLL strings |
 | E14 | DirectX | `directx/` folder (redistributable) and `d3dx9_42.dll` | directory tree, imports |
@@ -62,7 +62,7 @@ is not that of the game code.
 | Reading an Xbox gamepad without XInput | E9 | XInput is designed for the 360 gamepad; DirectInput exposes its triggers on a single axis **[ctx?]** |
 | Visual Studio 2005 in 2010 | E2, E6 | an engine from a previous generation of tools, C library hard-linked: self-contained binary, but CRT updates are impossible |
 | A Havok reader that speaks three versions | E5 | Havok 5.5 dates from around 2008; the game still reads 5.0 and 5.1 files, inherited from an older engine **[ctx?]** |
-| Data designed for big-endian machines | E10, E11 | PS3 and Xbox 360 are PowerPC, big-endian; the PC is little-endian |
+| Data designed for big-endian machines | E10, E11 | PS3 and Xbox 360 are PowerPC, big-endian; the PC is little-endian; the measured trace is a word order, not a byte order **[inf]** |
 | The protection has its own messages | E12 | protections of the time talked to an activation server: "too many activations on different PCs"… |
 | The Windows Games Explorer | E13 | feature introduced with Windows Vista **[ctx?]** |
 | A 5 MB stack | E7 | the linkers' default is 1 MB: a deliberate choice for an engine with deep recursion or large local buffers **[ctx?]** |
