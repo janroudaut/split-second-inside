@@ -22,6 +22,10 @@
   - [20 — Specs and checks](20-specs-and-checks.md)
   - [21 — Decision register](21-decision-registry.md)
   - [22 — Middleware usage](22-middleware-usage.md)
+- [25 — Physics crate](25-physics-crate.md)
+- [26 — Game loop and rewind crates](26-game-loop-and-rewind-crates.md)
+- [27 — The ss-camera crate](27-camera-crate.md)
+- [28 — Audio and UI format crates](28-audio-and-gfx-format-crates.md)
 - Review
   - [Review plan](review/00-plan.md)
   - [Ch. 0 — Foreword](review/00-foreword.md)
