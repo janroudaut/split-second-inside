@@ -46,11 +46,27 @@ check("constants: -0.0 (0xba1c8c), -1.0 (0xba0d54), 0.2 (0xba1a80), 0.5 (0xba0ec
       and f32(data, 0xD48874) == -1.0 and abs(f32(data, 0xD4887C) + 0.3) < 1e-7 and abs(f32(data, 0xD4888C) + 0.3) < 1e-7 and data[0xD48884 - 0x400000] == 1)
 check("the chassis block constructor 0x8deee0 sets +0x9c and +0xa0 (cfg +0x11bc, +0x11c0) to 0.7, unregistered and so never overwritten by the file",
       subprocess.run([sys.executable, "-I", "-c", "import sys;sys.path.insert(0,'%s');from vmem import Env;e=Env();e.run_fn(0x8deee0,ecx=0x27000000);sys.exit(0 if (e.r32(0x27000000+0x9c),e.r32(0x27000000+0xa0))==(0x3f333333,0x3f333333) else 1)" % os.path.join(ROOT, "tools/vehicle")], capture_output=True).returncode == 0)
-check("golden vectors are what the interpreter produces from the executable bytes (600 cases)",
+def calls_of(a):
+    return sorted({int(i.op_str, 16) for i in insns(a) if i.mnemonic == "call" and i.op_str.startswith("0x")})
+
+
+check("response 0x8c6e10 (ret 8) calls the lean test 0x8c65c0, the friction setter 0x665a10, the mass getter 0x629150, the callback map 0xa4d8e0 and the mass changers 0xb0a950 / 0xb0aa80; its jump table 0x8c7554 maps types 1..6 to 0x8c709d, 0x8c6eb8, 0x8c700d, 0x8c700d, 0x8c7435, 0x8c700d",
+      retn(0x8C6E10) == "8" and calls_of(0x8C6E10) == [0x629150, 0x665A10, 0x8C65C0, 0xA4D8E0, 0xB0A950, 0xB0AA80]
+      and [u32(data, 0x8C7554 + 4 * i) for i in range(6)] == [0x8C709D, 0x8C6EB8, 0x8C700D, 0x8C700D, 0x8C7435, 0x8C700D])
+check("filter 0x8c67f0 (ret 0xc) calls the frame copy 0x7d7cc0 / 0x8c6480, the material 0x8c6550, the plane 0x57a490, 0x8beae0, 0x8bf3e0, 0x791be0 and the emitter 0x575140 / 0x8da530 / 0x8da980 / 0x629150",
+      calls_of(0x8C67F0) == [0x575140, 0x57A490, 0x629150, 0x791BE0, 0x7D7CC0, 0x8BEAE0, 0x8BF3E0, 0x8C6480, 0x8C6550, 0x8DA530, 0x8DA980])
+check("reaction 0x8c6760 (103 bytes, ret 8): types 1..9 index [0, 1, 3, 3, 1, 3, 3, 3, 2] into 0x8c6793 (0x24, 0x1c), 0x8c67a7 (0x1c, 0x20), 0x8c67bb (0x28), exit; the four helpers lower a counter and keep it at 0 or more",
+      (F[0x8C6760], retn(0x8C6760)) == (103, "8") and list(read(data, 0x8C67D8, 9)) == [0, 1, 3, 3, 1, 3, 3, 3, 2]
+      and [u32(data, 0x8C67C8 + 4 * i) for i in range(4)] == [0x8C6793, 0x8C67A7, 0x8C67BB, 0x8C67C3] and calls_of(0x8C6760) == [0x8BF410, 0x8BF440, 0x8BF470, 0x8BF4A0])
+check("response and filter constants: 128.0 (0xbf1f2c), 1.25 (0xd4891c), 1.75 (0xd4890c), 2000.0 (0xba9f0c), 0.1 (0xba0d5c), 0.7 (0xbad4e0), 0.3 (0xba0f50), 0.75 (0xba1058), 5.0 (0xbc17a8), 0.25 (0xd486a4); tweaks 0xd4886c = 0.7071, bytes 0xd48914 = 0xd488f4 = 1",
+      [f32(data, a_) for a_ in (0xBF1F2C, 0xD4891C, 0xD4890C, 0xBA9F0C)] == [128.0, 1.25, 1.75, 2000.0] and abs(f32(data, 0xBA0D5C) - 0.1) < 1e-7
+      and abs(f32(data, 0xBAD4E0) - 0.7) < 1e-7 and abs(f32(data, 0xBA0F50) - 0.3) < 1e-7 and f32(data, 0xBA1058) == 0.75 and f32(data, 0xBC17A8) == 5.0 and f32(data, 0xD486A4) == 0.25
+      and abs(f32(data, 0xD4886C) - 0.7071) < 1e-6 and data[0xD48914 - 0x400000] == 1 and data[0xD488F4 - 0x400000] == 1)
+check("golden vectors are what the interpreter produces from the executable bytes (callback 900, response 1500, filter 2500 cases)",
       subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools/vehicle/golden_callback.py"), "check"], capture_output=True).returncode == 0)
-check("the golden file has at least 500 cases", sum(1 for _ in open(os.path.join(ROOT, "specs/data/vehicle-golden-callback.tsv"))) >= 500)
+check("the golden files have at least 900, 1500 and 2500 cases", [sum(1 for _ in open(os.path.join(ROOT, "specs/data/vehicle-golden-%s.tsv" % n))) for n in ("callback", "callbackresp", "callbackfilter")] >= [900, 1500, 2500])
 env = dict(os.environ, CARGO_TARGET_DIR=os.path.join(ROOT, "ss/target"))
 if subprocess.run(["cargo", "--version"], capture_output=True).returncode == 0:
-    r = subprocess.run(["nice", "cargo", "test", "-q", "-j2", "-p", "ss-vehicle", "--lib", "chassis_callback"], cwd=os.path.join(ROOT, "ss"), env=env, capture_output=True, text=True)
-    check("cargo test -p ss-vehicle --lib chassis_callback passes, the golden replay included", r.returncode == 0, (r.stdout + r.stderr)[-200:].replace("\n", " "))
+    r = subprocess.run(["nice", "cargo", "test", "-q", "-j2", "-p", "ss-vehicle", "--lib", "chassis_"], cwd=os.path.join(ROOT, "ss"), env=env, capture_output=True, text=True)
+    check("cargo test -p ss-vehicle --lib chassis_ passes, the golden replay included", r.returncode == 0, (r.stdout + r.stderr)[-200:].replace("\n", " "))
 done()

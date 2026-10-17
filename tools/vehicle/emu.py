@@ -470,6 +470,12 @@ class Emu:
                 self.st[self.fi(txt[0])] = self.st[0]
             if mn == "fstp":
                 self.fpop()
+        elif mn in ("fist", "fistp") and mem and ops[0].size == 4:
+            v = self.st[0]
+            r = 0x80000000 if v != v or abs(v) >= 2.0 ** 31 else round(v) & 0xFFFFFFFF  # round-to-nearest-even, the "integer indefinite" on overflow
+            self.w32(self.ea(ops[0]), r)
+            if mn == "fistp":
+                self.fpop()
         elif mn == "fxch":
             k = self.fi(txt[0]) if txt else 1
             self.st[0], self.st[k] = self.st[k], self.st[0]

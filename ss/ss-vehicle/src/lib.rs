@@ -11,6 +11,8 @@ pub mod body_roll;
 pub mod brake;
 pub mod catchup;
 pub mod chassis_callback;
+pub mod chassis_filter;
+pub mod chassis_response;
 pub mod collision;
 pub mod contact;
 pub mod crash_classify;

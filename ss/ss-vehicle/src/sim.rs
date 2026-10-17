@@ -114,6 +114,8 @@ pub struct Fields {
     pub t90: f32,
     pub v18: f32,
     pub t189c: f32,
+    /// byte `veh+0x1868`: set by a car-car contact while a car is not in normal driving (chassis callback, docs/review/06b section 13.10)
+    pub b1868: bool,
     /// the four counters `veh+0x1c..0x28` (positive: a hit happened, clears the timers)
     pub counters: [i32; 4],
     /// `veh+0x1c` as the signed counter read by the drive routine
@@ -167,6 +169,7 @@ impl Default for Fields {
             t90: NO_EVENT,
             v18: 0.0,
             t189c: 0.0,
+            b1868: false,
             counters: [0; 4],
             counter_1c: 0,
             slot: 0,

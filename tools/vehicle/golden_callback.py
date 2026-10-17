@@ -221,6 +221,239 @@ def callback(seed=91, n=900):
     return [case(r) for _ in range(n)]
 
 
+REC, R24, R2C, STATE, OWNER, PBODY, PCFG = 0x4D000000, 0x4D100000, 0x4D200000, 0x4E000000, 0x4F000000, 0x4F100000, 0x4F200000
+DEBUG_FLAG = 0xD97B5C
+
+
+def response_case(r):
+    """`0x8c6e10(contact, result)`: friction, restitution byte and mass-scale calls for a type of the layer table."""
+    e = Env()
+    inp, out = [], []
+    ph, mc = [], []
+    e.hook(0x665A10, lambda e_: ph.append((e_.regs["ecx"], e_.rf(e_.arg(0)))), pops=4)
+    e.hook(0xB0A950, lambda e_: mc.append(("a950", e_.arg(0), e_.arg(1), e_.arg(2), e_.arg(3), e_.argf(4), e_.argf(5))), pops=0)
+    e.hook(0xB0AA80, lambda e_: mc.append(("aa80", e_.arg(0), e_.arg(1), e_.arg(2), e_.arg(3), e_.argf(4), e_.argf(5))), pops=0)
+    nodes = {TOKEN: NODE_A, 99: NODE_B}
+    e.hook(0xA4D8E0, lambda e_: e_.regs.__setitem__("eax", nodes.get(e_.r32(e_.arg(0)), NODE_B)), pops=4)
+    e.w32(CB + 8, TOKEN)
+    e.w32(CB + 0xC, VEH)
+    e.w32(VEH, CFG)
+    ty = r.choice([1, 1, 1, 2, 2, 3, 4, 5, 5, 6, 7, 0])
+    la, lb = r.randrange(32), r.randrange(32)
+    e.w32(TABLE + 4 * ((la << 5) + lb), ty)
+    fdir = unit(r) + [0.0]
+    e.setf(CON, 0, fdir)
+    e.w32(CON + 0x98, la)
+    e.w32(CON + 0x9C, lb)
+    e.wb(CON + 0xA4, bytes([1]))
+    side = r.choice([0, 0, 1, 1, 2])
+    a, b = (SELF, OTHER) if side == 0 else (OTHER, SELF) if side == 1 else (OTHER, OTHER + 0x10000)
+    e.w32(CON + 0x20, a)
+    e.w32(CON + 0x24, b)
+    e.w32(SELF + 0xC0, TOKEN)
+    e.w32(OTHER + 0xC0, 99)
+    e.w32(OTHER + 0x10000 + 0xC0, 77)
+    e.w32(RES + 0x18, REC)
+    e.w32(RES + 0x24, 0x31)
+    e.w32(RES + 0x2C, R2C)
+    e.w32(R2C + 4, 0x77)
+    e.wb(REC + 8 + 5, bytes([0xAA]))
+    e.wb(DEBUG_FLAG, bytes([int(r.random() < 0.3)]))
+    # vehicle
+    state = 0x1D if r.random() < 0.6 else r.choice([1, 3, 8, 0x1A])
+    gs = r.choice([0, 1, 2, 3, 4, 5, 5])
+    cat = r.choice([0, 1, 2, 0, 1])
+    f1758, f1759, b1868 = [int(r.random() < 0.4) for _ in range(3)]
+    e.w32(VEH + 0x67C, state)
+    e.w32(VEH + 0x186C, gs)
+    e.w32(VEH + 4, cat)
+    e.wb(VEH + 0x1758, bytes([f1758]))
+    e.wb(VEH + 0x1759, bytes([f1759]))
+    e.wb(VEH + 0x1868, bytes([b1868]))
+    grip = rnd_f(r, 0, 1)
+    e.wf(VEH + 0x6C8, grip)
+    e.w32(VEH + 0x670, OWNER)  # the state object is embedded: its first dword is the crash-state owner
+    crest = rnd_f(r, 0, 1)
+    e.wf(OWNER + 0x630 + 0xB4 * state, crest)
+    up = unit(r)
+    e.setf(VEH, 0x178C, [up[0]])
+    e.setf(VEH, 0x1790, [up[1]])
+    e.setf(VEH, 0x1794, [up[2]])
+    cfgf = [rnd_f(r, 0, 1) if r.random() < 0.7 else 0.0 for _ in range(10)]
+    for k, v in enumerate(cfgf):
+        e.wf(CFG + 0x1158 + 4 * k, v)
+    scales = [rnd_f(r, 0.05, 12) for _ in range(9)]
+    for k, v in enumerate(scales):
+        e.wf(CFG + 0x1180 + 4 * k, v)
+    invm = rnd_f(r, 0.0003, 0.003)
+    e.wf(BODY_ + 0x19C, invm)
+    # the other body's user object and the peer vehicle
+    pcat = r.choice([0, 1, 2, 0, 1])
+    pf1758, pf1759 = int(r.random() < 0.4), int(r.random() < 0.4)
+    pgs = r.choice([0, 1, 2, 5, 5, 3])
+    pinvm = rnd_f(r, 0.0003, 0.003)
+    e.w32(PEERVEH, PCFG)
+    e.w32(PEERVEH + 4, pcat)
+    e.wb(PEERVEH + 0x1758, bytes([pf1758]))
+    e.wb(PEERVEH + 0x1759, bytes([pf1759]))
+    e.w32(PEERVEH + 0x186C, pgs)
+    e.w32(PEERVEH + 0x584, PBODY)
+    e.wf(PBODY + 0x19C, pinvm)
+    pscales = [rnd_f(r, 0.05, 12) for _ in range(9)]
+    for k, v in enumerate(pscales):
+        e.wf(PCFG + 0x1180 + 4 * k, v)
+    has_ud = int(r.random() < 0.85)
+    ud_peer = int(r.random() < 0.85)
+    if has_ud:
+        e.w32(OTHER + 0xC, UO)
+        e.w32(UO + 4, PEERVEH if ud_peer else 0)
+    mapmode = r.choice([1, 1, 1, 0, 2])
+    e.w32(PCB + 0xC, 0 if mapmode == 2 else PEERVEH)
+    e.w32(NODE_A + 4, CB if mapmode else PCB)
+    e.w32(NODE_B + 4, PCB)
+    inp += [("itype", ty), ("iside", side), ("fdir", fdir), ("istate", state), ("ign", gs), ("icat", cat), ("iflags", [f1758, f1759, b1868]), ("fgrip", grip), ("fcrest", crest),
+            ("fup", up), ("fcfg", cfgf), ("fscales", scales), ("finvm", invm), ("ipcat", pcat), ("ipflags", [pf1758, pf1759]), ("ipgs", pgs), ("fpinvm", pinvm), ("fpscales", pscales),
+            ("ihasud", has_ud), ("iudpeer", ud_peer), ("imap", mapmode), ("idebug", e.rb(DEBUG_FLAG, 1)[0])]
+    e.run_fn(0x8C6E10, ecx=CB, args=[CON, RES])
+    out += [("orb", e.rb(REC + 8 + 5, 1)[0]), ("onf", len(ph)), ("ofr", ph[0][1] if ph else 0.0), ("ofr_this", ph[0][0] - REC if ph else 0),
+            ("onm", len(mc)), ("omc", [x for c in mc[:3] for x in (1 if c[0] == "a950" else 2, c[5], c[6], c[1], c[2], c[3], c[4])] + [0] * (7 * (3 - len(mc[:3])))),
+            ("ogate", e.rb(CON + 0xA4, 1)[0])]
+    return inp, out
+
+
+BODY_ = 0x21000000
+
+
+def response(seed=93, n=1500):
+    r = random.Random(seed)
+    return [response_case(r) for _ in range(n)]
+
+
+TW_ADDR = {"dir_y": 0xD4886C, "t14": 0xD48914, "f80": 0xBA0F50, "ymin": 0xBA1058, "side": 0xD488F4, "spd": 0xBC17A8, "ylo": 0xD488D4, "yhi": 0xD488DC,
+           "p0": (0xD97B38, 0xD48894, 0xD4889C), "p1": (0xD488A4, 0xD488AC, 0xD488B4), "p2": (0xD488BC, 0xD488C4, 0xD488CC), "dbg": 0xD97B74, "mode": 0xD36EE8, "kick": 0xD486A4}
+GOBJ = 0x2D000000
+
+
+def filter_case(r):
+    """`0x8c67f0(contact, &reject, &second)`: accepts or rejects a new contact point."""
+    e = Env()
+    inp, out = [], []
+    mat = r.choice([1, 5, 9, 14, 20, 23, 24, 25])
+    e.hook(0x8C6550, lambda e_, m=mat: e_.regs.__setitem__("eax", m), pops=8)
+    e.hook(0x575140, lambda e_: None, pops=4)
+    e.hook(0x8DA980, lambda e_: None, pops=8)
+    e.w32(CB + 8, TOKEN)
+    e.w32(CB + 0xC, VEH)
+    e.w32(CB + 0x14, 0x5000 if r.random() < 0.3 else 0)
+    e.w32(VEH, CFG)
+    ty = r.choice([1, 1, 2, 2, 2, 2, 3, 4, 5, 6, 8, 8, 9, 10, 0])
+    la, lb = r.randrange(32), r.randrange(32)
+    e.w32(TABLE + 4 * ((la << 5) + lb), ty)
+    dirv = unit(r) + [0.0]
+    if r.random() < 0.5:
+        dirv[1] = r.choice([rnd_f(r, -1, 1), rnd_f(r, 0.0, 0.05), rnd_f(r, 0.9, 1.0), -0.99, 0.8])
+        n = math.sqrt(sum(x * x for x in dirv[:3])) or 1.0
+        dirv[:3] = [f32(x / n) for x in dirv[:3]]
+    f80 = rnd_f(r, 0, 1)
+    pos = [rnd_f(r, -3, 3), rnd_f(r, 0, 2), rnd_f(r, -4, 4)]
+    e.setf(CON, 0, dirv)
+    e.wf(CON + 0x80, f80)
+    e.setf(CON, 0x70, pos + [0.0])
+    e.w32(CON + 0x98, la)
+    e.w32(CON + 0x9C, lb)
+    e.w32(CON + 0x90, r.randrange(1 << 31))
+    e.w32(CON + 0x94, r.randrange(1 << 31))
+    e.wb(CON + 0xA4, bytes([1]))
+    side = r.choice([0, 0, 1, 1])
+    a, b = (SELF, OTHER) if side == 0 else (OTHER, SELF)
+    e.w32(CON + 0x20, a)
+    e.w32(CON + 0x24, b)
+    e.w32(SELF + 0xC0, TOKEN)
+    e.w32(OTHER + 0xC0, 99)
+    e.wf(OTHER + 0x19C, rnd_f(r, 0.0001, 0.003))
+    fr = rotation(r)
+    frame = [rnd_f(r, -2, 2) for _ in range(16)]
+    for k in range(3):
+        for j in range(3):
+            frame[4 * k + j] = fr[k][j]
+    for k in range(16):
+        e.wf(SELF + 0xE0 + 4 * k, frame[k])
+    for k in range(3):
+        frame[4 * k + 3] = 0.0
+    e.w32(OTHER + 0x10000 + 0xC0, 77)
+    # the mounted vehicle
+    state = 0x1D if r.random() < 0.5 else r.choice([1, 8, 0x1A])
+    gs = r.choice([0, 1, 2, 3, 4, 5, 3, 3])
+    e.w32(VEH + 0x67C, state)
+    e.w32(VEH + 0x186C, gs)
+    b1867 = int(r.random() < 0.3)
+    e.wb(VEH + 0x1867, bytes([b1867]))
+    t189c = r.choice([0.0, 0.0, rnd_f(r, 0, 1)])
+    e.wf(VEH + 0x189C, t189c)
+    push = int(r.random() < 0.5)
+    e.wb(VEH + 8, bytes([push]))
+    speed = rnd_f(r, 0, 60)
+    e.wf(VEH + 0x17FC, speed)
+    gobj = int(r.random() < 0.5)
+    slot = r.randrange(4)
+    tb = int(r.random() < 0.4)
+    e.w32(VEH + 0x188C, GOBJ if gobj else 0)
+    e.w32(VEH + 0x1754, slot)
+    if gobj:
+        e.wb(GOBJ + slot * 0x1A00 + 0x12430, bytes([tb]))
+    mode = r.choice([3, 3, 0, 1])
+    e.w32(TW_ADDR["mode"], mode)
+    # tweaks: the data-section values, sometimes replaced
+    tw = {"dir_y": 0.7071, "t14": 1, "f80": 0.3, "ymin": 0.75, "side": 1, "spd": 5.0, "ylo": 0.03, "yhi": 0.97,
+          "p0": [0.0, 0.36, 2.35], "p1": [1.59, 0.36, 0.23], "p2": [-1.59, 0.36, 0.23], "dbg": 0}
+    from disasm import f32 as dataf32, load
+    data = load()
+    for k in ("dir_y", "f80", "ymin", "spd", "ylo", "yhi"):
+        tw[k] = dataf32(data, TW_ADDR[k])
+    for k in ("p0", "p1", "p2"):
+        tw[k] = [0.0 if a == 0xD97B38 else dataf32(data, a) for a in TW_ADDR[k]]
+    if r.random() < 0.5:
+        tw["dir_y"] = rnd_f(r, 0.2, 0.95)
+        tw["f80"] = rnd_f(r, 0, 0.8)
+        tw["ymin"] = rnd_f(r, 0.3, 0.95)
+        tw["spd"] = rnd_f(r, 0, 20)
+        tw["ylo"] = rnd_f(r, 0, 0.3)
+        tw["yhi"] = rnd_f(r, 0.5, 1.0)
+        tw["t14"] = r.randrange(2)
+        tw["side"] = int(r.random() < 0.8)
+        tw["dbg"] = int(r.random() < 0.1)
+        for k in ("p0", "p1", "p2"):
+            tw[k] = [rnd_f(r, -3, 3) for _ in range(3)] if r.random() < 0.7 else tw[k]
+    e.wf(TW_ADDR["dir_y"], tw["dir_y"])
+    e.wb(TW_ADDR["t14"], bytes([tw["t14"]]))
+    e.wf(TW_ADDR["f80"], tw["f80"])
+    e.wf(TW_ADDR["ymin"], tw["ymin"])
+    e.wb(TW_ADDR["side"], bytes([tw["side"]]))
+    e.wf(TW_ADDR["spd"], tw["spd"])
+    e.wf(TW_ADDR["ylo"], tw["ylo"])
+    e.wf(TW_ADDR["yhi"], tw["yhi"])
+    e.wb(TW_ADDR["dbg"], bytes([tw["dbg"]]))
+    for k in ("p0", "p1", "p2"):
+        for a, v in zip(TW_ADDR[k], tw[k]):
+            e.wf(a, v)
+    A2, A3 = 0x4D300000, 0x4D300010
+    e.wb(A2, bytes([0xAA]))
+    e.wb(A3, bytes([0xAA]))
+    e.wf(TW_ADDR["kick"], 0.25)
+    inp += [("itype", ty), ("iside", side), ("fdir", dirv), ("ff80", f80), ("fpos", pos), ("fself", frame), ("istate", state), ("ign", gs), ("ib1867", b1867),
+            ("ft189c", t189c), ("ipush", push), ("fspeed", speed), ("igobj", gobj), ("islot", slot), ("itb", tb), ("imode", mode), ("imat", mat),
+            ("ftw", [tw["dir_y"], tw["f80"], tw["ymin"], tw["spd"], tw["ylo"], tw["yhi"]]), ("itw", [tw["t14"], tw["side"], tw["dbg"]]),
+            ("fp0", tw["p0"]), ("fp1", tw["p1"]), ("fp2", tw["p2"])]
+    e.run_fn(0x8C67F0, ecx=CB, args=[CON, A2, A3])
+    out += [("oa2", e.rb(A2, 1)[0]), ("oa3", e.rb(A3, 1)[0]), ("ogate", e.rb(CON + 0xA4, 1)[0]), ("o189c", e.rf(VEH + 0x189C))]
+    return inp, out
+
+
+def filter_(seed=95, n=2500):
+    r = random.Random(seed)
+    return [filter_case(r) for _ in range(n)]
+
+
 def histogram(rows):
     h = Counter()
     for i, o in rows:
@@ -230,16 +463,26 @@ def histogram(rows):
     return h
 
 
+FILES = {"callback": callback, "callbackresp": response, "callbackfilter": filter_}
+
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "check"
-    rows = callback()
-    path = os.path.join(ROOT, "specs/data/vehicle-golden-callback.tsv")
-    text = render(rows)
-    if mode == "write":
-        open(path, "w").write(text)
-        print("wrote", path, len(rows))
-    elif mode == "hist":
-        for k, v in sorted(histogram(rows).items()):
-            print(k, v)
-    else:
-        sys.exit(0 if open(path).read() == text else 1)
+    bad = 0
+    for name, gen in FILES.items():
+        if sys.argv[2:] and name not in sys.argv[2:]:
+            continue
+        rows = gen()
+        path = os.path.join(ROOT, "specs/data/vehicle-golden-%s.tsv" % name)
+        if mode == "hist":
+            if name == "callback":
+                for k, v in sorted(histogram(rows).items()):
+                    print(name, k, v)
+            continue
+        text = render(rows)
+        if mode == "write":
+            open(path, "w").write(text)
+            print("wrote", path, len(rows))
+        elif open(path).read() != text:
+            print("DIFFERS", name)
+            bad = 1
+    sys.exit(bad)
