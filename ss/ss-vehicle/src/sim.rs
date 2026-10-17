@@ -86,6 +86,9 @@ pub struct Fields {
     pub car_hit: bool,
     /// `veh+0x4`
     pub v4: u32,
+    /// `veh+0x188c != 0` (the game object that owns the car) and the race-wide table byte that `0x8bf170` reads through it **[?]**
+    pub has_game_object: bool,
+    pub race_table_byte: u8,
     /// `veh+0x6a4`: grip scale (`+0x34` of the mode-state object; the dispatcher only writes it outside state `0x1d`)
     pub grip_scale: f32,
     /// `veh+0x54c` (cuts the engine), `veh+0x548` (divisor of the engine's wheel speed), `veh+0x1924` (skid-assist flag source)
@@ -141,6 +144,8 @@ impl Default for Fields {
             world_hit: false,
             car_hit: false,
             v4: 0,
+            has_game_object: false,
+            race_table_byte: 0,
             grip_scale: 1.0,
             flag_54c: false,
             v548: 1.0,
@@ -181,7 +186,7 @@ impl Default for Fields {
 /// Pieces of the update that are not ported. Each default does nothing; the address names the original function.
 #[allow(unused_variables)]
 pub trait Hooks {
-    /// `0x8bf520`, `0x8bf170`: crash nudge points and dicking about (step 3, after the snapshot).
+    /// `0x8bf520`: the contact-event processing (step 3, after the snapshot, before `0x8bf170`).
     fn after_ground_state(&mut self, f: &mut Fields) {}
     /// `0x8c0e30` -> `0x8cd730`: the mode state machine (docs/review/06b section 7.2); may change `f.state`.
     fn mode_machine(&mut self, f: &mut Fields, wheels: &mut [Wheel; 4]) {}
@@ -459,6 +464,19 @@ impl<H: Hooks> VehicleSim<H> {
             speed_mps
         };
         self.hooks.after_ground_state(&mut self.f);
+        crate::dicking_about::update(
+            &crate::dicking_about::DickingInputs {
+                ground_state: self.ground.state,
+                scripted: self.f.state == 0x1a,
+                has_game_object: self.f.has_game_object,
+                race_table_byte: self.f.race_table_byte,
+                time_since_hit: self.f.t8c,
+                wheels_on_ground: self.ground.wheels_on_ground,
+                speed: speed_mps,
+                dt,
+            },
+            body,
+        );
         self.hung_up.update(&HungUpInputs {
             front_power: self.cfg.engine.front_wheel_power,
             rear_power: self.cfg.engine.rear_wheel_power,

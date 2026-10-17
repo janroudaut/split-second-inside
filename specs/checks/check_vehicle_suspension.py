@@ -4,7 +4,7 @@ Measured on SplitSecond.exe by static disassembly (capstone) and on the extracte
   - `0x8bd9e0` is the suspension: ray results `0x8c5c60`, spring impulse `0x8c5630`, graphical penetration; its callees, entry stride, literals and tweaks
   - the suspension rays are `radius + spring length` long, cast by `0x8c0a20` from `veh+0x340` to `veh+0x3c0`; the 50 m rays are the clearance job of `0x8c0bf0`
   - the material type -> surface slot table (`0xc1ad68`) and the slot names (`0xd3c258`, the order of the `SurfaceMaterials` registrar)
-  - the wheel centres come from `<car>.rdata` (`0x8da170`, 56 bytes); 41 of the 71 cars have one; the others keep the constructor values (`0x8e1900`)
+  - the wheel centres come from `<car>.rdata` (`0x8da170`, 56 bytes); 39 of the 68 car names have one; the others keep the constructor values (`0x8e1900`)
   - the kinematic snapshot `0x8be590` with the ground frame `0x8be1d0`, the clearance half of `0x8bfd60`
   - the hooks `0x8bf2f0`, `0x8d1380`, `0x8d1010`, `0x8d0290` -> `0x8cfe60` (callees, bounds, literals)
   - the golden vectors of these functions are what the interpreter produces; `cargo test -p ss-vehicle` replays them bit for bit
@@ -100,15 +100,19 @@ for dp, _, fs_ in os.walk(os.path.join(ROOT, "out")):
             if m_:
                 cars[f_[:-4]] = m_.group(1).decode()
 if cars:
+    names_ = sorted(set(cars.values()))
     have, centres = [], {}
-    for c_ in cars.values():
+    for c_ in names_:
         g = glob.glob(os.path.join(ROOT, "out/*/_unnamed/%08x.*" % hash_path("vehicles/handling/configs/%s.rdata" % c_.lower())))
         if g:
             d = open(g[0], "rb").read()
             if len(d) == 56 and struct.unpack_from("<2I", d)[0:2] == (1, 4):
                 have.append(c_)
                 centres[c_] = struct.unpack_from("<12f", d, 8)
-    check("41 of the 71 cars have a 56-byte `.rdata` (header 1, 4; 12 floats) in the archives; the other 30 are the AI variants", len(cars) == 71 and len(have) == 41 and all(not c_.startswith("AI") for c_ in have), str(len(have)))
+    missing = sorted(set(names_) - set(have))
+    check("39 of the 68 distinct car names (71 files, three repeat a header) have a 56-byte `.rdata` (header 1, 4; 12 floats) in the archives; the 29 others are the 28 AI variants and Default",
+          len(cars) == 71 and len(names_) == 68 and len(have) == 39 and len(missing) == 29 and all(c_.startswith("AI") for c_ in missing if c_ != "Default") and "Default" in missing
+          and all(not c_.startswith("AI") for c_ in have), str(missing[:3]))
     m = centres["Musclecar_12"]
     check("Musclecar_12 wheel centres: front +x (0.858, 0.318, 1.321), front -x, rear +x (0.92, 0.339, -1.307), rear -x; x of the pairs mirrored within 3 mm, z shared by the pair",
           abs(m[0] - 0.8583) < 1e-3 and abs(m[1] - 0.3175) < 1e-3 and abs(m[2] - 1.3206) < 1e-3 and abs(m[6] - 0.92) < 1e-3 and abs(m[8] + 1.3066) < 1e-3

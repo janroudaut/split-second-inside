@@ -30,7 +30,7 @@ pub struct CarSpec {
     /// Chassis collision box: the shape of the original is built elsewhere and was not read. [?] The inertia dimensions are used, with the box
     /// bottom `CHASSIS_CLEARANCE` above the origin plane.
     pub half: V3,
-    /// Wheel centres in the car frame (`<car>.rdata`, front +x, front -x, rear +x, rear -x); `None` for the 30 cars without that file.
+    /// Wheel centres in the car frame (`<car>.rdata`, front +x, front -x, rear +x, rear -x); `None` for the 29 car names without that file (the AI variants and `Default`).
     pub hubs: Option<[[f32; 4]; 4]>,
 }
 
@@ -38,7 +38,7 @@ impl CarSpec {
     /// Loads the settings, then repairs `Steering/TimeSteeringToSensitivity`: the 71 files carry its samples and `TimeMax` but not
     /// the scale row, so the loader leaves an empty curve and the steering would never move. Scale 1.0 (the registered range is
     /// [0, 1]) is **[inf]**; the constructor value of absent settings is open (chapter 6b question 4).
-    /// The wheel centres come from the car's `.rdata` (see [`wheel_centres`]); 41 of the 71 cars have one, the others keep the
+    /// The wheel centres come from the car's `.rdata` (see [`wheel_centres`]); 39 of the 68 car names have one, the others keep the
     /// constructor values.
     pub fn from_params(p: &dyn ss_vehicle::Params, rdata: Option<&[u8]>) -> CarSpec {
         let mut s = VehicleSettings::load(p);

@@ -148,7 +148,7 @@ type 2 contacts depending on speed (`+0x17fc`) and tuning constants.
 | Files | **71** (one per vehicle configuration); `Default` = `974adf53` (hash of `vehicles/handling/configs/default.params`) | one file of shared settings (`90cdaf0b`, original name unresolved) |
 | Nature | **game-specific** settings | settings that **reuse the member names of Havok's vehicle kit** (`Standard/…`; the kit itself is never built, section B) plus modifiers (`Mods/…`) |
 | Link to the code | **by name**: the names registered by `0x8df100` exist in the files (25 in `Default`, all in the set; exact count in A.3) | **absent by name**: 281 of the 312 ordinal names (`NNN;Name`) are not in the exe |
-| Loader | `0x8da2e0` (18 registration functions, one per group) called by `0x8c3120` and `0x8c3590`, which build `Vehicles/Handling/Configs/<name>.params` (and a companion `.rdata`, present in the archives for 41 of the 71 cars: the four wheel centres, docs/36 section 5) | not traced **[?]** |
+| Loader | `0x8da2e0` (18 registration functions, one per group) called by `0x8c3120` and `0x8c3590`, which build `Vehicles/Handling/Configs/<name>.params` (and a companion `.rdata`, present in the archives for 39 of the 68 distinct car names: the four wheel centres, docs/36 section 5) | not traced **[?]** |
 
 ```mermaid
 flowchart TB

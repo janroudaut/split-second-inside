@@ -12,6 +12,7 @@ pub mod brake;
 pub mod catchup;
 pub mod collision;
 pub mod drift;
+pub mod dicking_about;
 pub mod draft;
 pub mod drive;
 pub mod engine;

@@ -460,3 +460,46 @@ def greased_wall(seed=43, n=100):
         o = [("oang", e.getf(BODY, 0x1B0, 4)), ("owake", len([c for c in e.cmds if c[0] == "wake"]))]
         rows.append((inp, o))
     return rows
+
+
+def dicking(seed=47, n=100):
+    """`0x8bf170`: the "car dicking about" push."""
+    r = random.Random(seed)
+    rows = []
+    for _ in range(n):
+        e = Env()
+        inp = []
+        state_g = r.choice([0, 1, 2, 3, 4, 5, 0, 2, 3])
+        e.w32(VEH + 0x186C, state_g)
+        mode = r.choice([0x1D, 0x1D, 0x1D, 0x1A])
+        e.w32(VEH + 0x67C, mode)
+        slot = r.randrange(32)
+        e.w32(VEH + 0x1754, slot)
+        P = 0x28000000
+        tgt = r.choice([0, P, P])
+        e.w32(VEH + 0x188C, tgt)
+        byte = r.choice([0, 0, 1])
+        e.wb(P + slot * 0x1A00 + 0x12430, bytes([byte]))
+        t8c = r.choice([rnd_f(r, 0, 1.9), rnd_f(r, 0, 4), 0.0])
+        e.wf(VEH + 0x8C, t8c)
+        wh = r.choice([0, 1, 2, 3, 3, 4])
+        e.w32(VEH + 0x1854, wh)
+        speed = r.choice([rnd_f(r, 0, 0.8), rnd_f(r, 0, 3)])
+        e.wf(VEH + 0x17FC, speed)
+        yaw = rnd_f(r, -3, 3)
+        c, s_ = math.cos(yaw), math.sin(yaw)
+        cols = [[c, 0, -s_, 0], [0, 1, 0, 0], [s_, 0, c, 0]]
+        for k in range(3):
+            for j in range(4):
+                e.wf(BODY + 0xE0 + 0x10 * k + 4 * j, f32(cols[k][j]))
+        inv = rnd_f(r, 0.0005, 0.002)
+        e.wf(BODY + 0x19C, inv)
+        vel = [rnd_f(r, -2, 2), rnd_f(r, -1, 1), rnd_f(r, -2, 2), 0.0]
+        e.setf(BODY, 0x1A0, vel)
+        dt = r.choice([f32(1 / 60), f32(1 / 30)])
+        inp += [("igs", state_g), ("imode", mode), ("islot", slot), ("itgt", int(tgt != 0)), ("ibyte", byte), ("ft8c", t8c), ("iwheels", wh), ("fspeed", speed), ("finvm", inv), ("fvel", vel), ("fdt", dt),
+                ("fcols", [e.rf(BODY + 0xE0 + 0x10 * k + 4 * j) for k in range(3) for j in range(4)])]
+        e.run_fn(0x8BF170, ecx=VEH, args=[dt])
+        o = [("ovel", e.getf(BODY, 0x1A0, 4)), ("owake", len([c for c in e.cmds if c[0] == "wake"]))]
+        rows.append((inp, o))
+    return rows

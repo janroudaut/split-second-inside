@@ -538,7 +538,7 @@ jt10 = [u32(data, 0x8CD9AC + 4 * k) for k in range(10)]
 idx = [read(data, 0x8CD9D4 + k, 1)[0] for k in range(0x1E)]
 hand = {0x8CD815: 0x8C8200, 0x8CD820: 0x8C9380, 0x8CD82B: 0x8CB190, 0x8CD836: 0x8CB880, 0x8CD841: 0x8CBF60, 0x8CD84C: 0x8CCA40, 0x8CD857: 0x8C9B00, 0x8CD862: 0x8C8370}
 by_state = [hand.get(jt10[i]) for i in idx]
-check("wheel dispatcher 0x8cd730 (634 bytes, ret 4): state 1 -> 0x8c8200, 2-7 -> 0x8c9380, 8-13 -> 0x8cb190, 14-15 -> 0x8cb880, 16-21 -> 0x8cbf60, 22-24 -> 0x8cca40, 25 -> 0x8c9b00, 26 -> 0x8c8370, others none; handler sizes 354+1913+1759+1749+2780+3304+1191+198 = 13,248",
+check("mode-state dispatcher 0x8cd730 (634 bytes, ret 4): state 1 -> 0x8c8200, 2-7 -> 0x8c9380, 8-13 -> 0x8cb190, 14-15 -> 0x8cb880, 16-21 -> 0x8cbf60, 22-24 -> 0x8cca40, 25 -> 0x8c9b00, 26 -> 0x8c8370, others none; handler sizes 354+1913+1759+1749+2780+3304+1191+198 = 13,248",
       real_end(0x8CD730) == 634 and retn(0x8CD730) == ("ret", "4") and len(idx) == 0x1E
       and by_state == [None, 0x8C8200] + [0x8C9380] * 6 + [0x8CB190] * 6 + [0x8CB880] * 2 + [0x8CBF60] * 6 + [0x8CCA40] * 3 + [0x8C9B00, 0x8C8370, None, None, None]
       and sum(real_end(a_) for a_ in (0x8C8200, 0x8C9380, 0x8CB190, 0x8CB880, 0x8CBF60, 0x8CCA40, 0x8C9B00, 0x8C8370)) == 13248)
@@ -583,8 +583,8 @@ check("wheel settings word +0xe0 (divisor of 0x8bdef0, 0x8cdaa0 and the drift): 
       and calls(0x8D9E20, F[0x8D9E20]).count(0x8E2650) == 2
       and not any(e[3] == 0xe0 for e in __import__("registry_extract").run(0x8E29B0, F[0x8E29B0])))
 dsp = seq(0x8CD730)
-check("wheel dispatcher 0x8cd730: this = wheel, [wheel+0] = the vehicle; the three words veh+0x550/0x554/0x558 (steering holder: settings pointer, a word, the angle) are copied by fld/fstp to wheel+0x48/0x4c/0x50 on every call, "
-      "before the state handler; the wheel constructor 0x8cda00 sets +0x48 = 0 and +0x4c..+0x58 = 1.0",
+check("mode-state dispatcher 0x8cd730: this = the state object veh+0x670 and [this] = the crash-state object (the binder 0x8bd830 pushes its third argument and calls 0x87de20 on veh+0x670, which stores it); the three floats at its +0x550/0x554/0x558 are copied by fld/fstp to this+0x48/0x4c/0x50 on every call, "
+      "before the state handler; the wheel constructor 0x8cda00 sets its own +0x48 = 0 and +0x4c..+0x58 = 1.0",
       ("fld", "dword ptr [eax + 4]") in dsp and ("fld", "dword ptr [eax + 8]") in dsp and ("fld", "dword ptr [eax + 0x550]") in dsp and ("add", "eax, 0x550") in dsp
       and ("fstp", "dword ptr [esi + 0x48]") in dsp and ("fstp", "dword ptr [esi + 0x4c]") in dsp and ("fstp", "dword ptr [esi + 0x50]") in dsp
       and [i.address for i in insns(0x8CD730) if i.mnemonic == "fstp" and i.op_str == "dword ptr [esi + 0x48]"][0] < [i.address for i in insns(0x8CD730) if i.mnemonic == "call" and i.op_str == "0x8c8200"][0]
