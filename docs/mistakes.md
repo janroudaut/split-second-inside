@@ -490,3 +490,11 @@ Chronological. Format: *what happened → cause → fix*.
 369. **Mirrored picture accepted as correct (sandbox)**: the 'left-handed y-up' assumption was never checked against an original screenshot, and the steering sign was then fitted to the mirrored view (`steer = -left[0]`). Right row of the view matrix negated in `ss-sandbox/chase.rs`; the stick maps straight to steer; test and check added.
 370. **`cargo fmt -p ss-sandbox` reformatted 17 files, some outside scope (pad audit)**: a formatter was run without checking what it would touch. Files restored with `git checkout` and only the intended edits re-applied; that is a risk in the shared tree and must not be repeated: never run a formatter on a crate other agents edit.
 371. **Front face flipped to `Ccw` temporarily in `ss-scene/state.rs` (pad audit)**: a winding flip was assumed to be needed for the mirror; the render showed backs. Reverted.
+372. **`.deform` header offset (lighting)**: the reader started points at 0x1c but the header is 8 words, so the first point was a denormal. Fixed to 0x20 after rebuilding the body and comparing node boxes.
+373. **Wrong material library for the car (lighting)**: the level `Library` gave 35 'missing material' entries; the car's materials are in resident.ark.
+374. **CRC name comparison failed (lighting)**: stored names carry a variant digit ('0x…', '2x…') and one character was stripped instead of two.
+375. **Probe flooded the context (lighting)**: a 927-model list and 147 names were printed unfiltered. Count first, then a filtered print.
+376. **Probe test left in `tests/` (lighting)**: `car_probe.rs` panicked on a missing env var and broke `cargo test -p ss-scene`. Removed; the facts are in `tests/lighting.rs`.
+377. **`SS_GAME_DIR` forgotten in fresh shells (lighting)**: three runs exited quietly. Wrapper `scratchpad/P5e/run.sh`.
+378. **Opcode misread in a check (lighting)**: `fdiv` (d8 35) written instead of `fdivr` (d8 3d); the check correctly failed. The bytes were corrected, not the check.
+379. **`hash_path` helper is case-sensitive while the game's name hash lowercases (lighting)**: `check_lighting` first failed on `Skydome_Midday`. The check uses lower-case paths and docs/40 says so.
