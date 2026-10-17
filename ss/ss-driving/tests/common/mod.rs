@@ -136,3 +136,11 @@ pub fn expect(fig: &std::collections::BTreeMap<String, u64>, want: &[(&str, u64)
         assert_eq!(fig.get(*k).copied(), Some(*v), "figure {k}");
     }
 }
+
+/// `ss-physics` computes the world inverse inertia as `R D R v` instead of `R D R^T v` while `M3::tmul_v` equals `mul_v`: a rotated
+/// car rolls itself over. Tests that rotate a body skip until `tmul_v` is the transpose product.
+pub fn physics_rotated_inertia_is_correct() -> bool {
+    use ss_physics::{v3, Quat};
+    let r = Quat::from_axis_angle(v3(0.0, 1.0, 0.0), 0.7).to_m3();
+    (r.tmul_v(v3(1.0, 0.0, 0.0)) - r.transpose().mul_v(v3(1.0, 0.0, 0.0))).len() < 1e-6
+}

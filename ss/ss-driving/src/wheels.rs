@@ -22,7 +22,7 @@ pub struct WheelCtx<'a> {
     /// Hard point to ground along the ray.
     pub distance: f32,
     pub distance_rate: f32,
-    /// World velocity of the hard point.
+    /// World velocity of the ground contact point, where the wheel forces are applied (a hub velocity would feed back as negative roll damping).
     pub velocity: V3,
     pub forward: V3,
     pub up: V3,
@@ -47,34 +47,53 @@ pub struct StandIn {
     /// Multiplier on the `Engine/AccelerationVsSpeed` result (labelled mph per second). The literal reading (1.0) gives 0.04 to 0.3 m/s^2
     /// on the 71 cars, which is implausible; the unit of the original is open.
     pub accel_scale: f32,
-    /// Compression fraction over which the spring force ramps from 0 (keeps the force continuous at the top of the stroke).
+    /// Metres below the maximum length over which the spring force ramps from 0 (keeps it continuous when the wheel leaves the ground).
     pub contact_ramp: f32,
     pub damping_ratio: f32,
 }
 
 impl Default for StandIn {
     fn default() -> Self {
-        StandIn { accel_scale: 1.0, contact_ramp: 0.1, damping_ratio: 0.5 }
+        StandIn { accel_scale: 1.0, contact_ramp: 0.05, damping_ratio: 0.5 }
+    }
+}
+
+impl StandIn {
+    /// Longest suspension: `MaxSuspensionLength`, or the free spring length in the files that leave it at 0.
+    pub fn max_length(w: &WheelSpec) -> f32 {
+        if w.max_length > w.min_length { w.max_length } else { w.spring_length }
+    }
+
+    /// Length at which one quarter of the weight is carried: the middle of the travel. **[inf]**
+    pub fn rest_length(w: &WheelSpec) -> Option<f32> {
+        (w.spring_length > 0.0).then(|| 0.5 * (w.min_length + Self::max_length(w)))
+    }
+
+    /// Origin height above flat ground when the car stands (front and rear mean).
+    pub fn rest_origin_height(spec: &crate::car::CarSpec) -> f32 {
+        let h: f32 = spec.wheels.iter().map(|w| w.radius + Self::rest_length(w).unwrap_or(w.spring_length) - w.hub.y).sum();
+        h * 0.25
     }
 }
 
 impl WheelForceModel for StandIn {
     fn wheel_forces(&mut self, c: &WheelCtx, out: &mut Vec<Command>) {
         let su = &c.settings.suspension;
-        let (curve, _relax) = if c.spec.front {
-            (&su.front_axle_suspension_force_vs_extension, &su.front_axle_suspension_relax_vs_susp_velocity)
-        } else {
-            (&su.rear_axle_suspension_force_vs_extension, &su.rear_axle_suspension_relax_vs_susp_velocity)
-        };
-        let reach = c.spec.spring_length + c.spec.radius;
-        if c.distance >= reach || c.spec.spring_length <= 0.0 {
+        let curve = if c.spec.front { &su.front_axle_suspension_force_vs_extension } else { &su.rear_axle_suspension_force_vs_extension };
+        let w = c.spec;
+        let Some(rest) = StandIn::rest_length(w) else { return };
+        let max = StandIn::max_length(w);
+        let len = c.distance - w.radius;
+        if len >= max || w.spring_length <= 0.0 {
             return;
         }
         let share = c.mass * 0.25;
-        let f = ((reach - c.distance) / c.spec.spring_length).clamp(0.0, 1.0);
-        let stiffness = (curve.eval(1.0) - curve.eval(0.0)).max(1.0) / c.spec.spring_length;
+        let frac = |l: f32| ((w.spring_length - l) / w.spring_length).clamp(0.0, 1.0);
+        let stiffness = (curve.eval(1.0) - curve.eval(0.0)).max(1.0) / w.spring_length;
         let damping = 2.0 * self.damping_ratio * stiffness.sqrt();
-        let a = curve.eval(f) * (f / self.contact_ramp).min(1.0) - damping * c.distance_rate;
+        let droop = ((max - len) / self.contact_ramp).clamp(0.0, 1.0);
+        let bump = (w.min_length - len).max(0.0) * stiffness * 4.0;
+        let a = NOMINAL_GRAVITY * curve.eval(frac(len)) / curve.eval(frac(rest)).max(1e-3) * droop + bump - damping * c.distance_rate;
         let n = V3 { x: c.ray.normal[0], y: c.ray.normal[1], z: c.ray.normal[2] };
         let push = n * (share * a.max(0.0));
         let contact = c.hub + (c.ray_dir() * c.distance);
@@ -83,8 +102,9 @@ impl WheelForceModel for StandIn {
         let e = &c.settings.engine;
         let power = if c.spec.front { e.front_wheel_power } else { e.rear_wheel_power };
         let (ws, wc) = c.steer_angle.sin_cos();
-        let heading = c.forward * wc + c.lateral * ws;
-        let side = c.up.cross(heading).normalized();
+        // drive and grip act in the ground plane (the ray normal), not in the car's own, or a rolled car would push itself over
+        let heading = (c.forward * wc + c.lateral * ws).plane(n);
+        let side = n.cross(heading).normalized();
         if power > 0.0 {
             let a = e.acceleration_vs_speed.eval(c.forward_mph.max(0.0)) * self.accel_scale * MPS_PER_MPH;
             let drive = heading * (c.mass * a * c.controls.throttle * 0.5 * power / (e.front_wheel_power + e.rear_wheel_power));
@@ -102,6 +122,16 @@ impl WheelForceModel for StandIn {
             lat += heading * (share * a_long);
         }
         out.push(Command::PointForce { dt: c.dt, force: [lat.x, lat.y, lat.z, 0.0], point: [contact.x, contact.y, contact.z, 0.0] });
+    }
+}
+
+trait Plane {
+    fn plane(self, n: V3) -> V3;
+}
+
+impl Plane for V3 {
+    fn plane(self, n: V3) -> V3 {
+        (self - n * self.dot(n)).normalized()
     }
 }
 

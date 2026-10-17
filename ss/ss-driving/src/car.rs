@@ -19,6 +19,8 @@ use crate::wheels::{WheelCtx, WheelForceModel};
 
 /// Ray length beyond the start point (literal `0xc35238`). [obs]
 pub const RAY_LENGTH: f32 = 50.0;
+/// Height of the chassis box bottom above the origin plane. **[?]** The Musclecar rests with its origin about at the ground, so the box has to start above it.
+pub const CHASSIS_CLEARANCE: f32 = 0.25;
 /// `MGF/CarWheelRaycasts/RejectWheelRaycastWithNonVerticalSurfacesCosLimit`, read by `0x8c5c60`. [obs] value
 pub const WHEEL_RAY_COS_LIMIT: f32 = 0.35;
 
@@ -28,6 +30,10 @@ pub struct WheelSpec {
     pub hub: V3,
     pub radius: f32,
     pub spring_length: f32,
+    /// `Min/MaxSuspensionLength`; **[inf]** metres of hub travel below the hard point (the rest length `hub.y - radius` of the
+    /// Musclecar, 0.438, lies between its 0.3 and 0.5).
+    pub min_length: f32,
+    pub max_length: f32,
     pub front: bool,
 }
 
@@ -40,7 +46,7 @@ pub struct CarSpec {
     /// Principal inertia, car axes, from `0x8cfa70`: `scale * m / 12 * (L^2 + H^2, W^2 + L^2, W^2 + H^2)`. [obs]
     pub inertia: V3,
     /// Chassis collision box: the shape of the original is built elsewhere and was not read. [?] The inertia dimensions are used, with the box
-    /// bottom on the origin plane.
+    /// bottom `CHASSIS_CLEARANCE` above the origin plane.
     pub half: V3,
     pub wheels: [WheelSpec; 4],
 }
@@ -65,13 +71,13 @@ impl CarSpec {
         let (l, w, h) = (c.chassis_length_for_inertia, c.chassis_width_for_inertia, c.chassis_height_for_inertia);
         let k = c.inertia_scale * c.mass * (1.0 / 12.0);
         let su = &s.suspension;
-        let wheel = |hp: [f32; 3], sign: f32, radius, spring_length, front| WheelSpec { hub: v3(sign * hp[0].abs(), hp[1], hp[2]), radius, spring_length, front };
+        let wheel = |hp: [f32; 3], sign: f32, radius, spring_length, (min_length, max_length), front| WheelSpec { hub: v3(sign * hp[0].abs(), hp[1], hp[2]), radius, spring_length, min_length, max_length, front };
         let (f, r) = (su.front_axle_hard_point, su.rear_axle_hard_point);
         let wheels = [
-            wheel(f, 1.0, su.front_axle_wheel_radius, su.front_axle_suspension_spring_length, true),
-            wheel(f, -1.0, su.front_axle_wheel_radius, su.front_axle_suspension_spring_length, true),
-            wheel(r, 1.0, su.rear_axle_wheel_radius, su.rear_axle_suspension_spring_length, false),
-            wheel(r, -1.0, su.rear_axle_wheel_radius, su.rear_axle_suspension_spring_length, false),
+            wheel(f, 1.0, su.front_axle_wheel_radius, su.front_axle_suspension_spring_length, (su.front_axle_min_suspension_length, su.front_axle_max_suspension_length), true),
+            wheel(f, -1.0, su.front_axle_wheel_radius, su.front_axle_suspension_spring_length, (su.front_axle_min_suspension_length, su.front_axle_max_suspension_length), true),
+            wheel(r, 1.0, su.rear_axle_wheel_radius, su.rear_axle_suspension_spring_length, (su.rear_axle_min_suspension_length, su.rear_axle_max_suspension_length), false),
+            wheel(r, -1.0, su.rear_axle_wheel_radius, su.rear_axle_suspension_spring_length, (su.rear_axle_min_suspension_length, su.rear_axle_max_suspension_length), false),
         ];
         CarSpec {
             mass: c.mass,
@@ -224,7 +230,7 @@ pub struct Car {
 impl Car {
     /// Places the car with its origin at `origin` and the frame `rot`.
     pub fn spawn(world: &mut World, spec: CarSpec, origin: V3, rot: Quat) -> Car {
-        let centre = v3(0.0, spec.half.y, 0.0);
+        let centre = v3(0.0, CHASSIS_CLEARANCE + spec.half.y, 0.0);
         let shape = Shape::Compound(vec![Child { tf: Tf::at(centre - spec.com), shape: Shape::Box { half: spec.half } }]);
         let c = &spec.settings.chassis;
         // friction and restitution 1.0 are the cinfo words stored at +0xdc / +0xe0 of the creation code [inf: field names]
@@ -276,6 +282,7 @@ impl Car {
         let (com, origin) = (tf.pos, tf.pos - tf.rot.rotate(self.spec.com));
         let com = [com.x, com.y, com.z];
         let (fwd, up) = (p3(cols[2]), p3(cols[1]));
+        let down = -up;
         let speed_mph = kinematics::speed_mph_before([vel.x, vel.y, vel.z]);
         let forward_mph = kinematics::forward_speed_mph([fwd.x, fwd.y, fwd.z], [vel.x, vel.y, vel.z]);
         let hubs: Vec<V3> = self.spec.wheels.iter().map(|w| origin + tf.rot.rotate(w.hub)).collect();
@@ -309,7 +316,7 @@ impl Car {
                 hub: hubs[k],
                 distance: dist,
                 distance_rate: (dist - self.previous_hub_dist[k]) / dt,
-                velocity: vel + ang.cross(hubs[k] - tf.pos),
+                velocity: vel + ang.cross(hubs[k] + down * dist - tf.pos),
                 forward: fwd,
                 up,
                 lateral: p3(cols[0]),
