@@ -487,3 +487,6 @@ Chronological. Format: *what happened → cause → fix*.
 366. **RNG object assumed process-shared (vehicle crash state)**: only the classifier references `0xd48974`.
 367. **Golden generator produced unreachable flip states (vehicle crash state)**: the oracle read a stale stack slot. The generator keeps `st+0x83 == st+0x81` and equal delays.
 368. **Generator wrote `veh+0x660` separately from the area-effect active byte (vehicle)**: it is the same byte. `ModeFields.b660` removed, `area.active` used.
+369. **Mirrored picture accepted as correct (sandbox)**: the 'left-handed y-up' assumption was never checked against an original screenshot, and the steering sign was then fitted to the mirrored view (`steer = -left[0]`). Right row of the view matrix negated in `ss-sandbox/chase.rs`; the stick maps straight to steer; test and check added.
+370. **`cargo fmt -p ss-sandbox` reformatted 17 files, some outside scope (pad audit)**: a formatter was run without checking what it would touch. Files restored with `git checkout` and only the intended edits re-applied; that is a risk in the shared tree and must not be repeated: never run a formatter on a crate other agents edit.
+371. **Front face flipped to `Ccw` temporarily in `ss-scene/state.rs` (pad audit)**: a winding flip was assumed to be needed for the mirror; the render showed backs. Reverted.
