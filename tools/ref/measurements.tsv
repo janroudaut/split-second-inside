@@ -11,5 +11,7 @@ save_file	Documents\Disney Interactive Studios\Split Second\_4a616e.sav	path	ref
 config_file	Documents\Disney Interactive Studios\Split Second\config_ss.cfg	path	ref.sh snapshot before/after	65 bytes, mtime unchanged (2024), atime updated: read, not rewritten
 install_folder_writes	0	files	diff_snapshots.py (212 files, size and mtime)	no size or mtime change under the install folder; 16 of 212 atimes moved, none of them .ark
 registry_keys	HKLM\SOFTWARE\WOW6432Node\Disney Interactive Studios	key	ref.sh snapshot (REG rows)	exists; content not read
-etw_file_trace	denied	-	logman create trace (non elevated shell)	Access denied: needs an elevated session; not run
+etw_file_trace	recorded	-	logman Microsoft-Windows-Kernel-File, elevated, 200 s	non elevated shell was denied; elevated run gave tools/ref/open-order.tsv
 menu_path	title;main menu (Saison, Jeu rapide, En ligne...);Jeu rapide;Course;Centre ville;Brawler;grid	-	ref.sh walk, keyboard scancodes	Enter hold 300 ms needed on the vehicle screen (80 ms ignored); Enter on the grid opens the pause menu
+open_order_paths	274	paths	tools/ref/open_order.py on the elevated trace	distinct paths opened by the game process
+open_order_ark	42	files	tools/ref/open_order.py on the elevated trace	.ark files among them

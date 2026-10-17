@@ -33,7 +33,9 @@ for k, shown in (("window_after_launch", "3.56 s"), ("cadence_gap_median", "33.2
     check(f"measurement {k} present and quoted in docs/38 ({shown})", k in m and shown in doc)
 check("every measured cadence is between 27 and 31 changes/s", all(27 <= float(m[k]["value"]) <= 31 for k in m if k.startswith("cadence_m") or k.startswith("cadence_r")))
 check("install folder untouched is recorded", m["install_folder_writes"]["value"] == "0" and "212 files" in doc)
-check("ETW refusal and its consequence are stated", m["etw_file_trace"]["value"] == "denied" and "Not verified" in doc and "Access denied" in doc)
+oo = [l.split("\t")[1] for l in open(os.path.join(ROOT, "tools/ref/open-order.tsv")).read().splitlines()]
+check("the elevated file trace is reduced to 274 paths, 42 of them .ark", m["etw_file_trace"]["value"] == "recorded" and len(oo) == int(m["open_order_paths"]["value"]) == 274 and sum(p.lower().endswith(".ark") for p in oo) == int(m["open_order_ark"]["value"]) == 42)
+check("the non elevated refusal is still documented", "Access denied" in doc)
 check("profile file name is the hex of 'Jan'", bytes.fromhex("4a616e").decode() == "Jan")
 
 sample = os.path.join(ROOT, "tools/ref/measurements.tsv")
