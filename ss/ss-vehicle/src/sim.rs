@@ -13,6 +13,7 @@ use crate::catchup::{Catchup, CatchupTweaks};
 use crate::collision::{AoeEvent, CollisionInputs, CollisionState, CollisionTweaks};
 use crate::drift::{DriftArgs, DriftState};
 use crate::drive::{self, DriveInputs, DriveTweaks};
+use crate::engine::{self, EngineState};
 use crate::gates;
 use crate::ground::{AirTweaks, Ground};
 use crate::high_speed::HighSpeed;
@@ -88,21 +89,15 @@ pub struct Fields {
     /// `veh+0x564`, `veh+0x6a4`: skid angle and grip scale **[?]**
     pub skid: f32,
     pub grip_scale: f32,
-    /// `veh+0x54c`, `veh+0x548`, `veh+0x114`, `veh+0x12d`, `veh+0x12e`
+    /// `veh+0x54c` (cuts the engine), `veh+0x548` (divisor of the engine's wheel speed), `veh+0x1924` (skid-assist flag source)
     pub flag_54c: bool,
     pub v548: f32,
-    pub v114: f32,
-    pub b12d: bool,
-    pub b12e: bool,
+    pub v1924: f32,
     /// `veh+0x1758`, `veh+0x1759`, `veh+0x1858` (controller queries and the catch-up amount of the manager)
     pub flag_1758: bool,
     pub flag_1759: bool,
     pub catchup_amount: f32,
     pub catchup_enabled: bool,
-    /// engine outputs `veh+0x108`, `veh+0x10c`, `veh+0x110` (`0x8bdbb0`)
-    pub e108: f32,
-    pub e10c: f32,
-    pub e110: f32,
     /// ground normal `veh+0x1834..0x1840` used by the grounded stick force **[?]**
     pub ground_normal: [f32; 4],
     /// contact data of the substep (`veh+0x64`, `+0x74`, `+0x38..+0x50`, `+0x60`)
@@ -153,17 +148,12 @@ impl Default for Fields {
             skid: 0.0,
             grip_scale: 1.0,
             flag_54c: false,
-            v548: 0.0,
-            v114: 0.0,
-            b12d: false,
-            b12e: false,
+            v548: 1.0,
+            v1924: 0.0,
             flag_1758: false,
             flag_1759: false,
             catchup_amount: 0.0,
             catchup_enabled: false,
-            e108: 0.0,
-            e10c: 0.0,
-            e110: 0.0,
             ground_normal: [0.0, 1.0, 0.0, 0.0],
             hit_point: [0.0; 3],
             hit_normal: [0.0; 3],
@@ -201,9 +191,10 @@ pub trait Hooks {
     fn mode_machine(&mut self, f: &mut Fields, wheels: &mut [Wheel; 4]) {}
     /// `0x8d1010`: area-of-effect state machine (step 11).
     fn area_of_effect(&mut self, f: &mut Fields) {}
-    /// `0x8bd9e0`, `0x8d1ce0`, `0x8bdbb0`, `0x8d1380`: suspension penetration, handling modifiers, engine outputs
-    /// (`f.e108/e10c/e110`), draft state machine (step 17).
-    fn engine_and_suspension(&mut self, f: &mut Fields, rays: &mut [RaySample; 4]) {}
+    /// `0x8bd9e0`, `0x8d1ce0`: suspension penetration and the per-wheel handling modifiers (step 17, before the engine).
+    fn suspension(&mut self, f: &mut Fields, rays: &mut [RaySample; 4]) {}
+    /// `0x8d1380` (with `0x8d1510` fed by the proximity pass): the 4-state draft machine (step 17, after the engine).
+    fn draft_state(&mut self, f: &mut Fields) {}
     /// `0x8bfd60` second half, `0x8d0290`: wheel clearance and the chassis block (step 21).
     fn chassis(&mut self, f: &mut Fields) {}
 }
@@ -228,6 +219,7 @@ pub struct VehicleSim<H: Hooks = NoHooks> {
     pub rear: WheelParams,
     pub wheels: [Wheel; 4],
     pub f: Fields,
+    pub engine: EngineState,
     pub input: InputState,
     pub ground: Ground,
     pub weight: WeightTransfer,
@@ -275,6 +267,7 @@ impl<H: Hooks> VehicleSim<H> {
             rear,
             wheels: [Wheel::default(); 4],
             f: Fields::default(),
+            engine: EngineState::default(),
             input: InputState::default(),
             ground: Ground::default(),
             weight: WeightTransfer::default(),
@@ -371,11 +364,11 @@ impl<H: Hooks> VehicleSim<H> {
         let f = aero::force(&self.cfg.aero_dynamics, &self.catchup, self.f.catchup_enabled, speed_mph, self.ground.state == 4, body.mass(), c[1], c[2]);
         body.apply_force(dt, f);
         // 14
-        self.f.b12e = self.f.flag_54c;
+        self.engine.cut = self.f.flag_54c;
         if self.f.flag_54c {
-            self.f.b12d = false;
+            self.engine.reversing = false;
         }
-        self.f.v114 = self.f.v548;
+        self.engine.speed_scale = self.f.v548;
         // 15
         let view = BodyView {
             center_of_mass: body.center_of_mass(),
@@ -422,7 +415,24 @@ impl<H: Hooks> VehicleSim<H> {
         let pitch_in = signed_max(wt.longitudinal_term, wt.longitudinal_acceleration);
         self.body_roll.update(&self.cfg.body_roll, roll_in, pitch_in, self.f.v14c > 0.0, dt);
         // 17
-        self.hooks.engine_and_suspension(&mut self.f, rays);
+        self.hooks.suspension(&mut self.f, rays);
+        let neg_14c = -0.0 - self.f.v14c;
+        let ei = engine::gather(
+            body,
+            [rear_mid[0], rear_mid[1], rear_mid[2]],
+            [self.wheels[3].spin, self.wheels[2].spin],
+            [self.wheels[3].slip_speed, self.wheels[2].slip_speed],
+            crate::wheel::SETTINGS_E0,
+            [self.input.steer, self.input.p18, self.input.p38],
+            self.f.v14c,
+            self.ground.all_wheels_time,
+            self.f.t8c,
+            self.f.v1924,
+            normal,
+            dt,
+        );
+        self.engine.update(&self.cfg.engine, &ei, body);
+        self.hooks.draft_state(&mut self.f);
         // 18
         let b = body.rotation_columns();
         let bw = body.angular_velocity();
@@ -431,7 +441,7 @@ impl<H: Hooks> VehicleSim<H> {
             pedal_a: self.input.p18,
             pedal_b: self.input.p38,
             flag_4c: self.input.flag_4c,
-            use_pedal_b: self.f.b12d,
+            use_pedal_b: self.engine.reversing,
             speed_mph,
             forward_mph: fwd_mph,
             linear_velocity: body.linear_velocity(),
@@ -447,7 +457,6 @@ impl<H: Hooks> VehicleSim<H> {
             body.apply_torque(dt, t);
         }
         // 19
-        let neg_14c = -0.0 - self.f.v14c;
         let gate = if 0.0 > neg_14c { 0.0 } else { neg_14c };
         let wi = weight_transfer::Inputs {
             velocity: body.linear_velocity(),
@@ -469,7 +478,7 @@ impl<H: Hooks> VehicleSim<H> {
         let da = DriftArgs {
             area_flag,
             area_factor,
-            grounded_driving: normal && !self.f.b12d,
+            grounded_driving: normal && !self.engine.reversing,
             steer: self.input.steer,
             brake: self.input.p18,
             gas: self.input.p38,
@@ -493,9 +502,9 @@ impl<H: Hooks> VehicleSim<H> {
             wheels_on_ground: self.ground.wheels_on_ground,
             rear_power: self.cfg.engine.rear_wheel_power,
             front_power: self.cfg.engine.front_wheel_power,
-            e108: self.f.e108,
-            e10c: self.f.e10c,
-            e110: self.f.e110,
+            e108: self.engine.accel,
+            e10c: self.engine.hammer_torque,
+            e110: self.engine.traction,
             v134: self.f.v134,
             brake_rear: self.brake.rear,
             brake_front: self.brake.front,
@@ -512,7 +521,7 @@ impl<H: Hooks> VehicleSim<H> {
             normals: std::array::from_fn(|k| rays[k].normal),
             loads: self.weight.loads,
             grounded: std::array::from_fn(|k| rays[k].grounded),
-            b12d: self.f.b12d,
+            b12d: self.engine.reversing,
             dt,
         };
         drive::run(&mut self.wheels, &self.front, &self.rear, body, &di, &self.drive_tweaks);
@@ -743,5 +752,21 @@ mod tests {
             tilted |= b.angular[0] != 0.0;
         }
         assert!(tilted && s.ground.air_time_major > 0.1);
+    }
+
+    #[test]
+    fn full_gas_turns_the_rear_wheels_through_engine_and_drive() {
+        // acceleration curve 10 -> engine term 10 * 0.44694445 = 4.4694445; drive = (0 + 4.469) * traction 1 * rear power 1;
+        // the rear wheels gain (inertia + effective mass) * drive * dt: positive and equal on both sides
+        let mut s = sim();
+        s.cfg.engine.acceleration_vs_speed = crate::Curve::new(vec![10.0, 10.0], 100.0, 1.0);
+        s.cfg.engine.rear_wheel_power = 1.0;
+        s.input.p38 = 1.0;
+        s.f.ground_normal = [0.0; 4];
+        let mut b = SimpleBody::default();
+        s.step(&mut b, &mut grounded_rays(), 1.0 / 60.0, false);
+        assert!((s.engine.accel - 4.4694445).abs() < 1e-5 && s.engine.traction == 1.0);
+        assert!(s.wheels[2].spin > 0.0 && s.wheels[2].spin == s.wheels[3].spin, "{} {}", s.wheels[2].spin, s.wheels[3].spin);
+        assert_eq!(s.wheels[0].spin, 0.0);
     }
 }

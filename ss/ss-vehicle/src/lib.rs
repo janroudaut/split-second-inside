@@ -12,6 +12,7 @@ pub mod catchup;
 pub mod collision;
 pub mod drift;
 pub mod drive;
+pub mod engine;
 pub mod curve;
 pub mod gates;
 #[cfg(test)]

@@ -632,6 +632,19 @@ check("helpers: 0x8d5130 effective mass (338 bytes, cdecl, motion slot +0x28 and
 check("golden vectors: specs/data/vehicle-golden-*.tsv are exactly what the interpreter tools/vehicle/emu.py produces from the executable bytes (inputs seeded; the Rust tests compare bit-for-bit)",
       subprocess.run([sys.executable, os.path.join(ROOT, "tools/vehicle/golden.py"), "check"], capture_output=True).returncode == 0)
 
+# ---------------------------------------------------------------- 8e. phase C: engine
+check("engine gather 0x8bdbb0 (828 bytes, ret 8) calls only 0x8d0af0 (875 bytes, ret 0x3c = 15 stack arguments) with this = veh+0x100; 0x8d0af0 calls the curve evaluator (acceleration +0x50, skid +0xc0, rear slip +0x130, braking +0x1a0, reversing +0x210, traction +0x2d0 / +0x288), "
+      "the hammer-on 0x8d0530 (481 bytes, ret 0x10) and the gas turning torque 0x8d0720 (530 bytes, ret 0xc); the holder constructor 0x8d04e0 sets +0x14 = 1.0 and clears the rest",
+      real_end(0x8BDBB0) == 828 and retn(0x8BDBB0) == ("ret", "8") and calls(0x8BDBB0) == [0x8D0AF0] and ("add", "ecx, 0x100") in seq(0x8BDBB0)
+      and real_end(0x8D0AF0) == 875 and retn(0x8D0AF0) == ("ret", "0x3c") and real_end(0x8D0530) == 481 and retn(0x8D0530) == ("ret", "0x10") and real_end(0x8D0720) == 530 and retn(0x8D0720) == ("ret", "0xc")
+      and calls(0x8D0AF0) == [0x579220] * 7 + [0x8D0530, 0x8D0720]
+      and [x.op_str for x in insns(0x8D0AF0) if x.mnemonic == "add" and x.op_str.startswith("ecx, 0x")] == ["ecx, 0x50", "ecx, 0x130", "ecx, 0xc0", "ecx, 0x1a0", "ecx, 0x210", "ecx, 0x288"] and ("lea", "ecx, [eax + 0x2d0]") in seq(0x8D0AF0)
+      and real_end(0x8D04E0) == 72 and ("movss", "dword ptr [eax + 0x14], xmm1") in seq(0x8D04E0) and ("movss", "xmm1, dword ptr [0xba0b20]") in seq(0x8D04E0))
+check("engine: no gearbox. The Engine settings block (registrar 0x8e3bc0) has no gear, ratio or RPM entry; the only `gear` / `transmission` / `clutch` strings of the image (hkpVehicleDefaultTransmission, currentGear, ...) are Havok reflection data of the vehicle kit, "
+      "which the cars do not use (chapter 6); engine data constants: 0.2 gas band (0xd48b98), 2.0 yaw rate (0xd48b88), 0.7 / 0.9 steering thresholds, with no tweak registration",
+      not any(re.search(r"gear|rpm|clutch|transmission", r_.split("\t")[3], re.I) for r_ in open(os.path.join(ROOT, "analysis/vehicle-registry-all.tsv")).read().split("\n")[1:] if r_.count("\t") > 3 and r_.split("\t")[2].startswith("Engine"))
+      and [round(f32(data, a_), 6) for a_ in (0xD48B98, 0xD48B88, 0xBAD4E0, 0xBA1C50)] == [0.2, 2.0, 0.7, 0.9] and all(tweak_name(data, a_) is None for a_ in (0xD48B98, 0xD48B88)))
+
 # ---------------------------------------------------------------- 9. byte fingerprints of the transcribed functions
 fp = {0x8C1450: None, 0x8BE590: None, 0x8BFD60: None, 0x8D2490: None, 0x8D1DC0: None, 0x8D1890: None, 0x579220: None, 0x5791F0: None,
       0x8D4120: None, 0x8DC600: None, 0x8DC6C0: None, 0x8BD830: None, 0x8BC810: None, 0x8CF4F0: None, 0x8CF1B0: None, 0x8D3000: None,
@@ -639,7 +652,8 @@ fp = {0x8C1450: None, 0x8BE590: None, 0x8BFD60: None, 0x8D2490: None, 0x8D1DC0: 
       0x8D38E0: None, 0x8D3830: None, 0x8D3170: None, 0x8BDEF0: None, 0x82A2E0: None, 0x8CDAA0: None, 0x8CD730: None, 0x8D4670: None, 0x6292A0: None, 0x7AEBD0: None,
       0x8D2720: None, 0x8BFF30: None, 0x8CE010: None, 0x8CE780: None, 0x8E2650: None, 0x8BE060: None, 0x8BEAE0: None, 0x8D5130: None, 0x65F850: None, 0x65F8B0: None,
       0x667590: None, 0x667AF0: None, 0x6674D0: None, 0x405600: None, 0x644F60: None, 0x6450C0: None, 0x644CE0: None, 0x644ED0: None, 0x644E10: None, 0x4AF7B0: None,
-      0x410AB0: None, 0x4496D0: None, 0x8284B0: None, 0x791BE0: None}
+      0x410AB0: None, 0x4496D0: None, 0x8284B0: None, 0x791BE0: None,
+      0x8BDBB0: None, 0x8D0AF0: None, 0x8D0530: None, 0x8D0720: None, 0x8D04E0: None}
 prints = {hex(a): digest(a) for a in fp}
 fpfile = os.path.join(ROOT, "specs/data/vehicle-update-fingerprints.tsv")
 if os.path.exists(fpfile):
