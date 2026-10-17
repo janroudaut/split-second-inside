@@ -16,6 +16,7 @@ by default.
 | C4 | Constant vertical or horizontal FOV? | **decided** | constant width (computed for 16:9); the given FoV = vertical angle at 16:9 [obs] |
 | C5 | `ss-render` → `ssark` link? | **decided** | no: an `ss-assets` crate sits in between |
 | C6 | Gamepad thresholds and mapping | **important result** | the game reads gamepads through **DirectInput 8**; XInput is used **only for vibration** |
+| C7 | Which pads the port accepts | **decided (user, 2026-10-17)** | accept as many pads as possible: every pad that connects is bound with the Xbox 360 table (a deliberate departure from the original, where an unknown product had an empty table) |
 | B1 | What do the `0x…` keys hash? | **resolved for the pass keys [obs]** | CRC-32 of the lower-case pass name (18 of 19 from exe literals); IRDS and material keys still open |
 | B2 | ×4 offsets and word-swapped `u64` | **inferred (strong)** | console heritage: data designed for big-endian machines (word order of the `u64` only [obs]) |
 | B3 | `r0108` variant B | **resolved [obs]** | the variant A body behind a prefix describing three extra vertex streams (position + normal, bone indices, weights); the reader is not located |
@@ -160,3 +161,8 @@ confirm it, the `r0108` loader would have to be read in the exe (not traced).
 | B3 — `r0108` variant B | prefix of 24-byte records and 36-byte groups; 3 extra streams (float16 position + normal, indices, weights) | the extra unit of 673 groups; the reader in the exe |
 | B4 — 5,751 `.bin` without `r0108` | 5,409 streamed DDS (full-size texture of the odd SXET entry of a level, matched by order) + 342 in resident | the name prefix; 226 non-DDS payloads |
 | B6 — meshes outside the box | float16 rounding at coordinates above 512 (1,247 of 1,255) | 8 meshes of `levels/graveyard/_unnamed/c14a787d.r0108` |
+
+### C7 — Which pads the port accepts **Decided by the user: as many as possible**
+The original binds pads by product: Xbox 360 pads get table 0 (45 bound rows), every unknown product gets table 1, which is empty (`docs/18` section 8.1) **[obs]**.
+The port departs from this on purpose: every pad that connects receives the Xbox 360 table, so any controller known to the pad library plays at once **[obs]** in `EventInput` (`ss-engine/src/input.rs`).
+Follow-ups that the decision implies, none implemented **[?]**: a fallback layout for pads without a standard mapping (gilrs reports raw, unlabelled codes), wheels (device classes 2 to 13 of the original), and user rebinding.

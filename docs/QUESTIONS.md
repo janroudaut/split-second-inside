@@ -20,4 +20,3 @@
 
 ## Questions from agent T9 (gamepads, resolutions) — block nothing
 - The Windows build of the workspace (and so of `gilrs` through its native backend) is untested: no Windows target is installed.
-- Unknown pads have no default binding in the original (table 1 is empty). Should the port bind every non-Xbox pad with the Xbox 360 table by default (a modern behaviour, off by default per the fidelity rule)?
