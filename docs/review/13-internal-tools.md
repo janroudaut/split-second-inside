@@ -216,7 +216,7 @@ with **CRLF** line endings (1,302 / 1,302). A real example (`out/resident/_unnam
 	'multiplier - level 1' = 0.0 (0.0, 10.0);
 ```
 
-Grammar deduced from the 390,935 assignments read:
+Grammar deduced from the 390,935 assignment lines read (all lines are read by the regular expression; not all are loaded by the game, see the reconciliation below):
 
 ```text
 file        ::= { section }
@@ -232,6 +232,8 @@ apostrophes 24,912, integers 13,194, empty 10,248, **bare words** 9,669 (enumera
 `COMPLETIONIST`..., 845 distinct words), arrays 4,879. Outside apostrophes, the **only punctuation signs** in assignment
 bodies are `( ) , [ ]` (254,545 times the parentheses and comma, 4,879 times the brackets): `!`, `:`, `=`, `;` are
 structural.
+
+**[obs]** Reconciliation with the `ss-assets` loader (`docs/23` § 6, `check_assets_crate.py`): of the 390,935 lines, 374,356 are loaded as entries, 10,248 are empty values, 25 are dropped (24 ranges starting with a word, 1 list starting with a word) and 6,306 are unloadable: the lines `NAME0; = true;` / `false;`, where the exe's lexer ends the name at `;` (the 6,306 are all counted among the booleans, 84,052 − 6,306 = 77,746 loaded). **[inf]** The count of 390,935 is therefore a count of lines of the grammar, not of settings reaching the game.
 
 ### 5.2 The tokens: 18 names, a dead table **[obs]**
 The exe contains, at `0xd5e608`-`0xd5e64c`, a table of **18 pointers** to token names: `TOK_EOF`, `TOK_BANG`, `TOK_COMMA`,
