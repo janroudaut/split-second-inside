@@ -129,3 +129,10 @@ pub fn powerplays(data: &Path) -> Vec<FileArk> {
 pub fn resident(data: &Path) -> FileArk {
     FileArk::open(&data.join("resident.ark"))
 }
+
+/// Asserts that every `(key, value)` pair is present with that value in `fig`.
+pub fn expect(fig: &std::collections::BTreeMap<String, u64>, want: &[(&str, u64)]) {
+    for (k, v) in want {
+        assert_eq!(fig.get(*k).copied(), Some(*v), "figure {k}");
+    }
+}

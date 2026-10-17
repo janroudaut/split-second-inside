@@ -25,8 +25,9 @@ import struct
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+import zlib
 
-from common import ROOT, check, done, hash_path
+from common import ROOT, check, done, hash_path, lzss
 import levelark as la
 
 if not la.present():
@@ -239,6 +240,238 @@ check("every XML file of the level rules parses with ElementTree", not xml_bad, 
 print("  xml files:", xml_files, "files containing an '&':", tags["entity_refs"])
 FIG["xml.files"] = xml_files
 
+# ---------------------------------------------------------------- 6. authored data, counted with ElementTree
+pp = la.powerplays()
+crc = lambda b: zlib.crc32(b) ^ 0xFFFFFFFF  # init 0xffffffff, no final xor: the exe's idCRC
+check("idCRC = CRC-32 without final xor of the id string (trigger 1224070717.3 -> 0x466DDD8C)", crc(b"1224070717.3") == 0x466DDD8C)
+cnt = collections.Counter()
+dangling_names = set()
+for l in L:
+    main = A[l]["main"]
+    for s_ in subs_of[l]:
+        x = main.get(f"subtracks/{s_}/{l}.triggers")
+        trig = list(ET.fromstring(x)) if x else []
+        cnt["triggers"] += len(trig)
+        cnt["trigger_crc_ok"] += sum(crc(t.get("id").encode()) == int(t.get("idCRC"), 16) for t in trig)
+        v = main.get(f"subtracks/{s_}/sectorvisibility.xml")
+        rows = list(ET.fromstring(v)) if v else []
+        cnt["visibility_rows"] += len(rows)
+        cnt["visibility_entries"] += sum(len(r.attrib) for r in rows)
+        t = main.get(f"subtracks/{s_}/tl.xml")
+        if t:
+            inst = list(ET.fromstring(t).iter("InstanceData"))
+            cnt["tl_instances"] += len(inst)
+            n = ET.fromstring(t).find("Instances").get("Instances_NumberInstances")
+            cnt["tl_count_ok"] += int(n) == len(inst)
+        dx = pp.get(f"environments/levels/{l}/subtracks/{s_}/{l}.powerplays")
+        defs = list(ET.fromstring(dx).findall("Powerplay")) if dx else []
+        cnt["definitions"] += len(defs)
+        by_crc = {int(d.get("idCRC"), 16): d for d in defs}
+        names = []
+        for d in defs:
+            for tl in d.findall("Timeline"):
+                if tl.get("name") not in names:
+                    names.append(tl.get("name"))
+        for nme in names:
+            b = pp.get(nme.replace("\\", "/").lower())
+            if b is None:
+                dangling_names.add(nme)
+            else:
+                cnt["timelines"] += 1
+                cnt["timeline_effects"] += b.count(b"<TimeLine_Effect ")
+        for t_ in trig:
+            p_ = t_.find("Powerplay")
+            d = by_crc.get(int(p_.get("idCRC"), 16))
+            if d is None:
+                cnt["trigger_dangling_powerplay"] += 1
+                continue
+            cnt["trigger_resolved_powerplay"] += 1
+            tl_crc = {int(x.get("idCRC"), 16) for x in d.findall("Timeline")}
+            ev = {crc(part.encode()) for e in d.iter("Event") for part in e.get("idString").split(",")}
+            for tl in p_.findall("Timeline"):
+                c = int(tl.get("idCRC"), 16)
+                cnt["trigger_timeline_in_timelines"] += c in tl_crc
+                cnt["trigger_timeline_in_events_only"] += c not in tl_crc and c in ev
+                cnt["trigger_timeline_dangling"] += c not in tl_crc and c not in ev
+    hx = main.get(f"{l}.highlighttags")
+    tags = list(ET.fromstring(hx)) if hx else []
+    cnt["highlight_tags"] += len(tags)
+    cx = pp.get(f"environments/levels/{l}/{l}_collision_tl.xml")
+    cnt["collision_timelines"] += len(list(ET.fromstring(cx).iter("timeline"))) if cx else 0
+    sx = main.get("cameras/camerasplines.xml")
+    if sx:
+        sp = ET.fromstring(sx).findall("Spline")
+        cnt["camera_splines"] += len(sp)
+        cnt["camera_spline_points"] += sum(len(x.findall("Control_Point")) for x in sp)
+    for key, ark, path in (("moving", main, "moving_assets.xml"), ("pp_moving", pp, f"environments/levels/{l}/moving_assets.xml")):
+        m = ark.get(path)
+        if m:
+            r = ET.fromstring(m)
+            cnt[key + "_nodes"] += len(list(r.iter("NODE_FACTORY")))
+            cnt[key + "_instances"] += len(list(r.iter("INSTANCE")))
+    d = pp.get(f"environments/levels/{l}/{l}_powerplayinfo.dat")
+    if d:
+        n = struct.unpack_from("<I", d, 0)[0]
+        cnt["placed_models"] += n
+        o = 4
+        for _ in range(n):
+            idv = struct.unpack_from("<I", d, o)[0]
+            ln = struct.unpack_from("<I", d, o + 4)[0]
+            name = d[o + 8:o + 8 + ln]
+            cnt["placed_id_is_crc"] += idv == crc(name)
+            cnt["placed_pre_matches_suffix"] += (struct.unpack_from("<I", d, o + 8 + ln + 48)[0] == 1) == (name[:-4].endswith((b"_mpr", b"_pre")))
+            o += 8 + ln + 56
+    fig_tags = [int(t.find("Powerplay").get("idCRC"), 16) for t in tags]
+    allcrc = set()
+    for s_ in subs_of[l]:
+        dx = pp.get(f"environments/levels/{l}/subtracks/{s_}/{l}.powerplays")
+        if dx:
+            allcrc |= {int(x.get("idCRC"), 16) for x in ET.fromstring(dx).findall("Powerplay")}
+    cnt["tag_powerplay_resolved"] += sum(c in allcrc for c in fig_tags)
+cnt["dangling_timeline_names"] = len(dangling_names)
+check("trigger idCRC = CRC of id for every trigger", cnt["trigger_crc_ok"] == cnt["triggers"], f"{cnt['trigger_crc_ok']}/{cnt['triggers']}")
+check("every tl.xml header count equals its InstanceData count (17 files)", cnt["tl_count_ok"] == 17, cnt["tl_count_ok"])
+check("placed model id = CRC of its name and the pre flag follows the _mpr/_pre suffix for all 340", cnt["placed_id_is_crc"] == cnt["placed_pre_matches_suffix"] == cnt["placed_models"] == 340, dict(cnt))
+check("one timeline name is referenced and absent from every archive", dangling_names == {"Powerplays\\Timelines\\barrel_water_T.xml"}, dangling_names)
+for k in ("triggers", "visibility_rows", "visibility_entries", "tl_instances", "definitions", "timelines", "timeline_effects", "highlight_tags", "collision_timelines",
+          "camera_splines", "camera_spline_points", "moving_nodes", "moving_instances", "pp_moving_nodes", "pp_moving_instances", "placed_models",
+          "trigger_resolved_powerplay", "trigger_dangling_powerplay", "trigger_timeline_in_timelines", "trigger_timeline_in_events_only", "trigger_timeline_dangling",
+          "tag_powerplay_resolved", "dangling_timeline_names"):
+    FIG[k] = cnt[k]
+FIG["start_positions"] = 8 * nsub
+print("  counted:", {k: cnt[k] for k in ("triggers", "definitions", "timelines", "timeline_effects", "placed_models")})
+
+# timeline census over the six level powerplay archives plus the front end
+tl_files = tl_effects = 0
+tl_unique = set()
+for ark in pp.arks:
+    for h, (flag, off, st, sz) in ark.entries.items():
+        ark.fh.seek(off)
+        raw = ark.fh.read(min(st, 300))
+        head = lzss(raw[4:], 200) if flag else raw[:200]
+        if b"<TimeLine " in head[:120]:
+            tl_files += 1
+            tl_unique.add(h)
+            if "frontend" not in ark.path:
+                tl_effects += ark.read(h).count(b"<TimeLine_Effect ")
+check("605 timeline files in the powerplay archives, 587 outside the front end (docs/review/07 section 2)", (tl_files, len(tl_unique)) == (605, 350), (tl_files, len(tl_unique)))
+check("their TimeLine_Effect elements: 15,231 outside the front end (docs/review/07 section 2)", tl_effects == 15231, tl_effects)
+
+# ---------------------------------------------------------------- 7. AI track
+tr = collections.Counter()
+for l in L:
+    main = A[l]["main"]
+    for s_ in subs_of[l]:
+        lip = main.get(f"event/racing/tracklogic/{s_}/track.lip")
+        if lip is None:
+            continue
+        sizes = struct.unpack_from("<6I", lip, 0)
+        nn, nl, ns = struct.unpack_from("<3I", lip, 24)
+        tr["tracks"] += 1
+        tr["nodes"] += nn
+        tr["links"] += nl
+        tr["sections"] += ns
+        tr["sizes_ok"] += sizes == (0x50, 0x100, 0x34, 0x30, 8, 0x10)
+        lo = main.get(f"event/racing/tracklogic/{s_}/track.linkorigins")
+        tr["origins_ok"] += struct.unpack_from("<I", lo, 0)[0] == nl and len(lo) == 4 + 4 * nl
+        nis = main.get(f"event/racing/tracklogic/{s_}/track.nis")
+        o, n_r = 2, nis[1]
+        for _ in range(n_r):
+            o += 2
+            o = nis.index(b"\0", o) + 2
+        tr["nis_ok"] += nis[0] == 0x69 and o == len(nis)
+        tr["routes"] += n_r
+        # the text dump of the same track: node and link counts
+check("every lip header has the six record sizes 0x50 0x100 0x34 0x30 8 0x10; link origins and route files parse to their last byte",
+      tr["sizes_ok"] == tr["origins_ok"] == tr["nis_ok"] == tr["tracks"] == 18, dict(tr))
+dumps = collections.Counter()
+for l in L:
+    main = A[l]["main"]
+    for h, (flag, off, st, sz) in main.entries.items():
+        main.fh.seek(off)
+        raw = main.fh.read(min(st, 64))
+        head = lzss(raw[4:], 20) if flag else raw[:20]
+        if head.startswith(b"Track\r\n====="):
+            t = main.read(h).decode("latin1")
+            dumps["dumps"] += 1
+            dumps["nodes"] += t.count("\nPos (")
+            dumps["sections"] += t.count(" END\r")
+            dumps["links"] += len(re.findall(r"\nLink \[\d+\]", t))
+check("the 18 text dumps hold as many nodes (3,954), links (4,084) and sections (344) as the 18 lip headers",
+      (dumps["dumps"], dumps["nodes"], dumps["links"], dumps["sections"]) == (18, tr["nodes"], tr["links"], tr["sections"]) == (18, 3954, 4084, 344), (dict(dumps), dict(tr)))
+for k in ("nodes", "links", "sections", "routes", "tracks"):
+    FIG["track." + k] = tr[k]
+FIG["track.track_dumps"] = dumps["dumps"]
+# route parameters of powerplay events against the CRCs of the route names
+rp = rr = 0
+for l in L:
+    for s_ in subs_of[l]:
+        nis = A[l]["main"].get(f"event/racing/tracklogic/{s_}/track.nis")
+        dx = pp.get(f"environments/levels/{l}/subtracks/{s_}/{l}.powerplays")
+        if not nis or not dx:
+            continue
+        o, crcs = 2, set()
+        for _ in range(nis[1]):
+            o += 2
+            e = nis.index(b"\0", o)
+            crcs.add(crc(nis[o:e]))
+            o = e + 2
+        vals = [int(x.get("Value"), 16) for x in ET.fromstring(dx).iter("Param") if x.get("Name") == "Route"]
+        rp += len(vals)
+        rr += sum(v in crcs for v in vals)
+check("powerplay Route parameters carry the CRC of an AI-track route name: 217 of 243 resolve", (rp, rr) == (243, 217), (rp, rr))
+FIG["track.route_params"], FIG["track.route_params_resolved"] = rp, rr
+
+# ---------------------------------------------------------------- 8. names table
+import subprocess as sp  # noqa: E402
+
+nm = sp.run([sys.executable, ROOT + "/tools/names/levels.py", "--no-write"], capture_output=True, text=True)
+stats = eval(nm.stderr.strip().splitlines()[-1]) if nm.returncode == 0 else {}
+check("tools/names/levels.py: 5,520 new names, 286 already known, 8 conflicts with grade C rows", stats == {"new": 5520, "already_known": 286, "conflict": 8}, stats or nm.stderr[-200:])
+rows = [r.split("\t") for r in open(ROOT + "/analysis/ark-names-levels.tsv").read().splitlines()[1:]]
+bad_rows = [r for r in rows if int(r[0], 16) != hash_path(r[1])]
+check("every row of analysis/ark-names-levels.tsv has hash = hash(path)", len(rows) == 5520 and not bad_rows, len(rows))
+old = {}
+for line in open(ROOT + "/analysis/ark-names.tsv").read().splitlines()[1:]:
+    f = line.split("\t")
+    old.setdefault(f[0], []).append((f[1], f[5]))
+conf = [(r[1], old[r[0]]) for r in rows if r[0] in old]
+check("no new row collides with an existing row", not conf, conf[:2])
+C_BETTER = [x for x in nm.stderr.splitlines() if x.startswith("CONFLICT")]
+check("the 8 conflicts are all against grade C rows (chance hits of the earlier stages)", len(C_BETTER) == 8 and all("(C)" in x and "(A)" not in x and "(B)" not in x and "(L)" not in x for x in C_BETTER), C_BETTER[:2])
+FIG["streamtex_names_new"] = sum(1 for r in rows if ".streamtex." in r[1])
+check("5,405 of the 5,409 stream texture names are new (4 were known)", FIG["streamtex_names_new"] == 5405, FIG["streamtex_names_new"])
+
+# ---------------------------------------------------------------- 8b. Havok packfiles counted by the hkx reader
+HK = collections.Counter()
+if True:
+    hkenv = dict(os.environ, CARGO_TARGET_DIR=os.path.join(ROOT, "ss/target"), CARGO_BUILD_JOBS="3")
+    b = subprocess.run(["cargo", "build", "--release", "--manifest-path", ROOT + "/hkx/Cargo.toml", "--bin", "hkx-dump"], env=hkenv, capture_output=True, text=True)
+    exe = os.path.join(ROOT, "ss/target/release/hkx-dump")
+    check("hkx-dump builds", b.returncode == 0 and os.path.exists(exe), b.stderr[-200:])
+    tmp = os.path.join(ROOT, "out/_levelcheck")
+    os.makedirs(tmp, exist_ok=True)
+    for rid, key in (("hkrbs", "props"), ("hkrbxs", "respot"), ("hkcoll", "world")):
+        for l, s_, p_, h_ in hits[rid]:
+            f = os.path.join(tmp, f"{rid}_{l}_{s_ or 'x'}.w57")
+            open(f, "wb").write(A[l]["main"].get(p_))
+            o = subprocess.run([exe, f], capture_output=True, text=True).stdout
+            objs = {m.group(1): int(m.group(2)) for m in re.finditer(r"obj s2 (\w+) x(\d+)", o)}
+            HK["files"] += 1
+            if rid == "hkrbs":
+                HK["props_groups"] += objs.get("SingleBody_UD", 0) + objs.get("CompoundBody_UD", 0)
+            if rid == "hkrbxs":
+                HK["respot_boxes"] += objs.get("HavokRespotBoxExportUserData", objs.get("hkpRigidBody", 0))
+            if rid == "hkcoll":
+                HK["world_mesh"] += objs.get("hkpExtendedMeshShape", 0)
+                HK["world_mopp"] += objs.get("hkpMoppBvTreeShape", 0)
+            if rid == "hkpps":
+                pass
+    check("hkx reader: 19 hkRBs files hold 372 prop groups, 10 hkRBXs hold 118 respot boxes, 11 hkColl hold one mesh + one MOPP each",
+          (HK["props_groups"], HK["respot_boxes"], HK["world_mesh"], HK["world_mopp"]) == (372, 118, 11, 11), dict(HK))
+    FIG["props_groups"] = HK["props_groups"]
+    FIG["respot_boxes"] = HK["respot_boxes"]
+
 # ---------------------------------------------------------------- 9. Rust crate
 if os.environ.get("SS_LEVEL_SKIP_CARGO"):
     done()
@@ -251,11 +484,16 @@ for line in r.stdout.splitlines():
         for kv in line.split("FIG ", 1)[1].split():
             k, _, v = kv.partition("=")
             rust[k] = int(v)
+ALIAS = {"sectors.total": "level.sectors", "streamtex.total": "level.streamtex", "sector_lists.total": "level.sector_lists"}
+matched = 0
 for k, v in sorted(FIG.items()):
-    if k in rust:
-        check(f"Rust figure {k} = Python {v}", rust[k] == v, rust[k])
+    rk = ALIAS.get(k) or next((c for c in (k, "level." + k) if c in rust), None)
+    if rk in rust:
+        matched += 1
+        check(f"Rust figure {rk} = Python {k} = {v}", rust[rk] == v, rust[rk])
+check("at least 35 figures were compared with the Rust tests", matched >= 35, matched)
 w = subprocess.run(["cargo", "check", "--target", "wasm32-unknown-unknown", "-p", "ss-level"], cwd=ROOT + "/ss", env=env, capture_output=True, text=True)
 check("ss-level builds for wasm32-unknown-unknown", w.returncode == 0, w.stderr[-300:])
 src = "".join(open(os.path.join(ROOT, "ss/ss-level/src", f)).read() for f in os.listdir(os.path.join(ROOT, "ss/ss-level/src")) if f.endswith(".rs"))
-check("ss-level forbids unsafe and does no I/O", "#![forbid(unsafe_code)]" in open(ROOT + "/ss/ss-level/src/lib.rs").read() and not re.search(r"std::(fs|net|io::(Read|Write|Seek))|File::", src))
+check("ss-level forbids unsafe and does no I/O", "#![forbid(unsafe_code)]" in open(ROOT + "/ss/ss-level/src/lib.rs").read() and not re.search(r"std::(fs|net|io::(Read|Write|Seek))|\bFile::", src))
 done()

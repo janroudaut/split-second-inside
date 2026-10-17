@@ -10,8 +10,8 @@ use std::collections::BTreeMap;
 #[test]
 fn streaming_layout_matches_the_manifest() {
     let data = data_or_skip!();
-    let mut fig: BTreeMap<&str, u64> = BTreeMap::new();
-    let mut add = |k: &'static str, v: u64| *fig.entry(k).or_default() += v;
+    let mut fig: BTreeMap<String, u64> = BTreeMap::new();
+    let mut add = |k: &'static str, v: u64| *fig.entry(k.to_string()).or_default() += v;
     for (name, main, statics, stream) in common::levels(&data) {
         let sid = find(main.entries(), names::hash(&format!("sectors/{name}.sectorinfo"))).expect("sector info");
         let info = SectorInfo::parse(&main.read(sid).unwrap()).unwrap();
@@ -84,6 +84,13 @@ fn streaming_layout_matches_the_manifest() {
             add("sector_extent_le_2x_size", ((hi[0] - lo[0]) <= 2.0 * info.sector_size && (hi[1] - lo[1]) <= 2.0 * info.sector_size) as u64);
         }
     }
+    common::expect(
+        &fig,
+        &[
+            ("pairs_named_by_index", 5409), ("textures", 5409), ("pool_ge_payload", 5409), ("pool_ge_total", 5409), ("pool_multiple_of_4096", 5409), ("static_models", 8424),
+            ("a_inside_b", 742), ("b_inside_a", 10), ("edge_max_a_le_sector_size", 1116), ("edge_max_b_le_sector_size", 1008), ("quads", 2536), ("quad_area_nonzero", 2536),
+        ],
+    );
     for (k, v) in &fig {
         println!("FIG streaming.{k}={v}");
     }

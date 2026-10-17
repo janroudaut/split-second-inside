@@ -165,6 +165,18 @@ fn all_levels_describe_and_agree() {
     }
     assert_eq!(dangling.len(), 1, "{dangling:?}");
     add("dangling_timeline_names", dangling.len() as u64);
+    common::expect(
+        &fig,
+        &[
+            ("levels", 11), ("sectors", 1268), ("streamtex", 5409), ("sector_lists", 38163), ("pool_multiple_of_4096", 5409), ("subtracks", 19), ("start_positions", 152),
+            ("triggers", 424), ("trigger_resolved_powerplay", 409), ("trigger_dangling_powerplay", 15), ("trigger_timeline_in_timelines", 494), ("trigger_timeline_in_events_only", 7),
+            ("trigger_timeline_dangling", 1), ("visibility_rows", 1324), ("visibility_entries", 207_338), ("tl_instances", 4353), ("definitions", 1663), ("timelines", 793),
+            ("timeline_effects", 16_961), ("effects_start_after_end", 889), ("dangling_timeline_names", 1), ("props_groups", 372), ("props_bodies", 9065), ("respot_boxes", 118),
+            ("respot_force_crash", 80), ("placed_models", 340), ("placed_pre_matches_suffix", 340), ("highlight_tags", 107), ("tag_powerplay_resolved", 98), ("collision_timelines", 249),
+            ("camera_splines", 183), ("camera_spline_points", 485), ("moving_nodes", 441), ("moving_instances", 252), ("pp_moving_nodes", 281), ("pp_moving_instances", 156),
+            ("light_rig_uses", 28), ("light_rigs_present", 28), ("absent_files", 1), ("tracks", 18), ("world_triangles", 719_813),
+        ],
+    );
     for (k, v) in &fig {
         println!("FIG level.{k}={v}");
     }

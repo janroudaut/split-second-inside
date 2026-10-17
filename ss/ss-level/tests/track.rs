@@ -47,8 +47,8 @@ fn ai_tracks_agree_with_their_dumps() {
     let data = data_or_skip!();
     let pp = common::powerplays(&data);
     let res = common::resident(&data);
-    let mut fig: BTreeMap<&str, u64> = BTreeMap::new();
-    let mut add = |k: &'static str, v: u64| *fig.entry(k).or_default() += v;
+    let mut fig: BTreeMap<String, u64> = BTreeMap::new();
+    let mut add = |k: &'static str, v: u64| *fig.entry(k.to_string()).or_default() += v;
     for (name, main, _st, stream) in common::levels(&data) {
         let a = LevelArchives { name: &name, main: &main, stream: &stream, powerplays: pp.iter().map(|x| x as &dyn ArkSource).collect(), resident: Some(&res) };
         let d = LevelDescription::build(&a);
@@ -106,7 +106,6 @@ fn ai_tracks_agree_with_their_dumps() {
             assert!(t.lip.links.iter().all(|l| (l.end_node as usize) < t.lip.nodes.len()));
             assert_eq!(t.lip.link_table.len(), t.lip.links.len());
             add("lip_tail_bytes", t.lip.tail_bytes as u64);
-            println!("{name} {} word9={} tail={}", s.letter, t.lip.word9, t.lip.tail_bytes);
             // link origins and logic info
             assert_eq!(t.link_origins.len(), t.lip.links.len());
             let lg = &t.logic;
@@ -139,6 +138,14 @@ fn ai_tracks_agree_with_their_dumps() {
         }
         assert_eq!(used.len(), tracks.len());
     }
+    common::expect(
+        &fig,
+        &[
+            ("tracks", 18), ("track_dumps", 18), ("dump_pairs", 18), ("nodes", 3954), ("links", 4084), ("sections", 344), ("nodes_position_match_dump", 3954), ("link_end_match_dump", 4084),
+            ("link_start_match_dump", 4084), ("links_in_dump", 4084), ("starting_offset_is_origin_of_first_link", 18), ("first_lap_identity", 18), ("checkpoint_ok", 18),
+            ("route_params", 243), ("route_params_resolved", 217), ("routes", 175),
+        ],
+    );
     for (k, v) in &fig {
         println!("FIG track.{k}={v}");
     }
