@@ -30,6 +30,7 @@ pub mod params;
 pub mod rest;
 pub mod settings;
 pub mod sim;
+pub mod snapshot;
 pub mod spring;
 pub mod steering;
 pub mod suspension;

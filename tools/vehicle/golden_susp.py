@@ -169,3 +169,125 @@ def suspension(seed=17, n=80):
              ("hwake", len([c for c in e.cmds if c[0] == "wake"]))]
         rows.append((inp, o))
     return rows
+
+
+def snapshot(seed=23, n=100):
+    """`0x8be590`: the kinematic snapshot, the ground frame of `0x8be1d0` and the ground-state tail."""
+    r = random.Random(seed)
+    rows = []
+    for _ in range(n):
+        e = Env()
+        e.hook(0x8BC000, lambda e_: None, pops=0)
+        e.hook(0x758980, lambda e_: e_.st.__setitem__(0, f32(math.acos(max(-1.0, min(1.0, e_.st[0]))))), pops=0)
+        inp = []
+        yaw, pit, rol = rnd_f(r, -3, 3), rnd_f(r, -0.3, 0.3), rnd_f(r, -0.3, 0.3)
+        cy, sy, cp, sp, cr, sr = math.cos(yaw), math.sin(yaw), math.cos(pit), math.sin(pit), math.cos(rol), math.sin(rol)
+        R = [[cy * cr + sy * sp * sr, cp * sr, -sy * cr + cy * sp * sr], [-cy * sr + sy * sp * cr, cp * cr, sy * sr + cy * sp * cr], [sy * cp, -sp, cy * cp]]
+        if r.random() < 0.1:
+            R[2] = [0.0, 0.0, 0.0]
+        for k in range(3):
+            for j in range(3):
+                e.wf(BODY + 0xE0 + 0x10 * k + 4 * j, f32(R[k][j]))
+        cols = [[e.rf(BODY + 0xE0 + 0x10 * k + 4 * j) for j in range(4)] for k in range(3)]
+        origin = [rnd_f(r, -50, 50), rnd_f(r, 0, 5), rnd_f(r, -50, 50), 0.0]
+        e.setf(BODY, 0x110, origin)
+        speed_case = r.choice([0, 1, 1, 2, 3])
+        vel = [0.0, 0.0, 0.0, 0.0] if speed_case == 0 else [rnd_f(r, -4, 4), rnd_f(r, -2, 2), rnd_f(r, -10, 60), 0.0] if speed_case != 2 else [rnd_f(r, -0.2, 0.2), 0.0, rnd_f(r, -0.2, 0.2), 0.0]
+        ang = [rnd_f(r, -1, 1), rnd_f(r, -1.5, 1.5), rnd_f(r, -1, 1), 0.0]
+        e.setf(BODY, 0x1A0, vel)
+        e.setf(BODY, 0x1B0, ang)
+        pl = [rnd_f(r, -5, 5) for _ in range(3)]
+        pa = [rnd_f(r, -2, 2) for _ in range(3)]
+        e.setf(VEH, 0x17BC, pl)
+        e.setf(VEH, 0x17CC, pa)
+        inp += [("fcols", [x for row in cols for x in row]), ("forigin", origin), ("fvel", vel), ("fang", ang), ("fpl", pl), ("fpa", pa)]
+        # snapshot columns of the previous update are stale input of 0x8bc000 only; frame rows keep their old value when no wheel is down
+        old = [rnd_f(r, -1, 1) for _ in range(9)]
+        for k in range(3):
+            e.setf(VEH, 0x1824 + 0x10 * k, old[3 * k:3 * k + 3])
+        inp.append(("fold", old))
+        count = r.choice([0, 1, 2, 3, 4, 4])
+        e.w32(VEH + 0x1854, count)
+        gr = [int(r.random() < 0.7) for _ in range(4)]
+        for k in range(4):
+            e.wb(VEH + 0x18A6 + k, bytes([gr[k]]))
+            d = [rnd_f(r, -0.1, 0.1), -1.0, rnd_f(r, -0.1, 0.1), 0.0]
+            nn = [rnd_f(r, -0.5, 0.5), rnd_f(r, 0.3, 1.0), rnd_f(r, -0.5, 0.5), 0.0]
+            e.setf(VEH, 0x420 + 0x10 * k, d)
+            e.setf(VEH, 0x460 + 0x10 * k, nn)
+            inp += [("dir%d" % k, d), ("nrm%d" % k, nn)]
+        inp += [("igr", gr), ("icount", count)]
+        # snapshot columns written by the previous update (read by the forward fallback only after being overwritten: kept for completeness)
+        state = r.choice([0, 1, 2, 3, 4])
+        e.w32(VEH + 0x186C, state)
+        tm = [rnd_f(r, 0, 0.6) for _ in range(3)]
+        e.wf(VEH + 0x1890, tm[0])
+        e.wf(VEH + 0x1894, tm[1])
+        e.wf(VEH + 0x1898, tm[2])
+        cs, cp_ = rnd_f(r, 0, 1.5), rnd_f(r, 0, 1.0)
+        e.wf(VEH + 0x1900, cs)
+        e.wf(VEH + 0x1904, cp_)
+        inp += [("istate", state), ("ftm", tm), ("fcs", cs), ("fcp", cp_)]
+        dt = r.choice([f32(1 / 60), f32(1 / 30)])
+        inp.append(("fdt", dt))
+        e.run_fn(0x8BE590, ecx=VEH, args=[dt])
+        o = [("pos", e.getf(VEH, 0x175C, 3)), ("cols", e.getf(VEH, 0x177C, 3) + e.getf(VEH, 0x178C, 3) + e.getf(VEH, 0x179C, 3)),
+             ("lin", e.getf(VEH, 0x17BC, 3)), ("ang", e.getf(VEH, 0x17CC, 3)), ("plin", e.getf(VEH, 0x17DC, 3)), ("pang", e.getf(VEH, 0x17EC, 3)),
+             ("spd", e.rf(VEH + 0x17FC)), ("angle", e.rf(VEH + 0x1800)), ("loc", e.getf(VEH, 0x1804, 3)), ("dirn", e.getf(VEH, 0x1814, 3)),
+             ("frame", e.getf(VEH, 0x1824, 3) + e.getf(VEH, 0x1834, 3) + e.getf(VEH, 0x1844, 3)),
+             ("ostate", e.r32(VEH + 0x186C)), ("otm", [e.rf(VEH + 0x1890), e.rf(VEH + 0x1894), e.rf(VEH + 0x1898), e.rf(VEH + 0x1904)])]
+        rows.append((inp, o))
+    return rows
+
+
+def clearance(seed=29, n=80):
+    """`0x8bfd60`: ground timers and the wheel clearances from the two ray jobs."""
+    r = random.Random(seed)
+    rows = []
+    J2 = 0x26200000
+    FROM, TO, ENT2 = 0x26300000, 0x26310000, 0x26400000
+    for _ in range(n):
+        e = Env()
+        inp = []
+        e.w32(VEH, CFG)
+        rad = [rnd_f(r, 0.25, 0.4), rnd_f(r, 0.25, 0.4)]
+        e.wf(CFG + 0xCB0 + 0x28, rad[0])
+        e.wf(CFG + 0xCB0 + 0x2C, rad[1])
+        count = r.choice([0, 1, 2, 3, 4, 4])
+        e.w32(VEH + 0x1854, count)
+        tm = [rnd_f(r, 0, 1) for _ in range(3)]
+        e.wf(VEH + 0x1890, tm[0])
+        e.wf(VEH + 0x1894, tm[1])
+        e.wf(VEH + 0x1898, tm[2])
+        e.wf(VEH + 0x1900, rnd_f(r, 0, 2))
+        inp += [("rad", rad), ("icount", count), ("ftm", tm), ("fsum", e.rf(VEH + 0x1900))]
+        e.w32(VEH + 0x1908, J1)
+        e.w32(J1 + 4, ENT)
+        e.w32(VEH + 0x190C, J2)
+        e.w32(J2 + 4, ENT2)
+        e.w32(J2 + 0x24, FROM)
+        e.w32(J2 + 0x30, TO)
+        b1, b2, fr, fro, to = [], [], [], [], []
+        for k in range(4):
+            h1 = int(r.random() < 0.4)
+            h2 = int(r.random() < 0.7)
+            e.w32(ENT + 0x60 * k + 0x50, 0x1000 if h1 else 0)
+            e.w32(ENT2 + 0x60 * k + 0x50, 0x2000 if h2 else 0)
+            f = rnd_f(r, 0, 1)
+            e.wf(ENT2 + 0x60 * k + 0x10, f)
+            a = [rnd_f(r, -3, 3) for _ in range(3)] + [0.0]
+            b = [a[j] + rnd_f(r, -50, 50) for j in range(3)] + [0.0]
+            e.setf(FROM, 0x10 * k, a)
+            e.setf(TO, 0x10 * k, b)
+            b1.append(h1)
+            b2.append(h2)
+            fr.append(f)
+            fro.append(a)
+            to.append(b)
+        inp += [("ih1", b1), ("ih2", b2), ("ffr", fr), ("ffrom", [x for v in fro for x in v]), ("fto", [x for v in to for x in v])]
+        dt = r.choice([f32(1 / 60), f32(1 / 30)])
+        inp.append(("fdt", dt))
+        e.run_fn(0x8BFD60, ecx=VEH, args=[dt])
+        o = [("otm", [e.rf(VEH + 0x1890), e.rf(VEH + 0x1894), e.rf(VEH + 0x1898), e.rf(VEH + 0x1900)]), ("oclr", [e.rf(VEH + 0x18D0 + 4 * k) for k in range(4)])]
+        rows.append((inp, o))
+    return rows

@@ -497,7 +497,17 @@ def _susp():
     return render(golden_susp.suspension())
 
 
-FILES = {"collision": lambda: render(collision()), "drive": lambda: render(drive()), "engine": lambda: render(engine()), "truck": lambda: render(truck()), "suspension": _susp}
+def _snap():
+    import golden_susp
+    return render(golden_susp.snapshot())
+
+
+def _clear():
+    import golden_susp
+    return render(golden_susp.clearance())
+
+
+FILES = {"collision": lambda: render(collision()), "drive": lambda: render(drive()), "engine": lambda: render(engine()), "truck": lambda: render(truck()), "suspension": _susp, "snapshot": _snap, "clearance": _clear}
 
 
 def main():

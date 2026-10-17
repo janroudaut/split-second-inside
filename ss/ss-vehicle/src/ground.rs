@@ -36,7 +36,21 @@ pub struct Ground {
     pub clearance_sum: f32,
     /// `+0x1904` largest clearance sum seen since the last landing
     pub clearance_peak: f32,
+    /// `+0x18d0 + 4k` clearance of wheel k under its ray
+    pub clearance: [f32; 4],
 }
+
+/// One entry of the long ray job (`veh+0x190c`, built by `0x8c0bf0`): the segment and what it hit.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ClearanceRay {
+    pub from: [f32; 4],
+    pub to: [f32; 4],
+    /// fraction of the segment at the hit, `None` for a miss
+    pub hit: Option<f32>,
+}
+
+/// Length of the clearance ray (`0xc35238`), also the clearance of a wheel that found nothing.
+pub const CLEARANCE_RAY_LENGTH: f32 = 50.0;
 
 impl Ground {
     /// First half of `0x8bfd60`.
@@ -53,6 +67,25 @@ impl Ground {
             self.air_time_major += dt;
             self.air_time += dt;
             self.all_wheels_time = 0.0;
+        }
+    }
+
+    /// Second half of `0x8bfd60`. `susp_hit[k]` is whether the suspension ray of wheel k hit something (clearance 0); the others
+    /// use the long ray. `radius` is the wheel radius of the front and rear axle (`Suspension+0x28`). The sum is never cleared
+    /// during play (only the constructors write it).
+    pub fn update_clearance(&mut self, susp_hit: [bool; 4], rays: &[ClearanceRay; 4], radius: [f32; 2]) {
+        for k in 0..4 {
+            self.clearance[k] = if susp_hit[k] {
+                0.0
+            } else if let Some(f) = rays[k].hit {
+                let (a, b) = (rays[k].from, rays[k].to);
+                let (dy, dz, dx) = ((b[1] - a[1]) * f, (b[2] - a[2]) * f, (b[0] - a[0]) * f);
+                let d = (((dy * dy) + (dz * dz)) + (dx * dx)).sqrt() - radius[k >> 1];
+                self.clearance_sum = d + self.clearance_sum;
+                d
+            } else {
+                CLEARANCE_RAY_LENGTH
+            };
         }
     }
 
@@ -109,6 +142,36 @@ impl Ground {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn clearance_matches_the_original_bytes_on_the_golden_vectors() {
+        use crate::golden::{close, parse, Row};
+        let rows = parse(include_str!("../../../specs/data/vehicle-golden-clearance.tsv"));
+        assert!(rows.len() >= 80);
+        let mut hit_cases = 0;
+        for (n, r) in rows.iter().enumerate() {
+            let (m, w) = (&r.inp, &r.out);
+            let tm = Row::fv::<3>(m, "ftm");
+            let mut g = Ground { wheels_on_ground: Row::i(m, "icount"), all_wheels_time: tm[0], air_time: tm[1], air_time_major: tm[2], clearance_sum: Row::f(m, "fsum"), ..Default::default() };
+            let (h1, h2) = (Row::iv::<4>(m, "ih1"), Row::iv::<4>(m, "ih2"));
+            let (fr, from, to) = (Row::fv::<4>(m, "ffr"), Row::fv::<16>(m, "ffrom"), Row::fv::<16>(m, "fto"));
+            let rays: [ClearanceRay; 4] = std::array::from_fn(|k| ClearanceRay {
+                from: [from[4 * k], from[4 * k + 1], from[4 * k + 2], from[4 * k + 3]],
+                to: [to[4 * k], to[4 * k + 1], to[4 * k + 2], to[4 * k + 3]],
+                hit: (h2[k] != 0).then_some(fr[k]),
+            });
+            g.update_timers(Row::f(m, "fdt"));
+            g.update_clearance(h1.map(|b| b != 0), &rays, Row::fv::<2>(m, "rad"));
+            let t = Row::fv::<4>(w, "otm");
+            assert_eq!([g.all_wheels_time, g.air_time, g.air_time_major, g.clearance_sum], t, "case {n} timers");
+            let c = Row::fv::<4>(w, "oclr");
+            for k in 0..4 {
+                assert!(close(g.clearance[k], c[k], 0), "case {n} clearance[{k}] {} vs {}", g.clearance[k], c[k]);
+            }
+            hit_cases += (0..4).filter(|&k| h1[k] == 0 && h2[k] != 0).count();
+        }
+        assert!(hit_cases > 60);
+    }
 
     #[test]
     fn timers() {
