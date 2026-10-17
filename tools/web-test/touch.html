@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>ss-web touch test</title>
+<style>body{margin:0;background:#234}</style>
+<pre id="log" style="color:#fff;position:relative;z-index:1;pointer-events:none">booting</pre>
+<script type="module">
+import init, { touch_start, touch_state, touch_set_haptics } from "./pkg/ss_web.js";
+const log = (m) => { document.getElementById("log").textContent += "\n" + m; };
+const fail = [];
+const expect = (name, ok, got) => { log((ok ? "PASS " : "FAIL ") + name + " :: " + got); if (!ok) fail.push(name); };
+try {
+  await init();
+  touch_start(true);
+  touch_set_haptics(false);
+  const c = document.querySelector("canvas");
+  const W = innerWidth, H = innerHeight;
+  log("viewport " + W + "x" + H + " coarse=" + matchMedia("(pointer: coarse)").matches);
+  const fire = (type, id, x, y) => c.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: "touch" }));
+  let s = touch_state();
+  expect("overlay visible and pad connected", s.startsWith("visible=true pads=1"), s);
+  fire("pointerdown", 1, W * 0.97, H * 0.8);
+  s = touch_state();
+  expect("right trigger (throttle) pressed", s.includes("triggers=[0.0, 1.0]"), s);
+  fire("pointerdown", 2, W * 0.1, H * 0.8);
+  fire("pointermove", 2, W * 0.3, H * 0.8);
+  s = touch_state();
+  expect("second finger steers right while throttle is held", s.includes("left=[1.0, 0.0]") && s.includes("triggers=[0.0, 1.0]"), s);
+  fire("pointercancel", 2, 0, 0);
+  fire("pointerup", 1, 0, 0);
+  s = touch_state();
+  expect("all released", s.includes("left=[0.0, 0.0]") && s.includes("triggers=[0.0, 0.0]") && s.includes("buttons=0x0"), s);
+  document.title = fail.length ? "FAIL" : "DONE";
+} catch (e) { log("FAIL " + e); document.title = "FAIL"; }
+</script>

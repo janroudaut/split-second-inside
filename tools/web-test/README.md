@@ -9,3 +9,9 @@ cp ../tools/web-test/index.html ../scratchpad/web/ && cd ../scratchpad/web && py
 ```
 
 `chromium-gpu.sh` wraps `/usr/bin/chromium` with flags that expose a software WebGPU adapter (SwiftShader) in headless mode; the page logs each step into `<pre id=log>` and sets `document.title` to `DONE` or `FAIL`. Results: `docs/18-rust-skeleton.md`, browser test section.
+
+`touch.html` is the virtual-controller page (docs/18 section 8.7): same build and binding steps, then open `touch.html` instead of `index.html` (it needs no GPU: `chromium --headless=new --virtual-time-budget=8000 --dump-dom http://127.0.0.1:8765/touch.html`). It sends synthetic `PointerEvent`s to the overlay and prints PASS / FAIL lines; the title becomes `DONE` or `FAIL`.
+
+## Gamepad probe (`padweb`)
+
+`padweb/` is a throw-away crate (own workspace) that pumps `gilrs` (wasm backend = browser Gamepad API) through `ss_pad::translate` into an `EventInput` and prints the events and the folded state. Build: `cd tools/web-test/padweb && CARGO_TARGET_DIR=../../../scratchpad/padweb/target cargo build --target wasm32-unknown-unknown --release`, then `wasm-bindgen --target web --out-dir pkg ...` as above, serve the folder and open `index.html` in a browser that sees the pad (press a button first). Windows Chrome can be driven from WSL with `chrome.exe --remote-debugging-port=9333 --user-data-dir=<profile inside the project>`; the REA `capture_browser_scenario` connect mode then reads the page. Result of the first run: `docs/18-rust-skeleton.md`, section 8.4b.
