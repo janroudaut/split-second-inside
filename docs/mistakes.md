@@ -363,3 +363,7 @@ Chronological. Format: *what happened → cause → fix*.
 242. **First RTTI assertion tested a nearby string (ss-vehicle)**: the type descriptor is decoded via vtable[-1] -> locator -> descriptor.
 243. **`fldcw` scan stopped at `0x7a0000` (ss-vehicle)**: `.text` ends at `0xb9af91`; whole-image scan, result pinned.
 244. **Registry offsets read as config settings (ss-vehicle)**: `0x928`, `0xcb8`, `0x1048`, `0x13d8` are the same field in four 0x390-byte wheel objects; holder pointers followed from the binder.
+245. **`check_chapter2` family breakdowns not updated with the sniff fix (cleanup)**: only the two global totals were considered; the per-family tables and unresolved counts also move. Four families' expected values and docs 03 and review/02 updated.
+246. **Skeleton checks asserted the six-crate workspace (cleanup)**: hard-coded line and test bounds, "ss-render depends on nothing", the exact `ss-web` dependency list. Assertions updated; new `check_workspace_crates.py` reads the members list and requires a role row in docs/18 for each member.
+247. **`git stash` used in a shared working tree (cleanup)**: concurrent agents had uncommitted edits in `ss/Cargo.*`; the pop conflicted. Only the own file was restored. Never stash in the shared tree.
+248. **Duplicate `check_vehicle_update.py` row in the chapter 17 annex (cleanup)**: two agents added the row; the annex check failed. Shorter duplicate removed.
