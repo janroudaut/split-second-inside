@@ -399,3 +399,20 @@ Chronological. Format: *what happened → cause → fix*.
 278. **Rigid-body interface mixed two body points (ss-vehicle)**: `RigidBodyView::position()` merged the origin `+0x110` and the centre of mass `+0x130` (`motion+0x60`, the lever arm of `0x644f60`). `origin()` and `center_of_mass()` are separate; the mapping to `ss-physics` is documented.
 279. **Unregistered word read as a radius (ss-vehicle)**: the `+0xe0` divisor was named "radius", then "inertia", while the registry has `WheelInertia` at `+0xe4`. It is called a divisor and recorded as an open question.
 280. **`specs/run.sh` launched with `nohup` instead of the tool's `run_in_background` (ss-vehicle)**: no exit notice was received; the end of the log was read instead.
+281. **Magic-file dictionary keyed by a 3-byte prefix (materials)**: `M[m[:3]]` was written but read with 4-byte keys, so IRDS/RDHS counts were silently zero. Keyed by the full 4 magic bytes; the check asserts the counts.
+282. **Typed extensions instead of magic (materials)**: `files('irds')` ignores entries with another extension (3,899 IRDS instead of 3,918). Scanned by magic, as for the 1,271 vs 1,280 CXF.
+283. **"The CXF stage table is the CTAB" (materials)**: assumed from identical names. The bytecode reads the CTAB register; the table lists the linked program. Per-row classification.
+284. **[obs] tag on a 400-file sample (materials)**: the digit-sharing statement was measured on the first 400 files. Extended to all 3,323 sets, then tagged.
+285. **"24 distinct unresolved keys" (materials)**: (archive, key) pairs were counted: 24 pairs, 12 distinct values.
+286. **Misread `tools/q.py xrefs` output (materials)**: the third column is the enclosing function, not the callee. Callers re-derived from the instruction addresses.
+287. **"Record keys are unique per archive" (materials)**: assumed. 23,425 repeats across IRDS files, 474 with different content; `Library::candidates` keeps them all.
+288. **Wrong event name for the AI track path (level)**: the earlier search used powerplay event names; the exe fills `Event/%s/TrackLogic/%s` with the literal `RACING` (`0xba9a68`). Supersedes the 74,100-candidate search of chapter 8.
+289. **Assumed 18 light rigs (level)**: the resident table names 12 distinct rigs. Count the data, then assert.
+290. **Assumed contiguous `qNNN` sector names (level)**: they have gaps and are a subset of the visibility names. Subset assertion.
+291. **`.lip` header word 9 assumed zero, node links assumed <= 3 (level)**: word 9 is nonzero in 14 of 18 files and nodes carry up to 4 links in and out. 4-wide arrays and an `[?]` field.
+292. **Placed-model flag read as "post" (level)**: it is "pre" (1 = `_mpr`), checked on 340 of 340.
+293. **Export user data assumed to be objects (level)**: they are structs in a container's `userDatas` array, and `hkpBvShape` wraps the respot box. Read through the container and the wrapper.
+294. **Every reference assumed to resolve (level)**: 15 dangling triggers, 1 dangling timeline name, `Timer_Start` after `Timer_End` in 889 entries. The dangling counts are frozen instead of asserting zero.
+295. **Regex `File::` matched `LevelFile::` in the no-I/O check (level)**: word boundary added.
+296. **A check wrote `.w57` copies under `out/` (level)**: it broke the 193-packfile counts of four other checks. Temporary directory outside the scanned tree.
+297. **Name merge kept one archive per row for hashes shared by several archives (names)**: 30 level-rule rows listed a single archive while the hash exists in up to five. `tools/names/merge_levels.py` now recomputes the archive list from the archive tables.
