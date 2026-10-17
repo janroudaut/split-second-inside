@@ -145,8 +145,8 @@ entries.
 | in progress | C2 (browser test, `wasm-bindgen`) | 1 |
 | result | C6 (gamepads) | 1 |
 | inferred | B2 (×4 offsets and word-swapped `u64`) | 1 |
-| resolved | B5 (empty `SRDS`: the bytecode is in the `.cxf` files) | 1 |
-| open | B1 (what the `0x…` keys hash), B3 (`r0108` variant B), B4 (orphan `.bin`), B6 (half-float meshes) | 4 |
+| resolved | B5 (empty `SRDS`: the bytecode is in the `.cxf` files), B3 (`r0108` variant B), B4 (orphan `.bin` = streamed textures), B6 (half-float meshes, with 8 meshes left) | 4 |
+| resolved in part | B1 (the pass keys are CRC-32 hashes of pass names; the IRDS and material keys are not found) | 1 |
 
 Three of these entries **reversed a plan**:
 

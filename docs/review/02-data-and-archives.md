@@ -280,11 +280,16 @@ All of the following are decoded from the extracted data alone and locked by the
   ([`check_rdhs_format.py`](../../specs/checks/check_rdhs_format.py)). Each `IRDS` record names an `RDHS` block of the same archive in 42,947 of 42,947 cases
   ([`check_formats_links.py`](../../specs/checks/check_formats_links.py)).
 - **`CXF`**, the bytecode of those programs: 1,271 extracted files, magic `CXF\0`, version 2, each holding `vs_3_0` and `ps_3_0` tokens and no Shader Model 2 token; every identifier is an `RDHS` block name of
-  the same archive ([`check_cxf_links.py`](../../specs/checks/check_cxf_links.py)).
-- **`r0108`**, a model: nodes with boxes, draws, vertex declarations and buffers, with the geometry either inside the file or in a `.bin` stream. Variant A (11,385 of 12,346 extracted files) is decoded; 961
-  files of variant B are not ([`check_r0108_format.py`](../../specs/checks/check_r0108_format.py), about a minute). The `.stream` rule of §5.3 pairs static models with stream entries.
+  the same archive ([`check_cxf_links.py`](../../specs/checks/check_cxf_links.py)). Counting the 9 `CXF` and 6 `RDHS` files stored under other extensions there are 1,280 of each; a `CXF` is a library that stores several
+  block names, and all 5,330 distinct block names are stored in the `CXF` files of their own archive, which is why every `SRDS` section of the schemas is empty ([`check_formats_open.py`](../../specs/checks/check_formats_open.py)) **[obs]**.
+  Shader names and render-pass keys are CRC-32 hashes of strings (the pass keys of the models: `opaque`, `alphatest`, `shadow_opaque`, ...; `docs/17` §5.6) **[obs]**.
+- **`r0108`**, a model: nodes with boxes, draws, vertex declarations and buffers, with the geometry either inside the file or in a `.bin` stream. Variant A (11,385 of 12,346 extracted files) is decoded; the 961
+  files of variant B carry the same body behind a prefix that describes three extra vertex streams per buffer (position and normal, bone indices, blend weights; powerplays and resident only) **[obs]**
+  ([`check_r0108_format.py`](../../specs/checks/check_r0108_format.py), about a minute; [`check_formats_open.py`](../../specs/checks/check_formats_open.py)). The 1,255 meshes that fall outside their node box are float16 rounding
+  at coordinates above 512 (1,247 of them). The `.stream` rule of §5.3 pairs static models with stream entries.
 - **`SXET`**, a texture container: 1,230 containers hold **10,654 DDS headers** (DXT1 5,977, DXT4 4,015, DXT5 116, uncompressed 546), and 100 hold none **[obs]**. `tools/sxet_dds.py` does not extract the
-  uncompressed ones.
+  uncompressed ones. The level containers list two entries per streamed texture: the small one is embedded, the full-size one is a DDS in a `.bin` of the `.stream` archive (5,409 textures; the
+  5,751 `.bin` files without a model header are these and 342 files of `resident`; `docs/17` §6.6) **[obs]**.
 - **Settings text**: 3,023 text entries, of which **1,302** start with `!directory: /`. These are the tweak-variable files; every one of the 492,992 lines of the extracted files follows a fixed grammar
   ([`check_params_format.py`](../../specs/checks/check_params_format.py)), and chapters 6 and 13 use them. The remaining text is XML (1,618) and 103 other texts.
 - **`GFX`** (136) are Scaleform movies and the 195 packfiles are Havok data ([`docs/16`](../16-havok-packfiles.md), chapter 5); neither is re-decoded here.
