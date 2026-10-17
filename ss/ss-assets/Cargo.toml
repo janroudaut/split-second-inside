@@ -1,0 +1,10 @@
+[package]
+name = "ss-assets"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ssark.workspace = true
+
+[dev-dependencies]
+ssark.workspace = true
