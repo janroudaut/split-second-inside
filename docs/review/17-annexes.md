@@ -164,6 +164,10 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | Check | Claim measured | Ch. |
 |---|---|---|
 | `check_analysis_db.py` | the derived `analysis/analysis.sqlite` (functions, calls, strings, disassembly, xrefs) agrees with the TSV sources; skipped when absent | 1 |
+| `check_audio_gfx_formats.py` | FSB4/FEV1 banks, Layer II samples, mixer XML, GFX tags and AS1/2 coverage over the 136 movies | 9 |
+| `check_camera_crate.py` | the `ss-camera` crate against the exe: generated parameter structs, update and blend slots, setter offsets, constants | 7 |
+| `check_game_loop_crate.py` | the `ss-game` and `ss-rewind` crates against the exe and chapter 3: loop constants, 137-call list, state graph, rewind constants | 3 |
+| `check_physics_crate.py` | the `ss-physics` crate: tables replayed from the exe, world constants, TOI policy, scenarios | 5 |
 | `check_ai.py` | AI class hierarchies, `cAIManager` update and placement in the frame, driver construction, per-car difficulty data, dead code | 8 |
 | `check_ark_decode.py` | every entry of every archive decodes (LZSS, 4-byte prefix as size) | 2 |
 | `check_ark_hash.py` | the path hash is `h*31 + c`; the 19 paths of `frontendpowerplays.ark` find their entries | 2 |
