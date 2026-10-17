@@ -8,6 +8,7 @@ pub mod library;
 pub mod materials;
 pub mod passes;
 pub mod rdhs;
+pub mod render_state;
 pub mod sampler;
 pub mod variant;
 
