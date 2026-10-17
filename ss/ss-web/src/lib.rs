@@ -3,6 +3,8 @@
 
 use std::{cell::RefCell, ops::Range};
 
+mod touch;
+
 use ss_engine::{Storage, StorageError};
 use ss_render::{Renderer, wgpu};
 use wasm_bindgen::prelude::*;
