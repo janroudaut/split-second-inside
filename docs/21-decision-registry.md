@@ -17,6 +17,7 @@ by default.
 | C5 | `ss-render` → `ssark` link? | **decided** | no: an `ss-assets` crate sits in between |
 | C6 | Gamepad thresholds and mapping | **important result** | the game reads gamepads through **DirectInput 8**; XInput is used **only for vibration** |
 | C7 | Which pads the port accepts | **decided (user, 2026-10-17)** | accept as many pads as possible: every pad that connects is bound with the Xbox 360 table (a deliberate departure from the original, where an unknown product had an empty table) |
+| C8 | Virtual controller on touch devices | **decided (user, 2026-10-17)** | the wasm build offers an on-screen pad (stick, triggers, buttons) that feeds the unchanged Xbox 360 table; auto-shown on coarse pointers without a gamepad; an addition, not a change of the original behaviour |
 | B1 | What do the `0x…` keys hash? | **resolved for the pass keys [obs]** | CRC-32 of the lower-case pass name (18 of 19 from exe literals); IRDS and material keys still open |
 | B2 | ×4 offsets and word-swapped `u64` | **inferred (strong)** | console heritage: data designed for big-endian machines (word order of the `u64` only [obs]) |
 | B3 | `r0108` variant B | **resolved [obs]** | the variant A body behind a prefix describing three extra vertex streams (position + normal, bone indices, weights); the reader is not located |
@@ -166,3 +167,9 @@ confirm it, the `r0108` loader would have to be read in the exe (not traced).
 The original binds pads by product: Xbox 360 pads get table 0 (45 bound rows), every unknown product gets table 1, which is empty (`docs/18` section 8.1) **[obs]**.
 The port departs from this on purpose: every pad that connects receives the Xbox 360 table, so any controller known to the pad library plays at once **[obs]** in `EventInput` (`ss-engine/src/input.rs`).
 Follow-ups that the decision implies, none implemented **[?]**: a fallback layout for pads without a standard mapping (gilrs reports raw, unlabelled codes), wheels (device classes 2 to 13 of the original), and user rebinding.
+
+### C8 — Virtual controller on touch devices **Decided by the user**
+The wasm build must be playable on phones and tablets, in addition to real gamepads (same policy as C7: accept as many input devices as possible).
+The port adds an on-screen controller that emits `PadEvent`s as a virtual pad (`TOUCH_PAD_ID`) into the shared `EventInput`, so the Xbox 360 table and the 0.5 threshold apply unchanged and no software dead zone is added **[obs]** (`ss-engine/src/touch.rs`, `docs/18` section 8.7, `check_touch.py`).
+It is shown only on a coarse primary pointer with no gamepad connected (or when forced); it is an addition outside the original, which had no touch input.
+Not verified **[?]**: a real touch device, haptics, safe-area insets on a notched phone, ergonomics of the layout.

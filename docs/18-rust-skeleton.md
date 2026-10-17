@@ -275,6 +275,55 @@ Harness: `tools/web-test/` (page, Chromium wrapper, README). Release `ss_web.was
 - Force feedback and rumble behaviour (`Rumble/OnDrift` strings, magnitude formula at `0x40feec`).
 - Wiring of `ss_pad::pump` into the native and web loops, a test with a real pad, and a Windows build.
 
+### 8.7 Virtual controller (touch devices, decision C8)
+
+The original has no touch input **[obs]** (DirectInput and one XInput rumble import, section 8.1). The wasm build adds an on-screen pad because phones and tablets have no other device (decisions C7 and C8, `docs/21`). It is an addition: it produces `PadEvent`s for a virtual pad (`TOUCH_PAD_ID`), so `EventInput`, `Pad::to_di` and the 45 rows of `XBOX360_PAD` apply unchanged. Check: `specs/checks/check_touch.py`. Pure logic: `ss-engine/src/touch.rs` (no I/O, `forbid(unsafe_code)` at the crate root). Browser glue: `ss-web/src/touch.rs`.
+
+```mermaid
+flowchart LR
+  PTR["pointer events<br/>down, move, up, cancel"] --> TP["TouchPad<br/>hit test, stick vector,<br/>pointer id to control"]
+  TP -->|"diff against last state"| EV["PadEvent<br/>pad TOUCH_PAD_ID"]
+  EV --> EI["shared EventInput"]
+  EI --> TBL["Pad::to_di + XBOX360_PAD<br/>unchanged"]
+  LAY["Layout::new(w, h, insets)"] --> TP
+  TP --> DRAW["2D overlay canvas"]
+```
+
+Layout (landscape, in pixels inside the viewport minus the safe-area insets; unit `u` = safe height, capped at safe width / (16/9) so a 4:3 screen keeps the arrangement; everything is anchored to the bottom corners, so any resolution works):
+
+| Control | Region | Pad output | Action in the exe table | Tag |
+|---|---|---|---|---|
+| Steering stick | left 40% of the safe width, lower 0.6 u; radius 0.2 u | left stick X and Y, radial, up positive | 43 / 44 (axis halves of lX, tokens 1 / 0) | [obs] rows, [inf] names |
+| Throttle ("GAS") | right-edge strip, 0.2 u wide | right trigger = 1.0 | 41 (token 5) | [obs] rows, [inf] name |
+| Brake / reverse ("BRAKE") | strip left of the throttle | left trigger = 1.0 | 42 (token 4) | [obs] rows, [inf] name |
+| Look back ("REAR") | top-left circle | right stick Y = -1 (down) | 56 (token 8, lRy positive half) | [obs] row, [inf] name |
+| A, B, X, Y | diamond left of the strips, radius 0.095 u | buttons 0 to 3 | 11, 13, 12, 10 (first rows of the table) | [obs] rows |
+| LB, RB | top-right | buttons 4, 5 | 14, 7 | [obs] rows |
+| Back, Start | top centre | buttons 6, 7 | 66, 1 (Start is the first row of the table: pause / menu) | [obs] rows, [inf] pause |
+
+**[?]** The action ids of handbrake / drift, camera switch, power plays and rewind are not determined (section 8.6): the face buttons and shoulders reach whichever rows the exe binds to them, and the labels on screen are the pad button names. Names such as "GAS" or "REAR" come from the keyboard defaults of the same rows **[inf]**; the layout is a design choice, not a measurement.
+
+Behaviour:
+- Triggers are pressure-less buttons (0 or 1); the 0.5 threshold downstream makes them digital anyway.
+- No dead zone: a deflection of half a pixel gives a non-zero axis (the original applies none, section 8.1). The stick vector is clamped radially, not per axis.
+- Stick origin: `StickMode::Floating` (default, **[inf]** better for thumbs) puts the origin at the touch-down point and drags it along once the finger passes the radius; `StickMode::Fixed` uses the drawn centre. Both start inside the stick region.
+- Multitouch: each pointer id captures the control it landed on until it ends (sliding off a button keeps it held; two fingers on one button keep it until both leave); a second finger on the stick is ignored; a pointer outside every region is not tracked. Pointer up and pointer cancel are the same release.
+- A resize or orientation change re-computes the layout and releases every touch (the regions moved).
+- The pad is `Connected` when the overlay appears and `Disconnected` when it hides, so the number of pads stays free (C7).
+
+Web glue (`ss-web`, wasm only; `touch_start(force)`, `touch_set_haptics(on)`, `touch_state()`):
+- A fixed full-viewport `<canvas>` created from Rust (`web-sys` features added to the existing dependency only; no new crate). It captures all pointer events while shown (`touch-action: none`), so it is meant for the game screen; the 2D drawing is redrawn after each event.
+- Shown when forced, or when `(pointer: coarse)` matches and no `gamepadconnected` event is outstanding; hidden again when a gamepad connects. Browsers fire that event only after the first pad input **[inf]**, so a pad already plugged in is noticed late.
+- Safe-area insets are read from CSS `env(safe-area-inset-*)` through a hidden probe element; they are non-zero only if the page sets `viewport-fit=cover`.
+- Haptics: `navigator.vibrate(12 ms)` on each button press, off by default (modern option; the original rumble is driven by game events, not by pressing controls).
+- Events go to a thread-local `EventInput`; a game loop will poll it with `Input::poll` next to the `ss-pad` / Gamepad API events (not wired yet).
+
+Tests: `cargo test -p ss-engine`, 17 tests in `touch.rs`: stick extremes and release (fixed), radial clamp, no dead zone, floating origin travelling, steering / throttle / brake / look-back / eight buttons through the real table, two simultaneous touches, second finger on the stick, two fingers on a button, slide-off, cancel and unknown pointers, resize re-layout, layouts inside the safe area without overlap for six resolutions and insets, degenerate viewport, disconnect.
+
+Browser: `tools/web-test/touch.html` loads the release wasm in headless Chromium 150, calls `touch_start(true)` and sends synthetic `PointerEvent`s to the overlay; four assertions on `touch_state()` (pad connected, throttle, steering with a second finger while throttle is held, release) pass **[obs]**.
+
+**[?]** Not verified: a real touch screen or phone (real multitouch, `pointercancel` from the OS, system gestures at the screen edges), the visual rendering of the overlay (no screenshot taken), the `(pointer: coarse)` auto-show on a device (the headless run reports `coarse=false` and uses `force`), `env(safe-area-inset-*)` on a notched device, `navigator.vibrate` (not on iOS Safari), and the ergonomics of the layout.
+
 ## 9. Errors
 
 | What | Cause | Fix |
