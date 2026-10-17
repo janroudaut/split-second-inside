@@ -2,8 +2,8 @@
 
 The user's request: eventually see how much of the third-party code (Havok, FMOD, D3D, XInput...) is **used**
 compared with what was **linked** into the executable, in other words find the dead code. This document fixes the
-method and its limits **before** any numbers are produced (backlog task T12). No result is announced here yet, except the
-two seed measurements below.
+method and its limits **before** any numbers are produced (backlog task T12). Only the measurements below are established; the full
+reachability study remains open.
 
 ## Two different situations
 
@@ -21,6 +21,54 @@ two seed measurements below.
 
 - **Havok, vehicle kit**: 13 `hkpVehicle*` classes are linked and the shared settings file reuses the names of their members
   (`check_vehicle_configs.py`): **probably used**, to be confirmed by reachability (`docs/19`).
+
+## First numbers: how much of the executable is third-party
+
+`.text` holds 7,970,705 bytes. Three statically linked libraries can be delimited by address zones; the remainder mixes the
+game's own code with the CRT, STL, zlib and smaller libraries, which are not separated yet **[inf]**. Locked by
+`check_middleware_pies.py` (arithmetic) and the chapter checks quoted in each caption.
+
+```mermaid
+pie showData title .text by origin (bytes)
+    "Game code, CRT, STL, other (not separated)" : 4384918
+    "Scaleform GFx zone (lower bound)" : 1374146
+    "Havok 5.5 (blocks 1 and 2)" : 1355901
+    "Quazal (four zones)" : 855740
+```
+
+Sources: Havok `check_havok_usage.py` [obs]; Quazal `check_network.py` [obs]; Scaleform = function sizes of
+`0x8e0000..0xa40000` from `analysis/functions.tsv`, a lower bound because that export can truncate sizes, and the zone limits are an inference
+(`docs/review/10-interface.md`).
+
+### Havok: referenced versus never referenced
+
+Upper bound **C** of `docs/12-havok.md` (everything referenced from game code, then Havok-internal closure). The strict
+bounds A and B are lower (14 % and 46 % of the functions).
+
+```mermaid
+pie showData title Havok code, bytes (bound C)
+    "Referenced from the game" : 763408
+    "Linked, never referenced" : 592493
+```
+
+At least 44 % of Havok's bytes are linked and never referenced **[obs, bound]**. The vehicle kit (14 classes, 18 KB) is the
+largest unused module: the driving model is the studio's own.
+
+### FMOD: functions imported versus exported
+
+```mermaid
+pie showData title FMOD Ex + Event DLL exports
+    "Imported by the exe" : 92
+    "Not imported" : 1022
+```
+
+92 of 1,114 exported functions are imported (66 of 693 and 26 of 421) **[obs]** (`docs/review/09-audio.md`). The same
+reading for other DLLs: Direct3D/D3DX imports 7 D3DX functions and no matrix function; XInput imports 1 function of its
+interface (`XInputSetState`, vibration only).
+
+Scaleform, Quazal and the game's use of them are bounded by reachability, not by a single share: Scaleform 12 % to 66 % of its zone
+reached (`docs/review/10-interface.md`); Quazal's matchmaking classes (18 `Net::RV`) are not reached in the shipped
+configuration (`docs/review/11-network.md`).
 
 ## Proposed method (each step will produce a check in `specs/checks/`)
 
