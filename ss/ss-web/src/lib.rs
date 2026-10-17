@@ -27,13 +27,14 @@ thread_local! {
 }
 
 #[wasm_bindgen]
-pub async fn start(canvas: HtmlCanvasElement) {
+pub async fn start(canvas: HtmlCanvasElement) -> Result<(), JsError> {
     let instance = wgpu::Instance::default();
     let (w, h) = (canvas.width(), canvas.height());
-    let surface = instance.create_surface(wgpu::SurfaceTarget::Canvas(canvas)).unwrap();
-    let mut renderer = Renderer::new(&instance, surface, w, h).await;
+    let surface = instance.create_surface(wgpu::SurfaceTarget::Canvas(canvas)).map_err(|e| JsError::new(&format!("surface: {e}")))?;
+    let mut renderer = Renderer::new(&instance, surface, w, h).await.map_err(|e| JsError::new(&e.0))?;
     renderer.render();
     RENDERER.with(|r| *r.borrow_mut() = Some(renderer));
+    Ok(())
 }
 
 #[wasm_bindgen]

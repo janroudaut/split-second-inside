@@ -43,7 +43,7 @@ impl ApplicationHandler for App {
         let instance = wgpu::Instance::default();
         let surface = instance.create_surface(window.clone()).unwrap();
         let size = window.inner_size();
-        let renderer = pollster::block_on(Renderer::new(&instance, surface, size.width, size.height));
+        let renderer = pollster::block_on(Renderer::new(&instance, surface, size.width, size.height)).expect("renderer");
         println!("GPU initialisé : {:?}, surface {}x{}", renderer.adapter_info, size.width, size.height);
         self.renderer = Some(renderer);
         window.request_redraw();

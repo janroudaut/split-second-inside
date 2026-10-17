@@ -1,6 +1,15 @@
 #![forbid(unsafe_code)]
 pub use wgpu;
 
+#[derive(Debug)]
+pub struct RenderError(pub String);
+
+impl std::fmt::Display for RenderError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
 pub struct Renderer {
     pub adapter_info: wgpu::AdapterInfo,
     surface: wgpu::Surface<'static>,
@@ -30,20 +39,20 @@ fn depth_view(device: &wgpu::Device, w: u32, h: u32) -> wgpu::TextureView {
 }
 
 impl Renderer {
-    pub async fn new(instance: &wgpu::Instance, surface: wgpu::Surface<'static>, width: u32, height: u32) -> Self {
+    pub async fn new(instance: &wgpu::Instance, surface: wgpu::Surface<'static>, width: u32, height: u32) -> Result<Self, RenderError> {
         let adapter = instance
             .request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), ..Default::default() })
             .await
-            .expect("aucun adaptateur GPU");
+            .map_err(|e| RenderError(format!("no GPU adapter: {e}")))?;
         let (device, queue) = adapter
             .request_device(&wgpu::DeviceDescriptor {
                 required_limits: wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits()),
                 ..Default::default()
             })
             .await
-            .expect("périphérique GPU refusé");
+            .map_err(|e| RenderError(format!("GPU device refused: {e}")))?;
         let max_dim = device.limits().max_texture_dimension_2d;
-        let mut config = surface.get_default_config(&adapter, width.clamp(1, max_dim), height.clamp(1, max_dim)).expect("surface incompatible");
+        let mut config = surface.get_default_config(&adapter, width.clamp(1, max_dim), height.clamp(1, max_dim)).ok_or_else(|| RenderError("surface incompatible with the adapter".into()))?;
         config.format = config.format.remove_srgb_suffix();
         surface.configure(&device, &config);
 
@@ -76,7 +85,7 @@ impl Renderer {
             cache: None,
         });
         let depth = depth_view(&device, config.width, config.height);
-        Self { adapter_info: adapter.get_info(), surface, device, queue, config, pipeline, max_dim, depth }
+        Ok(Self { adapter_info: adapter.get_info(), surface, device, queue, config, pipeline, max_dim, depth })
     }
 
     pub fn resize(&mut self, width: u32, height: u32) {
