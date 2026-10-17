@@ -13,6 +13,8 @@ Decoding **from the extracted data alone** (`out/`), without the executable or G
 | `RDHS` | 1,274 | 1,274 / 1,274, all bytes consumed, invariants hold **[obs]** | schema of a shader program: parameters, samplers, vertex inputs |
 | `r0108` | 12,346 | variant A 11,385 / 12,346 (92.2%); variant B 961 / 961, prefix decoded and body read as variant A (§ 5.5) **[obs]** | 3D model split into parts (indices + vertices + boxes) |
 
+**[obs]** The `r0108` corpus is 12,361 files by magic; the 12,346 above are those with the `.model` extension (15 models carry another extension, `docs/23`).
+
 - Relations established between files: IRDS → RDHS (100%), IRDS → SXET textures (99.8%), r0108 → IRDS (99.85% to 100%
   depending on the family), r0108 `.static` → `.bin` of the `.stream` by a naming rule (4,220 / 4,220 external) **[obs]**.
 - **Extracted geometry**: 298,400 meshes (internal streams + external streams of the `.static` files);
@@ -352,7 +354,8 @@ flowchart LR
 - **`.bin` layout**: `u32` = file size − 4, then a DDS (`DDS ` header 124 bytes, DXT1 3,104, DXT4 2,275, uncompressed 30) whose size computed from the header (mips, 6 faces for the 170 cube
   maps) equals the file in 5,409 / 5,409 cases. The `r0108` streams have the header `0, size, 0` instead.
 - **Link**: per level, the multiset (format, faces, width, height, mips) of the odd entries equals that of the `.bin` headers (5,409 / 5,409); sorted by name, the `.bin` files follow the entry order, size and mips included (5,409 / 5,409).
-  The container does **not** store the name: the match is by order.
+  **[obs]** The container does store the names of its own textures (tail `MN2C`: hash, length, name, `docs/23` § 5.2); only the names of the streamed `.bin` files are absent, so their match is by order.
+  Container layout, as read by the `ss-assets` crate: image data at `W3 + 16`, a `u32` size before each image, directory table offsets per image, and a pair counts as a texture only when `hash(2j) == hash(2j+1)` (`docs/23` § 5.2).
 - **Placeholders**: the small mips (up to 64 px) of 5,201 of the 5,239 non-cube `.bin` files are byte-identical to an embedded texture of the container (5,198 in the same level). The other textures
   of the `.stream` archives are therefore the same images at full size, not new ones.
 - **Names**: the sorted names of a level differ by 1, 22 or 673 (5,398 of 5,398 gaps): the pattern of a decimal counter in the last characters of a string hashed with `h*31 + c`
