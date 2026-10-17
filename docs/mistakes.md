@@ -416,3 +416,28 @@ Chronological. Format: *what happened → cause → fix*.
 295. **Regex `File::` matched `LevelFile::` in the no-I/O check (level)**: word boundary added.
 296. **A check wrote `.w57` copies under `out/` (level)**: it broke the 193-packfile counts of four other checks. Temporary directory outside the scanned tree.
 297. **Name merge kept one archive per row for hashes shared by several archives (names)**: 30 level-rule rows listed a single archive while the hash exists in up to five. `tools/names/merge_levels.py` now recomputes the archive list from the archive tables.
+298. **Figures quoted in many places went stale after a table merge (names)**: `merge_levels.py --apply` moved 2,594 to 8,114 resolved names while checks and chapters pinned the old counts, and `check_level_crate.py` asserted '5,520 new'. Pin the new figures, add correction lines, re-run the full suite after any change to a shared table.
+299. **The blog quoted a mistake count (165) that no check backed (names)**: a draft number never tied to a source. Removed; `check_blog.py` now requires every blog figure to appear in a cited check.
+300. **Convex hull lane fields assumed (driving)**: 0 of 695 hulls converted. The fields are `x`, `y`, `z`; confirmed by the real-data test.
+301. **Rest judged after the update (driving)**: velocity read after the step showed a ±g·dt sawtooth. Sample right after the step.
+302. **Dead steering (driving)**: the 71 files lack the `TimeSteeringToSensitivity` scale row, so the curve loaded empty. `CarSpec::from_params` sets the scale to 1.0 `[inf]`.
+303. **Ground probe hit overhead geometry (driving)**: probing from +30 m found ceilings. Probe from +1.5 m.
+304. **`FIG` lines parsed only at line start (driving)**: cargo prefixes them with `test … `. Split on `"FIG "`.
+305. **Suspension curve read as a signed spring (driving)**: at rest the first sample (10) exceeds 9.81 and the car chattered. Normalise to the rest length from the Min/Max suspension lengths.
+306. **Wheel velocity taken at the hub while forces act at the contact patch (driving)**: it behaved as negative roll damping. Use the velocity at the contact point.
+307. **A rolling-over car blamed on the stand-in wheel model (driving)**: the cause was `ss-physics` `M3::tmul_v` returning `R v` instead of `Rᵀ v`. Found by testing at several yaws before tuning; fixed in `ss-physics`.
+308. **Slot `+0xe4` taken for a device call (render states)**: 257 loads of the offset, many fields of other classes. Functions classified by argument count: 19 really call the slot (2 flushes, 6 Scaleform, 6 vendor, 5 unrelated).
+309. **First state walker flattened the whole frame (render states)**: unrelated stage states mixed. Push/pop scopes, roots per section, states of the nearest scope.
+310. **Guard of a state write taken as the outermost condition (render states)**: `a[1][0]` instead of the full chain. Full chain, with a claim on `[0xd3689c]`.
+311. **Vendor value read from the device argument (render states)**: push order inverted; the value is the third push going up.
+312. **Check written after the code (render states)**: exploration first. Check completed with claims measured on the exe; two expectations corrected after measurement (18 to 19 functions, 5 to 6 vendor functions).
+313. **Sub-folder `src/render_state/` broke `check_materials.py` (render states)**: the check reads all of `src/` with `open()` and forbids `File::`. Table moved beside the module, import `File as Reg`.
+314. **Working files written under the session temp directory outside the project (render states, vehicle)**: moved to `scratchpad/`; nothing else read or deleted there. Also logs and a `.bak` under `/tmp` (vehicle), deleted.
+315. **Docs disagreed with the check (render states)**: 16 `SetSamplerState` call sites against '13' in docs/33. Now '16 sites, 13 on a given path'.
+316. **'Per-wheel dispatcher' assumed for `0x8cd730` (vehicle)**: it is the vehicle mode state machine called with `ecx = veh+0x670`; the 'wheels' label came from the call list of `0x8c0e30` without opening it. Corrected in 06b.
+317. **Wrong local after an unbalanced `push` (vehicle)**: `[esp+N]` after a push is `N - shift`; `symx.py` also merged both branches of a clamp. The interpreter fixed it; the last gap (`a7 = 1.0` for the front wheels, an `fld1` before the call) was found on replay.
+318. **Collision speed argument (vehicle)**: it is the signed `fwd_mph` slot, not `speed_mph` (same local as the 5th brake argument).
+319. **`functions.tsv` truncates `0x7d4740` (vehicle)**: 2880 instead of 2886; the end is `mov esp, ebp; pop ebp; ret 4`, not a bare `ret`, so the size extension does not apply.
+320. **`ssa.py` unbounded (vehicle)**: on `0x644ed0` it took about 12 GB on the shared machine; stopped by PID. Always `ulimit -v` and a timeout.
+321. **Address collision in `golden.py` (vehicle)**: the truck settings sat at the fake vtable address and corrupted it, giving an endless loop. Settings moved to `0x27000000`.
+322. **Commit `5a1200d` carried a rename already staged by another agent (vehicle, `render_state/table.rs` to `render_state_table.rs`, no content change)**: harmless, noted.
