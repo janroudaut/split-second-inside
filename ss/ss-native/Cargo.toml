@@ -9,6 +9,9 @@ ss-render = { path = "../ss-render" }
 ss-display = { path = "../ss-display" }
 ss-game = { path = "../ss-game" }
 ss-pad = { path = "../ss-pad" }
+ss-sandbox = { path = "../ss-sandbox" }
+ss-assets = { path = "../ss-assets" }
+ssark.workspace = true
 wgpu = { workspace = true, features = ["vulkan", "gles", "dx12", "metal"] }
 winit = "0.30"
 pollster = "1"

@@ -1,0 +1,18 @@
+#![forbid(unsafe_code)]
+//! First-lap vertical slice (docs/39): a level, the physics world, a driven car, a chase camera and the scene renderer,
+//! from archive bytes only. The platform layer (`ss-native`) supplies the archives, the window and the GPU.
+
+pub mod archives;
+pub mod chase;
+pub mod textures;
+pub mod visual;
+pub mod input;
+pub mod offscreen;
+pub mod png;
+pub mod replay;
+pub mod session;
+pub mod sim;
+
+pub use archives::Archives;
+pub use sim::{Options, Sim, Tick};
+pub use session::Session;

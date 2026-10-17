@@ -8,13 +8,16 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod sandbox;
+
 use ss_display::{AdapterDesc, Api, Caps, Kind, Pacer, Pacing, Pref, PresentMode, RateSetting};
-use ss_engine::{EventInput, Input, InputOptions, InputState, Storage, StorageError};
+use ss_engine::{EventInput, Input, InputOptions, InputState, PadAxis, PadEvent, Storage, StorageError, button};
 use ss_game::{DisplayHost, DisplayLoop, DisplayRate, clock::TICK_RATE_MAX};
 use ss_render::{Renderer, wgpu};
 use winit::{
     application::ApplicationHandler,
-    event::WindowEvent,
+    event::{ElementState, WindowEvent},
+    keyboard::{KeyCode, PhysicalKey},
     event_loop::{ActiveEventLoop, EventLoop},
     window::{Window, WindowId},
 };
@@ -32,7 +35,18 @@ impl Storage for FileStorage {
     }
 }
 
+/// The first-lap slice running in the window (docs/39).
+struct Game {
+    session: ss_sandbox::Session,
+    visual: ss_sandbox::visual::Visual,
+    view: u32,
+}
+
+/// The keyboard is a virtual pad with this id.
+const KEYBOARD_PAD: u32 = 1000;
+
 struct Host {
+    game: Option<Game>,
     renderer: Renderer,
     gilrs: Option<ss_pad::Gilrs>,
     input: EventInput,
@@ -52,10 +66,22 @@ impl DisplayHost for Host {
     fn update(&mut self, ticks: u32) {
         self.ticks += u64::from(ticks);
         self.state = self.input.poll();
+        if let Some(g) = &mut self.game {
+            let c = ss_sandbox::input::controls(&self.state);
+            for _ in 0..ticks {
+                g.session.tick(&c);
+            }
+        }
     }
 
-    fn render(&mut self, _alpha: f32) {
-        self.renderer.render();
+    fn render(&mut self, alpha: f32) {
+        match &self.game {
+            Some(g) => {
+                let (cam, car) = g.session.frame(alpha);
+                self.renderer.render_with(|d, q, view| g.visual.render(d, q, view, &cam, &car, g.view));
+            }
+            None => self.renderer.render(),
+        }
     }
 }
 
@@ -67,6 +93,7 @@ struct App {
     max_frames: Option<u32>,
     setting: RateSetting,
     pref: Pref,
+    sandbox: sandbox::Args,
     pacer: Option<(Pacer, f64)>,
     t0: Instant,
 }
@@ -82,7 +109,7 @@ fn report(stamps: &[(f64, u64)]) {
     println!("{} frames; {:.2} fps, {:.2} ticks/s over {span:.2} s (intervals {lo:.2}..{hi:.2} ms)", stamps.len(), n as f64 / span, (last.1 - first.1) as f64 / span);
 }
 
-fn desc(a: &wgpu::Adapter, surface: &wgpu::Surface<'_>) -> AdapterDesc {
+fn desc(a: &wgpu::Adapter, surface_ok: bool) -> AdapterDesc {
     let i = a.get_info();
     AdapterDesc {
         name: i.name,
@@ -103,7 +130,7 @@ fn desc(a: &wgpu::Adapter, surface: &wgpu::Surface<'_>) -> AdapterDesc {
             wgpu::Backend::Noop => Api::Other,
         },
         driver: format!("{} {}", i.driver, i.driver_info).trim().to_string(),
-        surface_ok: a.is_surface_supported(surface),
+        surface_ok,
     }
 }
 
@@ -136,7 +163,7 @@ impl ApplicationHandler for App {
         if adapters.is_empty() {
             adapters = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::GL));
         }
-        let descs: Vec<_> = adapters.iter().map(|a| desc(a, &surface)).collect();
+        let descs: Vec<_> = adapters.iter().map(|a| desc(a, a.is_surface_supported(&surface))).collect();
         for l in ss_display::listing(&descs) {
             println!("{l}");
         }
@@ -160,9 +187,35 @@ impl ApplicationHandler for App {
         }
         self.dloop = DisplayLoop::new(DisplayRate::for_target(plan.target_hz));
         let gilrs = ss_pad::open().map_err(|e| eprintln!("no gamepad backend: {e}")).ok();
-        let renderer = pollster::block_on(Renderer::from_adapter(adapter, surface, size.width, size.height, Some(to_wgpu(plan.present)))).expect("renderer");
+        let game = self.sandbox.active();
+        let renderer = pollster::block_on(Renderer::from_adapter_with(adapter, surface, size.width, size.height, Some(to_wgpu(plan.present)), game)).expect("renderer");
         println!("GPU initialisé : {:?}, surface {}x{}", renderer.adapter_info, size.width, size.height);
-        self.host = Some(Host { renderer, gilrs, input: EventInput::new(InputOptions::default()), state: InputState::default(), ticks: 0 });
+        let game = if game {
+            let t0 = Instant::now();
+            let g = self.sandbox.files().and_then(|files| {
+                let a = files.archives();
+                let session = ss_sandbox::Session::new(&a, &self.sandbox.options())?;
+                let visual = pollster::block_on(ss_sandbox::visual::Visual::new(renderer.device(), renderer.queue(), &a, renderer.size(), renderer.format()));
+                Ok(Game { session, visual, view: self.sandbox.view.unwrap_or(0) })
+            });
+            match g {
+                Ok(g) => {
+                    println!("level loaded in {:.1} s: {:?}", t0.elapsed().as_secs_f32(), g.visual.stats);
+                    Some(g)
+                }
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1)
+                }
+            }
+        } else {
+            None
+        };
+        let mut input = EventInput::new(InputOptions::default());
+        if game.is_some() {
+            input.push(PadEvent::Connected(KEYBOARD_PAD));
+        }
+        self.host = Some(Host { game, renderer, gilrs, input, state: InputState::default(), ticks: 0 });
         self.t0 = Instant::now();
         window.request_redraw();
         self.window = Some(window);
@@ -174,6 +227,14 @@ impl ApplicationHandler for App {
             WindowEvent::Resized(s) => {
                 if let Some(h) = &mut self.host {
                     h.renderer.resize(s.width, s.height);
+                    if let Some(g) = &mut h.game {
+                        g.visual.resize(h.renderer.device(), h.renderer.format(), h.renderer.size());
+                    }
+                }
+            }
+            WindowEvent::KeyboardInput { event, .. } => {
+                if let (Some(h), PhysicalKey::Code(code)) = (&mut self.host, event.physical_key) {
+                    keyboard(&mut h.input, code, event.state == ElementState::Pressed);
                 }
             }
             WindowEvent::RedrawRequested => {
@@ -204,16 +265,38 @@ impl ApplicationHandler for App {
     }
 }
 
-/// `--display-rate <v>` and `--adapter <v>` (also `=` form); the first other argument is the archive.
-fn parse_args() -> Result<(Option<PathBuf>, RateSetting, Pref), String> {
+/// Arrows or WASD steer and drive, Space is the handbrake. Opposite keys held together cancel.
+fn keyboard(input: &mut EventInput, code: KeyCode, down: bool) {
+    let v = if down { 1.0 } else { 0.0 };
+    let axis = |axis, value| PadEvent::Axis { pad: KEYBOARD_PAD, axis, value };
+    match code {
+        KeyCode::ArrowLeft | KeyCode::KeyA => input.push(axis(PadAxis::LeftX, -v)),
+        KeyCode::ArrowRight | KeyCode::KeyD => input.push(axis(PadAxis::LeftX, v)),
+        KeyCode::ArrowUp | KeyCode::KeyW => input.push(axis(PadAxis::RightTrigger, v)),
+        KeyCode::ArrowDown | KeyCode::KeyS => input.push(axis(PadAxis::LeftTrigger, v)),
+        KeyCode::Space => input.push(PadEvent::Button { pad: KEYBOARD_PAD, mask: button::X, down }),
+        _ => {}
+    }
+}
+
+/// `--display-rate <v>` and `--adapter <v>` (also `=` form); the first other argument is the archive. The sandbox options
+/// (`--level`, `--game-dir`, `--png`, `--replay`, ... see `sandbox.rs`) start the first-lap slice.
+fn parse_args() -> Result<(Option<PathBuf>, RateSetting, Pref, sandbox::Args), String> {
     let (mut ark, mut rate, mut adapter) = (None, None, None);
+    let mut sb = sandbox::Args::default();
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         let (k, inline) = a.split_once('=').map_or((a.as_str(), None), |(k, v)| (k, Some(v.to_string())));
         let slot = match k {
             "--display-rate" => &mut rate,
             "--adapter" => &mut adapter,
-            _ if a.starts_with("--") => return Err(format!("unknown option {a}")),
+            _ if a.starts_with("--") => {
+                let mut value = || inline.clone().or_else(|| args.next()).ok_or(format!("{k} needs a value"));
+                if !sb.take(k, &mut value)? {
+                    return Err(format!("unknown option {a}"));
+                }
+                continue;
+            }
             _ => {
                 ark.get_or_insert(PathBuf::from(a));
                 continue;
@@ -222,14 +305,21 @@ fn parse_args() -> Result<(Option<PathBuf>, RateSetting, Pref), String> {
         *slot = Some(inline.or_else(|| args.next()).ok_or(format!("{k} needs a value"))?);
     }
     let setting = rate.map_or(Ok(RateSetting::Original30), |r| RateSetting::parse(&r))?;
-    Ok((ark, setting, Pref::from_sources(adapter.as_deref(), std::env::var("SS_ADAPTER").ok().as_deref())))
+    Ok((ark, setting, Pref::from_sources(adapter.as_deref(), std::env::var("SS_ADAPTER").ok().as_deref()), sb))
 }
 
 fn main() {
-    let (ark, setting, pref) = parse_args().unwrap_or_else(|e| {
+    let (ark, setting, pref, sandbox) = parse_args().unwrap_or_else(|e| {
         eprintln!("{e}");
         std::process::exit(2)
     });
+    if let Some(r) = sandbox::headless(&sandbox, &pref) {
+        r.unwrap_or_else(|e| {
+            eprintln!("{e}");
+            std::process::exit(1)
+        });
+        return;
+    }
     if let Some(path) = ark {
         let storage = FileStorage(path.parent().map(PathBuf::from).unwrap_or_default());
         let name = path.file_name().unwrap().to_string_lossy().into_owned();
@@ -245,5 +335,5 @@ fn main() {
     }
     let max_frames = std::env::var("SS_FRAMES").ok().and_then(|v| v.parse().ok());
     let el = EventLoop::new().unwrap();
-    el.run_app(&mut App { window: None, host: None, dloop: DisplayLoop::default(), stamps: Vec::new(), max_frames, setting, pref, pacer: None, t0: Instant::now() }).unwrap();
+    el.run_app(&mut App { window: None, host: None, dloop: DisplayLoop::default(), stamps: Vec::new(), max_frames, setting, pref, sandbox, pacer: None, t0: Instant::now() }).unwrap();
 }

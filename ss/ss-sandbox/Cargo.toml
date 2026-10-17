@@ -1,0 +1,24 @@
+[package]
+name = "ss-sandbox"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+wgpu.workspace = true
+ss-assets = { path = "../ss-assets" }
+ss-materials = { path = "../ss-materials" }
+ss-scene = { path = "../ss-scene" }
+ss-level = { path = "../ss-level" }
+ss-driving = { path = "../ss-driving" }
+ss-physics = { path = "../ss-physics" }
+ss-camera = { path = "../ss-camera" }
+ss-engine = { path = "../ss-engine" }
+ss-game = { path = "../ss-game" }
+
+[dev-dependencies.ss-shader]
+path = "../ss-shader"
+
+[dev-dependencies]
+ssark.workspace = true
+pollster = "1"
+wgpu = { workspace = true, features = ["vulkan"] }

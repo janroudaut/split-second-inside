@@ -1,0 +1,189 @@
+//! First-lap slice (docs/39): `--level <name>` runs the level, the car and the follow camera; `--png N` renders N frames offscreen,
+//! `--replay <file>` writes the per-tick car state of the scripted drive without a GPU. The game folder is read-only.
+use ss_assets::ark::{decode_head, head_stored_len, ArkSource, Entry};
+use ss_display::Pref;
+use ss_game::DisplayRate;
+use ss_render::wgpu;
+use ss_sandbox::offscreen::{self, Config};
+use ss_sandbox::replay::{self, Script};
+use ss_sandbox::{Archives, Options};
+use std::fs::File;
+use std::io::{Read, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+pub struct FileArk {
+    file: Mutex<File>,
+    entries: Vec<Entry>,
+}
+
+impl FileArk {
+    pub fn open(path: &Path) -> Result<FileArk, String> {
+        let err = |e: std::io::Error| format!("{}: {e}", path.display());
+        let mut f = File::open(path).map_err(err)?;
+        let mut h = [0u8; 12];
+        f.read_exact(&mut h).map_err(err)?;
+        let n = u32::from_le_bytes(h[8..12].try_into().unwrap()) as usize;
+        let mut tab = vec![0u8; ssark::TABLE_START + n * ssark::ENTRY_SIZE];
+        f.seek(SeekFrom::Start(0)).map_err(err)?;
+        f.read_exact(&mut tab).map_err(err)?;
+        let entries = ssark::parse_table(&tab).ok_or_else(|| format!("{}: bad table", path.display()))?;
+        Ok(FileArk { file: Mutex::new(f), entries })
+    }
+
+    fn stored(&self, e: &Entry, max: usize) -> Option<Vec<u8>> {
+        let r = ssark::stored_range(e);
+        let mut v = vec![0u8; (r.end - r.start).min(max)];
+        let mut f = self.file.lock().ok()?;
+        f.seek(SeekFrom::Start(r.start as u64)).ok()?;
+        f.read_exact(&mut v).ok()?;
+        Some(v)
+    }
+}
+
+impl ArkSource for FileArk {
+    fn entries(&self) -> &[Entry] {
+        &self.entries
+    }
+
+    fn read(&self, e: &Entry) -> Option<Vec<u8>> {
+        ssark::decode(e, &self.stored(e, usize::MAX)?)
+    }
+
+    fn head(&self, e: &Entry, n: usize) -> Option<Vec<u8>> {
+        decode_head(e, &self.stored(e, head_stored_len(n))?, n)
+    }
+}
+
+pub struct Files {
+    resident: FileArk,
+    main: FileArk,
+    statics: FileArk,
+    stream: FileArk,
+}
+
+impl Files {
+    pub fn open(game_dir: &Path, level: &str) -> Result<Files, String> {
+        let data = game_dir.join("data");
+        let lv = data.join("environments/levels");
+        let sectors = lv.join(level).join("sectors");
+        Ok(Files {
+            resident: FileArk::open(&data.join("resident.ark"))?,
+            main: FileArk::open(&lv.join(format!("{level}.ark")))?,
+            statics: FileArk::open(&sectors.join(format!("{level}.static.ark")))?,
+            stream: FileArk::open(&sectors.join(format!("{level}.stream.ark")))?,
+        })
+    }
+
+    pub fn archives(&self) -> Archives<'_> {
+        Archives { resident: &self.resident, main: &self.main, statics: &self.statics, stream: &self.stream }
+    }
+}
+
+#[derive(Default)]
+pub struct Args {
+    pub game_dir: Option<PathBuf>,
+    pub level: Option<String>,
+    pub subtrack: Option<char>,
+    pub car: Option<String>,
+    pub slot: Option<usize>,
+    /// Offscreen frames.
+    pub png: Option<u32>,
+    pub out: Option<PathBuf>,
+    pub size: Option<(u32, u32)>,
+    pub every: Option<u32>,
+    pub view: Option<u32>,
+    pub replay: Option<PathBuf>,
+    pub ticks: Option<u64>,
+}
+
+impl Args {
+    /// `Ok(false)` when `key` is not a sandbox option.
+    pub fn take(&mut self, key: &str, value: &mut dyn FnMut() -> Result<String, String>) -> Result<bool, String> {
+        let num = |s: String| s.parse::<u64>().map_err(|_| format!("{key}: not a number: {s}"));
+        match key {
+            "--game-dir" => self.game_dir = Some(value()?.into()),
+            "--level" => self.level = Some(value()?),
+            "--subtrack" => self.subtrack = value()?.chars().next(),
+            "--car" => self.car = Some(value()?),
+            "--slot" => self.slot = Some(num(value()?)? as usize),
+            "--png" => self.png = Some(num(value()?)? as u32),
+            "--out" => self.out = Some(value()?.into()),
+            "--every" => self.every = Some(num(value()?)? as u32),
+            "--view" => self.view = Some(num(value()?)? as u32),
+            "--replay" => self.replay = Some(value()?.into()),
+            "--ticks" => self.ticks = Some(num(value()?)?),
+            "--size" => {
+                let v = value()?;
+                let (w, h) = v.split_once('x').ok_or("--size WxH")?;
+                self.size = Some((w.parse().map_err(|_| "--size WxH")?, h.parse().map_err(|_| "--size WxH")?));
+            }
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
+
+    pub fn active(&self) -> bool {
+        self.level.is_some()
+    }
+
+    pub fn options(&self) -> Options {
+        let d = Options::default();
+        Options { level: self.level.clone().unwrap_or(d.level), subtrack: self.subtrack.unwrap_or(d.subtrack), car: self.car.clone().unwrap_or(d.car), slot: self.slot.unwrap_or(d.slot), crop: None }
+    }
+
+    pub fn files(&self) -> Result<Files, String> {
+        let dir = self.game_dir.clone().or_else(|| std::env::var_os("SS_GAME_DIR").map(PathBuf::from)).ok_or("the game folder is needed: --game-dir <path> or SS_GAME_DIR")?;
+        Files::open(&dir, &self.options().level)
+    }
+}
+
+/// Runs the headless modes; `None` when the arguments ask for the window.
+pub fn headless(args: &Args, pref: &Pref) -> Option<Result<(), String>> {
+    if let Some(path) = &args.replay {
+        return Some(replay_file(args, path));
+    }
+    args.png.map(|frames| offscreen_png(args, frames, pref))
+}
+
+fn replay_file(args: &Args, path: &Path) -> Result<(), String> {
+    let files = args.files()?;
+    let mut sim = ss_sandbox::Sim::new(&files.archives(), &args.options())?;
+    let ticks = args.ticks.unwrap_or(720);
+    let tsv = replay::run(&mut sim, &Script::first_lap(), ticks, DisplayRate::Hz60, 60.0);
+    std::fs::write(path, tsv).map_err(|e| format!("{}: {e}", path.display()))?;
+    println!("{ticks} ticks written to {}", path.display());
+    Ok(())
+}
+
+fn offscreen_png(args: &Args, frames: u32, pref: &Pref) -> Result<(), String> {
+    let files = args.files()?;
+    let instance = wgpu::Instance::default();
+    let adapters = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::PRIMARY));
+    let descs: Vec<_> = adapters.iter().map(|a| crate::desc(a, true)).collect();
+    for l in ss_display::listing(&descs) {
+        println!("{l}");
+    }
+    let choice = ss_display::select(&descs, pref).map_err(|e| format!("no usable GPU adapter: {e:?}"))?;
+    println!("{}", choice.log);
+    let adapter = &adapters[choice.index];
+    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+        required_limits: adapter.limits(),
+        required_features: adapter.features() & wgpu::Features::TEXTURE_COMPRESSION_BC,
+        ..Default::default()
+    }))
+    .map_err(|e| format!("GPU device refused: {e}"))?;
+    let cfg = Config { size: args.size.unwrap_or((1280, 720)), frames, every: args.every.unwrap_or(frames.max(1)), view: args.view.unwrap_or(0), ..Config::default() };
+    let t0 = std::time::Instant::now();
+    let out = pollster::block_on(offscreen::run(&device, &queue, &files.archives(), &args.options(), &Script::first_lap(), &cfg))?;
+    let s = &out.stats;
+    println!("loaded {} models, {} draws, {} pipelines, {} build errors, {} meshes skipped; {:.1} s in all", s.models, s.draws, s.pipelines, s.build_errors, s.meshes_skipped, t0.elapsed().as_secs_f32());
+    let dir = args.out.clone().unwrap_or_else(|| PathBuf::from("out/first-lap"));
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    for shot in &out.shots {
+        let p = dir.join(format!("frame_{:04}.png", shot.frame));
+        std::fs::write(&p, &shot.png).map_err(|e| format!("{}: {e}", p.display()))?;
+        println!("{}: tick {}, {:.1} % lit, mean change {:.2}", p.display(), shot.tick, shot.lit * 100.0, shot.change);
+    }
+    Ok(())
+}

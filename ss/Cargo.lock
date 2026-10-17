@@ -1789,11 +1789,14 @@ name = "ss-native"
 version = "0.1.0"
 dependencies = [
  "pollster",
+ "ss-assets",
  "ss-display",
  "ss-engine",
  "ss-game",
  "ss-pad",
  "ss-render",
+ "ss-sandbox",
+ "ssark",
  "wgpu",
  "winit",
 ]
@@ -1822,6 +1825,25 @@ dependencies = [
 [[package]]
 name = "ss-rewind"
 version = "0.1.0"
+
+[[package]]
+name = "ss-sandbox"
+version = "0.1.0"
+dependencies = [
+ "pollster",
+ "ss-assets",
+ "ss-camera",
+ "ss-driving",
+ "ss-engine",
+ "ss-game",
+ "ss-level",
+ "ss-materials",
+ "ss-physics",
+ "ss-scene",
+ "ss-shader",
+ "ssark",
+ "wgpu",
+]
 
 [[package]]
 name = "ss-scene"
