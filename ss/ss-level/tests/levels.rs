@@ -85,7 +85,7 @@ fn all_levels_describe_and_agree() {
                 add("pp_animated_bodies", p.animated_bodies as u64);
             }
             add("track_collision_files", s.track_collision.is_some() as u64);
-            add("track_file_sets", s.track_files.is_some() as u64);
+            add("tracks", s.track.is_some() as u64);
 
             // triggers: CRCs of the ids; a reference lands in the subtrack's own definitions or is counted as dangling
             for t in &s.triggers {

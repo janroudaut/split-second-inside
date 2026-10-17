@@ -8,6 +8,7 @@ use crate::moving::{self, MovingNode};
 use crate::names::{self, LevelFile, SUBTRACKS};
 use crate::powerplay::{self, CollisionTimeline, PlacedModel, PowerplayDef, Timeline};
 use crate::sectors::SectorInfo;
+use crate::track::{self, Checkpoint, Lip, LogicInfo, Route};
 use crate::splines::{self, Spline};
 use crate::tl::{self, Instance};
 use crate::triggers::{self, Trigger};
@@ -84,8 +85,17 @@ pub struct Subtrack {
     pub powerplay_parts: Option<PowerplayParts>,
     pub rigid_body_file: Option<CollisionFile>,
     pub powerplay_body_file: Option<CollisionFile>,
-    /// Sizes of the five AI track files (lip, linkorigins, checkpoints, logicinfo, nis); see `track`.
-    pub track_files: Option<[usize; 5]>,
+    pub track: Option<AiTrack>,
+}
+
+/// The five `Track.*` files of a subtrack, decoded as far as `track` documents.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AiTrack {
+    pub lip: Lip,
+    pub link_origins: Vec<f32>,
+    pub checkpoints: Vec<Checkpoint>,
+    pub logic: LogicInfo,
+    pub routes: Vec<Route>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -262,11 +272,16 @@ fn subtrack(a: &LevelArchives, s: char, d: &mut LevelDescription) -> Option<Subt
         st.powerplay_body_file = collision_file(a, LevelFile::PowerplayBodies(s), &b);
         st.powerplay_parts = collision::powerplay_parts(&b).ok();
     }
-    let files = [LevelFile::TrackLip(s), LevelFile::TrackLinkOrigins(s), LevelFile::TrackCheckpoints(s), LevelFile::TrackLogicInfo(s), LevelFile::TrackNis(s)];
-    let sizes: Vec<Option<usize>> = files.iter().map(|f| a.file(f).map(|b| b.len())).collect();
-    if sizes.iter().all(Option::is_some) {
+    let bytes = [LevelFile::TrackLip(s), LevelFile::TrackLinkOrigins(s), LevelFile::TrackCheckpoints(s), LevelFile::TrackLogicInfo(s), LevelFile::TrackNis(s)].map(|f| a.file(&f));
+    if let [Some(lip), Some(lo), Some(cp), Some(li), Some(nis)] = &bytes {
         any = true;
-        st.track_files = Some([sizes[0].unwrap(), sizes[1].unwrap(), sizes[2].unwrap(), sizes[3].unwrap(), sizes[4].unwrap()]);
+        let r = (|| -> crate::read::Result<AiTrack> {
+            Ok(AiTrack { lip: track::parse_lip(lip)?, link_origins: track::parse_link_origins(lo)?, checkpoints: track::parse_checkpoints(cp)?, logic: track::parse_logic_info(li)?, routes: track::parse_nis(nis)? })
+        })();
+        match r {
+            Ok(t) => st.track = Some(t),
+            Err(e) => d.failed.push((format!("event/racing/tracklogic/{s}/track.*"), e.to_string())),
+        }
     }
     any.then_some(st)
 }
