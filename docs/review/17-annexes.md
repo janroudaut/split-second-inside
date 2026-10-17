@@ -173,6 +173,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_chapters_0_15_16_17.py` | console traces (strings, references, data), the foreword numbers, the Rust workspace, the mistakes families, the annex tables and the cross references of chapters 0, 15, 16 and 17 | 0, 15, 16, 17 |
 | `check_collision_matrix.py` | replaying `0x7d9b20` yields the documented 32 × 32 collision matrix (symmetric, 30 pairs, 17 types) | 5, 6 |
 | `check_cxf_links.py` | 1,271 `.cxf` files, all Shader Model 3, each named after an `RDHS` block of its archive | 4, 15 |
+| `check_doc_figures.py` | the figures corrected in the working notes `docs/01` to `docs/22` agree with the checks and data that supersede them | — |
 | `check_dating.py` | the datable facts of the executable: link date 2010-05-05, MSVC 8.0, build unit of 30 April 2010, zlib 1.2.3, Havok 5.0 to 5.5 formats, static C runtime | 0, digs |
 | `check_formats_links.py` | links between files: `IRDS` to `RDHS`, textures to `SXET`, `r0108` material keys to `IRDS` | — |
 | `check_git_safety.py` | the repository is local: no remote, no tracked file over 5 MB, nothing tracked from `out/` or the Ghidra project | 0 |
@@ -197,6 +198,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_takedown_cameras.py` | takedown cameras, the rewind marker and its 16-slot queue, the rewind amount, control hand-back timers | 7 |
 | `check_tools.py` | the `TweakVar` system, the `.params` loader, the debug menus, live updates | 13 |
 | `check_vehicle_configs.py` | two vehicle-setting trees: the game's config linked by name (71 files) and the Havok vehicle kit data | 6 |
+| `check_vehicle_tree_b.py` | the second vehicle-settings tree has no reader, the 32 collision layers have names, the role of the chassis ray-reject listener | 6 |
 | `check_vehicle_registrars.py` | the 17 sibling registrars of `0x8df100` and the settings table they define (227 lines) | 6 |
 | `check_vehicle_registry.py` | the Chassis registrar `0x8df100`: 2,053 occurrences in the registered group, data ranges equal code ranges, nine mass slots | 6 |
 
