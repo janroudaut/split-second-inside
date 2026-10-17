@@ -2,7 +2,7 @@
 
 How much of the third-party code in `SplitSecond.exe` (Havok, Scaleform, Quazal, zlib, the C runtime, and the DLLs the game
 imports) is **used** compared with what was **linked**. Backlog task T12. Every number below is locked by
-[`check_middleware_usage.py`](../specs/checks/check_middleware_usage.py) (47 assertions) unless it is tagged otherwise; the older
+[`check_middleware_usage.py`](../specs/checks/check_middleware_usage.py) (see section 10) unless it is tagged otherwise; the older
 per-library checks (`check_havok_usage.py`, `check_audio.py`, `check_interface.py`, `check_network.py`) stay valid for their own
 questions. The narrative version is [review chapter 14](review/14-middleware.md); the map of the whole review is
 [chapter 1](review/01-overview.md).
@@ -193,8 +193,9 @@ Imported = names in the import table. Called = at least one instruction referenc
 | **Total (17 DLLs)** | **330** | **330** | **238** | **316** | **328** | |
 
 - **FMOD**: 92 imports of 1,114 exported (8.3 %: 66 of 693, 26 of 421), `EventSystem` through its virtual table. All 92 are reached at M in
-  the graph with tails; in the strict graph four were not (`registerDSP`, `getUserData`, `getBypass`, `reset`). The hidden caller of
-  `registerDSP` that chapter 9 only inferred is `0x867248`, in the tail of the 65-byte function `0x8671c0`.
+  the graph with tails; in the strict graph four were not (`registerDSP`, `getUserData`, `getBypass`, `reset`). Chapter 9 had
+  found the single call site of `registerDSP` (`0x867248`, in a callback at `0x867210` that no function entry covers); the tails graph
+  attributes it to the preceding function `0x8671c0` (65 bytes), which is why the import is reached there.
 - **Bink**: 16 of 71 exports (22.5 %), all called from game code.
 - **D3D9 and D3DX**: `d3d9` is a single import, `Direct3DCreate9`; everything after it goes through COM vtables, which an import
   count cannot show. D3DX contributes 7 functions (three texture creators, two shader compilers, one surface loader) and no math, mesh,
