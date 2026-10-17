@@ -14,6 +14,7 @@ import csv
 import re
 import struct
 
+import capstone
 import pefile
 from common import GAME, ROOT, check, done
 
@@ -274,18 +275,57 @@ for e in pe.DIRECTORY_ENTRY_IMPORT:
 users = collections.defaultdict(set)
 for i in range(len(text) - 3):
     x = struct.unpack_from("<I", text, i)[0]
-    if x in iat:
+    if x in iat and (text[i - 2:i] in (b"\xff\x15", b"\xff\x25") or text[i - 1:i] == b"\xa1" or (text[i - 2:i - 1] == b"\x8b" and text[i - 1] & 0xC7 == 0x05)):
         o = owner(TL + i)
         if o is not None:
             users[x].add(o)
 is_thunk = lambda o: size[o] == 6 and text[o - TL:o - TL + 2] == b"\xff\x25"
 
 
+md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+thunk_sites = collections.defaultdict(set)
+for i in range(len(text) - 4):
+    if text[i] in (0xE8, 0xE9):
+        t = (TL + i + 5 + struct.unpack_from("<i", text, i + 1)[0]) & 0xFFFFFFFF
+        if t in fset and is_thunk(t):
+            thunk_sites[t].add(TL + i)
+md.detail = True
+thunk_imm = collections.defaultdict(set)
+for i in range(len(text) - 3):
+    x = struct.unpack_from("<I", text, i)[0]
+    if x in fset and is_thunk(x):
+        thunk_imm[x].add(TL + i)
+_starts = {}
+_fields = {}
+
+
+def imm_fields(o):
+    if o not in _fields:
+        out = set()
+        for x in md.disasm(text[o - TL:o - TL + size[o]], o):
+            if x.imm_offset:
+                out.add(x.address + x.imm_offset)
+            if x.disp_offset:
+                out.add(x.address + x.disp_offset)
+        _fields[o] = out
+    return _fields[o]
+
+
+def insn_starts(o):
+    if o not in _starts:
+        _starts[o] = {x.address for x in md.disasm(text[o - TL:o - TL + size[o]], o)}
+    return _starts[o]
+
+
+def real_callers(t):
+    return {owner(s) for s in thunk_sites[t] if owner(s) is not None and s in insn_starts(owner(s))}
+
+
 def eff(a):
     out = set()
     for o in users[a]:
         if is_thunk(o):
-            out |= callers[o] | imm_in[o]
+            out |= real_callers(o) | {owner(s) for s in thunk_imm[o] if owner(s) is not None and s in imm_fields(owner(s))}
             out.add(o)
         else:
             out.add(o)
@@ -323,6 +363,27 @@ check("FMOD: 92 imports; reached L 73, M 88, H 91 (four imports are called only 
       imp["fmodex.dll"][2:5] == [48, 62, 65] and imp["fmod_event.dll"][2:5] == [25, 26, 26])
 check("ws2_32: 36 imports, 4 of them have a thunk and no caller at all (gethostname, WSAAsyncSelect, listen, accept); the others are used by Quazal's BerkeleySocket and by Havok's hkBsdSocket (visual debugger)",
       imp["ws2_32.dll"][5] == 4 and imp["ws2_32.dll"][1] == 32)
+
+def importers(dll):
+    c = collections.defaultdict(set)
+    for a, (d, n) in iat.items():
+        if d == dll:
+            for u in eff(a):
+                if not is_thunk(u):
+                    c[L[u]].add(n)
+    return {k: len(v) for k, v in c.items()}
+
+
+iw, ik = importers("ws2_32.dll"), importers("kernel32.dll")
+check("ws2_32: 32 of the 36 imports are used by Quazal core (BerkeleySocket), 10 by Havok (hkBsdSocket, visual debugger), 9 by studio code; kernel32: CRT 74, game 60, Scaleform 28, Havok 26, Quazal 23, net layer 24",
+      (iw.get("Quazal core"), iw.get("Havok 5.5"), iw.get("game+rest")) == (32, 10, 9) and (ik.get("CRT"), ik.get("game+rest"), ik.get("Scaleform GFx"), ik.get("Havok 5.5"), ik.get("Quazal core"), ik.get("Studio net layer")) == (74, 60, 28, 26, 23, 24), (iw, ik))
+check("fmodex, fmod_event, binkw32, d3dx9_42, dinput8, xinput1_3, d3d9 and winmm are imported by game code only (no middleware zone touches them)",
+      all(set(importers(d)) <= {"game+rest"} for d in ("fmodex.dll", "fmod_event.dll", "binkw32.dll", "d3dx9_42.dll", "dinput8.dll", "xinput1_3.dll", "d3d9.dll")) and set(importers("winmm.dll")) <= {"Quazal core", "Scaleform GFx"},
+      {d: importers(d) for d in ("fmodex.dll", "binkw32.dll", "d3dx9_42.dll", "winmm.dll")})
+addDSP = next(a for a, (d, n) in iat.items() if "addDSP@ChannelGroup" in n)
+raw = {c for u in users[addDSP] if is_thunk(u) for c in callers[u]}
+check("the plain rel32 scan reports Havok function 0x634340 as a caller of FMOD ChannelGroup::addDSP (a 0xe8 byte inside an x87 instruction); decoding the owner rejects it, so every importer count above is instruction-validated",
+      0x634340 in raw and 0x634340 not in {c for u in users[addDSP] if is_thunk(u) for c in real_callers(u)}, sorted(hex(c) for c in raw))
 exe_imp = sum(r[0] for r in imp.values())
 used_M = sum(r[3] for r in imp.values())
 print("    ", [hex(f) for f in out_]); print("    all imports", exe_imp, [sum(r[i] for r in imp.values()) for i in range(1, 6)])
