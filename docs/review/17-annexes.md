@@ -167,6 +167,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_audio_gfx_formats.py` | FSB4/FEV1 banks, Layer II samples, mixer XML, GFX tags and AS1/2 coverage over the 136 movies | 9 |
 | `check_camera_crate.py` | the `ss-camera` crate against the exe: generated parameter structs, update and blend slots, setter offsets, constants | 7 |
 | `check_game_loop_crate.py` | the `ss-game` and `ss-rewind` crates against the exe and chapter 3: loop constants, 137-call list, state graph, rewind constants | 3 |
+| `check_display_adapter.py` | the `ss-display` crate (rate plan, adapter ranking), its glue in `ss-native`/`ss-web`/`ss-render`, the flags documented in docs/18 and docs/32, constants against the exe and `ss-game` | 3 |
 | `check_physics_crate.py` | the `ss-physics` crate: tables replayed from the exe, world constants, TOI policy, scenarios | 5 |
 | `check_ai.py` | AI class hierarchies, `cAIManager` update and placement in the frame, driver construction, per-car difficulty data, dead code | 8 |
 | `check_ark_decode.py` | every entry of every archive decodes (LZSS, 4-byte prefix as size) | 2 |
@@ -203,6 +204,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_r0108_format.py` | `r0108` variant A (11,385 files): `.stream` naming rule, nodes, geometry inside the boxes; 64-bit values read as two words, high word first | — |
 | `check_rdhs_format.py` | 1,274 `RDHS` files parse byte for byte; 36,987 blocks | — |
 | `check_render_chain.py` | projection construction, `.fxc` containers, the 16 tone-mapper shaders, luminance, rendering RTTI | 4 |
+| `check_renderer_core.py` | render-target table with sizes and the 16x16 R32F luminance chain, the bright-pass, Gaussian and down-sample shaders, the `ss-render` core against them (targets, WGSL constants, pass list, tests, wasm) | 4 |
 | `check_review_links.py` | the links of the review resolve, every check is listed here, the chapter map is complete, the cross-chapter corrections of the editorial pass hold | all |
 | `check_rewind_structure.py` | 11 rewind subsystems built by a single function, 4 virtual slots each | 7 |
 | `check_takedown_cameras.py` | takedown cameras, the rewind marker and its 16-slot queue, the rewind amount, control hand-back timers | 7 |

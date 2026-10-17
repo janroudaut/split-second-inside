@@ -1,6 +1,11 @@
 #![forbid(unsafe_code)]
 pub use wgpu;
 
+pub mod frame;
+pub mod graph;
+pub mod post;
+pub mod targets;
+
 #[derive(Debug)]
 pub struct RenderError(pub String);
 
@@ -44,6 +49,11 @@ impl Renderer {
             .request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), ..Default::default() })
             .await
             .map_err(|e| RenderError(format!("no GPU adapter: {e}")))?;
+        Self::from_adapter(&adapter, surface, width, height, None).await
+    }
+
+    /// `present_mode` `None` keeps the surface default.
+    pub async fn from_adapter(adapter: &wgpu::Adapter, surface: wgpu::Surface<'static>, width: u32, height: u32, present_mode: Option<wgpu::PresentMode>) -> Result<Self, RenderError> {
         let (device, queue) = adapter
             .request_device(&wgpu::DeviceDescriptor {
                 required_limits: wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits()),
@@ -52,8 +62,11 @@ impl Renderer {
             .await
             .map_err(|e| RenderError(format!("GPU device refused: {e}")))?;
         let max_dim = device.limits().max_texture_dimension_2d;
-        let mut config = surface.get_default_config(&adapter, width.clamp(1, max_dim), height.clamp(1, max_dim)).ok_or_else(|| RenderError("surface incompatible with the adapter".into()))?;
+        let mut config = surface.get_default_config(adapter, width.clamp(1, max_dim), height.clamp(1, max_dim)).ok_or_else(|| RenderError("surface incompatible with the adapter".into()))?;
         config.format = config.format.remove_srgb_suffix();
+        if let Some(m) = present_mode {
+            config.present_mode = m;
+        }
         surface.configure(&device, &config);
 
         let module = device.create_shader_module(wgpu::include_wgsl!("triangle.wgsl"));

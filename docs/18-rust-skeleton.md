@@ -338,6 +338,15 @@ Browser: `tools/web-test/touch.html` loads the release wasm in headless Chromium
 
 **[?]** Not verified: a real touch screen or phone (real multitouch, `pointercancel` from the OS, system gestures at the screen edges), the visual rendering of the overlay (no screenshot taken), the `(pointer: coarse)` auto-show on a device (the headless run reports `coarse=false` and uses `force`), `env(safe-area-inset-*)` on a notched device, `navigator.vibrate` (not on iOS Safari), and the ergonomics of the layout.
 
+### 8.8 Command-line flags of `ss-native` (display and adapter)
+
+| Flag | Value | Default | Effect |
+|---|---|---|---|
+| `--display-rate` | `original`, `match`, `uncapped` or Hz (`144`, `143.9`) | `original` (30 Hz) | display-rate setting, clamped to the monitor rate (decision C9, `docs/32`) |
+| `--adapter` | `auto`, an index, or a name substring | `auto` | adapter override; `SS_ADAPTER` is the environment equivalent, the flag wins (decision C10) |
+
+Both accept `--flag value` and `--flag=value`. The first other argument is still the `.ark` archive. An unknown `--option` exits with code 2. At start, the adapter list, the choice, the monitor rate, the offered rates and the plan are printed.
+
 ## 9. Errors
 
 | What | Cause | Fix |
