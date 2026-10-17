@@ -65,11 +65,13 @@ def outside_by_half_step(m, r):
 
 # ---------------------------------------------------------------- B: variant B
 c = collections.Counter()
+arch = collections.Counter()
 for f in files("r0108"):
     d = open(f, "rb").read()
     if u32(d, 4) == 0x10:
         continue
     c["B"] += 1
+    arch[archive_of(f)] += 1
     w1, w2, w3, g, ptr = struct.unpack_from("<5I", d, 4)
     c["header"] += w3 == 0x10 and ptr == 0x18 + 24 * w2 - 8 and w1 == ptr + 36 * g
     r = r0108.parse(d, True)
@@ -131,6 +133,9 @@ for f in files("r0108"):
     c["chain_ok"] += chain_ok
 n = c["B"]
 check("variant B: 961 files, header relations W3 = 0x10, ptr = 0x18 + 24*W2 - 8, W1 = ptr + 36*G", n == 961 and c["header"] == n, f"B={n}, header={c['header']}")
+check("variant B: found only in the powerplay archives and resident (no level archive, no .static)",
+      dict(arch) == {"resident": 203, "downtownpowerplays": 201, "powerplantpowerplays": 159, "dockspowerplays": 132, "graveyardpowerplays": 102,
+                     "airport_test_03powerplays": 82, "end_sequencepowerplays": 82}, f"{dict(arch)}")
 check("variant B: the declarations start at W1 + 8 and the variant A body parses (nodes, buffers)", c["body"] == n and c["decls_at"] == n, f"parsed={c['body']}")
 check("variant B: 24-byte records (decl, 0, element, 2, offset, 16), offset 0 for element 0 else 8", c["rec_fixed"] == n and c["rec_pairs"] == n, f"fixed={c['rec_fixed']}, pairs={c['rec_pairs']}")
 check("variant B: 36-byte groups name a vertex buffer, c*m = vertex count (m=1) or 512-chunks, plus at most one unit; sizes 16/8/8 bytes per vertex, contiguous", c["groups_ok"] == n and c["sizes_ok"] == n and c["chain_ok"] == n, f"groups={c['groups']}, ok={c['groups_ok']}/{c['sizes_ok']}/{c['chain_ok']}, with one extra unit={c['extra_unit']}")
@@ -237,6 +242,7 @@ check("5,751 hex-named .bin files without the (0,size,0) r0108 stream header, in
       len(nohdr) == 5751, f"count={len(nohdr)}")
 sb = [f for f in nohdr if ".stream/" in f]
 dds_ok = size_ok = 0
+kinds = collections.Counter()
 bin_info = {}
 for f in sb:
     d = open(f, "rb").read()
@@ -245,7 +251,10 @@ for f in sb:
     size_ok += lv is not None and u32(d, 0) == len(d) - 4 == lv[2] - 4
     if lv:
         bin_info[f] = (lv, d)
+        kinds[(lv[0], lv[3])] += 1
 check("every one of the 5,409 .bin of the .stream archives is u32 size + a DDS whose header size matches", len(sb) == 5409 and dds_ok == 5409 and size_ok == 5409, f"dds={dds_ok}, exact size={size_ok}/{len(sb)}")
+check("the 5,409 textures are DXT1 3,104 (170 cube maps of 6 faces), DXT4 2,275 and 30 uncompressed",
+      kinds == {(b"DXT1", 1): 2934, (b"DXT1", 6): 170, (b"DXT4", 1): 2275, (b"\0\0\0\0", 1): 30}, f"{dict(kinds)}")
 rb = [f for f in nohdr if f not in sb]
 rdds = sum(open(f, "rb").read(12)[4:12] == sxet.DDS_MAGIC for f in rb)
 check("in resident: 342 hex-named files without header, 87 DDS (the others are other payloads or under 12 bytes)", len(rb) == 342 and rdds == 87, f"files={len(rb)}, dds={rdds}")

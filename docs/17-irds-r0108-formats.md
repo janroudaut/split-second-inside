@@ -11,7 +11,7 @@ Decoding **from the extracted data alone** (`out/`), without the executable or G
 |---|---|---|---|
 | `IRDS` | 3,899 | 3,899 / 3,899 analysed, all bytes consumed, invariants hold **[obs]** | material instances: parameter values of a shader |
 | `RDHS` | 1,274 | 1,274 / 1,274, all bytes consumed, invariants hold **[obs]** | schema of a shader program: parameters, samplers, vertex inputs |
-| `r0108` | 12,346 | variant A 11,385 / 12,346 (92.2%), variant B 961 not analysed **[obs]** | 3D model split into parts (indices + vertices + boxes) |
+| `r0108` | 12,346 | variant A 11,385 / 12,346 (92.2%); variant B 961 / 961, prefix decoded and body read as variant A (§ 5.5) **[obs]** | 3D model split into parts (indices + vertices + boxes) |
 
 - Relations established between files: IRDS → RDHS (100%), IRDS → SXET textures (99.8%), r0108 → IRDS (99.85% to 100%
   depending on the family), r0108 `.static` → `.bin` of the `.stream` by a naming rule (4,220 / 4,220 external) **[obs]**.
@@ -40,6 +40,9 @@ Corpus (`out/`, extension deduced from the magic) **[obs]**:
 
 Breakdown by archive family **[inf]**: r0108 = 8,424 in the `.static` files, 2,635 powerplays, 923 resident, 364
 level archives; irds = 2,635 powerplays, 924 resident, 340 levels, **0** in the `.static` files.
+The extractor gives the extension deduced from the magic only to entries without a resolved name: 6 `RDHS` and 9 `CXF` files keep another extension
+(`resident/global_shader_combos/*.shaders` and `*.fxc`, numbered files in `resident`). By magic the corpus holds **1,280 `RDHS` and 1,280 `CXF`** files
+(`check_formats_open.py` **[obs]**); the 1,274 and 1,271 of this chapter are the typed extensions only.
 File counts are **not paired one-to-one globally** (3,899 irds against 12,346 r0108); pairing by name
 exists only in some families (§ 6.3).
 
@@ -103,7 +106,10 @@ flowchart TB
   `1`, `3`, `4` 3,301 times each **[inf]**; meaning of the variant (pass?) **[?]**.
 - The byte markers are FourCCs read backwards: `BRDH`=HDRB, `ERDH`=HDRE, `SRDS`=SDRS, `ERDS`=SDRE,
   `RDHS`=SHDR, `SSNI`=INSS, `ESNI`=ENSS, `PAMS`=SMAP **[inf]**.
-- The `SRDS` sections are **always empty** (0) in the 1,274 files; their probable role (bytecode) is **[?]**.
+- The `SRDS` sections are **always empty** (0) in all 1,280 `RDHS` files **[obs]**. The bytecode is outside: the 1,280 `CXF` files store the block names
+  (header word 3 = number of names, 1,280 / 1,280), and the 5,330 distinct block names of the `RDHS` files are exactly the names stored in the `CXF`
+  files, archive by archive (18 archives) **[obs]** (`check_formats_open.py`). A `CXF` is thus a library of shader programs (`global_shader_combos.fxc`: 394 names),
+  not one program; an `RDHS` block carries only the schema. Why the schema has two `SRDS` slots (vertex and pixel stage?) is **[?]**.
 - Groups: observed ids A 68–100, B 68–112, C 100–108, D 100–124; S1 contains only slot 3, S2 is always
   empty, S3 and S4 slots 10 to 14 / 10 to 15 **[obs]**. Roles **[inf]**: A and C = parameters bound by the engine, B and D =
   material-specific parameters (confirmed by the comparison with IRDS, § 3.2), S1 = vertex texture.
@@ -114,9 +120,9 @@ flowchart TB
 
 ### 5.1 Variants **[obs]**
 
-Word 0 = `0x00080001` (12,346 / 12,346). Word 1 is `0x10` for **11,385** files (variant A, analysed); the **961**
-others (variant B: word 1 = 100 to 988, word 3 = `0x10`) also contain `0x88888888` nodes, pass records and
-buffer descriptors, but their header differs and is not decoded **[?]**.
+Word 0 = `0x00080001` (12,346 / 12,346). Word 1 is `0x10` for **11,385** files (variant A, § 5.2); the **961**
+others (variant B: word 1 = 100 to 2,860, word 3 = `0x10`) carry the same body behind a longer prefix (§ 5.5). Variant B exists only in the
+powerplay archives (`*powerplays.ark`, 758 files) and `resident` (203) **[obs]**.
 
 ### 5.2 Layout of variant A **[obs]**
 
@@ -152,8 +158,8 @@ flowchart TB
 - **Bounds → records → entries**: each bounds element points to pass records
   `(ptr, 0, −1, count, 0, 0, 0, pass key, 0)`, which in turn point to entries `(…, node ptr, …, decl index,
   material key, …)`. The material key is the key of an IRDS record (§ 6). Most frequent pass keys:
-  `0xf7748979` (213,667 entries), `0x800c69b3`, `0xd926c6b4`, `0xebff0f9c`; 19 distinct keys. They are probably
-  hashes of pass names **[inf]**, not recovered (no name in the `analysis/` exports gives these hashes **[inf]**).
+  `0xf7748979` (216,944 entries of 317,608), `0x800c69b3`, `0xd926c6b4`, `0xebff0f9c`; 19 distinct keys. They are the hashes of pass names
+  (`opaque`, `alphatest`, `shadow_opaque`, ...): § 5.6 **[obs]**. (The 213,667 first quoted counted the variant A files only.)
 - **Stream**: index buffer (u16, triangle lists) then vertex buffers, at the buffer offsets.
   - *Internal*: appended at the end of the file, preceded by the footer `[1, 0, 0, P, 0]` (`P` = stream size): 7,139 files
     (of which 4,915 in the `.static` and resident files) **[inf]**.
@@ -181,8 +187,11 @@ is not necessarily known: zero words of the nodes and entries, for example).
 ### 5.4 Geometry: validation **[obs]**
 
 - Check `check_r0108_format.py` (internal streams and external streams of the `.static` files): 298,400 meshes decoded out of 298,516 draws;
-  **297,145 (99.58%)** have ≥ 95% of their vertices inside the box of their node (+5%) **[obs]**. Outside the check: the ≈ 1,250
-  internal meshes outside the box are mostly (84%) under 30 triangles, in half-floats; cause **[?]**.
+  **297,145 (99.58%)** have ≥ 95% of their vertices inside the box of their node (+5%) **[obs]**. The 1,255 meshes outside the box
+  are all internal, in half-floats; 1,247 exceed the node box by at most **half a float16 step at their coordinate magnitude** (float16 spacing is 0.5 between 512 and 1,024 and 1.0 between 1,024 and 2,048, in
+  units of the level, against a tolerance of 5% of a box a few units wide), so the box is exact and the vertex is rounded: no per-node scale **[obs]**
+  (`check_formats_open.py`). The other 8 are in one model (`levels/graveyard/_unnamed/c14a787d.r0108`, nodes 259 to 267, x beyond the box by 15 to 124); draw = node index
+  holds there, so the binding is not the cause; cause **[?]**.
 - Box of the union of the meshes against header box (`tools/formats/validate_bbox.py`): 11,265 models compared,
   11,021 (97.8%) within 0.5% of the diagonal (check) **[obs]**; outside the check: 11,254 within 5%, median deviation 0.
 - Examples (`analysis/formats/`):
@@ -193,6 +202,71 @@ is not necessarily known: zero words of the nodes and entries, for example).
     pylon, palm trees, billboard **[inf]**.
   - `docks_008973fe.obj/.png`: 70 parts, 13,205 triangles.
 - Limit: the rendering is wireframe, without materials; a few degenerate triangles (≈ 10% in `downtown_001c0f98`).
+
+### 5.5 Variant B: three more vertex streams per buffer **[obs]**
+
+Variant B is the variant A body (declarations, nodes, root, draws, buffers, bounds) behind a prefix, with three extra vertex streams appended to the stream
+(`tools/formats/r0108.py`: `parse(d, True)`, `parse_b_prefix`, `aux_streams`; `check_formats_open.py`, 961 / 961 files).
+
+```
+ +0x00  0x00080001 | W1 | W2 | 0x10        W1 = ptr + 36 G
+ +0x10  G | ptr                            ptr = 0x18 + 24 W2 - 8
+ +0x18  W2 records of 24 bytes             (declaration k, 0, element e, 2, offset o, 16)
+        G groups of 36 bytes               (buffer b, c, m, size1, off1, size2, off2, size3, off3)
+ W1+8   declaration count, declarations... the variant A body from here
+ stream A index buffer + vertex buffers, then the 3 streams of every group; footer [1,0,0,P,0] ends on the last one
+```
+
+```mermaid
+flowchart LR
+  VB["vertex buffer b (variant A)"] -->|"group b"| S1["stream 1: 16 B per vertex<br/>float16 position xyz,1 + normal xyz,0"]
+  VB --> S2["stream 2: 8 B, 4 × float16<br/>integers"]
+  VB --> S3["stream 3: 8 B, 4 × float16<br/>weights ≥ 0, sum 1 or 0"]
+  R["24 B records"] -->|"element e of declaration k → offset 0 or 8"| S1
+```
+
+- **Records**: element 0 (the position) goes to offset 0, another element `e` of the declaration (usually a packed texcoord, the normal) to offset 8, mostly as pairs of the same declaration; constants
+  `0`, `2` and stride `16` in 961 / 961 files.
+- **Groups**: `b` = the buffer index, at most one group per buffer; 1,899 of the 2,171 buffers have one (1,759 of the 1,785 buffers whose stride is not 16, 140 of the 386 of stride 16) **[inf]**. Rows: `c` = vertex count with `m` = 1, or `c` = 512 and `m` chunks; in 673 of the 1,899 groups there is
+  **one extra unit** (a vertex, or a 512-chunk) beyond the buffer's count, whose purpose is **[?]**. The three sizes are `16·c·m`, `8·c·m`, `8·c·m`, contiguous.
+- **Stream 1** repeats the positions of the buffer (equal up to float16 rounding on 3,472,846 of 3,473,222 rows; the rest is in 5 groups) with `w` = 1 and a normal decoded from the packed
+  element (e.g. `(0.252, 0.945, -0.228)` against the bytes `(0.247, 0.937, -0.231)`). **Stream 2** holds integers (3,473,222 / 3,473,222) and **stream 3** non-negative values
+  summing to 1, or exactly 0 in 1,234,165 rows (35.5%).
+- **Reading [inf]**: bone indices and blend weights. Evidence: the `RDHS` vertex inputs `indices` (usage 2, `BLENDINDICES`, 4 components, 12,683 blocks) and `weights` (usage 1,
+  `BLENDWEIGHT`, 1,838 blocks); the shader `skin.ops` of the data names `vertexBoneIndex` and `vertexWeight` among its constants; the exe has a vertex-texture skinning path
+  (strings `vertexTextureSkinning_packedData` at `0xc27c40`, used by `0x846ca0`, and `…_motionIDTexture`, used by `0x846ed0`; RTTI `cVertTexSkinning`).
+- **Where the meshes lie [obs]**: of the 6,034 meshes decoded (6,035 draws), the 2,889 whose vertices carry weights all lie inside their node box; the 1,729 meshes whose vertices
+  have zero weight and which lie outside the box exceed it by more than a float16 step (it is not rounding); 135 zero-weight meshes lie inside; the 1,281 meshes of buffers without a group lie inside. **[inf]** The
+  zero-weight meshes are in a local space moved by a bone or instance transform. Only 1,606 of the 10,568 variant B entries linked to a block of their own archive name an `RDHS` block that declares `weights`
+  (against 4 of 55,519 for variant A, `analysis` script outside the checks **[inf]**), so "variant B = skinned model" is too strong: it is a model with these streams.
+- **Reader [?]**: no reader of the prefix was located in the exe (no signature test, `docs/08`); only the consumer side above is documented.
+
+### 5.6 Pass keys and shader names are CRC-32 hashes **[obs]**
+
+The engine string hash is a table-driven **CRC-32** (polynomial `0xedb88320`, initial value `0xffffffff`, **no final inversion**, no case folding): the function `0xa37720` xors each byte with the
+table at `0xbc53d8` (standard table, checked byte by byte against the exe) and stores the register as it is. The pass registrars `0x7a0ce0..0x7a1658` each hash one lower-case literal into a static slot
+(for instance `0x7a0de0`: literal `opaque` at `0xbabb00`, slot `0xd82468`), and `0x7a16b0` maps a hash back to a display name (`"Opaque"` at `0xc15634`...).
+
+| Pass key | Name (literal in the exe) | Entries | Pass key | Name | Entries |
+|---|---|---|---|---|---|
+| `f7748979` | `opaque` | 216,944 | `63f5f0f3` | `decal_alphatest` | 1,492 |
+| `800c69b3` | `alphatest` | 30,660 | `2f1fc695` | `alpha` | 1,419 |
+| `d926c6b4` | `shadow_opaque` | 27,248 | `1ca1ff20` | `default` | 600 |
+| `ebff0f9c` | `shadow_alphatest` | 15,702 | `187abcc0` | `posh_alpha` | 515 |
+| `984930d9` | `corona` | 5,460 | `669719d0` | `alphatest_reflection` | 510 |
+| `5426fba6` | `decal_alphablend` | 5,053 | `ff9d9911` | `opaque_reflection` | 359 |
+| `019e6c8c` | `pre_zed` | 4,651 | `33a6fb64` | `skydome` | 124 |
+| `8d80f6c4` | `opaque_far` | 4,313 | `a54b25b6` | `ss_water` | 52 |
+| `4aeae701` | `opaquebackdrop` | 2,489 | `f101821c` | `alpha_motion` **[inf]** | 13 |
+| `718cb0e2` | `unlit` | 4 | | | |
+
+- 15 keys come from the registrars, 3 more (`default`, `skydome`, `opaque_far`) from other literals of the exe: 18 of 19 **[obs]**. Registered passes that no model uses: `lightprepass`, `decal_add`, `decal_mul`,
+  `shadow_opaque_unoptimised`, `shadow_alphatest_unoptimised`.
+- `alpha_motion` is found by brute force over three-word combinations of a 100-word vocabulary (about 2·10⁶ candidates for one target, chance of a false hit ≈ 5·10⁻⁴); no such string exists in the exe **[inf]**.
+- The same hash names shader programs: 61 of the 2,074 distinct 8-digit parts of the `RDHS` block names are the hash of an exe string (`error` = `a222438e`, `PointLight`, `SpotLight`, `GaussianFilter`,
+  `SSMask_Expand`, ...; chance of such a hit ≈ 0.01 for the whole set) **[obs]**. Names such as `GlobalLight OutputDepth` show that a block name can hash a space-separated list of features; the other
+  2,013 are **[?]**. The leading digit of the block name (0 to 4) is not part of the hash.
+- The IRDS record keys (14,768) and the material keys of the models match no string of the exe or of `analysis/ark-names.tsv` (19,577 strings, CRC or `h*31+c`, case kept or folded) **[obs]**: still **[?]**.
 
 ## 6. Relations between files
 
@@ -214,8 +288,9 @@ geometry) of the 3,062 unambiguous cases of a first heuristic pass, the relation
 hash of the string `.stream`: the `.bin` is named *model path + ".stream"*. Applied to all external r0108 files of
 the `.static` archives: **4,165 / 4,165** have their `.bin`; with the 55 external models of resident (same rule), 4,220 / 4,220 have a
 `.bin` whose payload size (header `0, size, 0`) is consistent with the buffers (end of the buffers − 40 ≤ size ≤ end),
-and 4,219 / 4,220 models have ≥ 80% of their draws validated (169,385 meshes, all ≥ 95% inside their box). Among the 10,010 `.bin` files of the levels and resident, 5,751 have no r0108:
-they lack the `0, size, 0` header (another stream type, e.g. textures) **[?]**.
+and 4,219 / 4,220 models have ≥ 80% of their draws validated (169,385 meshes, all ≥ 95% inside their box). Among the 10,010 hex-named `.bin` files of the `.stream` archives and resident, 5,751 have no r0108:
+they lack the `0, size, 0` header **[obs]**. They are streamed textures (§ 6.6): 5,409 in the `.stream` archives, all `u32 size` + a complete DDS image,
+and 342 in resident (87 DDS, the others other payloads; 29 are under 12 bytes) **[obs]**.
 
 ### 6.3 File names by hash **[obs]**
 
@@ -261,12 +336,36 @@ flowchart TB
 
 The attachment to the `cSectorModel` / `cStreamModelResource` classes remains an inference (class names, `docs/15`).
 
+### 6.6 Streamed textures: the `.bin` files without r0108 **[obs]**
+
+A level `SXET` container (one per level, 11 in all) lists **two entries per texture, with the same hash**: the even entry is small (at most 16 pixels wide) and its DDS image is
+embedded in the container; the odd entry gives the format, size and mip count of the full texture, whose image is in a `.bin` of the `.stream` archive. 5,409 pairs, 5,409 `.bin` files
+(`check_formats_open.py`).
+
+```mermaid
+flowchart LR
+  E0["SXET entry 2j<br/>hash h, small"] -->|"DDS embedded"| PH["placeholder image"]
+  E1["SXET entry 2j+1<br/>hash h, format · size · mips"] -.->|"same order as the names"| BIN[".bin of NAME.stream<br/>u32 size + DDS"]
+  PH -->|"= the small mips of"| BIN
+```
+
+- **`.bin` layout**: `u32` = file size − 4, then a DDS (`DDS ` header 124 bytes, DXT1 3,104, DXT4 2,275, uncompressed 30) whose size computed from the header (mips, 6 faces for the 170 cube
+  maps) equals the file in 5,409 / 5,409 cases. The `r0108` streams have the header `0, size, 0` instead.
+- **Link**: per level, the multiset (format, faces, width, height, mips) of the odd entries equals that of the `.bin` headers (5,409 / 5,409); sorted by name, the `.bin` files follow the entry order, size and mips included (5,409 / 5,409).
+  The container does **not** store the name: the match is by order.
+- **Placeholders**: the small mips (up to 64 px) of 5,201 of the 5,239 non-cube `.bin` files are byte-identical to an embedded texture of the container (5,198 in the same level). The other textures
+  of the `.stream` archives are therefore the same images at full size, not new ones.
+- **Names**: the sorted names of a level differ by 1, 22 or 673 (5,398 of 5,398 gaps): the pattern of a decimal counter in the last characters of a string hashed with `h*31 + c`
+  (`…9` → `…0` adds 31 − 9 = 22). The `.bin` is therefore named by the hash of *prefix + counter*; the prefix is **[?]** (the hash of the prefix cannot be isolated without a name).
+- **Not decided**: whether the exe reads the order from the container (streaming code not traced); the 226 non-DDS payloads of resident are not decoded.
+
 ## 7. Reproducing
 
 ```bash
 python3 tools/formats/irds.py            # 3899/3899
 python3 tools/formats/rdhs.py            # 1274/1274
 python3 tools/formats/r0108.py           # variante A / B
+python3 tools/formats/sxet.py            # tables SXET
 python3 tools/formats/cover_all.py       # couverture d'octets
 python3 tools/formats/validate_bbox.py   # boîtes
 python3 tools/formats/relations.py       # relations
@@ -276,10 +375,10 @@ python3 tools/formats/export_obj.py <fichier.r0108> <sortie.obj>
 
 ## 8. Not decoded
 
-- r0108 variant B (961 files); `0x02000020…` descriptors (fields of the row: one word may be word-swapped, as in variant A) **[?]**.
+- r0108 variant B: the extra unit of 673 groups, the exact role of the 24-byte records' element index, the reader in the exe; `0x02000020…` descriptors (fields of the row: one word may be word-swapped, as in variant A) **[?]**.
 - Vertex attributes other than position (uv, normals, tangents): not extracted.
-- Meaning of the pass keys and of the name hashes; original extensions; sampler addressing values.
-- Format of the 5,751 `.bin` files without r0108; `.cxf` files (their name is that of 106 RDHS blocks, 1,271 files).
+- Name hashes of the IRDS record keys, of the material keys and of 2,013 shader names (§ 5.6); original extensions; sampler addressing values; the prefix of the streamed texture names (§ 6.6).
+- The 226 non-DDS `.bin` payloads of resident; the inside of the `.cxf` files (the blocks, §4.1, are only counted and named).
 - Unit of the draw offsets (×4) and role of the zero words of the nodes / entries.
 
 ## 9. Executable checks (`specs/checks/`)
@@ -292,6 +391,7 @@ Each `[obs]` statement above is measured by one of these checks over the **whole
 | `check_rdhs_format.py` | 1,274 files, version 6, `nvec`, S1 = slot 3, S2 empty, slots 10..15, `pos` entry, names `<0-4>x…` | 36,987 blocks, 4,650 names |
 | `check_r0108_format.py` | magic, variants A/B, boxes, links, footers, `.stream` naming rule, header and size of the `.bin` files, meshes inside their box, box of the union | 12,346 files, 299,460 nodes, 298,516 draws |
 | `check_formats_links.py` | IRDS → RDHS, groups B/D/S4, SXET textures, material keys, file names by hash | 42,947 records, 51,334 samplers, 298,000+ references |
+| `check_formats_open.py` | variant B prefix and streams, float16 outliers, SRDS and CXF names, streamed textures, CRC-32 pass keys and shader names | 961 variant B files, 3,473,222 rows, 5,409 textures, 317,608 pass entries |
 
 History of the refinements in the docstring of each check (e.g. the hypothesis "draw = node index always" failed
 on 183 nodes and became "≥ 99.9%"). Outside the checks (hence **[inf]**): byte coverage (`cover_all.py`),
@@ -314,14 +414,18 @@ family statistics, ids, sampler states, `X`, declaration signatures.
 | r0108 check: "draw == node index" fails (299,261 / 299,444) | hypothesis too strong | statement corrected to 99.94% (183 exceptions), check not weakened |
 | `common.py` of the parsers conflicts with `specs/checks/common.py` | same module name | parsers: `fcommon.py` |
 | Temporary files `rdhs/cxf/irds.txt` written in `/home/jroudaut/tmp_dir` (outside the allowed zones) | list comparison command | deleted immediately (the neighbouring `refl.txt` was not created by this work, untouched) |
+| Lists of CXF and RDHS files built from the extension: 1,271 / 1,274 | named files keep another extension (6 RDHS, 9 CXF) | scan by magic: 1,280 each |
+| SXET entry count read from the word at 0x20; width and height swapped | the count is at 0x10; the DDS header gives height first | entries 1,040 / 1,040 aligned with the images |
+| Variant B body found by searching the declaration count at any offset | false positives (root alignment is modulo 16 on absolute positions) | the offset is W1 + 8, read from the header |
+| "n entries = 2 × images means texture pairs" | true for the 11 level containers, false for 85 other containers | rule restricted to the level containers |
+| The 8 float16 outliers attributed to the airport_test_03 model | two models share the stem `c14a787d`; they are in the graveyard one | the lookup is by path, not by stem |
 | JSON output of `link_streams.py` redirected into `mesures.txt` (825 KB) | argument `/dev/stdout` | log regenerated with the JSON in its own file |
 
 ## 11. Questions
 
-1. What are the pass keys (`0xf7748979`…) and the `0x…` keys/ids: which name was hashed (the `h*31+c` of a pass name
-   matches no string of the exports)?
-2. Why are the draw offsets ×4 and the `u64` values word-swapped (inheritance of a console, big-endian authoring; a word order, not a byte order)?
-3. What is r0108 variant B (header, 24 bytes per element)?
-4. What do the 5,751 `.bin` files without r0108 contain? Are they the texture pixels of the SXET files?
-5. Role of the always-empty `SRDS`: is the bytecode only in the `.cxf` files?
-6. Why do 1,255 small half-float meshes fall outside the box of their node?
+1. ~~What are the pass keys (`0xf7748979`…) and the `0x…` keys/ids: which name was hashed?~~ **Answered** (§ 5.6): the keys are the CRC-32 of the lower-case pass literal (`opaque`, ...), 18 of 19 from exe strings; 61 shader names resolve the same way. Open: IRDS and material keys, 2,013 shader names.
+2. Why are the draw offsets ×4 and the `u64` values word-swapped (inheritance of a console, big-endian authoring; a word order, not a byte order)? Still **[inferred]**, `docs/review/15-platforms.md` § 4.
+3. ~~What is r0108 variant B (header, 24 bytes per element)?~~ **Answered** (§ 5.5): the variant A body behind a prefix of 24-byte records and 36-byte groups that describe three extra vertex streams per buffer (position + normal, bone indices, weights). Open: the extra unit, the reader.
+4. ~~What do the 5,751 `.bin` files without r0108 contain? Are they the texture pixels of the SXET files?~~ **Answered** (§ 6.6): streamed DDS textures, the full-size images of the odd SXET entries of the level containers; the SXET embeds only the small placeholder.
+5. ~~Role of the always-empty `SRDS`: is the bytecode only in the `.cxf` files?~~ **Answered** (§ 4.1): yes, the 1,280 `.cxf` libraries store every one of the 5,330 block names.
+6. ~~Why do 1,255 small half-float meshes fall outside the box of their node?~~ **Answered** (§ 5.4): float16 rounding for 1,247; 8 meshes of one model remain **[?]**.
