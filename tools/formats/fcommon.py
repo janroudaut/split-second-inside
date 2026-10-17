@@ -36,3 +36,9 @@ class Reader:
 
     def eof(self):
         return self.p >= len(self.d)
+
+
+def crc_name(s):
+    """Engine string hash (exe 0xa37720): CRC-32, init 0xffffffff, no final xor, no case folding."""
+    import zlib
+    return zlib.crc32(s if isinstance(s, bytes) else s.encode()) ^ 0xFFFFFFFF

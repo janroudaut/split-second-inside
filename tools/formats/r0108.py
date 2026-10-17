@@ -53,14 +53,16 @@ def need(d, end, what):
         raise ValueError(what)
 
 
-def parse(d):
-    """Variant A (16-byte header). Raises ValueError when the structure is not the expected one."""
+def parse(d, variant_b=False):
+    """Raises ValueError when the structure is not the expected one. Variant B: the declarations start at word1 + 8."""
     if len(d) < 0x30 or u32(d, 0) != 0x00080001:
         raise ValueError('magie')
-    if u32(d, 4) != 0x10:
+    if u32(d, 4) != 0x10 and not variant_b:
         raise ValueError('variante B')
-    n_decl = u32(d, 0x18)
-    p = 0x1c
+    body = 0x18 if u32(d, 4) == 0x10 else u32(d, 4) + 8
+    need(d, body + 4, 'en-tete')
+    n_decl = u32(d, body)
+    p = body + 4
     decls = []
     for _ in range(n_decl):
         need(d, p + 12, 'decl')
@@ -78,7 +80,7 @@ def parse(d):
     root = ((p + 4 + 4 * n_nodes) | 0xF) + 1
     need(d, root + 32, 'racine')
     pairs = [struct.unpack_from('<2I', d, root + 8 * i) for i in range(4)]
-    r = dict(decls=decls, root=root, pairs=pairs)
+    r = dict(decls=decls, root=root, pairs=pairs, decls_at=body + 4)
 
     nodes = []
     for o in node_offs:
@@ -129,6 +131,29 @@ def parse(d):
     r['node_offs'] = list(node_offs)
     resolve_bindings(d, r)
     return r
+
+
+def parse_b_prefix(d):
+    """Variant B prefix, see docs/17 section 5.1. Header words: 0x00080001, W1, W2, 0x10, G, ptr.
+    W2 records of 24 B at 0x18: (decl, 0, element, 2, aux offset, 16); G groups of 36 B after them:
+    (buffer, c, m, 3 x (size, offset)); W1 + 8 holds the declaration count (parse(d, True) reads on from there).
+    The stream (footer [1,0,0,P,0]) ends exactly at the last group offset + size."""
+    w1, w2, w3, g, ptr = struct.unpack_from('<5I', d, 4)
+    if w3 != 0x10 or ptr != 0x18 + 24 * w2 - 8 or w1 != ptr + 36 * g:
+        raise ValueError('prefix B')
+    recs = [struct.unpack_from('<6I', d, 0x18 + 24 * i) for i in range(w2)]
+    e = 0x18 + 24 * w2
+    groups = [dict(zip(('buffer', 'c', 'm', 'size1', 'off1', 'size2', 'off2', 'size3', 'off3'),
+                       struct.unpack_from('<9I', d, e + 36 * i))) for i in range(g)]
+    return dict(records=recs, groups=groups, stream_start=len(d) - max(x['off3'] + x['size3'] for x in groups))
+
+
+def aux_streams(d, pb, group):
+    """Auxiliary streams of a group as float16 arrays: (pos+normal (n, 8), 4 x f16 (n, 4), 4 x f16 (n, 4))."""
+    import numpy as np
+    st = d[pb['stream_start']:]
+    f = lambda o, sz, w: np.frombuffer(st[o:o + sz], dtype='<f2').reshape(-1, w)
+    return (f(group['off1'], group['size1'], 8), f(group['off2'], group['size2'], 4), f(group['off3'], group['size3'], 4))
 
 
 def resolve_bindings(d, r):
@@ -236,8 +261,8 @@ def meshes(d, r, stream):
 def spans(d, r):
     """[start, end) intervals decoded by parse()."""
     root = r['root']
-    sp = [(0, 0x1c)]
-    p = 0x1c
+    sp = [(0, r['decls_at'])]
+    p = r['decls_at']
     for dec in r['decls']:
         sp.append((p, p + 12 + 20 * len(dec['elements'])))
         p += 12 + 20 * len(dec['elements'])
