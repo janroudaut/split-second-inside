@@ -381,9 +381,10 @@ check("fmodex, fmod_event, binkw32, d3dx9_42, dinput8, xinput1_3, d3d9 and winmm
       all(set(importers(d)) <= {"game+rest"} for d in ("fmodex.dll", "fmod_event.dll", "binkw32.dll", "d3dx9_42.dll", "dinput8.dll", "xinput1_3.dll", "d3d9.dll")) and set(importers("winmm.dll")) <= {"Quazal core", "Scaleform GFx"},
       {d: importers(d) for d in ("fmodex.dll", "binkw32.dll", "d3dx9_42.dll", "winmm.dll")})
 addDSP = next(a for a, (d, n) in iat.items() if "addDSP@ChannelGroup" in n)
-raw = {c for u in users[addDSP] if is_thunk(u) for c in callers[u]}
-check("the plain rel32 scan reports Havok function 0x634340 as a caller of FMOD ChannelGroup::addDSP (a 0xe8 byte inside an x87 instruction); decoding the owner rejects it, so every importer count above is instruction-validated",
-      0x634340 in raw and 0x634340 not in {c for u in users[addDSP] if is_thunk(u) for c in real_callers(u)}, sorted(hex(c) for c in raw))
+thunk = next(u for u in users[addDSP] if is_thunk(u))
+ok_imm = {owner(x) for x in thunk_imm[thunk] if owner(x) is not None and x in imm_fields(owner(x))}
+check("the plain 4-byte scan lists Havok function 0x634340 as holding the address of the FMOD addDSP thunk (bytes inside an x87 sequence, no operand); decoding the owner rejects it, so every importer count above is instruction-validated",
+      0x634340 in imm_in[thunk] and 0x634340 not in ok_imm, sorted(hex(c) for c in imm_in[thunk]))
 exe_imp = sum(r[0] for r in imp.values())
 used_M = sum(r[3] for r in imp.values())
 print("    ", [hex(f) for f in out_]); print("    all imports", exe_imp, [sum(r[i] for r in imp.values()) for i in range(1, 6)])
