@@ -14,6 +14,7 @@ inference; **[?]** an unknown. The excerpts are **decompiler or disassembler out
 | Question | Answer | Mark |
 |---|---|---|
 | Vertical or horizontal FOV? | the **horizontal** extent of the field is **constant** (computed for 16:9); the angle in the data is the **vertical angle at 16:9** | [obs] code, [inf] scope |
+| 4:3 versus 16:9 FOV value | no run-time choice: `FieldOfView16To9` is used, `FieldOfView4To3` is stored and blended but never read (the ratio test is dead code at three sites) | [obs] sites listed, [?] whole executable |
 | Projection | in-house matrix, D3D left-handed, near/far planes read from the view; no D3DX call | [obs] |
 | Tone mapper | two curves (extended Reinhard and a power-law "filmic" curve) in pixel shader, exposure through a 1×1 texture | [obs] formulas, [inf] names |
 | Output conversion | `pow(x, 1/2.2)` written in the shader; **no** piecewise sRGB constant in 75,262 shader bytecodes (the programs inside the 1,271 `.cxf` files and two `.fxc` containers) | [obs] |
@@ -76,14 +77,28 @@ the ratio changes, it is the horizontal extent that stays fixed:
 *(Application of the verified formula; this table is not an additional measurement.)* An ultra-wide screen therefore gets **less
 height**, not more width: the opposite of a "Hor+".
 
-**A reading that reconciles the data [inf].** The fixed cameras carry two values, `FieldOfView16To9` (median 50.0°) and
-`FieldOfView4To3` (median 37.5°). With this formula, 37.5° on a 4:3 screen gives a vertical angle of **48.7°**, almost the
-50° of 16:9: the two values would be the authors' trick to keep a comparable vertical angle while the code preserves
-the width. The check computes this gap (1.3°); **how the game chooses between the two values remains unknown [?]**.
+**Which of the two data values is used [obs].** The fixed cameras carry `FieldOfView16To9` (median 50.0°) and `FieldOfView4To3`
+(median 37.5°). In `cFixedToWorldCameraData` the setter `0xa75c80` stores them at `+0x6c` and `+0x70`; the update of each of the four
+fixed or free cameras (`0xa62e10`, `0xa63a40`, `0xa630e0`, `0xa62540`) converts both to radians (`0xba4c8c`) and writes them to the
+camera at `+0x44` (16:9) and `+0x48` (4:3). The blenders (`0xa73c80`, `0xb2d260`, `0xb2cd00`) interpolate `+0x44` to `+0x50` together.
+The consumers of the final camera (the four callers of `0x45fff0`, and the nine other functions taking a tangent of the camera angle:
+`0xa74960`, `0xa56ea0`, `0xa59950`, `0xa5c540`, `0xa5c940`, `0xa61670`, `0xa619d0`, `0xa61ea0`, `0xa97150`) read `+0x44` and never `+0x48`.
+
+The ratio test that looks like a selection exists three times (`0x4513e0`, `0xa74960`, `0x4b8dd0`): `|aspect − 1.778| < 0.01`
+(`0xbaa9e4`, `0xbc07ac`), else `|aspect − 1.333|` (`0xbaa9e0`). In each, the result goes to a stack slot that is then overwritten
+(`0x4513e0`: `[esp+0x10]` rewritten at `0x45165b` from `[ebp+0x44]`; `0xa74960`: same slot rewritten at `0xa74b72`) or never read again
+(`0x4b8dd0`). Both outcomes of the jump lead to the same instruction. **Verdict: the choice between the two values is not made at run time in
+the code that was read** (no test on the ratio, no setting, no other input). The reference behaviour is therefore: always the 16:9 value.
+`FieldOfView4To3` is stored, blended and never consumed. By the numbers, 37.5° on a 4:3 screen would give a vertical angle of 48.7°, close to the
+50° of 16:9 (the check computes the 1.3° gap), so the 4:3 values look like data authored for a selection that the shipped code
+no longer performs **[inf]**; the dead ratio test points the same way **[inf]**.
+
+**Limit [?].** Absence of a reader of `+0x48` is shown for the functions listed above, not for the whole executable (an access through
+another pointer or a copy of the structure would not be seen). Checks: [`check_camera_classes.py`](../../specs/checks/check_camera_classes.py).
 
 **Exact scope of the conclusion.** It holds for view[0] updated by `0x4513e0`. Not shown:
 (a) that nothing modifies it afterwards (split screen: a "FOV Scale" exists in the settings), (b) that all game views
-go through there, (c) that cameras other than "fixed" have the same unit contract.
+go through there, (c) that cameras other than the four fixed or free ones have the same unit contract (these four do: degrees times `0xba4c8c`).
 
 **Two other uses of the hard-coded 16/9 [obs]**: `0x4b2670` (main loop) builds two frustums with `0x50aac0(fov)` then
 `width = height × 16/9` (the real ratio is not read) for the sector frustum test; `0xa59950` (a camera) computes
@@ -261,9 +276,9 @@ Only the **existence** is measured (RTTI classes and strings); behaviours are **
 ---
 
 ## 5. What is not known yet
-- **[?]** What, in the game, chooses between `FieldOfView4To3` and `FieldOfView16To9`, and what happens at a ratio that is neither
-  one. A ratio test against 1.778 and 1.333 (tolerance 0.01) precedes the computation in `0x4513e0` but its result is
-  overwritten afterwards: dead code or remnant of a selection **[?]**.
+- ~~**[?]** What, in the game, chooses between `FieldOfView4To3` and `FieldOfView16To9`~~: nothing at run time in the code read (§1.3): the ratio test is dead
+  code at `0x4513e0`, `0xa74960` and `0x4b8dd0`, the 4:3 value is copied to the camera (`+0x48`) and never read. Still unknown **[?]**: what happens at a ratio
+  that is neither 16:9 nor 4:3 (answer: the same formula, only the width of the field is fixed) and whether another path reads `+0x48`.
 - **[?]** Split screen: the computation of `0x4513e0` uses the size of the whole device; the effect of the "FOV Scale" of the split-screen
   settings is not read. Other camera types: units and path not verified.
 - ~~**[?]** The format of the HDR targets (16- or 32-bit floats, or other)~~ — answered in §3.5: `A16B16G16R16F` (half-float RGBA); luminance in `R32F`; the full-resolution scene colour target stays unidentified **[?]**.
