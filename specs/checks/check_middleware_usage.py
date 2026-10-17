@@ -477,6 +477,8 @@ for ty in pe.DIRECTORY_ENTRY_RESOURCE.entries:
             rn[pefile.RESOURCE_TYPE.get(ty.id, str(ty.id))] += 1
 check(".rsrc is 99 % icons: 110 RT_ICON images (4,089,008 bytes) in 11 icon groups, 11 resources of a custom type (25,674 bytes), one version block and one manifest",
       (rs["RT_ICON"], rn["RT_ICON"], rn["RT_GROUP_ICON"], rs["None"], rn["None"], rn["RT_VERSION"], rn["RT_MANIFEST"]) == (4089008, 110, 11, 25674, 11, 1, 1), (dict(rs), dict(rn)))
+check("shares of .text and of the file used by chapter 1: .text is 56.9 % of the file; net layer 3.9 %, funclets 1.8 %, game and rest 47.0 %, outside any listed function 9.9 %",
+      [round(100 * TS / 14004224, 1)] + [round(100 * x / TS, 1) for x in (b(by["Studio net layer"]), b(by["SEH funclets"]), b(by["game+rest"]), unlisted)] == [56.9, 3.9, 1.8, 47.0, 9.9])
 check("the 17 DLLs of the import table: 3 middleware DLLs (fmodex, fmod_event, binkw32), 14 system DLLs; 330 functions, 92 + 16 middleware",
       len(imp) == 17 and imp["fmodex.dll"][0] + imp["fmod_event.dll"][0] == 92 and imp["binkw32.dll"][0] == 16)
 exe_imp = sum(r[0] for r in imp.values())
