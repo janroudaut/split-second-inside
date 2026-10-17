@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
-use gilrs::{Axis, Button, EventType, Gilrs, GilrsBuilder};
+use gilrs::{Axis, Button, EventType, GilrsBuilder};
+pub use gilrs::Gilrs;
 use ss_engine::{EventInput, PadAxis, PadEvent, button};
 
 fn button_mask(b: Button) -> Option<u32> {

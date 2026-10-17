@@ -14,6 +14,16 @@ pub enum DisplayRate {
 }
 
 impl DisplayRate {
+    /// Rate class for an arbitrary target (`None` = unbounded or vsync-locked): only 30 Hz changes the tick logic, every other
+    /// rate shares the 1/60 s accumulator (the platform paces; `sleep_ms` is advisory).
+    pub fn for_target(target_hz: Option<f64>) -> Self {
+        match target_hz {
+            None => DisplayRate::Uncapped,
+            Some(h) if (h - 30.0).abs() <= 0.15 => DisplayRate::Hz30,
+            Some(_) => DisplayRate::Hz60,
+        }
+    }
+
     fn interval(self) -> Option<f64> {
         match self {
             DisplayRate::Hz30 => Some(1.0 / 30.0),
@@ -170,6 +180,16 @@ mod tests {
         assert_eq!(p.sleep_ms, 6);
         let slow = run(DisplayRate::Hz120, 0.02, 1)[0];
         assert_eq!(slow.sleep_ms, 0);
+    }
+
+    #[test]
+    fn target_classes() {
+        assert_eq!(DisplayRate::for_target(Some(30.0)), DisplayRate::Hz30);
+        assert_eq!(DisplayRate::for_target(Some(144.0)), DisplayRate::Hz60);
+        assert_eq!(DisplayRate::for_target(Some(239.76)), DisplayRate::Hz60);
+        assert_eq!(DisplayRate::for_target(None), DisplayRate::Uncapped);
+        let ticks: u32 = run(DisplayRate::for_target(Some(144.0)), 1.0 / 144.0, 144).iter().map(|p| p.ticks).sum();
+        assert!((59..=60).contains(&ticks), "{ticks}");
     }
 
     struct Rec(Vec<String>);
