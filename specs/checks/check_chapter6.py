@@ -302,7 +302,7 @@ nB = sum(len(x) for x in B.values())
 top = collections.Counter(g.split("/")[4] for g in B)
 check("tree B (one file, hash 90cdaf0b, no resolved path): groups under Mods and Standard only", set(top) == {"Mods", "Standard"}
       and 0x90CDAF0B not in {int(r["hash"], 16) for r in csv.DictReader(open(ROOT + "/analysis/ark-names.tsv"), delimiter="\t")}, dict(top))
-check("tree B holds 64 groups (44 under Mods, 20 under Standard) and 612 settings, 424 of them with an ordinal prefix", (len(B), nB, top["Mods"], top["Standard"], len([o for g in B.values() for o, _n, _v in g if o is not None])) == (64, 612, 44, 20, 424),
+check("tree B holds 64 groups (44 under Mods, 20 under Standard) and 612 quoted-name settings (629 in all, see check_vehicle_tree_b.py), 424 of them with an ordinal prefix", (len(B), nB, top["Mods"], top["Standard"], len([o for g in B.values() for o, _n, _v in g if o is not None])) == (64, 612, 44, 20, 424),
       (len(B), nB, dict(top)))
 exe_strings = set(re.findall(rb"[\x20-\x7e]{3,}", exe))
 mods = {g.split("/")[5] for g in B if g.split("/")[4] == "Mods"}
