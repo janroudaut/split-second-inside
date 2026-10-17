@@ -1,14 +1,11 @@
 # SUPERVISOR (SUPERVISEUR) — autonomous steering of the Split/Second project
-
 This file is the **source of truth** for working without human prompting. A scheduled wake-up (session cron)
 reopens this file; each pass reads the state, makes progress, updates the state, then stops.
-
 ## Mission
 **Goal (specified by the user): a FAITHFUL and above all DOCUMENTED reimplementation** — behaviour identical to the original; implementation details are left to the supervisor's judgement. Rule: when facing a choice, first reproduce what the original game did (measured in the exe or the data); every choice is recorded with its evidence and confidence level in `docs/` (decision register); modern improvements (ultra-wide, recent gamepads, high resolutions…) are **options disabled by default**, never a change to the reference behaviour.
 Rebuild the Split/Second engine in Rust, **strictly personal** use (see `docs/12-havok.md`):
 data formats, physics (in-house layer + Havok), wgpu rendering compilable to wasm, Xbox gamepads, high
 resolutions, level editor. Final documentation goal: `docs/blog.md`.
-
 ## Guardrails (Garde-fous) (never, even when autonomous)
 1. **SecuROM**: do not remove the protection, do not dump a game process, do not launch the game to
    extract code. Static analysis of the file on disk only.
@@ -23,7 +20,6 @@ resolutions, level editor. Final documentation goal: `docs/blog.md`.
 6. Nothing irreversible or external without agreement: when in doubt, write the question in `docs/QUESTIONS.md` and
    **move on to the next task** (never block waiting for an answer).
 7. **The user's other local repositories (e.g. `/home/jroudaut/projects/alta`): read-only** (read, `ls`, `grep`, `git status/log/diff`); no writes, no commits, no builds or tests there. Deliverables stay in this project; an integration is described in the docs.
-
 ## Pass protocol (Protocole d'une passe)
 1. `tools/supervisor/health.sh` → read the state (processes, analysis files, last activity).
 2. Pick the **first `doing` task**, otherwise the first `todo` of the backlog below.
@@ -34,7 +30,6 @@ resolutions, level editor. Final documentation goal: `docs/blog.md`.
    breakdowns). New file → a line in `docs/README.md` **and** in `docs/_sidebar.md`.
    Check the blocks: `tools/mermaid-check.sh docs/<file>.md` (≈ 4 s per block; without arguments: all docs).
 5. **Frequent, atomic commits** (user request: Gource timeline): one commit per logical change during the work (`tools/supervisor/snapshot.sh "docs: …" path…`, prefixes `docs:`, `specs:`, `tools:`, `analysis:`, `supervisor:`), not only at the end of a pass. Update the backlog (status, attempts, one-line notes), then **`tools/supervisor/snapshot.sh "<short message>"`** (local commit; the script refuses any file larger than 5 MB), then stop cleanly.
-
 ## Error handling (Gestion d'erreur) (resume without waiting for the user)
 - Every error is **logged** in `docs/mistakes.md` (what / cause / fix), even when fixed.
 - A failing approach → **change method** (no identical repetition). Max **2 attempts** per
@@ -45,11 +40,9 @@ resolutions, level editor. Final documentation goal: `docs/blog.md`.
   (analysis ≈ 8–25 min, timeout already set to 1 h) or stay on the TSV files.
 - Timeout exceeded: launch in the background (`nohup`/background task) and resume on notification.
 - No pass may end without having written its state in this file.
-
 ## Stop condition (Condition d'arrêt)
 Backlog entirely `done` or `blocked`: write `docs/blog.md` (summary post, mistakes included), write the
 wrap-up in `docs/QUESTIONS.md`, then **delete the wake-up** (`CronDelete`).
-
 ## Backlog (Backlog) (priority order) — statuses: todo / doing / done / blocked
 | # | Task | Status | Attempts | Notes |
 |---|---|---|---|---|
@@ -74,16 +67,15 @@ wrap-up in `docs/QUESTIONS.md`, then **delete the wake-up** (`CronDelete`).
 | T20 | Ch. 13: internal tools (TweakVar, `.params`, live update) | done | 1 | |
 | T21 | Cameras: document the camera movements (Tripod/Cameras vocabulary, `Cameras/Data` data, `CameraDirector` shot grammar), production **style guide**, JSON dataset, **artifact** | done | 1 | user request: deliverables now; material in memory (`camera-knowledge-idea`) |
 | T22 | Camera resources for Fast Track Studio (`resources/alta-camera/`: JSON, style guide, README); **no MCP server on that side** (user instruction) | done | 1 | alta read in read-only mode |
-| P1 | Phase 2 (implementation, goal: complete and faithful reimplementation): asset pipeline in Rust, crate `ss-assets` (ark entries, r0108 A/B meshes, DDS/SXET textures, `.params`, level layout), validated on the real data | todo | 0 | tests skip when the game folder is absent |
-| P2 | SM3 shader pipeline: bytecode parser and translator to WGSL (crate `ss-shader`), validated against `tools/shaders/sm3sim.py` | todo | 0 | feeds the renderer |
-| P3 | Driving model: read the vehicle update (around `0x7d4740`, `0x8c1450`, chassis block `+0x1120`) and document, then transcribe in Rust (`ss-vehicle`) | todo | 0 | biggest unknown of the physics |
+| P1 | Phase 2 (implementation, goal: complete and faithful reimplementation): asset pipeline in Rust, crate `ss-assets` (ark entries, r0108 A/B meshes, DDS/SXET textures, `.params`, level layout), validated on the real data | doing | 1 | tests skip when the game folder is absent | (first delivery merged)
+| P2 | SM3 shader pipeline: bytecode parser and translator to WGSL (crate `ss-shader`), validated against `tools/shaders/sm3sim.py` | doing | 1 | feeds the renderer | (first delivery merged)
+| P3 | Driving model: read the vehicle update (around `0x7d4740`, `0x8c1450`, chassis block `+0x1120`) and document, then transcribe in Rust (`ss-vehicle`) | doing | 1 | biggest unknown of the physics | (first delivery merged)
 | P4 | Rigid-body world replacing the Havok subset the game uses (docs/12 section "What the game uses", docs/review/05): broadphase, contacts, TOI, collision table 32x32 | doing | 1 | after P3 | (first crate delivered; see docs 25 / 27)
 | P5 | Renderer: scene passes, HDR targets, tone mapper, projection (decision C4), particles, sectors | todo | 0 | after P1, P2 |
 | P6 | Game loop and state machine (30 fps display, fixed 1/60 step, substep order from chapter 3/5), rewind system. **Decision C9 (user, 2026-10-17): the display rate must be configurable above the original 30 fps (60, 120, 240...)**: default stays 30; simulation stays fixed 1/60; rendering interpolates between the last two simulation states (alpha = accumulator / step); cameras and effects interpolated too; to be added to `ss-game` after the first draft and to the renderer (P5) | doing | 1 | after P4 | (ss-game, ss-rewind delivered; C9 interpolation still to add)
 | P7 | Cameras (Tripod/Cameras, director grammar), takedown sequences | doing | 1 | after P5, P6 | (first crate delivered; see docs 25 / 27)
 | P8 | AI drivers, audio (FMOD banks .fev/.fsb), interface (Scaleform GFx movies, AS1/2), front-end, network stubs | todo | 0 | after the core loop runs |
 | T10 | **Complete "Sanglard-style" review** (docs/review/, plan 00-plan.md, period boxes outside the main thread) then `docs/blog.md` (summary); delete the wake-up at the end | deferred | 0 | after T1–T9 and T11–T20; writing of the "ready" chapters can be parallelised | (user, 2026-10-17: later; blog judged of little interest next to everything else produced)
-
 ## Code conventions (Conventions de code) (user request, retroactive)
 - **Code comments in English** (comments, docstrings, `//!`, `///`). The `docs/` documents are now in English as well;
   messages displayed by the programs are not comments.
@@ -100,17 +92,14 @@ wrap-up in `docs/QUESTIONS.md`, then **delete the wake-up** (`CronDelete`).
   (`docs/QUESTIONS.md`), never a silent exception.
 - The comment rules of `~/.claude/CLAUDE.md` remain valid outside diagrams (no comment that narrates the
   code, no history).
-
 ## Parallel mode (Mode parallèle) (agents)
 The bottleneck is the Ghidra session (a single one, ≤ 3 GB): **T1, T2, T3, T5 stay serial** and are done by the
 supervisor. Work that needs neither the exe nor Ghidra can run in parallel in background agents.
-
 | Agent | Task | Exclusive write scope |
 |---|---|---|
 | A | T4 — Havok 5.5 `.hkx` reader in Rust (FINISHED) | `hkx/` (standalone crate, no root workspace), `tools/hkx/`, `docs/16-havok-packfiles.md` |
 | B | T6 — `r0108` / `IRDS` / `RDHS` formats (FINISHED) | `tools/formats/`, `analysis/formats/`, `docs/17-irds-r0108-formats.md` |
 | C | T8 — native + wasm Rust skeleton (FINISHED) (`ss-engine`, `ss-render` wgpu, `ss-native`, `ss-web`) | `ss/` (its own workspace, depends on `../ssark`), `docs/18-rust-skeleton.md` |
-
 Common rules:
 - **Forbidden to agents**: editing `SUPERVISOR.md`, `docs/README.md`, `docs/_sidebar.md`, `docs/mistakes.md`,
   `docs/QUESTIONS.md`, the memory, the cron, the MCP servers; calling REA/Ghidra (single session, reserved for the supervisor).
@@ -119,7 +108,6 @@ Common rules:
 - Same guardrails as above (SecuROM, nothing published, game read-only).
 - Shared machine: `nice`, `cargo -j 3`, no more than 2 GB of memory per agent (the Ghidra session must not be
   killed by a lack of memory).
-
 ## Supervisor journal (Journal du superviseur) (one line per pass: date — task — result — next)
 - 2026-10-16 19:25 — setup — file + health.sh + wake-up — T1
 - 2026-10-16 ~19:40 — fix: 33 missing level archives extracted, size bug of the .stream.ark files fixed (mistakes no. 19–21), docs/15 architecture added — T1
@@ -135,7 +123,6 @@ Common rules:
 - 2026-10-16 21:21 — local git repository created (2 commits, 112 files, never a remote) + snapshot.sh + check_git_safety; agent B (T6): 1st report received, IRDS 3899/3899 and RDHS 1274/1274 cross-checked by the supervisor, r0108 check in progress; B relaunched with the specs/English rules, second report expected before merging docs/17
 - 2026-10-16 21:24 — T2 — collision settings: 6/25 names in the exe (check_params_exe_names), registry 0x8df100 (mass factors per category, exact names), docs/19 §5; mistake no. 44 (wording too strong) — next: caller 0x8da2e0 and Configs loader; agent B (T6) still active (checks in progress), docs/17 not merged
 - 2026-10-16 21:28 — T6 finished (agent B) — report cross-checked by `specs/run.sh` (16/16 PASS including its 4 checks, 2 min 53) and by the supervisor's own runs of the parsers; docs/17 + index/sidebar, 14 mistakes (no. 45–58) and 6 questions merged; docs 04/15 and FORMATS.md fixed — all agents are finished; next: T2 (loader 0x8da2e0), then T3/T5/T7/T9/T11
-
 - 2026-10-16 21:45 — questions from the agents: decision register docs/21 (12 questions: 5 decided/resolved with evidence, 1 major result "DirectInput, XInput = rumble only", 6 in progress); check_cxf_links (1271/1271); wasm-bindgen installed locally; mistakes no. 59–60; project goal = faithful and above all documented reimplementation; T12 (middleware linked/used + replacements) planned; "Sanglard-style" review requested (plan to come)
 - 2026-10-16 21:48 — "Sanglard-style" review planned (docs/review/00-plan.md, 18 chapters, work order T13 then T14); archaeological approach in boxes outside the main thread (docs/review/digs.md, 14 measured datable facts, check_dating.py); T13–T20 added to the backlog; period facts: exe linked on 2010-05-05 (MSVC 8.0), zlib 1.2.3, Havok 5.0/5.1/5.5, static CRT, DirectInput, SM3
 - 2026-10-16 21:55 — T2 — major correction: two vehicle settings trees (A linked by name, 71 files; B = Havok vehicle kit data); loader 0x8da2e0 → 18 registrars; Havok vehicle kit linked (13 classes, 6/7 identical names); docs/19 §4 rewritten, docs/12 and 22 completed; check_vehicle_configs (7/7); mistakes no. 61–62 — next: link registered names and offsets (registrars 0x8e5130… 0x8dc800), then T13
@@ -143,8 +130,6 @@ Common rules:
 - 2026-10-16 22:22 — user request: (1) idea "cameras / style guide / MCP for Fast Track Studio" put in **memory only** (T21, T22 `deferred`, measured material kept); (2) **no more interaction with the other local repositories** (guardrail no. 7); transparency: 4 files of the alta repository had been read in read-only mode before the instruction, nothing modified — T2 remains the current task
 - 2026-10-16 22:23 — rule updated: other local repositories **read-only** allowed (guardrail no. 7); T21/T22 reactivated (camera deliverables: documentation, style guide, JSON, MCP, artifact); found: camera data = `Cameras/Data/<id>.params` sections (id = Unix timestamp 2009-2010) + `CameraDirector` shot grammar (CrashMode, TakeDownSequences, PowerplaySequenceDirector)
 - 2026-10-16 22:25 — resume point before /compact: camera work T21/T22 in progress, detailed state and next steps in the `camera-knowledge-idea` memory; `tools/cameras/params.py` written; shot grammar measured (139 scenarios, 408 active shots, median cut 1.70 s); T2 paused (Chassis registry done, 17 registrars remaining); T13 to come
-
-
 - 2026-10-16 22:55 — T21/T22 done: `tools/cameras/build_dataset.py` → `analysis/camera-knowledge.json` (2,791 sections, 49 signatures, 108 scenarios/1,310 shots), check `check_camera_dataset.py`, `docs/review/{cameras,camera-style-guide}.md`, `resources/alta-camera/`, private artifact https://claude.ai/artifact/Vjspku9UrAQDabCfY7CDY9. MCP server removed on request. Remaining: section→`*Data` class pairing, CrashMode, vertical/horizontal FoV. Rule: no search outside the project/`~/projects`.
 - 2026-10-16 23:20 — T14 done (agent): `docs/review/04-rendering.md`, `check_render_chain.py` (50 checks), `tools/shaders/{d3d9dis,sm3sim}.py`; C4 decided: the data's FoV = vertical angle at 16:9 (view width 2·tan(fov/2)·16/9). Remaining: 4:3/16:9 choice at runtime, split screen, sRGB output, pass order. T13 and T2 in progress (agents).
 - 2026-10-16 23:40 — T13 done (agent): `docs/review/03-main-loop.md`, `check_main_loop.py` (63 assertions); display capped at 30 fps, no fixed 1/60 s simulation (2 ticks per 1/30 s, max `NetTemp/TickRateMax`), Update then Render per frame. To do: renumber the T13 mistakes (66–71 duplicated with T14/T2) once T2 has finished.
@@ -160,6 +145,6 @@ Common rules:
 - 2026-10-17 15:00 — gilrs adapter done (crate `ss-pad`, default filters off, 50 assertions in check_input.py); browser test of ss-web in headless Chromium (`tools/web-test/`): loads and starts with a software WebGPU adapter, clean error without one (start returns Result), canvas readback inconclusive, WebGL2 fallback inactive (cause open); mistakes no. 197-202. Open: visible-browser check, pump wiring in ss-native/ss-web, run.sh does not run ss-pad tests.
 - 2026-10-17 17:00 — user: go for the complete and faithful reimplementation, in the most logical order. Phase 2 backlog added (P1 to P8); wave 1 = P1, P2, P3.
 - 2026-10-17 17:30 — user: plan for display rates above 30 fps (60, 120, 240). Recorded as decision C9 (see row P6); to be written into docs/21 once the touch-controller agent has finished editing the registry; `ss-game` follow-up agent after P6 delivers.
-
 - 2026-10-17 20:30 — wave 1b delivered by agents: ss-physics (44 tests, tables replayed from the exe), ss-game and ss-rewind (41 tests), ss-camera (22 tests, maths read from the exe), ss-audio-formats and ss-gfx-formats (422 samples, 136 movies, all Layer II); mistakes no. 211-229. P1, P2, P3 still running. Next: C9 interpolation in ss-game, P5 renderer, vehicle crate integration with ss-physics, AI/UI VM.
 - 2026-10-17 21:00 — user: C9 refined (any display rate, not only multiples of 30, e.g. 144 Hz; capped by what the graphics card and monitor expose); new decision C10: graphics adapter selection on hybrid laptops (Intel iGPU + NVIDIA dGPU: prefer the discrete one, user override). Recorded in docs/21; a display/adapter agent (P5b) follows.
+- 2026-10-17 22:30 — wave 1 delivered: ss-assets (12,361 models, lexer/parser from the exe), ss-shader (75,262 shaders parse, translate and validate; GPU-checked), ss-vehicle + chapter 6b (0x7d4740 is the Nemesis truck, the car update is 0x8c1450); mistakes no. 230-244. Cleanup needed: stale figures in docs/17 6.6, review/02, review/13 5.1; skeleton check crate counts; run.sh tests for the new crates.
