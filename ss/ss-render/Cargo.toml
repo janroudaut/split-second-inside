@@ -5,3 +5,8 @@ edition.workspace = true
 
 [dependencies]
 wgpu.workspace = true
+ss-engine = { path = "../ss-engine" }
+
+[dev-dependencies]
+pollster = "1"
+wgpu = { workspace = true, features = ["vulkan"] }
