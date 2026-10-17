@@ -367,3 +367,21 @@ Chronological. Format: *what happened → cause → fix*.
 246. **Skeleton checks asserted the six-crate workspace (cleanup)**: hard-coded line and test bounds, "ss-render depends on nothing", the exact `ss-web` dependency list. Assertions updated; new `check_workspace_crates.py` reads the members list and requires a role row in docs/18 for each member.
 247. **`git stash` used in a shared working tree (cleanup)**: concurrent agents had uncommitted edits in `ss/Cargo.*`; the pop conflicted. Only the own file was restored. Never stash in the shared tree.
 248. **Duplicate `check_vehicle_update.py` row in the chapter 17 annex (cleanup)**: two agents added the row; the annex check failed. Shorter duplicate removed.
+249. **Float accumulation of 1/240 s frames (ss-game, C9)**: four f32 steps of 1/240 s did not reach 1/60 s, so a tick was missed or doubled. `f64` accumulator with a 1 microsecond tolerance.
+250. **Interpolation test expectations ignored the pre-tick frame and the one-tick lag (ss-game, C9)**: the first rendered frame has 0 ticks and `alpha = 0` draws the previous state. Tests skip the pre-playback frames and assert the lagged values.
+251. **Luminance targets given as 16x16 without a measurement (renderer)**: the text of chapter 4 section 3.5 stated "16x16" without a check. Measured by symbolic execution of `0xae7bd0`.
+252. **Last entry of the render-target table misread (renderer)**: the entry at `0xbb4024` writes its descriptor at `esp+0x78` while the parser always read `esp+0x5c`. Fields are read from the `lea` preceding the call.
+253. **Gaussian and DownSample2x2 assumed single-variant (renderer)**: 2 Gaussian variants read a clamp rectangle in `v1`, 2 DownSample2x2 variants apply `0.5x/(1.0001-x)`. The check classifies every variant.
+254. **A "movie-side diagnostics" benchmark hid a VM gap (ss-gfx-vm)**: `_global.gfxVersion` was never defined, so the VM ran the non-Scaleform branch and 108 spurious `goto` failures looked like movie bugs. The exe defines it at `0x976830`; every residual diagnostic is classified against bytecode and data.
+255. **Step budget was global (ss-gfx-vm)**: the counter was never reset between entries. Reset at `load`, `tick`, `invoke` and each event.
+256. **Concurrent edit dropped `ss-gfx-vm` from the `ss/Cargo.toml` members**: another agent rewrote the line from a stale copy. Re-read the file and re-add the member right before building.
+257. **Name clash `gen_params` (ss-ai)**: the check imported the camera crate's `gen_params.py` because of `sys.path` order. Renamed `gen_ai_params.py`, tool directory first on the path.
+258. **Constructor replay regex missed `[esi]` stores without displacement (ss-ai)**: the 75 m default came out as 0. The displacement is optional.
+259. **Registrar extractor look-back too short (ss-ai)**: stale `lea` values gave missing or wrong offsets (Fail Safe, loop rows). Per-register tracking and the two registration shapes (`0xaca570`, `0x4195c0`).
+260. **Escape hatches in the first check draft (ss-ai)**: `or True` and `or len(...)` let assertions pass unconditionally. Removed; checks are never weakened.
+261. **Truncated function sizes again (ss-ai)**: `functions.tsv` cuts code after the last `ret` (the `0x518e10` shortcut branch) and objdump desynchronises at the stop address. Explicit wider ranges.
+262. **Hardest-file schema assumed current (ss-ai)**: the two hardest files carry 13 names the exe never registers; only 63 of 76 variables load.
+263. **Two difficulty files assumed layered (ss-ai)**: `0x5191d0` loads one file only. `load` starts from the constructor defaults; `apply` is a helper, not the exe's behaviour.
+264. **Quoted string values not unquoted (ss-ai)**: values like `'LIVE WIRE'` kept their quotes. Unquoted by the reader.
+265. **Chapter 8 listed six player actions (ss-ai)**: the code builds five, or four with the Forza-like flag off, and the flag changes the construction. `player::actions(context, flag)`; the check pins the branch polarity at instruction level.
+266. **Wrong test expectations (ss-ai)**: steering sign, reverse throttle 0.75, constructor defaults 75 m and 10 s. Expectations corrected from the code.
