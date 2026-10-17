@@ -1,9 +1,10 @@
-"""SPEC phys-3: two different vehicle setting trees exist, and the second one is the Havok vehicle kit's data.
+"""SPEC phys-3: two different vehicle setting trees exist, and the second one reuses the reflected member names of Havok's vehicle classes.
 
   A. `/Vehicles/Config/<name>` (71 files): the game's own vehicle config; its names are bound to the code by NAME
      (registered by FUN_008df100 and its 17 sibling registrars, called from FUN_008da2e0).
   B. `/Vehicles/Handling/Default` (ordinal names `NNN;Name`): names mostly absent from the exe because they are the
-     reflected member names of Havok's vehicle classes (hkpVehicleData, ...Suspension, ...Transmission...).
+     reflected member names of Havok's vehicle classes (hkpVehicleData, ...Suspension, ...Transmission...);
+     the kit is linked but never constructed (docs/12, docs/19), so tree B is not a running kit's data.
   Name equality is evidence of a shared schema, not proof that every field is used: that belongs to the T12 analysis.
 """
 import csv
