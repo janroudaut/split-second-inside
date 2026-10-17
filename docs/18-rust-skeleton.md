@@ -240,6 +240,20 @@ Tests: `cargo test -p ss-pad`, 6 tests (connect / disconnect, face buttons, anal
 
 **[?]** Not run against a real pad (none attached): the actual gilrs mapping of an Xbox 360 pad (Linux evdev, browser Gamepad API) is unverified, as is the wiring into the `ss-native` / `ss-web` loops, which is not done yet.
 
+### 8.4b Test with a physical pad (browser path)
+
+Setup: a wired Xbox 360 controller on the Windows host, Chrome 155 on Windows driven from WSL, the `padweb` probe of `tools/web-test/` (wasm build of `ss-pad` + `ss-engine`; `gilrs` reads the browser Gamepad API). The native Windows build was not possible: the Windows Rust toolchain has no MSVC linker (no Visual Studio Build Tools), and installing one is outside the project rules.
+
+| Observation | Tag |
+|---|---|
+| The browser reports `"Xbox 360 Controller (XInput STANDARD GAMEPAD)"`, gilrs mapping source `Driver` (standard layout). | [obs] |
+| Both sticks produce `AxisChanged` over the full range [-1, 1] on `LeftStickX/Y` and `RightStickX/Y`; they reach `EventInput` unfiltered (no dead zone). | [obs] |
+| Face buttons arrive as `South`, `East`, `West`, `North`; shoulders as `LeftTrigger` and `RightTrigger`; `Select`, `Start`, `LeftThumb`, `RightThumb`, and the four `DPad*` buttons are reported with press and release. | [obs] |
+| The triggers arrive as `LeftTrigger2` and `RightTrigger2` with analogue `ButtonChanged` values up to 1.0 (plus press and release), the case `translate` was written for. | [obs] |
+| The guide button arrives as `Mode`, which `ss-pad` does not map (the original table has no such row). | [obs] |
+| Folded state after pressing the D-pad: `buttons` carries the D-pad bits (e.g. `6144`); sticks fold to `left`/`right` in [-1, 1]. | [obs] |
+| Values were read from the page, not compared with a recording of the raw device: the polarity of the Y axes and the exact trigger rest values were not checked against DirectInput. | [?] |
+
 ### 8.5 Arbitrary resolutions
 
 | Piece | Behaviour |
