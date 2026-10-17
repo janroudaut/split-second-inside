@@ -83,7 +83,7 @@ slots = {c: vtable(v) for c, v in vt.items()}
 own = {s for c in kit for s in slots[c] if 0x680000 <= s < 0x6A0000}
 vfn = [f for f in starts if inV(f)]
 check("every class-specific slot of the 14 kit vtables lies in the block 0x68cb10..0x69279a, which holds 88 functions / 21,131 bytes",
-      own and all(inV(s) for s in own) and (len(vfn), sum(fsize[f] for f in vfn)) == (88, 21131), (len(own), len(vfn), sum(fsize[f] for f in vfn)))
+      len(own) == 54 and all(inV(s) for s in own) and (len(vfn), sum(fsize[f] for f in vfn)) == (88, 21131), (len(own), len(vfn), sum(fsize[f] for f in vfn)))
 vslot_pos = {v + 4 * k for c, v in vt.items() for k in range(len(slots[c]))}
 entry = collections.defaultdict(set)
 for i in range(len(text) - 4):
@@ -126,6 +126,7 @@ v = vtable(CB)
 b = vtable(BASE_CB)
 check("chassis callback vtable 0xc362e8 has 6 slots: 0x8c6520, response 0x8c6e10, event 0x8c7570, the shared empty stub 0x8881c0, reaction 0x8c6760, filter 0x8c67f0",
       v == [0x8C6520, 0x8C6E10, 0x8C7570, 0x8881C0, 0x8C6760, 0x8C67F0], [hex(x) for x in v])
+check("slot 0 of the chassis vtable, 0x8c6520, is 36 bytes", fsize[0x8C6520] == 36)
 check("sizes: response 1,857 B, event 3,121 B, reaction 103 B, filter 1,553 B; the stub 0x8881c0 is 3 bytes (xor/ret form)",
       [fsize[x] for x in (0x8C6E10, 0x8C7570, 0x8C6760, 0x8C67F0, 0x8881C0)] == [1857, 3121, 103, 1553, 3])
 check("base class vtable 0xc6723c: 6 slots, four of them the empty stub 0x8881c0 (the chassis overrides 4 slots: response, event, reaction, filter; slot 0 is its own too)",
@@ -176,6 +177,10 @@ for p, x in pairs.items():
 check("type 1 = (4,4) (4,6) (6,6); type 2 has 5 pairs, type 5 and 10 have 3, type 4 has 3, type 9 has 2; types 3, 6, 8, 11..18 have one pair",
       sorted(by_type[1]) == [(4, 4), (4, 6), (6, 6)] and len(by_type[2]) == 5 and len(by_type[5]) == 3 and len(by_type[10]) == 3 and len(by_type[4]) == 3
       and len(by_type[9]) == 2 and all(len(by_type[x]) == 1 for x in (3, 6, 8, 11, 12, 13, 14, 15, 16, 17, 18)), {k: len(x) for k, x in sorted(by_type.items())})
+PAIRS = {1: [(4, 4), (4, 6), (6, 6)], 2: [(3, 9), (3, 27), (6, 9), (9, 26), (26, 28)], 3: [(2, 5)], 4: [(5, 7), (5, 16), (6, 16)], 5: [(3, 19), (6, 19), (19, 26)], 6: [(5, 17)],
+         8: [(6, 7)], 9: [(3, 31), (26, 31)], 10: [(3, 24), (6, 24), (24, 26)], 11: [(2, 9)], 12: [(2, 19)], 13: [(2, 2)], 14: [(2, 24)], 15: [(9, 24)], 16: [(19, 24)], 17: [(24, 24)], 18: [(9, 16)]}
+check("the pair list of the chapter (section 5.2) is exactly the matrix, and the 15 layers are 2, 3, 4, 5, 6, 7, 9, 16, 17, 19, 24, 26, 27, 28, 31",
+      {k: sorted(v) for k, v in by_type.items()} == PAIRS and sorted({x for p in pairs for x in p}) == [2, 3, 4, 5, 6, 7, 9, 16, 17, 19, 24, 26, 27, 28, 31])
 same = {l: {saved[l][o] for o in (9, 19, 24, 31)} for l in (3, 6, 26)}
 check("layers 3, 6 and 26 meet layers 9, 19, 24 and 31 with the same types (2, 5, 10, 9), so they behave as one family against those layers",
       all(same[l] == {2, 5, 10, 0} or same[l] == {2, 5, 10, 9} for l in (3, 6, 26)) and saved[3][9] == saved[6][9] == saved[26][9] == 2
@@ -251,6 +256,21 @@ reg_off = {int(r["field_offset"], 16) for r in chassis}
 check("the offsets +0x9c and +0xa0 of the Chassis block (+0x11bc, +0x11c0 of the object) are read by the event handler but registered by no setting", 0x9C not in reg_off and 0xA0 not in reg_off, sorted(hex(x) for x in reg_off if 0x90 <= x <= 0xB0))
 
 
+import sys
+
+sys.path.insert(0, os.path.join(ROOT, "tools/vehicle"))
+import registry_extract as rx
+
+helpers = collections.Counter()
+for r, (size, _b) in rx.REGISTRARS.items():
+    for i in md.disasm(text[r - TL:r - TL + size], r):
+        if i.mnemonic == "call" and i.operands[0].type == X86.X86_OP_IMM:
+            helpers[i.operands[0].imm] += 1
+check("the 17 registrars call the name helper 0x829dc0 and the declaration functions 0x487ae0 (float), 0x488620 (curve), 0x82a080 (vector) and 0x487b40 (boolean)",
+      all(helpers[a] > 0 for a in (0x829DC0, 0x487AE0, 0x488620, 0x82A080, 0x487B40)),
+      {hex(a): helpers[a] for a in (0x829DC0, 0x487AE0, 0x488620, 0x82A080, 0x487B40)})
+
+
 def tree(p):
     out, grp = {}, None
     for line in open(p, encoding="latin1").read().split("\n"):
@@ -275,6 +295,13 @@ check("tree B (one file, hash 90cdaf0b, no resolved path): groups under Mods and
       and 0x90CDAF0B not in {int(r["hash"], 16) for r in csv.DictReader(open(ROOT + "/analysis/ark-names.tsv"), delimiter="\t")}, dict(top))
 check("tree B holds 64 groups (44 under Mods, 20 under Standard) and 612 settings, 424 of them with an ordinal prefix", (len(B), nB, top["Mods"], top["Standard"], len([o for g in B.values() for o, _n, _v in g if o is not None])) == (64, 612, 44, 20, 424),
       (len(B), nB, dict(top)))
+exe_strings = set(re.findall(rb"[\x20-\x7e]{3,}", exe))
+mods = {g.split("/")[5] for g in B if g.split("/")[4] == "Mods"}
+check("tree B Mods has the children AreaOfEffect, CollisionCrashStates, Collisions, ExplosionCrashStates, HighSpeedChassisVibration, InAir, PowerSlide, SlipStream, VisualSteering, WheelForces, YawAndRollCrashState",
+      mods == {"AreaOfEffect", "CollisionCrashStates", "Collisions", "ExplosionCrashStates", "HighSpeedChassisVibration", "InAir", "PowerSlide", "SlipStream", "VisualSteering", "WheelForces", "YawAndRollCrashState"}, sorted(mods))
+check("of the PowerSlide and SlipStream subtrees of tree B, only the generic group name Common and the generic setting names Enabled and MaxSlipAngle are strings of the exe; the class name PowerslideBehavior (other spelling) is too",
+      [g.rsplit("/", 1)[1] for g in B if ("/PowerSlide" in g or "/SlipStream" in g) and g.rsplit("/", 1)[1].encode() in exe_strings] == ["Common"] and b"PowerslideBehavior" in exe_strings and b"PowerSlide" not in exe_strings
+      and sorted(n for g, ls in B.items() if "/PowerSlide" in g or "/SlipStream" in g for _o, n, _v in ls if n.encode() in exe_strings) == ["Enabled", "MaxSlipAngle"])
 standard = {g.split("/")[5] for g in B if g.split("/")[4] == "Standard"}
 check("tree B Standard has the groups Aerodynamics, Braking, Engine, InputRates, RigidBody, Steering, Suspension, Transmission, VelocityDamping, Wheels (kit component names)",
       standard == {"Aerodynamics", "Braking", "Engine", "InputRates", "RigidBody", "Steering", "Suspension", "Transmission", "VelocityDamping", "Wheels"}, sorted(standard))
@@ -303,6 +330,10 @@ for pth in cfg:
         if g.endswith("/Chassis"):
             masses += [float(v) for _o, n, v in ls if n == "Mass"]
 check("Chassis Mass across the 71 files: minimum 800, median 1600, maximum 2500 (Default 1200)", (len(masses), min(masses), sorted(masses)[35], max(masses)) == (71, 800.0, 1600.0, 2500.0), (len(masses), min(masses), max(masses)))
+
+msf = collections.Counter(float(v) for pth in cfg for g, ls in tree(pth).items() if g.endswith("/VelocityAssist") for _o, n, v in ls if n == "MaxSideSpeedAtFullScale")
+check("VelocityAssist/MaxSideSpeedAtFullScale is 500 in 32 files, 50 in 25 and 40 in 14 although the code registers the range 0..20 (every file is outside it)",
+      dict(msf) == {500.0: 32, 50.0: 25, 40.0: 14} and any(r["name"] == "MaxSideSpeedAtFullScale" and (r["min"], r["max"]) == ("0", "20") for r in rows), dict(msf))
 
 # --- E. the mass factors in the 71 files ----------------------------------------------------------------------------------
 fac = collections.defaultdict(collections.Counter)
