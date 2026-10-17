@@ -137,7 +137,7 @@ Two consequences follow for a reader.
 | 15 | [Platforms and console legacy](15-platforms.md) | written |
 | 16 | [What the port learned](16-what-the-port-learned.md) | written |
 | 17 | [Annexes](17-annexes.md) | written |
-| 1, 2, 6, 14 | overview, data and archives, driving and collisions, the middlewares | planned in [`00-plan.md`](00-plan.md); their material is in `docs/02`, `docs/03`, `docs/04`, `docs/17`, `docs/19` and `docs/22` |
+| 1, 2, 6, 14 | overview, data and archives, driving and collisions, the middlewares | [01](01-overview.md), [02](02-data-and-archives.md), [06](06-driving-and-collisions.md), [14](14-middleware.md) |
 
 Suggested order: chapter 3 first (the thread that ties the others together), then 5 and 7 (the simulation), 4 (what is drawn), 9, 10, 11 and 12
 (the services around the loop), 13 (the tuning data), 15 (what the platforms left behind) and 16 (what the work taught). Chapter 17 is for

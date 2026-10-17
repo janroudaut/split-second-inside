@@ -182,7 +182,6 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_irds_format.py` | 3,899 `IRDS` files parse byte for byte, with their invariants | — |
 | `check_main_loop.py` | startup chain, the frame loop at 1/30 s with two ticks, the fixed 1/60 s step, the substep order of `0x4b2670` | 3 |
 | `check_memory.py` | allocators (Slag heap, per-thread, 64 MiB), the thread census, `JobStream`, `BackgroundLoader`, overlapped reads, sector streaming budgets, unread tweaks | 12 |
-| `check_middleware_pies.py` | the byte shares drawn in the middleware plan (`.text` by origin; Havok referenced vs never referenced) | 14 |
 | `check_middleware_usage.py` | linked versus reached for every library by one reachability method with three nested bounds | 14 |
 | `check_names.py` | the recovered archive paths all hash into the archive tables; counts of the recovery run | 2 |
 | `check_network.py` | Quazal and the `Net`/`ATVNet` layers: RTTI census, imports, servers, the manager singleton, state tables, the flag gating Rendez-Vous, the Xbox-style session strings, the data side | 11 |
