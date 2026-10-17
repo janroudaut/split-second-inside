@@ -14,6 +14,7 @@ pub mod collision;
 pub mod contact;
 pub mod crash_classify;
 pub mod crash_ctx;
+pub mod crash_machine;
 pub mod crash_registry;
 pub mod crash_state;
 pub mod drift;

@@ -201,3 +201,93 @@ def classify(seed=67, n=160):
         common_out(e, o)
         rows.append((inp, o))
     return rows
+
+
+IMPLEMENTED = {0, 1, 0x1A, 0x1B, 0x1D}
+
+
+def owner_hex():
+    return "\n".join(BASE[i:i + 32].hex() for i in range(0, len(BASE), 32)) + "\n"
+
+
+def unit_quat(r):
+    q = [rnd_f(r, -1, 1) for _ in range(4)]
+    n = math.sqrt(sum(x * x for x in q)) or 1.0
+    return [f32(x / n) for x in q]
+
+
+def machine(seed=71, n=260):
+    """`0x8cd730(ctx)`: dispatcher, common work and the handlers in `IMPLEMENTED`; owner = the base image plus few deltas."""
+    r = random.Random(seed)
+    rows = []
+    tries = 0
+    while len(rows) < n:
+        tries += 1
+        e = CrashEnv()
+        inp, o = [], []
+        prev = r.choice([0x1D, 0x1D, 0x1D, 0, 1, 0x1A, 0x1B, 0x1D])
+        kind = r.choice([0, 1, 2, 2, 3, 4, 5, 7, 7])
+        human = r.randrange(2)
+        e.w32(ST + 0xC, prev)
+        t = r.choice([0.0, rnd_f(r, 0, 3), rnd_f(r, 0, 12)])
+        t2 = rnd_f(r, 0, 3)
+        e.wf(ST + 0x2C, t)
+        e.wf(ST + 0x30, t2)
+        e.wb(ST + 0x80, bytes([r.randrange(2)]))
+        e.wb(ST + 0x124, bytes([int(r.random() < 0.4)]))
+        e.setf(ST, 0x90, [rnd_f(r, -1, 1), rnd_f(r, 0, 2), rnd_f(r, -2, 2), 0.0])
+        e.setf(ST, 0xA0, [rnd_f(r, -30, 30) for _ in range(3)])
+        stw = [e.r32(ST + 4 * k) for k in range(0x130 // 4)]
+        inp += [("istate_in", stw)]
+        # a few deltas on the base image
+        for off, lo, hi in ((0x560, 0.2, 2.0), (0x564, 0.0, 0.9), (0x540, -1, 1), (0x544, -1, 1), (0x548, -1, 1)):
+            own_f(e, inp, off, rnd_f(r, lo, hi))
+        rec = 0x59C + 0xB4 * min(prev, 26) if prev < 27 else 0x59C
+        for st_ in range(0, 27):
+            rec = 0x59C + 0xB4 * st_
+            if r.random() < 0.5:
+                own_f(e, inp, rec + 0x98, rnd_f(r, 5, 80))
+                own_f(e, inp, rec + 0x9C, rnd_f(r, 0, 80))
+        for off in (0x570, 0x574, 0x578, 0x57C, 0x580, 0x584, 0x588, 0x58C, 0x590):
+            own_f(e, inp, off, rnd_f(r, 0.1, 3) if off in (0x574, 0x578, 0x57C, 0x580) else rnd_f(r, 10, 85))
+        ctx_common(e, r, inp, kind, human)
+        e.wf(CTXA + 0x54, r.choice([f32(1 / 60), f32(1 / 30)]))
+        inp.append(("fdt", e.rf(CTXA + 0x54)))
+        e.w32(CTXA + 0x64, r.choice([0, 0, 1, 4]))
+        e.w32(CTXA + 0x6C, r.choice([0, 0, 3]))
+        e.wb(CTXA + 0x79, bytes([r.randrange(2)]))
+        e.setf(CTXA, 0x30, [rnd_f(r, -5, 5) for _ in range(3)])
+        e.setf(CTXA, 0x40, [rnd_f(r, -1, 1) for _ in range(3)])
+        inp += [("iwheels", e.r32(CTXA + 0x64)), ("icounter", e.r32(CTXA + 0x6C)), ("iflag79", e.rb(CTXA + 0x79, 1)[0]), ("fv30", e.getf(CTXA, 0x30, 3)), ("fv40", e.getf(CTXA, 0x40, 3))]
+        body_frame(e, r, inp)
+        q = unit_quat(r)
+        e.setf(BODY, 0x150, q)
+        vel = [rnd_f(r, -40, 40) for _ in range(3)] + [0.0]
+        ang = [rnd_f(r, -8, 8) for _ in range(3)] + [0.0]
+        e.setf(BODY, 0x1A0, vel)
+        e.setf(BODY, 0x1B0, ang)
+        inp += [("fquat", q), ("fvel", vel), ("fang", ang)]
+        event(e, r, inp)
+        b0 = [rnd_f(r, -2, 0) for _ in range(3)]
+        b1 = [rnd_f(r, 0, 2) for _ in range(3)]
+        inp += [("fb0", b0), ("fb1", b1)]
+
+        def bounds(e_, b0=b0, b1=b1):
+            out = e_.r32(e_.regs["esp"] + 4)
+            for k in range(3):
+                e_.wf(out + 4 * k, b0[k])
+                e_.wf(out + 0x10 + 4 * k, b1[k])
+        e.hook(0x8228A0, bounds, pops=8)
+        s0 = r.randrange(0, 1 << 30)
+        e.w32(RNG, s0)
+        inp.append(("irng", s0))
+        rays_script(e, r, inp)
+        e.run_fn(0x8CD730, ecx=ST, args=[CTXA])
+        after = e.r32(ST + 0xC)
+        if after not in IMPLEMENTED:
+            continue
+        o.append(("ost", [e.r32(ST + 4 * k) for k in range(0x130 // 4)]))
+        o += [("ovel", e.getf(BODY, 0x1A0, 4)), ("oang", e.getf(BODY, 0x1B0, 4)), ("orng", e.r32(RNG))]
+        common_out(e, o)
+        rows.append((inp, o))
+    return rows

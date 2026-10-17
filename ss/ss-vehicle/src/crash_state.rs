@@ -63,6 +63,12 @@ impl Default for CrashConfig {
 }
 
 impl CrashConfig {
+    /// An image taken from the original (the golden tests start from the loaded real file).
+    pub fn from_image(img: &[u8]) -> Self {
+        assert_eq!(img.len(), SIZE);
+        Self { img: img.to_vec() }
+    }
+
     /// Constructor defaults overridden by every registered setting that `p` carries. Returns the names it lacks.
     pub fn load(p: &dyn CrashParams) -> (Self, Vec<&'static Entry>) {
         let mut c = Self::default();

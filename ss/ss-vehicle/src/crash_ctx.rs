@@ -7,7 +7,7 @@
 //! +0x04 -> vehicle-side handle (used by 0x8c9fb0)         +0x30 vec3 (kind 1: start position)  +0x40 vec3
 //! +0x08 last context kind   +0x0c state (0x1d = driving)  +0x50 -> contact event (kind 2)       +0x54 dt
 //! +0x2c time in state       +0x30 second timer            +0x58 -> body   +0x5c -> other body   +0x60 f32
-//! +0x34 wheel friction scale   +0x38..0x40 centre of mass +0x64 u32 (veh+0x1854)  +0x68 f32 (veh+0x1894)  +0x6c f32 (veh+0x1c)
+//! +0x34 wheel friction scale   +0x38..0x40 centre of mass +0x64 u32 (veh+0x1854)  +0x68 f32 (veh+0x1894)  +0x6c u32 (veh+0x1c)
 //! +0x48..0x50 copy of config +0x550..0x558                +0x70 kind (0 simple, 1 explosion, 2 collision, 3 crushed,
 //! +0x58 friction value        +0x88 -> phantom                           4 drone takedown, 5 remote, 7 none)
 //! +0x8c corner flag  +0x90 vec4 chassis centre            +0x74 slot (veh+0x1754)  +0x78 human byte  +0x79 byte
@@ -99,8 +99,8 @@ pub struct CrashCtx {
     pub wheels: u32,
     /// `+0x68` (`veh+0x1894`)
     pub f68: f32,
-    /// `+0x6c` (`veh+0x1c`)
-    pub f6c: f32,
+    /// `+0x6c` (`veh+0x1c`, an integer counter)
+    pub counter: u32,
     /// `+0x70`
     pub kind: u32,
     /// `+0x74` (`veh+0x1754`)
