@@ -23,7 +23,7 @@ Ghidra output, not original source. Addresses are those of the exe on disk.
 | Front-end | A **3D scene** (`FrontendMapV2.xml`, 22 layers) with Flash billboards; 22 screen classes, one per layer, bound by the layer name string | [obs] |
 | UI in the frame | Input step before the substeps, layer update after them, Flash drawn inside `Render`; components built at state entry and freed at state exit | [obs] order, [inf] roles |
 | Correction to chapter 3 | `0x537d00` is **not** a command queue: it writes one byte (`0xd186fe`) that nothing reads | [obs] |
-| Linked vs reached | Scaleform zone: between **12 %** (direct calls) and **66 %** (calls plus vtables) of its functions reached from the game roots | [obs] bounds |
+| Linked vs reached | wide zone `0x8e0000-0xa40000`: between **12 %** (direct calls) and **66 %** (calls plus vtables) reached from the game roots. **Superseded**: [chapter 14](14-middleware.md) §4 narrows the zone to 4,569 functions and reads **7 % to 70 % to 94 %** (L, M, H) | [obs] bounds |
 
 ---
 
@@ -68,7 +68,7 @@ every vtable address and every function address appearing as an immediate in a r
 
 | Block | Functions | Reached, direct calls only | Reached, calls + vtables |
 |---|---|---|---|
-| Scaleform zone `0x8e0000-0xa40000` | 6,626 (1.37 MB) | 12 % | **66 %** |
+| Wide zone `0x8e0000-0xa40000` (superseded, see below) | 6,626 (1.37 MB) | 12 % | **66 %** |
 | `AppGfx` block `0x533000-0x53a000` | 163 | 35 % (57) | 87 % (142) |
 | Whole executable | 45,679 | — | 38 % |
 
@@ -77,6 +77,15 @@ indirect call), the upper bound is not a proof of use (a vtable can be reached t
 figure shows the method is conservative: it would classify 62 % of the *entire* program as unreached. The honest reading is that
 Scaleform behaves like the rest of the program, not that a third of it is dead. [?] A tighter figure needs the jump-table and
 data-reference export announced in `docs/22`.
+
+**Superseded by [chapter 14](14-middleware.md) §1 and §4 [obs].** The block `0x8e0000-0xa40000` is too wide: 2,057 of its functions are vehicle,
+TrackTivity or network-layer code. The refined Scaleform zone is `0x8e6ce0-0x9f2810` (4,569 functions, 1,047,937 bytes), and on it the same method with
+the strict graph gives 7 % (direct calls and tail jumps), **70 %** (plus vtables) and 94 % (plus data tables); on the wide zone the same closure reads
+12 % (direct calls) and 70 % (plus vtables), against the 66 % quoted above. The 4-point gap between 66 and 70 % is **not explained** (chapter 14 §12;
+restricting the closure to one vtable per class name gives 42 %, so that is not the cause). The "38 %" of the whole executable is chapter 14's
+17,730-function closure against the 17,184 counted here, the same gap. Chapter 14 therefore holds the figure to quote: Scaleform is the middleware the game uses most completely.
+(`check_middleware_usage.py`.) The wide-zone numbers above stay as measured by `check_interface.py`, which cannot be reconciled
+with the refined zone without a function export with true extents.
 
 > **Dig: a 2005 Flash VM in a 2010 game.** The `.gfx` files declare ActionScript 1/2 bytecode (232 `DoAction` and 26 `DoInitAction`
 > tags) and the exporter version `0x0214`; the exe was linked on 2010-05-05 (`check_dating.py`). *[ctx?]* AS1/2 is the Flash 8-era
@@ -406,7 +415,7 @@ is the largest consumer of typed commands: 203 of 324.
 6. **Whether `FSCommand`/`ExternalInterface` has a handler** in the game, and what `GFxActionControl`/`GFxParseControl` flags are set.
 7. **How a screen asks to be shown** (the state-to-screen mechanism behind `0xd64e0c` indices such as `0x14`, `0x17`, `0x25`, `0x2c`) and the successor logic
    of the front-end menus (button handlers are ActionScript, not C++).
-8. **A tighter linked-vs-reached figure** for Scaleform (needs data references; `docs/22`).
+8. ~~**A tighter linked-vs-reached figure** for Scaleform (needs data references; `docs/22`).~~ — answered in [chapter 14](14-middleware.md) §4 (refined zone, three nested bounds); the 66 versus 70 % gap remains unexplained.
 9. **The role of `AppGfx::cCommandManager`** (name hashing, handler dispatch) relative to the members of section 4: no link was found.
 10. **Localisation of the UI text**: the dictionary (`Resident|Dictionary`) and the `TEXT_*` ids are not covered here.
 

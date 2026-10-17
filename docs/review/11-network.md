@@ -18,7 +18,7 @@ original source. Credentials found in the binary are deliberately **not reproduc
 |---|---|---|
 | Which middleware? | **Quazal NetZ + Rendez-Vous** (copyright 1998-2008), statically linked: 414 RTTI classes in `Quazal`, no DLL, `ws2_32.dll` only (36 imports, UDP overlapped I/O) | [obs] |
 | The studio's own layers? | `Net` (56 classes), `ATVNet` (5), `SSNet` (2), 10 global `cATVNetDO*` duplicated-object classes; the prefix `ATV` is older than this game | [obs] |
-| How big is it? | four address zones, **6,640 functions, 855,740 bytes = 10.7 % of `.text`** | [obs] arithmetic, [inf] zone limits |
+| How big is it? | **790,187 bytes = 9.9 % of `.text`**: Quazal with zlib 476,415 plus the studio network layer 313,772 (disjoint zones of [chapter 14](14-middleware.md) §1). The four zones of §1.3 sum to 855,740 (10.7 %) but overlap the Havok blocks | [obs] arithmetic, [inf] zone limits |
 | Who talks to it? | one global, `cATVNetManager` at `0xd64e18`, built at **every boot** and read by **193 functions** (front end, HUD, race logic, main `Update`) | [obs] |
 | Does the offline game care? | yes, once per frame: `Update` (`0x4b2670`) reads the manager's mode and tests for 3 and 2 (**LAN** and **ONLINE**) to decide whether the step is a networked one | [obs] |
 | Where were the servers? | three Rendez-Vous environments (`splitsecpcdevb`, `splitsecpcdeva`, `splitsecpclive` `.quazal.net`); the selector has the static value 2, so the shipped build points at **live**, and nothing writes it | [obs] |
@@ -71,7 +71,14 @@ Quazal blocks; 288 for `Net`/`ATVNet`/`SSNet`, 92.4 % inside the two studio bloc
 | `0x870000`–`0x888fff` | game layer: `cATVNetManager`, event slots, the 10 DOs and their DDL | 802 | 95,541 |
 | `0x9fd000`–`0xa35fff` | `Net` layer, `LiveWrapper`, `ATVGameSession`, tasks, rooms | 1,595 | 218,231 |
 | `0xaf0000`–`0xb0ffff` | Rendez-Vous clients and protocols | 923 | 122,965 |
-| **total** | | **6,640** | **855,740** (10.7 % of 7,970,705) |
+| **total (census zones)** | | **6,640** | **855,740** (10.7 % of 7,970,705) |
+
+**Correction [obs].** These four zones are the census zones of this chapter, not disjoint library zones. The zones `0x590000`-`0x5fffff` and
+`0xaf0000`-`0xb0ffff` overlap the two Havok blocks by 348 functions and 65,547 bytes, so 855,740 bytes overstate the network code. The zones of
+[chapter 14](14-middleware.md) §1, which are disjoint and bounded by the first and last Quazal-only functions, give Quazal NetZ 353,775 bytes, the Rendez-Vous clients
+101,086, zlib 21,554 (inside the NetZ range) and the studio layers 313,772 (the first and third rows above: 95,541 + 218,231): **790,187 bytes, 9.9 %** of `.text`
+(`check_middleware_usage.py`). The third row also lies inside the wide Scaleform zone of [chapter 10](10-interface.md) (superseded there). 855,740 minus
+65,547 is 790,193, six bytes from 790,187; the six bytes are not accounted for. Zone limits stay **[inf]** to a few functions.
 
 ```mermaid
 flowchart TB
