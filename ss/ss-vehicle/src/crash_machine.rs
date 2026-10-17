@@ -19,7 +19,103 @@ const TICKS: f32 = 60.0; // 0xba0d24
 pub trait CrashBody: RigidBodyView + RigidBodyCommands {
     /// `0x8228a0(3)`: the two corner points the call returns (their sum is halved to get the box centre).
     fn shape_bounds(&self) -> ([f32; 3], [f32; 3]);
+    /// `motion+0xc0..0xc8`: the diagonal that motion slot `+0x14` (`0x644bc0`) divides 1.0 by to get the inertia tensor.
+    fn inverse_inertia_diagonal(&self) -> [f32; 3];
+    /// Slot `+0x48`: `v += impulse * inverse mass`.
+    fn linear_impulse(&mut self, i: [f32; 4]) {
+        self.apply_impulse(i);
+    }
+    /// Slot `+0x50` (`0x6450c0`): `w += R^T D R f`, which slot `+0x5c` reaches with `dt = 1.0`.
+    fn angular_impulse(&mut self, f: [f32; 4]) {
+        self.apply_torque(1.0, f);
+    }
 }
+
+const FRAME_EPS: f32 = 0.01; // 0xbc07ac
+const REVS_PER_RAD: f32 = 0.15915494; // 0xbfb2dc
+const TWO_PI: f32 = 6.2831855; // 0xba0c10
+const DEG_TO_RAD: f32 = 0.017453292; // 0xba4c8c
+
+/// `0x65f7f0`: world point to the body frame, `(((z c.z) + (y c.y)) + (x c.x))` per column of the rotation after subtracting the origin.
+fn to_local(cols: [[f32; 4]; 3], origin: [f32; 3], p: [f32; 3]) -> [f32; 3] {
+    let d = [p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]];
+    let dot = |c: [f32; 4]| ((d[2] * c[2]) + (d[1] * c[1])) + (d[0] * c[0]);
+    [dot(cols[0]), dot(cols[1]), dot(cols[2])]
+}
+
+/// The angular impulse that spins the body about `axis` towards `revs` turns, signed by `side` (shared by the entry and the maintain step).
+fn yaw_impulse(body: &mut impl CrashBody, axis: [f32; 4], yaw_rate: f32, side: f32, initial_revs: f32) {
+    let inertia = body.inverse_inertia_diagonal();
+    let i_yy = 1.0 / inertia[1];
+    let mut revs = initial_revs;
+    if side * yaw_rate > 0.0 {
+        revs -= yaw_rate.abs() * REVS_PER_RAD;
+    }
+    let k = ((i_yy * side) * revs) * TWO_PI;
+    body.angular_impulse([k * axis[0], axis[1] * k, axis[2] * k, axis[3] * k]);
+}
+
+/// States 2 to 7 (`0x8c9380`): yaw and slide, after a collision (kinds 2) or an explosion (kind 1). On entry the angular velocity is
+/// scaled, a yaw spin is added towards `Initial yaw revs` and a sideways impulse of `Slide speed` is given; while the motion lasts
+/// the yaw spin is topped up as long as the car stays within `Maintain yaw revs max angle to ground up` of the ground normal.
+fn yaw_and_slide(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body: &mut impl CrashBody, entering: bool) {
+    let ext = 0x18f4 + 0x48 * st.state() as usize;
+    st.set_vec3(0x48, cfg.ramp3(ext, st.f(0x2c)));
+    let up = ctx.frame[1];
+    let len2 = ((up[0] * up[0]) + (up[1] * up[1])) + (up[2] * up[2]);
+    let bad_frame = (len2 - 1.0).abs() > FRAME_EPS;
+    let up4 = [up[0], up[1], up[2], 0.0];
+    if entering {
+        let mut l = [0.0f32; 4];
+        let mut s = 0.0f32;
+        if ctx.kind == 2 {
+            let ev = ctx.event.unwrap_or_default();
+            st.set_f(0x60, if 0.0 > ev.side_x { -1.0 } else { 1.0 });
+            l = [ev.direction[0], ev.direction[1], ev.direction[2], 0.0];
+            let d = ev.direction;
+            let t = ((d[2] * (ev.a[2] - ev.b[2])) + (d[1] * (ev.a[1] - ev.b[1]))) + (d[0] * (ev.a[0] - ev.b[0]));
+            let x = ((-0.0 - t) * MPH_PER_MPS) / cfg.f(ext + 0x3c);
+            s = if 0.0 > x { 0.0 } else if x > 1.0 { 1.0 } else { x };
+        } else if ctx.kind == 1 {
+            let c = body.rotation_columns();
+            let local = to_local(c, body.origin(), ctx.v30);
+            st.set_f(0x60, if 0.0 > local[0] { -1.0 } else { 1.0 });
+            let o = body.origin();
+            let (dw, dy, dz, dx) = (0.0 - 0.0, o[1] - ctx.v30[1], o[2] - ctx.v30[2], o[0] - ctx.v30[0]);
+            let n2 = ((dz * dz) + (dy * dy)) + (dx * dx);
+            l = [dx, dy, dz, dw];
+            if n2 != 0.0 {
+                let inv = 1.0 / n2.sqrt();
+                l = [l[0] * inv, l[1] * inv, l[2] * inv, l[3] * inv];
+            }
+            s = 1.0;
+        }
+        let scale = cfg.f(ext + 0x30);
+        let w = body.angular_velocity();
+        body.set_angular_velocity([w[0] * scale, w[1] * scale, w[2] * scale, w[3] * scale]);
+        let (axis, yaw) = if !bad_frame {
+            let w = body.angular_velocity();
+            (up4, ((up[2] * w[2]) + (up[1] * w[1])) + (w[0] * up[0]))
+        } else {
+            let c = body.rotation_columns()[1];
+            (c, body.angular_velocity()[1])
+        };
+        yaw_impulse(body, axis, yaw, st.f(0x60), cfg.f(ext + 0x34));
+        let dotv = ((up[2] * l[2]) + (up[1] * l[1])) + (up[0] * l[0]);
+        let p = [l[0] - (up[0] * dotv), l[1] - (up[1] * dotv), l[2] - (up[2] * dotv), l[3] - (0.0 * dotv)];
+        let mag = ((cfg.f(ext + 0x38) * MPS_PER_MPH) * body.mass()) * s;
+        body.linear_impulse([mag * p[0], p[1] * mag, p[2] * mag, p[3] * mag]);
+    } else if !bad_frame && cfg.f(ext + 0x40) > st.f(0x2c) {
+        let b = body.rotation_columns()[1];
+        let dot = ((b[2] * up[2]) + (b[1] * up[1])) + (b[0] * up[0]);
+        if dot > ((cfg.f(ext + 0x44) * DEG_TO_RAD) as f64).cos() as f32 {
+            let w = body.angular_velocity();
+            let yaw = ((up[2] * w[2]) + (up[1] * w[1])) + (w[0] * up[0]);
+            yaw_impulse(body, up4, yaw, st.f(0x60), cfg.f(ext + 0x34));
+        }
+    }
+}
+
 
 /// Inverse rotation of `v` by the orientation `q` (x y z w), operand order of the original.
 fn rotate_inverse(q: [f32; 4], v: [f32; 4]) -> [f32; 4] {
@@ -183,6 +279,7 @@ pub fn update(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body: &mut
     st.set_f(0x30, timer);
     match now {
         1 => head_on(st, cfg, body, entering),
+        2..=7 => yaw_and_slide(st, cfg, ctx, body, entering),
         0x1a => crushed(st, cfg, ctx, body, entering),
         _ => {}
     }
@@ -210,7 +307,7 @@ pub fn update(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body: &mut
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::crash_classify::tests::{ctx_from, cfg_from, Scripted};
+    use crate::crash_classify::tests::{ctx_from, Scripted};
     use crate::golden::{parse, Row};
     use crate::interface::SimpleBody;
     use std::collections::HashMap;
@@ -252,17 +349,32 @@ pub(crate) mod tests {
         fn set_angular_velocity(&mut self, w: [f32; 4]) {
             self.b.angular = w;
         }
-        fn apply_impulse(&mut self, _: [f32; 4]) {}
-        fn apply_force_at_point(&mut self, _: f32, _: [f32; 4], _: [f32; 4]) {}
-        fn apply_force(&mut self, _: f32, _: [f32; 4]) {}
-        fn apply_torque(&mut self, _: f32, _: [f32; 4]) {}
-        fn set_position(&mut self, _: [f32; 4]) {}
-        fn set_orientation(&mut self, _: [f32; 4]) {}
+        fn apply_impulse(&mut self, i: [f32; 4]) {
+            self.b.apply_impulse(i);
+        }
+        fn apply_force_at_point(&mut self, dt: f32, f: [f32; 4], p: [f32; 4]) {
+            self.b.apply_force_at_point(dt, f, p);
+        }
+        fn apply_force(&mut self, dt: f32, f: [f32; 4]) {
+            self.b.apply_force(dt, f);
+        }
+        fn apply_torque(&mut self, dt: f32, t: [f32; 4]) {
+            self.b.apply_torque(dt, t);
+        }
+        fn set_position(&mut self, p: [f32; 4]) {
+            self.b.set_position(p);
+        }
+        fn set_orientation(&mut self, q: [f32; 4]) {
+            self.b.set_orientation(q);
+        }
     }
 
     impl CrashBody for TestBody {
         fn shape_bounds(&self) -> ([f32; 3], [f32; 3]) {
             self.bounds
+        }
+        fn inverse_inertia_diagonal(&self) -> [f32; 3] {
+            self.b.inverse_inertia
         }
     }
 
@@ -275,14 +387,13 @@ pub(crate) mod tests {
     }
 
     pub(crate) fn with_deltas(mut c: CrashConfig, m: &HashMap<String, u32>) -> CrashConfig {
-        let d = cfg_from(m);
         for (k, v) in m {
             if let Some(h) = k.strip_prefix("own.") {
-                let off = usize::from_str_radix(h, 16).unwrap();
-                c.set_u32(off, *v);
+                c.set_u32(usize::from_str_radix(h, 16).unwrap(), *v);
+            } else if let Some(h) = k.strip_prefix("ownb.") {
+                c.set_b(usize::from_str_radix(h, 16).unwrap(), *v != 0);
             }
         }
-        let _ = d;
         c
     }
 
@@ -291,6 +402,8 @@ pub(crate) mod tests {
         b.orientation = Row::fv::<4>(m, "fquat");
         b.velocity = Row::fv::<4>(m, "fvel");
         b.angular = Row::fv::<4>(m, "fang");
+        b.inverse_mass = Row::f(m, "finvm");
+        b.inverse_inertia = Row::fv::<3>(m, "finvi");
         TestBody { b, bounds: (Row::fv::<3>(m, "fb0"), Row::fv::<3>(m, "fb1")) }
     }
 
@@ -310,6 +423,7 @@ pub(crate) mod tests {
         let rows = parse(include_str!("../../../specs/data/vehicle-golden-crashmachine.tsv"));
         let base = base_config();
         let mut seen: HashMap<u32, u32> = HashMap::new();
+        let mut entered: HashMap<u32, u32> = HashMap::new();
         for (i, r) in rows.iter().enumerate() {
             let (m, w) = (&r.inp, &r.out);
             let cfg = with_deltas(base.clone(), m);
@@ -332,8 +446,12 @@ pub(crate) mod tests {
             assert_eq!(rng.state, Row::i(w, "orng"), "row {i} rng");
             world.check(&st, w, &format!("row {i}"));
             *seen.entry(st.state()).or_default() += 1;
+            if words[0x0c / 4] != st.state() {
+                *entered.entry(st.state()).or_default() += 1;
+            }
         }
-        println!("{seen:?}");
-        assert!(seen.len() >= 4, "coverage {seen:?}");
+        println!("{seen:?} entered {entered:?}");
+        assert!(seen.len() >= 8, "coverage {seen:?}");
+        assert!((2..=7).all(|s| entered.get(&s).copied().unwrap_or(0) > 0), "entries {entered:?}");
     }
 }

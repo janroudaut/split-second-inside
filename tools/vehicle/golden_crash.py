@@ -37,7 +37,7 @@ def body_frame(e, r, inp, tilt=0.3):
     for k in range(3):
         for j in range(3):
             e.wf(BODY + 0xE0 + 0x10 * k + 4 * j, f32(R[k][j]))
-    origin = [rnd_f(r, -50, 50), rnd_f(r, 0, 5), rnd_f(r, -50, 50), 1.0]
+    origin = [rnd_f(r, -50, 50), rnd_f(r, 0, 5), rnd_f(r, -50, 50), 0.0]
     e.setf(BODY, 0x110, origin)
     inp.append(("fframe", [e.rf(BODY + 0xE0 + 4 * k) for k in range(16)]))
 
@@ -203,7 +203,7 @@ def classify(seed=67, n=160):
     return rows
 
 
-IMPLEMENTED = {0, 1, 0x1A, 0x1B, 0x1D}
+IMPLEMENTED = {0, 1, 2, 3, 4, 5, 6, 7, 0x1A, 0x1B, 0x1D}
 
 
 def owner_hex():
@@ -225,7 +225,7 @@ def machine(seed=71, n=260):
         tries += 1
         e = CrashEnv()
         inp, o = [], []
-        prev = r.choice([0x1D, 0x1D, 0x1D, 0, 1, 0x1A, 0x1B, 0x1D])
+        prev = r.choice([0x1D, 0x1D, 0x1D] + sorted(IMPLEMENTED - {0x1D}) * 2)
         kind = r.choice([0, 1, 2, 2, 3, 4, 5, 7, 7])
         human = r.randrange(2)
         e.w32(ST + 0xC, prev)
@@ -250,6 +250,18 @@ def machine(seed=71, n=260):
                 own_f(e, inp, rec + 0x9C, rnd_f(r, 0, 80))
         for off in (0x570, 0x574, 0x578, 0x57C, 0x580, 0x584, 0x588, 0x58C, 0x590):
             own_f(e, inp, off, rnd_f(r, 0.1, 3) if off in (0x574, 0x578, 0x57C, 0x580) else rnd_f(r, 10, 85))
+        if prev == 0x1D and kind != 7 and r.random() < 0.7:
+            target = r.choice(sorted(IMPLEMENTED - {0x1D, 0x1B}))
+            row = kind + (0 if human else 6)
+            table = 0x70 * row if row < 6 else 0x2A0 + 0x70 * (row - 6)
+            for i in range(28):
+                own_f(e, inp, table + 4 * i, 1.0 if i == target else 0.0)
+            rec = 0x59C + 0xB4 * target
+            for off, v in ((0xA0, -1000.0), (0xA4, 1000.0), (0xA8, 0.0), (0xAC, 1.0)):
+                own_f(e, inp, rec + off, v)
+            for k in range(3):
+                e.wb(OWN + rec + 0xB0 + k, bytes([1]))
+                inp.append(("ownb.%x" % (rec + 0xB0 + k), 1))
         ctx_common(e, r, inp, kind, human)
         e.wf(CTXA + 0x54, r.choice([f32(1 / 60), f32(1 / 30)]))
         inp.append(("fdt", e.rf(CTXA + 0x54)))
@@ -266,7 +278,11 @@ def machine(seed=71, n=260):
         ang = [rnd_f(r, -8, 8) for _ in range(3)] + [0.0]
         e.setf(BODY, 0x1A0, vel)
         e.setf(BODY, 0x1B0, ang)
-        inp += [("fquat", q), ("fvel", vel), ("fang", ang)]
+        invm = rnd_f(r, 0.0004, 0.003)
+        invi = [rnd_f(r, 0.0002, 0.002) for _ in range(3)]
+        e.wf(BODY + 0x19C, invm)
+        e.setf(BODY, 0x190, invi)
+        inp += [("fquat", q), ("fvel", vel), ("fang", ang), ("finvm", invm), ("finvi", invi)]
         event(e, r, inp)
         b0 = [rnd_f(r, -2, 0) for _ in range(3)]
         b1 = [rnd_f(r, 0, 2) for _ in range(3)]
