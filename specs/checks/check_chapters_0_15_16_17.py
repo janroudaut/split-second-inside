@@ -162,4 +162,23 @@ r0 = open(ROOT + "/tools/formats/r0108.py").read()
 check("tools/formats/r0108.py reads every field as little-endian u32 and a 64-bit value as two words, high word first (no big-endian read)",
       "high word first" in r0 and "'>" not in r0 and '">' not in r0, "")
 
+UI = OUT + "/resident/ui"
+g = lambda f: open(f"{UI}/{f}", "rb").read()
+check("UI movies: prompt_bar.gfx has InitPS3 and InitXenon, createsave.gfx has SetAsPS3Screen and SetAsXenonScreen, four movies have SetPS3",
+      all(t in g("commonui/prompt_bar.gfx") for t in (b"InitPS3", b"InitXenon"))
+      and all(t in g("frontend/flash/createsave.gfx") for t in (b"SetAsPS3Screen", b"SetAsXenonScreen"))
+      and [b"SetPS3" in g(f) for f in ("ingame/demo/demotutorial.gfx", "ingame/demo/democontroller.gfx", "ingame/demo/demopausemenu.gfx")] == [True] * 3
+      and b"SetPS3" in open(OUT + "/resident/_unnamed/edaa874d.gfx", "rb").read(), "")
+rg = subprocess.run(["rg", "-a", "-l", "SetPS3", UI, OUT + "/resident/_unnamed"], capture_output=True, text=True).stdout.split()
+check("SetPS3 occurs in exactly 4 movies of out/ (3 demo movies and _unnamed/edaa874d.gfx)", len(rg) == 4, f"{len(rg)}")
+third = [v for v in STR if re.search(r"(?i)\b(wii|psp|ps2|nintendo|ps4|orbis|durango|dreamcast|gamecube)\b", v)]
+w = fo(0xC2B50C)
+check("the only string naming another machine is 'WII Controller Speaker' (0xc2b50c), among FMOD Event property names (middleware, no code reference)",
+      third == ["WII Controller Speaker"] and 0xC2B50C in STR[third[0]] and not text_refs(0xC2B50C)
+      and b"Event Property Type" in exe[w - 100:w] and b"Ignore Geometry" in exe[w - 100:w], f"{third[:3]}")
+sp = {STR[n][0] for n in ("SplitScreen/Shadow/ps3/bias0", "SplitScreen/Shadow/ps3/slope0", "SplitScreen/Shadow/xenon/bias0", "SplitScreen/Shadow/xenon/slope0")}
+check("the four values pushed in the straight line 0x84dfb6..0x84e089 are the four SplitScreen shadow names", sp == pushed, f"{sorted(map(hex, sp))}")
+check("the exe names only the Xenon and XBox variants of those calls: no 'InitPS3', no 'SetAsPS3Screen' anywhere in the file",
+      b"InitPS3" not in exe and b"SetAsPS3Screen" not in exe and b"InitXenon" in exe and b"SetAsXenonScreen" in exe and b"SetXBox" in exe, "")
+
 done()
