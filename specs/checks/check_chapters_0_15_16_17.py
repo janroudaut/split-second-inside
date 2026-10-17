@@ -13,6 +13,8 @@ import re
 import struct
 import subprocess
 
+import pefile
+
 from common import GAME, ROOT, check, done
 
 EXE = GAME + "/SplitSecond.exe"
@@ -162,8 +164,9 @@ cm = re.findall(r"<!--\s*(Xenon Surround mix|Xenon Stereo mix|PS3 Surround mix|P
 check("dynamicmixer.xml: the four default presets carry console comments, Default being the 'Xenon Surround mix'",
       cm == [("Xenon Surround mix", "Default"), ("Xenon Stereo mix", "XenonStereo"), ("PS3 Surround mix", "PS3Surround"), ("PS3 Stereo Mix", "PS3Stereo")], f"{cm}")
 r0 = open(ROOT + "/tools/formats/r0108.py").read()
-check("tools/formats/r0108.py reads every field as little-endian u32 and a 64-bit value as two words, high word first (no big-endian read)",
-      "high word first" in r0 and "'>" not in r0 and '">' not in r0, "")
+check("tools/formats/r0108.py: 64-bit values are two words, high word first; no big-endian read (no '>' format, 'big', byteswap, reversed slice)",
+      "high word first" in r0 and not re.search(r"""['"][<>=@!]*>|\bbig\b|byteswap|swap|\[::-1\]|from_bytes""", r0), "")
+check("the executable is an x86 PE (machine 0x14c), not a console image", pefile.PE(EXE).FILE_HEADER.Machine == 0x14C, "")
 
 UI = OUT + "/resident/ui"
 g = lambda f: open(f"{UI}/{f}", "rb").read()
@@ -221,6 +224,9 @@ check("every crate root (lib.rs, main.rs, src/bin/*.rs) carries #![forbid(unsafe
 core = [t for f, t in src.items() if "/ss-engine/src/" in f or "/ss-render/src/" in f]
 check("ss-engine and ss-render do no I/O: no std::fs, std::thread, Instant::now or SystemTime in their sources",
       len(core) >= 2 and not any(re.search(r"std::fs|std::thread|Instant::now|SystemTime", t) for t in core), f"{len(core)} files")
+rc = open(ROOT + "/ss/ss-render/Cargo.toml").read()
+check("ss-render depends on wgpu only (not ssark or ss-engine) and its only shader is the hard-coded triangle.wgsl",
+      "ssark" not in rc and "ss-engine" not in rc and sorted(os.listdir(ROOT + "/ss/ss-render/src")) == ["lib.rs", "triangle.wgsl"], "")
 check("ss/.tools holds the project-local wasm-bindgen (no global install)", os.path.isfile(ROOT + "/ss/.tools/bin/wasm-bindgen"), "")
 reg = open(ROOT + "/docs/21-decision-registry.md").read()
 rows = re.findall(r"^\| ([CB]\d) \| .*? \| (.*?) \| .*\|$", reg.split("## Summary table")[1].split("\n---\n")[0], re.M)
