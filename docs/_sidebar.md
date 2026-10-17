@@ -37,6 +37,7 @@
 - [35 — Render states and vertex declarations](35-render-states.md)
 - [36 — The driving crate](36-driving-crate.md)
 - [37 — The scene renderer](37-scene-renderer.md)
+- [38 — Reference captures](38-reference-captures.md)
 - Review
   - [Review plan](review/00-plan.md)
   - [Ch. 0 — Foreword](review/00-foreword.md)

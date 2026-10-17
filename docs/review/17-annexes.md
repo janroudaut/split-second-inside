@@ -220,6 +220,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_rewind_structure.py` | 11 rewind subsystems built by a single function, 4 virtual slots each | 7 |
 | `check_takedown_cameras.py` | takedown cameras, the rewind marker and its 16-slot queue, the rewind amount, control hand-back timers | 7 |
 | `check_touch.py` | the virtual controller: every on-screen control reaches a bound row of the Xbox 360 table, no I/O and no dead zone in the touch logic, web glue in `ss-web` only, section 8.7 and decision C8 present | 16 |
+| `check_reference_tooling.py` | the `tools/ref/` capture tooling exists and never writes to the install folder or attaches to the process; the measurements of `tools/ref/measurements.tsv` (launch time, 30 Hz presentation, save and config files, ETW refusal) match docs/38 | — |
 | `check_tools.py` | the `TweakVar` system, the `.params` loader, the debug menus, live updates | 13 |
 | `check_vehicle_configs.py` | two vehicle-setting trees: the game's config linked by name (71 files) and the Havok vehicle kit data | 6 |
 | `check_vehicle_update.py` | the per-vehicle update `0x8c1450`: substep order, call sequence, vehicle object and binder, the truck correction of `0x7d4740`, Havok motion slots, curve evaluator, constants and the transcribed pieces, the Nemesis truck settings and update, the collision, tyre, drive and engine functions replayed against the interpreter (`tools/vehicle/emu.py`, `specs/data/vehicle-golden-*.tsv`), the absence of a gearbox, the `ss-vehicle` crate | 6 |
