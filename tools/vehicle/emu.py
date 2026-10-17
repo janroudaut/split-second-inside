@@ -483,6 +483,9 @@ class Emu:
             self.st[0] = f32(math.sin(self.st[0]))
         elif mn == "fcos":
             self.st[0] = f32(math.cos(self.st[0]))
+        elif mn == "fptan":
+            self.st[0] = f32(math.tan(self.st[0]))
+            self.fpush(1.0)
         elif mn == "fpatan":
             r = f32(math.atan2(self.st[1], self.st[0]))
             self.fpop()

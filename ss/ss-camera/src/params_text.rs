@@ -53,8 +53,8 @@ pub fn parse(text: &str) -> Vec<Group> {
         if let Some(rest) = line.strip_prefix('\t') {
             let (Some(g), Some((name, body))) = (groups.last_mut(), rest.trim_end_matches(';').split_once(" = ")) else { continue };
             let name = name.trim_matches('\'');
-            let name = match name.split_once("; ") {
-                Some((p, n)) if p.chars().next().is_some_and(|c| c.is_ascii_digit()) => n,
+            let name = match name.split_once(';') {
+                Some((p, n)) if p.chars().next().is_some_and(|c| c.is_ascii_digit()) => n.strip_prefix(' ').unwrap_or(n),
                 _ => name,
             };
             g.entries.push((name.to_string(), parse_value(strip_range(body))));
