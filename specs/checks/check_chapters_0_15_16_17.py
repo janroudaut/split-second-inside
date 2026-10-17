@@ -104,6 +104,15 @@ xen = {k: rg_count("VoiceOverXenon", f"{OUT}/{k}") for k in FILES}
 check("VoiceOverPS3 and VoiceOverXenon: 259 occurrences each over all of out/, in 3 files, always paired",
       rg_count("VoiceOverPS3", OUT) == 259 == rg_count("VoiceOverXenon", OUT) and ps3 == xen and sum(ps3.values()) == 259,
       f"{ps3}")
+pairs = nonempty = same = 0
+for k in FILES:
+    t = open(f"{OUT}/{k}", encoding="latin-1").read()
+    a, b = re.findall(r"VoiceOverPS3 = (.*);", t), re.findall(r"VoiceOverXenon = (.*);", t)
+    pairs += len(a)
+    same += sum(x == y for x, y in zip(a, b))
+    nonempty += sum(x not in ("", "''") for x in a)
+check("VoiceOver: 259 PS3/Xenon pairs in /RaceSetup stage records, the two values equal in all 259, non-empty in 7",
+      (pairs, same, nonempty) == (259, 259, 7), f"{pairs}/{same}/{nonempty}")
 lb = open(OUT + "/resident/ui/network/leaderboard_def.xml", encoding="latin-1").read()
 ents = re.findall(r"<Leaderboard\s[^>]*>", lb)
 both = [e for e in ents if "NPID=" in e and "XLeaderboardID=" in e]
@@ -133,5 +142,24 @@ check("0x84dfb6..0x84e089: the xenon and ps3 shadow tweaks are registered in one
       not any(m.startswith("j") or m == "ret" for _, m, _ in ins) and calls == {"0x532730", "0x532650", "0x487ae0"}
       and {0xC288B0, 0xC28890, 0xC28870, 0xC28850} <= pushed and sum(o == "0x487ae0" for _, m, o in ins if m == "call") == 4,
       f"{len(ins)} instructions, pushed={sorted(map(hex, pushed))}")
+
+v = [(a, m, o) for a, m, o in ((i.address, i.mnemonic, i.op_str) for i in md.disasm(exe[0x429170 - 0x400000:0x429170 - 0x400000 + 0x120], 0x429170))]
+txt = [f"{m} {o}" for _, m, o in v]
+
+
+def after(push, lea):
+    i = txt.index(f"push {push}")
+    return any(t == lea for t in txt[i:i + 16])
+
+
+check("0x429170 reads both VoiceOverXenon (push 0xba6688 -> record +0x10) and VoiceOverPS3 (push 0xba6678 -> +0x58) into one 0x144-byte stage record",
+      "imul ecx, ecx, 0x144" in txt and after("0xba6688", "lea edx, [ebx + 0x10]") and after("0xba6678", "lea ecx, [ebx + 0x58]"), "")
+mix = open(OUT + "/resident/audio/xml/dynamicmixer.xml", encoding="latin-1").read()
+cm = re.findall(r"<!--\s*(Xenon Surround mix|Xenon Stereo mix|PS3 Surround mix|PS3 Stereo Mix)\s*-->\s*<(\w+)>", mix)
+check("dynamicmixer.xml: the four default presets carry console comments, Default being the 'Xenon Surround mix'",
+      cm == [("Xenon Surround mix", "Default"), ("Xenon Stereo mix", "XenonStereo"), ("PS3 Surround mix", "PS3Surround"), ("PS3 Stereo Mix", "PS3Stereo")], f"{cm}")
+r0 = open(ROOT + "/tools/formats/r0108.py").read()
+check("tools/formats/r0108.py reads every field as little-endian u32 and a 64-bit value as two words, high word first (no big-endian read)",
+      "high word first" in r0 and "'>" not in r0 and '">' not in r0, "")
 
 done()
