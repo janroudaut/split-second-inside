@@ -163,6 +163,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 
 | Check | Claim measured | Ch. |
 |---|---|---|
+| `check_analysis_db.py` | the derived `analysis/analysis.sqlite` (functions, calls, strings, disassembly, xrefs) agrees with the TSV sources; skipped when absent | 1 |
 | `check_ai.py` | AI class hierarchies, `cAIManager` update and placement in the frame, driver construction, per-car difficulty data, dead code | 8 |
 | `check_ark_decode.py` | every entry of every archive decodes (LZSS, 4-byte prefix as size) | 2 |
 | `check_ark_hash.py` | the path hash is `h*31 + c`; the 19 paths of `frontendpowerplays.ark` find their entries | 2 |
