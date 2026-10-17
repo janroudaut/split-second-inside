@@ -298,3 +298,20 @@ Chronological. Format: *what happened → cause → fix*.
 177. **"No reader of tree B" inferred from missing leaf names, full paths missed (T2)**: strings were searched by leaf name only and the registrations sit in stripped start-up thunks without referrer in `strings.tsv`. Raw exe scan for the full path prefix and the immediate operands in `.text`, then storage and handle checked for a single reference.
 178. **`MinRaycastCosAngleToCollide` linked to `cRejectRaycastChassisListener` by name resemblance (T2)**: no disassembly of the listener. `0x8c4c00` compares collidable pointers only; the cosine limit is a separate tweak (default 0.35) read at `0x8c604e`.
 179. **Layers 3/6/26 guessed as "player / AI / special state" (T2)**: layer names were not searched in `.rdata`. The enum table at `0xd37308` names them as chassis skins.
+180. **`NServer::Loader` slots taken for the parser (params)**: the six callbacks were read as the parser itself; the callee of each constructor's following call was not followed. The call after `FUN_00402f10` in a loader client leads to `0xabc460`.
+181. **Dead name table taken for a dead enum (params)**: no code references the table, so the lexer was assumed to have no token numbering. Decoding the switch tables (`0xabbdb8`, `0xabbd84`) shows the table order is the live token numbering.
+182. **Header grammar assumed a leading slash (params)**: headers like `Cameras/Data/…` and `CameraDirector/…` contain `/` or `-` mid-word. The lexer turns such a word into a path token (id 10).
+183. **`strings.tsv` misses literals (params)**: `/a; Name` and `/b; Fade In Time` are absent from `strings.tsv`. Search the raw exe bytes and look for a `push imm32` in the function.
+184. **Wrong count of `0x794200` calls assumed (frame order)**: 8 guessed instead of read from the extracted list (5). The check caught it.
+185. **Render slot of Bootup/LoadDemo taken from the wrong vtable slot (frame order)**: Bootup `0x411a30` is slot 5 (Update), not slot 6. Both Render slots are the shared `0x7d8120`; the check was corrected, not the hypothesis.
+186. **Render-target format codes read as D3DFMT values (frame order)**: `9` and `0x13` are not valid D3D9 formats. Follow the table through `0xae82d0` to the switch `0x9fb8e0`.
+187. **Camera sections labelled from parameter names alone**: the rule `{Far, Near}` was read as depth of field; the vtable setters show `cClipPlaneBehaviorData`. Match signatures to classes in the executable first, then name the label.
+188. **"Exact matching failed" with the `Cameras/Data/%s/<Param>` strings**: those strings are tweak registrations; parameter names are immediate literals in the setters, which `strings.tsv` lists without their users for short strings. Scan function bytes for `push imm32` and `mov reg, imm32` into `.rdata`.
+189. **An FOV "selection" that turned out to be dead code**: the ratio test was treated as a possible remnant without checking that all three sites discard the result. Follow the stack slot to its next write and read.
+190. **File lists by extension miss named CXF/RDHS files (formats)**: some keep another extension. Scan by magic: 1,280 of each.
+191. **SXET entry count read at the wrong word (formats)**: 0x20 instead of 0x10; width and height swapped. Count at 0x10, height first in the DDS header.
+192. **Variant B body located at any offset (formats)**: false positives because root alignment is modulo 16 in absolute position. Offset `W1 + 8` read from the header.
+193. **SXET pairing rule "n entries = 2 x images" (formats)**: false for 85 other containers. Rule restricted to the 11 level containers.
+194. **Float16 exceptions searched by file stem (formats)**: ten levels have a `c14a787d`. Searched by path; the 8 meshes are in graveyard.
+195. **DDS size formula incomplete (formats)**: cubemaps (6 faces) and uncompressed images missing. Extended formulas, 5,409/5,409 exact.
+196. **Total of pass-key entries estimated (formats)**: 312,866 was an estimate; measured 317,608.
