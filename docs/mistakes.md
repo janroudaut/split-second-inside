@@ -460,3 +460,12 @@ Chronological. Format: *what happened → cause → fix*.
 339. **Decal depth-write test looked in the pass table (scene)**: the state only exists in `CODE_WRITES`. The test reads `writes_of(0x78bc20)`.
 340. **Writes behind BSS flags `[0xd71560]` and `[0xd71550]` applied as if they ran (scene)**: alpha test on and `pre_zed` drawn: the 'default of a dynamic input' rule had been applied to the decal toggles only. Guards are evaluated at their defaults (`FLAG_DEFAULTS`, `guard_passes`, `Tweaks`, check statements, unit test, docs/37 section 2.6 and docs/35).
 341. **Check-script slips (scene)**: a junk first mask-derivation loop, a regex split on the doc comment instead of the constant, an off-by-one index in the sky push check; fixed on the spot.
+342. **'.rdata absent from the archives' (vehicle, docs/19)**: the hash of the lowercased path was never tried. It exists, 56 bytes, for 39 of 68 car names; the 29 without one are the 28 AI variants and `Default`. Doc and checks fixed; '41 of 71' had counted three duplicate-header files twice.
+343. **'Suspension rays are 50 m from the hard point' (vehicle, 06b section 7, docs/36)**: only the clearance job is 50 m. Suspension rays are `radius + spring length` from the `.rdata` wheel centre, cast with the previous update's starts.
+344. **'Reference axis of the 0.35 limit unknown' (vehicle, docs/36)**: it is compared with world-up.
+345. **Surface slot order taken from alphabetical section names (vehicle)**: the slot order is the registrar's name table at `0xd3c258`; test and driving `Params` helpers sorted the sections. Fixed.
+346. **Several 'vehicle fields' fed as free zeros (vehicle)**: `v134`, `v14c`, `v150`, `v138`, `v124`, `skid` are holder members; `v134` at 0 gave NaN. Fixed.
+347. **Mode-state `owner` called 'steering holder words' (vehicle, 06b section 7 and 13.6)**: the owner is the 0x23d0-byte crash-state object. Text and check claim corrected.
+348. **A check wording not asserted (vehicle)**: '30 are AI variants' was written but not asserted; asserting it failed and exposed the duplicate-header counting.
+349. **docs/36 section 8 and the 'skip while defect present' guards stale (vehicle)**: left after commit `bba542e` fixed `tmul_v`. Removed.
+350. **Clearance sum `veh+0x1900` never cleared in play (vehicle)**: original behaviour, documented, not a port bug.
