@@ -19,6 +19,10 @@ pub struct Coverage {
     /// Names of named function definitions, with their number of definitions.
     pub function_names: BTreeMap<String, usize>,
     pub anonymous_functions: usize,
+    /// `GetURL` actions are `FSCommand:<name>` calls out to the host: name -> occurrences.
+    pub fs_commands: BTreeMap<String, usize>,
+    /// Target of `FSCommand:PlaySound`: an FMOD event path `project/group/event`.
+    pub play_sound_events: BTreeSet<String>,
 }
 
 impl Coverage {
@@ -51,6 +55,13 @@ impl Coverage {
                                 PushValue::Constant(_) => "constant",
                             };
                             *self.push_kinds.entry(k).or_default() += 1;
+                        }
+                    }
+                    ActionData::GetUrl { url, target } => {
+                        let cmd = url.strip_prefix("FSCommand:").unwrap_or(url);
+                        *self.fs_commands.entry(cmd.to_string()).or_default() += 1;
+                        if cmd == "PlaySound" {
+                            self.play_sound_events.insert(target.clone());
                         }
                     }
                     ActionData::DefineFunction { name, .. } | ActionData::DefineFunction2 { name, .. } => {

@@ -97,6 +97,9 @@ fn action_coverage_over_all_movies() {
     assert_eq!(c.push_kinds["constant"], 15857);
     assert_eq!(c.push_kinds["register"], 3683);
     assert!(!c.push_kinds.contains_key("float"));
+    assert_eq!((c.fs_commands.len(), c.fs_commands.values().sum::<usize>(), c.fs_commands["PlaySound"]), (46, 390, 180));
+    assert_eq!(c.play_sound_events.len(), 16);
+    assert!(c.play_sound_events.contains("Menu/Menu/Unlock_car1"));
 }
 
 #[test]

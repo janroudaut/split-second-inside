@@ -553,4 +553,34 @@ check("the 324 typed commands bind 261 distinct ActionScript names (specs/data/g
       (len(rows), len(cmdn), defd, instr) == (324, 261, 252, 257), str((len(rows), len(cmdn), defd, instr)))
 nfont = sum(1 for d in raw.values() for t, _, _ in tags(d, rect_end(d, 8) + 4, len(d)) if t == 75)
 check("79 DefineFont3 tags; no DefineFont/DefineFont2/DefineText: all text is DefineEditText (1241)", nfont == 79 and not any(top[t] for t in (10, 13, 11, 33, 48, 73)), "")
+# FSCommand: every GetURL of the movies is a call out to the game
+fsc, playsound, geturl = collections.Counter(), set(), 0
+for f, k, b in blocks_all:
+    for off, op, pl in disasm(b):
+        if op == 0x83:
+            geturl += 1
+            a, q = cstr(pl, 0)
+            tgt, q = cstr(pl, q)
+            fsc[a.removeprefix("FSCommand:")] += 1
+            if a == "FSCommand:PlaySound":
+                playsound.add(tgt)
+check("all 390 GetURL actions are `FSCommand:<name>` calls (46 distinct names; PlaySound 180, TransOutFinished 48, TransInFinished 46, PB_ButtonText 16); GetURL2 55 with flags 0",
+      geturl == 390 and len(fsc) == 46 and sum(fsc.values()) == 390 and fsc["PlaySound"] == 180 and fsc["TransOutFinished"] == 48 and hist[0x9A] == 55, str(fsc.most_common(4)))
+paths = set()
+
+
+def evpaths(g, pre):
+    paths.update((pre + g["name"] + "/" + e["name"]).lower() for e in g["events"])
+    for c in g["children"]:
+        evpaths(c, pre + g["name"] + "/")
+
+
+for f in fevs.values():
+    for g in f["groups"]:
+        evpaths(g, f["proj"].lower() + "/")
+tails = {p.split("/", 1)[1] for p in paths}
+check("PlaySound carries 16 distinct FMOD event paths of the form project/group/event, all with project `Menu` (or MENU, CollisionEffects) and none resolves in the installed FEV files; 2 match a group/event of FrontEndMenu (Menu/Misc1, Menu/Unlock_generic)",
+      len(playsound) == 16 and not any(p.lower() in paths for p in playsound) and sum(p.split("/", 1)[1].lower() in tails for p in playsound) == 2
+      and {p.split("/")[0].lower() for p in playsound} == {"menu", "collisioneffects"}, str(sorted(playsound)[:3]))
+
 done()
