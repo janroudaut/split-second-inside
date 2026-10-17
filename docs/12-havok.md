@@ -68,7 +68,7 @@ reflection alone suffices to decode the objects. Most dynamic bodies have a mass
 export value (to be confirmed).
 
 ## Update (T2): Havok's vehicle kit is linked, and its data is present
-The engine links **13 classes of the vehicle kit** (corrected: 14, `check_havok_usage.py`, mistake 152) (`hkpVehicleData`, `…DefaultSuspension`, `…DefaultTransmission`, `…DefaultEngine`,
+The engine links **13 classes of the vehicle kit** (corrected: 14, `check_chapter6.py`, mistake 152) (`hkpVehicleData`, `…DefaultSuspension`, `…DefaultTransmission`, `…DefaultEngine`,
 `…DefaultBrake`, `…DefaultSteering`, `…DefaultAerodynamics`, `…DefaultVelocityDamper`, `…RaycastWheelCollide`,
 `…AnalogDriverInput`, `…Instance`, …), and a shared settings file (`/Vehicles/Handling/Default`) reuses the names of their
 members (6 out of 7 tested identical up to case). **[inf]** The base driving would therefore be that of Havok's vehicle kit,

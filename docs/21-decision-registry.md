@@ -35,7 +35,7 @@ by default.
   **bytecode** (`CXF`, platform-specific): **[inf]** the console versions would have had the same schema with another
   bytecode in the same container.
 - Other traces of a **multiplatform** game **[obs]**: `VoiceOverPS3` and `VoiceOverXenon` fields (259 occurrences, in
-  the dialogue data), a `playerlod_ps3.params` file (a file the exe loads, string at `0x7b1577`, the only `PlayerLOD` file; corrected from "name of a setting", `docs/review/15-platforms.md` §2.4), and in the exe `TEXT_WIN32_*` labels
+  the dialogue data), a `playerlod_ps3.params` file (a file the exe loads: the path `Resident(noassert)|Generic/Params/PlayerLOD_ps3.params` is used at code site `0x7b1577`, function `0x7b1540`; it is the only `PlayerLOD` file; corrected from "name of a setting", `docs/review/15-platforms.md` §2.4), and in the exe `TEXT_WIN32_*` labels
   (keys, gamepad, keyboard) that mark the PC branch.
 - **[obs]** (agent B) The `r0108` models store each `u64` as two little-endian words, high word first
   (`tools/formats/r0108.py`, `check_r0108_format.py`); the parser has no big-endian read. **[inf]** The content conversion tools
