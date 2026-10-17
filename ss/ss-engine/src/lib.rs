@@ -2,8 +2,10 @@
 use std::ops::Range;
 
 mod input;
+mod touch;
 mod view;
 pub use input::*;
+pub use touch::*;
 pub use view::*;
 
 use ssark::{ENTRY_SIZE, Entry, TABLE_START};
