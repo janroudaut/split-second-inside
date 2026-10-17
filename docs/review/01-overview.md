@@ -196,7 +196,8 @@ Suggested path for a first reading: this chapter, then 3 (the thread that ties t
 [`specs/checks/check_middleware_usage.py`](../../specs/checks/check_middleware_usage.py): sections, file size, link time and linker version, the
 composition of `.rsrc`, the 17 DLLs and the middleware imports, the zone sizes, the 2,930 classes and 4,552 vtables, the shares of `.text`.
 [`check_chapters_0_15_16_17.py`](../../specs/checks/check_chapters_0_15_16_17.py): the entry point inside `.secu`, the entropy of `.text`, the
-existence of the chapters and checks the text names. `check_dating.py`: the link date and the build-information unit. The claims about the
+existence of the chapters and checks the text names. `check_dating.py`: the link date and the build-information unit. The frame sentence of §4 relies on `check_main_loop.py`, `check_audio.py` and
+`check_memory.py`. The claims about the
 platforms rely on chapter 15 and `check_chapters_0_15_16_17.py`; the layer grouping of §4 and the sentence on how the PC build was derived are
 **[inf]** and have no check.
 
