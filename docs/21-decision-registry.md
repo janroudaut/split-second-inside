@@ -18,6 +18,7 @@ by default.
 | C6 | Gamepad thresholds and mapping | **important result** | the game reads gamepads through **DirectInput 8**; XInput is used **only for vibration** |
 | C7 | Which pads the port accepts | **decided (user, 2026-10-17)** | accept as many pads as possible: every pad that connects is bound with the Xbox 360 table (a deliberate departure from the original, where an unknown product had an empty table) |
 | C8 | Virtual controller on touch devices | **decided (user, 2026-10-17)** | the wasm build offers an on-screen pad (stick, triggers, buttons) that feeds the unchanged Xbox 360 table; auto-shown on coarse pointers without a gamepad; an addition, not a change of the original behaviour |
+| C9 | Display rates above 30 fps | **decided (user, 2026-10-17)** | the display rate is configurable (60, 120, 240...); default 30 as in the original; simulation stays fixed at 1/60 s; rendering interpolates between the last two simulation states |
 | B1 | What do the `0x…` keys hash? | **resolved for the pass keys [obs]** | CRC-32 of the lower-case pass name (18 of 19 from exe literals); IRDS and material keys still open |
 | B2 | ×4 offsets and word-swapped `u64` | **inferred (strong)** | console heritage: data designed for big-endian machines (word order of the `u64` only [obs]) |
 | B3 | `r0108` variant B | **resolved [obs]** | the variant A body behind a prefix describing three extra vertex streams (position + normal, bone indices, weights); the reader is not located |
@@ -173,3 +174,8 @@ The wasm build must be playable on phones and tablets, in addition to real gamep
 The port adds an on-screen controller that emits `PadEvent`s as a virtual pad (`TOUCH_PAD_ID`) into the shared `EventInput`, so the Xbox 360 table and the 0.5 threshold apply unchanged and no software dead zone is added **[obs]** (`ss-engine/src/touch.rs`, `docs/18` section 8.7, `check_touch.py`).
 It is shown only on a coarse primary pointer with no gamepad connected (or when forced); it is an addition outside the original, which had no touch input.
 Not verified **[?]**: a real touch device, haptics, safe-area insets on a notched phone, ergonomics of the layout.
+
+### C9 — Display rates above 30 fps **Decided by the user**
+The original caps the display at 30 frames per second with a float accumulator and runs the simulation at a fixed 1/60 s, two ticks per 1/30 s slice (`docs/review/03-main-loop.md`) **[obs]**.
+The port keeps the simulation step and makes the display rate a setting: 30 by default (original), 60, 120, 240 or uncapped. For a display rate above the simulation rate the renderer draws an interpolation between the last two simulation states, `alpha = accumulator / step`; camera and effect states are interpolated the same way **[inf]**.
+Points to settle when implementing **[?]**: the rewind system records simulation states, so interpolation must read them without modifying them; the original's frame-time cap of 0.2 s (no catch-up) stays; effects driven by wall-clock time in the original need a check; vsync (`Present` interval from the configuration byte, `docs/review/03-main-loop.md`) is independent of the cap.
