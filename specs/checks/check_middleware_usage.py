@@ -296,6 +296,8 @@ check("without funclets and the protection stub: 33,217 functions, 7,037,939 byt
       == (33217, 7037939, 7864, 17707, 3814032, 27575, 8919, 22822, 4784497, 29057))
 check("game+rest (studio code, STL instantiations, small libraries not separable): 17,224 functions, 3,749,530 bytes; strict L 5,309, M 7,768, H 13,922; with tails 5,955 / 11,555 / 14,625",
       t("game+rest")[:5] == (17224, 3749530, 5309, 7768, 13922) and te("game+rest")[2:5] == (5955, 11555, 14625))
+check("third-party zones of .text: Havok 17.0 %, Scaleform 13.1 %, Quazal with zlib 6.0 %, C runtime 1.2 %, 37.3 % together",
+      [round(100 * x / TS, 1) for x in (b(by["Havok 5.5"]), b(by["Scaleform GFx"]), b(by["Quazal core"]) + b(by["Quazal RV"]) + b(by["zlib"]), b(by["CRT"]), b(by["Havok 5.5"]) + b(by["Scaleform GFx"]) + b(by["Quazal core"]) + b(by["Quazal RV"]) + b(by["zlib"]) + b(by["CRT"]))] == [17.0, 13.1, 6.0, 1.2, 37.3])
 check("588 functions (190,121 bytes) have no reference at all in the whole executable, 451 of them Havok", (len(noref), b(noref), len(set(by["Havok 5.5"]) & noref)) == (588, 190121, 451))
 check("every zone obeys L <= M <= H in both graphs, and strict <= with tails", all(t(l)[2] <= t(l)[3] <= t(l)[4] and te(l)[2] <= te(l)[3] <= te(l)[4] and S[1] <= SE[1] and S[2] <= SE[2] for l in LIBS))
 check("with tails the whole executable reaches L 19.5 %, M 50.0 %, H 70.1 % of the 45,679 functions", [round(100 * len(x) / len(fns), 1) for x in SE] == [19.5, 50.0, 70.1])
