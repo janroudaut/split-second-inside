@@ -449,7 +449,7 @@ class Emu:
             self.fpush(0.0)
         elif mn == "fild":
             v = self.get(ops[0])
-            self.fpush(float(v - (1 << 32) if v >> 31 else v))
+            self.st.insert(0, float(v - (1 << 32) if v >> 31 else v))
         elif mn in ("fst", "fstp"):
             if mem:
                 self.wf(self.ea(ops[0]), self.st[0])

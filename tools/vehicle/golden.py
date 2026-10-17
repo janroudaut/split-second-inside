@@ -514,7 +514,14 @@ def _clear():
     return render(golden_susp.clearance())
 
 
-FILES = {"collision": lambda: render(collision()), "drive": lambda: render(drive()), "engine": lambda: render(engine()), "truck": lambda: render(truck()), "suspension": _susp, "snapshot": _snap, "clearance": _clear, "hungup": _more("hung_up"), "draft": _more("draft"), "areaeffect": _more("area_effect"), "greasedwall": _more("greased_wall"), "dicking": _more("dicking"), "contact": _more("contact_events")}
+def _crash(name):
+    def f():
+        import golden_crash
+        return render(getattr(golden_crash, name)())
+    return f
+
+
+FILES = {"collision": lambda: render(collision()), "drive": lambda: render(drive()), "engine": lambda: render(engine()), "truck": lambda: render(truck()), "suspension": _susp, "snapshot": _snap, "clearance": _clear, "hungup": _more("hung_up"), "draft": _more("draft"), "areaeffect": _more("area_effect"), "greasedwall": _more("greased_wall"), "dicking": _more("dicking"), "contact": _more("contact_events"), "crashcorner": _crash("corner"), "crashrng": _crash("rng"), "crashramps": _crash("ramps"), "crashclassify": _crash("classify")}
 
 
 def main():

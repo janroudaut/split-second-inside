@@ -112,6 +112,11 @@ impl CrashConfig {
     pub fn ramp(&self, off: usize) -> Ramp {
         Ramp { initial: self.f(off), fin: self.f(off + 4), hold: self.f(off + 8), change: self.f(off + 12) }
     }
+
+    /// `0x8d5410`: three ramps at `off`, `off + 0x10`, `off + 0x20` evaluated at `t`.
+    pub fn ramp3(&self, off: usize, t: f32) -> [f32; 3] {
+        [self.ramp(off).eval(t), self.ramp(off + 0x10).eval(t), self.ramp(off + 0x20).eval(t)]
+    }
 }
 
 /// A timed ramp (`0x8d5290`): `initial` for `hold` seconds, then a linear change to `fin` over `change` seconds.
@@ -160,6 +165,25 @@ mod tests {
     #[test]
     fn registry_offsets_fit_the_object() {
         assert!(REGISTRY.iter().all(|e| (e.offset as usize) < SIZE));
+    }
+
+    #[test]
+    fn ramps_replay_the_original() {
+        use crate::golden::{parse, Row};
+        for (i, r) in parse(include_str!("../../../specs/data/vehicle-golden-crashramps.tsv")).iter().enumerate() {
+            let mut c = CrashConfig::default();
+            let w = Row::fv::<12>(&r.inp, "fw");
+            for (k, x) in w.iter().enumerate() {
+                c.set_f(4 * k, *x);
+            }
+            let t = Row::f(&r.inp, "ft");
+            if i % 2 == 0 {
+                assert_eq!(c.ramp(0).eval(t).to_bits(), Row::f(&r.out, "fr").to_bits(), "row {i}");
+            } else {
+                let got = c.ramp3(0, t).map(f32::to_bits);
+                assert_eq!(got, Row::fv::<3>(&r.out, "fv").map(f32::to_bits), "row {i}");
+            }
+        }
     }
 
     #[test]
