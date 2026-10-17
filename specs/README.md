@@ -23,6 +23,7 @@ holds. A failing check is information: it corrects the spec.
 | `check_params_exe_names.py` | only 6 of the 25 `Mods/Collisions` settings exist as strings in the exe (the other 19 are linked differently) |
 | `check_git_safety.py` | local git repository: no remote, no tracked file over 5 MB, nothing tracked under `out/`, `tools/dds_out/`, the Ghidra project |
 | `check_no_unsafe.py` | `#![forbid(unsafe_code)]` in every crate, no `unsafe`, and a negative test proving the rule bites |
+| `check_chapters_0_15_16_17.py` | console traces of the executable and data (strings, reference sites, data names), the foreword numbers, the Rust workspace, the mistakes-family partition, and the tables and cross references of chapters 0, 15, 16, 17 |
 
 Run everything: `specs/run.sh` (about 1 min 30 s; checks, wasm32 builds, Rust tests). Non-zero exit if anything fails.
 
