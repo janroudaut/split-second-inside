@@ -284,3 +284,17 @@ Chronological. Format: *what happened → cause → fix*.
 163. **`.secu` functions counted in `.text` bytes (T12)**: 17 functions outside `.text`. Separate "protection stub" zone.
 164. **Expected values written from memory before measuring (T12)**: 332 imports instead of 330, 476,611 instead of 476,415. Values re-read from the check output.
 165. **Hypothesis "one vtable per class name" for the 66 % / 70 % gap of chapter 10**: refuted by measurement (gives 42 %). Gap left `[?]`.
+166. **Same zone measured twice with different bounds across chapters (T10)**: chapters 10 and 11 were written before the disjoint zones of chapter 14 existed. Both now mark their figures as superseded and point to chapter 14.
+167. **Open questions left standing after a later chapter answered them (T10)**: chapter 3 was written first and never revisited (`0x410380` polling, audio thread). Struck through with the answering chapter named.
+168. **Same count under two rules (T10)**: 272 vs 288 Havok classes, 13 vs 14 kit classes: RTTI name prefix versus classes owning a vtable. Both kept, rule stated in chapter 5, the 16-class gap marked `[?]`.
+169. **"Shaders" used for both files and bytecodes (T10)**: 1,271 vs 75,262: loose unit in a summary table. Unit stated in chapter 4.
+170. **Stale archive and magic counts in docs/03 and 04**: figures from the 9-archive extraction (15,466 entries, 2,592 DDS) and early partial sniffs were never revisited after the 42-archive extraction. Replaced by the `check_chapter2.py` figures, pinned by `check_doc_figures.py`.
+171. **`docs/01` read the XInput import as "the game speaks XInput"**: import list read without a call-site check. DirectInput 8 for input, XInput for vibration only (`check_input.py`, `docs/21` C6).
+172. **`docs/07` reported 46,008 procedures as the exported function count**: a session figure was confused with the `functions.tsv` export (45,679). Both figures stated with their source.
+173. **`docs/09` 3,149 RTTI names against 2,930 in `docs/15`**: the dump summary line counts names while the dump lists one line per vtable. 2,930 is the class count pinned by the check.
+174. **`docs/21` JobStream "11 classes"**: count by eye. 17 (10 base and 7 generic), `check_memory.py`.
+175. **Address of the `playerlod_ps3.params` string (no. 143)**: the code site of the push immediate (`0x7b1577`) was taken for the string location. The string is at `0xc17b50`; `0x7b1577` is the push in `0x7b1540`.
+176. **Tree B setting count wrong, 612 vs 629 (T2)**: the parsing regex required a quoted name and skipped 17 unquoted ones (`Likelihood` x16, `ForcedPSTimer`). `check_vehicle_tree_b.py` pins 629 = 612 + 17; `check_chapter6.py` label now says "quoted-name".
+177. **"No reader of tree B" inferred from missing leaf names, full paths missed (T2)**: strings were searched by leaf name only and the registrations sit in stripped start-up thunks without referrer in `strings.tsv`. Raw exe scan for the full path prefix and the immediate operands in `.text`, then storage and handle checked for a single reference.
+178. **`MinRaycastCosAngleToCollide` linked to `cRejectRaycastChassisListener` by name resemblance (T2)**: no disassembly of the listener. `0x8c4c00` compares collidable pointers only; the cosine limit is a separate tweak (default 0.35) read at `0x8c604e`.
+179. **Layers 3/6/26 guessed as "player / AI / special state" (T2)**: layer names were not searched in `.rdata`. The enum table at `0xd37308` names them as chassis skins.
