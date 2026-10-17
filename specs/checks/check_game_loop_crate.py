@@ -23,7 +23,16 @@ check("both crate roots forbid unsafe_code", all("#![forbid(unsafe_code)]" in s[
 bad = [f for s in (game_src, rw_src) for f, t in s.items()
        if re.search(r"\b(Instant|SystemTime|std::fs|std::net|std::thread|unsafe)\b", re.sub(r"//.*", "", t))]
 check("no clock, file, thread or unsafe use in src/ (time is injected)", not bad, str(bad))
-check("no dependency in either crate", all("[dependencies]\n" in rd(f"ss/{c}/Cargo.toml") and rd(f"ss/{c}/Cargo.toml").strip().endswith("[dependencies]") for c in ("ss-game", "ss-rewind")))
+def normal_deps(c):
+    t = rd(f"ss/{c}/Cargo.toml").split("[dev-dependencies]")[0]
+    return t.split("[dependencies]")[1].strip()
+check("no normal dependency in either crate (ss-game dev-depends on ss-rewind and ss-camera for the C9 tests)", all(normal_deps(c) == "" for c in ("ss-game", "ss-rewind")))
+check("ss-camera stays dependency-free (isolated build of check_camera_crate.py)", normal_deps("ss-camera") == "")
+# C9: display rates, fixed simulation step
+disp = rd("ss/ss-game/src/display.rs")
+check("C9: DisplayRate offers 30 (default), 60, 120, 240, uncapped", all(x in disp for x in ("Hz30", "Hz60", "Hz120", "Hz240", "Uncapped")) and "#[default]\n    Hz30" in disp)
+check("C9: the display loop reuses the exe real-dt cap and the 1/60 step", "REAL_DT_CAP" in disp and "STEP" in disp and "FrameLoop" in disp)
+check("C9: StatePair has teleport and hold", "fn teleport" in rd("ss/ss-game/src/interp.rs") and "fn hold" in rd("ss/ss-game/src/interp.rs"))
 
 
 def const(src, name):
@@ -97,5 +106,5 @@ env.setdefault("CARGO_BUILD_JOBS", "3")
 r = subprocess.run(["cargo", "test", "-q", "-p", "ss-game", "-p", "ss-rewind"], cwd=os.path.join(ROOT, "ss"), env=env, capture_output=True, text=True)
 passed = sum(int(x) for x in re.findall(r"(\d+) passed", r.stdout))
 check("cargo test -p ss-game -p ss-rewind passes (chapter table, anchors, rings, restore, clamps, half speed)",
-      r.returncode == 0 and passed >= 40, f"passed={passed} {r.stderr[-200:] if r.returncode else ''}")
+      r.returncode == 0 and passed >= 55, f"passed={passed} {r.stderr[-200:] if r.returncode else ''}")
 done()
