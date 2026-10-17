@@ -1,0 +1,11 @@
+[package]
+name = "ss-materials"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ss-assets = { path = "../ss-assets" }
+ss-shader = { path = "../ss-shader" }
+
+[dev-dependencies]
+ssark.workspace = true
