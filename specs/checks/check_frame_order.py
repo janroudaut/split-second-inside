@@ -114,6 +114,9 @@ scene = dcalls(body(0x4B7BB0))
 check("0x4b7bb0 (scene): BeginFrame 0x50e8d0 first, ONE Present as the last direct call (0x4b8686), preceded by 0x7c1e50",
       [t for _, t in scene].count(0x50E8D0) == 1 and [t for _, t in scene].count(PRES) == 1 and scene[-1] == (0x4B8686, PRES)
       and scene[-2][1] == 0x7C1E50, f"n={len(scene)}")
+ss = [t for _, t in scene]
+check("0x4b7bb0 sequence: starts 0x5a0130 0x4936e0 0x4936f0 0x50e8d0 0x559950 0x88ac50 and ends 0x4b8a00 0x4b6010 0x4b8740 0x4b7910 0x7c1e50 0x50e400 (docs/review/04 §3.6)",
+      ss[:6] == [0x5A0130, 0x4936E0, 0x4936F0, 0x50E8D0, 0x559950, 0x88AC50] and ss[-6:] == [0x4B8A00, 0x4B6010, 0x4B8740, 0x4B7910, 0x7C1E50, PRES], "")
 check("each of 0x417de0, 0x419410, 0x4b7810 also calls BeginFrame 0x50e8d0 once and Present once as its last pass",
       all([t for _, t in dcalls(body(f))].count(PRES) == 1 and [t for _, t in dcalls(body(f))].count(0x50E8D0) == 1 for f in (0x417DE0, 0x419410, 0x4B7810)), "")
 bf = txt(body(0x50E8D0))
@@ -155,6 +158,9 @@ check("post-loop anchors in order: 0x7bdd90, 0x5824a0 (cameras), 0x7c0320, 0x50a
       in_order(seq, [0x7BDD90, 0x5824A0, 0x7C0320, 0x50AAC0, 0x7C45D0, 0x50AAC0, 0x7C45D0, 0x56A680, 0x4C83E0, 0x799090, 0x4B02E0]) and seq[0] == 0x7BDD90 and seq[-1] == 0x4B02E0, "")
 check("0x7c45d0 is called 4 times and 0x50aac0 twice after the loop; 0x794200 (active view count) 5 times",
       seq.count(0x7C45D0) == 4 and seq.count(0x50AAC0) == 2 and seq.count(0x794200) == 5, f"{seq.count(0x7C45D0)} {seq.count(0x50AAC0)} {seq.count(0x794200)}")
+doc = open(os.path.join(ROOT, "docs/review/03-main-loop.md")).read()
+blk = doc.split("post-loop-calls\n", 1)[1].split("```", 1)[0].split()
+check("docs/review/03-main-loop.md §6.1 lists exactly the 137 measured targets, in order", [int(x, 16) for x in blk] == seq, f"doc={len(blk)}")
 check("the post-loop part never calls the renderer: no BeginFrame, no Present, no Direct3D device wrapper method (0x50e000..0x50ee00) among its direct calls",
       not any(0x50E000 <= t < 0x50EE00 for t in seq), "")
 
@@ -174,6 +180,13 @@ want = {"FullScreenPingPong": 9, "HalfScreenHDR": 0x13, "HalfScreenHDR_Temp": 0x
 check("0xae7bd0 render-target table: HalfScreenHDR, HalfScreenHDR_Temp, QuartScreenHDR, EightScreenHDR = code 0x13; LDR and FullScreenPingPong = code 9; luminance chain = register",
       all(names.get(k) == v for k, v in want.items()), f"{ {k: names.get(k) for k in want if names.get(k) != want[k]} }")
 rtt = txt(rt)
+shr = {}
+for n, x in enumerate(rtt):
+    if x.startswith("push 0xbb36") or x == "push 0xc64de8":
+        win = rtt[n:n + 22]
+        shr[cstr(int(x.split()[1], 16))] = next((int(y.split(", ")[1]) for y in win if y.startswith("shr e")), None)
+check("target sizes: HalfScreenHDR = size >> 1, QuartScreenHDR = size >> 2, EightScreenHDR = size >> 3 (shr on the width and height of the request)",
+      shr.get("HalfScreenHDR") == 1 and shr.get("QuartScreenHDR") == 2 and shr.get("EightScreenHDR") == 3, f"{shr}")
 j = rtt.index("cmp dword ptr [eax + 0xb60], 0x15")
 check("EightScreenHDR_1 (0xbb3688): format code 9 when device field +0xb60 == 0x15, else 0x13 (the other HDR targets are unconditional 0x13)",
       rtt[j - 1] == "mov eax, dword ptr [0xd64708]" and rtt[j + 1] == "push 0xbb3688" and rtt[j + 2].startswith("lea ecx")
@@ -187,6 +200,9 @@ for a, m, o in dis(0x9FBAE8, 0x20):
 code2fmt = lambda c: 0x15 if c > 0x17 else {0x9FBB04: 0x15, 0x9FBAE8: fm[0x9FBAE8], 0x9FBAEF: fm[0x9FBAEF], 0x9FBAF6: fm[0x9FBAF6], 0x9FBAFD: fm[0x9FBAFD]}[tbl[grp[c]]]
 check("0x9fb8e0 switch (entry+0xb4 code, 24 values) -> D3DFMT: 9 -> 0x15 A8R8G8B8, 8 -> 0x72 R32F, 0x13 -> 0x71 A16B16G16R16F, 15/20/21 -> 0x74 A32B32G32R32F, 22/23 -> 0x4b D24S8",
       [code2fmt(c) for c in (9, 8, 0x13, 11, 15, 20, 21, 22, 23)] == [0x15, 0x72, 0x71, 0x71, 0x74, 0x74, 0x74, 0x4B, 0x4B], f"grp={grp}")
+dp = txt(body(0x50D340))
+check("0x50d340 depth probe: [dev+0xb54] = INTZ 0x5a544e49, RAWZ 0x5a574152, DF24 0x34324644, DF16 0x36314644, else D24S8 0x4b",
+      all(f"mov dword ptr [esi + 0xb54], {v}" in dp for v in ("0x5a544e49", "0x5a574152", "0x34324644", "0x36314644", "0x4b")), "")
 ae = txt(dis(0xAE8355, 0x20))
 check("0xae82d0 copies the code to texture entry +0xb4; code 0xd becomes 0x11 when [edi] == 1 (still the 0x71 group)",
       ae[0] == "mov ecx, dword ptr [esi + 0x50]" and ae[1] == "cmp ecx, 0xd" and "mov ecx, 0x11" in ae and "mov dword ptr [eax + 0xb4], ecx" in txt(dis(0xAE8300, 0x80))

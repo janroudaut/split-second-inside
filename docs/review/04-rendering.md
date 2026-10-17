@@ -142,7 +142,7 @@ flowchart TB
     EXP -.->|"last value"| EXP
 ```
 
-The exact order of the passes within the frame is **[inf]** (deduced from the textures each shader reads, not from the code that chains them).
+The exact order of the passes within the frame is **[inf]** (deduced from the textures each shader reads, not from the code that chains them); the call order of the scene renderer is in §3.6, the target formats in §3.5.
 
 ### 3.2 The average luminance **[obs]**
 - `LogLuminance`: average of 4 samples, luminance `Y = 0.2125 R + 0.7154 G + 0.0721 B`, clamped to `[lo, hi]` (constants), then
@@ -199,6 +199,38 @@ There is a **third**, older tone mapper: `ToneMapper_*` (`base_tone`, `base_satu
 set `0x29ec2`), initialized by `0xae1510` with `LogLuminance`/`ExpLuminance`. Its shaders are in the data but **not
 covered by the checks** and its default usage is unknown **[?]**.
 
+### 3.5 The formats of the render targets **[obs]**
+The targets are declared in a table built by `0xae7bd0` (name, size divisor, **format code**) and handed to the texture entries by
+`0xae82d0`, which stores the code at entry `+0xb4`. The texture creation `0x9fb8e0` turns the code into a Direct3D 9 format with a
+switch (jump table `0x9fbe60`, byte table `0x9fbe74`, 24 codes; anything above is `0x15`).
+
+| Code | Direct3D 9 format | Targets |
+|---|---|---|
+| `9` | `0x15` `A8R8G8B8` (8 bits per channel) | `FullScreenPingPong`, `HalfScreenLDR_0/1`, `QuartScreenLDR_0/1` |
+| `0x13` (19) | `0x71` `A16B16G16R16F` (**16-bit float, 4 channels**) | `HalfScreenHDR` (size/2), `HalfScreenHDR_Temp`, `QuartScreenHDR` (size/4), `EightScreenHDR` (size/8), `EightScreenHDR_1` |
+| `8` | `0x72` `R32F` (32-bit float, 1 channel) | luminance chain `AL_Zero_`, `AL_One_`, `AL_Two_`, `LastAvgLuminance_` (16×16) |
+| 15, 20, 21 | `0x74` `A32B32G32R32F` | none of the targets listed above |
+| 22, 23 | `0x4b` `D24S8` (depth) | none of the targets listed above |
+
+- **[obs]** The format of the HDR targets is therefore **half-float RGBA (`A16B16G16R16F`)**, not 32-bit. The luminance textures of §3.2
+  are single-channel 32-bit floats.
+- **[obs]** `EightScreenHDR_1` is the only HDR target with a fallback: its code is `9` (8 bits) when the device field `+0xb60` is `0x15`, else `0x13`.
+  The field is set by the capability probe `0x50d340`: `CheckDeviceFormat` (usage `0x20000`, `QUERY_FILTER`, texture type, HAL) of `A16B16G16R16F`;
+  `+0xb60` = `0x71` if it passes, `0x15` otherwise. The other HDR targets are declared `0x13` without this test, so on a card that cannot
+  filter half-float textures the table itself is not adapted, only this target **[inf]**.
+- **[obs]** The back buffer (`0x78f2f0`) is `A8R8G8B8` with a `D24S8` depth buffer: the HDR targets are intermediate; the final image
+  is written at 8 bits per channel. No full-resolution HDR target appears in the table: the scene colour target that feeds the half,
+  quarter and eighth reductions is not identified **[?]** (`FullScreenPingPong` is 8-bit).
+- **[obs]** The probe `0x50d340` also tests depth-texture formats (`INTZ`, `RAWZ`, `DF24`, `DF16`) and `D24S8` as a last resort, stored at
+  `+0xb54`.
+
+### 3.6 Order of the passes in the frame
+**[obs]** The scene renderer `0x4b7bb0` (114 direct calls) starts with `BeginFrame` (`0x50e8d0`) and ends with `Present` (`0x50e400`,
+[chapter 3](03-main-loop.md) §8.1); the draw calls in between are in a fixed order, locked as a sequence by `check_frame_order.py`
+(first calls: `0x5a0130`, `0x4936e0`, `0x4936f0`, `0x50e8d0`, `0x559950`, `0x88ac50`; last: `0x4b8a00`, `0x4b6010`, `0x4b8740`, `0x4b7910`, `0x7c1e50`, `0x50e400`).
+**[?]** The match between these calls and the passes of §3.1 (log-luminance, bloom, tone mapper) is not traced: the shaders are looked up by
+name (`0x5136d0`) and bound by the render environment, so the textures read by each shader give the dependencies, not the call order.
+
 ---
 
 ## 4. The rest of the rendering engine **[obs: existence]**
@@ -234,17 +266,17 @@ Only the **existence** is measured (RTTI classes and strings); behaviours are **
   overwritten afterwards: dead code or remnant of a selection **[?]**.
 - **[?]** Split screen: the computation of `0x4513e0` uses the size of the whole device; the effect of the "FOV Scale" of the split-screen
   settings is not read. Other camera types: units and path not verified.
-- **[?]** The format of the HDR targets (16- or 32-bit floats, or other): only the names `EightScreenHDR`… are measured.
+- ~~**[?]** The format of the HDR targets (16- or 32-bit floats, or other)~~ — answered in §3.5: `A16B16G16R16F` (half-float RGBA); luminance in `R32F`; the full-resolution scene colour target stays unidentified **[?]**.
 - **[?]** The code that fills `A`, `B`, `W`, `g`, `w`, `K` every frame and the correspondence with `Toe`, `Shoulder`, `Exposure Key`.
   Which tone mapper (Reinhard, "filmic", old `ToneMapper_*`) is used by default.
 - **[?]** The default output conversion (`SRGBWRITEENABLE`, hardware ramp or nothing); the Direct3D 9 render states were not
   collected.
-- **[?]** The exact order of the passes within the frame and the precise role of the blurs (number of passes and `Blur Passes` setting).
+- **[?]** The exact order of the passes within the frame: the call order of the scene renderer is measured (§3.6) but not matched to the passes of §3.1; the precise role of the blurs (number of passes and `Blur Passes` setting) is open.
 - **[?]** The algorithms of sectors, occlusion zones and particles; the format of the 16 `.bin` files of `Seclusion.ark`.
 - **[?]** The rendering order (G-buffer, deferred lighting, transparency): the shaders are known, not their sequence.
 
 ## 6. Checks that lock the figures of this chapter
-[`specs/checks/check_render_chain.py`](../../specs/checks/check_render_chain.py): constants (0.5; 16/9; 1.0; π/180); disassembly
+[`specs/checks/check_frame_order.py`](../../specs/checks/check_frame_order.py) (§3.5 formats, §3.6 order): render-target table, code → format switch, device probe; [`specs/checks/check_render_chain.py`](../../specs/checks/check_render_chain.py): constants (0.5; 16/9; 1.0; π/180); disassembly
 of `0x4513e0`, `0x50aaf0`, `0x50b180`, `0x794950`, `0x4b2670`, `0xa62e10`; counts of the two `.fxc` containers; equivalence of **16**
 tone mapper shaders to their formula (8 variants); `LogLuminance` and `ExpLuminance`; 75,262 bytecodes without sRGB constant; RTTI
 classes (16) and 7 particle families; single compiler; vertical angle gap of the data medians. The rest of the chapter

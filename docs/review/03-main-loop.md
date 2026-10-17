@@ -237,6 +237,55 @@ flowchart TB
 - **[obs]** An observer (`this+0x370`) is called once before the loop (slot `+0x10`) and at the end of **each**
   substep (slot `+0x14`).
 
+### 6.1 After the substeps: 137 direct calls, in this order
+
+**[obs]** From the exit of the loop (`jle 0x4b31c4`, when `N` is 0 or the counter reaches `N`) to the end of the function (`0x4b4f8f`),
+`0x4b2670` makes **137 direct calls and 11 indirect ones** (`call eax` / `call edx`): this is the "about 140" of the earlier
+version of this chapter. The sequence below is the complete list of the direct targets, read left to right and top to bottom
+(`check_frame_order.py` compares it with the machine code). `7566f7`, `757756` and `756694` are CRT stubs (allocation).
+
+```text
+post-loop-calls
+7bdd90 7d8120 555350 5553b0 7a7730 7bd7c0 4e0930 4e0af0
+8c34a0 4cc080 a79690 7ca650 5437c0 8700f0 544980 7b2e60
+78e490 4d0310 7cb590 7cb650 5824a0 53c230 7aba00 7acc10
+7acfd0 7ae490 7a7de0 7a7850 54abe0 78e490 7abb20 794350
+5765a0 5765a0 5765a0 576500 54bfd0 7c0320 7bd7c0 4cffb0
+7aabb0 50cd80 4cbf10 4cc010 7bd7c0 446a30 4d00e0 78e490
+4b9e80 4cfca0 4f1ef0 870710 870760 ab8870 7be180 518c70
+7bd7c0 78e270 ab8b50 4cf7a0 7b00a0 7aea10 7990b0 4cd610
+794ce0 78e490 4cf720 7988d0 4e0260 794200 794200 794350
+8b5390 4bee50 4467e0 786ea0 785360 4bb440 556580 797120
+ab6cd0 4467f0 79a530 4aa6b0 4b8dd0 4aa6c0 7b1490 4b0290
+7b1d10 88a3e0 4b1c20 4b17e0 7566f7 794350 794350 7c45d0
+757756 50b370 50aac0 7c45d0 756694 757756 7566f7 794200
+794200 794200 794350 794350 7c45d0 757756 78e490 4467e0
+44b8c0 7566f7 50b370 50aac0 7c45d0 756694 4b10c0 756694
+756694 78b980 56a680 4c83e0 799090 7bd7c0 79bde0 4bf180
+7af390 8b3f60 8c3cb0 4e0af0 7af3f0 4b02e0 7990b0 79a5b0
+4b02e0
+```
+
+What the order establishes **[obs]** (anchors, call numbers in the list):
+
+| Call no. | Target | What is established |
+|---|---|---|
+| 1 | `0x7bdd90` | first call after the loop; also called in the prologue, hence a rewind-machine step **[inf]** |
+| 21 | `0x5824a0` | camera timeline manager, **before** any view is built (no. 96) **[inf]** on the role |
+| 70, 71, 104-106 | `0x794200` | five reads of the active view count (streaming priority, [chapter 12](12-memory-and-streaming.md) §5) |
+| 98, 115 | `0x50b370` then `0x50aac0` | the two streaming frusta (16/9 fixed, [chapter 4](04-rendering.md) §1.4), each followed by `0x7c45d0` |
+| 96, 100, 109, 117 | `0x7c45d0` | **four** builds of the player views, all after the cameras and after the streaming reads no. 70-71 |
+| 124, 125 | `0x4c83e0`, `0x799090` | after the fourth `0x7c45d0`; the earlier diagram groups them with the player views **[inf]** |
+| 6, 39, 45, 57, 126 | `0x7bd7c0` | the replay predicate (1 = replaying), tested five times between the rewind block and the end |
+| 134, 137 | `0x4b02e0` | called twice; the last direct call of the function |
+
+- **[obs]** None of the 137 targets lies in the Direct3D device wrapper (`0x50e000..0x50ee00`), and `0x417940` (Update), `0x4b4f90` and
+  `0x4b2670` have **no static path** to `BeginFrame` (`0x50e8d0`), to the scene renderer (`0x4b7bb0`) or to `Present` (`0x50e400`): the
+  post-loop part prepares views and cameras, it neither draws nor presents.
+- **[?]** The role of the other targets. Most of the other targets are not named in any chapter; the sequence is a measured order, not an
+  explanation. The exact order "cameras / score / interface" of the earlier question is answered for the cameras (no. 21, before the
+  views) and stays open for the score and the interface: no call of the list was tied to them.
+
 ---
 
 ## 7. The order within a substep
@@ -294,6 +343,8 @@ multiplies the dt and the total in place.
   state flags, `+0x18` and `+0x19` **[inf]**), then jumps to `+0x10` (end) **[inf on the roles: begin/end of frame of the rendering engine]**.
   Rendering therefore happens **once per frame, never per substep**: the 2-substep loop interpolates nothing [inf:
   no trace of interpolation].
+  The screen is presented inside this `Render`: see §8.1.
+- **Presentation.** [obs] Detailed in §8.1: one `Present` per rendered frame, at the very end of the render, in the device wrapper `0x50e400`.
 - **Inputs.** [obs] The Windows message pump (`PeekMessageA`, `TranslateMessage`, `DispatchMessageA`) and the update of the
   object `0xd646c8` happen **once per frame, before `Update`**. Input actions are read through slot `+4` of
   this object from `0x7bdf30` (once per frame, rewind trigger) and from `0x53a390` (per substep, debug
@@ -307,6 +358,45 @@ multiplies the dt and the total in place.
   the first version of this paragraph (a hypothesis) is therefore confirmed.
 - **Cameras.** [inf] `0x5824a0`, after the substeps, is a neighbour of `cCameraTimelineManager`; the player views
   (`0x7c45d0`) are built at the end of `Update`, before rendering.
+
+### 8.1 Where the screen is presented, and vsync
+
+```mermaid
+flowchart TB
+    S["Sleep until 1/30 s<br/>0x558880"] --> PU["pump 0x410380"] --> U["Update 0x417940<br/>substeps, then 137 calls (§6.1)"]
+    U --> R["Render, slot 6<br/>InGameRun: 0x417e70"]
+    R --> B["begin: [0xd65ff4]+0xc"]
+    B --> D{"0x4b1980<br/>(or 0x417de0)"}
+    D -->|"[0xd6994b] set"| X["0x4b7810<br/>BeginFrame, 0x50e0b0, 0x50d910, 0x799140, 0x455ce0, 0x799580, Present"]
+    D -->|"reduced path"| Y["BeginFrame 0x50e8d0, 0x50e0b0, 0x50d910, 0x799140, 0x7c1e50<br/>Present 0x50e400"]
+    D -->|"main path"| Z["0x4b7bb0: BeginFrame 0x50e8d0, 112 calls, 0x7c1e50<br/>Present 0x50e400, last call (0x4b8686)"]
+    X --> E["end: [0xd65ff4]+0x10"]
+    Y --> E
+    Z --> E
+```
+
+- **[obs]** `Present` is the D3D9 device method at vtable offset `+0x44`, called once, with four null arguments, by the wrapper `0x50e400`
+  (`EndScene` `+0xa8` first, an optional `StretchRect` `+0x88`, then `Present`). A result of `D3DERR_DEVICELOST` (`0x88760868`) sets the
+  flag `[wrapper+0xb48]`; `BeginFrame` (`0x50e8d0`) tests the cooperative level (`+0xc`), calls the reset `0x50e620` on `DEVICENOTRESET`
+  and then `BeginScene` (`+0xa4`).
+- **[obs]** `0x50e400` has **11 call sites** in 11 functions, no tail `jmp` and no pointer in the data. The Render slot of **six** of the eight
+  states reaches it (InGameLoad, Intro, FrontendLoad, InGameMovie, InGameRun, FrontendRun). The Render slot of `Bootup` and `LoadDemo` is
+  `0x7d8120` (shared stub): no static path, which does not prove that these states never present **[?]**. `0xa06f80` (called by the
+  `Enter` functions of several states and by the engine core `0x4122b0`) also presents: a screen refresh during loading **[inf]**.
+- **[obs]** Within the frame the order is therefore: pacing `Sleep` (start of `0x558880`) → pump → `Update` → `Render` ending in
+  `Present`. The `Sleep` does not follow `Present`: the 30 frames/s cap is applied at the start of the next frame, by a sleep, not by
+  the swap.
+- **[obs]** *Vsync.* The presentation parameters are built by `0x50ded0` at `[wrapper+0x57c]`: swap effect `DISCARD` (1), back buffer count
+  `1` (or `2` when a flag of the request is set; the request of `0x78f2f0` leaves it at 0), automatic depth buffer **off**. The
+  `PresentationInterval` (`+0x5b0`) comes from a selector read at `[0xd646b4]+0x148` (a byte): `0` → `IMMEDIATE`, `1` → `ONE`, `2` → `TWO`,
+  other → `FOUR`; a windowed device is always `IMMEDIATE`. The same block asks for an `A8R8G8B8` back buffer (`0x15`) and a `D24S8` depth
+  buffer (`0x4b`). `SetPresentationInterval` (`0x50d2d0`) is a stub that only logs "not implemented on DX9!": the interval is set at device
+  creation (and by `0x50ded0` at each reset), not changed afterwards. The option names `vsync` / `SetVSyncEnabled` belong to the Flash
+  option binding `0x4706d0`.
+- **[inf]** With the selector at `1` in fullscreen, `Present` blocks until the vertical blank (Direct3D 9 semantics of `D3DPRESENT_INTERVAL_ONE`),
+  on top of the `Sleep` cap: with a 60 Hz screen the 30 frames/s cap and the blank agree. **[?]** Which UI option writes the byte
+  `[0xd646b4]+0x148`, and its default.
+
 
 ---
 
@@ -352,13 +442,13 @@ inputs not established) → audio → dictionary.
 3. **How a state designates its successor** (return value of *Run*, globals `0xd660bc`/`0xd66af4`) and whether `InGameMovie` has a successor. Still open; [chapter 10](10-interface.md) (question 7) meets the same gap on the front-end side.
 4. **The complete conditions** of the `0x4b2670` / `0x4b2120` choice, the flag `[this+0x10]`, and the meaning of the predicate `0x7990b0` (`+8` ∈ {2, 3}). Still open. What the "view preparations" of `0x4b2120` include is partly answered by [chapter 12](12-memory-and-streaming.md) §5: it computes the sector streaming priority from the number of active views (`0x794200`) **[obs]**.
 5. ~~**The content of `0x410380`**: where DirectInput/XInput is actually polled (the rest of the exe imports a single XInput call only).~~ — answered: `0x410380` calls `0x40d920` (DirectInput 8 `Poll` + `GetDeviceState(0x110)` per device); XInput is imported for vibration only ([chapter 16](16-what-the-port-learned.md) §3.3, [chapter 14](14-middleware.md) §7, `check_input.py`).
-6. **Where the screen is presented** (`Present`) and whether vertical synchronization is awaited: the 30 frames/s limit is in the loop, the presentation is not located. No later chapter locates it either ([chapter 4](04-rendering.md) does not cover the Direct3D 9 device calls).
-7. **The detail of the post-processing of `0x4b2670`** after the substeps (≈ 140 direct calls after the loop) and the exact order cameras / score / interface within it.
+6. ~~**Where the screen is presented** (`Present`) and whether vertical synchronization is awaited~~ — answered in §8.1: wrapper `0x50e400`, last call of the render (`0x4b8686` for the scene); the interval is a device-creation parameter chosen by the byte `[0xd646b4]+0x148`. Open: which option writes that byte.
+7. ~~**The detail of the post-processing of `0x4b2670`**~~ — the order of the 137 direct calls is measured (§6.1); the cameras (`0x5824a0`) come before the four player-view builds. Still open: the role of most targets, and the place of the score and the interface.
 8. **The role of each of the 18 substep calls**: only the order and a few functions are measured. The physics calls are detailed in [chapter 5](05-physics.md) §11, the rewind and takedown calls in [chapter 7](07-powerplays-and-rewind.md), the AI update in [chapter 8](08-ai.md); the rest is open.
 9. **Slots 1 and 2 of `Init::cSystem`** (`0xa13120`, `0xa13200`) are not read.
 
 ## Checks that lock this chapter
-`specs/checks/check_main_loop.py` (63 assertions): states and vtables, frame loop (constants `1/30`, `1/60`, `1000`, `0.2`),
+`specs/checks/check_frame_order.py` (Present, vsync, post-loop sequence, HDR formats) and `specs/checks/check_main_loop.py` (63 assertions): states and vtables, frame loop (constants `1/30`, `1/60`, `1000`, `0.2`),
 ticks, `TickRateMax`, unique callers, call order of `0x4b2670` bounded by address, substep loop, physics step,
 reduced branch, startup (CRT → `WinMain` → `Init::Main` → state loop), window/D3D, bootstrap, tick overrides,
 unique accumulator.
