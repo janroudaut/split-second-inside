@@ -16,6 +16,7 @@ fn every_collision_file_is_triangles_matching_its_declared_counts() {
     let mut empty = 0;
     let (mut files, mut tris, mut verts, mut subs, mut flips) = (0u64, 0u64, 0u64, 0u64, 0u64);
     let mut filters: BTreeMap<u32, u64> = BTreeMap::new();
+    let mut types: BTreeMap<u32, u64> = BTreeMap::new();
     for (name, main, _, _) in common::levels(&data) {
         let mut paths = vec![LevelFile::Collision.path(&name)];
         paths.extend("abcd".chars().map(|s| LevelFile::TrackCollision(s).path(&name)));
@@ -32,6 +33,9 @@ fn every_collision_file_is_triangles_matching_its_declared_counts() {
                 assert_eq!(s.verts.len() as u32, s.declared.1, "{name} {p} subpart {} vertices", s.index);
                 flips += u64::from(s.declared.2);
                 *filters.entry(s.filter_info).or_default() += s.tris.len() as u64;
+                if s.filter_info & 0x1f == 9 {
+                    *types.entry(s.material_type).or_default() += s.tris.len() as u64;
+                }
                 tris += s.tris.len() as u64;
                 verts += s.verts.len() as u64;
                 subs += 1;
@@ -42,6 +46,12 @@ fn every_collision_file_is_triangles_matching_its_declared_counts() {
     for (f, n) in &filters {
         println!("FIG mesh.filter.{f}={n}");
     }
+    let drivable: u64 = types.iter().filter(|(t, _)| ss_vehicle::suspension::SURFACE_OF_MATERIAL.get(**t as usize).is_some_and(|s| *s != 11)).map(|(_, n)| n).sum();
+    println!("FIG mesh.layer9_types={} mesh.layer9_triangles={} mesh.layer9_not_driveable={}", types.len(), types.values().sum::<u64>(), types.values().sum::<u64>() - drivable);
+    for (t, n) in &types {
+        println!("FIG mesh.layer9_type.{t}={n}");
+    }
+    assert!(types.keys().all(|t| (1..=25).contains(t)), "material types stay inside the 26-entry surface table: {types:?}");
     assert!(files >= 11);
 }
 

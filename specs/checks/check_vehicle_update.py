@@ -672,7 +672,9 @@ fp = {0x8C1450: None, 0x8BE590: None, 0x8BFD60: None, 0x8D2490: None, 0x8D1DC0: 
       0x667590: None, 0x667AF0: None, 0x6674D0: None, 0x405600: None, 0x644F60: None, 0x6450C0: None, 0x644CE0: None, 0x644ED0: None, 0x644E10: None, 0x4AF7B0: None,
       0x410AB0: None, 0x4496D0: None, 0x8284B0: None, 0x791BE0: None,
       0x8BDBB0: None, 0x8D0AF0: None, 0x8D0530: None, 0x8D0720: None, 0x8D04E0: None,
-      0x7D4740: None, 0x61F960: None, 0x6319D0: None, 0x631A00: None}
+      0x7D4740: None, 0x61F960: None, 0x6319D0: None, 0x631A00: None,
+      0x8BD9E0: None, 0x8C5C60: None, 0x8C5400: None, 0x8C5630: None, 0x8C5A30: None, 0x8C5540: None, 0x8C5170: None, 0x8C4DA0: None, 0x8E1CC0: None, 0x8BE1D0: None,
+      0x8BF2F0: None, 0x8D1380: None, 0x8D14A0: None, 0x8D1010: None, 0x8D0290: None, 0x8CFE60: None, 0x8C64C0: None, 0x6800C0: None, 0x8C50D0: None, 0x7D7040: None, 0x65F790: None}
 prints = {hex(a): digest(a) for a in fp}
 fpfile = os.path.join(ROOT, "specs/data/vehicle-update-fingerprints.tsv")
 if os.path.exists(fpfile):

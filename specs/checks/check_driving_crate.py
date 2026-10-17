@@ -10,9 +10,11 @@ Claims, each recomputed here without the Rust code, then compared with the `FIG`
   3. Chassis creation `0x8cfa70` reads mass, COM, damping, and the four inertia words, and builds the diagonal inertia
      `scale * m * (1/12) * (L^2 + H^2, W^2 + L^2, W^2 + H^2)` (constant `0xc373ec` = 1/12); the ray length constant `0xc35238` is 50.0.
   4. The first start slot's matrix row 0 is the driving direction: it points to the cars behind-to-front, on the levels with a grid.
-  5. `cargo test --release -p ss-driving` passes; its figures are in range (settling, steering symmetry, level starts); the crate
-     builds for wasm32 and forbids unsafe. The yaw-dependent scenarios need `ss-physics` `M3::tmul_v` to be the transpose product
-     (it is not today: reported, those scenarios skip and the check prints a NOTE).
+  5. The material type of every layer-9 triangle lies in 1..25, the range of the surface table of `ss-vehicle` (`0xc1ad68`); the count
+     of not-driveable triangles (surface slot 11) recomputed here from the executable's table equals the Rust figure.
+  6. `cargo test --release -p ss-driving` passes with `ss_vehicle::sim::VehicleSim` driving the car (suspension, tyres, drive, steering of the
+     original, no stand-in): its figures are in range (settling on the real springs, acceleration, steering symmetry, level starts); the
+     crate builds for wasm32 and forbids unsafe.
 """
 import collections
 import math
@@ -41,6 +43,7 @@ check("hkx-dump builds", b.returncode == 0 and os.path.exists(exe), b.stderr[-20
 tmp = tempfile.mkdtemp(prefix="drivingcheck_")
 tot = collections.Counter()
 filters = collections.Counter()
+l9types = collections.Counter()
 for l in la.LEVELS:
     main = la.level_arks(l)["main"]
     paths = [f"physics/{l}.hkcoll"] + [f"subtracks/{s}/tl.hkcoll" for s in "abcd"]
@@ -51,9 +54,10 @@ for l in la.LEVELS:
         f = os.path.join(tmp, "x.hkpf")
         open(f, "wb").write(data)
         out = subprocess.run([exe, "--decode", "HavokMaterialExport", "--max", "100000", f], capture_output=True, text=True).stdout
-        mats = {}
+        mats, mtypes = {}, {}
         for m in subprocess.run([exe, "--decode", "cHavokMeshMaterial", "--max", "100000", f], capture_output=True, text=True).stdout.split("@s2:")[1:]:
             mats[m.split(" ", 1)[0]] = int(re.search(r"filterInfo: Int\((\d+)\)", m).group(1))
+            mtypes[m.split(" ", 1)[0]] = int(re.search(r"type: Int\((\d+)\)", m).group(1))
         shape = subprocess.run([exe, "--decode", "hkpExtendedMeshShape", "--max", "1", f], capture_output=True, text=True).stdout
         if shape.count("@s2:") == 0:
             tot["empty"] += 1
@@ -70,6 +74,8 @@ for l in la.LEVELS:
             tot["triangles"] += ni // 3
             tot["vertices"] += nv
             filters[mats[mp]] += ni // 3
+            if mats[mp] & 0x1F == 9:
+                l9types[mtypes[mp]] += ni // 3
             if ni % 3:
                 tot["bad_index_count"] += 1
 shutil.rmtree(tmp, ignore_errors=True)
@@ -83,12 +89,24 @@ rows = [int(x, 16) for x in re.findall(r"0x[0-9a-f]+", tbl)]
 check("layer 8 (CARWHEELS) meets layers 0, 9 and 19 only", [i for i in range(32) if rows[8] >> i & 1] == [0, 9, 19], hex(rows[8]))
 check("layer 3 (chassis skin) meets 27 but not 28, and layer 26 meets 28", rows[3] >> 27 & 1 and not rows[3] >> 28 & 1 and rows[26] >> 28 & 1)
 
+# material types of layer 9 against the executable's surface table (first word of the 20-byte records at 0xc1ad68, read by 0x7d7040)
+check("the material type of every layer-9 triangle lies in 1..25 (the 26-entry surface table)", l9types and all(1 <= t <= 25 for t in l9types), dict(l9types))
+
 # ---------------------------------------------------------------- 3. chassis creation in the executable
 exe_bytes = open(GAME + "/SplitSecond.exe", "rb").read()
 pe = struct.unpack_from("<I", exe_bytes, 0x3C)[0]
 nsec = struct.unpack_from("<H", exe_bytes, pe + 6)[0]
 opt = struct.unpack_from("<H", exe_bytes, pe + 20)[0]
 base = struct.unpack_from("<I", exe_bytes, pe + 24 + 28)[0]
+
+
+def rd_i(a):
+    r = a - base
+    for i in range(nsec):
+        o = pe + 24 + opt + i * 40
+        vs, va, rs, ra = struct.unpack_from("<IIII", exe_bytes, o + 8)
+        if va <= r < va + rs:
+            return struct.unpack_from("<i", exe_bytes, ra + r - va)[0]
 
 
 def rd(a):
@@ -150,21 +168,24 @@ for k, want in (("mesh.files", tot["files"]), ("mesh.subparts", tot["subparts"])
 for f, n in filters.items():
     check(f"Rust figure mesh.filter.{f} = Python {n}", rust.get(f"mesh.filter.{f}") == str(n), rust.get(f"mesh.filter.{f}"))
 check("no subpart flips its triangles", rust.get("mesh.flipped_subparts") == "0")
+notdrive = sum(n for t, n in l9types.items() if rd_i(0xC1AD68 + 20 * t) == 11)
+check("Rust figure mesh.layer9_not_driveable = the layer-9 triangles whose material type has surface slot 11 in the executable's table (0xc1ad68)", rust.get("mesh.layer9_not_driveable") == str(notdrive), (notdrive, rust.get("mesh.layer9_not_driveable")))
+for t, n in l9types.items():
+    check(f"Rust figure mesh.layer9_type.{t} = Python {n}", rust.get(f"mesh.layer9_type.{t}") == str(n))
 lengths = [float(rust[f"settle.wheel{k}_length_mm"]) for k in range(4)]
 check("settled car: every suspension length between the Musclecar's MinSuspensionLength 300 and MaxSuspensionLength 500 mm", all(300 < c < 500 for c in lengths), lengths)
-# ss-physics Body::inv_inertia_mul needs R^T v; M3::tmul_v must be the transpose product (it was R v: docs/36 section 8)
-math_rs = open(ROOT + "/ss/ss-physics/src/math.rs").read()
-tmul = re.search(r"pub fn tmul_v\(&self, v: V3\) -> V3 \{\s*(.*?)\s*\}", math_rs, re.S).group(1)
-buggy = "self.col(0)" in tmul
-if buggy:
-    print("   NOTE ss-physics M3::tmul_v is `col(0) * v.x + ...` = R v, not R^T v: rotated bodies get a wrong world inverse inertia.")
-    print("        The yaw-dependent scenarios (steering, level starts) skip; with the one-line fix (`self.m[0] * v.x + ...`) applied in a")
-    print("        scratch copy they pass (steering +-101.7 degrees, 18 of 18 start slots with ground, docs/36 section 8).")
-    check("the yaw-dependent scenarios skipped and say why", "SKIPPED: ss-physics M3::tmul_v bug" in r.stdout + r.stderr)
-else:
-    a_, b_ = float(rust["steer.input1_heading_change_deg"]), float(rust["steer.input-1_heading_change_deg"])
-    check("steering: opposite inputs, opposite and equal heading changes", a_ * b_ < 0 and abs(abs(a_) / abs(b_) - 1) < 0.15, (a_, b_))
-    check("level starts: the car spawned at each of the 19 start slots stays on the ground on the 18 slots that have one", (rust["level.slots_on_ground"], rust["level.slots_without_ground"], rust["level.slots_failed"]) == ("18", "1", "0"), rust.get("level.slots_on_ground"))
+check("settled car: front springs longer than rear (412 / 371 mm: the front wheels sit higher on their travel), origin 33 mm above the layer-9 ground, left and right equal within 1 mm",
+      lengths[0] > lengths[2] and abs(lengths[0] - lengths[1]) <= 1 and abs(lengths[2] - lengths[3]) <= 1 and 20 <= float(rust["settle.origin_height_mm"]) <= 50, (lengths, rust.get("settle.origin_height_mm")))
+secs = [float(rust[f"drive.mph_after_{k}s"]) for k in range(1, 6)]
+check("full throttle from rest: the speed grows every second (+3 mph at least), reaches 30 to 90 mph in 5 s, and the peak acceleration stays under the 1.2 g tyre limit of 26 mph/s",
+      all(b_ - a_ > 3 for a_, b_ in zip(secs, secs[1:])) and 30 < secs[-1] < 90 and float(rust["drive.peak_mph_per_s"]) < 30, (secs, rust.get("drive.peak_mph_per_s")))
+a_, b_ = float(rust["steer.input1_heading_change_deg"]), float(rust["steer.input-1_heading_change_deg"])
+check("steering: opposite inputs, opposite and equal heading changes (+1 turns towards -x, the car's x = up x forward)", a_ * b_ < 0 and abs(abs(a_) / abs(b_) - 1) < 0.15, (a_, b_))
+check("level starts: the car spawned at each of the 19 start slots stays on the ground on the 18 slots that have one", (rust["level.slots_on_ground"], rust["level.slots_without_ground"], rust["level.slots_failed"]) == ("18", "1", "0"), rust.get("level.slots_on_ground"))
+heights = [int(v) for k, v in rust.items() if k.endswith(".origin_above_ground_mm")]
+wheels = [int(v) for k, v in rust.items() if k.endswith(".wheels_in_contact")]
+check("level starts: on all 18 slots the car rests with its four wheels in contact and the origin 30 to 40 mm above the layer-9 ground", len(heights) == 18 and all(30 <= h_ <= 40 for h_ in heights) and wheels == [4] * 18, (heights, wheels))
+check("a car without .rdata (AIMusclecar_05) stands on the constructor wheel centres: wheelbase 2.63 m", rust.get("nordata.wheelbase_mm") == "2630", rust.get("nordata.wheelbase_mm"))
 w = subprocess.run(["cargo", "check", "--target", "wasm32-unknown-unknown", "-p", "ss-driving"], cwd=ROOT + "/ss", env=env, capture_output=True, text=True)
 check("ss-driving builds for wasm32-unknown-unknown", w.returncode == 0, w.stderr[-300:])
 src = "".join(open(os.path.join(ROOT, "ss/ss-driving/src", f)).read() for f in os.listdir(os.path.join(ROOT, "ss/ss-driving/src")) if f.endswith(".rs"))
