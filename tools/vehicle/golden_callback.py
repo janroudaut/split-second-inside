@@ -23,7 +23,8 @@ SELF, OTHER, UO, SHAPE, OLD = 0x44000000, 0x45000000, 0x46000000, 0x47000000, 0x
 TOKEN = 0x1234
 TABLE = 0xD830C0
 TW_BYTE, TW_F = 0xD48884, 0xD48874
-HANDLED = [2, 4, 5, 6, 9, 10, 7, 8]
+HANDLED = [1, 2, 3, 4, 5, 6, 9, 10, 7, 8]
+PEERVEH, PEERVEH2, PCB, NODE_A, NODE_B = 0x49000000, 0x49100000, 0x4A000000, 0x4C000000, 0x4C000100
 
 
 def unit(r, n=3):
@@ -47,6 +48,17 @@ def case(r):
     kind4 = r.randrange(1, 1 << 20)
     e.hook(0x7A4970, lambda e_: None, pops=4)
     e.hook(0x7A4840, lambda e_, k=kind4: e_.w32(e_.arg(0) + 4, k), pops=12)
+    calls = []
+    nodes = {}
+    e.hook(0xA4D8E0, lambda e_: e_.regs.__setitem__("eax", nodes.get(e_.r32(e_.arg(0)), NODE_B)), pops=4)
+    dbg_ok, dbg_val = r.random() < 0.7, r.randrange(1 << 20)
+
+    def dbg(e_):
+        ud, loc = e_.arg(0), e_.arg(1)
+        e_.wb(loc, bytes([int(dbg_ok)]))
+        e_.w32(loc + 0x60, dbg_val)
+    e.hook(0x7AD960, dbg, pops=8)
+    e.hook(0x8D2600, lambda e_: calls.append((e_.arg(0), e_.vec4(e_.arg(1)), e_.vec4(e_.arg(2)))), pops=12)
     # callback object and vehicle
     enabled = int(r.random() < 0.95)
     e.w32(CB + 8, TOKEN)
@@ -62,7 +74,7 @@ def case(r):
         e.setf(VEH, 0x1824 + 0x10 * k, rows[k])
     state = 0x1D if r.random() < 0.75 else r.choice([1, 8, 0x1A])
     ground = r.choice([0, 1, 3, 3, 5, 2])
-    w1854 = r.choice([0, 1, 2, 4])
+    w1854 = r.choice([0, 1, 2, 4, 4, 4])
     slot = r.randrange(8)
     e.w32(VEH + 0x67C, state)
     e.w32(VEH + 0x186C, ground)
@@ -132,7 +144,7 @@ def case(r):
     e.wf(SELF + 0x134, f134)
     e.w32(SELF + 0xC, 0)
     # other body: user object and shape
-    ukind = r.choice([0, 4, 0x11, 0x12, 0x12, 1, 5])
+    ukind = r.choice([0, 4, 0x11, 0x12, 0x12, 1, 5, 0xF, 0x10])
     has_user = int(r.random() < 0.8)
     ub1, ue, uw4, uw10, uw14 = r.randrange(2), r.randrange(2), r.randrange(1 << 16), r.randrange(1 << 16), r.randrange(1 << 16)
     if ty == 9 and r.random() < 0.7:
@@ -141,12 +153,33 @@ def case(r):
         ukind, has_user = 0x11, 1
     if ty == 5 and r.random() < 0.4:
         ukind, has_user = 4, 1
+    if ty == 3 and r.random() < 0.7:
+        ukind, has_user = r.choice([1, 0xF, 0x10]), 1
+    if ty == 1 and r.random() < 0.85:
+        has_user = 1
+    # peers (type 1)
+    def peer_veh(addr):
+        w, st = r.choice([4, 4, 4, 2]), r.choice([0x1D, 0x1D, 8])
+        e.w32(addr + 0x1854, w)
+        e.w32(addr + 0x67C, st)
+        return w, st
+    pv = peer_veh(PEERVEH)
+    pv2 = peer_veh(PEERVEH2)
+    has_peer = int(r.random() < 0.85)
+    mapmode = r.choice([1, 1, 1, 2, 0])  # 1 consistent, 2 consistent but another vehicle, 0 neither callback is ours
+    e.w32(PCB + 0xC, PEERVEH2 if mapmode == 2 else PEERVEH)
+    nodes[TOKEN] = NODE_A
+    nodes[99] = NODE_B
+    e.w32(NODE_A + 4, CB if mapmode else PCB)
+    e.w32(NODE_B + 4, PCB)
+    selfvel = [rnd_f(r, -30, 30) for _ in range(4)]
+    e.setf(SELF, 0x1A0, selfvel)
     if has_user:
         e.w32(OTHER + 0xC, UO)
         e.wb(UO, bytes([ukind]))
         e.wb(UO + 1, bytes([ub1]))
         e.wb(UO + 0xE, bytes([ue]))
-        e.w32(UO + 4, uw4)
+        e.w32(UO + 4, (PEERVEH if has_peer else 0) if ty == 1 else uw4)
         e.w32(UO + 0x10, uw10)
         e.w32(UO + 0x14, uw14)
     else:
@@ -171,15 +204,19 @@ def case(r):
             ("iida", id_a), ("iidb", id_b), ("ila", la), ("ilb", lb), ("igate", gate), ("ia8", a8), ("fself", frame), ("ff134", f134),
             ("ihasuser", has_user), ("iukind", ukind), ("iub1", ub1), ("iue", ue), ("iuw4", uw4), ("iuw10", uw10), ("iuw14", uw14), ("ik4", kind4),
             ("ishape", shape), ("imat", mat), ("fgr", rows[0] + rows[1] + rows[2]), ("istate", state), ("ign", ground), ("iw1854", w1854), ("islot", slot),
-            ("ictr", ctr), ("ftm", tm), ("fthr", thr), ("fprops", props), ("itwb", twb), ("ftwf", twf)]
+            ("ictr", ctr), ("ftm", tm), ("fthr", thr), ("fprops", props), ("itwb", twb), ("ftwf", twf),
+            ("ipeer", has_peer), ("ipv", list(pv)), ("ipv2", list(pv2)), ("imap", mapmode), ("idbok", int(dbg_ok)), ("idbv", dbg_val), ("fsvel", selfvel)]
     e.run_fn(0x8C7570, ecx=CB, args=[CON, RES])
     out += [("oev", [e.r32(EV + 4 * k) for k in range(0x90 // 4)]), ("ohead", e.r32(VEH + 0x10)), ("oprev", e.r32(EV + 0x90)),
             ("octr", [e.r32(VEH + a) for a in (0x1C, 0x20, 0x24, 0x28)]), ("otm", [e.r32(VEH + a) for a in (0x84, 0x88, 0x8C, 0x90, 0x1934)]),
-            ("oprops", [e.r32(PROPS + 4 * k) for k in range(8)]), ("ouser", [e.rb(UO + 1, 1)[0], e.r32(UO + 4)] if has_user else [0, 0])]
+            ("oprops", [e.r32(PROPS + 4 * k) for k in range(8)]), ("ouser", [e.rb(UO + 1, 1)[0], e.r32(UO + 4)] if has_user else [0, 0]),
+            ("opeer", [e.rb(PEERVEH + 0x1868, 1)[0], e.rb(PEERVEH2 + 0x1868, 1)[0], e.rb(VEH + 0x1868, 1)[0]]),
+            ("oud", [e.r32(UO + 0x20 + 4 * k) for k in range(5)] if has_user else [0] * 5),
+            ("ocall", [len(calls)] + ([calls[0][0]] + [x for v in calls[0][1:] for x in v] if calls else [0] * 9))]
     return inp, out
 
 
-def callback(seed=91, n=600):
+def callback(seed=91, n=900):
     r = random.Random(seed)
     return [case(r) for _ in range(n)]
 

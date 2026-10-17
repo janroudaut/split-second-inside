@@ -64,7 +64,7 @@ impl RawEvent {
 }
 
 /// The game object at `body+0xc`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct User {
     pub addr: u32,
     /// byte `+0`
@@ -79,6 +79,34 @@ pub struct User {
     pub id10: u32,
     /// what the object registry (`0x7a4970` / `0x7a4840`) answers for a kind-4 object
     pub kind4_value: u32,
+    /// dword `+4` of a vehicle's object: the vehicle it belongs to
+    pub peer: Option<Peer>,
+    /// words `+0x20..0x2c` and `+0x30`, written for kind 1 (the chassis velocity)
+    pub vel: [f32; 4],
+    pub w30: f32,
+    /// `0x7ad960(registry, object, &local)` for kinds `0xf` and `0x10`: the success byte and the word at `local+0x60`
+    pub debris_ok: bool,
+    pub debris_val: u32,
+}
+
+/// Another vehicle as `0x8c7570` reads it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Peer {
+    pub addr: u32,
+    /// `veh+0x1854`
+    pub wheels: u32,
+    /// `veh+0x67c`
+    pub state: u32,
+    /// byte `veh+0x1868`, set when the vehicle is not in normal driving
+    pub b1868: bool,
+}
+
+/// The call `0x8d2600(veh+0x59c, value, position, velocity)` that a debris hit makes.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct DebrisCall {
+    pub value: u32,
+    pub position: [f32; 4],
+    pub direction: [f32; 4],
 }
 
 /// One body of the contact. `m` is `body+0xe0` as 16 floats (rotation rows, then the position row at `+0x110`).
@@ -95,6 +123,10 @@ pub struct Body {
     pub shape_flag: bool,
     /// `0x8c6550(body, id)`: the material of the triangle that was hit (25 by default)
     pub material: u32,
+    /// `+0x1a0` (4 lanes)
+    pub vel: [f32; 4],
+    /// the vehicle that the callback map `[0xd710b0]+4` gives for this body's handle (`0xa4d8e0`), when it is not the chassis's own callback
+    pub map_peer: Option<Peer>,
 }
 
 /// The Havok contact point (`arg1`), fields as read.
@@ -124,6 +156,12 @@ pub struct VehView {
     pub ground_state: u32,
     /// `cfg+0x11c0` (constructor value 0.7, unregistered)
     pub flatten_limit: f32,
+    /// `cfg+0x11bc` (0.7 likewise): the limit of type 3
+    pub flatten_limit_object: f32,
+    /// byte `veh+0x1868`, set by a car-car contact while the car is not in normal driving
+    pub b1868: bool,
+    /// out: the debris call of type 3
+    pub debris_call: Option<DebrisCall>,
 }
 
 /// The tweak variables of the data section (`0xd48884`, `0xd48874`, `0xd4888c`, `0xd4887c`).
@@ -179,6 +217,69 @@ fn locate(ev: &mut RawEvent, chassis: &Body, other: &Body, id: u32, layer: u32) 
     ev.set_f(0x18, (m[2][0] * d[0] + m[2][1] * d[1]) + m[2][2] * d[2]);
 }
 
+/// The flattening of types 3, 5 and 10: the property direction (negated when the chassis is body B) loses its component along the ground up
+/// when that component is under `limit`, is normalised and stored back.
+fn flatten(props: &mut [f32; 8], chassis_is_b: bool, up: [f32; 3], limit: f32) {
+    let sign = if chassis_is_b { -1.0 } else { 1.0 };
+    let v = [props[4] * sign, props[5] * sign, props[6] * sign];
+    let dot = (up[2] * v[2] + up[1] * v[1]) + v[0] * up[0];
+    if limit > dot.abs() {
+        let w = [v[0] - up[0] * dot, v[1] - up[1] * dot, v[2] - up[2] * dot];
+        let u = if chassis_is_b { [-0.0 - w[0], -0.0 - w[1], -0.0 - w[2]] } else { w };
+        props[4..7].copy_from_slice(&normalise(u));
+    }
+}
+
+/// Type 1 (`0x8c7740`): the chassis against another vehicle.
+fn car_car(ev: &mut RawEvent, me: &Body, other: &mut Body, veh: &mut VehView, f: &mut Fields, props: &mut [f32; 8]) {
+    let Some(ud) = other.user.as_mut() else { return };
+    let Some(peer) = ud.peer.as_mut() else { return };
+    f.counter_1c += 1;
+    f.counters[0] += 1;
+    f.t8c = 0.0;
+    f.counters[2] += 1;
+    f.t84 = 0.0;
+    if peer.state != 0x1d {
+        peer.b1868 = true;
+    }
+    if f.state != 0x1d {
+        veh.b1868 = true;
+    }
+    if peer.state != 0x1d {
+        ev.w[35] &= !0xff;
+    }
+    let m = me.m;
+    let p = ev.v3(0x50);
+    let d = [p[0] - m[3][0], p[1] - m[3][1], p[2] - m[3][2]];
+    ev.set_f(0x10, (m[0][2] * d[2] + m[0][1] * d[1]) + m[0][0] * d[0]);
+    ev.set_f(0x14, (m[1][1] * d[1] + m[1][0] * d[0]) + m[1][2] * d[2]);
+    ev.set_f(0x18, (m[2][1] * d[1] + m[2][0] * d[0]) + m[2][2] * d[2]);
+    let mapped = other.map_peer;
+    ev.w[0x88 / 4] = mapped.map_or(0, |p| p.addr);
+    let Some(mapped) = mapped else { return };
+    if mapped.wheels != 4 || veh.wheels_on_ground != 4 || f.state != 0x1d || mapped.state != 0x1d {
+        return;
+    }
+    let b = reject_unit(veh.frame[1], [props[4], props[5], props[6]]);
+    props[4..7].copy_from_slice(&b);
+}
+
+/// Type 3 (`0x8c7e7a`): debris and kinematic bodies.
+fn debris(ev: &mut RawEvent, c: &Contact, me: &Body, other: &mut Body, chassis_is_b: bool, veh: &mut VehView, props: &mut [f32; 8]) {
+    ev.w[1] = 2;
+    let sign = if chassis_is_b { -1.0 } else { 1.0 };
+    if let Some(ud) = other.user.as_mut() {
+        if ud.kind == 1 {
+            ud.vel = me.vel;
+            ud.w30 = 0.0;
+        }
+        if (ud.kind == 0xf || ud.kind == 0x10) && ud.debris_ok {
+            veh.debris_call = Some(DebrisCall { value: ud.debris_val, position: c.vel, direction: [props[4] * sign, props[5] * sign, props[6] * sign, props[7] * sign] });
+        }
+    }
+    flatten(props, chassis_is_b, veh.frame[1], veh.flatten_limit_object);
+}
+
 /// The end shared by types 2, 5 and 10 (`0x8c7dc5`): the friction property of the contact point.
 fn tail(props: &mut [f32; 8], chassis: &Body, tw: &Tweaks) {
     if !(props[5].abs() < 0.2) {
@@ -201,7 +302,7 @@ pub fn record(
     c: &Contact,
     a: &mut Body,
     b: &mut Body,
-    veh: &VehView,
+    veh: &mut VehView,
     tw: &Tweaks,
     f: &mut Fields,
     props: &mut [f32; 8],
@@ -243,6 +344,15 @@ pub fn record(
         }
         return Some(ev);
     }
+    if ty == 1 || ty == 3 {
+        let (me, other) = if chassis_is_b { (*b, &mut *a) } else { (*a, &mut *b) };
+        if ty == 1 {
+            car_car(&mut ev, &me, other, veh, f, props);
+        } else {
+            debris(&mut ev, c, &me, other, chassis_is_b, veh, props);
+        }
+        return Some(ev);
+    }
     let (me, other_snapshot) = if chassis_is_b { (*b, *a) } else { (*a, *b) };
     match ty {
         2 => {
@@ -275,16 +385,7 @@ pub fn record(
                 f.counters[1] += 1;
                 f.t90 = 0.0;
             }
-            let sign = if chassis_is_b { -1.0 } else { 1.0 };
-            let v = [props[4] * sign, props[5] * sign, props[6] * sign];
-            let up = veh.frame[1];
-            let dot = (up[2] * v[2] + up[1] * v[1]) + v[0] * up[0];
-            if veh.flatten_limit > dot.abs() {
-                let w = [v[0] - up[0] * dot, v[1] - up[1] * dot, v[2] - up[2] * dot];
-                let u = if chassis_is_b { [-0.0 - w[0], -0.0 - w[1], -0.0 - w[2]] } else { w };
-                let u = normalise(u);
-                props[4..7].copy_from_slice(&u);
-            }
+            flatten(props, chassis_is_b, veh.frame[1], veh.flatten_limit);
             if ty == 5 {
                 if let Some(ud) = other_snapshot.user {
                     if ud.kind == 4 {
@@ -330,8 +431,8 @@ impl<H: Hooks> VehicleSim<H> {
     /// first) and returns its index. `other` is the world's description of the body on the other side, `ty` the entry of the type table.
     /// `props` is the contact-point property record the original edits in place; the world adapter may ignore the result.
     pub fn on_chassis_contact(&mut self, ty: u32, c: &Contact, a: &mut Body, b: &mut Body, other: OtherBody, game_object_id: i32, props: &mut [f32; 8]) -> Option<usize> {
-        let veh = VehView { frame: self.snap.frame, wheels_on_ground: self.ground.wheels_on_ground, ground_state: self.ground.state, flatten_limit: FLATTEN_LIMIT };
-        let ev = record(true, ty, c, a, b, &veh, &Tweaks::default(), &mut self.f, props)?;
+        let mut veh = VehView { frame: self.snap.frame, wheels_on_ground: self.ground.wheels_on_ground, ground_state: self.ground.state, flatten_limit: FLATTEN_LIMIT, flatten_limit_object: FLATTEN_LIMIT, ..Default::default() };
+        let ev = record(true, ty, c, a, b, &mut veh, &Tweaks::default(), &mut self.f, props)?;
         self.events.insert(0, ev.to_contact_event(other, game_object_id));
         Some(0)
     }
@@ -349,6 +450,9 @@ mod tests {
         for (i, r) in rows.iter().enumerate() {
             let (m, w) = (&r.inp, &r.out);
             let side = Row::i(m, "iside");
+            let pv = Row::iv::<2>(m, "ipv");
+            let pv2 = Row::iv::<2>(m, "ipv2");
+            let peer = |addr, v: [u32; 2]| Peer { addr, wheels: v[0], state: v[1], b1868: false };
             let user = (Row::i(m, "ihasuser") != 0).then(|| User {
                 addr: 0x4600_0000,
                 kind: Row::i(m, "iukind") as u8,
@@ -357,11 +461,20 @@ mod tests {
                 w4: Row::i(m, "iuw4"),
                 id10: Row::i(m, "iuw10"),
                 kind4_value: Row::i(m, "ik4"),
+                peer: (Row::i(m, "ipeer") != 0).then(|| peer(0x4900_0000, pv)),
+                debris_ok: Row::i(m, "idbok") != 0,
+                debris_val: Row::i(m, "idbv"),
+                ..Default::default()
             });
+            let map_peer = match Row::i(m, "imap") {
+                1 => Some(peer(0x4900_0000, pv)),
+                2 => Some(peer(0x4910_0000, pv2)),
+                _ => None,
+            };
             let fs = Row::fv::<16>(m, "fself");
             let frame = std::array::from_fn(|k| std::array::from_fn(|j| fs[4 * k + j]));
-            let mut me = Body { addr: 0x4400_0000, chassis: side != 2, m: frame, f134: Row::f(m, "ff134"), ..Default::default() };
-            let mut other = Body { addr: 0x4500_0000, user, shape_flag: Row::i(m, "ishape") != 0, material: Row::i(m, "imat"), ..Default::default() };
+            let mut me = Body { addr: 0x4400_0000, chassis: side != 2, m: frame, f134: Row::f(m, "ff134"), vel: Row::fv(m, "fsvel"), ..Default::default() };
+            let mut other = Body { addr: 0x4500_0000, user, shape_flag: Row::i(m, "ishape") != 0, material: Row::i(m, "imat"), map_peer, ..Default::default() };
             let c = Contact {
                 dir: Row::fv(m, "fdir"),
                 p0: Row::fv(m, "fp0"),
@@ -376,11 +489,13 @@ mod tests {
                 w_a8: Row::i(m, "ia8"),
             };
             let g = Row::fv::<9>(m, "fgr");
-            let veh = VehView {
+            let mut veh = VehView {
                 frame: [[g[0], g[1], g[2]], [g[3], g[4], g[5]], [g[6], g[7], g[8]]],
                 wheels_on_ground: Row::i(m, "iw1854"),
                 ground_state: Row::i(m, "ign"),
                 flatten_limit: Row::fv::<2>(m, "fthr")[1],
+                flatten_limit_object: Row::fv::<2>(m, "fthr")[0],
+                ..Default::default()
             };
             let tw = Tweaks { fixed_friction: Row::i(m, "itwb") != 0, friction_add: Row::f(m, "ftwf"), ..Default::default() };
             let ctr = Row::iv::<4>(m, "ictr");
@@ -395,7 +510,7 @@ mod tests {
             let enabled = Row::i(m, "ien") != 0;
             let (a, b) = if side == 0 { (&mut me, &mut other) } else { (&mut other, &mut me) };
             let ty = Row::i(m, "itype");
-            let ev = record(enabled, ty, &c, a, b, &veh, &tw, &mut f, &mut props);
+            let ev = record(enabled, ty, &c, a, b, &mut veh, &tw, &mut f, &mut props);
             let tag = format!("row {i} (type {ty} side {side})");
             if let Some(ev) = ev {
                 let exp = Row::iv::<36>(w, "oev");
@@ -412,12 +527,26 @@ mod tests {
             assert_eq!(props.map(f32::to_bits), Row::iv::<8>(w, "oprops"), "{tag} properties");
             let ou = Row::iv::<2>(w, "ouser");
             if let Some(u) = other.user {
-                assert_eq!([u.b1 as u32, u.w4], ou, "{tag} user object");
+                if ty != 1 {
+                    assert_eq!([u.b1 as u32, u.w4], ou, "{tag} user object");
+                }
+                let od = Row::iv::<5>(w, "oud");
+                assert_eq!([u.vel[0].to_bits(), u.vel[1].to_bits(), u.vel[2].to_bits(), u.vel[3].to_bits(), u.w30.to_bits()], od, "{tag} object velocity");
+                let op = Row::iv::<3>(w, "opeer");
+                assert_eq!(u.peer.map_or(0, |p| p.b1868 as u32), op[0], "{tag} peer byte");
+            }
+            let op = Row::iv::<3>(w, "opeer");
+            assert_eq!(veh.b1868 as u32, op[2], "{tag} own byte 0x1868");
+            let oc = Row::iv::<10>(w, "ocall");
+            assert_eq!(veh.debris_call.is_some() as u32, oc[0], "{tag} debris call");
+            if let Some(dc) = veh.debris_call {
+                let got = [dc.value, dc.position[0].to_bits(), dc.position[1].to_bits(), dc.position[2].to_bits(), dc.position[3].to_bits(), dc.direction[0].to_bits(), dc.direction[1].to_bits(), dc.direction[2].to_bits(), dc.direction[3].to_bits()];
+                assert_eq!(got, [oc[1], oc[2], oc[3], oc[4], oc[5], oc[6], oc[7], oc[8], oc[9]], "{tag} debris call args");
             }
             *seen.entry((ty, side.min(2), ev.is_some())).or_insert(0u32) += 1;
         }
         println!("{seen:?}");
-        for ty in [2, 4, 5, 6, 9, 10] {
+        for ty in [1, 2, 3, 4, 5, 6, 9, 10] {
             assert!(seen.keys().filter(|k| k.0 == ty && k.2).count() >= 2, "type {ty} coverage {seen:?}");
         }
     }
