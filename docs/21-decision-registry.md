@@ -16,12 +16,12 @@ by default.
 | C4 | Constant vertical or horizontal FOV? | **decided** | constant width (computed for 16:9); the given FoV = vertical angle at 16:9 [obs] |
 | C5 | `ss-render` → `ssark` link? | **decided** | no: an `ss-assets` crate sits in between |
 | C6 | Gamepad thresholds and mapping | **important result** | the game reads gamepads through **DirectInput 8**; XInput is used **only for vibration** |
-| B1 | What do the `0x…` keys hash? | open | — |
+| B1 | What do the `0x…` keys hash? | **resolved for the pass keys [obs]** | CRC-32 of the lower-case pass name (18 of 19 from exe literals); IRDS and material keys still open |
 | B2 | ×4 offsets and word-swapped `u64` | **inferred (strong)** | console heritage: data designed for big-endian machines (word order of the `u64` only [obs]) |
-| B3 | `r0108` variant B | open | — |
-| B4 | `.bin` without `r0108` | open | "texture stream" hypothesis to test |
-| B5 | Role of the empty `SRDS` | **resolved [obs]** | the bytecode is in the `.cxf` files: 1,271 / 1,271 |
-| B6 | Half-float meshes outside the box | open | "per-node scaling" hypothesis to test |
+| B3 | `r0108` variant B | **resolved [obs]** | the variant A body behind a prefix describing three extra vertex streams (position + normal, bone indices, weights); the reader is not located |
+| B4 | `.bin` without `r0108` | **resolved [obs]** | streamed DDS textures (5,409 in the `.stream` archives), full-size images of the odd SXET entries |
+| B5 | Role of the empty `SRDS` | **resolved [obs]** | the bytecode is in the `.cxf` files: 1,280 / 1,280, which store all 5,330 block names |
+| B6 | Half-float meshes outside the box | **resolved [obs]** (1,247 of 1,255) | float16 rounding at large coordinates; 8 meshes of one model remain open |
 
 ---
 
@@ -146,16 +146,17 @@ flowchart LR
 
 ### B5 — Role of the always-empty `SRDS` **Resolved [obs]**
 The bytecode is not in the `RDHS` files: it is in the **`.cxf`** files. The 1,271 `.cxf` files carry in their header the `0x…` identifier of an
-`RDHS` block of **the same archive** (1,271 / 1,271, `check_cxf_links.py`), and all contain D3D9 SM3 bytecode.
+`RDHS` block of **the same archive** (1,271 / 1,271, `check_cxf_links.py`), and all contain D3D9 SM3 bytecode. Refinement (`check_formats_open.py`): counting the files stored under other
+extensions there are 1,280 `CXF` and 1,280 `RDHS` files; a `CXF` stores several block names (header word 3), and the names stored are exactly the 5,330 block names of the `RDHS` files, archive by archive.
 
 ### B2 — ×4 draw offsets and word-swapped `u64` **Inferred (strong): console heritage**
 See "User remark" above: word-swapped `u64` (a word order, not a byte order; corrected from "big-endian fields", `docs/review/15-platforms.md` §4), per-platform field names. **[inf]** An offset expressed in units of 4 bytes (32-bit words) is consistent with this hypothesis. To
 confirm it, the `r0108` loader would have to be read in the exe (not traced).
 
-### B1, B3, B4, B6 — **Open** (under study)
-| Question | Lead retained | Test to write first |
+### B1, B3, B4, B6 — **Resolved [obs]** (`check_formats_open.py`, `docs/17` § 5.4 to 5.6 and § 6.6)
+| Question | Answer | Still open |
 |---|---|---|
-| B1 — hash of the `0x…` keys | try other hash functions (CRC32, FNV, murmur) on all the strings of the exe and of the data | intersection of the set of known keys with the computed hashes |
-| B3 — `r0108` variant B | compare the headers of the 961 files, find the constant and variable fields | per-byte statistics of the header |
-| B4 — 5,751 `.bin` without `r0108` | texture streams: does the size match the mip levels of an `SXET` entry? | compare `.bin` sizes and declared mip sizes |
-| B6 — meshes outside the box | half-float positions normalized by a node scale and offset | ratio of the extents and offset of the centers, constant or not |
+| B1 — hash of the `0x…` keys | CRC-32 (init `0xffffffff`, no final xor) of the lower-case pass literal, function `0xa37720`; 18 of 19 pass keys named from exe strings; 61 of 2,074 shader name hashes too | `alpha_motion` is inferred; IRDS and material keys; 2,013 shader names |
+| B3 — `r0108` variant B | prefix of 24-byte records and 36-byte groups; 3 extra streams (float16 position + normal, indices, weights) | the extra unit of 673 groups; the reader in the exe |
+| B4 — 5,751 `.bin` without `r0108` | 5,409 streamed DDS (full-size texture of the odd SXET entry of a level, matched by order) + 342 in resident | the name prefix; 226 non-DDS payloads |
+| B6 — meshes outside the box | float16 rounding at coordinates above 512 (1,247 of 1,255) | 8 meshes of `levels/graveyard/_unnamed/c14a787d.r0108` |

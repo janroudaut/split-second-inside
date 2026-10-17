@@ -11,12 +11,12 @@
 - Exact thresholds and mapping of the controllers in the original exe: to be read in the input code (`PlayerInput`).
 
 ## Questions from agent B (T6) — technical, block nothing
-- What are the pass keys (`0xf7748979`…) and the `0x…` keys/ids: which name was hashed (the `h*31+c` of a pass name matches no string in the exports)?
-- Why are the draw offsets ×4 and the `u64` word-swapped (inheritance from a console: a word order, not a byte order, see `docs/review/15-platforms.md` §4)?
-- What is variant B of r0108 (header, 24 bytes per element)?
-- What do the 5,751 `.bin` without r0108 contain? Are they the pixels of the SXET textures?
-- Role of the always-empty `SRDS`: is the bytecode only in the `.cxf` files?
-- Why do 1,255 small half-float meshes fall outside the box of their node?
+- ~~What are the pass keys (`0xf7748979`…) and the `0x…` keys/ids: which name was hashed?~~ Answered, `docs/17` § 5.6: CRC-32 of the lower-case pass name (`opaque`, `alphatest`, ...), 18 of 19 from exe literals. Open: IRDS and material keys (no known string hashes to them).
+- Why are the draw offsets ×4 and the `u64` word-swapped (inheritance from a console: a word order, not a byte order, see `docs/review/15-platforms.md` §4)? Still inferred.
+- ~~What is variant B of r0108 (header, 24 bytes per element)?~~ Answered, `docs/17` § 5.5: prefix of 24-byte records and 36-byte groups for three extra vertex streams (position + normal, bone indices, weights). Open: the reader in the exe, the extra unit of 673 groups.
+- ~~What do the 5,751 `.bin` without r0108 contain? Are they the pixels of the SXET textures?~~ Answered, `docs/17` § 6.6: streamed DDS textures, the full-size images of the odd entries of the level SXET containers (the container embeds the small placeholder only).
+- ~~Role of the always-empty `SRDS`: is the bytecode only in the `.cxf` files?~~ Answered, `docs/17` § 4.1: yes; the 1,280 `.cxf` store all 5,330 block names.
+- ~~Why do 1,255 small half-float meshes fall outside the box of their node?~~ Answered, `docs/17` § 5.4: float16 rounding at large coordinates (1,247); 8 meshes of one model remain open.
 
 ## Questions from agent T9 (gamepads, resolutions) — block nothing
 - `gilrs` 0.11 compiles for wasm32 but not for native Linux here (`libudev-sys` needs the system package `libudev-dev`, which cannot be installed under the project rules). May `libudev-dev` be installed, or should the adapter be written behind a feature that is off by default? Details: `docs/18-rust-skeleton.md` section 8.4.
