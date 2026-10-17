@@ -18,3 +18,4 @@ node_modules/
 .venv/
 /.claude/
 /ss/.tools/
+scratchpad/
