@@ -254,3 +254,33 @@ Chronological. Format: *what happened → cause → fix*.
 133. **Cross product of two 272k vocabularies (T7)**: the `pool × pool` audio stage was not sized before launch and was killed for memory. Each cross product now prints its size first; the stage crosses a 47-name list with the vocabulary.
 134. **Digit-only legacy names accepted (T7)**: the shape filter did not require a letter in the file name. A letter is now required in the last path component.
 135. **Chance-hit bound read as grade (T7)**: the bound ignores the type filter and overestimates coincidences (grade C) while letting visible coincidences through. Grade C rows stay in the table but are not exported to `ssark/names.tsv`.
+136. **IAT searched with RVAs (T9)**: `objdump -p` prints RVAs; the search used 0x79b370 instead of 0xb9b370. Add 0x400000 before searching references.
+137. **Bound-row count assumed (T9)**: 47 announced before measuring; table 0 has 45. Measure before writing the assertion.
+138. **`push 0x9` expected in capstone output (T9)**: capstone prints `push 9` for small values; property-id detection (SetProperty) came back empty. Regex accepting decimal and hexadecimal.
+139. **Chapter 4 horizontal angle copied without recomputing (T9)**: 79.6° was not recomputed; the Rust test failed and showed 79.3°. Oracle written independently of the text; chapter 4 corrected.
+140. **`gilrs` judged addable without a native test (T9)**: assuming the dependency builds everywhere. A throwaway crate in `scratchpad/` is built native and wasm32 before touching the workspace (native failure: `libudev-dev` missing).
+141. **Stale count of 931 shaders (docs/09, 11, 15, 18)**: early partial extraction. 1,271 in all of `out/` (925 in `resident`); `check_chapters_0_15_16_17.py` and chapter 15 carry the figure.
+142. **"Big-endian fields" contradict the parser**: mistake 49 and `docs/17` §10 say "size big-endian", but `tools/formats/r0108.py` reads only little-endian words, with the `u64` high word first. Chapter 15 §4 states the word order for variant A and leaves variant B `[?]`; `docs/21` B2 and `digs` E11 to reconcile.
+143. **`playerlod_ps3.params` called "a setting" (docs/21)**: the string was read as a name; the exe loads it as a file (`0x7b1577`) and it is the only `PlayerLOD` file. Chapter 15 §2.4.
+144. **Stale note: `wasm-bindgen` CLI absent (docs/18)**: `ss/.tools/bin/wasm-bindgen` exists (`docs/21` C2). Chapter 16 §2.
+145. **Addresses of `Target0Tex360` and `Target2Tex360` swapped in a check draft**: written from a memory of the listing; the check failed and the addresses were corrected.
+146. **Registry parser cut at the table separator**: `split("---")` matched `|---|`. Split on `"\n---\n"`.
+147. **"About 1,500 lines of Rust" quoted before measuring**: measured: about 2,000. The check bounds the size instead of pinning it.
+148. **Chapters 0 and 16 drafted before their check sections**: commits are in order, but the rule is check first. Facts re-measured before the commit and `[obs]` retagged where no check backs it.
+149. **`specs/README.md` lists 18 of 37 checks**: the table was not extended by each agent. Chapter 17 §3 is the complete list.
+150. **Havok vehicle kit inferred as the driving model (T-ch6)**: member-name match alone, no reachability test. `docs/19` §4.B corrected, check added.
+151. **Mass-factor slots "exactly the slots read by the response"**: matched absolute offsets `0x1180…0x11a0` without reading the code. The response adds 0x1120 to two pointers and reads 7 of 9 settings; `docs/19` A.2 corrected.
+152. **13 kit classes counted where the kit has 14**: `hkpVehicleViewer` included, `hkpTyremarks*` omitted. 14 classes, plus `hkpRejectRayChassisListener` outside the 14-name pattern.
+153. **`MaxSideSpeedAtFullScale` "50 in all 71 files"**: copied without measuring. 500, 50 and 40 (32, 25, 14 files).
+154. **Byte regex `\x7c` read as alternation**: the regex engine reads `|` in a byte pattern. `re.escape`; the DDS count had been wrong by a factor of about 300.
+155. **Displacement scan for readers of registered settings dropped**: common displacements match unrelated structures. Abandoned, listed as unknown.
+156. **Collision matrix symmetrised with `max`**: the real mirror does not behave so, which hid the (5,7)/(7,5) conflict. The rule "upper triangle wins" is checked against the replayed matrix.
+157. **Tautological clause in a first draft of `check_chapter6.py`**: `or f not in real` always true. Replaced by disassembly of the 5 neighbouring functions.
+158. **"The exe probably lower-cases paths" left untested**: `0x5312f0` read; hypothesis confirmed (hash is case-insensitive).
+159. **First pie chart counted 283,778 bytes twice (docs/22)**: Quazal, Scaleform and Havok zones overlapped. Disjoint zones, checked by `check_middleware_usage.py`.
+160. **Scaleform zone of chapter 10 had 2,057 extra functions**: bounds taken from the vtable range (vehicle, TrackTivity, network layer included). Bounds now on the first function named `Wait` (`0x8e6ce0`) and the GFx messages.
+161. **Raw 4-byte scan false positive (T12)**: the `addDSP` FMOD thunk address appeared inside an x87 sequence of Havok function `0x634340`. Callers validated by decoding the owning function.
+162. **"No caller" concluded from truncated function sizes (T12)**: 403,189 bytes of `.text` lie outside any listed function; this hid `registerDSP`, 4 `ws2_32` and 6 `kernel32` imports. A second graph with tails (<= 4 KiB).
+163. **`.secu` functions counted in `.text` bytes (T12)**: 17 functions outside `.text`. Separate "protection stub" zone.
+164. **Expected values written from memory before measuring (T12)**: 332 imports instead of 330, 476,611 instead of 476,415. Values re-read from the check output.
+165. **Hypothesis "one vtable per class name" for the 66 % / 70 % gap of chapter 10**: refuted by measurement (gives 42 %). Gap left `[?]`.
