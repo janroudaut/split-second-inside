@@ -191,8 +191,26 @@ d_flt = mem_disps(0x8C67F0)
 check("the response 0x8c6e10 adds the Chassis block base 0x1120 to two configuration pointers (one per vehicle) and reads +0x60..+0x74 twice each and +0x78 once from them; it never reads +0x7c or +0x80. Friction and restitution come from +0x1178 / +0x117c",
       adds == 2 and all(d_resp[d] == 2 for d in range(0x60, 0x78, 4)) and d_resp[0x78] == 1 and d_resp[0x7C] == d_resp[0x80] == 0 and d_resp[0x1178] == d_resp[0x117C] == 1,
       {hex(d): d_resp[d] for d in (0x60, 0x6C, 0x74, 0x78, 0x7C, 0x80, 0x1178, 0x117C)})
+chase = []
+for k, i in enumerate(resp):
+    if any(op.type == X86.X86_OP_MEM and op.mem.disp in (0x1178, 0x117C) for op in i.operands):
+        b = next(op.mem.base for op in i.operands if op.type == X86.X86_OP_MEM and op.mem.disp in (0x1178, 0x117C))
+        chase.append(any(j.mnemonic == "mov" and j.operands[0].type == X86.X86_OP_REG and j.operands[0].reg == b and j.operands[1].type == X86.X86_OP_MEM
+                         and j.operands[1].mem.disp == 0 and j.operands[1].mem.index == X86.X86_REG_INVALID for j in resp[max(0, k - 6):k]))
+check("both reads (+0x1178, +0x117c) go through a pointer taken from offset 0 of the vehicle object: the configuration is a separate object pointed to by the first field of the vehicle", chase == [True, True], chase)
 check("the event handler 0x8c7570 reads the normal-flattening thresholds at +0x11bc and +0x11c0; the filter 0x8c67f0 reads +0x189c (protection counter) and +0x17fc (speed)",
       {0x11BC, 0x11C0} <= d_evt and {0x189C, 0x17FC} <= d_flt, (sorted(hex(x) for x in d_evt & {0x11BC, 0x11C0}), sorted(hex(x) for x in d_flt & {0x189C, 0x17FC})))
+
+def consts(f):
+    return {op.mem.disp: f32(op.mem.disp) for i in ins(f) for op in i.operands
+            if op.type == X86.X86_OP_MEM and op.mem.base == X86.X86_REG_INVALID and op.mem.index == X86.X86_REG_INVALID and op.mem.disp >= 0xB9B000 and i.mnemonic.startswith(("mul", "fld", "movss", "comiss", "ucomiss"))}
+
+
+txt_r = [f"{i.mnemonic} {i.op_str}" for i in resp]
+check("the response multiplies the restitution read at +0x117c by the constant 128.0 (0xbf1f2c), converts it with fistp and stores a byte at [contact+5]; the float read at +0x1178 is passed to 0x665a10 (friction)",
+      f32(0xBF1F2C) == 128.0 and any("mulss" in t and "0xbf1f2c" in t for t in txt_r) and any(t.startswith("fistp") for t in txt_r) and any("call 0x665a10" == t for t in txt_r))
+cf = consts(0x8C67F0)
+check("the filter 0x8c67f0 compares against the float constants 0.3 (0xba0f50) and 0.75 (0xba1058)", abs(cf.get(0xBA0F50, 0) - 0.3) < 1e-6 and cf.get(0xBA1058) == 0.75, (cf.get(0xBA0F50), cf.get(0xBA1058)))
 
 # --- D. the registrars and the two settings trees ------------------------------------------------------------------------
 rows = list(csv.DictReader(open(ROOT + "/analysis/vehicle-registry-all.tsv"), delimiter="\t"))
@@ -211,6 +229,24 @@ bases = sorted({b for _r, b in regs_tsv})
 check("the 17 sub-blocks span +0xac .. +0x1490 of the configuration object in 18 bases", bases[0] == 0xAC and bases[-1] == 0x1490 and len(bases) == 18, (hex(bases[0]), hex(bases[-1]), len(bases)))
 chassis = [r for r in rows if r["registrar"] == "0x8df100"]
 check("the Chassis registrar declares 31 floats (Mass at +0x0 included) and the COM vector at +0x10", sum(r["kind"] == "float" for r in chassis) == 31 and any(r["name"] == "COM" and r["field_offset"] == "0x10" for r in chassis))
+by_base = collections.defaultdict(collections.Counter)
+for r in rows:
+    by_base[(int(r["vehicle_offset"].split("#")[0], 16), r["registrar"])][r["kind"]] += 1
+ks = sorted(by_base)
+TAB = {(0xAC, "0x8e6830"): (8, 0, 0, 0, 0x20), (0xCC, "0x8e5130"): (6, 13, 0, 0, 0x3C0), (0x48C, "0x8e3bc0"): (15, 7, 0, 0, 0x34C), (0x7D8, "0x8e3340"): (2, 2, 0, 0, 0x138),
+       (0x910, "0x8e29b0"): (4, 5, 0, 0, 0x1D0), (0xAE0, "0x8e29b0"): (4, 5, 0, 0, 0x1D0), (0xCB0, "0x8e1ed0"): (19, 4, 2, 0, 0x1F0), (0xEA0, "0x8e0130"): (31, 7, 0, 1, 0x280),
+       (0x1120, "0x8df100"): (31, 0, 1, 0, 0xE0), (0x1200, "0x8ded40"): (4, 0, 0, 0, 0x10), (0x1210, "0x8de980"): (0, 2, 0, 0, 0x90), (0x12A0, "0x8dde80"): (18, 2, 0, 0, 0xD8),
+       (0x1378, "0x8dda10"): (1, 1, 0, 0, 0x4C), (0x13C4, "0x8dd790"): (4, 0, 0, 0, 0x10), (0x13D4, "0x8dd3a0"): (4, 0, 0, 0, 0x68), (0x143C, "0x8dd220"): (3, 0, 0, 0, 0xC),
+       (0x1448, "0x8dd000"): (0, 1, 0, 0, 0x48)}
+got = {k: (by_base[k]["float"], by_base[k]["curve"], by_base[k]["vec3"], by_base[k]["bool"], ks[i + 1][0] - k[0]) for i, k in enumerate(ks[:-1])}
+check("the registrar table of the chapter (floats, curves, vectors, booleans, gap to the next base) matches analysis/vehicle-registry-all.tsv for the 17 sub-blocks before BodyRoll; BodyRoll at +0x1490 has 20 floats",
+      got == TAB and by_base[(0x1490, "0x8dc800")]["float"] == 20, got)
+callers_ld = {owner(TL + i) for i in range(len(text) - 4) if text[i] == 0xE8 and TL + i + 5 + struct.unpack_from("<i", text, i + 1)[0] == 0x8DA2E0}
+check("0x8da2e0 is called from four functions (0x8c3120, 0x8c3340, 0x8c3450, 0x8c3590); two of them, 0x8c3120 and 0x8c3590, reference the string 'Vehicles/Handling/Configs/' (Resident(noassert)| prefix)",
+      callers_ld == {0x8C3120, 0x8C3340, 0x8C3450, 0x8C3590} and any(r[1].endswith("Vehicles/Handling/Configs/") and set(r[2].split(",")) == {"008c3120", "008c3590"} for r in STR), sorted(hex(c) for c in callers_ld))
+setter = [f"{i.mnemonic} {i.op_str}" for i in ins(0x487540)]
+check("the float tweak setter (method 6 of the vtable 0xbb2468, 0x487540) stores the value without comparing it to the range: mov, fld, fstp, ret 0x14",
+      setter == ["mov eax, dword ptr [ecx + 4]", "fld dword ptr [esp + 0x10]", "fstp dword ptr [eax]", "ret 0x14"] and u32(0xBB2468 + 24) == 0x487540, setter)
 reg_off = {int(r["field_offset"], 16) for r in chassis}
 check("the offsets +0x9c and +0xa0 of the Chassis block (+0x11bc, +0x11c0 of the object) are read by the event handler but registered by no setting", 0x9C not in reg_off and 0xA0 not in reg_off, sorted(hex(x) for x in reg_off if 0x90 <= x <= 0xB0))
 
@@ -237,7 +273,8 @@ nB = sum(len(x) for x in B.values())
 top = collections.Counter(g.split("/")[4] for g in B)
 check("tree B (one file, hash 90cdaf0b, no resolved path): groups under Mods and Standard only", set(top) == {"Mods", "Standard"} and hash_path in (hash_path,)
       and 0x90CDAF0B not in {int(r["hash"], 16) for r in csv.DictReader(open(ROOT + "/analysis/ark-names.tsv"), delimiter="\t")}, dict(top))
-print(f"INFO tree B: {len(B)} groups, {nB} settings")
+check("tree B holds 64 groups (44 under Mods, 20 under Standard) and 612 settings, 424 of them with an ordinal prefix", (len(B), nB, top["Mods"], top["Standard"], len([o for g in B.values() for o, _n, _v in g if o is not None])) == (64, 612, 44, 20, 424),
+      (len(B), nB, dict(top)))
 standard = {g.split("/")[5] for g in B if g.split("/")[4] == "Standard"}
 check("tree B Standard has the groups Aerodynamics, Braking, Engine, InputRates, RigidBody, Steering, Suspension, Transmission, VelocityDamping, Wheels (kit component names)",
       standard == {"Aerodynamics", "Braking", "Engine", "InputRates", "RigidBody", "Steering", "Suspension", "Transmission", "VelocityDamping", "Wheels"}, sorted(standard))
@@ -259,6 +296,13 @@ check("tree B and tree A agree on a few Default values: Mass 1200, CarCarFrictio
       and float(dict((n, v) for _o, n, v in A_def["/Vehicles/Config/Default/Chassis"])["Mass"]) == 1200.0
       and float(dict((n, v) for _o, n, v in A_def["/Vehicles/Config/Default/Chassis/CarCarCollisions"])["Friction"]) == 0.025
       and float(Bd[("Mods/Collisions/CarToCar", "CarCarMassRatioWhenShunting")]) == 20.0)
+
+masses = []
+for pth in cfg:
+    for g, ls in tree(pth).items():
+        if g.endswith("/Chassis"):
+            masses += [float(v) for _o, n, v in ls if n == "Mass"]
+check("Chassis Mass across the 71 files: minimum 800, median 1600, maximum 2500 (Default 1200)", (len(masses), min(masses), sorted(masses)[35], max(masses)) == (71, 800.0, 1600.0, 2500.0), (len(masses), min(masses), max(masses)))
 
 # --- E. the mass factors in the 71 files ----------------------------------------------------------------------------------
 fac = collections.defaultdict(collections.Counter)
@@ -282,6 +326,7 @@ txt47 = [f"{i.mnemonic} {i.op_str}" for i in a47]
 check("0x7d4740 contains a 9.81 literal, an fsin, and two indirect calls through slots +0x44 / +0x40 of the object at body+0xd0",
       any("0xbe9ba4" in t for t in txt47) and abs(f32(0xBE9BA4) - 9.81) < 1e-5 and any(t.startswith("fsin") for t in txt47)
       and any(re.match(r"mov \w+, dword ptr \[\w+ \+ 0x44\]", t) for t in txt47) and any(re.match(r"mov \w+, dword ptr \[\w+ \+ 0x40\]", t) for t in txt47))
+check("the per-vehicle update 0x8c1450 is 5,496 bytes (chapter 5 quotes 5,504)", fsize[0x8C1450] == 5496, fsize[0x8C1450])
 ug = ins(0x8BCF60)
 ug_calls = {i.operands[0].imm for i in ug if i.mnemonic == "call" and i.operands[0].type == X86.X86_OP_IMM}
 check("0x8bcf60 (per vehicle) calls the factory 0x7aee60 with the chassis body [vehicle+0x584], stores the result at [vehicle+0x1930] and adds it to the world (0x62e7c0); the factory stores vtable 0xc16a04 of cUndoArtificialGravityAction",
