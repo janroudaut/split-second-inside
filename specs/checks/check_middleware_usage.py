@@ -129,7 +129,7 @@ def table(x):
     return [w for k in range(32) if (w := w32(x + 4 * k)) in fset]
 
 
-def closure(mode):
+def closure(mode, only_vt=None):
     seen, q = set(), list(roots)
     while q:
         u = q.pop()
@@ -140,7 +140,8 @@ def closure(mode):
         if mode >= 1:
             nx |= imm[u]
             for v in vstore.get(u, ()):
-                nx |= set(slotsof[v])
+                if only_vt is None or v in only_vt:
+                    nx |= set(slotsof[v])
         if mode >= 2:
             for x in imm_data[u]:
                 nx |= set(table(x))
@@ -150,7 +151,7 @@ def closure(mode):
 
 S = [closure(m) for m in (0, 1, 2)]
 check("closure sizes: L 7,867, M 17,730, H 28,438 of 45,679 functions; nested L <= M <= H", [len(s) for s in S] == [7867, 17730, 28438] and S[0] <= S[1] <= S[2], [len(s) for s in S])
-check("whole executable: M reaches 38.8 % of the functions (docs/review/10-interface.md quotes 38 %)", round(100 * len(S[1]) / len(fns), 1) == 38.8)
+check("whole executable: L reaches 17.2 %, M 38.8 % (docs/review/10-interface.md quotes 38 %), H 62.3 % of the functions", [round(100 * len(x) / len(fns), 1) for x in S] == [17.2, 38.8, 62.3])
 
 # --- zones -------------------------------------------------------------------------------------------------------
 ZL = [(0x5DC90E, 0x5DFBD0), (0x5E5734, 0x5E8100)]
@@ -216,8 +217,8 @@ check("Scaleform GFx was built without its own zlib and JPEG support: 'zlib is n
 check("Quazal selects zlib at start-up ('Network: set ZLib as compression engine' referenced by 0x5c30d0, a Quazal-zone function)",
       "Network: set ZLib as compression engine" in gz and gz["Network: set ZLib as compression engine"] == "005c30d0" and L[0x5C30D0] == "Quazal core")
 crtn = [f for f in by["CRT"] if not fname[f].startswith(("FUN_", "thunk_FUN"))]
-check("CRT zone [0x755dfd, 0x771300): 574 functions of which most carry Ghidra FID names (__onexit, _atexit, _memset, _atol, __strdup, __mbschr...); the first game function is 0x772200 and the import thunks of ws2_32 resume at 0x77131e",
-      len(by["CRT"]) == 574 and len(crtn) >= 330 and fname[0x755F63] == "__onexit" and fname[0x771250] == "__mbschr_l" and fname[0x77131E] == "Ordinal_115", (len(by["CRT"]), len(crtn)))
+check("CRT zone [0x755dfd, 0x771300): 574 functions of which 363 carry a Ghidra name (FID matches) (__onexit, _atexit, _memset, _atol, __strdup, __mbschr...); the first game function is 0x772200 and the import thunks of ws2_32 resume at 0x77131e",
+      len(by["CRT"]) == 574 and len(crtn) == 363 and fname[0x755F63] == "__onexit" and fname[0x771250] == "__mbschr_l" and fname[0x77131E] == "Ordinal_115", (len(by["CRT"]), len(crtn)))
 check("Windows-only 'R60xx' runtime-error strings and 'Microsoft Visual C++ Runtime Library' are referenced by 0x75d6a4, inside the CRT zone",
       gz["Microsoft Visual C++ Runtime Library"] == "0075d6a4" and L[0x75D6A4] == "CRT")
 
@@ -236,13 +237,12 @@ check("Havok 5.5 bytes: L 136,757, M 666,615, H 947,354; unreached even at H 408
 check("Scaleform GFx (refined zone): 4,569 functions, 1,047,937 bytes; reached L 341 (7 %), M 3,184 (70 %), H 4,289 (94 %); 57 functions without any reference",
       t("Scaleform GFx")[:5] == (4569, 1047937, 341, 3184, 4289) and t("Scaleform GFx")[8] == 57)
 Z = [f for f in starts if 0x8E0000 <= f < 0xA40000]
-check("the old Scaleform zone 0x8e0000-0xa40000 (6,626 functions, 1.37 MB, docs/review/10) is too wide: 2,057 of its functions are vehicle, TrackTivity or network-layer code; under the unified closure it reads 12 % / 70 % (ch. 10 quotes 66 %)",
+check("the old Scaleform zone 0x8e0000-0xa40000 (6,626 functions, 1.37 MB, docs/review/10) is too wide: 2,057 of its functions are vehicle, TrackTivity or network-layer code; under this closure it reads 12 % / 70 % (ch. 10 quotes 12 % / 66 %)",
       len(Z) == 6626 and len(Z) - len(by["Scaleform GFx"]) == 2057 and round(100 * len(set(Z) & S[0]) / len(Z)) == 12 and round(100 * len(set(Z) & S[1]) / len(Z)) == 70,
       (len(set(Z) & S[1]) / len(Z)))
-cv = {}
-src = open(ROOT + "/specs/checks/check_interface.py").read()
-check("the 66 % of ch. 10 comes from a closure that follows one vtable per class name (`rt = {name: vtable}`), the unified closure follows all 3,2xx RTTI vtables: the difference is a method difference, not an error in the zone",
-      "vt_by = {v: vtable(v) for v in rt.values()}" in src and len(vtaddr) > len(rt), (len(vtaddr), len(rt)))
+one = closure(1, set(rt.values()))
+check("chapter 10 quotes 66 % for the old zone, this closure gives 70 %; restricting the closure to one vtable per class name (the `rt` dictionary of check_interface.py) gives 42 %, so that restriction alone does not explain the 4-point gap: cause not isolated",
+      round(100 * len(set(Z) & one) / len(Z)) == 42 and "vt_by = {v: vtable(v) for v in rt.values()}" in open(ROOT + "/specs/checks/check_interface.py").read(), len(set(Z) & one) / len(Z))
 check("Quazal core (NetZ, without zlib): 3,031 functions, 353,775 bytes; L 569, M 2,181, H 2,658; Quazal RV: 820 functions, 101,086 bytes; L 62, M 587, H 740",
       t("Quazal core")[:5] == (3031, 353775, 569, 2181, 2658) and t("Quazal RV")[:5] == (820, 101086, 62, 587, 740))
 check("Studio net layer (cATVNetManager zone + Net/LiveWrapper zone): 2,397 functions, 313,772 bytes; L 612, M 1,418, H 2,221",
