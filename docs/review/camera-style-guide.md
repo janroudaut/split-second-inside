@@ -10,7 +10,7 @@ Drawn from the measurements in `docs/review/cameras.md`. Each rule gives the fig
 ## Framing and optics
 - Base FoV ≈ 50° (16:9); observed range 5° (tight telephoto) to 90° (wide angle) `[obs]`.
 - FoV ramp: 45° to ≈ 38° in under a second for a "push-in" `[obs]`.
-- Depth of field: near plane 0.07, far 1000 `[obs]`.
+- Clip planes: near 0.07, far 1000 `[obs]` (the sections with `Near` / `Far` are the clip planes, `cClipPlaneBehaviorData`, not a depth of field).
 
 ## Movement
 - Rail: 0.5 to 20 s traversal, median 2 s; 1–2 s for impact shots `[inf]`.
