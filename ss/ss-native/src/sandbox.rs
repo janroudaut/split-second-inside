@@ -171,7 +171,7 @@ fn offscreen_png(args: &Args, frames: u32, pref: &Pref) -> Result<(), String> {
     let adapter = &adapters[choice.index];
     let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
         required_limits: adapter.limits(),
-        required_features: adapter.features() & wgpu::Features::TEXTURE_COMPRESSION_BC,
+        required_features: adapter.features() & (wgpu::Features::TEXTURE_COMPRESSION_BC | wgpu::Features::FLOAT32_FILTERABLE),
         ..Default::default()
     }))
     .map_err(|e| format!("GPU device refused: {e}"))?;

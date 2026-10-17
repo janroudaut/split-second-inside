@@ -151,6 +151,8 @@ pub struct Scene {
     sampler_cache: HashMap<[u32; 8], Rc<wgpu::Sampler>>,
     /// Vertex-stage deformation texture (cage points) and its width.
     deform: Option<(wgpu::TextureView, u32)>,
+    /// Engine constants fed by the caller (lighting, radiosity tweaks, ...), by name; the camera ones stay computed.
+    extra: HashMap<String, Vec<[f32; 4]>>,
 }
 
 struct Placeholders {
@@ -256,6 +258,7 @@ impl Scene {
             textures: HashMap::new(),
             sampler_cache: HashMap::new(),
             deform: None,
+            extra: HashMap::new(),
         }
     }
 
@@ -279,6 +282,12 @@ impl Scene {
             &data,
         );
         self.deform = Some((t.create_view(&Default::default()), points.len() as u32));
+    }
+
+    /// Sets an engine constant by its name in the material tables (`sslighting_radiosityTweaks`, ...); registers beyond the values
+    /// the shader reads are ignored, missing ones stay zero.
+    pub fn set_engine_constant(&mut self, name: &str, values: &[[f32; 4]]) {
+        self.extra.insert(name.to_owned(), values.to_vec());
     }
 
     /// Engine-fed constants of the materials in use, with the number of materials that read each.
@@ -508,7 +517,9 @@ impl Scene {
             for (pixel, offset, name, count) in &m.live {
                 let v = match (&self.deform, name.as_str()) {
                     (Some((_, w)), "DeformVertexPosition_DeformTextureProperties") => Some(vec![[1.0 / *w as f32, 0.5 / *w as f32, 0.0, 0.0]]),
-                    _ => engine_constant_model(name, *count, cam, model),
+                    _ => engine_constant_model(name, *count, cam, model).or_else(|| {
+                        self.extra.get(name).map(|v| (0..*count).map(|i| v.get(i).copied().unwrap_or([0.0; 4])).collect())
+                    }),
                 };
                 if let Some(v) = v {
                     let bytes: Vec<u8> = v.iter().flatten().flat_map(|x| x.to_le_bytes()).collect();
@@ -566,38 +577,48 @@ impl Scene {
 
     /// [`Scene::render`] for several scenes drawn into the same targets, each with its camera (constants are per scene).
     pub fn render_all(enc: &mut wgpu::CommandEncoder, t: &Targets, scenes: &[(&Scene, &Camera)], viewport: [f32; 4]) -> [usize; 2] {
+        let g = Scene::render_gbuffer(enc, t, scenes, viewport);
+        [g, Scene::render_forward(enc, t, scenes, viewport, true)]
+    }
+
+    /// The G-buffer phase alone: clears the three targets and the depth, draws [`GBUFFER_PASSES`].
+    pub fn render_gbuffer(enc: &mut wgpu::CommandEncoder, t: &Targets, scenes: &[(&Scene, &Camera)], viewport: [f32; 4]) -> usize {
         let views: Vec<wgpu::TextureView> = t.gbuffer.iter().map(|x| x.create_view(&Default::default())).collect();
+        let depth = t.depth.create_view(&Default::default());
+        let [x, y, w, h] = crate::graph::viewport_pixels(viewport, t.size.0, t.size.1);
+        let clear = |view| wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } };
+        let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("gbuffer"),
+            color_attachments: &[Some(clear(&views[0])), Some(clear(&views[1])), Some(clear(&views[2]))],
+            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                view: &depth,
+                depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }),
+                stencil_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0), store: wgpu::StoreOp::Store }),
+            }),
+            ..Default::default()
+        });
+        rp.set_viewport(x as f32, y as f32, w as f32, h as f32, 0.0, 1.0);
+        scenes.iter().map(|(s, c)| s.draw_passes(&mut rp, &GBUFFER_PASSES, c)).sum()
+    }
+
+    /// The forward phase into `color`: `clear` starts from black (no lighting stage), otherwise the lit image is kept and blended onto.
+    pub fn render_forward(enc: &mut wgpu::CommandEncoder, t: &Targets, scenes: &[(&Scene, &Camera)], viewport: [f32; 4], clear: bool) -> usize {
         let depth = t.depth.create_view(&Default::default());
         let hdr = t.hdr.create_view(&Default::default());
         let [x, y, w, h] = crate::graph::viewport_pixels(viewport, t.size.0, t.size.1);
-        let clear = |view| wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } };
-        let depth_att = |load| wgpu::RenderPassDepthStencilAttachment {
-            view: &depth,
-            depth_ops: Some(wgpu::Operations { load, store: wgpu::StoreOp::Store }),
-            stencil_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0), store: wgpu::StoreOp::Store }),
-        };
-        let mut counts = [0; 2];
-        {
-            let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("gbuffer"),
-                color_attachments: &[Some(clear(&views[0])), Some(clear(&views[1])), Some(clear(&views[2]))],
-                depth_stencil_attachment: Some(depth_att(wgpu::LoadOp::Clear(1.0))),
-                ..Default::default()
-            });
-            rp.set_viewport(x as f32, y as f32, w as f32, h as f32, 0.0, 1.0);
-            counts[0] = scenes.iter().map(|(s, c)| s.draw_passes(&mut rp, &GBUFFER_PASSES, c)).sum();
-        }
-        {
-            let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("forward"),
-                color_attachments: &[Some(clear(&hdr))],
-                depth_stencil_attachment: Some(depth_att(wgpu::LoadOp::Load)),
-                ..Default::default()
-            });
-            rp.set_viewport(x as f32, y as f32, w as f32, h as f32, 0.0, 1.0);
-            counts[1] = scenes.iter().map(|(s, c)| s.draw_passes(&mut rp, &FORWARD_PASSES, c)).sum();
-        }
-        counts
+        let load = if clear { wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT) } else { wgpu::LoadOp::Load };
+        let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("forward"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &hdr, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load, store: wgpu::StoreOp::Store } })],
+            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                view: &depth,
+                depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }),
+                stencil_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0), store: wgpu::StoreOp::Store }),
+            }),
+            ..Default::default()
+        });
+        rp.set_viewport(x as f32, y as f32, w as f32, h as f32, 0.0, 1.0);
+        scenes.iter().map(|(s, c)| s.draw_passes(&mut rp, &FORWARD_PASSES, c)).sum()
     }
 }
 
@@ -624,6 +645,8 @@ pub struct Targets {
     pub gbuffer: [wgpu::Texture; 3],
     pub depth: wgpu::Texture,
     pub hdr: wgpu::Texture,
+    /// `R32Float` copy of the depth for the lighting stage (a depth texture cannot be sampled with a filtering sampler).
+    pub depth_linear: wgpu::Texture,
     pub size: (u32, u32),
 }
 
@@ -645,6 +668,7 @@ impl Targets {
             gbuffer: [make(crate::graph::GBUFFER_FORMAT, "g_color_0"), make(crate::graph::GBUFFER_FORMAT, "g_color_1"), make(crate::graph::GBUFFER_FORMAT, "g_color_2")],
             depth: make(crate::graph::DEPTH_FORMAT, "g_depth"),
             hdr: make(crate::graph::HDR_FORMAT, "color"),
+            depth_linear: make(wgpu::TextureFormat::R32Float, "depth_linear"),
             size: (width, height),
         }
     }

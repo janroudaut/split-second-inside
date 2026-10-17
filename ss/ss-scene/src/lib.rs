@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod graph;
+pub mod lighting;
 pub mod pipeline;
 pub mod scene;
 pub mod state;

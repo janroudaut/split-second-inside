@@ -83,7 +83,7 @@ impl DisplayHost for Host<'_> {
 pub async fn run(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, o: &Options, script: &Script, cfg: &Config) -> Result<Output, String> {
     let format = wgpu::TextureFormat::Rgba8Unorm;
     let session = Session::new(a, o)?;
-    let visual = Visual::new(device, queue, a, cfg.size, format).await;
+    let visual = Visual::new(device, queue, a, cfg.size, format, o).await;
     let target = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("offscreen"),
         size: wgpu::Extent3d { width: cfg.size.0, height: cfg.size.1, depth_or_array_layers: 1 },

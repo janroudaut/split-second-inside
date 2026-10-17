@@ -9,6 +9,7 @@ pub mod visual;
 pub mod input;
 pub mod offscreen;
 pub mod png;
+pub mod rig;
 pub mod replay;
 pub mod session;
 pub mod sim;

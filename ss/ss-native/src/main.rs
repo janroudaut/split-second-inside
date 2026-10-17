@@ -203,8 +203,9 @@ impl ApplicationHandler for App {
             let t0 = Instant::now();
             let g = self.sandbox.files().and_then(|files| {
                 let a = files.archives();
-                let session = ss_sandbox::Session::new(&a, &self.sandbox.options())?;
-                let visual = pollster::block_on(ss_sandbox::visual::Visual::new(renderer.device(), renderer.queue(), &a, renderer.size(), renderer.format()));
+                let options = self.sandbox.options();
+                let session = ss_sandbox::Session::new(&a, &options)?;
+                let visual = pollster::block_on(ss_sandbox::visual::Visual::new(renderer.device(), renderer.queue(), &a, renderer.size(), renderer.format(), &options));
                 Ok(Game { session, visual, view: self.sandbox.view.unwrap_or(0) })
             });
             match g {
