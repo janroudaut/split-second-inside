@@ -189,6 +189,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_no_unsafe.py` | `#![forbid(unsafe_code)]` at every crate root, no `unsafe` keyword, and a negative test proving the rule bites | 16 |
 | `check_params_exe_names.py` | only 6 of the 25 `Mods/Collisions` setting names exist as strings in the executable | 6 |
 | `check_params_format.py` | the grammar of the 1,302 `.params` files (492,992 rows, no deviation) | 13 |
+| `check_params_parser.py` | the `.params` parser `0xabc460` and its lexer, the no-op `!directory` slot, run-time registered names, the null export sink | 13 |
 | `check_physics_rest.py` | the physics layer around Havok: bring-up, world configuration, collision filter, callbacks, triggers, break-off, activation, time of impact, pools, substep order | 5 |
 | `check_r0108_format.py` | `r0108` variant A (11,385 files): `.stream` naming rule, nodes, geometry inside the boxes; 64-bit values read as two words, high word first | — |
 | `check_rdhs_format.py` | 1,274 `RDHS` files parse byte for byte; 36,987 blocks | — |
