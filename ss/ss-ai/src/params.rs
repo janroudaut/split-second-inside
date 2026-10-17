@@ -77,6 +77,9 @@ fn parse_value(text: &str) -> Value {
     if let Ok(f) = t.parse::<f64>() {
         return Value::Float(f);
     }
+    if let Some(inner) = t.strip_prefix('\'').and_then(|r| r.strip_suffix('\'')) {
+        return Value::Str(inner.replace("\\'", "'"));
+    }
     Value::Str(t.to_string())
 }
 

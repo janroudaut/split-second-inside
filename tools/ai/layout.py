@@ -49,17 +49,20 @@ def entries(ins=None):
         prev = [x[1] for x in ins[max(0, k - 3):k]]
         if c == 0xACA570:
             cur = None
-            for x in reversed(ins[max(0, k - 2):k]):
+            for x in reversed(ins[max(0, k - 8):k]):
                 p = re.fullmatch(r"push 0x([0-9a-f]+)", x[1])
-                if p:
+                if p and 0xB9B000 <= int(p.group(1), 16) < 0xCF5000:
                     cur = cstr(int(p.group(1), 16))
-        elif c in (0x487AE0, 0x487B40, 0x488620) and cur is not None and len(prev) >= 2 and prev[-1] == "push eax":
+                    break
+        elif c in (0x487AE0, 0x487B40, 0x488620) and cur is not None and cur not in LOOPS and len(prev) >= 2 and prev[-1] == "push eax":
             p = re.fullmatch(r"push (e..)", prev[-2])
             off = ebp_add if p and p.group(1) == "ebp" else regs.get(p.group(1)) if p else None
             rows.append((cur, off, hex(c), a))
             cur = None
-        elif c == 0x4195C0 and len(prev) >= 2:
-            p, n = re.fullmatch(r"push (e..)", prev[-2]), re.fullmatch(r"push 0x([0-9a-f]+)", prev[-1])
+        elif c == 0x4195C0:
+            pushes = [x[1] for x in ins[max(0, k - 6):k] if x[1].startswith("push ")]
+            n = re.fullmatch(r"push 0x([0-9a-f]+)", pushes[-1]) if pushes else None
+            p = re.fullmatch(r"push (e..)", pushes[-2]) if len(pushes) > 1 else None
             if p and n:
                 off = ebp_add if p.group(1) == "ebp" else regs.get(p.group(1))
                 rows.append((cstr(int(n.group(1), 16)), off, hex(c), a))
