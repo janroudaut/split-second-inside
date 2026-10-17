@@ -7,8 +7,12 @@ Rebuild the Split/Second engine in Rust, **strictly personal** use (see `docs/12
 data formats, physics (in-house layer + Havok), wgpu rendering compilable to wasm, Xbox gamepads, high
 resolutions, level editor. Final documentation goal: `docs/blog.md`.
 ## Guardrails (Garde-fous) (never, even when autonomous)
-1. **SecuROM**: do not remove the protection, do not dump a game process, do not launch the game to
-   extract code. Static analysis of the file on disk only.
+1. **SecuROM** (relaxed by the user on 2026-10-18, who accepts the legal consequences): the unmodified original
+   may be **run** and observed from outside (screenshots, video, timing, inputs, files it reads or writes) to
+   obtain reference behaviour. Still forbidden without a new explicit go: removing or patching the protection,
+   dumping process memory or unpacked code, attaching a debugger or injecting code. Nothing derived from
+   running it leaves the machine. Running must not modify the install folder (redirect saves/config if the
+   game writes there, or copy the folder under `scratchpad/` first).
 2. **Do not modify** the game's installation folder (read-only). Delete nothing outside `out/`, `analysis/`,
    and the project's temporary folders.
 3. **Nothing published**: no `git push`, **no remote** (the git repository is a strictly local safety net), no upload, no public artifact. The game data and the code
