@@ -363,6 +363,9 @@ pub struct VehicleSim<H: Hooks = NoHooks> {
     pub collision_tweaks: CollisionTweaks,
     /// the mode state machine (`veh+0x670`); `None` keeps the car in normal driving unless a [`Hooks::mode_machine`] changes the state
     pub crash: Option<crate::crash_step::CrashMode>,
+    /// the contact events of the substep (`veh+0x10`, filled by the chassis collision callback) and what `0x8bf520` made of them
+    pub events: Vec<crate::contact::ContactEvent>,
+    pub contact: crate::contact::ContactFields,
     pub hooks: H,
 }
 
@@ -420,6 +423,8 @@ impl<H: Hooks> VehicleSim<H> {
             drive_tweaks: DriveTweaks::default(),
             collision_tweaks: CollisionTweaks::default(),
             crash: None,
+            events: Vec::new(),
+            contact: crate::contact::ContactFields::default(),
             hooks,
         }
     }
@@ -506,6 +511,28 @@ impl<H: Hooks> VehicleSim<H> {
             speed_mps
         };
         self.hooks.after_ground_state(&mut self.f);
+        {
+            let c = &mut self.contact;
+            c.world_hit = self.f.world_hit;
+            c.car_hit = self.f.car_hit;
+            c.counter = self.f.counter_1c;
+            c.update_count = self.f.update_count;
+            let env = crate::contact::ContactEnv {
+                tweak_off: false,
+                tweak_keep_count: false,
+                cols: body.rotation_columns(),
+                wheels_on_ground: self.ground.wheels_on_ground,
+                area_active: self.area.timer > 0.0,
+                state: self.f.state,
+            };
+            let mut omega = self.snap.angular;
+            crate::contact::process_events(&self.cfg.collision, &self.cfg.chassis, &env, c, &mut self.events, self.snap.cols, &mut omega, self.f.counters[2], body);
+            self.snap.angular = omega;
+            self.f.world_hit = c.world_hit;
+            self.f.car_hit = c.car_hit;
+            self.f.update_count = c.update_count;
+            self.f.mode.event = c.recent.map(|i| self.events[i]);
+        }
         crate::dicking_about::update(
             &crate::dicking_about::DickingInputs {
                 ground_state: self.ground.state,
@@ -544,6 +571,7 @@ impl<H: Hooks> VehicleSim<H> {
             self.hooks.mode_machine(&mut self.f, &mut self.wheels);
         }
         let normal = self.f.state == NORMAL_STATE;
+        self.events.clear();
         // 7
         if !normal {
             let v = body.linear_velocity();
