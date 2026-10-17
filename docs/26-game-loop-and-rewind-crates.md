@@ -45,7 +45,21 @@ records at `+0x11c`) is not modelled, the request is a frame count; the ring con
 marker pool (16 records of 0x178 bytes) and timeline entries are not part of this task; the marker frame `-1` yields `N = 0` per the chapter although the
 machine code leaves `eax` stale on that path (benign: 0 and any stale value below 11 play live).
 
-## 3. Checks
+## 3. Display rates above 30 fps (decision C9)
+
+Modules `ss-game::display` and `ss-game::interp`; integration tests in `ss-game/tests/display.rs` (dev-dependencies `ss-rewind`, `ss-camera`; the crates stay dependency-free).
+
+- `DisplayLoop::plan(raw_dt, tick_rate_max)` returns `{sleep_ms, ticks, alpha}`. `DisplayRate::Hz30` (default) delegates to `FrameLoop` unchanged with `alpha = 1` **[obs]** (test `hz30_is_the_original_loop`). Above 30, the accumulator counts 1/60 s steps: `ticks` may be 0 (render only), `alpha = acc / STEP` **[inf]**. 240 Hz gives sequence ticks 0,0,0,1 and alpha 0.25, 0.5, 0.75, 0.
+- Kept from the original: real dt capped at 0.2 s, ticks clamped to `TickRateMax`, no catch-up (the excess is dropped). The accumulator is `f64` with a 1 microsecond tolerance so that four 1/240 s frames make one tick.
+- Vsync independence: `sleep_ms` is an advisory cap (`interval - dt`); `alpha` depends only on measured time, so any `Present` interval is correct. `Uncapped` never sleeps.
+- `Interpolate` (f32, `[f32; N]`, `Quat` slerp with nlerp fallback, `Transform`); `Camera::lerp` in `ss-camera` (position and scalars lerp, orientation slerp, flags from the later state).
+- `StatePair<T>`: the last two simulation states. `push` per tick, `teleport` (no interpolation towards the new state for that tick: respawn, camera cut, rewind boundary), `hold` (tick that produced no new state), `sample(alpha)`, `sample_span(span, alpha)` (fraction `(ticks since push + alpha) / span`).
+- Rewind: `FrameHistory::frame` is read-only; the host pushes the restored frame into the pair. Playback start and loop wrap are teleports; consecutive indices push; a repeated index (half speed) is a `hold` and the sampling uses `span = 2`, which is continuous at the push (tests `playback_*`, `half_speed_*`, `loop_wrap_teleports`). The drawn state lags the simulation by one tick (standard cost of interpolation). The `ss-rewind` model replays forward only; descending sequences work identically since the pair is direction-agnostic (test `backward_stepping_*`).
+- `Timebase::{Simulation, WallClock}` flags an effect; wall-clock effects are drawn with real time, never interpolated.
+
+Open **[?]**: which effects of the original are wall-clock driven (only `0x50cf60`, the frame dt, is known to read the clock); the platform wiring (`ss-native`, `ss-web` call `DisplayLoop::frame`); a settings UI.
+
+## 4. Checks
 
 `specs/checks/check_game_loop_crate.py`: workspace membership, forbid-unsafe, no clock or I/O in sources, constants against the exe, schedules and state
-graph against the chapters, and the Rust test suites (41 tests).
+graph against the chapters, and the Rust test suites (59 tests), the C9 display-rate claims.
