@@ -290,5 +290,267 @@ check("Engine_States.xml: 6 states (NormalDriving + 5 sub-states); 345 float par
       [c.tag for c in st] == ["NormalDriving"] and [c.tag for c in st[0].find("SubStates")] == ["Skidding", "RevLimiter", "GearUpWobble", "GearChangeUp", "GearChangeDown"]
       and len(st[0].find("FloatParameters")) == 345, str(len(st[0].find("FloatParameters"))))
 
-# {GFX PART}
+# --- 5. GFX v8 containers ---------------------------------------------------------------------------------------------
+GFX = sorted(glob.glob(OUT + "/**/*.gfx", recursive=True))
+OPS={0x04:"NextFrame",0x05:"PreviousFrame",0x06:"Play",0x07:"Stop",0x08:"ToggleQuality",0x09:"StopSounds",0x0A:"Add",0x0B:"Subtract",0x0C:"Multiply",0x0D:"Divide",0x0E:"Equals",0x0F:"Less",0x10:"And",0x11:"Or",0x12:"Not",0x13:"StringEquals",0x14:"StringLength",0x15:"StringExtract",0x17:"Pop",0x18:"ToInteger",0x1C:"GetVariable",0x1D:"SetVariable",0x20:"SetTarget2",0x21:"StringAdd",0x22:"GetProperty",0x23:"SetProperty",0x24:"CloneSprite",0x25:"RemoveSprite",0x26:"Trace",0x27:"StartDrag",0x28:"EndDrag",0x29:"StringLess",0x2A:"Throw",0x2B:"CastOp",0x2C:"ImplementsOp",0x30:"RandomNumber",0x31:"MBStringLength",0x32:"CharToAscii",0x33:"AsciiToChar",0x34:"GetTime",0x35:"MBStringExtract",0x36:"MBCharToAscii",0x37:"MBAsciiToChar",0x3A:"Delete",0x3B:"Delete2",0x3C:"DefineLocal",0x3D:"CallFunction",0x3E:"Return",0x3F:"Modulo",0x40:"NewObject",0x41:"DefineLocal2",0x42:"InitArray",0x43:"InitObject",0x44:"TypeOf",0x45:"TargetPath",0x46:"Enumerate",0x47:"Add2",0x48:"Less2",0x49:"Equals2",0x4A:"ToNumber",0x4B:"ToString",0x4C:"PushDuplicate",0x4D:"StackSwap",0x4E:"GetMember",0x4F:"SetMember",0x50:"Increment",0x51:"Decrement",0x52:"CallMethod",0x53:"NewMethod",0x54:"InstanceOf",0x55:"Enumerate2",0x60:"BitAnd",0x61:"BitOr",0x62:"BitXor",0x63:"BitLShift",0x64:"BitRShift",0x65:"BitURShift",0x66:"StrictEquals",0x67:"Greater",0x68:"StringGreater",0x69:"Extends",
+0x81:"GotoFrame",0x83:"GetURL",0x87:"StoreRegister",0x88:"ConstantPool",0x8A:"WaitForFrame",0x8B:"SetTarget",0x8C:"GotoLabel",0x8D:"WaitForFrame2",0x8E:"DefineFunction2",0x8F:"Try",0x94:"With",0x96:"Push",0x99:"Jump",0x9A:"GetURL2",0x9B:"DefineFunction",0x9D:"If",0x9E:"Call",0x9F:"GotoFrame2"}
+def cstr(d,p):
+    e=d.index(b"\0",p);return d[p:e].decode("latin-1"),e+1
+def disasm(a):
+    """linear decode of an action block; returns list of (offset,opcode,payload) and requires the block to end exactly on End"""
+    p=0;out=[]
+    while True:
+        if p>=len(a):raise ValueError("no End")
+        op=a[p];off=p;p+=1
+        if op==0:
+            out.append((off,0,b""));break
+        if op>=0x80:
+            n=struct.unpack_from("<H",a,p)[0];p+=2
+            pl=a[p:p+n];p+=n
+            if p>len(a):raise ValueError("overrun")
+        else: pl=b""
+        if op not in OPS:raise ValueError("opcode %#x"%op)
+        out.append((off,op,pl))
+    if p!=len(a):raise ValueError("trailing %d"%(len(a)-p))
+    return out
+def rect_end(d,p):
+    n=d[p]>>3;return p+(5+4*n+7)//8
+def matrix_end(d,p):
+    # bit-level
+    bp=p*8
+    def rd(n):
+        nonlocal bp
+        v=0
+        for _ in range(n):
+            v=(v<<1)|((d[bp>>3]>>(7-(bp&7)))&1);bp+=1
+        return v
+    if rd(1):n=rd(5);rd(n);rd(n)
+    if rd(1):n=rd(5);rd(n);rd(n)
+    n=rd(5);rd(n);rd(n)
+    return (bp+7)//8
+def cxform_end(d,p,alpha):
+    bp=p*8
+    def rd(n):
+        nonlocal bp
+        v=0
+        for _ in range(n):
+            v=(v<<1)|((d[bp>>3]>>(7-(bp&7)))&1);bp+=1
+        return v
+    has_add=rd(1);has_mul=rd(1);n=rd(4)
+    k=4 if alpha else 3
+    if has_mul:[rd(n) for _ in range(k)]
+    if has_add:[rd(n) for _ in range(k)]
+    return (bp+7)//8
+def tags(d,p,end):
+    while p<end:
+        h=struct.unpack_from("<H",d,p)[0];p+=2
+        t=h>>6;l=h&63
+        if l==63:l=struct.unpack_from("<I",d,p)[0];p+=4
+        yield t,p,l
+        p+=l
+        if t==0:break
+FILT={0:lambda d,p:p+23,1:lambda d,p:p+9,2:lambda d,p:p+15,3:lambda d,p:p+27,6:lambda d,p:p+80}
+def filters_end(d,p):
+    n=d[p];p+=1
+    for _ in range(n):
+        t=d[p];p+=1
+        if t in(4,7):c=d[p];p+=1+5*c+19
+        elif t==5:
+            x,y=d[p],d[p+1];p+=2+8+4*x*y+4+1
+        else:p=FILT[t](d,p)
+    return p
+def clip_actions(d,p,end,blocks):
+    p+=2  # reserved
+    p+=4  # all events (swf >= 6)
+    while True:
+        ev=struct.unpack_from("<I",d,p)[0]
+        if ev==0:p+=4;break
+        sz=struct.unpack_from("<I",d,p+4)[0];p+=8
+        q=p
+        if ev&0x20000:q+=1   # KeyPress event bit 17
+        blocks.append(("clip",d[q:p+sz]));p+=sz
+    return p
+def collect(d,p,end,blocks,stats):
+    for t,q,l in tags(d,p,end):
+        stats[t]+=1
+        if t==12:blocks.append(("doaction",d[q:q+l]))
+        elif t==59:blocks.append(("doinit",d[q+2:q+l]))
+        elif t==39:collect(d,q+4,q+l,blocks,stats)
+        elif t in(26,70):
+            flags=d[q];f2=d[q+1] if t==70 else 0;r=q+(2 if t==70 else 1)
+            r+=2
+            if t==70 and (f2&8 or (f2&0x10 and flags&2)):_,r=cstr(d,r)
+            if flags&2:r+=2
+            if flags&4:r=matrix_end(d,r)
+            if flags&8:r=cxform_end(d,r,True)
+            if flags&0x10:r+=2
+            if flags&0x20:_,r=cstr(d,r)
+            if flags&0x40:r+=2
+            if t==70:
+                if f2&1:r=filters_end(d,r)
+                if f2&2:r+=1
+                if f2&4:r+=1
+            if flags&0x80:
+                clip_actions(d,r,q+l,blocks)
+        elif t==34:
+            # DefineButton2
+            r=q+2;r+=1;aoff=struct.unpack_from("<H",d,r)[0];start=r;r+=2
+            if aoff:
+                r=start+aoff
+                while True:
+                    sz=struct.unpack_from("<H",d,r)[0]
+                    cond=struct.unpack_from("<H",d,r+2)[0]
+                    nxt=r+sz if sz else q+l
+                    blocks.append(("button",d[r+4:nxt]));r=nxt
+                    if sz==0:break
+
+def push_items(pl):
+    p=0;out=[]
+    while p<len(pl):
+        t=pl[p];p+=1
+        if t==0:s,p=cstr(pl,p);out.append((0,s))
+        elif t==1:out.append((1,struct.unpack_from("<f",pl,p)[0]));p+=4
+        elif t in(2,3):out.append((t,None))
+        elif t in(4,5,8):out.append((t,pl[p]));p+=1
+        elif t==6:
+            lo,hi=struct.unpack_from("<II",pl,p);out.append((6,struct.unpack("<d",struct.pack("<II",hi,lo))[0]));p+=8
+        elif t==7:out.append((7,struct.unpack_from("<i",pl,p)[0]));p+=4
+        elif t==9:out.append((9,struct.unpack_from("<H",pl,p)[0]));p+=2
+        else:raise ValueError("push type %d"%t)
+    return out
+def func_name(op,pl):
+    n,p=cstr(pl,0)
+    if op==0x9B:
+        k=struct.unpack_from("<H",pl,p)[0];p+=2
+        for _ in range(k):_,p=cstr(pl,p)
+        return n,k,struct.unpack_from("<H",pl,p)[0]
+    k=struct.unpack_from("<H",pl,p)[0];p+=2;reg=pl[p];fl=struct.unpack_from("<H",pl,p+1)[0];p+=3
+    for _ in range(k):p+=1;_,p=cstr(pl,p)
+    return n,k,struct.unpack_from("<H",pl,p)[0]
+
+
+raw = {f: open(f, "rb").read() for f in GFX}
+check("136 .gfx files, all 'GFX' version 8 whose length field equals the file size",
+      len(GFX) == 136 and all(d[:4] == b"GFX\x08" and struct.unpack_from("<I", d, 4)[0] == len(d) for d in raw.values()), "")
+top, nested, fps = collections.Counter(), collections.Counter(), collections.Counter()
+blocks_all = []
+for f, d in raw.items():
+    p = rect_end(d, 8)
+    fps[(d[p + 1], d[p])] += 1
+    p += 4
+    for t, q, l in tags(d, p, len(d)):
+        top[t] += 1
+        if t == 39:
+            for t2, _, _ in tags(d, q + 4, q + l):
+                nested[t2] += 1
+    blocks = []
+    collect(d, p, len(d), blocks, collections.Counter())
+    blocks_all += [(f, k, b) for k, b in blocks]
+check("frame rates 30 fps (110 files), 60 fps (23), 12 fps (3)", fps == {(30, 0): 110, (60, 0): 23, (12, 0): 3}, str(dict(fps)))
+check("top-level tag histogram (25 tag types; 232 DoAction, 26 DoInitAction, 2093 DefineSprite, 1466 ExternalImage, 79 DefineFont3, 1 DefineButton2)",
+      dict(top) == {0: 136, 1: 6092, 2: 996, 9: 136, 12: 232, 22: 338, 26: 8050, 28: 81, 32: 49, 34: 1, 37: 1241, 39: 2093, 43: 118, 46: 9, 56: 1556,
+                    59: 26, 69: 136, 70: 86, 71: 146, 74: 1071, 75: 79, 77: 3, 83: 104, 1000: 136, 1001: 1466}, str(sorted(top.items())))
+check("tags inside the 2093 sprites (9 tag types, 2527 DoAction frame scripts, 170567 PlaceObject2); no font, text or import tag inside a sprite",
+      dict(nested) == {0: 2093, 1: 68331, 12: 2527, 15: 142, 26: 170567, 28: 2602, 43: 1729, 45: 656, 70: 3111}, str(sorted(nested.items())))
+# GFx extensions
+bad = 0
+for d in raw.values():
+    p = rect_end(d, 8) + 4
+    for t, q, l in tags(d, p, len(d)):
+        if t == 1000:
+            ver, flg, fmt = struct.unpack_from("<HIH", d, q)
+            r = q + 8
+            r += 1 + d[r]
+            r += 1 + d[r]
+            bad += (ver, r - q) != (0x214, l)
+check("ExporterInfo (1000) = u16 version 0x214, u32 flags, u16 bitmap format, Pascal prefix, Pascal movie name; fills the tag in all 136 files", bad == 0, str(bad))
+imgs = collections.Counter()
+bad = 0
+for d in raw.values():
+    p = rect_end(d, 8) + 4
+    for t, q, l in tags(d, p, len(d)):
+        if t == 1001:
+            i, fmt, w, h = struct.unpack_from("<HHHH", d, q)
+            r = q + 8
+            r += 1 + d[r]
+            n = d[r]
+            fn = d[r + 1:r + 1 + n]
+            r += 1 + n
+            bad += r != q + l
+            imgs[(fmt, fn[-4:])] += 1
+check("ExternalImage (1001) = u16 id, u16 format, u16 width, u16 height, Pascal name, Pascal file name; 1466 tags, all .tga (format 0: 1367, format 13: 99)",
+      bad == 0 and imgs == {(0, b".tga"): 1367, (13, b".tga"): 99}, str(dict(imgs)))
+exports, imports = [], []
+for d in raw.values():
+    p = rect_end(d, 8) + 4
+    for t, q, l in tags(d, p, len(d)):
+        if t == 56:
+            c = struct.unpack_from("<H", d, q)[0]
+            r = q + 2
+            for _ in range(c):
+                n, r = cstr(d, r + 2)
+                exports.append(n)
+            assert r == q + l
+        elif t == 71:
+            u, r = cstr(d, q)
+            c = struct.unpack_from("<H", d, r + 2)[0]
+            r += 4
+            for _ in range(c):
+                n, r = cstr(d, r + 2)
+                imports.append((u, n))
+            assert r == q + l and d[q + len(u) + 1:q + len(u) + 3] == b"\x01\x00"
+check("ExportAssets (56): 1556 tags, 1556 exported symbols (483 distinct); ImportAssets2 (71): 146 tags, 146 imported symbols from 4 distinct URLs (gfxfontlib.swf x3, ExportedObjects.swf)",
+      (len(exports), len(set(exports)), len(imports), len({u for u, _ in imports})) == (1556, 483, 146, 4), str((len(exports), len(set(exports)), len(imports))))
+# ActionScript
+hist, fn_named, fn_anon, consts, pushstr, ptypes, pools = collections.Counter(), collections.Counter(), 0, set(), set(), collections.Counter(), []
+bad = []
+for f, k, b in blocks_all:
+    try:
+        acts = disasm(b)
+    except Exception as e:
+        bad.append((f, k, str(e)))
+        continue
+    for off, op, pl in acts:
+        hist[op] += 1
+        if op in (0x9B, 0x8E):
+            n, _, _ = func_name(op, pl)
+            if n:
+                fn_named[n] += 1
+            else:
+                fn_anon += 1
+        elif op == 0x88:
+            c = struct.unpack_from("<H", pl)[0]
+            q = 2
+            for _ in range(c):
+                s, q = cstr(pl, q)
+                consts.add(s)
+            assert q == len(pl)
+            pools.append(c)
+        elif op == 0x96:
+            for t, v in push_items(pl):
+                ptypes[t] += 1
+                if t == 0:
+                    pushstr.add(v)
+kinds = collections.Counter(k for _, k, _ in blocks_all)
+check("2785 action blocks (2759 DoAction incl. sprite frame scripts, 26 DoInitAction; no clip actions, no button actions) all decode linearly and end exactly on End",
+      not bad and kinds == {"doaction": 2759, "doinit": 26}, str(bad[:2]))
+check("44737 actions, 49 distinct opcodes plus End; Push 15912, GetMember 5989, GetVariable 4488, SetMember 2614, CallMethod 1373, DefineFunction 493, DefineFunction2 480",
+      sum(hist.values()) == 44737 and len(hist) == 50 and (hist[0x96], hist[0x4E], hist[0x1C], hist[0x4F], hist[0x52], hist[0x9B], hist[0x8E]) == (15912, 5989, 4488, 2614, 1373, 493, 480),
+      str(len(hist)))
+absent = sorted(OPS[o] for o in OPS if o not in hist)
+check("opcodes never used: Try, With, Throw, CastOp, ImplementsOp, Delete2, Enumerate, Enumerate2, TargetPath, WaitForFrame, ... (the VM can omit exceptions, with and typed casts)",
+      all(x in absent for x in ("Try", "With", "Throw", "CastOp", "ImplementsOp", "Delete2", "Enumerate", "Enumerate2", "TargetPath", "WaitForFrame", "WaitForFrame2", "CloneSprite", "RemoveSprite", "StartDrag", "EndDrag")),
+      str(absent))
+check("Push value types: constant8 15857, register 3683, integer 2571, boolean 1137, double 825, string 695, undefined 85, null 44 (no float, no constant16); ConstantPool: 198 pools of up to 187 entries, 2231 distinct strings",
+      dict(ptypes) == {8: 15857, 4: 3683, 7: 2571, 5: 1137, 6: 825, 0: 695, 3: 85, 2: 44} and len(pools) == 198 and max(pools) == 187 and len(consts) == 2231, str(dict(ptypes)))
+check("functions: 473 distinct names for 714 named definitions, 259 anonymous (assigned to members)", (len(fn_named), sum(fn_named.values()), fn_anon) == (473, 714, 259), str((len(fn_named), sum(fn_named.values()), fn_anon)))
+rows = [l.rstrip("\n").split("\t") for l in open(ROOT + "/specs/data/gfx_commands.tsv") if not l.startswith("#")][1:]
+cmdn = {r[1] for r in rows if r[1]}
+strip = lambda n: re.sub(r"^_(root|level0)\.", "", n).split(".")[-1]
+defd = sum(1 for n in cmdn if strip(n) in fn_named)
+instr = sum(1 for n in cmdn if strip(n) in consts | pushstr | set(fn_named))
+check("the 324 typed commands bind 261 distinct ActionScript names (specs/data/gfx_commands.tsv); 252 are named function definitions in the movies, 257 occur as strings of the bytecode",
+      (len(rows), len(cmdn), defd, instr) == (324, 261, 252, 257), str((len(rows), len(cmdn), defd, instr)))
+nfont = sum(1 for d in raw.values() for t, _, _ in tags(d, rect_end(d, 8) + 4, len(d)) if t == 75)
+check("79 DefineFont3 tags; no DefineFont/DefineFont2/DefineText: all text is DefineEditText (1241)", nfont == 79 and not any(top[t] for t in (10, 13, 11, 33, 48, 73)), "")
 done()
