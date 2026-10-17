@@ -36,6 +36,7 @@
 - [34 — The level crate](34-level-crate.md)
 - [35 — Render states and vertex declarations](35-render-states.md)
 - [36 — The driving crate](36-driving-crate.md)
+- [37 — The scene renderer](37-scene-renderer.md)
 - Review
   - [Review plan](review/00-plan.md)
   - [Ch. 0 — Foreword](review/00-foreword.md)

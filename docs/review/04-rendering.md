@@ -235,7 +235,7 @@ switch (jump table `0x9fbe60`, byte table `0x9fbe74`, 24 codes; anything above i
   filter half-float textures the table itself is not adapted, only this target **[inf]**.
 - **[obs]** The back buffer (`0x78f2f0`) is `A8R8G8B8` with a `D24S8` depth buffer: the HDR targets are intermediate; the final image
   is written at 8 bits per channel. No full-resolution HDR target appears in the table: the scene colour target that feeds the half,
-  quarter and eighth reductions is not identified **[?]** (`FullScreenPingPong` is 8-bit).
+  quarter and eighth reductions is not in this table; it is the node `color` of the lighting pass, `A16B16G16R16F` at the render size (`docs/37` section 2.2) (`FullScreenPingPong` is 8-bit).
 - **[obs]** The probe `0x50d340` also tests depth-texture formats (`INTZ`, `RAWZ`, `DF24`, `DF16`) and `D24S8` as a last resort, stored at
   `+0xb54`.
 

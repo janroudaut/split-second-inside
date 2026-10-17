@@ -33,7 +33,7 @@ Code in `ss/ss-render`. Marks: **[obs]** measured by a check, **[inf]** inferred
 - **[obs]** Only `EightScreenHDR_1` falls back (to 8 bits) when A16B16G16R16F cannot be filtered; the other HDR targets are unconditional in the exe. `format_for` does the same: for them it returns `None` and `RenderTargets::new` reports the target by name instead of silently adapting.
 - Capability probing (`Caps::probe`): `get_texture_format_features` of `Rgba16Float` (renderable, sampleable, filterable) and `R32Float` (renderable, sampleable). **R32Float is never filtered**: the luminance chain is read with `textureLoad`.
 - Depth: the exe probes `INTZ`, `RAWZ`, `DF24`, `DF16`, then `D24S8` (`0x50d340`, **[obs]**). wgpu offers no vendor FourCC formats; `pick_depth` keeps the order with `Depth24Plus`, `Depth16Unorm`, `Depth24PlusStencil8` **[inf]** as counterparts.
-- `TargetId::Scene`: a full-resolution `Rgba16Float` colour target owned by the caller's scene pass. It is **not** in the exe table; its real counterpart is unidentified **[?]** (chapter 4, 3.5).
+- `TargetId::Scene`: a full-resolution `Rgba16Float` colour target owned by the caller's scene pass. It is **not** in the table of `0xae7bd0`; its counterpart is the node `color` of the lighting pass (`0xb217c0`, code 0x13, render size), on which `alpha` and `corona` also draw **[obs]** (`docs/37` section 2.2).
 
 ## 4. Passes (`post.wgsl`, `post.rs`)
 
@@ -58,7 +58,7 @@ All entries are one fullscreen triangle, uniforms as 16 `vec4` (the layout of th
 
 | # | Slot | Reads | Writes |
 |---|---|---|---|
-| 1 | TODO scene (G-buffer, deferred lighting, transparency, low-res composite) | | `Scene` |
+| 1 | scene: G-buffer, lighting, `alpha`, `corona` (`ss-scene`, docs/37; lighting and the low-res composite still TODO) | | `Scene` |
 | 2-4 | `DownSample2x2` x3 | `Scene`, `HalfHdr`, `QuartHdr` | `HalfHdr`, `QuartHdr`, `EightHdr` |
 | 5 | `LogLuminance` | `EightHdr` | `AL_Zero_` |
 | 6 | TODO luminance reduction (`AL_Two_` unused) | | |
@@ -74,7 +74,7 @@ The half/quarter/eighth chain from `Scene`, the placement of `AL_One_` as exposu
 
 ## 6. Not done / open
 
-- **[?]** Scene render itself (G-buffer, lighting, shadows, particles, sector draw): needs `ss-assets`, `ss-shader` output and the draw order of `0x4b7bb0`.
+- **[?]** Scene render itself: the G-buffer and forward phases are in `ss-scene` (`docs/37`); lighting, shadows, particles and the sector draw are not.
 - **[?]** The luminance reduction between the 16x16 log texture and the average; number and kind of passes.
 - **[?]** Values and fill code of `A`, `B`, `W`, `g`, `w`, `K`, bloom curve, blur weights; which tone mapper is default; the older `ToneMapper_*` set.
 - **[?]** Clamped-rectangle variants of `GaussianFilter`, depth-of-field, motion blur, lens flare, light shafts, colour cube, letterbox, vignette, `Scene` owner.
