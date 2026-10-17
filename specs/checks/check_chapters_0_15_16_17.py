@@ -229,7 +229,7 @@ check("ss-render depends on wgpu only (not ssark or ss-engine) and its only shad
       "ssark" not in rc and "ss-engine" not in rc and sorted(os.listdir(ROOT + "/ss/ss-render/src")) == ["lib.rs", "triangle.wgsl"], "")
 check("ss/.tools holds the project-local wasm-bindgen (no global install)", os.path.isfile(ROOT + "/ss/.tools/bin/wasm-bindgen"), "")
 reg = open(ROOT + "/docs/21-decision-registry.md").read()
-rows = re.findall(r"^\| ([CB]\d) \| .*? \| (.*?) \| .*\|$", reg.split("## Summary table")[1].split("\n---\n")[0], re.M)
+rows = re.findall(r"^\| ([CB]\d+) \| .*? \| (.*?) \| .*\|$", reg.split("## Summary table")[1].split("\n---\n")[0], re.M)
 st = collections.Counter("decided" if "decided" in x else "in progress" if "progress" in x else "result" if "result" in x else "inferred" if "inferred" in x
                          else "resolved" if "resolved" in x else "open" for _, x in rows)
 check("decision registry: 16 entries (C1..C10, B1..B6): 8 decided, 1 in progress, 1 result, 1 inferred, 5 resolved, 0 open",
