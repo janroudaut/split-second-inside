@@ -49,6 +49,6 @@ check("section 8.1 (exe table) documents the same ids: actions 41, 42, 43, 44 an
 web = rd("ss/ss-web/src/lib.rs") + rd("ss/ss-web/src/touch.rs")
 check("web glue lives in ss-web, calls TouchPad and pushes into an EventInput", "TouchPad" in web and "EventInput" in web and "pointerdown" in web)
 check("ss-web Cargo.toml adds no crate, only web-sys features", re.findall(r"^([\w-]+)(?:\.workspace)? = ", rd("ss/ss-web/Cargo.toml").split("[dependencies]")[1], re.M)
-      == ["ss-engine", "ss-render", "ss-display", "wgpu", "js-sys", "wasm-bindgen", "wasm-bindgen-futures", "web-sys"])
+      == ["ss-engine", "ss-render", "ss-display", "ss-game", "ss-pad", "wgpu", "js-sys", "wasm-bindgen", "wasm-bindgen-futures", "web-sys"])
 check("registry: C8 present", "| C8 |" in rd("docs/21-decision-registry.md"))
 done()

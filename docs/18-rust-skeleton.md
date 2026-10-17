@@ -255,7 +255,7 @@ New crate `ss/ss-pad` (`#![forbid(unsafe_code)]`), the only one that depends on 
 
 Tests: `cargo test -p ss-pad`, 6 tests (connect / disconnect, face buttons, analog triggers, unfiltered sticks, D-pad axes, fold into the original `DiState` with POV 9000).
 
-**[?]** Not run against a real pad (none attached): the actual gilrs mapping of an Xbox 360 pad (Linux evdev, browser Gamepad API) is unverified, as is the wiring into the `ss-native` / `ss-web` loops, which is not done yet.
+**[?]** Not run against a real pad (none attached): the actual gilrs mapping of an Xbox 360 pad (Linux evdev, browser Gamepad API) is unverified, as is the wiring into the `ss-native` / `ss-web` loops, which is done in P6b (docs/32 section 7); the loops ran without a pad attached.
 
 ### 8.4b Test with a physical pad (browser path)
 
@@ -304,7 +304,7 @@ Harness: `tools/web-test/` (page, Chromium wrapper, README). Release `ss_web.was
 - Where the vehicle model consumes steering (the curves `Sensitivity`, `TimeSteeringToSensitivity` of the vehicle parameters) and whether anything between the action value and the driving model adds a dead zone or curve.
 - Trigger polarity and Y orientation of the Xbox 360 DirectInput driver (needs a device or the driver documentation).
 - Force feedback and rumble behaviour (`Rumble/OnDrift` strings, magnitude formula at `0x40feec`).
-- Wiring of `ss_pad::pump` into the native and web loops, a test with a real pad, and a Windows build.
+- A test of the loops with a real pad. Wiring of `ss_pad::pump` into the native and web loops is done (docs/32 section 7); the Windows build runs through `tools/win-run.sh`.
 
 ### 8.7 Virtual controller (touch devices, decision C8)
 
@@ -347,7 +347,7 @@ Web glue (`ss-web`, wasm only; `touch_start(force)`, `touch_set_haptics(on)`, `t
 - Shown when forced, or when `(pointer: coarse)` matches and no `gamepadconnected` event is outstanding; hidden again when a gamepad connects. Browsers fire that event only after the first pad input **[inf]**, so a pad already plugged in is noticed late.
 - Safe-area insets are read from CSS `env(safe-area-inset-*)` through a hidden probe element; they are non-zero only if the page sets `viewport-fit=cover`.
 - Haptics: `navigator.vibrate(12 ms)` on each button press, off by default (modern option; the original rumble is driven by game events, not by pressing controls).
-- Events go to a thread-local `EventInput`; a game loop will poll it with `Input::poll` next to the `ss-pad` / Gamepad API events (not wired yet).
+- Events go to a thread-local `EventInput`; the web loop (`start_loop`, docs/32 section 7) drains the `ss-pad` / Gamepad API events into it and polls it with `Input::poll` once per update.
 
 Tests: `cargo test -p ss-engine`, 17 tests in `touch.rs`: stick extremes and release (fixed), radial clamp, no dead zone, floating origin travelling, steering / throttle / brake / look-back / eight buttons through the real table, two simultaneous touches, second finger on the stick, two fingers on a button, slide-off, cancel and unknown pointers, resize re-layout, layouts inside the safe area without overlap for six resolutions and insets, degenerate viewport, disconnect.
 
@@ -362,7 +362,7 @@ Browser: `tools/web-test/touch.html` loads the release wasm in headless Chromium
 | `--display-rate` | `original`, `match`, `uncapped` or Hz (`144`, `143.9`) | `original` (30 Hz) | display-rate setting, clamped to the monitor rate (decision C9, `docs/32`) |
 | `--adapter` | `auto`, an index, or a name substring | `auto` | adapter override; `SS_ADAPTER` is the environment equivalent, the flag wins (decision C10) |
 
-Both accept `--flag value` and `--flag=value`. The first other argument is still the `.ark` archive. An unknown `--option` exits with code 2. At start, the adapter list, the choice, the monitor rate, the offered rates and the plan are printed.
+Environment: `SS_FRAMES=<n>` exits after n frames and prints the rate report, `SS_SPIN_MS=<ms>` overrides the spin tail of the timer pacing. Both flags accept `--flag value` and `--flag=value`. The first other argument is still the `.ark` archive. An unknown `--option` exits with code 2. At start, the adapter list, the choice, the monitor rate, the offered rates and the plan are printed.
 
 ## 9. Errors
 

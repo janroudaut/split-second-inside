@@ -64,7 +64,7 @@ flowchart LR
 
 ### 3.6 Pacing details
 - `Pacer::next_deadline(now)`: previous deadline plus one period, never earlier than now; a late frame restarts at once and re-anchors, with no burst (same no-catch-up rule as the original loop, `docs/26`).
-- `SPIN_S` = 2 ms is a tuning constant **[?]**: Windows default timer granularity (15.6 ms) overshoots a plain sleep; the value was not measured on Windows.
+- `SPIN_S` = 2 ms is a tuning constant. Measured on Windows in section 7: the mean rate does not depend on it (0, 0.5 and 2 ms give 144.0 fps), so it only trades CPU time for the jitter of the frame start; the value is kept and `SS_SPIN_MS` overrides it natively.
 
 ## 4. Adapter selection (C10)
 
@@ -90,7 +90,7 @@ An override that matches nothing, is out of range or cannot present falls back t
 One line per adapter (`[i] name (vendor, type, api, driver, surface ok|rejected)`), then `adapter [i] ...: <basis>`, then the monitor rate, the offered rates and the plan.
 
 ### 4.4 Web
-**[inf]** The browser chooses the adapter; `ss-web` passes `PowerPreference::HighPerformance` as a hint. The cap is the measured cadence; presentation is Fifo-like (no mode choice). `ss-web` has no frame loop yet, so the plan is exported (`display_plan`) but not applied.
+**[inf]** The browser chooses the adapter; `ss-web` passes `PowerPreference::HighPerformance` as a hint. The cap is the measured cadence; presentation is Fifo-like (no mode choice). `ss-web` applies the plan in its `requestAnimationFrame` loop (section 7).
 
 ## 5. Verification
 **[obs]** `cargo test -p ss-display`: 21 tests on tables of monitors (60, 75, 100, 120, 144, 165, 240 Hz, 59.94, variable refresh, unknown) and of adapter sets (Intel + NVIDIA laptop with DX12 and Vulkan entries for both GPUs and the Basic Render Driver, AMD APU + dGPU, single iGPU, llvmpipe alone, desktop NVIDIA, virtual adapter, reversed order, rejected surface). `wasm32-unknown-unknown` builds `ss-display` and `ss-web`.
@@ -101,8 +101,7 @@ One line per adapter (`[i] name (vendor, type, api, driver, surface ok|rejected)
 
 ## 6. Not done
 - Variable-refresh detection; battery-aware choice (a "low power" preference).
-- A settings screen: `offered_rates` is ready, the menu belongs to the interface work.
-- Applying the plan in a browser frame loop.
+- A settings screen: `offered_rates` and `set_display_rate` are exposed (section 7.3), the menu belongs to the interface work.
 
 ## Test on the user's Windows laptop (2026-10-17)
 
@@ -117,5 +116,44 @@ Hardware: Intel Iris Xe + NVIDIA GeForce RTX 3070 Ti Laptop GPU, a 240 Hz panel.
 | Measured pacing (frames over wall time, startup of 2.8 s subtracted): 30 Hz about 31 fps, 60 Hz about 63, 144 Hz 152 fps (+5.8 %), 240 Hz 247.6 fps (+3 %), uncapped about 496 fps for the triangle. | [obs], approximate |
 | In Chrome on the same machine the three WebGPU power preferences all return the Intel Iris Xe: the web build cannot select the NVIDIA GPU. | [obs] |
 
-**[?]** The 144 Hz timer plan overshoots by about 6 %: the 2 ms spin and the Windows sleep granularity were not tuned (a higher-resolution timer is the candidate). Whether FIFO presentation gates frames on a 240 Hz panel in windowed mode, or the compositor does, was not isolated. DX12 is preferred over Vulkan by hypothesis; both work. The window opens on the desktop during the runs.
+**[obs]** The apparent 6 % overshoot of the 144 Hz plan was a measurement artefact (the start-up time was subtracted by estimate); section 7.2 measures it inside the program and finds no overshoot. Whether FIFO presentation gates frames on a 240 Hz panel in windowed mode, or the compositor does, was not isolated. DX12 is preferred over Vulkan by hypothesis; both work. The window opens on the desktop during the runs.
 
+## 7. Platform loops (task P6b)
+
+Both platforms now run the same loop: `ss_game::DisplayLoop::frame` (pump, update when ticks are due, render once with `alpha`), fed with measured real time, on top of the plan of this crate.
+
+```mermaid
+flowchart LR
+  T["winit redraw (native)<br/>requestAnimationFrame (web)"] --> P["pacing<br/>Pacer + sleep/spin, or rAF skip"]
+  P --> F["DisplayLoop::frame(dt)"]
+  F --> PU["pump: ss_pad::pump<br/>(+ touch overlay, web)"] --> EI["EventInput"]
+  F -->|"ticks > 0"| U["update: ticks += n, Input::poll"]
+  F --> R["render: ss-render triangle and clear"]
+```
+
+`DisplayRate::for_target(plan.target_hz)` selects the tick logic: a 30 Hz target keeps the original `FrameLoop` (2 ticks per 1/30 s, `alpha` = 1); every other target, vsync-locked or unbounded included, uses the 1/60 s accumulator. Only 30 Hz changes the ticks; the other `DisplayRate` classes differ in their advisory `sleep_ms`, which both hosts ignore because the plan paces. The update is a counter and a `Input::poll` for now (no simulation is attached), the render ignores `alpha` (the triangle has no moving state).
+
+### 7.1 Native (`ss-native`)
+- The pump is `ss_pad::pump` on a `Gilrs` (the crate re-exports the type); when the backend cannot start (no udev), the loop runs without pads and logs it.
+- The timer plan is unchanged: deadline from `Pacer`, `std::thread::sleep` to the deadline minus the spin tail, then a spin. **[inf]** On Windows `std::thread::sleep` already uses a high-resolution waitable timer (Rust 1.93), so no extra timer is needed; a direct `CreateWaitableTimer` call would need `unsafe`, which the project forbids.
+- At exit (`SS_FRAMES`), a report gives the mean rate and the tick rate after ten warm-up frames and the interval extremes. `SS_SPIN_MS` overrides the spin tail. `tools/win-run.sh` forwards `SS_FRAMES`, `SS_SPIN_MS` and `SS_ADAPTER` to the Windows process.
+
+### 7.2 Measurements (Windows laptop of the section above, 240 Hz panel, 600 frames, DX12 on the RTX 3070 Ti)
+| Setting | Mean rate | Ticks per second | Frame interval range |
+|---|---|---|---|
+| 30 | 30.00 fps | 60.00 | 30.9 to 35.8 ms |
+| 60 | 60.00 | 60.00 | 12.5 to 20.8 ms |
+| 120 | 120.01 | 60.11 | 5.6 to 11.0 ms |
+| 144 | 144.02 | 59.90 | 4.3 to 9.8 ms |
+| 165 | 165.00 | 59.95 | 3.7 to 8.5 ms |
+| 240 (vsync-locked) | 240.02 | 59.90 | 1.7 to 6.8 ms |
+| uncapped (Mailbox) | 479.95 | 59.48 | 0.5 to 5.0 ms |
+
+**[obs]** The mean rate equals the target at every setting and the simulation runs at 60 ticks per second whatever the display rate. The interval spread is the fixed 240 Hz refresh quantising the frames (4.17 ms steps), the "uneven" cadence of section 3.4, not a pacing error. Spin tail 0, 0.5 and 2 ms at 144 Hz: 144.03, 143.99, 144.01 fps. The earlier 6 % figure came from subtracting an estimated start-up time. **[?]** The report measures when the loop starts a frame, not when the frame reaches the screen; no capture-based check of the presented cadence was made.
+
+### 7.3 Web (`ss-web`) and settings hook
+- `start_loop(setting)` (after `start`) measures the refresh rate, builds the plan and runs a `requestAnimationFrame` loop. A timer plan skips callbacks until half a monitor period before its deadline, so 144 on a 240 Hz panel runs on every second or third callback (uneven by physical limit). The loop reads rAF timestamps for `dt`.
+- Input: `ss_pad::pump` drains the browser Gamepad API through `gilrs` into the same thread-local `EventInput` as the touch overlay (`touch::with_input`), then `update` polls it.
+- Settings hook: `offered_rates(refresh_mhz)` returns the menu rates; `set_display_rate(setting)` re-plans the running loop and returns the plan text; `loop_stats()` reports frames and ticks. Natively the same function is `ss_display::offered_rates(&caps)`; a menu only has to call it and restart the plan.
+- **[obs]** Harness `tools/web-test/loop.html` in Chrome on the Windows laptop (WebGPU, 240 Hz): original setting for 2 s gives 60 frames and 120 ticks (30 fps, 2 ticks per frame); switching to uncapped gives 430 frames and 237 ticks in the next 2 s, with the plan text `locked to vsync` (the browser exposes no Mailbox). Headless Chromium does not run `requestAnimationFrame`, so the loop cannot be tested there.
+- **[?]** Not verified: a physical pad through the loop (the Gamepad path itself is the one of docs/18 section 8.4b), a touch device, rates other than the original and uncapped in the browser, a 144 Hz monitor.

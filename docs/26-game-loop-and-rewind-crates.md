@@ -57,7 +57,7 @@ Modules `ss-game::display` and `ss-game::interp`; integration tests in `ss-game/
 - Rewind: `FrameHistory::frame` is read-only; the host pushes the restored frame into the pair. Playback start and loop wrap are teleports; consecutive indices push; a repeated index (half speed) is a `hold` and the sampling uses `span = 2`, which is continuous at the push (tests `playback_*`, `half_speed_*`, `loop_wrap_teleports`). The drawn state lags the simulation by one tick (standard cost of interpolation). The `ss-rewind` model replays forward only; descending sequences work identically since the pair is direction-agnostic (test `backward_stepping_*`).
 - `Timebase::{Simulation, WallClock}` flags an effect; wall-clock effects are drawn with real time, never interpolated.
 
-Open **[?]**: which effects of the original are wall-clock driven (only `0x50cf60`, the frame dt, is known to read the clock); the platform wiring (`ss-native`, `ss-web` call `DisplayLoop::frame`); a settings UI.
+Open **[?]**: which effects of the original are wall-clock driven (only `0x50cf60`, the frame dt, is known to read the clock); a settings UI (the hooks exist, docs/32 section 7.3). The platform wiring is done: `ss-native` and `ss-web` call `DisplayLoop::frame` (docs/32 section 7); `DisplayRate::for_target` maps an arbitrary target to the tick class.
 
 ## 4. Checks
 
