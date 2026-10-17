@@ -482,7 +482,7 @@ fn drone_takedown(cfg: &CrashConfig, ctx: &CrashCtx, body: &mut impl CrashBody, 
     body.set_linear_velocity([v[0] * f, v[1] * f, v[2] * f, v[3] * f]);
 }
 
-/// `0x8cd730(this = state, ctx)`. Handlers not transcribed yet leave the state untouched beyond the common work.
+/// `0x8cd730(this = state, ctx)`: the classification, the handler of the state (all eight are transcribed) and the common ramps.
 pub fn update(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body: &mut impl CrashBody, other: Option<&dyn RigidBodyView>, rng: &mut Lcg) {
     let prev = st.state();
     if prev == NORMAL && ctx.kind != 7 {
