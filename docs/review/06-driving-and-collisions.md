@@ -23,6 +23,8 @@ historical knowledge. Code excerpts are **disassembler output**, not original so
 
 ## 1. Who drives the car?
 
+The dead-code measurement of the kit across Havok as a whole (11.9 % of the library referenced by nothing, the kit as its largest self-contained dead module) is in [chapter 14](14-middleware.md) §3.
+
 ### 1.1 The first reading, and what contradicted it
 The settings file `/Vehicles/Handling/Default` uses the vocabulary of Havok's vehicle kit: groups `Aerodynamics`, `Braking`, `Engine`, `Steering`, `Suspension`, `Transmission`, `VelocityDamping`,
 `Wheels`, `InputRates` (with a `Havok_Specific` subgroup) and `RigidBody`, and six of its setting names are identical, up to case, to reflected Havok field names that also exist in the executable

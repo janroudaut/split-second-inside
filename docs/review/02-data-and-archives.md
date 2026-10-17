@@ -310,7 +310,7 @@ All of the following are decoded from the extracted data alone and locked by the
   of entries), and how the 5,409 stream entries without a model under the `.stream` rule are named.
 - **[?]** Whether the second table of `0x5710c0` (searched by string) holds override names or something else, and who fills it.
 - **[?]** Which part of a prefixed name (`data|...`, `installData|...`) is hashed and how `\` is handled (§4.2).
-- **[?]** Why the studio chose LZSS although zlib is linked (§3).
+- **[?]** Why the studio chose LZSS although zlib is linked (§3). [Chapter 14](14-middleware.md) §5 refines the premise: that zlib sits inside Quazal and is entered only from the network compression path, so it was never available to the archive loader as a game service **[obs]**; the reason for LZSS stays unknown.
 - **[?]** Why the sniffed counts (12,361 `r0108`, 3,918 `IRDS`, 1,280 `RDHS`, 1,280 `CXF`, 195 packfiles) exceed the extracted-file counts of `docs/17` and `docs/16` (12,346, 3,899, 1,274, 1,271, 193). The
   extraction predates the latest names and counts files by extension, so renamed files may account for the gap; this is not reconciled.
 - **[?]** Audio: no `.fev` or `.fsb` candidate from 272,583 FMOD identifiers gave a hit, so audio banks are probably not addressed through `audio/<name>.fev` in the archives (`docs/03`).

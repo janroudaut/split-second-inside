@@ -356,6 +356,8 @@ event path (`particles/particles/dust`, `nem_truck/Truck/BarrelTrail_Red`…).
 
 ## 8. Home-made over the middleware, linked but unused
 
+The import-level view of FMOD and Bink (92 of 1,114 and 16 of 71 exports, studio code only) is in [chapter 14](14-middleware.md) §6.
+
 | Item | Nature | Evidence |
 |---|---|---|
 | Command queue + audio thread + 52-handler table | **home-made** (bypasses `System::update` and any direct call from the game thread) | [obs] |

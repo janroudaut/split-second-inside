@@ -420,6 +420,8 @@ a computed base would not be seen, so this is "direct references only"):
 
 ## 7. Linked, unused, or written over a middleware
 
+The library-level shares (what part of Havok, Scaleform and Quazal is reached) are in [chapter 14](14-middleware.md); this section lists the items of memory and tasks only.
+
 | Item | Status | Mark |
 |---|---|---|
 | `JobStream` interfaces | one implementation (`GenericImpl`) each; the interface was designed for several back-ends | [obs] one implementation, [inf] reason |

@@ -124,9 +124,12 @@ Two consequences follow for a reader.
 | No. | Chapter | State when this was written |
 |---|---|---|
 | 0 | this foreword | written |
+| 1 | [Overview](01-overview.md) | written |
+| 2 | [Data and archives](02-data-and-archives.md) | written |
 | 3 | [Startup and main loop](03-main-loop.md) | written |
 | 4 | [Rendering](04-rendering.md) | written |
 | 5 | [Physics: Havok and its layer](05-physics.md) | written |
+| 6 | [Driving and collisions](06-driving-and-collisions.md) | written |
 | 7 | [Powerplays, Nemesis and rewind](07-powerplays-and-rewind.md) | written |
 | 8 | [Artificial intelligence](08-ai.md) | written |
 | 9 | [Audio](09-audio.md) | written |
@@ -134,10 +137,12 @@ Two consequences follow for a reader.
 | 11 | [Network](11-network.md) | written |
 | 12 | [Memory, tasks and streams](12-memory-and-streaming.md) | written |
 | 13 | [Internal tools](13-internal-tools.md) | written |
+| 14 | [The middlewares](14-middleware.md) | written |
 | 15 | [Platforms and console legacy](15-platforms.md) | written |
 | 16 | [What the port learned](16-what-the-port-learned.md) | written |
 | 17 | [Annexes](17-annexes.md) | written |
-| 1, 2, 6, 14 | overview, data and archives, driving and collisions, the middlewares | [01](01-overview.md), [02](02-data-and-archives.md), [06](06-driving-and-collisions.md), [14](14-middleware.md) |
+
+All eighteen chapters are written. An editorial pass over the whole set (chapters 0 to 17) reconciled the figures that two chapters measured differently (the Scaleform and Quazal zones of chapters 10 and 11 now point to chapter 14, which holds the disjoint zones), closed the open questions of chapter 3 that later chapters answered, and added `check_review_links.py` for the links and the chapter map.
 
 Suggested order: chapter 3 first (the thread that ties the others together), then 5 and 7 (the simulation), 4 (what is drawn), 9, 10, 11 and 12
 (the services around the loop), 13 (the tuning data), 15 (what the platforms left behind) and 16 (what the work taught). Chapter 17 is for
@@ -148,7 +153,7 @@ reference.
 - **[?]** The behaviour of any path that depends on a value only the running game holds: heap contents, thread timing, the machine configuration.
 - **[?]** The residual share of errors shared by a check and its text (§5). The mistakes log measures the errors that were caught, not those that were not.
 - **[?]** Whether the other installation layouts (other regions, other patch levels) differ from this one: a single installation was analysed.
-- **[?]** Chapters 1, 2, 6 and 14 are not yet written in this form; their material exists but has not been through the chapter template.
+- **[?]** The editorial pass found two figures that stay unreconciled between chapters: 66 % (chapter 10) against 70 % (chapter 14) for the reached share of Scaleform, and 272 against 288 Havok classes (chapters 5 and 14). Both come from different counting rules and the gap is not itemised.
 
 ## 8. Checks that lock this chapter's numbers
 [`specs/checks/check_chapters_0_15_16_17.py`](../../specs/checks/check_chapters_0_15_16_17.py) (foreword section): the size of the executable and its
