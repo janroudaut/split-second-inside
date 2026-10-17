@@ -469,3 +469,9 @@ Chronological. Format: *what happened → cause → fix*.
 348. **A check wording not asserted (vehicle)**: '30 are AI variants' was written but not asserted; asserting it failed and exposed the duplicate-header counting.
 349. **docs/36 section 8 and the 'skip while defect present' guards stale (vehicle)**: left after commit `bba542e` fixed `tmul_v`. Removed.
 350. **Clearance sum `veh+0x1900` never cleared in play (vehicle)**: original behaviour, documented, not a port bug.
+351. **Blind Enter chain went into Saison (reference runs)**: Enter on the main menu was assumed safe without checking the selected item. A screen classifier (`tools/ref/screens.py`) now runs before every key.
+352. **`$sc` and `$SC` shadowing in `Down()` (reference runs)**: PowerShell variable names are case-insensitive, so the second held key threw 'unknown key left'. Renamed to `$kc`, a check asserts it.
+353. **W chosen for throttle (reference runs)**: nothing moved: the French keyboard layout puts Z there and the game reads the layout. The Up arrow is the throttle, measured.
+354. **Phase-correlation speed estimate (reference runs)**: it gave shifts changing sign and size frame to frame: the road patch is not a rigid scene under turns and perspective. Recorded as not measurable, no curve shown.
+355. **First `hud` template assumed a static HUD box (reference runs)**: it never matched during the race because the HUD layout changes. Not fixed; the loop stops at the briefing.
+356. **Contact-sheet crops out of the frame (reference runs)**: coordinates were taken from downscaled tiles. Checked against the classifier scores.
