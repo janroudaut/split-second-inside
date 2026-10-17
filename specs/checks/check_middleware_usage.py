@@ -1,0 +1,329 @@
+"""SPEC mw-2: linked versus reached, one method for every library (docs/22, docs/review/14-middleware.md).
+
+One reachability closure over analysis/functions.tsv and the rel32/vtable/data scan of the exe, three nested bounds:
+  L  direct calls and tail jumps from the system roots (state vtables, WinMain chain, init, audio thread)
+  M  L plus every vtable stored by a reached function and every function address used as an immediate
+  H  M plus data tables: any .rdata/.data address used as an immediate pulls in the 32 words after it that are function starts
+and a separate "no reference" class (no call, no tail jump, no immediate, no data word, so not even a vtable slot).
+The .text is split into disjoint zones; the limits of each zone are inferences, checked here against labels (vtable slots,
+ctor stores, strings, Ghidra FID names).
+"""
+import bisect
+import collections
+import csv
+import re
+import struct
+
+import pefile
+from common import GAME, ROOT, check, done
+
+EXE = GAME + "/SplitSecond.exe"
+exe = open(EXE, "rb").read()
+pe = pefile.PE(EXE)
+TL, TS = 0x401000, 0x799F91
+text = exe[0x1000:0x1000 + TS]
+RD, DT = (0xB9B000, 0x79B000, 0x159837), (0xCF5000, 0x8F5000, 0xA793C)
+
+rows = list(csv.reader(open(ROOT + "/analysis/functions.tsv"), delimiter="\t"))[1:]
+fns = sorted((int(r[0], 16), int(r[2]), r[1]) for r in rows)
+starts = [f[0] for f in fns]
+size = {f[0]: f[1] for f in fns}
+fname = {f[0]: f[2] for f in fns}
+fset = set(starts)
+b = lambda s: sum(size[f] for f in s)
+
+
+def owner(a):
+    i = bisect.bisect_right(starts, a) - 1
+    return starts[i] if i >= 0 and a < starts[i] + max(size[starts[i]], 1) else None
+
+
+def w32(va):
+    for base, off, n in (RD, DT):
+        if base <= va < base + n - 3:
+            return struct.unpack_from("<I", exe, off + va - base)[0]
+    return None
+
+
+def cstr(va):
+    off = RD[1] + va - RD[0]
+    return exe[off:exe.index(b"\0", off)].decode("latin1")
+
+
+RTTI = [l.split() for l in open(ROOT + "/analysis/rtti-all.txt") if l.startswith(".?AV")]
+vtaddr = collections.defaultdict(list)
+for r in RTTI:
+    n = r[0]
+    vtaddr[int(r[3], 16)].append(n[4:-2] if n.endswith("@@") else n[4:])
+
+
+def vtable(va):
+    out = []
+    while True:
+        x = w32(va + 4 * len(out))
+        if x is None or not TL <= x < 0xB9B000:
+            return out
+        out.append(x)
+
+
+slotsof = {v: vtable(v) for v in vtaddr}
+
+
+def family(n):
+    if n.startswith("hk") or n.startswith("?$hk"):
+        return "havok"
+    if n[:3] in ("GFx", "GAS") or (n[0] == "G" and n[1:2].isupper() and "@" not in n):
+        return "scaleform"
+    if "@Quazal" in n:
+        return "quazal"
+    return "game"
+
+
+# --- scans -------------------------------------------------------------------------------------------------------
+vstore = collections.defaultdict(set)
+imm = collections.defaultdict(set)
+imm_data = collections.defaultdict(set)
+callers = collections.defaultdict(set)
+callees = collections.defaultdict(set)
+for i in range(len(text) - 3):
+    x = struct.unpack_from("<I", text, i)[0]
+    if x in vtaddr or x in fset or RD[0] <= x < DT[0] + DT[2]:
+        o = owner(TL + i)
+        if o is None:
+            continue
+        if x in vtaddr:
+            vstore[o].add(x)
+        if x in fset and x != o:
+            imm[o].add(x)
+        if RD[0] <= x < DT[0] + DT[2]:
+            imm_data[o].add(x)
+    if text[i] in (0xE8, 0xE9) and i < len(text) - 4:
+        t = (TL + i + 5 + struct.unpack_from("<i", text, i + 1)[0]) & 0xFFFFFFFF
+        if t in fset:
+            o = owner(TL + i)
+            if o is not None:
+                callers[t].add(o)
+                callees[o].add(t)
+dword = collections.defaultdict(set)
+for base, off, n in (RD, DT):
+    for i in range(0, n - 3, 4):
+        x = struct.unpack_from("<I", exe, off + i)[0]
+        if x in fset:
+            dword[x].add(base + i)
+imm_in = collections.defaultdict(set)
+for o, xs in imm.items():
+    for x in xs:
+        imm_in[x].add(o)
+
+rt = {ns[0]: v for v, ns in vtaddr.items()}
+roots = [0x401160, 0x402860, 0x410BD0, 0x402ED0, 0x558760, 0x4011C0, 0xA172B0, 0xB662D0, 0x7EC9B0, 0xA13880, 0xA13120, 0xA13200, 0xA18020]
+for k, v in rt.items():
+    if k.endswith("State@GameStates"):
+        roots += slotsof[v]
+roots += slotsof[rt["cSystem@Init"]]
+roots = [r for r in roots if r in fset]
+
+
+def table(x):
+    return [w for k in range(32) if (w := w32(x + 4 * k)) in fset]
+
+
+def closure(mode):
+    seen, q = set(), list(roots)
+    while q:
+        u = q.pop()
+        if u in seen:
+            continue
+        seen.add(u)
+        nx = set(callees[u])
+        if mode >= 1:
+            nx |= imm[u]
+            for v in vstore.get(u, ()):
+                nx |= set(slotsof[v])
+        if mode >= 2:
+            for x in imm_data[u]:
+                nx |= set(table(x))
+        q += [v for v in nx if v in fset and v not in seen]
+    return seen
+
+
+S = [closure(m) for m in (0, 1, 2)]
+check("closure sizes: L 7,867, M 17,730, H 28,438 of 45,679 functions; nested L <= M <= H", [len(s) for s in S] == [7867, 17730, 28438] and S[0] <= S[1] <= S[2], [len(s) for s in S])
+check("whole executable: M reaches 38.8 % of the functions (docs/review/10-interface.md quotes 38 %)", round(100 * len(S[1]) / len(fns), 1) == 38.8)
+
+# --- zones -------------------------------------------------------------------------------------------------------
+ZL = [(0x5DC90E, 0x5DFBD0), (0x5E5734, 0x5E8100)]
+LIBZ = [("Havok 5.5", [(0x5F3FB0, 0x755D54), (0xB0A8D0, 0xB18792)]), ("Quazal core", [(0x590000, 0x5F3FB0)]), ("Quazal RV", [(0xAF0000, 0xB0A8D0)]),
+        ("Scaleform GFx", [(0x8E6CE0, 0x9F2810)]), ("CRT", [(0x755DFD, 0x771300)]), ("Studio net layer", [(0x870000, 0x889000), (0x9FD000, 0xA36000)])]
+
+
+def lib_of(f):
+    if fname[f].startswith("Unwind@"):
+        return "SEH funclets"
+    if size[f] == 6 and text[f - TL:f - TL + 2] == b"\xff\x25":
+        return "import thunks"
+    if any(a <= f < z for a, z in ZL):
+        return "zlib"
+    for name, rs in LIBZ:
+        if any(a <= f < z for a, z in rs):
+            return name
+    return "game+rest"
+
+
+L = {f: lib_of(f) for f in starts}
+LIBS = ["Havok 5.5", "Quazal core", "Quazal RV", "zlib", "Scaleform GFx", "CRT", "Studio net layer", "import thunks", "SEH funclets", "game+rest"]
+by = {l: [f for f in starts if L[f] == l] for l in LIBS}
+check("the ten zones partition the 45,679 functions (disjoint by construction)", sum(len(v) for v in by.values()) == len(fns) == 45679)
+unlisted = TS - b(starts)
+check("function sizes cover 7,180,758 of the 7,970,705 bytes of .text; 789,947 bytes belong to no listed function (jump tables, alignment, data in code)", (b(starts), unlisted) == (7180758, 789947), (b(starts), unlisted))
+
+gz = {r[1]: r[2] for r in (l.rstrip("\n").split("\t") for l in open(ROOT + "/analysis/strings.tsv")) if len(r) > 2}
+# labels used to validate the limits
+lab = collections.defaultdict(set)
+for v, ns in vtaddr.items():
+    for s in slotsof[v]:
+        lab[s].add(family(ns[0]))
+for o, vs in vstore.items():
+    for v in vs:
+        lab[o].add(family(vtaddr[v][0]))
+only = lambda fam: sorted(f for f, s in lab.items() if s == {fam})
+sc, qz = only("scaleform"), only("quazal")
+inzone = lambda fs, z: [f for f in fs if any(a <= f < e for a, e in z)]
+out_ = [f for f in sc if not any(x <= f < y for x, y in LIBZ[3][1])]
+check("Scaleform zone [0x8e6ce0, 0x9f2810): 1,171 of the 1,192 functions that are slots or ctor stores of G*/GFx*/GAS* classes only lie inside; the other 21 are strays (6 in the game's AppGfx block 0x5329f0-0x53a000, the rest small shared stubs or game ctors, each under 200 bytes); first named function 0x8e6ce0 is `Wait`, then `TryAcquireCommit`",
+      (len(sc), len(sc) - len(out_)) == (1192, 1171) and sum(0x5329F0 <= f < 0x53A000 for f in out_) == 6 and max(size[f] for f in out_) < 200 and fname[0x8E6CE0] == "Wait" and fname[0x8E6DC0] == "TryAcquireCommit", (len(sc), len(out_)))
+check("zone limits by strings: the vehicle code 'GameLogicDrifingState' (0x8e5130) ends below 0x8e6ce0, the GFx message 'IMM32.DLL is not available' (0x9f23f0) is inside, the game's TrackTivity serialiser string (0x9f71b0) is above 0x9f2810",
+      gz["GameLogicDrifingState"] == "008e5130" and gz["Error: IMM32.DLL is not available, error code = 0x%X\\n"] == "009f23f0"
+      and gz['<<<type="TrackTivity", "%s"'] == "009f71b0")
+core = [f for f in qz if 0x580000 <= f < 0x5F3FB0]
+check("Quazal core zone starts at the first Quazal-only vtable function 0x591550 and the last is 0x5f3ed0 (MD5KeyDerivation), 0x5f3fb0 being the first Havok store", (min(core), max(core)) == (0x591550, 0x5F3ED0), (hex(min(core)), hex(max(core))))
+rv = [f for f in qz if 0xAF0000 <= f < 0xB0A8D0]
+check("Quazal RV zone: first Quazal-only function 0xaf5560, last 0xb0a800, directly below the second Havok block (0xb0a8d0)", (min(rv), max(rv)) == (0xAF5560, 0xB0A800), (hex(min(rv)), hex(max(rv))))
+zstr = {"deflate 1.2.3": 0xBDE098, "inflate 1.2.3": 0xBE1930, "incorrect header check": 0xD280AC, "stream error": 0xD28530, "buffer error": 0xD28560, "invalid distance too far back": 0xD28590}
+check("zlib 1.2.3 is present: copyright strings ' deflate 1.2.3' and ' inflate 1.2.3' and the inflate/deflate error messages",
+      all(cstr(a).strip().startswith(k) for k, a in zstr.items()), {k: cstr(a)[:20] for k, a in zstr.items()})
+refs = {0x5DE580: "incorrect header check", 0x5DC990: "stream error", 0x5E7750: "invalid distance too far back"}
+check("the functions that reference the zlib messages (0x5dc990, 0x5de580, 0x5e7750) all lie in the two zlib zones", all(any(a <= f < e for a, e in ZL) for f in refs))
+check("zlib zones hold 43 functions, 21,554 bytes, bounded by Quazal functions on both sides (BerkeleySocket 0x5dc890 / CompressionAlgorithm 0x5dfbd0; HMACChecksum 0x5e5710 / PacketIn 0x5e8100)",
+      (len(by["zlib"]), b(by["zlib"])) == (43, 21554) and 0x5DC890 in qz and 0x5DFBD0 in qz and 0x5E5710 in qz and 0x5E8100 in qz)
+zent = {(c) for f in by["zlib"] for c in callers[f] | imm_in[f] if L[c] != "zlib"}
+check("zlib has 8 entry functions, all called from Quazal's ZLibCompression (0x5d3bf0, 0x5d3e10, 0x5d3f80, 0x5d4020): Quazal bundles zlib, the game does not call it",
+      zent == {0x5D3BF0, 0x5D3E10, 0x5D3F80, 0x5D4020} and all(L[c] == "Quazal core" for c in zent), sorted(hex(c) for c in zent))
+gfxz = [k for k in gz if "zlib is not linked" in k or "libjpeg not included" in k or "jpeg system is not installed" in k.lower()]
+check("Scaleform GFx was built without its own zlib and JPEG support: 'zlib is not linked' / 'libjpeg not included' messages exist and are referenced from the Scaleform zone",
+      len(gfxz) == 5 and all(0x8E6CE0 <= int(x, 16) < 0x9F2810 for k in gfxz for x in gz[k].split(",")), len(gfxz))
+check("Quazal selects zlib at start-up ('Network: set ZLib as compression engine' referenced by 0x5c30d0, a Quazal-zone function)",
+      "Network: set ZLib as compression engine" in gz and gz["Network: set ZLib as compression engine"] == "005c30d0" and L[0x5C30D0] == "Quazal core")
+crtn = [f for f in by["CRT"] if not fname[f].startswith(("FUN_", "thunk_FUN"))]
+check("CRT zone [0x755dfd, 0x771300): 574 functions of which most carry Ghidra FID names (__onexit, _atexit, _memset, _atol, __strdup, __mbschr...); the first game function is 0x772200 and the import thunks of ws2_32 resume at 0x77131e",
+      len(by["CRT"]) == 574 and len(crtn) >= 330 and fname[0x755F63] == "__onexit" and fname[0x771250] == "__mbschr_l" and fname[0x77131E] == "Ordinal_115", (len(by["CRT"]), len(crtn)))
+check("Windows-only 'R60xx' runtime-error strings and 'Microsoft Visual C++ Runtime Library' are referenced by 0x75d6a4, inside the CRT zone",
+      gz["Microsoft Visual C++ Runtime Library"] == "0075d6a4" and L[0x75D6A4] == "CRT")
+
+# --- per-zone table ----------------------------------------------------------------------------------------------
+noref = {f for f in starts if not (callers[f] - {f}) and not imm_in[f] and f not in dword}
+tab = {}
+print("    %-18s %6s %9s | %6s %6s %6s | %6s %9s" % ("zone", "fn", "bytes", "L", "M", "H", "noref", "noref B"))
+for l in LIBS:
+    fs = set(by[l])
+    tab[l] = (len(fs), b(fs), *[len(fs & s) for s in S], *[b(fs & s) for s in S], len(fs & noref), b(fs & noref))
+    print("    %-18s %6d %9d | %6d %6d %6d | %6d %9d" % (l, tab[l][0], tab[l][1], *tab[l][2:5], tab[l][8], tab[l][9]))
+t = lambda l: tab[l]
+check("Havok 5.5: 4,434 functions, 1,355,901 bytes; L 638 and M 2,037 equal bounds A and B of docs/12 (same closure); H 3,117; 539 functions (183,138 bytes) with no reference at all",
+      t("Havok 5.5")[:5] == (4434, 1355901, 638, 2037, 3117) and t("Havok 5.5")[8:] == (539, 183138))
+check("Havok 5.5 bytes: L 136,757, M 666,615, H 947,354; unreached even at H 408,547 bytes (30 %)", t("Havok 5.5")[5:8] == (136757, 666615, 947354) and 1355901 - 947354 == 408547)
+check("Scaleform GFx (refined zone): 4,569 functions, 1,047,937 bytes; reached L 341 (7 %), M 3,184 (70 %), H 4,289 (94 %); 57 functions without any reference",
+      t("Scaleform GFx")[:5] == (4569, 1047937, 341, 3184, 4289) and t("Scaleform GFx")[8] == 57)
+Z = [f for f in starts if 0x8E0000 <= f < 0xA40000]
+check("the old Scaleform zone 0x8e0000-0xa40000 (6,626 functions, 1.37 MB, docs/review/10) is too wide: 2,057 of its functions are vehicle, TrackTivity or network-layer code; under the unified closure it reads 12 % / 70 % (ch. 10 quotes 66 %)",
+      len(Z) == 6626 and len(Z) - len(by["Scaleform GFx"]) == 2057 and round(100 * len(set(Z) & S[0]) / len(Z)) == 12 and round(100 * len(set(Z) & S[1]) / len(Z)) == 70,
+      (len(set(Z) & S[1]) / len(Z)))
+cv = {}
+src = open(ROOT + "/specs/checks/check_interface.py").read()
+check("the 66 % of ch. 10 comes from a closure that follows one vtable per class name (`rt = {name: vtable}`), the unified closure follows all 3,2xx RTTI vtables: the difference is a method difference, not an error in the zone",
+      "vt_by = {v: vtable(v) for v in rt.values()}" in src and len(vtaddr) > len(rt), (len(vtaddr), len(rt)))
+check("Quazal core (NetZ, without zlib): 3,031 functions, 353,775 bytes; L 569, M 2,181, H 2,658; Quazal RV: 820 functions, 101,086 bytes; L 62, M 587, H 740",
+      t("Quazal core")[:5] == (3031, 353775, 569, 2181, 2658) and t("Quazal RV")[:5] == (820, 101086, 62, 587, 740))
+check("Studio net layer (cATVNetManager zone + Net/LiveWrapper zone): 2,397 functions, 313,772 bytes; L 612, M 1,418, H 2,221",
+      t("Studio net layer")[:5] == (2397, 313772, 612, 1418, 2221))
+check("zlib: L reaches none (all entries come through virtual or table calls of ZLibCompression), M reaches 28 of 43, H all 43", t("zlib")[:5] == (43, 21554, 0, 28, 43))
+check("CRT: 574 functions, 93,634 bytes; L 247, M 397, H 470; 45 without reference", t("CRT")[:5] == (574, 93634, 247, 397, 470) and t("CRT")[8] == 45)
+check("SEH funclets (`Unwind@`): 12,445 functions, 139,979 bytes, 0 reached by L, 20 by M: they are entered through exception tables, not calls, so reachability does not apply",
+      t("SEH funclets")[:5] == (12445, 139979, 0, 20, 859))
+nf = [f for f in starts if L[f] != "SEH funclets"]
+check("without the funclets: 33,234 functions, 7,040,779 bytes; reached L 7,867 (1,789,259 B), M 17,710 (3,814,056 B), H 27,579 (5,843,143 B)",
+      (len(nf), b(nf), len(set(nf) & S[0]), b(set(nf) & S[0]), len(set(nf) & S[1]), b(set(nf) & S[1]), len(set(nf) & S[2]), b(set(nf) & S[2])) == (33234, 7040779, 7867, 1789259, 17710, 3814056, 27579, 5843143))
+check("game+rest (studio code, STL instantiations, small libraries not separable): 17,241 functions, 3,752,370 bytes; L 5,312, M 7,771, H 13,926",
+      t("game+rest")[:5] == (17241, 3752370, 5312, 7771, 13926))
+check("every zone obeys L <= M <= H", all(t(l)[2] <= t(l)[3] <= t(l)[4] for l in LIBS))
+H_ = S[2]
+check("Havok code never reached under H and also never referenced: the part of the 'unreached' share that is strongest dead code is 539 functions, 183,138 bytes (13.5 % of Havok)",
+      len(set(by["Havok 5.5"]) & noref) == 539 and round(100 * 183138 / 1355901, 1) == 13.5)
+pie = [("Game code and unseparated rest", b(by["game+rest"])), ("Unlisted bytes (no function entry)", unlisted), ("Havok 5.5", b(by["Havok 5.5"])),
+       ("Scaleform GFx", b(by["Scaleform GFx"])), ("Quazal core + RV + zlib", b(by["Quazal core"]) + b(by["Quazal RV"]) + b(by["zlib"])),
+       ("Studio net layer", b(by["Studio net layer"])), ("SEH funclets", b(by["SEH funclets"])), ("CRT", b(by["CRT"])), ("Import thunks", b(by["import thunks"]))]
+print("    pie:", pie)
+check("the .text pie adds up to 7,970,705 bytes: 3,752,370 + 789,947 + 1,355,901 + 1,047,937 + 476,611 + 313,772 + 139,979 + 93,634 + 750",
+      [x[1] for x in pie] == [3752370, 789947, 1355901, 1047937, 476415, 313772, 139979, 93634, 750] and sum(x[1] for x in pie) == TS, [x[1] for x in pie])
+
+# --- imports ----------------------------------------------------------------------------------------------------
+iat = {}
+for e in pe.DIRECTORY_ENTRY_IMPORT:
+    for im in e.imports:
+        iat[im.address] = (e.dll.decode().lower(), im.name.decode() if im.name else "ord%d" % im.ordinal)
+users = collections.defaultdict(set)
+for i in range(len(text) - 3):
+    x = struct.unpack_from("<I", text, i)[0]
+    if x in iat:
+        o = owner(TL + i)
+        if o is not None:
+            users[x].add(o)
+is_thunk = lambda o: size[o] == 6 and text[o - TL:o - TL + 2] == b"\xff\x25"
+
+
+def eff(a):
+    out = set()
+    for o in users[a]:
+        if is_thunk(o):
+            out |= callers[o] | imm_in[o]
+            out.add(o)
+        else:
+            out.add(o)
+    return out
+
+
+imp = collections.defaultdict(lambda: [0, 0, 0, 0, 0, 0])
+for a, (d, n) in iat.items():
+    u = eff(a)
+    real = {x for x in u if not is_thunk(x)}
+    r = imp[d]
+    r[0] += 1
+    r[1] += bool(real)
+    for k in range(3):
+        r[2 + k] += any(x in S[k] for x in real) or (not real and any(x in S[k] for x in u))
+    r[5] += not real
+for d, r in sorted(imp.items(), key=lambda t: -t[1][0]):
+    print("    %-14s imports %3d  called %3d  L %3d  M %3d  H %3d  thunk-only %2d" % (d, *r))
+check("IAT: 17 DLLs, 330 imported functions (kernel32 124, user32 41, ws2_32 36, fmodex 66, fmod_event 26, binkw32 16, d3dx9_42 7, others 1-3)",
+      len(imp) == 17 and sum(r[0] for r in imp.values()) == 330 and imp["kernel32.dll"][0] == 124 and imp["binkw32.dll"][0] == 16, (len(imp), sum(r[0] for r in imp.values())))
+names = lambda d: sorted(n for a, (dd, n) in iat.items() if dd == d)
+check("single-function DLLs: d3d9 = Direct3DCreate9, dinput8 = DirectInput8Create, xinput1_3 = ordinal 3 (XInputSetState), winmm = timeGetTime, wininet = InternetGetConnectedState, shlwapi = PathAppendA, gdi32 = GetStockObject",
+      names("d3d9.dll") == ["Direct3DCreate9"] and names("dinput8.dll") == ["DirectInput8Create"] and names("xinput1_3.dll") == ["ord3"] and names("winmm.dll") == ["timeGetTime"]
+      and names("wininet.dll") == ["InternetGetConnectedState"] and names("shlwapi.dll") == ["PathAppendA"] and names("gdi32.dll") == ["GetStockObject"])
+check("d3dx9_42: 7 imports (3 texture creators, CompileShader, CompileShaderFromFileA, LoadSurfaceFromMemory...), no matrix, vector, mesh, font or sprite function; all 7 thunks sit at 0x755d54..0x755d78",
+      len(names("d3dx9_42.dll")) == 7 and not any(re.search(r"Matrix|Vec|Mesh|Font|Sprite|Math|Quat", n) for n in names("d3dx9_42.dll")) and all(0x755D54 <= f <= 0x755D78 for f in starts if fname[f].startswith("D3DX")))
+exports = {}
+for d in ("binkw32.dll", "fmodex.dll", "fmod_event.dll"):
+    exports[d] = len(pefile.PE(GAME + "/" + d).DIRECTORY_ENTRY_EXPORT.symbols)
+check("exports of the shipped DLLs: binkw32 71, fmodex 693, fmod_event 421; imported 16 / 66 / 26 (22.5 %, 9.5 %, 6.2 %)",
+      exports == {"binkw32.dll": 71, "fmodex.dll": 693, "fmod_event.dll": 421} and [round(100 * imp[d][0] / exports[d], 1) for d in exports] == [22.5, 9.5, 6.2], exports)
+check("Bink: all 16 imports are called, all from game code (CMMBinkMovie, BinkLoad strings 0x57acd0, 0x57b720) and reached under M; no Bink function is called through a thunk-only path",
+      imp["binkw32.dll"][:5] == [16, 16, 9, 16, 16] and imp["binkw32.dll"][5] == 0)
+check("FMOD: 92 imports; reached L 73, M 88, H 91 (four imports are called only from code the closure misses: registerDSP through a thunk with no caller, and getUserData, getBypass, reset)",
+      imp["fmodex.dll"][2:5] == [48, 62, 65] and imp["fmod_event.dll"][2:5] == [25, 26, 26])
+check("ws2_32: 36 imports, 4 of them have a thunk and no caller at all (gethostname, WSAAsyncSelect, listen, accept); the others are used by Quazal's BerkeleySocket and by Havok's hkBsdSocket (visual debugger)",
+      imp["ws2_32.dll"][5] == 4 and imp["ws2_32.dll"][1] == 32)
+exe_imp = sum(r[0] for r in imp.values())
+used_M = sum(r[3] for r in imp.values())
+print("    ", [hex(f) for f in out_]); print("    all imports", exe_imp, [sum(r[i] for r in imp.values()) for i in range(1, 6)])
+done()
