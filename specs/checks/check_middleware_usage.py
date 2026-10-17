@@ -326,4 +326,13 @@ check("ws2_32: 36 imports, 4 of them have a thunk and no caller at all (gethostn
 exe_imp = sum(r[0] for r in imp.values())
 used_M = sum(r[3] for r in imp.values())
 print("    ", [hex(f) for f in out_]); print("    all imports", exe_imp, [sum(r[i] for r in imp.values()) for i in range(1, 6)])
+# --- the first pie of docs/22 --------------------------------------------------------------------------------------
+OLDQ = [(0x590000, 0x600000), (0x870000, 0x889000), (0x9FD000, 0xA36000), (0xAF0000, 0xB10000)]
+inr = lambda f, rs: any(a <= f < z for a, z in rs)
+oq = [f for f in starts if inr(f, OLDQ)]
+q_h = [f for f in oq if inr(f, LIBZ[0][1])]
+q_s = [f for f in oq if 0x8E0000 <= f < 0xA40000]
+check("the four Quazal zones of docs/review/11 hold 6,640 functions / 855,740 bytes, but 348 functions (65,547 bytes) are Havok and 1,595 (218,231 bytes) lie inside the old Scaleform zone: the first pie counted 283,778 bytes twice",
+      (len(oq), b(oq), len(q_h), b(q_h), len(q_s), b(q_s)) == (6640, 855740, 348, 65547, 1595, 218231), (len(oq), b(oq), len(q_h), b(q_h), len(q_s), b(q_s)))
+check("the old pie remainder (4,384,918 bytes) (game, CRT and unlisted bytes) is 391,762 bytes below the new figures for game code, unlisted bytes, CRT, funclets and thunks (4,776,680): 283,778 bytes of double counting plus the vehicle, TrackTivity and net-layer code that the wide Scaleform zone swallowed", 4776680 - 4384918 == 391762 and b(by["game+rest"]) + unlisted + b(by["CRT"]) + b(by["SEH funclets"]) + b(by["import thunks"]) == 4776680)
 done()
