@@ -348,3 +348,18 @@ Chronological. Format: *what happened → cause → fix*.
 227. **A flat tetrahedron treated as "origin inside" in GJK (physics)**: all face tests are zero. The flat case checks every face.
 228. **Hard rows left stacks chattering at 8 iterations (physics)**: friction at corner points plus lagging bounds. Friction at the manifold centre is solved before the normals; resting normal rows are soft.
 229. **Wrong test expectations caught by the tests (physics)**: capsule top is 3.5, not 3.0; friction 1.0 is stored as 1.067; the edge-contact position was wrong.
+230. **Opcode numbers copied from the Python table (ss-shader)**: `defi`/`defb` were taken as 82/83 from `d3d9dis.py`; the real values are 48/47 (the Python decoder worked because it reads token counts). The corpus test (parsed = total) rejected 780 bytecodes before the fix.
+231. **`pow(0, y<=0)` assumed equivalent between D3D9 and WGSL (ss-shader)**: the WGSL builtin is indeterminate for a zero base and non-positive exponent. Translated as `exp2(y * log2(abs(x)))`, found by running the WGSL on a GPU.
+232. **`sm3sim.py` taken as a full oracle (ss-shader)**: it ignores bias/bx2/abs-neg source modifiers and defines `log`/`pow` of a negative base differently. The generator keeps only shaders whose modifiers it supports; the Rust side excludes those cases.
+233. **`check_chapter2.py` sniff overran the next entry (ss-assets)**: it reads 16 bytes from the entry offset; for entries shorter than 16 bytes it spills into the next one (13,639 binary / 3,023 text instead of 13,539 / 3,123). Head bounded to the entry (100 entries change side).
+234. **"The SXET container does not store the name" (docs/17 6.6)**: a `MN2C` tail holds hash, length and name of the textures. Only the names of streamed `.bin` files are absent.
+235. **`r0108` corpus at 12,346 files by extension (docs/17)**: 12,361 by magic: 15 models carry another extension.
+236. **The 390,935 `.params` lines counted by regex are not all loaded (docs/review/13 5.1)**: 6,306 `NAME0; = bool;` lines lose their name (`;` is not a word character in table `0xabb4f0`), 24 invalid ranges call no slot, 1 list starts with a word. Reconciled: 374,356 entries + 10,248 empty + 25 ignored + 6,306 unloadable.
+237. **SXET pairing "entry 2j <-> image j" for every doubled container (ss-assets)**: false for 529 entries; only when `hash(2j) == hash(2j+1)`.
+238. **`0x7d4740` misfiled as the cars' arcade model (ss-vehicle)**: a `9.81` literal and motion-slot calls were read without tracing callers. It is the Nemesis truck component (`cNemesisKeyframedPhysicsComponent`); the car update is `0x8c4340` calling `0x8c1450`. Chapters 3, 5 and 6 corrected with pointers to 6b.
+239. **`functions.tsv` drops the final `ret` of functions ending in a jump table (ss-vehicle)**: `0x8bf520` is 1,541 bytes, not 1,538. `function_size()` extends over the trailing `ret`; stack models use the real end.
+240. **Symbolic stack pointer reset at labels renamed locals (tools/vehicle)**: one slot looked like two variables. `esp` is kept across resets.
+241. **Input-timer thresholds read swapped (ss-vehicle)**: 0.9 at `0xc39030` and 0.1 at `0xc39034`, not the reverse. Literals asserted in the check.
+242. **First RTTI assertion tested a nearby string (ss-vehicle)**: the type descriptor is decoded via vtable[-1] -> locator -> descriptor.
+243. **`fldcw` scan stopped at `0x7a0000` (ss-vehicle)**: `.text` ends at `0xb9af91`; whole-image scan, result pinned.
+244. **Registry offsets read as config settings (ss-vehicle)**: `0x928`, `0xcb8`, `0x1048`, `0x13d8` are the same field in four 0x390-byte wheel objects; holder pointers followed from the binder.
