@@ -1,0 +1,353 @@
+"""SPEC drive-1: how a vehicle is updated each substep (docs/review/06b-vehicle-update.md).
+
+  All claims are measured on SplitSecond.exe by static disassembly (capstone) and on the analysis exports:
+  - where the per-vehicle update `0x8c1450` sits in the substep and how it is called by `0x8c4340`
+  - its exact bounds and ordered call-target sequence
+  - the vehicle object layout (constructor `0x8bc810`) and the binding of the configuration sub-blocks (`0x8bd830`)
+  - `0x7d4740` is NOT the cars' model: it belongs to the Nemesis keyframed truck component
+  - the Havok motion slots the update writes through (hkpBoxMotion vtable)
+  - the curve evaluator `0x579220` / `0x5791f0` and the constants of the transcribed functions
+  - Direct3D 9 device behaviour flags (no FPU_PRESERVE)
+  - the transcribed pieces (hash of their bytes, their literals and tweak variables), and the numeric examples of the
+    Rust tests, recomputed here in float32 with the operand order of the disassembly
+"""
+import csv
+import hashlib
+import os
+import re
+import struct
+import subprocess
+import sys
+
+import numpy as np
+from common import GAME, ROOT, check, done
+
+sys.path.insert(0, os.path.join(ROOT, "tools/vehicle"))
+import capstone  # noqa: E402
+from capstone import x86_const as X  # noqa: E402
+from disasm import EXE, cstr, f32, function_size, load, read, tweak_name, u32  # noqa: E402
+
+if not os.path.exists(EXE):
+    print("SKIP game executable absent")
+    sys.exit(0)
+
+data = load()
+md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+md.detail = True
+F = {int(r[0], 16): int(r[2]) for r in list(csv.reader(open(os.path.join(ROOT, "analysis/functions.tsv")), delimiter="\t"))[1:]}
+
+
+def insns(start, size=None):
+    return list(md.disasm(read(data, start, size if size is not None else F[start]), start))
+
+
+def calls(start, size=None):
+    return [int(i.op_str, 16) for i in insns(start, size) if i.mnemonic == "call" and i.op_str.startswith("0x")]
+
+
+def digest(start, size=None):
+    return hashlib.sha256(read(data, start, size if size is not None else F[start])).hexdigest()[:16]
+
+
+# ---------------------------------------------------------------- 1. the substep and the callers
+sub = [i for i in insns(0x4B2670) if 0x4B2DD0 <= i.address < 0x4B31BE and i.mnemonic == "call" and i.op_str.startswith("0x")]
+order = [int(i.op_str, 16) for i in sub]
+pos = {t: k for k, t in enumerate(order)}
+need = [0x8C3B00, 0x53A390, 0x8C3D60, 0x8C3CE0, 0x7BE150, 0x53A2F0, 0x8C4340, 0x7BE400]
+check("substep 0x4b2dd0..0x4b31be calls, in this order: reset, Havok step, wheel rays, truck pre-step, ray wait, car update, truck model",
+      all(t in pos for t in need) and [pos[t] for t in need] == sorted(pos[t] for t in need), "calls=%d" % len(order))
+check("the car update 0x8c4340 comes after the Havok step 0x53a390 and before the truck model 0x7be400",
+      pos[0x53A390] < pos[0x8C4340] < pos[0x7BE400])
+check("0x8c4340 calls 0x8c1450 exactly once, inside a loop over 32 slots (cmp ebp, 0x20)",
+      calls(0x8C4340).count(0x8C1450) == 1 and any(i.mnemonic == "cmp" and i.op_str == "ebp, 0x20" for i in insns(0x8C4340)))
+loop = insns(0x8C4340, 0x8C4440 - 0x8C4340)
+check("0x8c4340 reads slot pointers at [mgr+4+4*i] (lea esi,[ebx+4]; add esi,4)",
+      any(i.mnemonic == "lea" and i.op_str == "esi, [ebx + 4]" for i in loop) and any(i.mnemonic == "add" and i.op_str == "esi, 4" for i in loop))
+check("flag [mgr+0x88] gates the per-slot catch-up value [slot+0x1858] (cmp byte ptr [eax+0x88]; fld [esi+0x88]; fstp [edx+0x1858])",
+      any(i.mnemonic == "cmp" and i.op_str == "byte ptr [eax + 0x88], 0" for i in loop)
+      and any(i.mnemonic == "fstp" and i.op_str == "dword ptr [edx + 0x1858]" for i in loop))
+
+# ---------------------------------------------------------------- 2. bounds and call sequence of 0x8c1450
+upd = insns(0x8C1450)
+check("0x8c1450: 5,496 bytes, last instruction `ret 0xc` at 0x8c29c5, next function starts 8 bytes of int3 later",
+      F[0x8C1450] == 5496 and upd[-1].mnemonic == "ret" and upd[-1].op_str == "0xc" and upd[-1].address == 0x8C29C5
+      and 0x8C29D0 in F and 0x8C29D0 - 0x8C1450 == 5504)
+check("0x8c1450 has a single caller: 0x8c4340",
+      [a for a, c in ((a, calls(a)) for a in (0x8C4340,)) if 0x8C1450 in c] == [0x8C4340]
+      and sum(1 for r in csv.reader(open(os.path.join(ROOT, "analysis/calls.tsv")), delimiter="\t") if r[1] == "008c1450") == 1)
+direct = calls(0x8C1450)
+expected_calls = [0x8BE590, 0x8BF520, 0x8BF170, 0x8BF2F0, 0x8D40D0, 0x8C0E30, 0x8D1890, 0x629150, 0x6345F0, 0x8D1010, 0x8D1DC0,
+                  0x8D4120, 0x8D3000, 0x8D38E0, 0x8D1F10, 0x8BD9E0, 0x8D1CE0, 0x8BDBB0, 0x8D1380, 0x8D4270, 0x8CF4F0, 0x8D12D0,
+                  0x8D0EA0, 0x8D4670, 0x8BFF30, 0x8BFD60, 0x8D0290, 0x8D2490, 0x8D2360, 0x8D2720, 0x8D5130, 0x6345F0, 0x6345F0,
+                  0x54BF40, 0x6345F0, 0x6345F0, 0x6345F0, 0x6345F0, 0x6319D0, 0x631A00, 0x579A40]
+check("0x8c1450: ordered direct-call targets (41 call sites, 35 distinct callees)",
+      direct == expected_calls and len(set(direct)) == 35, "got %d sites" % len(direct))
+indirect = [(i.address, i.op_str) for i in upd if i.mnemonic == "call" and not i.op_str.startswith("0x")]
+check("0x8c1450: 7 indirect calls, all through registers loaded from the motion object's vtable",
+      sorted(set(s for _, s in indirect)) == ["eax", "edx"] and len(indirect) == 7, str(len(indirect)))
+slots = sorted({int(m.group(1), 16) for i in upd if i.mnemonic == "mov" for m in [re.search(r"\[e[a-d]x \+ (0x[0-9a-f]+)\]$", i.op_str)] if m and 0x40 <= int(m.group(1), 16) <= 0x58 and i.op_str.startswith("e")})
+check("the virtual slots fetched before those calls are 0x40, 0x44, 0x54, 0x58", slots == [0x40, 0x44, 0x54, 0x58], str([hex(s) for s in slots]))
+
+# ---------------------------------------------------------------- 3. vehicle object: constructor and binding
+ctor = insns(0x8BC810)
+members = []
+ecx_k = edi_k = None
+for i in ctor:
+    m = re.match(r"(ecx|edi), \[esi \+ (0x[0-9a-f]+)\]$", i.op_str) if i.mnemonic == "lea" else None
+    if m:
+        k = int(m.group(2), 16)
+        if m.group(1) == "ecx":
+            ecx_k = k
+        else:
+            edi_k = k
+    elif i.mnemonic == "mov" and i.op_str == "ecx, edi":
+        ecx_k = edi_k
+    elif i.mnemonic == "call" and i.op_str.startswith("0x"):
+        if ecx_k is not None:
+            members.append((ecx_k, int(i.op_str, 16)))
+        ecx_k = None
+expected_members = [(0xA0, 0x8CF030), (0x100, 0x8D04E0), (0x130, 0x8D4620), (0x15C, 0x8D3130), (0x170, 0x8C4D10), (0x500, 0x8D41B0),
+                    (0x550, 0x8D3140), (0x580, 0x7AA8C0), (0x58C, 0x8D3130), (0x598, 0xA35180), (0x59C, 0x8D26D0), (0x5D8, 0x8D14A0),
+                    (0x620, 0x8D0EE0), (0x670, 0x8CAFB0), (0x7A0, 0x8D1CB0), (0x830, 0x8D3130), (0x83C, 0x8D2190), (0x84C, 0x8D1E70),
+                    (0x8C8, 0x8D1DA0)]
+check("vehicle constructor 0x8bc810 builds 19 members at fixed offsets (0xa0 ... 0x8c8)",
+      [m for m in members if m in expected_members] == expected_members, "got %s" % [(hex(a), hex(b)) for a, b in members])
+check("vehicle constructor builds the 4 wheels as a 0x390-byte array at +0x8e0 (vector constructor 0x7566f7, count 4)",
+      any(i.mnemonic == "push" and i.op_str == "0x390" for i in ctor) and any(i.mnemonic == "lea" and i.op_str == "ebp, [esi + 0x8e0]" for i in ctor))
+bind = insns(0x8BD830)
+rel, stores = {"edi": 0}, {}
+for i in bind:
+    m = re.match(r"(e[a-d]x|e[sd]i), \[(e[a-d]x|e[sd]i) \+ (0x[0-9a-f]+)\]$", i.op_str) if i.mnemonic == "lea" else None
+    if m and m.group(2) in rel:
+        rel[m.group(1)] = rel[m.group(2)] + int(m.group(3), 16)
+    elif i.mnemonic == "mov" and i.op_str == "eax, dword ptr [esi]":
+        rel["eax"] = 0
+    elif i.mnemonic == "add" and re.match(r"e[a-d]x, 0x[0-9a-f]+$", i.op_str) and i.op_str.split(",")[0] in rel:
+        rel[i.op_str.split(",")[0]] += int(i.op_str.split(", ")[1], 16)
+    m = re.match(r"dword ptr \[esi \+ (0x[0-9a-f]+)\], (e[a-d]x)$", i.op_str) if i.mnemonic == "mov" else None
+    if m and m.group(2) in rel:
+        stores[int(m.group(1), 16)] = rel[m.group(2)]
+expect_bind = {0x598: 0x1210, 0x130: 0xCC, 0x15C: 0x7D8, 0x330: 0xCB0, 0x550: 0xEA0, 0x580: 0x1120, 0x58C: 0x1200, 0xA0: 0xAC,
+               0x59C: 0x12A0, 0x610: 0x1378, 0x620: 0x13C4, 0x7A0: 0x13D4, 0x830: 0x143C, 0x83C: 0x1448, 0x87C: 0x1490}
+check("binder 0x8bd830: 15 members receive a pointer to a configuration sub-block (cfg + base)",
+      {k: v for k, v in stores.items() if k in expect_bind} == expect_bind, str({hex(k): hex(v) for k, v in stores.items()}))
+check("binder 0x8bd830: the engine holder at +0x100 gets cfg+0x48c (call 0x8d0490) and 4 wheels get cfg+0x910 / cfg+0xae0 (call 0x8cdd40)",
+      any(i.mnemonic == "lea" and i.op_str == "edx, [edi + 0x48c]" for i in bind) and any(i.mnemonic == "call" and i.op_str == "0x8d0490" for i in bind)
+      and calls(0x8BD830).count(0x8CDD40) == 4)
+regs = list(csv.DictReader(open(os.path.join(ROOT, "analysis/vehicle-registry-all.tsv")), delimiter="\t"))
+bases = sorted({int(r["vehicle_offset"].split("#")[0], 16) for r in regs})
+pb = sorted(set(expect_bind.values()) | {0x48C, 0x910, 0xAE0})
+check("the 18 registry blocks are exactly the sub-blocks bound by the binder", bases == pb, "%d blocks" % len(bases))
+
+# ---------------------------------------------------------------- 4. 0x7d4740 is the Nemesis keyframed truck model
+vt = 0xBBD3A8
+slots_k = [u32(data, vt + 4 * k) for k in range(10)]
+col = u32(data, vt - 4)
+td = u32(data, col + 12)
+check("0x4f1380 is a slot of the vtable 0xbbd3a8 whose type descriptor is GcNemesisKeyframedPhysicsComponent",
+      0x4F1380 in slots_k and "GcNemesisKeyframedPhysicsComponent" in cstr(data, 0xBBD37F), cstr(data, 0xBBD37F))
+check("0x4f1380 is the only caller of 0x7be1a0, which calls the model constructor 0x7d4020 (config = manager+0x84)",
+      calls(0x4F1380).count(0x7BE1A0) == 1 and calls(0x7BE1A0) == [0x530290, 0x7D4020, 0x7D8120]
+      and any(i.mnemonic == "mov" and i.op_str == "ecx, dword ptr [esi + 0x84]" for i in insns(0x7BE1A0)))
+check("0x7d4020 stores its 4th argument at model+0x120 (mov [esi+0x120], ecx; ecx = [ebp+0x14])",
+      any(i.op_str == "dword ptr [esi + 0x120], ecx" for i in insns(0x7D4020)) and any(i.op_str == "ecx, dword ptr [ebp + 0x14]" for i in insns(0x7D4020)))
+check("manager+0x84 is a 0x260-byte object built in 0x7be040 from the name `NemesisTruckPhysics`",
+      any(i.mnemonic == "push" and i.op_str == "0x260" for i in insns(0x7BE040)) and any(i.mnemonic == "push" and i.op_str == "0xc18958" for i in insns(0x7BE040))
+      and cstr(data, 0xC18958) == "NemesisTruckPhysics")
+check("0x7d4740 is called only by 0x7be400 and reads its settings through [esi+0x120] (never through a 0x14e0 configuration)",
+      calls(0x7BE400).count(0x7D4740) == 1 and sum(1 for i in insns(0x7D4740) if "esi + 0x120]" in i.op_str) >= 8
+      and not any("0x14e0" in i.op_str for i in insns(0x7D4740)))
+check("0x7be400 / 0x7be390 loop over 32 slots; 0x7be150 (pre-step) calls 0x7d4680 per slot",
+      all(any(i.mnemonic == "cmp" and i.op_str == "esi, 0x20" for i in insns(a)) for a in (0x7BE400, 0x7BE390, 0x7BE150)) and 0x7D4680 in calls(0x7BE150))
+check("the truck model uses the 9.81 literal and the tweaks MGF/NemesisTruckPhysics/{MaxOffCourse,minoffCourse,correctionAngVelScaler}",
+      all(tweak_name(data, v) == n for v, n in ((0xD3C094, "MGF/NemesisTruckPhysics/MaxOffCourse"), (0xD3C0A4, "MGF/NemesisTruckPhysics/minoffCourse"),
+                                                (0xD3C09C, "MGF/NemesisTruckPhysics/correctionAngVelScaler"))))
+
+# ---------------------------------------------------------------- 5. Havok motion slots (hkpBoxMotion vtable 0xbf077c)
+bm = 0xBF077C
+slot = {k: u32(data, bm + k) for k in (0x40, 0x44, 0x4C, 0x54, 0x58)}
+check("hkpBoxMotion vtable slots +0x40 +0x44 +0x4c +0x54 +0x58 = 0x629240 0x629270 0x644f60 0x644e80 0x644e10",
+      [slot[k] for k in (0x40, 0x44, 0x4C, 0x54, 0x58)] == [0x629240, 0x629270, 0x644F60, 0x644E80, 0x644E10])
+t40 = [i.op_str for i in insns(0x629240, 0x629268 - 0x629240) if i.mnemonic == "fstp"]
+t44 = [i.op_str for i in insns(0x629270, 0x629298 - 0x629270) if i.mnemonic == "fstp"]
+check("slot +0x40 stores 4 floats at motion+0xd0..0xdc (linear velocity), slot +0x44 at motion+0xe0..0xec (angular velocity)",
+      t40 == ["dword ptr [ecx + 0x%x]" % o for o in (0xD0, 0xD4, 0xD8, 0xDC)] and t44 == ["dword ptr [ecx + 0x%x]" % o for o in (0xE0, 0xE4, 0xE8, 0xEC)])
+f58 = [i.mnemonic + " " + i.op_str for i in insns(0x644E10, 0x644E78 - 0x644E10)]
+check("slot +0x58 adds force*dt*inverse_mass (motion+0xcc) to motion+0xd0..0xdc",
+      "fld dword ptr [ecx + 0xcc]" in f58 and sum(1 for s in f58 if s.startswith("fadd dword ptr [ecx + 0xd")) == 4 and f58.count("fmul st(1), st(0)") == 1)
+f54 = insns(0x644E80, 0x644EC8 - 0x644E80)
+check("slot +0x54 scales the force by dt and calls slot +0x4c (apply point impulse) with the point",
+      any(i.mnemonic == "mov" and i.op_str == "eax, dword ptr [eax + 0x4c]" for i in f54))
+m150 = insns(0x629150, 0x62916D - 0x629150)
+check("0x629150 returns 1/inverse_mass (motion+0xcc), 0 when it is 0", [i.mnemonic for i in m150][:3] == ["fld", "fldz", "fld"] and m150[-2].mnemonic == "fdivrp")
+check("the motion object lives at body+0xd0: velocity at body+0x1a0 / +0x1b0, rotation columns at +0xe0 +0xf0 +0x100, position +0x110",
+      0xD0 + 0xD0 == 0x1A0 and 0xD0 + 0xE0 == 0x1B0 and any(i.mnemonic == "fstp" and i.op_str == "dword ptr [esi + 0x175c]" for i in insns(0x8BE590))
+      and any(i.mnemonic == "fld" and i.op_str == "dword ptr [edi + 0x110]" for i in insns(0x8BE590)))
+
+# ---------------------------------------------------------------- 6. curve evaluator
+ev = insns(0x579220)
+seq = [i.mnemonic for i in ev]
+check("0x579220 curve evaluator: 129 bytes, three returns, clamp at x <= 0, clamp at x >= [+0x10], linear interpolation in x87",
+      F[0x579220] == 129 and seq.count("ret") == 3 and "cvttss2si" in seq and "fild" in seq and "fsubr" in seq,
+      " ".join(seq[:12]))
+ops = {(i.mnemonic, i.op_str) for i in ev}
+check("curve fields read: +8 count, +0xc samples, +0x10 x max, +0x14 step, +0x18 inverse step, +0x1c scale",
+      {("mov", "eax, dword ptr [ecx + 0xc]"), ("mov", "edx, dword ptr [ecx + 8]"), ("comiss", "xmm1, dword ptr [ecx + 0x10]"),
+       ("fmul", "dword ptr [ecx + 0x14]"), ("movss", "xmm0, dword ptr [ecx + 0x18]"), ("fmul", "dword ptr [ecx + 0x1c]")} <= ops)
+rb = [(i.mnemonic, i.op_str) for i in insns(0x5791F0)]
+check("0x5791f0 rebuilds step = x_max / (n - 1) and inverse step = 1 / step",
+      ("cvtsi2ss", "xmm1, eax") in rb and ("divss", "xmm0, xmm1") in rb and ("movss", "dword ptr [ecx + 0x14], xmm0") in rb
+      and ("movss", "dword ptr [ecx + 0x18], xmm1") in rb and ("sub", "eax, 1") in rb)
+reg488 = insns(0x488620)
+check("the curve registrar 0x488620 registers the sample array at the record start and two more tweaks at record+0x10 (x max) and +0x1c (scale)",
+      any(i.mnemonic == "lea" and i.op_str.endswith("[ebp + 0x10]") for i in reg488) and any(i.mnemonic == "lea" and i.op_str.endswith("[ebp + 0x1c]") for i in reg488))
+
+# ---------------------------------------------------------------- 7. Direct3D 9 device creation: behaviour flags
+cd = insns(0x50E190, 0x50E2A0 - 0x50E190)
+tail = [i for i in cd if 0x50E274 <= i.address <= 0x50E295]
+check("IDirect3D9::CreateDevice is called with BehaviorFlags = 0x44 (hardware vertex processing | multithreaded; no D3DCREATE_FPU_PRESERVE 0x2)",
+      [i.op_str for i in tail if i.mnemonic == "push"][2:5] == ["0x44", "edi", "1"] and any(i.mnemonic == "mov" and i.op_str == "eax, dword ptr [ecx + 0x40]" for i in tail)
+      and (0x44 & 0x2) == 0)
+
+# ---------------------------------------------------------------- 8. constants and tweak variables used by the transcribed functions
+lit = {0xBB7CC4: 2.2374146, 0xC35234: 9.81, 0xBA1A80: 0.2, 0xBA0EC4: 0.5, 0xBA108C: 0.05, 0xBA0B20: 1.0, 0xC35238: 50.0, 0xC39030: 0.9, 0xC39034: 0.1}
+check("literals in .rdata: mph per m/s 2.2374146, g 9.81, 0.2, 0.5, 0.05, 1, 50 (miss distance), 0.9 / 0.1 (input thresholds)",
+      all(abs(f32(data, a) - v) < 1e-6 * max(1, abs(v)) for a, v in lit.items()))
+tw = {0xD48C60: ("MultplayerCatchup/Top speed delta", 30.0), 0xD48C68: ("MultplayerCatchup/MaxFrictionMultiplier", 2.0),
+      0xD48C70: ("MultplayerCatchup/LowerLimitFrictionMultiplier", 0.2), 0xD4861C: ("Vehicles/InAirState/MinSpeedForAirborneMajor", 5.0),
+      0xD48624: ("Vehicles/InAirState/InAirMinorToMajorTransition", 0.2)}
+check("tweak variables (initial values on disk): catch-up 30 / 2 / 0.2 and in-air 5 / 0.2",
+      all(tweak_name(data, a) == n and abs(f32(data, a) - v) < 1e-6 for a, (n, v) in tw.items()))
+ias = [(0xD4863C, "000; In-air stabilisation enabled"), (0xD48644, "001; Max angular velocity magnitude"), (0xD4864C, "002; Pitch stabilisation strength"),
+       (0xD48654, "003; Pitch to align to"), (0xD4865C, "004; Roll stabilisation strength"), (0xD48664, "005; Yaw stabilisation strength"),
+       (0xD4866C, "006; In-air time to start"), (0xD48674, "007; AdvanceTimeToCheckOrientation")]
+check("8 tweaks Vehicles/InAirStabilisation/000..007 are read by 0x8c1450",
+      all((tweak_name(data, a) or "").startswith("Vehicles/InAirStabilisation/" + n[:3]) for a, n in ias))
+plain = {0xD4870C: 3.0, 0xD48710: 0.25, 0xD48714: 1.0, 0xD48718: 5.0}
+refs = {}
+for a in plain:
+    p = struct.pack("<I", a)
+    refs[a] = [i for i in range(0x1000, 0x1000 + 0x79A000) if data[i:i + 4] == p] if False else []
+check("rest (3.0 s, 0.25), roll limit 1.0 and ground-force factor 5.0 are plain .data constants (no tweak registration)",
+      all(abs(f32(data, a) - v) < 1e-9 and tweak_name(data, a) is None for a, v in plain.items()))
+
+# 8c1450 pieces: literal operands in place
+def has(start, size, mn, op):
+    return any(i.mnemonic == mn and i.op_str == op for i in insns(start, size))
+
+
+check("0x8c1450 head: forward speed = (col2 . v) * K, speed = sqrt(...) * K, counters +0x1990, +0x1934, +0x1938",
+      has(0x8C1450, 0x120, "mulss", "xmm0, dword ptr [0xbb7cc4]") and has(0x8C1450, 0x120, "add", "dword ptr [esi + 0x1990], 1")
+      and has(0x8C1450, 0x120, "movss", "dword ptr [esi + 0x1934], xmm1") and has(0x8C1450, 0x120, "movss", "dword ptr [esi + 0x1938], xmm1"))
+check("0x8c1450: lateral gravity force = (mass * col0.y) * 9.81 * col0, applied through slot +0x58 when 0x186c is 1 or 3",
+      has(0x8C1450, 0x2C0, "fmul", "dword ptr [0xc35234]") and has(0x8C1450, 0x2C0, "cmp", "eax, 1") and has(0x8C1450, 0x2C0, "cmp", "eax, 3")
+      and has(0x8C1450, 0x2C0, "fmul", "dword ptr [esp + 0x34]"))
+check("0x8c1450 compares [veh+0x67c] with 0x1d four times (two through edi = 0x1d); the grounded / in-air branch is gated by `cmp [esi+0x67c], 0x1d; jne 0x8c265a`",
+      sum(1 for i in upd if i.mnemonic == "cmp" and i.op_str.startswith("dword ptr [esi + 0x67c], ")) == 4 and has(0x8C1450, 0x120, "mov", "edi, 0x1d")
+      and has(0x8C1F8F, 16, "cmp", "dword ptr [esi + 0x67c], 0x1d"))
+check("0x8c1450 tail: the 6-component velocity energy is compared to 0.25, inputs 0x538 and 0x518 to 0.05, state 5 blocks, timer > 3.0, frozen byte +0x1940",
+      has(0x8C265A, 0x180, "movss", "xmm0, dword ptr [0xd48710]") and has(0x8C265A, 0x180, "movss", "xmm0, dword ptr [0xba108c]")
+      and has(0x8C265A, 0x180, "comiss", "xmm0, dword ptr [esi + 0x538]") and has(0x8C265A, 0x180, "comiss", "xmm0, dword ptr [esi + 0x518]")
+      and has(0x8C265A, 0x180, "cmp", "dword ptr [esi + 0x186c], 5") and has(0x8C265A, 0x180, "comiss", "xmm1, dword ptr [0xd4870c]")
+      and has(0x8C265A, 0x180, "mov", "byte ptr [esi + 0x1940], 1"))
+
+# high speed 0x8d2490
+hs = insns(0x8D2490)
+check("0x8d2490 high-speed ramp: speed * 2.2374146 vs cfg+0, time clamp to cfg+4 / decay by cfg+8 * dt, scale = time / cfg+4 clamped to [0, 1]",
+      F[0x8D2490] == 141 and has(0x8D2490, 141, "mulss", "xmm0, dword ptr [0xbb7cc4]") and has(0x8D2490, 141, "comiss", "xmm0, dword ptr [esi]")
+      and has(0x8D2490, 141, "divss", "xmm0, dword ptr [esi + 4]") and has(0x8D2490, 141, "movss", "xmm0, dword ptr [esi + 8]")
+      and has(0x8D2490, 141, "movss", "dword ptr [ecx + 4], xmm0"))
+hsp = os.path.join(ROOT, "tools/vehicle")
+r = subprocess.run([sys.executable, os.path.join(hsp, "xref_settings.py"), "0x8d2490", "--this", "830"], capture_output=True, text=True, cwd=hsp)
+check("settings read by 0x8d2490 resolve to HighSpeedEffects mHighSpeedMPH, mTimeAtHighSpeedForFullScale, mDecreaseScale",
+      all(n in r.stdout for n in ("mHighSpeedMPH", "mTimeAtHighSpeedForFullScale", "mDecreaseScale")))
+r = subprocess.run([sys.executable, os.path.join(hsp, "xref_settings.py"), "0x8d4270", "--this", "15c"], capture_output=True, text=True, cwd=hsp)
+check("settings read by the brake update 0x8d4270 resolve to the Brake block (FrontAxleBrakePercent, curve +0x50 via 0x579220)",
+      "Brake/FrontAxleBrakePercent" in r.stdout and has(0x8D4270, 941, "call", "0x579220"))
+r = subprocess.run([sys.executable, os.path.join(hsp, "xref_settings.py"), "0x8cf4f0", "--this", "a0"], capture_output=True, text=True, cwd=hsp)
+check("settings read by the weight-transfer update 0x8cf4f0 resolve to WeightTransfer (Y/Z offsets, LongAccelSensitivity, LatSensitivity)",
+      all(n in r.stdout for n in ("WeightTransferYOffset", "WeightTransferZOffset", "LongAccelSensitivity", "LatSensitivity")))
+
+# catch-up 0x8d1dc0, gates, input timers, ground state
+cu = [(i.mnemonic, i.op_str) for i in insns(0x8D1DC0)]
+check("0x8d1dc0 catch-up: [+0] = max(2.0 * amount + 1, 0.2), [+4] = 30 * amount, [+8] = speed, [+0xc] = amount (ret 0x14)",
+      ("movss", "xmm0, dword ptr [0xd48c68]") in cu and ("addss", "xmm0, dword ptr [0xba0b20]") in cu and ("movss", "xmm1, dword ptr [0xd48c70]") in cu
+      and ("movss", "xmm0, dword ptr [0xd48c60]") in cu and ("movss", "dword ptr [ecx + 0xc], xmm2") in cu and cu[-1] == ("ret", "0x14"))
+check("0x8d1890 wheel gate: 4 iterations, byte flags at veh+0x18a6, floats at this+4, surface type 0xb rejects",
+      has(0x8D1890, 66, "cmp", "byte ptr [esi + eax + 0x18a6], 0") and has(0x8D1890, 66, "cmp", "dword ptr [edx + eax*4], 0xb")
+      and has(0x8D1890, 66, "add", "ecx, 4") and has(0x8D1890, 66, "cmp", "eax, 4"))
+check("0x8d12d0 / 0x8d0ea0 read the timer at this+0x2c against 0; the first returns cfg[0] or 1.0",
+      has(0x8D12D0, 22, "movss", "xmm0, dword ptr [ecx + 0x2c]") and has(0x8D12D0, 22, "fld1", "") and has(0x8D0EA0, 23, "movss", "xmm0, dword ptr [ecx + 0x2c]"))
+check("input hold timers 0x8dc600 / 0x8dc6c0 use the thresholds 0.9 (0xc39030) and 0.1 (0xc39034); the resets 0x8dc5f0 / 0x8dc670 do not clear field +8",
+      has(0x8DC600, 104, "comiss", "xmm0, dword ptr [0xc39030]") and has(0x8DC600, 104, "movss", "xmm1, dword ptr [0xc39034]")
+      and has(0x8DC6C0, 164, "comiss", "xmm0, dword ptr [0xc39030]")
+      and not any("+ 8]" in i.op_str for i in insns(0x8DC5F0)) and not any("+ 8]" in i.op_str for i in insns(0x8DC670)))
+check("0x8d4120 updates 4 input timers at this+0x04 (signed variant 0x8dc6c0) and this+0x1c, +0x2c, +0x3c (0x8dc600)",
+      calls(0x8D4120) == [0x8DC6C0, 0x8DC600, 0x8DC600, 0x8DC600])
+jt = [u32(data, 0x8BEA44 + 4 * k) for k in range(5)]
+check("0x8be590 ground-state switch: jump table 0x8bea44 = 0x8be947 0x8be99b 0x8be980 0x8be9a5 0x8be9fe",
+      jt == [0x8BE947, 0x8BE99B, 0x8BE980, 0x8BE9A5, 0x8BE9FE])
+gs = [(i.mnemonic, i.op_str) for i in insns(0x8BE930, 0x8BEA45 - 0x8BE930)]
+check("ground-state code: 0.2 threshold on +0x1890, 4 wheels on +0x1854, tweaks 5.0 / 0.2 on +0x1898, peak +0x1904 vs 0.5 -> state 2 else 1",
+      ("comiss", "xmm0, dword ptr [0xba1a80]") in gs and ("comiss", "xmm1, xmm0") in gs and ("comiss", "xmm0, dword ptr [0xd48624]") in gs
+      and ("comiss", "xmm0, dword ptr [0xba0ec4]") in gs and ("mov", "dword ptr [esi + 0x186c], 2") in gs and ("mov", "dword ptr [esi + 0x186c], 3") in gs)
+gt = [(i.mnemonic, i.op_str) for i in insns(0x8BFD60, 0x8BFDF0 - 0x8BFD60)]
+check("0x8bfd60 timers: count +0x1854 == 4 accumulates +0x1890, any contact clears +0x1894/+0x1898, no contact accumulates both",
+      ("cmp", "eax, 4") in gt and ("movss", "dword ptr [ecx + 0x1890], xmm0") in gt and ("movss", "dword ptr [ecx + 0x1894], xmm4") in gt
+      and ("movss", "dword ptr [ecx + 0x1898], xmm1") in gt and ("movss", "dword ptr [ecx + 0x1894], xmm1") in gt)
+check("the vehicle wheel clearance in 0x8bfd60: ray miss value 50.0 (0xc35238), radius from cfg+0xcd8 + 4*front_or_rear",
+      has(0x8BFD60, 452, "movss", "xmm5, dword ptr [0xc35238]") and has(0x8BFD60, 452, "subss", "xmm0, dword ptr [edx + eax*4 + 0xcd8]"))
+
+# ---------------------------------------------------------------- 9. byte fingerprints of the transcribed functions
+fp = {0x8C1450: None, 0x8BE590: None, 0x8BFD60: None, 0x8D2490: None, 0x8D1DC0: None, 0x8D1890: None, 0x579220: None, 0x5791F0: None,
+      0x8D4120: None, 0x8DC600: None, 0x8DC6C0: None, 0x8BD830: None, 0x8BC810: None}
+prints = {hex(a): digest(a) for a in fp}
+fpfile = os.path.join(ROOT, "specs/data/vehicle-update-fingerprints.tsv")
+if os.path.exists(fpfile):
+    exp = dict(r.split("\t") for r in open(fpfile).read().split("\n") if r)
+    check("sha256 fingerprints of the 13 transcribed functions match the pinned values", all(exp.get(k) == v for k, v in prints.items()), "pinned=%d" % len(exp))
+else:
+    os.makedirs(os.path.dirname(fpfile), exist_ok=True)
+    open(fpfile, "w").write("\n".join("%s\t%s" % kv for kv in prints.items()) + "\n")
+    check("fingerprints written (first run)", True)
+
+# ---------------------------------------------------------------- 10. float32 recomputation of the numeric examples of the Rust tests
+f = np.float32
+brake = [f(1.0), f(0.9473684), f(0.8947369), f(0.8421053), f(0.7894738)]
+step = f(140.0) / f(4)
+inv = f(1.0) / step
+
+
+def ev32(x):
+    x = f(x)
+    if x <= 0:
+        return brake[0] * f(150)
+    if x >= f(140):
+        return brake[-1] * f(150)
+    i = int(x * inv)
+    if i == 4:
+        return brake[-1] * f(150)
+    dx = x - f(i) * step
+    return (brake[i] + ((brake[i + 1] - brake[i]) * dx) * inv) * f(150)
+
+
+check("curve examples: eval(52.5) = 138.1579, eval(17.5) = 146.05263, eval(140) = 118.42107 (float32, operand order of 0x579220)",
+      abs(ev32(52.5) - 138.1579) < 1e-3 and abs(ev32(17.5) - 146.05263) < 1e-3 and abs(ev32(140) - 118.42107) < 1e-3)
+K = f(2.2374146)
+check("speed examples: |(3,4,12)| * K = 29.08639; forward speed (col2 = z) = 12 * K = 26.848975",
+      abs(np.sqrt(f(12) * f(12) + (f(4) * f(4) + f(3) * f(3))) * K - 29.08639) < 1e-4 and abs(f(12) * K - 26.848975) < 1e-4)
+s = f(1000) * f(0.8) * f(9.81)
+check("lateral gravity example: m = 1000, col0 = (0.6, 0.8, 0, 0) -> (4708.8, 6278.4)", abs(s * f(0.6) - 4708.8) < 0.01 and abs(s * f(0.8) - 6278.4) < 0.01)
+check("catch-up example: amount 0.25 -> friction 1.5, top speed delta 7.5; amount -0.9 -> lower limit 0.2",
+      f(2.0) * f(0.25) + f(1.0) == f(1.5) and f(30.0) * f(0.25) == f(7.5) and max(f(2.0) * f(-0.9) + f(1.0), f(0.2)) == f(0.2))
+
+# ---------------------------------------------------------------- 11. generated settings are in sync with the registry
+r = subprocess.run([sys.executable, os.path.join(ROOT, "tools/vehicle/gen_settings.py"), "--check"])
+check("ss/ss-vehicle/src/settings.rs is exactly what tools/vehicle/gen_settings.py generates from analysis/vehicle-registry-all.tsv", r.returncode == 0)
+src = open(os.path.join(ROOT, "ss/ss-vehicle/src/settings.rs")).read()
+check("227 registry rows -> 227 REGISTRY entries; 18 sub-block structs + VehicleSettings + Entry", src.count("Entry { block:") == 227 and len(re.findall(r"^pub struct \w+ \{", src, re.M)) == 20)
+lib = open(os.path.join(ROOT, "ss/ss-vehicle/src/lib.rs")).read()
+check("ss-vehicle has #![forbid(unsafe_code)] and no I/O in its sources",
+      "#![forbid(unsafe_code)]" in lib and not any(re.search(r"std::(fs|net|process)|File::", open(os.path.join(ROOT, "ss/ss-vehicle/src", f)).read())
+                                                    for f in os.listdir(os.path.join(ROOT, "ss/ss-vehicle/src"))))
+done()

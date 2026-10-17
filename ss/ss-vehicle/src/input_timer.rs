@@ -1,42 +1,42 @@
 //! Hold timers fed every update with one input value (`0x8d4120` calls them for the four inputs at vehicle
-//! `+0x500`). Thresholds are the literals `0xc39030` (0.1) and `0xc39034` (0.9).
+//! `+0x500`). Thresholds are the literals `0xc39030` (0.9) and `0xc39034` (0.1).
 
-const LOW: f32 = 0.1;
-const HIGH: f32 = 0.9;
+const FULL: f32 = 0.9;
+const RELEASED: f32 = 0.1;
 
 /// `0x8dc600`: fields `+0x00`, `+0x04`, `+0x08`.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct InputTimer {
-    /// time the input has been at or above 0.1
-    pub above_low: f32,
-    /// time the input has been at or below 0.9 (reset when the input exceeds 0.9)
-    pub at_or_below_high: f32,
-    /// time the input has been above 0.9
-    pub above_high: f32,
+    /// time the input has been at or above 0.9
+    pub full_time: f32,
+    /// time the input has been at or below 0.1
+    pub released_time: f32,
+    /// time the input has been above 0.1; cleared once the input has been released for more than 0.1 s
+    pub pressed_time: f32,
 }
 
 impl InputTimer {
     pub fn update(&mut self, value: f32, dt: f32) {
-        if value >= LOW {
-            self.above_low += dt;
+        if value >= FULL {
+            self.full_time += dt;
         } else {
-            self.above_low = 0.0;
+            self.full_time = 0.0;
         }
-        if HIGH >= value {
-            self.at_or_below_high += dt;
-            if self.at_or_below_high > HIGH {
-                self.above_high = 0.0;
+        if RELEASED >= value {
+            self.released_time += dt;
+            if self.released_time > RELEASED {
+                self.pressed_time = 0.0;
             }
         } else {
-            self.above_high += dt;
-            self.at_or_below_high = 0.0;
+            self.pressed_time += dt;
+            self.released_time = 0.0;
         }
     }
 
-    /// `0x8dc5f0` / `0x8dc670`: clears the first two fields only; `above_high` keeps its value.
+    /// `0x8dc5f0` / `0x8dc670`: clears the first two fields only; `pressed_time` keeps its value.
     pub fn reset(&mut self) {
-        self.above_low = 0.0;
-        self.at_or_below_high = 0.0;
+        self.full_time = 0.0;
+        self.released_time = 0.0;
     }
 }
 
@@ -74,25 +74,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn full_press_accumulates_above_high() {
+    fn press_release_cycle() {
         let mut t = InputTimer::default();
         t.update(1.0, 0.25);
         t.update(1.0, 0.25);
-        assert_eq!((t.above_low, t.at_or_below_high, t.above_high), (0.5, 0.0, 0.5));
-        // a partial press: at_or_below_high counts, above_high is cleared once it exceeds 0.9 s
-        t.update(0.5, 0.5);
-        assert_eq!((t.above_low, t.at_or_below_high, t.above_high), (1.0, 0.5, 0.5));
-        t.update(0.5, 0.5);
-        assert_eq!((t.at_or_below_high, t.above_high), (1.0, 0.0));
-        t.update(0.0, 0.25);
-        assert_eq!(t.above_low, 0.0);
+        assert_eq!((t.full_time, t.released_time, t.pressed_time), (0.5, 0.0, 0.5));
+        // 0.5 is pressed but not full: full_time restarts, pressed_time keeps counting
+        t.update(0.5, 0.25);
+        assert_eq!((t.full_time, t.released_time, t.pressed_time), (0.0, 0.0, 0.75));
+        // released: released_time counts; the pressed time is cleared once it exceeds 0.1 s
+        t.update(0.0, 0.0625);
+        assert_eq!((t.released_time, t.pressed_time), (0.0625, 0.75));
+        t.update(0.0, 0.0625);
+        assert_eq!((t.released_time, t.pressed_time), (0.125, 0.0));
     }
 
     #[test]
-    fn reset_keeps_above_high() {
-        let mut t = InputTimer { above_low: 1.0, at_or_below_high: 2.0, above_high: 3.0 };
+    fn reset_keeps_pressed_time() {
+        let mut t = InputTimer { full_time: 1.0, released_time: 2.0, pressed_time: 3.0 };
         t.reset();
-        assert_eq!(t, InputTimer { above_low: 0.0, at_or_below_high: 0.0, above_high: 3.0 });
+        assert_eq!(t, InputTimer { full_time: 0.0, released_time: 0.0, pressed_time: 3.0 });
     }
 
     #[test]
@@ -104,6 +105,7 @@ mod tests {
         assert_eq!(s.same_sign_time, 0.25);
         s.update(0.6, 0.25); // sign change
         assert_eq!(s.same_sign_time, 0.0);
-        assert_eq!(s.timer.above_low, 0.75);
+        // the magnitudes 0.5, 0.6, 0.6 were all above 0.1
+        assert_eq!(s.timer.pressed_time, 0.75);
     }
 }
