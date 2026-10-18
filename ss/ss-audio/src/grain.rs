@@ -336,6 +336,7 @@ pub struct GrainEngine {
     rpm_cur: f32,
     rpm_vel: f32,
     load_cur: f32,
+    primed: bool,
     pitch_cur: f32,
     smallest: i32,
     largest: i32,
@@ -394,6 +395,7 @@ impl GrainEngine {
             rpm_cur: -1.0,
             rpm_vel: 0.0,
             load_cur: -1.0,
+            primed: false,
             pitch_cur: 0.0,
             smallest,
             largest,
@@ -514,6 +516,9 @@ impl GrainEngine {
 
     /// One update of the original and its block of audio, at the bank rate; [`GrainEngine::render`] chains these.
     pub fn next_block(&mut self, rpm: f32, load: f32) -> Vec<f32> {
+        if !self.primed {
+            (self.rpm_cur, self.load_cur, self.primed) = (rpm.max(0.0).min(1.0), load.max(0.0).min(1.0), true);
+        }
         let Update { n, idle, on } = self.update(rpm, load);
         self.last_len = n.max(0) as usize;
         let n = self.last_len;
@@ -671,7 +676,7 @@ mod tests {
         let mut f = Vec::new();
         let le = |v: &mut Vec<u8>, w: &[u32]| w.iter().for_each(|x| v.extend(x.to_le_bytes()));
         let mut grains = 0;
-        le(&mut f, &[8, 0, 2, 0, 0, 44100, 0]);
+        le(&mut f, &[8, 0, 2, 0, 2, 44100, 0]);
         for kind in 0..2 {
             let n = 80u32;
             le(&mut f, &[n, 2, kind]);
@@ -692,7 +697,52 @@ mod tests {
             }
         }
         assert!(grains > 0);
+        for c in 0..2u32 {
+            le(&mut f, &[224, 4 * 32, 0, 0, 0]);
+            for b in 0..4u32 {
+                f.extend(((b + c) as u16 * 5).to_be_bytes());
+                f.extend(0i16.to_be_bytes());
+                f.extend((0..28).map(|i| if i % 3 == 0 { 0x4Au8 } else { 0xC5 }));
+            }
+        }
         f
+    }
+
+    #[test]
+    fn idle_loops_play_below_ten_percent_rpm_when_off_load_only() {
+        let data = bank();
+        let b = TonicBank::parse(&data).unwrap();
+        let blocks = |rpm: f32, load: f32| {
+            let mut e = GrainEngine::from_bank(&b, 44100).unwrap();
+            let out: Vec<f32> = (0..30).flat_map(|_| e.next_block(rpm, load)).collect();
+            (e.loop_pos, e.idle_cur, out.len())
+        };
+        let (pos, cur, _) = blocks(0.0, 0.0);
+        assert!(pos[0] > 0 && pos[1] > 0 && cur[0] > 0.9 && cur[1] > 0.9, "{pos:?} {cur:?}");
+        assert_eq!(blocks(0.0, 1.0).0, [0, 0], "under load the idle layer is off");
+        assert_eq!(blocks(0.5, 0.0).0, [0, 0], "above 10 % of the rpm range it is off");
+    }
+
+    #[test]
+    fn one_shots_are_picked_by_kind() {
+        let mut f = Vec::new();
+        let le = |v: &mut Vec<u8>, w: &[u32]| w.iter().for_each(|x| v.extend(x.to_le_bytes()));
+        le(&mut f, &[8, 0, 1, 3, 0, 44100, 0, 1, 2, 0, 2]);
+        le(&mut f, &[56, 32, 0, 0, 0]);
+        f.extend(std::iter::repeat_n(0u8, 32));
+        le(&mut f, &[56, 32, 0, 0, 0]);
+        f.extend(std::iter::repeat_n(0u8, 32));
+        for kind in [2u32, 7, 7] {
+            le(&mut f, &[56, 32, 2, 44100, kind]);
+            f.extend([0, 0, 0, 0]);
+            f.extend([0x77u8; 28]);
+        }
+        let b = TonicBank::parse(&f).unwrap();
+        let mut e = GrainEngine::from_bank(&b, 44100).unwrap();
+        assert!(e.trigger(7, Pick::Fraction(0.9), 1.0) && e.trigger(2, Pick::Random, 0.5) && !e.trigger(4, Pick::Random, 1.0));
+        assert_eq!(e.playing.len(), 2);
+        let out = e.next_block(0.5, 1.0);
+        assert!(out.len() > 0 && e.playing.iter().all(|s| s.pos > 0 || s.pcm.is_empty()) || e.playing.is_empty());
     }
 
     #[test]

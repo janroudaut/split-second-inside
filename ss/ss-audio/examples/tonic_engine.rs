@@ -27,6 +27,7 @@ fn main() {
     }
     let rate = 44100;
     let mut eng = GrainEngine::from_bank(&bank, rate).unwrap();
+    eng.tuning.master = 0.4;
     let mut pcm = Vec::new();
     let mut tsv = String::from("t\trpm\tload\n");
     for b in 0..(12 * rate as usize / 441) {

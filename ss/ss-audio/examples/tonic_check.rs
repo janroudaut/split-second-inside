@@ -18,6 +18,7 @@ fn main() {
     for k in 0..=10 {
         let rpm = k as f32 / 10.0;
         let mut e = GrainEngine::from_bank(&bank, rate).unwrap();
+        e.tuning.master = 0.4;
         let (mut pcm, mut start) = (Vec::new(), 0usize);
         while pcm.len() < 4 * rate as usize {
             let b = e.next_block(rpm, 1.0);
@@ -28,6 +29,7 @@ fn main() {
         fs::write(out.join(format!("steady_{k}.wav")), wav_bytes(&pcm, 1, rate)).unwrap();
     }
     let mut e = GrainEngine::from_bank(&bank, rate).unwrap();
+    e.tuning.master = 0.4;
     let (mut pcm, mut start) = (Vec::new(), 0usize);
     while pcm.len() < 12 * rate as usize {
         let t = pcm.len() as f32 / rate as f32;
