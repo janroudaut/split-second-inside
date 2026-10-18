@@ -564,3 +564,13 @@ Chronological. Format: *what happened → cause → fix*.
 443. **The touch pad sorted after the keyboard pad and never drove (web)**: the sandbox drives from the first pad. The page sends the pad in use first.
 444. **OPFS handle test failed with `InvalidStateError` (web)**: `navigator.storage.getDirectory()` threw, cause unknown. Replaced by a mock handle; the limit is written in docs/45.
 445. **Throttle held through the 3 s countdown gave 4.4 mph in the first pad and touch runs (web)**: these runs also had harness faults (previous two items), so whether the countdown matters was not isolated. After the fixes (press after GO) the car reaches 59.6 mph.
+446. **DICT offsets misread (front-end)**: read first as pool-relative, then as UTF-8 character counts. They are self-relative: value position = 0x19 + 12*slot + off. Found by pairing the key table (values equal keys) with the French table; docs/43 had the same gap.
+447. **`stage_member.sh` wrote the member into `[workspace.dependencies]` (front-end)**: the sed matched every line ending in `]`; caught before commit, now restricted to the `members =` line. The first `Cargo.lock` writes also lost blank lines between blocks (fixed in `c826b2b`).
+448. **Commit `ffec93e` swept in another agent's uncommitted powerplay hunks in `sandbox.rs` (front-end)**: `git add -A` was used on a shared file and HEAD did not build `ss-native`; a clean-worktree `cargo check` caught it (fixed in `922a9d4`). Check `git diff` of each shared file before committing.
+449. **Latent `ss-gfx-vm` bug: a colour transform without multiply terms did not reset `_alpha` (front-end)**: SWF `HasMultTerms=0` means 256; the press-start text stayed at alpha 0. `alpha_percent` fixed in `8db29c6`.
+450. **Wrong test expectations (front-end)**: learn threshold (0.0 from rest -1 is a full 1.0 travel), touch mode cycle order (Auto, On, Off), a press needing strictly above 0.5. Fixed in the tests.
+451. **`vehicle_ids` missed the first attribute (front-end)**: the `<Car ` split left no leading space before `ID=`. Fixed.
+452. **First versions of `check_frontend.py` (front-end)**: hex-only immediates compared (small immediates print as decimal) and a function range too short. Both fixed.
+453. **Wrong figures in docs/47 at first (front-end)**: 71 cars (actually 84) and about 70 banks (actually 80). Fixed.
+454. **Ghidra headless project lock error (front-end)**: a concurrent run hit it once; retried.
+455. **Stray copy under `/tmp` (front-end)**: `sandbox_base.rs` removed; scratch belongs in `scratchpad/`.
