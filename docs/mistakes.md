@@ -552,3 +552,15 @@ Chronological. Format: *what happened → cause → fix*.
 431. **Overlay compared on a screenshot that already contained the original HUD (HUD)**: the HUD was drawn twice. Compare on a flat background.
 432. **Placement measured from the bounding box of red glow pixels (HUD)**: the glow is not the glyph. The bright core (min channel > 235) is used, in `tools/ref/hud_fit.py`.
 433. **Code staged with `git add`, then swept by another agent's commit (HUD)**: P12 code sits in `e1ec345` (P5g) instead of its own commit. Agents must commit through `snapshot.sh` paths in the same step as staging.
+434. **`lap.html` shipped without `</script>` (web)**: the module never started and the page looked dead. Fixed; the harness exposes `window.lap.state`.
+435. **Rust `Debug` of `Option` inside JSON (web)**: `None` made `JSON.parse` fail and the page stayed in 'loading' while the worker ran. A string field now.
+436. **`pkill -f lap-cdp` killed the agent's own shell, twice (web)**: the pattern matched the shell's own command line. Stop the task by id instead.
+437. **A 10-minute foreground wait piped through `| head` showed nothing (web)**: run in the background and read the page state through CDP.
+438. **Reads priced as pread (web)**: 25,559 `FileReaderSync` reads took 50 s of a 68 s load (about 2 ms per read whatever the size). Found by instrumenting `read_ms`; fixed with 256 KB blocks in a 64-block cache and one sequential 8 MB-chunk pass over `resident.ark`.
+439. **HTTP server first started from a backgrounded subshell (web)**: restarted in the tool's background mode and stopped afterwards.
+440. **Final speed used as the driving check (web)**: the car ends against a barrier. Peak speed recorded.
+441. **Chrome's powerPreference warning counted as a console error (web)**: only errors and exceptions count now.
+442. **A constant fake pad produced no events (web)**: gilrs-core only reports changes after it first sees a pad. The pad starts neutral; the injected script was also added after the page loaded, so the harness reloads the page.
+443. **The touch pad sorted after the keyboard pad and never drove (web)**: the sandbox drives from the first pad. The page sends the pad in use first.
+444. **OPFS handle test failed with `InvalidStateError` (web)**: `navigator.storage.getDirectory()` threw, cause unknown. Replaced by a mock handle; the limit is written in docs/45.
+445. **Throttle held through the 3 s countdown gave 4.4 mph in the first pad and touch runs (web)**: these runs also had harness faults (previous two items), so whether the countdown matters was not isolated. After the fixes (press after GO) the car reaches 59.6 mph.
