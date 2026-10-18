@@ -165,7 +165,7 @@ Every pad starts with `Profile::default_standard()` over the standard-layout cod
 
 ## 8. The menu flow in the sandbox
 
-`ss-native --menu --game-dir <folder>` (or `SS_GAME_DIR`): title (Enter), main menu (arrows, Enter; items quick play, options, quit), quick play: `TEXT_CHOOSE_GAMEMODE` (the game mode list: race), `TEXT_CHOOSE_TRACK` (the five levels of docs/34), `TEXT_PLAYER_X_SELECT_VEHICLE` (the 84 cars of `vehicles/vehicledatabase.xml` in `CarSelectOrder`), then the level and car are loaded with the existing `Session` / `Visual` and the race starts (`load_game` in `main.rs` is the former inline code). Keys: arrows or WASD, Enter or Space accept, Esc back; pads through the router (default menu actions). Language: `SS_LANG` (1 English, 2 French...). Settings are read at start (`display.rate` and `display.adapter` unless a flag or `SS_ADAPTER` is given; `fullscreen`, `width`, `height` at window creation) and saved when the settings screen is left with changes. The menu canvas is 1280 x 720 and the overlay pass scales it to the window (no aspect correction). `ss_frontend::flow::Flow` is the pure state machine (tests: the walk to the race, back unwinding, settings, quit).
+`ss-native --menu --game-dir <folder>` (or `SS_GAME_DIR`): title (Enter), main menu (arrows, Enter; items quick play, options, quit), quick play: `TEXT_CHOOSE_GAMEMODE` (the game mode list: race), `TEXT_CHOOSE_TRACK` (the five levels of docs/34), `TEXT_PLAYER_X_SELECT_VEHICLE` (the 84 cars of `vehicles/vehicledatabase.xml` in `CarSelectOrder`), then the level and car are loaded with the existing `Session` / `Visual` and the race starts (`load_game` in `main.rs` is the former inline code). Keys: arrows or WASD, Enter or Space accept, Esc back; pads through the router (default menu actions). Language: `SS_LANG` (1 English, 2 French...). Settings are read at start, headless `--png` and `--replay` runs included (`display.rate` and `display.adapter` unless a flag or `SS_ADAPTER` is given; `fullscreen`, `width`, `height` at window creation) and saved when the settings screen is left with changes. The menu canvas is 1280 x 720 and the overlay pass scales it to the window (no aspect correction). `ss_frontend::flow::Flow` is the pure state machine (tests: the walk to the race, back unwinding, settings, quit).
 
 `cargo run -p ss-frontend --example menu_flow -- out/resident out/p17 2` writes a PNG per step without a GPU.
 
@@ -176,7 +176,10 @@ Every pad starts with `Profile::default_standard()` over the standard-layout cod
 - The HUD bitmap pixels (section 5); 100 external images that no resident bank names; the other small `FE_*` banks are not loaded by default.
 - `Language::from_lang` beyond 1 and 2; the settings screen strings are English literals (only the title uses the table).
 - The window path was run on `llvmpipe` for 90 frames (no crash, 4 fps in debug); no real display, no real pad, no wheel, no touch device; the web `Storage` over `localStorage` and the settings screen in `ss-web` are not written.
-- Fullscreen and resolution take effect at the next start, not live.
+- Rate, adapter, fullscreen and resolution take effect at the next start, not live.
+- The touch options `scale`, `opacity`, `left_handed` and `haptics` are stored and edited but `ss-web` does not read them yet; there is no `localStorage` implementation of `Storage` (the trait and the wasm32 build exist).
+- `hud_labels(&Dict)` exists, but the sandbox HUD still builds its labels from `Labels::french()` (wiring it touches `visual.rs`).
+- `tools/ghidra/FindVcalls.java` matches `call [reg + disp]` only and misses the usual `mov reg, [reg + disp]; call reg` form: use the `insns` table of `analysis.sqlite` for virtual calls.
 
 ## 10. Corrections to earlier documents
 
