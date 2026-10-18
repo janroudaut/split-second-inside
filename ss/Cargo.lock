@@ -1897,6 +1897,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ss-frontend"
+version = "0.1.0"
+dependencies = [
+ "ss-assets",
+ "ss-gfx-formats",
+ "ss-gfx-vm",
+ "ss-hud",
+]
+[[package]]
 name = "ss-game"
 version = "0.1.0"
 dependencies = [

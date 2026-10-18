@@ -1,0 +1,10 @@
+[package]
+name = "ss-frontend"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ss-assets = { path = "../ss-assets" }
+ss-gfx-formats = { path = "../ss-gfx-formats" }
+ss-gfx-vm = { path = "../ss-gfx-vm" }
+ss-hud = { path = "../ss-hud" }
