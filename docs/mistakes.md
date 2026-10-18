@@ -690,3 +690,7 @@ Chronological. Format: *what happened → cause → fix*.
 569. **Bisect worktree shared the main tree's `CARGO_TARGET_DIR` (R6)**: the main tree then failed on a bogus 'SparkRecord not found'. Fixed by `cargo clean -p ss-vehicle -p ss-driving`; use a separate target dir.
 570. **Replay baseline claimed byte-identical but stale (R4b, R6)**: it was a pre-R3 copy of `out/first-lap` and the replay tests had hung since R3. After R3 the replay TSVs differ from tick 26 (last digit of a quaternion). Baselines to regenerate and promote deliberately.
 571. **Relative path wrote `dbg2.log` in the project root (R6)**: deleted.
+572. **Annex check failed at 98 of 99 listed (D2)**: a row without its `| N |` column and a duplicate `check_visuals_p5f` row. Rows fixed.
+573. **Stale 'a few hundred crash rows changed' in the first review chapter 16 draft (D2)**: the journal was mis-summed; corrected to 29 of 60 `drive` rows and 65 of 420 `crashroll` rows.
+574. **Chapter 15 BC-fallback figures predated the sector rule (D2)**: corrected to 618 and 0.011 before, 602 and 0.014 after. Unsupported claims ('friend and invite Flash', 'crash starts by itself') removed or softened.
+575. **`check_audio.py` still asserts '9 bundles' (found by D2)**: superseded by R7 (60 Tonic banks); to update (code change).
