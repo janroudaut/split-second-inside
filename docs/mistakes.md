@@ -723,3 +723,8 @@ Chronological. Format: *what happened → cause → fix*.
 602. **`finish_event` anchored on an already replaced doc comment (X3)**: the function was missing and tests did not compile; reinserted at the right anchor.
 603. **First draft of `check_career_result.py` had garbled byte expectations and a truncated read window (X3)**: rewritten from dumped bytes; 0x779550 read widened to 0x17 bytes.
 604. **Temporary files written into the shared scratchpad root (X3)**: none of other sessions' files touched; use a per-agent subfolder.
+605. **docs/25 section 14 followed the wrong simulation (R3)**: the live simulation is `hkpMultiThreadedSimulation` (vtable 0xbf1e5c, world constructor type 3 via 0x638a50), not `hkpSimulation` 0xbf0b54. `0x655040` is reached only from the discrete step 0x637ad0 (not live) and the continuous 0x711e20; free bodies use 0x655670, bodies in contact 0x656de0. Corrected by docs/25 section 15.
+606. **Damping clamp of 0x655670 read backwards (X2)**: angular `fcom`/`test ah,0x41` branch read with the wrong x87 stack state; traced by hand against the golden rows.
+607. **f1 sum order copied from 0x655040 into 0x655670 (X2)**: 137 golden mismatches; order read from the 0x655670 asm.
+608. **First draft of `check_x2_havok_step.py` had `or True` and loose precedence (X2)**: rewritten as exact instruction-list comparisons.
+609. **Unverified claims in the X2 docs draft (X2)**: tick-26 replay difference attributed to the f1 sum, `[sim+0xe8]` assumed to be minDesiredIslandSize; first removed, second marked [?].
