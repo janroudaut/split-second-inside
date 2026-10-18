@@ -150,6 +150,11 @@ fn normalize2(v: [f32; 2]) -> [f32; 2] {
 }
 
 impl Driver {
+    /// A driver whose steering error history holds `history` (oldest first), for the golden vectors.
+    pub fn with_history(history: [f32; 10]) -> Driver {
+        Driver { history, ..Driver::default() }
+    }
+
     /// `0x5243e0`: angle between the heading and the direction to the target, as a demand in `[0, 1]`
     /// (quadratic below `quadratic_angle`, then scaled by 2/pi; targets behind count as 90 degrees).
     pub fn steering_demand(&self, i: &DriveInput, t: &DriveTarget) -> f32 {
