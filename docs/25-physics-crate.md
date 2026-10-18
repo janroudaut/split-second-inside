@@ -16,7 +16,9 @@ Rigid-body world replacing the Havok 5.5 subset the game uses (docs/12 "What the
 | narrow phase / agents (GSK, box-box, ...) | `narrow.rs`, `gjk.rs` | [inf] (agent table filled by the dispatcher, not traced) |
 | contact manager, material mixing | `contact.rs` | [obs] mixing (section 6), [inf] manifold |
 | `cCollisionFilter` (`hkpGroupFilter`), layer table, type matrix | `filter.rs`, `tables.rs` (generated) | [obs] |
-| contact solver (`SOLVER_TYPE_8ITERS_HARD`) | `solver.rs` | [obs] 8 / 0.9 / 1.1, [inf] formulation |
+| contact solver (`SOLVER_TYPE_8ITERS_HARD`) | `solver.rs` | [obs] 8 / 0.9 / 1.1, [inf] formulation (the exe's solver `0x651390` is not ported, section 14) |
+| motion integration (`hkSweptTransformUtil`-style step, exe `0x655040`) | `motion_step.rs`, used by `World::integrate` | [obs] replayed bit for bit (section 14) |
+| `hkpResponseModifier::setInvMassScalingForContact` (exe `0xb0a950`) | `ContactEvent::inv_mass_scale`, `Row::scale` | [obs] role, [inf] that inertia is scaled with the mass (section 14) |
 | `cConeAndTwistConstraintData`, `cUniversalJointData` | `constraint.rs` | [obs] two types exist, [?] their layout |
 | deactivation, islands | `World::deactivate` | [obs] reference distance 0.1, [?] periods |
 | `cHavokToiResourceManager`, linear casts | `toi.rs`, `ccd.rs` | [obs] policy constants, [inf] algorithm |
@@ -117,7 +119,7 @@ Bodies flagged `continuous` whose step displacement exceeds `max(tolerance, half
 
 ## 12. Open questions
 
-1. **[?]** Solver internals of Havok 5.5 (how tau and damping enter, Jacobian order, friction anchor); resolved only by trace comparison.
+1. **[?]** Solver internals of Havok 5.5 (how tau and damping enter, Jacobian order, friction anchor): the code is located (`0x651390`, `0x6369a0`, section 14) but not ported; resolved only by replaying an island image or by trace comparison.
 2. **[?]** Deactivation periods and the unit of the reference distance.
 3. **[?]** `contactRestingVelocity` semantics (HK_REAL_MAX); the crate derives a threshold.
 4. **[?]** Layout and parameters of `cConeAndTwistConstraintData` / `cUniversalJointData`.
@@ -126,6 +128,16 @@ Bodies flagged `continuous` whose step displacement exceeds `max(tolerance, half
 7. **[?]** Single-body TOI rejection (`0x5407c0`); rotation in the sweep; whether the game's own response callbacks change the bounce (the cinfo threshold suggests the game or the vehicle layer may handle bounce itself).
 8. **[?]** Whether the 4-point `hkpGskManifold` of the original, rather than per-frame patches, changes any gameplay-visible behaviour.
 9. Hull and compound inertia use the box of the AABB, and bodies are centred on their frame: centre-of-mass offsets are not modelled.
+
+## 14. The exe's code paths on a car frame, and what was compared (task R3)
+
+**The path [obs].** `hkpSimulation`'s vtable (`0xbf0b54`) holds the step: slot `0x10` `0x6367f0` ("TtSimulate": stores the step times into the world, calls the island simulation), `0x14` `0x636120`, `0x18` `0x635f30` (post-simulation callbacks), `0x30` `0x637ad0` (one island: **`0x655040` integrate**, `0x651390` which refreshes each body's AABB for the broad phase (a shape `getAabb` virtual call, margin from the velocity, clamps against the previous box), `0x6371f0`, then `0x643b20` per body (collidable update, `0x71a7b0`) and `0x6369a0`, a 12 KB-frame routine that calls `acos` (`0x758980`), the axis-angle quaternion `0x667af0` and the matrix builder: the continuous/swept part), `0x34` `0x6376b0` ("TtCollide": the narrow phase `0x71bd50` per island and the island post-collide callbacks). Between the island steps `0x66a500` interpolates a body's transform to a time `t` (the swept transform used by the continuous collision and by the display). The whole block is x87 code at 24-bit precision, so the interpreter `tools/vehicle/emu.py` runs it.
+
+**Integration `0x655040` [obs, replayed].** Per body (the motion object is at body `+0xd0`): (1) both velocities are reset to zero when any of their six components is not below 1e6 or is NaN; (2) the previous position and the step start time are saved; (3) the linear velocity is cut to the quantised limit `table[body +0xbc]` (the 256-entry table `0xbf46d0` that also quantises friction) when its squared length exceeds the limit squared; (4) `pos += v dt`; (5) the rotation: `h = dt/2`, `a = h w`, `f = |a|^2 * 0.4053`; the angular speed is cut so that the half-angle stays under the limit `table[body +0xbd] * dt` and at most 0.9; `cos` is replaced by the cubic `1 - 0.8229 f - 0.1305 f^2 - 0.0444 f^3`, the increment quaternion is `(a, cos)` (no sine: the vector part is `a` itself, not `sin(|a|) a/|a|`) and `q' = normalise(dq * q)`; the swept-rotation words `+0xa0` hold `2a` and `pi sqrt(f)`; (6) the rotation matrix (`0x6674d0`) and the frame origin `pos - R com`. `ss-physics::motion_step::step` is this function, bit for bit on 300 vectors of the interpreter (`vehicle-golden-motionstep.tsv`), and `World::integrate` calls it (limit index 127 = 202.8 m/s and rad/s, the first table entry at or above `hkpRigidBodyCinfo`'s default 200; a body that needs another limit has no field yet). **Measured against the first-order integrator the crate used before** (`q += dt/2 w q`, renormalised): per 1/60 s step the vector part of the increment of a body spinning at 30 rad/s is 0.2425 instead of the exe's 0.2474 (exact `sin` 0.2474), at 100 rad/s 0.640 instead of 0.740 (14 % of a step's rotation lost): fixed. The linear part (`pos += v dt`) was already the same.
+
+**What is not ported [obs, not compared].** The contact solver itself is **not located yet**: `0x651390` (about 1,200 decompiled lines) turned out to be the broad-phase AABB refresh, not the Jacobian build; the 8-iteration solver is reached from the island step through `0x6371f0` or `0x6369a0` (the latter is large and calls `acos`, so it is the swept/continuous side). Whatever it is, it needs a whole island image (schemas, constraint atoms, solver results) that the interpreter cannot be given cheaply, so `solver.rs` stays a **velocity-level sequential-impulse solver whose formulation is inferred** (section 7): its results are not bit-comparable with the exe's, and no measured discrepancy exists for it. What can be said: material mixing and the friction quantisation are the exe's formulas (section 6); the integration is now the exe's; the broad phase, the manifolds (4 points, merge distance 2 cm) and the TOI algorithm are replacements. The pile-of-bodies scenario in `tests/scenarios.rs` is numerically fragile: changing the order of one sum in the row set-up made a body fall through the floor once, which is why unscaled rows keep the original expression.
+
+**Inverse-mass scales.** A listener may set `ContactEvent::inv_mass_scale`; the rows of that manifold multiply each body's inverse mass and inverse inertia by its factor in both the effective mass and the impulse application, so a factor of 0 makes the body immovable for that pair and 1.75 or 1/1.75 reproduce the vehicle layer's general rule. **[inf]** that Havok scales the inertia with the mass (the name says "inverse mass scaling"; the exe passes the same factor for both); the check is the behavioural test in `tests/rules.rs`.
 
 ## 13. Checks and tests
 
