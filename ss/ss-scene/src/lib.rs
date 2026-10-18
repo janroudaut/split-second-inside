@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod effects;
+pub mod flare;
 pub mod graph;
 pub mod lighting;
 pub mod particles;
