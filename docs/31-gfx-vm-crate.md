@@ -158,7 +158,7 @@ Scripted sessions (`runner::scenario`): `tick N`, `call <name> <args>`, `get <pa
 - **[?]** `_width`, `_height` and `TextField.textWidth` return 0 or are absent: they need shape bounds and text layout. `hud.gfx` uses `textMask._width + 50` in `expandBrackets`, and `textWidth` appears 5 times; layout code that reads them sees 0 until the renderer exists.
 - **[?]** The `variable` binding of `DefineEditText` (a text field bound to a variable name) is stored as a property but not synchronised.
 - **[?]** Clip actions and button actions are not executed (none exist in the movies, docs/28 §2.1); `DefineButton2` is a static character. `StartSound` and `SoundStreamHead2` tags are ignored; the sounds the movies play go through `FSCommand:PlaySound`.
-- **[?]** `ImportAssets2` symbols (fonts of the missing `gfxfontlib.swf`) cannot be resolved: `attachMovie` of an unknown linkage returns undefined and logs.
+- **[?]** `ImportAssets2` symbols (fonts of the missing `gfxfontlib.swf`) cannot be resolved: `attachMovie` of an unknown linkage returns undefined and logs. *Corrected: the library ships as `ui/fonts/gfxfontlib.gfx` (hash 48533c4e), see docs/43 section 2.*
 - **[?]** One movie per VM: `_level1` and `loadMovie` are absent; `_root` is the loaded movie.
 - **[?]** Instance depth handling is minimal: `swapDepths` and `attachMovie` replace a clip at the same depth.
 - Order (B) before (C) in `tick`, the label comparison and the goto keep-rule (§2.3) are the three timeline choices to re-check against any runtime evidence.

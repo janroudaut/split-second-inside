@@ -118,7 +118,7 @@ Event-path vocabulary used by the interface: see §2.6.
   `DefineFont3` (glyph outlines, code table, layout, kerning), `PlaceObject2/3` (matrix, colour transform, name, clip depth, filters, clip actions), `RemoveObject2`, `FrameLabel`, `ExportAssets`,
   `ImportAssets2`, `FileAttributes`, `Metadata`, `SetBackgroundColor`, `CSMTextSettings`. Kept raw: `DefineMorphShape` bodies (9), `StartSound`, `SoundStreamHead2`.
 - **[obs]** The 79 `DefineFont3` include 7 stubs without glyphs: 4 empty (flags 7), 1 with a layout of 10 bytes and 2 with **kerning tables only** (1,285 pairs each) although `HasLayout` is clear.
-  The parser reads a layout block whenever bytes remain. The fonts have 32 distinct names (the Helvetica Neue family, Arial, `CA BND Web Bold`...); the movies import the shared `gfxfontlib.swf`
+  The parser reads a layout block whenever bytes remain. The fonts have 32 distinct names (the Helvetica Neue family, Arial, `CA BND Web Bold`...); the movies import the shared `gfxfontlib.swf` *Corrected: the library ships as `ui/fonts/gfxfontlib.gfx` (hash 48533c4e), see docs/43 section 2.*
   (not shipped; 106 movies, chapter 10 §3.1) through `ImportAssets2` (146 imported symbols from 4 URLs).
 
 GFx extension tags **[obs]**:
