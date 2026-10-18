@@ -200,7 +200,7 @@ and 2 with `<?xml` (XML), 463 with `!directory` (settings trees), no JSON; 90 mo
 | rule | hits / candidates | bound | grade |
 |---|---:|---:|---|
 | digit variants: each digit run of a resolved path replaced by 0..39, one occurrence or all occurrences at once (`..._mpr1`, `pp12_cab_trailer_03_a.mcl`, `physicsinstances/rock_overhang_5_custom/rock_overhang_5_custom.*`, `vehicles/bodies/supercar_12/supercar_12.textures`) | 66 / 951,890 | 0.92 | B |
-| sibling extensions: every resolved stem with each extension seen at least 50 times and without digit (`sectors/<level>.{fxc,shaderinst,shaders,textures}` for the 8 levels with a sector table, `pb05_exploding_silo_anim_mpr0..5.tex.crcs`) | 54 / 112,840 | 0.11 | B |
+| sibling extensions: every resolved stem with each extension seen at least 50 times and without digit (`sectors/<level>.{fxc,shaderinst,shaders,textures}` for the 11 levels with a sector table, `pb05_exploding_silo_anim_mpr0..5.tex.crcs`) | 54 / 112,840 | 0.11 | B |
 | vocabulary sweep, shape `<directory>/<stem><ext>` with at least 5 hits in one directory and extension (`physicsdebris/<xx>_deb_<material><nn>.model`, 50 models; `<level>_po.textures`, 9 files at the archive root) | 59 / 113,152,464 | 5e-11 | A |
 | vocabulary sweep, a stem hitting at least 2 extensions and present in the exe strings or in resolved paths (`skydome/skydome`, `ui/frontend/models/{fe_good_clouds,placeholder,supercar_09}`: model, shaderinst, shaders, fxc, textures) | 20 / 113,152,464 | 0.84 | B |
 
