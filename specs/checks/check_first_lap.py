@@ -4,8 +4,8 @@ Claims, each measured here without the Rust code where the data allows, then com
 
   1. The car body model is in `resident.ark` under `vehicles/bodies/<car>/<car>_high.model` (and `_low`), an `r0108` file: the path
      rule behind the stand-in note of docs/39 section 7 (the hash `h*31 + c` of each path is an entry and starts with the r0108 magic).
-  2. The follow camera uses the data medians of the game's own `SpringToLocation` sections (stiffness 100, damping 30, mass 5,
-     `analysis/camera-knowledge.json`), and the constants of `chase.rs` equal them.
+  2. The follow camera is the game's own `cChaseCamera` (`ss_camera::chase`, docs/27 section 8) driven by the `ChaseCamFile` of the car
+     (`vehicles/cameras/chasecameras/<name>.params`, specs/checks/check_chase_camera.py): `chase.rs` holds no camera constant of its own.
   3. The scripted drive (`cargo test -p ss-sandbox --test replay`): the per-tick state file is byte-identical across two runs and across
      the display rates 30 / 60 / 144 / 240 Hz / uncapped, the car travels, keeps four wheels down, and a negative steer value turns
      right on screen (positive left), symmetric within the threshold.
@@ -44,12 +44,14 @@ check("the sibling files of the body exist: musclecar_12.textures (SXET) and the
       (res.get("vehicles/bodies/musclecar_12/musclecar_12.textures") or b"")[:4] == b"SXET" and res.has("vehicles/handling/configs/musclecar_12.rdata"))
 
 # ---------------------------------------------------------------- 2. camera data
-sig = [s for s in json.load(open(ROOT + "/analysis/camera-knowledge.json"))["signatures"] if "cSpringToLocationBehaviorData" in s["classes"]][0]["stats"]
-med = {k: sig[k]["median"] for k in ("Stiffness", "Damping", "Mass")}
 chase = rd("ss/ss-sandbox/src/chase.rs")
-data = re.search(r"SpringToLocationBehaviorData \{ damping: ([\d.]+), mass: ([\d.]+), stiffness: ([\d.]+)", chase)
-check("SpringToLocation sections of the data: median stiffness 100, damping 30, mass 5", med == {"Stiffness": 100.0, "Damping": 30.0, "Mass": 5.0}, med)
-check("chase.rs feeds the behavior with exactly those medians", data and tuple(map(float, data.groups())) == (med["Damping"], med["Mass"], med["Stiffness"]), data and data.groups())
+check("chase.rs builds the game's ChaseCamera from the car's ChaseCamFile and keeps no stand-in offsets",
+      "ChaseCamera::new" in chase and "vehicles/cameras/chasecameras/" in chase and "ChaseCamFile" in chase
+      and not re.search(r"BEHIND|ABOVE|LOOK_AHEAD|SpringToLocation", chase))
+check("the Musclecar_12 chase file exists in resident.ark (MuscleChaseLowEnd, BasicPosition Distance -7.625, Height 0.9921875)",
+      res.has("vehicles/cameras/chasecameras/musclechaselowend.params")
+      and b"'000;Distance' = -7.625" in res.get("vehicles/cameras/chasecameras/musclechaselowend.params")
+      and b"'001;Height' = 0.9921875" in res.get("vehicles/cameras/chasecameras/musclechaselowend.params"))
 
 # ---------------------------------------------------------------- 3, 4. Rust tests
 r = subprocess.run(["cargo", "test", "--release", "-p", "ss-sandbox", "--", "--nocapture", "--test-threads=1"], cwd=ROOT + "/ss", env=env, capture_output=True, text=True)

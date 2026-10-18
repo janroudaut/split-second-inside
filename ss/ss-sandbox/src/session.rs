@@ -1,6 +1,6 @@
 //! Simulation, follow camera and the interpolated car pose of the slice, driven by the `DisplayLoop`.
 use crate::archives::Archives;
-use crate::chase::Chase;
+use crate::chase::{chase_params, subject, Chase};
 use crate::sim::{Options, Sim, Tick};
 use crate::visual::CarPlacement;
 use ss_driving::car::Controls;
@@ -34,19 +34,14 @@ impl Session {
         let sim = Sim::new(a, o)?;
         let (p, q) = sim.start;
         let start = Transform { pos: [p.x, p.y, p.z], rot: Quat([q.x, q.y, q.z, q.w]) };
-        let mut chase = Chase::new();
-        let f = q.rotate(ss_physics::v3(0.0, 0.0, 1.0));
-        chase.tick(0.0, start.pos, [f.x, f.y, f.z]);
-        chase.previous = chase.camera.clone();
+        let chase = Chase::new(chase_params(a, &o.car)?, &subject(&sim.car, &sim.level.world));
         Ok(Session { sim, chase, pose: StatePair::new(start), last: None })
     }
 
     pub fn tick(&mut self, c: &Controls) -> &Tick {
         let t = self.sim.tick(c);
         let tf = transform(&t);
-        let q = ss_physics::Quat { x: t.rot[0], y: t.rot[1], z: t.rot[2], w: t.rot[3] };
-        let f = q.rotate(ss_physics::v3(0.0, 0.0, 1.0));
-        self.chase.tick(ss_game::clock::STEP, tf.pos, [f.x, f.y, f.z]);
+        self.chase.tick(ss_game::clock::STEP, &subject(&self.sim.car, &self.sim.level.world));
         self.pose.push(tf);
         self.last.insert(t)
     }

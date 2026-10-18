@@ -1,52 +1,79 @@
-//! Follow camera: the `SpringToLocation` behavior of `ss-camera` pulled toward a point behind and above the car.
-//! The behavior and its data medians (stiffness 100, damping 30, mass 5, `docs/review/cameras.md`) are from the game; the original's
-//! chase camera (`cChaseCameraData`) has no data in the files, so the offsets below are **[inf]** (docs/39 section 6).
-use ss_camera::behaviors::{Behavior, SpringToLocation};
-use ss_camera::params_gen::SpringToLocationBehaviorData;
+//! Chase camera of the slice: the game's `cChaseCamera` (`ss_camera::chase`) with the parameters of the car's `ChaseCamFile`
+//! (`vehicles/cameras/chasecameras/<name>.params`), fed with the state of the simulated car (docs/27 section 8, docs/39 section 6).
+use crate::archives::{entry, Archives};
+use ss_camera::chase::{ChaseCamera, Subject};
+use ss_camera::chase_params::ChaseParams;
 use ss_camera::Camera;
+use ss_driving::car::Car;
+use ss_physics::{v3, World};
 
-pub const BEHIND: f32 = 6.0;
-pub const ABOVE: f32 = 2.2;
-pub const LOOK_AHEAD: f32 = 6.0;
-pub const LOOK_UP: f32 = 1.0;
-/// Vertical field of view of the 16:9 reference (decision C4), radians. **[inf]**
-pub const FOV: f32 = 55.0 * std::f32::consts::PI / 180.0;
 pub const NEAR: f32 = 0.2;
 pub const FAR: f32 = 1000.0;
+const RAD2DEG: f32 = 57.295776;
 
 pub struct Chase {
-    spring: SpringToLocation,
+    camera_model: ChaseCamera,
     pub camera: Camera,
     pub previous: Camera,
 }
 
+/// The `ChaseCamFile` of `car` in `vehicles/vehicledatabase.xml`, read from `resident.ark`.
+pub fn chase_params(a: &Archives, car: &str) -> Result<ChaseParams, String> {
+    let db = entry(a.resident, "vehicles/vehicledatabase.xml").ok_or("no vehicle database")?;
+    let db = String::from_utf8_lossy(&db);
+    let tag = format!("id=\"{}\"", car.to_ascii_lowercase());
+    let row = db.lines().find(|l| l.to_ascii_lowercase().contains(&tag)).ok_or_else(|| format!("{car} is not in the vehicle database"))?;
+    let name = row.split("ChaseCamFile=\"").nth(1).and_then(|r| r.split('"').next()).ok_or("no ChaseCamFile")?;
+    let file = entry(a.resident, &format!("vehicles/cameras/chasecameras/{}.params", name.to_ascii_lowercase()))
+        .ok_or_else(|| format!("no chase camera file {name}"))?;
+    ChaseParams::from_text(&String::from_utf8_lossy(&file))
+}
+
+/// What `cVehicleSubject` (0xa81c60) reads of the vehicle: the body pose (the centre of mass), the kinematic snapshot, the drift timer
+/// and the air timer. `f_f8` and `f_fc` (race table values at `+0xe38` / `+0xe58`) and the nemesis fields are left at their defaults **[?]**.
+pub fn subject(car: &Car, world: &World) -> Subject {
+    let body = world.body(car.body);
+    let q = body.tf.rot;
+    let row = |v: ss_physics::V3| {
+        let r = q.rotate(v);
+        [r.x, r.y, r.z]
+    };
+    let snap = &car.sim.snap;
+    let air = car.sim.ground.air_time_major;
+    let timer = car.sim.drift.timer;
+    Subject {
+        pos: [body.tf.pos.x, body.tf.pos.y, body.tf.pos.z],
+        rot: [row(v3(1.0, 0.0, 0.0)), row(v3(0.0, 1.0, 0.0)), row(v3(0.0, 0.0, 1.0))],
+        vel: snap.linear,
+        ang_vel: snap.angular,
+        frame: snap.frame,
+        local_vel: snap.local_velocity,
+        angle: snap.angle,
+        angle_deg: snap.angle * RAD2DEG,
+        air_time: if air > 0.2 { air } else { 0.0 },
+        drifting: timer > 0.0,
+        drift_time: timer.max(0.0),
+        ..Subject::default()
+    }
+}
+
 impl Chase {
-    pub fn new() -> Chase {
-        let data = SpringToLocationBehaviorData { damping: 30.0, mass: 5.0, stiffness: 100.0, snap_to_subject_upon_activation: true, ..Default::default() };
-        let camera = Camera { fov: FOV, near: NEAR, far: FAR, clip_set: true, ..Camera::default() };
-        Chase { spring: SpringToLocation::new(data), previous: camera.clone(), camera }
+    pub fn new(params: ChaseParams, subject: &Subject) -> Chase {
+        let mut camera_model = ChaseCamera::new(params);
+        let mut camera = Camera { near: NEAR, far: FAR, clip_set: true, ..Camera::default() };
+        camera_model.reset(subject, &mut camera);
+        Chase { camera_model, previous: camera.clone(), camera }
     }
 
-    /// One simulation tick; `forward` is the car's forward axis, of which the horizontal part is used.
-    pub fn tick(&mut self, dt: f32, origin: [f32; 3], forward: [f32; 3]) {
-        let n = (forward[0] * forward[0] + forward[2] * forward[2]).sqrt().max(1e-6);
-        let (fx, fz) = (forward[0] / n, forward[2] / n);
-        let at = |d: f32, h: f32| [origin[0] + fx * d, origin[1] + h, origin[2] + fz * d];
-        self.spring.pos_target = at(-BEHIND, ABOVE);
-        self.spring.look_target = at(LOOK_AHEAD, LOOK_UP);
+    /// One simulation tick.
+    pub fn tick(&mut self, dt: f32, subject: &Subject) {
         self.previous = self.camera.clone();
-        self.spring.update(dt, &mut self.camera);
+        self.camera_model.update(dt, subject, &mut self.camera);
     }
 
     /// Render-side state between the last two ticks (decision C9).
     pub fn at(&self, alpha: f32) -> Camera {
         self.previous.lerp(&self.camera, alpha)
-    }
-}
-
-impl Default for Chase {
-    fn default() -> Self {
-        Self::new()
     }
 }
 
