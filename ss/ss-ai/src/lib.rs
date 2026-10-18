@@ -9,6 +9,7 @@ pub mod dcb;
 pub mod difficulty;
 pub mod difficulty_gen;
 pub mod drivers;
+pub mod follow;
 pub mod manager;
 pub mod params;
 pub mod percar;
