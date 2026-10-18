@@ -33,6 +33,8 @@ pub struct Link {
     pub next: Vec<usize>,
     /// Distance of the start of the link from the start of its section (`0xa1bca0`).
     pub distance: f32,
+    /// Box (min, max) the locator's candidate search tests (link record +0x08 and +0x18).
+    pub bbox: [[f32; 3]; 2],
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -42,6 +44,8 @@ pub struct Section {
     pub length: f32,
     pub prev: Vec<usize>,
     pub next: Vec<usize>,
+    /// Section extra (16 bytes): word 0 is a float (1.0 in all 344 sections of the game), the bytes of word 3 flag the sections.
+    pub extra: [u32; 4],
 }
 
 /// `cTrackPosition`: the exe stores a validity byte, the link object, the lateral coordinate, the along fraction and the route.

@@ -20,6 +20,7 @@ pub fn lane_from_lip(lip: &Lip) -> Lane {
                 prev: l.prev_links.iter().map(|&x| x as usize).collect(),
                 next: l.next_links.iter().map(|&x| x as usize).collect(),
                 distance: l.distance,
+                bbox: [[l.points[0][0], l.points[0][1], l.points[0][2]], [l.points[1][0], l.points[1][1], l.points[1][2]]],
             })
             .collect(),
         sections: lip
@@ -31,6 +32,7 @@ pub fn lane_from_lip(lip: &Lip) -> Lane {
                 length: s.length,
                 prev: s.prev_sections.iter().map(|&x| x as usize).collect(),
                 next: s.next_sections.iter().map(|&x| x as usize).collect(),
+                extra: s.extra,
             })
             .collect(),
     }

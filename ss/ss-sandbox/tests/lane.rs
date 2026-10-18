@@ -201,3 +201,47 @@ fn the_follower_update_matches_the_executable() {
     println!("FIG lane.golden_follow={n} lane.golden_follow_updates={updates} lane.golden_follow_rebuilds={rebuilds} lane.golden_follow_bad={bad}");
     assert_eq!(bad, 0);
 }
+
+const LOCATE: &str = include_str!("../../../specs/data/ai-golden-locate.tsv");
+
+fn locate_rows(name: &str) -> Vec<(String, Kv, Kv)> {
+    let kv = |s: &str| -> Kv { s.split_whitespace().map(|p| { let (k, v) = p.split_once('=').unwrap(); (k.to_string(), u32::from_str_radix(v, 16).unwrap()) }).collect() };
+    LOCATE
+        .lines()
+        .filter_map(|l| l.strip_prefix(name).and_then(|l| l.strip_prefix(' ')))
+        .map(|l| {
+            let (t, rest) = l.split_once(" in ").unwrap();
+            let (i, o) = rest.split_once(" => ").unwrap();
+            (t.to_string(), kv(i), kv(o))
+        })
+        .collect()
+}
+
+fn idx(v: Option<usize>) -> u32 {
+    v.map_or(u32::MAX, |x| x as u32)
+}
+
+#[test]
+fn the_car_locator_matches_the_executable() {
+    let l = lanes_or_skip!();
+    let pt = |i: &Kv| [f(i, "fpx"), f(i, "fpy"), f(i, "fpz")];
+    let (mut n_dist, mut n_search, mut n_near, mut n_far, mut n_global) = (0, 0, 0, 0, 0);
+    for (t, i, o) in locate_rows("dist") {
+        same(&format!("{t} dist {i:?}"), l[&t].dist2(i["link"] as usize, pt(&i)), &o, "fd");
+        n_dist += 1;
+    }
+    for (t, i, o) in locate_rows("search") {
+        let (near, far) = l[&t].search(pt(&i), f(&i, "fr"), f(&i, "fvgap"), i["flag"] != 0);
+        assert_eq!((idx(near), idx(far)), (o["near"], o["far"]), "{t} search {i:?}");
+        n_search += 1;
+        n_near += near.is_some() as u32;
+        n_far += far.is_some() as u32;
+    }
+    for (t, i, o) in locate_rows("global") {
+        let (link, d) = l[&t].nearest(pt(&i));
+        assert_eq!(idx(link), o["link"], "{t} global {i:?}");
+        same(&format!("{t} global d"), d, &o, "fd");
+        n_global += 1;
+    }
+    println!("FIG locate.golden_dist={n_dist} locate.golden_search={n_search} locate.golden_near={n_near} locate.golden_far={n_far} locate.golden_global={n_global}");
+}

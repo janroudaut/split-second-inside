@@ -1,0 +1,900 @@
+dist nem_training_a in link=00000022 fpx=c1d14e69 fpy=bf75192e fpz=42c61ac8 => fd=440d86cc
+search nem_training_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=c1d14e69 fpy=bf75192e fpz=42c61ac8 => near=00000024 far=ffffffff
+global nem_training_a in fpx=c1d14e69 fpy=bf75192e fpz=42c61ac8 => link=00000023 fd=43bfb959
+dist nem_training_a in link=0000003f fpx=42a965ce fpy=c063f114 fpz=c2d0fb0d => fd=4698aa82
+search nem_training_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=42a965ce fpy=c063f114 fpz=c2d0fb0d => near=ffffffff far=00000039
+global nem_training_a in fpx=42a965ce fpy=c063f114 fpz=c2d0fb0d => link=00000037 fd=4352f651
+dist nem_training_a in link=00000029 fpx=432c1255 fpy=bec74ccb fpz=c330c1f5 => fd=473f682e
+search nem_training_a in fr=41200000 fvgap=40400000 flag=00000000 fpx=432c1255 fpy=bec74ccb fpz=c330c1f5 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=432c1255 fpy=bec74ccb fpz=c330c1f5 => link=00000030 fd=43ac619f
+dist nem_training_a in link=00000036 fpx=434d3ec5 fpy=beaecdad fpz=c33e731b => fd=41aca00c
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=434d3ec5 fpy=beaecdad fpz=c33e731b => near=ffffffff far=ffffffff
+global nem_training_a in fpx=434d3ec5 fpy=beaecdad fpz=c33e731b => link=00000035 fd=00000000
+dist nem_training_a in link=0000001b fpx=c35e1cb2 fpy=bfa4fdca fpz=42931073 => fd=43bbdcae
+search nem_training_a in fr=41200000 fvgap=40400000 flag=00000000 fpx=c35e1cb2 fpy=bfa4fdca fpz=42931073 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=c35e1cb2 fpy=bfa4fdca fpz=42931073 => link=0000001a fd=43ae845c
+dist nem_training_a in link=00000000 fpx=c3409b62 fpy=bf402620 fpz=c2ab5a77 => fd=454abedf
+search nem_training_a in fr=40800000 fvgap=3f000000 flag=00000001 fpx=c3409b62 fpy=bf402620 fpz=c2ab5a77 => near=00000013 far=ffffffff
+global nem_training_a in fpx=c3409b62 fpy=bf402620 fpz=c2ab5a77 => link=00000013 fd=4291b4c9
+dist nem_training_a in link=00000005 fpx=43842465 fpy=bec6ad52 fpz=c330ed47 => fd=4847ff6a
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=43842465 fpy=bec6ad52 fpz=c330ed47 => near=00000033 far=ffffffff
+global nem_training_a in fpx=43842465 fpy=bec6ad52 fpz=c330ed47 => link=00000033 fd=44115d6a
+dist nem_training_a in link=00000013 fpx=c35160df fpy=bf9bcfd7 fpz=c2b3730d => fd=4295a716
+search nem_training_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=c35160df fpy=bf9bcfd7 fpz=c2b3730d => near=00000014 far=ffffffff
+global nem_training_a in fpx=c35160df fpy=bf9bcfd7 fpz=c2b3730d => link=00000013 fd=4295a716
+dist nem_training_a in link=00000006 fpx=c35a23f6 fpy=c05999aa fpz=c0ba1775 => fd=46e3ff44
+search nem_training_a in fr=40800000 fvgap=3fc00000 flag=00000000 fpx=c35a23f6 fpy=c05999aa fpz=c0ba1775 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=c35a23f6 fpy=c05999aa fpz=c0ba1775 => link=00000017 fd=00000000
+dist nem_training_a in link=00000026 fpx=41092fe9 fpy=bf402619 fpz=c0a27e9a => fd=433867c0
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=41092fe9 fpy=bf402619 fpz=c0a27e9a => near=ffffffff far=ffffffff
+global nem_training_a in fpx=41092fe9 fpy=bf402619 fpz=c0a27e9a => link=00000027 fd=43384b5f
+dist nem_training_a in link=0000000e fpx=c2dcac4b fpy=bf6b8b75 fpz=c3681db5 => fd=00000000
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c2dcac4b fpy=bf6b8b75 fpz=c3681db5 => near=0000000d far=ffffffff
+global nem_training_a in fpx=c2dcac4b fpy=bf6b8b75 fpz=c3681db5 => link=0000000e fd=00000000
+dist nem_training_a in link=00000041 fpx=437b18f0 fpy=bf4fe06d fpz=c2cdb681 => fd=00000000
+search nem_training_a in fr=41200000 fvgap=3f000000 flag=00000000 fpx=437b18f0 fpy=bf4fe06d fpz=c2cdb681 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=437b18f0 fpy=bf4fe06d fpz=c2cdb681 => link=00000041 fd=00000000
+dist nem_training_a in link=0000002b fpx=c0915def fpy=bf402659 fpz=409732f7 => fd=45ca1308
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c0915def fpy=bf402659 fpz=409732f7 => near=00000024 far=ffffffff
+global nem_training_a in fpx=c0915def fpy=bf402659 fpz=409732f7 => link=00000026 fd=00000000
+dist nem_training_a in link=00000033 fpx=c34c9322 fpy=bfa5c89e fpz=c284d195 => fd=48517338
+search nem_training_a in fr=41f00000 fvgap=40400000 flag=00000000 fpx=c34c9322 fpy=bfa5c89e fpz=c284d195 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=c34c9322 fpy=bfa5c89e fpz=c284d195 => link=00000014 fd=00000000
+dist nem_training_a in link=0000000a fpx=c2480af1 fpy=be6cbc16 fpz=c34b074b => fd=42302fec
+search nem_training_a in fr=40800000 fvgap=3f000000 flag=00000000 fpx=c2480af1 fpy=be6cbc16 fpz=c34b074b => near=ffffffff far=ffffffff
+global nem_training_a in fpx=c2480af1 fpy=be6cbc16 fpz=c34b074b => link=00000009 fd=00000000
+dist nem_training_a in link=00000040 fpx=435e049f fpy=3f4a831f fpz=c2d911f8 => fd=00000000
+search nem_training_a in fr=40800000 fvgap=3fc00000 flag=00000000 fpx=435e049f fpy=3f4a831f fpz=c2d911f8 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=435e049f fpy=3f4a831f fpz=c2d911f8 => link=00000040 fd=00000000
+dist nem_training_a in link=00000022 fpx=430ff1d9 fpy=3fed75d6 fpz=c27d5ca9 => fd=477c6bb3
+search nem_training_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=430ff1d9 fpy=3fed75d6 fpz=c27d5ca9 => near=00000039 far=0000003c
+global nem_training_a in fpx=430ff1d9 fpy=3fed75d6 fpz=c27d5ca9 => link=0000003b fd=4432408d
+dist nem_training_a in link=0000002a fpx=407e2bee fpy=bf402603 fpz=c25d136d => fd=4125a68e
+search nem_training_a in fr=40800000 fvgap=40400000 flag=00000001 fpx=407e2bee fpy=bf402603 fpz=c25d136d => near=0000002a far=ffffffff
+global nem_training_a in fpx=407e2bee fpy=bf402603 fpz=c25d136d => link=00000029 fd=00000000
+dist nem_training_a in link=0000003b fpx=430344f4 fpy=bf46e753 fpz=c26ec457 => fd=44829518
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=430344f4 fpy=bf46e753 fpz=c26ec457 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=430344f4 fpy=bf46e753 fpz=c26ec457 => link=0000003a fd=44666259
+dist nem_training_a in link=00000030 fpx=c2d6a814 fpy=bf08eb1c fpz=c363ceb5 => fd=479213af
+search nem_training_a in fr=40800000 fvgap=3f000000 flag=00000001 fpx=c2d6a814 fpy=bf08eb1c fpz=c363ceb5 => near=0000000d far=ffffffff
+global nem_training_a in fpx=c2d6a814 fpy=bf08eb1c fpz=c363ceb5 => link=0000000d fd=00000000
+dist nem_training_a in link=0000002b fpx=4200ca84 fpy=bf40221b fpz=c2b84206 => fd=42a780ae
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=4200ca84 fpy=bf40221b fpz=c2b84206 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=4200ca84 fpy=bf40221b fpz=c2b84206 => link=0000002c fd=00000000
+dist nem_training_a in link=00000028 fpx=411af48b fpy=bf40264b fpz=c29f468b => fd=44d2ea59
+search nem_training_a in fr=41200000 fvgap=3f000000 flag=00000001 fpx=411af48b fpy=bf40264b fpz=c29f468b => near=0000002a far=ffffffff
+global nem_training_a in fpx=411af48b fpy=bf40264b fpz=c29f468b => link=0000002b fd=42e4e0cc
+dist nem_training_a in link=00000015 fpx=435e0281 fpy=bc593cf0 fpz=c2e8d4c2 => fd=48344a20
+search nem_training_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=435e0281 fpy=bc593cf0 fpz=c2e8d4c2 => near=00000041 far=ffffffff
+global nem_training_a in fpx=435e0281 fpy=bc593cf0 fpz=c2e8d4c2 => link=00000040 fd=43d94f54
+dist nem_training_a in link=00000037 fpx=43222233 fpy=3f0fafbe fpz=c2c75595 => fd=45a02e43
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=43222233 fpy=3f0fafbe fpz=c2c75595 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=43222233 fpy=3f0fafbe fpz=c2c75595 => link=0000003c fd=00000000
+dist nem_training_a in link=0000000e fpx=c2d9111b fpy=bf08e0fa fpz=c361869c => fd=420fc299
+search nem_training_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=c2d9111b fpy=bf08e0fa fpz=c361869c => near=0000000c far=ffffffff
+global nem_training_a in fpx=c2d9111b fpy=bf08e0fa fpz=c361869c => link=0000000d fd=00000000
+dist nem_training_a in link=00000038 fpx=42c45aaf fpy=4063e270 fpz=c28c5430 => fd=43c6c30f
+search nem_training_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=42c45aaf fpy=4063e270 fpz=c28c5430 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=42c45aaf fpy=4063e270 fpz=c28c5430 => link=00000038 fd=43c6c30f
+dist nem_training_a in link=00000015 fpx=4363bd38 fpy=400df931 fpz=c309390d => fd=483b9794
+search nem_training_a in fr=41200000 fvgap=40400000 flag=00000000 fpx=4363bd38 fpy=400df931 fpz=c309390d => near=ffffffff far=ffffffff
+global nem_training_a in fpx=4363bd38 fpy=400df931 fpz=c309390d => link=00000042 fd=440ffe4d
+dist nem_training_a in link=00000008 fpx=c352b5d6 fpy=bf41948e fpz=42bb528c => fd=47eabae2
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c352b5d6 fpy=bf41948e fpz=42bb528c => near=0000001b far=ffffffff
+global nem_training_a in fpx=c352b5d6 fpy=bf41948e fpz=42bb528c => link=0000001b fd=4332206c
+dist nem_training_a in link=0000001c fpx=c20c3302 fpy=bf40616a fpz=42e950b1 => fd=46b6f797
+search nem_training_a in fr=40800000 fvgap=3f000000 flag=00000001 fpx=c20c3302 fpy=bf40616a fpz=42e950b1 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=c20c3302 fpy=bf40616a fpz=42e950b1 => link=00000022 fd=43cba135
+dist nem_training_a in link=00000037 fpx=42b064d1 fpy=beb7cf23 fpz=c2b28853 => fd=00000000
+search nem_training_a in fr=41200000 fvgap=40400000 flag=00000000 fpx=42b064d1 fpy=beb7cf23 fpz=c2b28853 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=42b064d1 fpy=beb7cf23 fpz=c2b28853 => link=00000037 fd=00000000
+dist nem_training_a in link=0000001a fpx=c30b9edb fpy=c0834867 fpz=430544b7 => fd=45ed9e90
+search nem_training_a in fr=41200000 fvgap=40400000 flag=00000001 fpx=c30b9edb fpy=c0834867 fpz=430544b7 => near=ffffffff far=0000001e
+global nem_training_a in fpx=c30b9edb fpy=c0834867 fpz=430544b7 => link=0000001f fd=4419574b
+dist nem_training_a in link=00000005 fpx=c344a0a3 fpy=bf19e46f fpz=c35148aa => fd=4349b3d9
+search nem_training_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=c344a0a3 fpy=bf19e46f fpz=c35148aa => near=00000004 far=ffffffff
+global nem_training_a in fpx=c344a0a3 fpy=bf19e46f fpz=c35148aa => link=00000005 fd=4349b3d9
+dist nem_training_a in link=0000001d fpx=c33fb8a2 fpy=bf3ffe99 fpz=4308e1a0 => fd=4305b7cc
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c33fb8a2 fpy=bf3ffe99 fpz=4308e1a0 => near=0000001d far=ffffffff
+global nem_training_a in fpx=c33fb8a2 fpy=bf3ffe99 fpz=4308e1a0 => link=0000001d fd=4305b7cc
+dist nem_training_a in link=00000030 fpx=43334c9d fpy=c05f4512 fpz=c32e9574 => fd=43d8c0a0
+search nem_training_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=43334c9d fpy=c05f4512 fpz=c32e9574 => near=ffffffff far=00000030
+global nem_training_a in fpx=43334c9d fpy=c05f4512 fpz=c32e9574 => link=00000030 fd=43d8c0a0
+dist nem_training_a in link=00000020 fpx=c2f25980 fpy=be06c312 fpz=43270f6c => fd=42b64d00
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=c2f25980 fpy=be06c312 fpz=43270f6c => near=ffffffff far=ffffffff
+global nem_training_a in fpx=c2f25980 fpy=be06c312 fpz=43270f6c => link=0000001f fd=42970d2c
+dist nem_training_a in link=0000003a fpx=4311df8a fpy=3f9cdece fpz=c2c49b30 => fd=42a3039c
+search nem_training_a in fr=41f00000 fvgap=40400000 flag=00000001 fpx=4311df8a fpy=3f9cdece fpz=c2c49b30 => near=0000003b far=ffffffff
+global nem_training_a in fpx=4311df8a fpy=3f9cdece fpz=c2c49b30 => link=0000003b fd=00000000
+dist nem_training_a in link=00000042 fpx=4299fe0d fpy=bef1578e fpz=c336f89e => fd=470133ba
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=4299fe0d fpy=bef1578e fpz=c336f89e => near=00000019 far=ffffffff
+global nem_training_a in fpx=4299fe0d fpy=bef1578e fpz=c336f89e => link=00000019 fd=00000000
+dist nem_training_a in link=00000028 fpx=41d78e4e fpy=bf4026e0 fpz=c21423f3 => fd=4457d042
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=41d78e4e fpy=bf4026e0 fpz=c21423f3 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=41d78e4e fpy=bf4026e0 fpz=c21423f3 => link=00000029 fd=4448d7c9
+dist nem_training_a in link=0000000b fpx=c25df586 fpy=bf08e582 fpz=c3548a8c => fd=42c10641
+search nem_training_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=c25df586 fpy=bf08e582 fpz=c3548a8c => near=0000000a far=ffffffff
+global nem_training_a in fpx=c25df586 fpy=bf08e582 fpz=c3548a8c => link=0000000a fd=00000000
+dist nem_training_a in link=00000033 fpx=437c622d fpy=c06a8f4f fpz=c327797e => fd=00000000
+search nem_training_a in fr=40800000 fvgap=40400000 flag=00000000 fpx=437c622d fpy=c06a8f4f fpz=c327797e => near=ffffffff far=ffffffff
+global nem_training_a in fpx=437c622d fpy=c06a8f4f fpz=c327797e => link=00000033 fd=00000000
+dist nem_training_a in link=0000001b fpx=c31f08ae fpy=3d4ff424 fpz=c34903d2 => fd=479696ea
+search nem_training_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=c31f08ae fpy=3d4ff424 fpz=c34903d2 => near=00000004 far=ffffffff
+global nem_training_a in fpx=c31f08ae fpy=3d4ff424 fpz=c34903d2 => link=00000004 fd=43f1cf3d
+dist nem_training_a in link=00000042 fpx=435ad988 fpy=c0500707 fpz=c30c9bb5 => fd=44880b8a
+search nem_training_a in fr=41f00000 fvgap=3fc00000 flag=00000000 fpx=435ad988 fpy=c0500707 fpz=c30c9bb5 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=435ad988 fpy=c0500707 fpz=c30c9bb5 => link=00000032 fd=44880b8a
+dist nem_training_a in link=00000025 fpx=c0f1e223 fpy=bf91ae78 fpz=41b61445 => fd=40adda57
+search nem_training_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=c0f1e223 fpy=bf91ae78 fpz=41b61445 => near=00000024 far=ffffffff
+global nem_training_a in fpx=c0f1e223 fpy=bf91ae78 fpz=41b61445 => link=00000024 fd=00000000
+dist nem_training_a in link=0000001e fpx=c33f61ac fpy=bf402618 fpz=be8e8386 => fd=46cf35aa
+search nem_training_a in fr=41200000 fvgap=3f000000 flag=00000001 fpx=c33f61ac fpy=bf402618 fpz=be8e8386 => near=00000017 far=ffffffff
+global nem_training_a in fpx=c33f61ac fpy=bf402618 fpz=be8e8386 => link=00000017 fd=440e5b1a
+dist nem_training_a in link=0000000e fpx=c2e1e2bf fpy=c01656f6 fpz=c3770eb5 => fd=436b82dd
+search nem_training_a in fr=40800000 fvgap=3f000000 flag=00000001 fpx=c2e1e2bf fpy=c01656f6 fpz=c3770eb5 => near=ffffffff far=0000000d
+global nem_training_a in fpx=c2e1e2bf fpy=c01656f6 fpz=c3770eb5 => link=0000000e fd=436b82dd
+dist nem_training_a in link=0000000e fpx=c34fbc74 fpy=c0348475 fpz=c2c6bf8e => fd=46d24543
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c34fbc74 fpy=c0348475 fpz=c2c6bf8e => near=ffffffff far=00000012
+global nem_training_a in fpx=c34fbc74 fpy=c0348475 fpz=c2c6bf8e => link=00000013 fd=428eae90
+dist nem_training_a in link=0000003c fpx=c1ec35ca fpy=bf431e23 fpz=429b5186 => fd=4778c30a
+search nem_training_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=c1ec35ca fpy=bf431e23 fpz=429b5186 => near=00000023 far=ffffffff
+global nem_training_a in fpx=c1ec35ca fpy=bf431e23 fpz=429b5186 => link=00000023 fd=00000000
+dist nem_training_a in link=00000029 fpx=4342c850 fpy=bd5015a1 fpz=c34827be => fd=477b6dd2
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=4342c850 fpy=bd5015a1 fpz=c34827be => near=0000002f far=ffffffff
+global nem_training_a in fpx=4342c850 fpy=bd5015a1 fpz=c34827be => link=0000002f fd=00000000
+dist nem_training_a in link=0000000b fpx=c1be29bd fpy=bfa14edb fpz=42a0d776 => fd=47ae3128
+search nem_training_a in fr=41200000 fvgap=3f000000 flag=00000001 fpx=c1be29bd fpy=bfa14edb fpz=42a0d776 => near=00000024 far=ffffffff
+global nem_training_a in fpx=c1be29bd fpy=bfa14edb fpz=42a0d776 => link=00000023 fd=431b9d43
+dist nem_training_a in link=0000003e fpx=433e680b fpy=bec3b154 fpz=c2c54e96 => fd=432fb08a
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=433e680b fpy=bec3b154 fpz=c2c54e96 => near=0000003c far=ffffffff
+global nem_training_a in fpx=433e680b fpy=bec3b154 fpz=c2c54e96 => link=0000003d fd=431b299b
+dist nem_training_a in link=00000022 fpx=c21c5e82 fpy=c0323d01 fpz=43061822 => fd=441444dd
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=c21c5e82 fpy=c0323d01 fpz=43061822 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=c21c5e82 fpy=c0323d01 fpz=43061822 => link=00000022 fd=441444dd
+dist nem_training_a in link=00000039 fpx=42d1da2f fpy=bfd6ff46 fpz=c2c769e2 => fd=42d6dfb2
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=42d1da2f fpy=bfd6ff46 fpz=c2c769e2 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=42d1da2f fpy=bfd6ff46 fpz=c2c769e2 => link=00000038 fd=42bf1538
+dist nem_training_a in link=00000010 fpx=42fa2b2b fpy=bed16ef0 fpz=c32a6e70 => fd=481809ce
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=42fa2b2b fpy=bed16ef0 fpz=c32a6e70 => near=00000019 far=ffffffff
+global nem_training_a in fpx=42fa2b2b fpy=bed16ef0 fpz=c32a6e70 => link=00000019 fd=440a87eb
+dist nem_training_a in link=00000004 fpx=c31eda19 fpy=bf0d4e76 fpz=c33b523b => fd=44831b54
+search nem_training_a in fr=40800000 fvgap=3fc00000 flag=00000000 fpx=c31eda19 fpy=bf0d4e76 fpz=c33b523b => near=ffffffff far=ffffffff
+global nem_training_a in fpx=c31eda19 fpy=bf0d4e76 fpz=c33b523b => link=00000005 fd=445873ac
+dist nem_training_a in link=00000007 fpx=c34da292 fpy=bf8d5fc7 fpz=c3319425 => fd=43781d75
+search nem_training_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=c34da292 fpy=bf8d5fc7 fpz=c3319425 => near=00000007 far=ffffffff
+global nem_training_a in fpx=c34da292 fpy=bf8d5fc7 fpz=c3319425 => link=00000006 fd=4376463d
+dist nem_training_a in link=0000000c fpx=c29b2e14 fpy=bf85807f fpz=c35670c2 => fd=424b5c1d
+search nem_training_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=c29b2e14 fpy=bf85807f fpz=c35670c2 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=c29b2e14 fpy=bf85807f fpz=c35670c2 => link=0000000b fd=00000000
+dist nem_training_a in link=0000002d fpx=42341255 fpy=bff8a5f5 fpz=c2bf12ce => fd=42861f08
+search nem_training_a in fr=41200000 fvgap=40400000 flag=00000000 fpx=42341255 fpy=bff8a5f5 fpz=c2bf12ce => near=ffffffff far=ffffffff
+global nem_training_a in fpx=42341255 fpy=bff8a5f5 fpz=c2bf12ce => link=0000002c fd=00000000
+dist nem_training_a in link=00000025 fpx=42f6d32c fpy=3fa98b42 fpz=c29c0018 => fd=46bada4a
+search nem_training_a in fr=41200000 fvgap=40400000 flag=00000001 fpx=42f6d32c fpy=3fa98b42 fpz=c29c0018 => near=00000039 far=ffffffff
+global nem_training_a in fpx=42f6d32c fpy=3fa98b42 fpz=c29c0018 => link=00000039 fd=430ff6eb
+dist nem_training_a in link=00000000 fpx=419a679e fpy=c0888234 fpz=c34d4d93 => fd=473633e2
+search nem_training_a in fr=41f00000 fvgap=40400000 flag=00000001 fpx=419a679e fpy=c0888234 fpz=c34d4d93 => near=ffffffff far=00000019
+global nem_training_a in fpx=419a679e fpy=c0888234 fpz=c34d4d93 => link=0000002e fd=43507425
+dist nem_training_a in link=00000009 fpx=c1e3018c fpy=bf16877b fpz=c347f3c7 => fd=41fbbb20
+search nem_training_a in fr=41200000 fvgap=3f000000 flag=00000000 fpx=c1e3018c fpy=bf16877b fpz=c347f3c7 => near=ffffffff far=ffffffff
+global nem_training_a in fpx=c1e3018c fpy=bf16877b fpz=c347f3c7 => link=00000008 fd=00000000
+dist docks_b in link=00000078 fpx=43ef6f1b fpy=c0265688 fpz=c4383f08 => fd=00000000
+search docks_b in fr=41f00000 fvgap=3fc00000 flag=00000000 fpx=43ef6f1b fpy=c0265688 fpz=c4383f08 => near=ffffffff far=ffffffff
+global docks_b in fpx=43ef6f1b fpy=c0265688 fpz=c4383f08 => link=00000078 fd=00000000
+dist docks_b in link=0000009f fpx=440cc63e fpy=bfdd845c fpz=c03e1134 => fd=400855ca
+search docks_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=440cc63e fpy=bfdd845c fpz=c03e1134 => near=0000009e far=ffffffff
+global docks_b in fpx=440cc63e fpy=bfdd845c fpz=c03e1134 => link=0000009e fd=00000000
+dist docks_b in link=00000022 fpx=43f1ca68 fpy=c0218130 fpz=c43e59ab => fd=46eb0c49
+search docks_b in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=43f1ca68 fpy=c0218130 fpz=c43e59ab => near=00000079 far=ffffffff
+global docks_b in fpx=43f1ca68 fpy=c0218130 fpz=c43e59ab => link=00000079 fd=00000000
+dist docks_b in link=00000045 fpx=40d13232 fpy=beb49a92 fpz=c2338ba9 => fd=490dee7a
+search docks_b in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=40d13232 fpy=beb49a92 fpz=c2338ba9 => near=00000001 far=00000004
+global docks_b in fpx=40d13232 fpy=beb49a92 fpz=c2338ba9 => link=00000001 fd=00000000
+dist docks_b in link=0000008f fpx=4457105d fpy=bea3af15 fpz=c370ef0e => fd=42a9d3af
+search docks_b in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=4457105d fpy=bea3af15 fpz=c370ef0e => near=0000008f far=ffffffff
+global docks_b in fpx=4457105d fpy=bea3af15 fpz=c370ef0e => link=0000008e fd=00000000
+dist docks_b in link=00000089 fpx=44611a89 fpy=c01c3d7e fpz=c410b2ad => fd=44a6975f
+search docks_b in fr=41200000 fvgap=40400000 flag=00000001 fpx=44611a89 fpy=c01c3d7e fpz=c410b2ad => near=00000085 far=ffffffff
+global docks_b in fpx=44611a89 fpy=c01c3d7e fpz=c410b2ad => link=00000088 fd=42995ddd
+dist docks_b in link=00000044 fpx=44450ada fpy=bf9dcf21 fpz=c39448a9 => fd=44876024
+search docks_b in fr=41200000 fvgap=3f000000 flag=00000001 fpx=44450ada fpy=bf9dcf21 fpz=c39448a9 => near=00000045 far=ffffffff
+global docks_b in fpx=44450ada fpy=bf9dcf21 fpz=c39448a9 => link=00000045 fd=4384ce34
+dist docks_b in link=00000089 fpx=44650b65 fpy=c00fc1e2 fpz=c4065efe => fd=41ddddc5
+search docks_b in fr=40800000 fvgap=3f000000 flag=00000001 fpx=44650b65 fpy=c00fc1e2 fpz=c4065efe => near=00000089 far=ffffffff
+global docks_b in fpx=44650b65 fpy=c00fc1e2 fpz=c4065efe => link=00000086 fd=41883070
+dist docks_b in link=00000021 fpx=43f53cf8 fpy=3e806444 fpz=c471c95f => fd=47e3acda
+search docks_b in fr=40800000 fvgap=3f000000 flag=00000001 fpx=43f53cf8 fpy=3e806444 fpz=c471c95f => near=ffffffff far=ffffffff
+global docks_b in fpx=43f53cf8 fpy=3e806444 fpz=c471c95f => link=0000003b fd=4424235a
+dist docks_b in link=00000072 fpx=4463370c fpy=bfe4b134 fpz=c4096b31 => fd=483cda1c
+search docks_b in fr=41200000 fvgap=40400000 flag=00000001 fpx=4463370c fpy=bfe4b134 fpz=c4096b31 => near=00000088 far=ffffffff
+global docks_b in fpx=4463370c fpy=bfe4b134 fpz=c4096b31 => link=00000085 fd=00000000
+dist docks_b in link=00000053 fpx=445e9c59 fpy=404b1a4f fpz=c3a7cd63 => fd=48a31788
+search docks_b in fr=41200000 fvgap=3f000000 flag=00000001 fpx=445e9c59 fpy=404b1a4f fpz=c3a7cd63 => near=0000008c far=00000040
+global docks_b in fpx=445e9c59 fpy=404b1a4f fpz=c3a7cd63 => link=0000008c fd=00000000
+dist docks_b in link=0000003b fpx=43e5cce4 fpy=bffd2ac0 fpz=c464f9e0 => fd=443f473c
+search docks_b in fr=40800000 fvgap=40400000 flag=00000001 fpx=43e5cce4 fpy=bffd2ac0 fpz=c464f9e0 => near=0000006e far=ffffffff
+global docks_b in fpx=43e5cce4 fpy=bffd2ac0 fpz=c464f9e0 => link=0000006f fd=00000000
+dist docks_b in link=0000007f fpx=43c1d1c7 fpy=c005a69c fpz=c44a9558 => fd=00000000
+search docks_b in fr=41200000 fvgap=3f000000 flag=00000000 fpx=43c1d1c7 fpy=c005a69c fpz=c44a9558 => near=ffffffff far=ffffffff
+global docks_b in fpx=43c1d1c7 fpy=c005a69c fpz=c44a9558 => link=00000025 fd=00000000
+dist docks_b in link=00000033 fpx=4391a684 fpy=bf170168 fpz=431facb1 => fd=44040bab
+search docks_b in fr=41f00000 fvgap=3fc00000 flag=00000000 fpx=4391a684 fpy=bf170168 fpz=431facb1 => near=ffffffff far=ffffffff
+global docks_b in fpx=4391a684 fpy=bf170168 fpz=431facb1 => link=0000001c fd=43cf4fe4
+dist docks_b in link=00000004 fpx=c1920454 fpy=bf00343e fpz=c29cbbe6 => fd=00000000
+search docks_b in fr=41f00000 fvgap=3fc00000 flag=00000000 fpx=c1920454 fpy=bf00343e fpz=c29cbbe6 => near=ffffffff far=ffffffff
+global docks_b in fpx=c1920454 fpy=bf00343e fpz=c29cbbe6 => link=00000004 fd=00000000
+dist docks_b in link=0000003f fpx=43acdf88 fpy=bff53d64 fpz=c426eb02 => fd=48d9a6ec
+search docks_b in fr=40800000 fvgap=40400000 flag=00000001 fpx=43acdf88 fpy=bff53d64 fpz=c426eb02 => near=00000068 far=ffffffff
+global docks_b in fpx=43acdf88 fpy=bff53d64 fpz=c426eb02 => link=00000068 fd=00000000
+dist docks_b in link=00000009 fpx=44631460 fpy=c02c0d75 fpz=c46b9b39 => fd=00000000
+search docks_b in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=44631460 fpy=c02c0d75 fpz=c46b9b39 => near=ffffffff far=ffffffff
+global docks_b in fpx=44631460 fpy=c02c0d75 fpz=c46b9b39 => link=00000009 fd=00000000
+dist docks_b in link=000000bd fpx=43a88fa8 fpy=bf8240a0 fpz=4307beae => fd=48baa7b2
+search docks_b in fr=40800000 fvgap=40400000 flag=00000001 fpx=43a88fa8 fpy=bf8240a0 fpz=4307beae => near=ffffffff far=ffffffff
+global docks_b in fpx=43a88fa8 fpy=bf8240a0 fpz=4307beae => link=0000001b fd=441e6b65
+dist docks_b in link=00000071 fpx=43f15ac2 fpy=c02621e2 fpz=c4698080 => fd=40d968fa
+search docks_b in fr=41200000 fvgap=3f000000 flag=00000001 fpx=43f15ac2 fpy=c02621e2 fpz=c4698080 => near=ffffffff far=00000070
+global docks_b in fpx=43f15ac2 fpy=c02621e2 fpz=c4698080 => link=0000003b fd=00000000
+dist docks_b in link=000000ba fpx=4347d43c fpy=c0049f68 fpz=c3d2a632 => fd=00000000
+search docks_b in fr=41200000 fvgap=3f000000 flag=00000001 fpx=4347d43c fpy=c0049f68 fpz=c3d2a632 => near=000000ba far=000000ac
+global docks_b in fpx=4347d43c fpy=c0049f68 fpz=c3d2a632 => link=000000ba fd=00000000
+dist docks_b in link=00000064 fpx=441998d4 fpy=bfc6580b fpz=c474002d => fd=430d6b7e
+search docks_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=441998d4 fpy=bfc6580b fpz=c474002d => near=00000064 far=ffffffff
+global docks_b in fpx=441998d4 fpy=bfc6580b fpz=c474002d => link=00000062 fd=42fc4172
+dist docks_b in link=0000001b fpx=44427736 fpy=3f82c8e0 fpz=c2f31fe3 => fd=488bd73a
+search docks_b in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=44427736 fpy=3f82c8e0 fpz=c2f31fe3 => near=ffffffff far=00000092
+global docks_b in fpx=44427736 fpy=3f82c8e0 fpz=c2f31fe3 => link=00000093 fd=00000000
+dist docks_b in link=00000031 fpx=43d2bf03 fpy=bfe35cd5 fpz=c4581951 => fd=481f42fe
+search docks_b in fr=41200000 fvgap=40400000 flag=00000001 fpx=43d2bf03 fpy=bfe35cd5 fpz=c4581951 => near=00000038 far=ffffffff
+global docks_b in fpx=43d2bf03 fpy=bfe35cd5 fpz=c4581951 => link=0000006d fd=4268acaa
+dist docks_b in link=00000054 fpx=43406a42 fpy=bfde339c fpz=429ff1c1 => fd=47464cb1
+search docks_b in fr=41200000 fvgap=40400000 flag=00000000 fpx=43406a42 fpy=bfde339c fpz=429ff1c1 => near=ffffffff far=ffffffff
+global docks_b in fpx=43406a42 fpy=bfde339c fpz=429ff1c1 => link=0000003d fd=44261ba0
+dist docks_b in link=000000b2 fpx=420bafa7 fpy=bffdec69 fpz=c32d36d6 => fd=42e49d35
+search docks_b in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=420bafa7 fpy=bffdec69 fpz=c32d36d6 => near=ffffffff far=ffffffff
+global docks_b in fpx=420bafa7 fpy=bffdec69 fpz=c32d36d6 => link=000000ae fd=42e47de1
+dist docks_b in link=00000072 fpx=4401e892 fpy=3f65a27e fpz=c4383bc8 => fd=42cb1ac8
+search docks_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=4401e892 fpy=3f65a27e fpz=c4383bc8 => near=ffffffff far=00000072
+global docks_b in fpx=4401e892 fpy=3f65a27e fpz=c4383bc8 => link=00000080 fd=42631085
+dist docks_b in link=00000047 fpx=4419b275 fpy=3f655670 fpz=c3a7015c => fd=00000000
+search docks_b in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=4419b275 fpy=3f655670 fpz=c3a7015c => near=00000048 far=00000049
+global docks_b in fpx=4419b275 fpy=3f655670 fpz=c3a7015c => link=00000047 fd=00000000
+dist docks_b in link=0000002c fpx=43990f1b fpy=bfc3ddfc fpz=428e3ee2 => fd=4994da7e
+search docks_b in fr=41200000 fvgap=3f000000 flag=00000000 fpx=43990f1b fpy=bfc3ddfc fpz=428e3ee2 => near=ffffffff far=ffffffff
+global docks_b in fpx=43990f1b fpy=bfc3ddfc fpz=428e3ee2 => link=00000016 fd=4462c678
+dist docks_b in link=0000003f fpx=4465aeab fpy=c053a09a fpz=c3b53d83 => fd=41b14324
+search docks_b in fr=41200000 fvgap=40400000 flag=00000001 fpx=4465aeab fpy=c053a09a fpz=c3b53d83 => near=00000087 far=0000008b
+global docks_b in fpx=4465aeab fpy=c053a09a fpz=c3b53d83 => link=00000087 fd=00000000
+dist docks_b in link=00000035 fpx=43b87b73 fpy=bfbf2252 fpz=c4334c4f => fd=4543b129
+search docks_b in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=43b87b73 fpy=bfbf2252 fpz=c4334c4f => near=00000069 far=ffffffff
+global docks_b in fpx=43b87b73 fpy=bfbf2252 fpz=c4334c4f => link=0000006a fd=00000000
+dist docks_b in link=000000ab fpx=431d5bd9 fpy=41540e56 fpz=c3cd93cd => fd=416594e4
+search docks_b in fr=41200000 fvgap=40400000 flag=00000001 fpx=431d5bd9 fpy=41540e56 fpz=c3cd93cd => near=000000ab far=00000028
+global docks_b in fpx=431d5bd9 fpy=41540e56 fpz=c3cd93cd => link=00000028 fd=00000000
+dist docks_b in link=0000001b fpx=43bb9139 fpy=bf8e71b8 fpz=43344efa => fd=45024662
+search docks_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=43bb9139 fpy=bf8e71b8 fpz=43344efa => near=000000a5 far=ffffffff
+global docks_b in fpx=43bb9139 fpy=bf8e71b8 fpz=43344efa => link=000000a5 fd=433b647f
+dist docks_b in link=00000029 fpx=4341505b fpy=41cbcd9b fpz=c3d85864 => fd=445f356c
+search docks_b in fr=41200000 fvgap=40400000 flag=00000001 fpx=4341505b fpy=41cbcd9b fpz=c3d85864 => near=ffffffff far=00000028
+global docks_b in fpx=4341505b fpy=41cbcd9b fpz=c3d85864 => link=000000ba fd=435a4495
+dist docks_b in link=00000086 fpx=4463f12e fpy=be9369b1 fpz=c3f38e33 => fd=00000000
+search docks_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=4463f12e fpy=be9369b1 fpz=c3f38e33 => near=ffffffff far=00000089
+global docks_b in fpx=4463f12e fpy=be9369b1 fpz=c3f38e33 => link=00000086 fd=00000000
+dist docks_b in link=000000a5 fpx=43bca9a8 fpy=bf6c0487 fpz=431f4466 => fd=00000000
+search docks_b in fr=40800000 fvgap=40400000 flag=00000000 fpx=43bca9a8 fpy=bf6c0487 fpz=431f4466 => near=ffffffff far=ffffffff
+global docks_b in fpx=43bca9a8 fpy=bf6c0487 fpz=431f4466 => link=000000a5 fd=00000000
+dist docks_b in link=00000062 fpx=441386d5 fpy=c080b7fb fpz=c46f040b => fd=42184c15
+search docks_b in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=441386d5 fpy=c080b7fb fpz=c46f040b => near=ffffffff far=00000062
+global docks_b in fpx=441386d5 fpy=c080b7fb fpz=c46f040b => link=00000061 fd=00000000
+dist docks_b in link=00000020 fpx=44576f34 fpy=bf839919 fpz=c361cf73 => fd=48f403ee
+search docks_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=44576f34 fpy=bf839919 fpz=c361cf73 => near=0000008e far=ffffffff
+global docks_b in fpx=44576f34 fpy=bf839919 fpz=c361cf73 => link=0000008f fd=00000000
+dist docks_b in link=0000001f fpx=43929fd2 fpy=3ff47fc8 fpz=c417b828 => fd=42ae3a46
+search docks_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=43929fd2 fpy=3ff47fc8 fpz=c417b828 => near=0000001f far=0000001e
+global docks_b in fpx=43929fd2 fpy=3ff47fc8 fpz=c417b828 => link=0000001e fd=00000000
+dist docks_b in link=00000090 fpx=c08ae041 fpy=c030247f fpz=c3039954 => fd=493741b0
+search docks_b in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=c08ae041 fpy=c030247f fpz=c3039954 => near=0000003e far=ffffffff
+global docks_b in fpx=c08ae041 fpy=c030247f fpz=c3039954 => link=00000006 fd=00000000
+dist docks_b in link=000000b7 fpx=4303c3b2 fpy=bfa6f89c fpz=c3a3299e => fd=42ec49cc
+search docks_b in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=4303c3b2 fpy=bfa6f89c fpz=c3a3299e => near=000000b6 far=000000aa
+global docks_b in fpx=4303c3b2 fpy=bfa6f89c fpz=c3a3299e => link=000000b6 fd=429caaf7
+dist docks_b in link=000000b2 fpx=43a48629 fpy=c0878bd3 fpz=c42f248a => fd=48a893d5
+search docks_b in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=43a48629 fpy=c0878bd3 fpz=c42f248a => near=ffffffff far=ffffffff
+global docks_b in fpx=43a48629 fpy=c0878bd3 fpz=c42f248a => link=00000023 fd=00000000
+dist docks_b in link=00000003 fpx=c1c7f7ee fpy=bf6f05ea fpz=c29a13d3 => fd=42b3cea2
+search docks_b in fr=41f00000 fvgap=40400000 flag=00000001 fpx=c1c7f7ee fpy=bf6f05ea fpz=c29a13d3 => near=00000004 far=ffffffff
+global docks_b in fpx=c1c7f7ee fpy=bf6f05ea fpz=c29a13d3 => link=00000004 fd=00000000
+dist docks_b in link=0000006c fpx=43cbcb32 fpy=c0044b4c fpz=c450e83e => fd=423e9dc7
+search docks_b in fr=41200000 fvgap=3f000000 flag=00000001 fpx=43cbcb32 fpy=c0044b4c fpz=c450e83e => near=00000036 far=ffffffff
+global docks_b in fpx=43cbcb32 fpy=c0044b4c fpz=c450e83e => link=0000006c fd=423e9dc7
+dist docks_b in link=00000084 fpx=42d27b31 fpy=c0974a73 fpz=c39e51bc => fd=4905dcde
+search docks_b in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=42d27b31 fpy=c0974a73 fpz=c39e51bc => near=ffffffff far=000000b5
+global docks_b in fpx=42d27b31 fpy=c0974a73 fpz=c39e51bc => link=000000ab fd=00000000
+dist docks_b in link=00000031 fpx=4453b52c fpy=c008d8ea fpz=c46aadbc => fd=43aa9e62
+search docks_b in fr=41200000 fvgap=3f000000 flag=00000001 fpx=4453b52c fpy=c008d8ea fpz=c46aadbc => near=00000032 far=ffffffff
+global docks_b in fpx=4453b52c fpy=c008d8ea fpz=c46aadbc => link=00000032 fd=430aedb3
+dist docks_b in link=00000006 fpx=4193bb92 fpy=bf2eb3c6 fpz=c30e7915 => fd=430b6af8
+search docks_b in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=4193bb92 fpy=bf2eb3c6 fpz=c30e7915 => near=0000003e far=ffffffff
+global docks_b in fpx=4193bb92 fpy=bf2eb3c6 fpz=c30e7915 => link=0000003e fd=43015ab3
+dist docks_b in link=000000b5 fpx=43c3703c fpy=3f39f4f1 fpz=c2145ac7 => fd=481ac2e5
+search docks_b in fr=41200000 fvgap=3f000000 flag=00000000 fpx=43c3703c fpy=3f39f4f1 fpz=c2145ac7 => near=ffffffff far=ffffffff
+global docks_b in fpx=43c3703c fpy=3f39f4f1 fpz=c2145ac7 => link=00000055 fd=431b59cf
+dist docks_b in link=00000013 fpx=43b50057 fpy=bf9c85ed fpz=428d9f0a => fd=00000000
+search docks_b in fr=40800000 fvgap=40400000 flag=00000001 fpx=43b50057 fpy=bf9c85ed fpz=428d9f0a => near=00000014 far=ffffffff
+global docks_b in fpx=43b50057 fpy=bf9c85ed fpz=428d9f0a => link=00000013 fd=00000000
+dist docks_b in link=0000004c fpx=440e2ff6 fpy=bdfb51ac fpz=c39acef2 => fd=43bf31df
+search docks_b in fr=40800000 fvgap=3f000000 flag=00000001 fpx=440e2ff6 fpy=bdfb51ac fpz=c39acef2 => near=0000004c far=ffffffff
+global docks_b in fpx=440e2ff6 fpy=bdfb51ac fpz=c39acef2 => link=0000004c fd=43bf31df
+dist docks_b in link=00000043 fpx=43d91155 fpy=3f8d5808 fpz=c336c0ae => fd=482787fe
+search docks_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=43d91155 fpy=3f8d5808 fpz=c336c0ae => near=0000004f far=ffffffff
+global docks_b in fpx=43d91155 fpy=3f8d5808 fpz=c336c0ae => link=0000004f fd=43b64055
+dist docks_b in link=0000001e fpx=43bc0279 fpy=bffad770 fpz=c4353cd7 => fd=468e78a7
+search docks_b in fr=41200000 fvgap=3f000000 flag=00000001 fpx=43bc0279 fpy=bffad770 fpz=c4353cd7 => near=0000006b far=ffffffff
+global docks_b in fpx=43bc0279 fpy=bffad770 fpz=c4353cd7 => link=0000006a fd=00000000
+dist docks_b in link=000000a1 fpx=43f64162 fpy=bf723696 fpz=42b49037 => fd=434ea40b
+search docks_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=43f64162 fpy=bf723696 fpz=42b49037 => near=000000a1 far=ffffffff
+global docks_b in fpx=43f64162 fpy=bf723696 fpz=42b49037 => link=000000a1 fd=434ea40b
+dist docks_b in link=00000084 fpx=44114b23 fpy=c082fa80 fpz=c4564cdf => fd=43cf3c84
+search docks_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=44114b23 fpy=c082fa80 fpz=c4564cdf => near=ffffffff far=00000083
+global docks_b in fpx=44114b23 fpy=c082fa80 fpz=c4564cdf => link=00000083 fd=00000000
+dist docks_b in link=00000011 fpx=433d43d1 fpy=c077723d fpz=420202f9 => fd=00000000
+search docks_b in fr=40800000 fvgap=3f000000 flag=00000001 fpx=433d43d1 fpy=c077723d fpz=420202f9 => near=ffffffff far=0000001a
+global docks_b in fpx=433d43d1 fpy=c077723d fpz=420202f9 => link=00000011 fd=00000000
+dist docks_b in link=00000070 fpx=43f3184a fpy=c00027d8 fpz=c46825e1 => fd=42958091
+search docks_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=43f3184a fpy=c00027d8 fpz=c46825e1 => near=00000070 far=ffffffff
+global docks_b in fpx=43f3184a fpy=c00027d8 fpz=c46825e1 => link=00000071 fd=429114f5
+dist docks_b in link=0000002b fpx=44254d31 fpy=c018db19 fpz=c46ea4c9 => fd=42e289f2
+search docks_b in fr=41f00000 fvgap=3f000000 flag=00000001 fpx=44254d31 fpy=c018db19 fpz=c46ea4c9 => near=00000084 far=00000064
+global docks_b in fpx=44254d31 fpy=c018db19 fpz=c46ea4c9 => link=0000002b fd=42e289f2
+dist docks_b in link=0000009e fpx=445c363b fpy=bf2bdd2f fpz=c36b3643 => fd=4801efec
+search docks_b in fr=40800000 fvgap=3fc00000 flag=00000000 fpx=445c363b fpy=bf2bdd2f fpz=c36b3643 => near=ffffffff far=ffffffff
+global docks_b in fpx=445c363b fpy=bf2bdd2f fpz=c36b3643 => link=0000008e fd=432fcf8c
+dist docks_b in link=000000ae fpx=422bd735 fpy=be205a30 fpz=c3408ac4 => fd=42b33d51
+search docks_b in fr=41200000 fvgap=3f000000 flag=00000001 fpx=422bd735 fpy=be205a30 fpz=c3408ac4 => near=000000ae far=000000b2
+global docks_b in fpx=422bd735 fpy=be205a30 fpz=c3408ac4 => link=000000a9 fd=429b7412
+dist docks_b in link=00000061 fpx=4372e1ee fpy=c074bb77 fpz=c3ec1ed0 => fd=48b088a3
+search docks_b in fr=41200000 fvgap=40400000 flag=00000001 fpx=4372e1ee fpy=c074bb77 fpz=c3ec1ed0 => near=000000bb far=000000ac
+global docks_b in fpx=4372e1ee fpy=c074bb77 fpz=c3ec1ed0 => link=000000bd fd=00000000
+dist docks_b in link=00000008 fpx=43ca76a7 fpy=3e895e2f fpz=c2ee1d4c => fd=499e0d02
+search docks_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=43ca76a7 fpy=3e895e2f fpz=c2ee1d4c => near=00000050 far=ffffffff
+global docks_b in fpx=43ca76a7 fpy=3e895e2f fpz=c2ee1d4c => link=00000050 fd=00000000
+dist graveyard_a in link=00000035 fpx=4440aa7a fpy=428d8a57 fpz=42a8b4fe => fd=48aed2bc
+search graveyard_a in fr=41200000 fvgap=3f000000 flag=00000000 fpx=4440aa7a fpy=428d8a57 fpz=42a8b4fe => near=ffffffff far=ffffffff
+global graveyard_a in fpx=4440aa7a fpy=428d8a57 fpz=42a8b4fe => link=000000bb fd=00000000
+dist graveyard_a in link=00000126 fpx=4415b71d fpy=43304f19 fpz=43964b03 => fd=496787aa
+search graveyard_a in fr=40800000 fvgap=40400000 flag=00000001 fpx=4415b71d fpy=43304f19 fpz=43964b03 => near=00000002 far=ffffffff
+global graveyard_a in fpx=4415b71d fpy=43304f19 fpz=43964b03 => link=00000001 fd=4245c839
+dist graveyard_a in link=0000006b fpx=43efcca4 fpy=4325a92e fpz=c40fed8c => fd=4279234f
+search graveyard_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=43efcca4 fpy=4325a92e fpz=c40fed8c => near=0000006c far=0000004b
+global graveyard_a in fpx=43efcca4 fpy=4325a92e fpz=c40fed8c => link=0000006c fd=00000000
+dist graveyard_a in link=00000019 fpx=43b6f301 fpy=4302c075 fpz=c33fdfda => fd=42bdd502
+search graveyard_a in fr=41f00000 fvgap=3fc00000 flag=00000000 fpx=43b6f301 fpy=4302c075 fpz=c33fdfda => near=ffffffff far=ffffffff
+global graveyard_a in fpx=43b6f301 fpy=4302c075 fpz=c33fdfda => link=00000019 fd=42bdd502
+dist graveyard_a in link=00000013 fpx=44138f37 fpy=432becf8 fpz=43586d30 => fd=483ca83b
+search graveyard_a in fr=41200000 fvgap=3f000000 flag=00000000 fpx=44138f37 fpy=432becf8 fpz=43586d30 => near=ffffffff far=ffffffff
+global graveyard_a in fpx=44138f37 fpy=432becf8 fpz=43586d30 => link=00000147 fd=00000000
+dist graveyard_a in link=000000a7 fpx=4420f519 fpy=432d5917 fpz=440376d7 => fd=438186f4
+search graveyard_a in fr=40800000 fvgap=3f000000 flag=00000000 fpx=4420f519 fpy=432d5917 fpz=440376d7 => near=ffffffff far=ffffffff
+global graveyard_a in fpx=4420f519 fpy=432d5917 fpz=440376d7 => link=000000a8 fd=00000000
+dist graveyard_a in link=000000d6 fpx=44095cfe fpy=43203413 fpz=c200cff2 => fd=4680b399
+search graveyard_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=44095cfe fpy=43203413 fpz=c200cff2 => near=000000fc far=ffffffff
+global graveyard_a in fpx=44095cfe fpy=43203413 fpz=c200cff2 => link=000000fc fd=00000000
+dist graveyard_a in link=00000028 fpx=4416c473 fpy=430bb912 fpz=c3558ef8 => fd=00000000
+search graveyard_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=4416c473 fpy=430bb912 fpz=c3558ef8 => near=00000028 far=00000020
+global graveyard_a in fpx=4416c473 fpy=430bb912 fpz=c3558ef8 => link=00000028 fd=00000000
+dist graveyard_a in link=00000026 fpx=440d1311 fpy=430a23c4 fpz=c35b802b => fd=00000000
+search graveyard_a in fr=41f00000 fvgap=40400000 flag=00000001 fpx=440d1311 fpy=430a23c4 fpz=c35b802b => near=00000028 far=ffffffff
+global graveyard_a in fpx=440d1311 fpy=430a23c4 fpz=c35b802b => link=00000026 fd=00000000
+dist graveyard_a in link=00000105 fpx=43f25427 fpy=4334d3b4 fpz=440e3cdf => fd=4899789f
+search graveyard_a in fr=41f00000 fvgap=40400000 flag=00000001 fpx=43f25427 fpy=4334d3b4 fpz=440e3cdf => near=00000091 far=ffffffff
+global graveyard_a in fpx=43f25427 fpy=4334d3b4 fpz=440e3cdf => link=00000091 fd=42cd51d9
+dist graveyard_a in link=000000be fpx=43d0ca6f fpy=4303661c fpz=c3b84e10 => fd=48881ad0
+search graveyard_a in fr=41200000 fvgap=3f000000 flag=00000001 fpx=43d0ca6f fpy=4303661c fpz=c3b84e10 => near=0000004d far=ffffffff
+global graveyard_a in fpx=43d0ca6f fpy=4303661c fpz=c3b84e10 => link=0000004d fd=00000000
+dist graveyard_a in link=00000040 fpx=43eaed5f fpy=430793f7 fpz=c3d4c261 => fd=00000000
+search graveyard_a in fr=41200000 fvgap=40400000 flag=00000001 fpx=43eaed5f fpy=430793f7 fpz=c3d4c261 => near=00000071 far=ffffffff
+global graveyard_a in fpx=43eaed5f fpy=430793f7 fpz=c3d4c261 => link=00000040 fd=00000000
+dist graveyard_a in link=000000ae fpx=43dd8d51 fpy=432a2f61 fpz=c2cf21e0 => fd=4790b0c0
+search graveyard_a in fr=41f00000 fvgap=3f000000 flag=00000001 fpx=43dd8d51 fpy=432a2f61 fpz=c2cf21e0 => near=000000f6 far=000000f4
+global graveyard_a in fpx=43dd8d51 fpy=432a2f61 fpz=c2cf21e0 => link=000000f7 fd=420b1f44
+dist graveyard_a in link=00000133 fpx=440d2065 fpy=432505a9 fpz=42cd3e3f => fd=42c84e52
+search graveyard_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=440d2065 fpy=432505a9 fpz=42cd3e3f => near=00000029 far=ffffffff
+global graveyard_a in fpx=440d2065 fpy=432505a9 fpz=42cd3e3f => link=0000013e fd=42c16c59
+dist graveyard_a in link=00000123 fpx=44563daf fpy=43289a4f fpz=c4100727 => fd=00000000
+search graveyard_a in fr=41200000 fvgap=3f000000 flag=00000001 fpx=44563daf fpy=43289a4f fpz=c4100727 => near=ffffffff far=00000122
+global graveyard_a in fpx=44563daf fpy=43289a4f fpz=c4100727 => link=00000123 fd=00000000
+dist graveyard_a in link=0000005c fpx=4415c433 fpy=4329267f fpz=43320b68 => fd=495dd21d
+search graveyard_a in fr=41200000 fvgap=3f000000 flag=00000001 fpx=4415c433 fpy=4329267f fpz=43320b68 => near=00000139 far=00000144
+global graveyard_a in fpx=4415c433 fpy=4329267f fpz=43320b68 => link=00000143 fd=00000000
+dist graveyard_a in link=0000004f fpx=444cde5f fpy=4305c631 fpz=441482a9 => fd=49871797
+search graveyard_a in fr=40800000 fvgap=3f000000 flag=00000000 fpx=444cde5f fpy=4305c631 fpz=441482a9 => near=ffffffff far=ffffffff
+global graveyard_a in fpx=444cde5f fpy=4305c631 fpz=441482a9 => link=0000009a fd=00000000
+dist graveyard_a in link=00000134 fpx=4409be7e fpy=4338d1fb fpz=43d07429 => fd=479e054f
+search graveyard_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=4409be7e fpy=4338d1fb fpz=43d07429 => near=000000d2 far=ffffffff
+global graveyard_a in fpx=4409be7e fpy=4338d1fb fpz=43d07429 => link=000000d4 fd=42eca5e9
+dist graveyard_a in link=00000005 fpx=4419706b fpy=43303f01 fpz=43b07134 => fd=427573f4
+search graveyard_a in fr=41f00000 fvgap=40400000 flag=00000000 fpx=4419706b fpy=43303f01 fpz=43b07134 => near=ffffffff far=ffffffff
+global graveyard_a in fpx=4419706b fpy=43303f01 fpz=43b07134 => link=00000005 fd=427573f4
+dist graveyard_a in link=00000011 fpx=43ed6833 fpy=4312844c fpz=c3ff7ebc => fd=4782179e
+search graveyard_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=43ed6833 fpy=4312844c fpz=c3ff7ebc => near=ffffffff far=ffffffff
+global graveyard_a in fpx=43ed6833 fpy=4312844c fpz=c3ff7ebc => link=0000006d fd=00000000
+dist graveyard_a in link=00000121 fpx=44393d90 fpy=43342176 fpz=c4421c92 => fd=4782d869
+search graveyard_a in fr=41200000 fvgap=40400000 flag=00000000 fpx=44393d90 fpy=43342176 fpz=c4421c92 => near=ffffffff far=ffffffff
+global graveyard_a in fpx=44393d90 fpy=43342176 fpz=c4421c92 => link=00000060 fd=432ac20c
+dist graveyard_a in link=0000009d fpx=4437699d fpy=43198de3 fpz=44081f71 => fd=44686101
+search graveyard_a in fr=41200000 fvgap=40400000 flag=00000001 fpx=4437699d fpy=43198de3 fpz=44081f71 => near=0000009e far=ffffffff
+global graveyard_a in fpx=4437699d fpy=43198de3 fpz=44081f71 => link=00000096 fd=42641274
+dist graveyard_a in link=000000e1 fpx=443e2733 fpy=4295a7f2 fpz=42f938b7 => fd=43dfe0f8
+search graveyard_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=443e2733 fpy=4295a7f2 fpz=42f938b7 => near=000000b9 far=ffffffff
+global graveyard_a in fpx=443e2733 fpy=4295a7f2 fpz=42f938b7 => link=000000b9 fd=42c5d868
+dist graveyard_a in link=00000086 fpx=447b1b96 fpy=42e9a8c4 fpz=43c68d0e => fd=00000000
+search graveyard_a in fr=41200000 fvgap=3f000000 flag=00000001 fpx=447b1b96 fpy=42e9a8c4 fpz=43c68d0e => near=ffffffff far=000000e6
+global graveyard_a in fpx=447b1b96 fpy=42e9a8c4 fpz=43c68d0e => link=00000086 fd=00000000
+dist graveyard_a in link=0000012f fpx=4445922a fpy=429d3414 fpz=42cc6fa5 => fd=491de825
+search graveyard_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=4445922a fpy=429d3414 fpz=42cc6fa5 => near=ffffffff far=0000010f
+global graveyard_a in fpx=4445922a fpy=429d3414 fpz=42cc6fa5 => link=0000010f fd=42221ac8
+dist graveyard_a in link=000000c0 fpx=44084a93 fpy=431f358d fpz=c187594b => fd=4867a515
+search graveyard_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=44084a93 fpy=431f358d fpz=c187594b => near=000000fd far=000000ff
+global graveyard_a in fpx=44084a93 fpy=431f358d fpz=c187594b => link=000000fd fd=00000000
+dist graveyard_a in link=0000014b fpx=441a40f1 fpy=4316992b fpz=c425c4e4 => fd=42066fe5
+search graveyard_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=441a40f1 fpy=4316992b fpz=c425c4e4 => near=0000014c far=0000012e
+global graveyard_a in fpx=441a40f1 fpy=4316992b fpz=c425c4e4 => link=0000014b fd=42066fe5
+dist graveyard_a in link=0000001e fpx=4459271c fpy=4312e945 fpz=c3dc4af9 => fd=484110d2
+search graveyard_a in fr=41f00000 fvgap=40400000 flag=00000001 fpx=4459271c fpy=4312e945 fpz=c3dc4af9 => near=000000c4 far=ffffffff
+global graveyard_a in fpx=4459271c fpy=4312e945 fpz=c3dc4af9 => link=000000c3 fd=00000000
+dist graveyard_a in link=0000013f fpx=443f4de6 fpy=42809424 fpz=3feb3b7c => fd=476a2c46
+search graveyard_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=443f4de6 fpy=42809424 fpz=3feb3b7c => near=000000b6 far=ffffffff
+global graveyard_a in fpx=443f4de6 fpy=42809424 fpz=3feb3b7c => link=000000b5 fd=4263b3be
+dist graveyard_a in link=000000a6 fpx=43d23286 fpy=4327b594 fpz=c3e0c9cd => fd=497cde28
+search graveyard_a in fr=41f00000 fvgap=40400000 flag=00000001 fpx=43d23286 fpy=4327b594 fpz=c3e0c9cd => near=00000052 far=00000041
+global graveyard_a in fpx=43d23286 fpy=4327b594 fpz=c3e0c9cd => link=00000052 fd=44838ac2
+dist graveyard_a in link=0000005e fpx=4444cd97 fpy=4333d563 fpz=c442e6fe => fd=4279ca7a
+search graveyard_a in fr=41f00000 fvgap=3fc00000 flag=00000000 fpx=4444cd97 fpy=4333d563 fpz=c442e6fe => near=ffffffff far=ffffffff
+global graveyard_a in fpx=4444cd97 fpy=4333d563 fpz=c442e6fe => link=0000005e fd=4279ca7a
+dist graveyard_a in link=00000059 fpx=4476e269 fpy=42e6f2db fpz=43a14b7d => fd=497233f6
+search graveyard_a in fr=41f00000 fvgap=40400000 flag=00000001 fpx=4476e269 fpy=42e6f2db fpz=43a14b7d => near=00000103 far=ffffffff
+global graveyard_a in fpx=4476e269 fpy=42e6f2db fpz=43a14b7d => link=00000103 fd=00000000
+dist graveyard_a in link=000000ac fpx=43d6d0d4 fpy=43247065 fpz=c40140d3 => fd=480f2b14
+search graveyard_a in fr=41f00000 fvgap=40400000 flag=00000000 fpx=43d6d0d4 fpy=43247065 fpz=c40140d3 => near=ffffffff far=ffffffff
+global graveyard_a in fpx=43d6d0d4 fpy=43247065 fpz=c40140d3 => link=00000058 fd=00000000
+dist graveyard_a in link=0000000c fpx=43e49fa5 fpy=430377ef fpz=c343334a => fd=00000000
+search graveyard_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=43e49fa5 fpy=430377ef fpz=c343334a => near=0000000d far=ffffffff
+global graveyard_a in fpx=43e49fa5 fpy=430377ef fpz=c343334a => link=0000000c fd=00000000
+dist graveyard_a in link=000000da fpx=4459e9f4 fpy=430135bf fpz=c3a6da15 => fd=49239189
+search graveyard_a in fr=40800000 fvgap=3fc00000 flag=00000000 fpx=4459e9f4 fpy=430135bf fpz=c3a6da15 => near=ffffffff far=ffffffff
+global graveyard_a in fpx=4459e9f4 fpy=430135bf fpz=c3a6da15 => link=000000d0 fd=00000000
+dist graveyard_a in link=000000bc fpx=444140e5 fpy=4289858a fpz=426643f3 => fd=401ebff4
+search graveyard_a in fr=40800000 fvgap=40400000 flag=00000001 fpx=444140e5 fpy=4289858a fpz=426643f3 => near=000000bd far=ffffffff
+global graveyard_a in fpx=444140e5 fpy=4289858a fpz=426643f3 => link=000000bd fd=00000000
+dist graveyard_a in link=0000003b fpx=43a75e39 fpy=4333c3f0 fpz=c3c2f547 => fd=41ccf65a
+search graveyard_a in fr=41200000 fvgap=3f000000 flag=00000001 fpx=43a75e39 fpy=4333c3f0 fpz=c3c2f547 => near=0000003a far=0000003d
+global graveyard_a in fpx=43a75e39 fpy=4333c3f0 fpz=c3c2f547 => link=0000003c fd=00000000
+dist graveyard_a in link=0000013c fpx=4416fd2f fpy=432f13b9 fpz=4360eddc => fd=42ae3666
+search graveyard_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=4416fd2f fpy=432f13b9 fpz=4360eddc => near=ffffffff far=0000013b
+global graveyard_a in fpx=4416fd2f fpy=432f13b9 fpz=4360eddc => link=0000013b fd=4295340f
+dist graveyard_a in link=00000000 fpx=441a6a6d fpy=43301b1b fpz=438f560f => fd=4349170f
+search graveyard_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=441a6a6d fpy=43301b1b fpz=438f560f => near=00000001 far=ffffffff
+global graveyard_a in fpx=441a6a6d fpy=43301b1b fpz=438f560f => link=00000001 fd=43481bb2
+dist graveyard_a in link=0000003c fpx=43a71a72 fpy=43333fc0 fpz=c3c1a337 => fd=00000000
+search graveyard_a in fr=41f00000 fvgap=40400000 flag=00000000 fpx=43a71a72 fpy=43333fc0 fpz=c3c1a337 => near=ffffffff far=ffffffff
+global graveyard_a in fpx=43a71a72 fpy=43333fc0 fpz=c3c1a337 => link=0000003c fd=00000000
+dist graveyard_a in link=000000e6 fpx=43d5988f fpy=43039324 fpz=c336fea2 => fd=491ce01f
+search graveyard_a in fr=40800000 fvgap=3fc00000 flag=00000000 fpx=43d5988f fpy=43039324 fpz=c336fea2 => near=ffffffff far=ffffffff
+global graveyard_a in fpx=43d5988f fpy=43039324 fpz=c336fea2 => link=0000000b fd=00000000
+dist graveyard_a in link=0000014e fpx=440e453f fpy=4316d6e5 fpz=c4208d4b => fd=42fcdc02
+search graveyard_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=440e453f fpy=4316d6e5 fpz=c4208d4b => near=0000014d far=00000131
+global graveyard_a in fpx=440e453f fpy=4316d6e5 fpz=c4208d4b => link=0000014d fd=00000000
+dist graveyard_a in link=0000003c fpx=441b1dcd fpy=432e3f89 fpz=4382843e => fd=48f9ee11
+search graveyard_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=441b1dcd fpy=432e3f89 fpz=4382843e => near=00000000 far=ffffffff
+global graveyard_a in fpx=441b1dcd fpy=432e3f89 fpz=4382843e => link=00000000 fd=43f35f98
+dist graveyard_a in link=000000bd fpx=4426792c fpy=4329eca1 fpz=43fdb41a => fd=4859ba0f
+search graveyard_a in fr=41200000 fvgap=3f000000 flag=00000001 fpx=4426792c fpy=4329eca1 fpz=43fdb41a => near=ffffffff far=000000aa
+global graveyard_a in fpx=4426792c fpy=4329eca1 fpz=43fdb41a => link=000000aa fd=42b5b3da
+dist graveyard_a in link=00000149 fpx=44163f71 fpy=432bc72a fpz=436a0ddf => fd=42d35451
+search graveyard_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=44163f71 fpy=432bc72a fpz=436a0ddf => near=0000013d far=ffffffff
+global graveyard_a in fpx=44163f71 fpy=432bc72a fpz=436a0ddf => link=0000013c fd=41f10300
+dist graveyard_a in link=0000008e fpx=43eba048 fpy=43357e7c fpz=44020d0c => fd=436ec868
+search graveyard_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=43eba048 fpy=43357e7c fpz=44020d0c => near=000000dd far=ffffffff
+global graveyard_a in fpx=43eba048 fpy=43357e7c fpz=44020d0c => link=0000008e fd=436ec868
+dist graveyard_a in link=000000a2 fpx=43e9bb56 fpy=4334df3c fpz=440b1efc => fd=464f388d
+search graveyard_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=43e9bb56 fpy=4334df3c fpz=440b1efc => near=ffffffff far=ffffffff
+global graveyard_a in fpx=43e9bb56 fpy=4334df3c fpz=440b1efc => link=00000090 fd=42a09871
+dist graveyard_a in link=0000007b fpx=4414cfc6 fpy=432809b3 fpz=431b9380 => fd=48bbb1cc
+search graveyard_a in fr=41200000 fvgap=3f000000 flag=00000000 fpx=4414cfc6 fpy=432809b3 fpz=431b9380 => near=ffffffff far=ffffffff
+global graveyard_a in fpx=4414cfc6 fpy=432809b3 fpz=431b9380 => link=00000142 fd=00000000
+dist graveyard_a in link=00000090 fpx=443774a1 fpy=431f713a fpz=44078186 => fd=47846ccb
+search graveyard_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=443774a1 fpy=431f713a fpz=44078186 => near=ffffffff far=00000096
+global graveyard_a in fpx=443774a1 fpy=431f713a fpz=44078186 => link=00000096 fd=00000000
+dist graveyard_a in link=0000001b fpx=43a778a1 fpy=4302952e fpz=c39471eb => fd=42f3ee27
+search graveyard_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=43a778a1 fpy=4302952e fpz=c39471eb => near=ffffffff far=ffffffff
+global graveyard_a in fpx=43a778a1 fpy=4302952e fpz=c39471eb => link=00000014 fd=42e9d019
+dist graveyard_a in link=00000049 fpx=43fa7111 fpy=43182ddd fpz=c411ad72 => fd=4359ed00
+search graveyard_a in fr=41f00000 fvgap=3f000000 flag=00000001 fpx=43fa7111 fpy=43182ddd fpz=c411ad72 => near=ffffffff far=0000014e
+global graveyard_a in fpx=43fa7111 fpy=43182ddd fpz=c411ad72 => link=0000004a fd=00000000
+dist graveyard_a in link=0000012e fpx=441f4874 fpy=431b2bf7 fpz=c42e08de => fd=437361a9
+search graveyard_a in fr=41f00000 fvgap=3fc00000 flag=00000000 fpx=441f4874 fpy=431b2bf7 fpz=c42e08de => near=ffffffff far=ffffffff
+global graveyard_a in fpx=441f4874 fpy=431b2bf7 fpz=c42e08de => link=0000012d fd=435774f6
+dist graveyard_a in link=0000003d fpx=439dc2aa fpy=4333c209 fpz=c3b6e4a1 => fd=00000000
+search graveyard_a in fr=40800000 fvgap=3f000000 flag=00000001 fpx=439dc2aa fpy=4333c209 fpz=c3b6e4a1 => near=ffffffff far=0000003e
+global graveyard_a in fpx=439dc2aa fpy=4333c209 fpz=c3b6e4a1 => link=0000003d fd=00000000
+dist graveyard_a in link=00000029 fpx=445a2a42 fpy=42b05393 fpz=c322c5e2 => fd=48193532
+search graveyard_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=445a2a42 fpy=42b05393 fpz=c322c5e2 => near=ffffffff far=ffffffff
+global graveyard_a in fpx=445a2a42 fpy=42b05393 fpz=c322c5e2 => link=000000c6 fd=43f39917
+dist graveyard_a in link=00000019 fpx=44097005 fpy=4336417f fpz=4418bf92 => fd=492415e8
+search graveyard_a in fr=41200000 fvgap=40400000 flag=00000001 fpx=44097005 fpy=4336417f fpz=4418bf92 => near=000000a1 far=000000a2
+global graveyard_a in fpx=44097005 fpy=4336417f fpz=4418bf92 => link=000000a2 fd=433478cb
+dist graveyard_a in link=00000106 fpx=446a5bf0 fpy=42da9577 fpz=437c20d2 => fd=425ea585
+search graveyard_a in fr=41f00000 fvgap=40400000 flag=00000001 fpx=446a5bf0 fpy=42da9577 fpz=437c20d2 => near=00000106 far=ffffffff
+global graveyard_a in fpx=446a5bf0 fpy=42da9577 fpz=437c20d2 => link=00000106 fd=425ea585
+dist graveyard_a in link=0000006a fpx=4405ba13 fpy=4329b9ea fpz=c41cfc94 => fd=00000000
+search graveyard_a in fr=41200000 fvgap=40400000 flag=00000001 fpx=4405ba13 fpy=4329b9ea fpz=c41cfc94 => near=0000006a far=00000132
+global graveyard_a in fpx=4405ba13 fpy=4329b9ea fpz=c41cfc94 => link=0000006a fd=00000000
+dist graveyard_a in link=00000098 fpx=44119f5f fpy=4315c401 fpz=c30ca7bc => fd=49025c82
+search graveyard_a in fr=41200000 fvgap=40400000 flag=00000001 fpx=44119f5f fpy=4315c401 fpz=c30ca7bc => near=00000022 far=ffffffff
+global graveyard_a in fpx=44119f5f fpy=4315c401 fpz=c30ca7bc => link=00000022 fd=00000000
+dist graveyard_a in link=000000ae fpx=443fea2c fpy=42acf66d fpz=437edec3 => fd=47bec72d
+search graveyard_a in fr=40800000 fvgap=3f000000 flag=00000000 fpx=443fea2c fpy=42acf66d fpz=437edec3 => near=ffffffff far=ffffffff
+global graveyard_a in fpx=443fea2c fpy=42acf66d fpz=437edec3 => link=000000e4 fd=42dba955
+dist graveyard_a in link=000000ad fpx=44202be0 fpy=430cb200 fpz=c3266dc2 => fd=42ee93f0
+search graveyard_a in fr=41f00000 fvgap=3f000000 flag=00000001 fpx=44202be0 fpy=430cb200 fpz=c3266dc2 => near=ffffffff far=00000028
+global graveyard_a in fpx=44202be0 fpy=430cb200 fpz=c3266dc2 => link=000000ad fd=42ee93f0
+dist powerplant_b in link=000000c3 fpx=c441c4b2 fpy=c119356b fpz=c465eeb6 => fd=43658039
+search powerplant_b in fr=41200000 fvgap=3f000000 flag=00000000 fpx=c441c4b2 fpy=c119356b fpz=c465eeb6 => near=ffffffff far=ffffffff
+global powerplant_b in fpx=c441c4b2 fpy=c119356b fpz=c465eeb6 => link=000000c3 fd=43658039
+dist powerplant_b in link=0000000d fpx=c43c42f6 fpy=c10f37fe fpz=c408e02c => fd=48754127
+search powerplant_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c43c42f6 fpy=c10f37fe fpz=c408e02c => near=000000b7 far=ffffffff
+global powerplant_b in fpx=c43c42f6 fpy=c10f37fe fpz=c408e02c => link=00000112 fd=00000000
+dist powerplant_b in link=00000010 fpx=c490aab2 fpy=c184de63 fpz=4306ed9e => fd=40a94b11
+search powerplant_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c490aab2 fpy=c184de63 fpz=4306ed9e => near=00000010 far=000000f7
+global powerplant_b in fpx=c490aab2 fpy=c184de63 fpz=4306ed9e => link=00000011 fd=00000000
+dist powerplant_b in link=00000113 fpx=c441bab3 fpy=c122b5bd fpz=c417e1d0 => fd=40f9ed0c
+search powerplant_b in fr=40800000 fvgap=3fc00000 flag=00000000 fpx=c441bab3 fpy=c122b5bd fpz=c417e1d0 => near=ffffffff far=ffffffff
+global powerplant_b in fpx=c441bab3 fpy=c122b5bd fpz=c417e1d0 => link=00000113 fd=40f9ed0c
+dist powerplant_b in link=0000009d fpx=c4e2a312 fpy=c189581e fpz=4159508d => fd=497c1bb6
+search powerplant_b in fr=41200000 fvgap=3f000000 flag=00000001 fpx=c4e2a312 fpy=c189581e fpz=4159508d => near=ffffffff far=00000160
+global powerplant_b in fpx=c4e2a312 fpy=c189581e fpz=4159508d => link=0000017e fd=00000000
+dist powerplant_b in link=00000154 fpx=c4e0d2dc fpy=c1841afe fpz=c227f4d6 => fd=00000000
+search powerplant_b in fr=41200000 fvgap=3f000000 flag=00000000 fpx=c4e0d2dc fpy=c1841afe fpz=c227f4d6 => near=ffffffff far=ffffffff
+global powerplant_b in fpx=c4e0d2dc fpy=c1841afe fpz=c227f4d6 => link=00000154 fd=00000000
+dist powerplant_b in link=0000015a fpx=c4322ee3 fpy=c130668d fpz=c475ed2c => fd=432ccb82
+search powerplant_b in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=c4322ee3 fpy=c130668d fpz=c475ed2c => near=00000150 far=ffffffff
+global powerplant_b in fpx=c4322ee3 fpy=c130668d fpz=c475ed2c => link=0000015b fd=42ce882d
+dist powerplant_b in link=00000052 fpx=c44d4e2e fpy=c11b1664 fpz=c434bb54 => fd=421c51f2
+search powerplant_b in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=c44d4e2e fpy=c11b1664 fpz=c434bb54 => near=00000052 far=ffffffff
+global powerplant_b in fpx=c44d4e2e fpy=c11b1664 fpz=c434bb54 => link=00000117 fd=4218703d
+dist powerplant_b in link=000000d6 fpx=c4566aaf fpy=c114ab90 fpz=c42fdb14 => fd=497d7848
+search powerplant_b in fr=40800000 fvgap=3f000000 flag=00000001 fpx=c4566aaf fpy=c114ab90 fpz=c42fdb14 => near=0000013b far=ffffffff
+global powerplant_b in fpx=c4566aaf fpy=c114ab90 fpz=c42fdb14 => link=0000013b fd=42ab50b6
+dist powerplant_b in link=000000d2 fpx=c4b3f07d fpy=c0431432 fpz=43597d1c => fd=439cef64
+search powerplant_b in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=c4b3f07d fpy=c0431432 fpz=43597d1c => near=000000d3 far=ffffffff
+global powerplant_b in fpx=c4b3f07d fpy=c0431432 fpz=43597d1c => link=000000d3 fd=00000000
+dist powerplant_b in link=0000004f fpx=c43f6e39 fpy=bf71e455 fpz=c11b6b1b => fd=41621c9b
+search powerplant_b in fr=41200000 fvgap=40400000 flag=00000000 fpx=c43f6e39 fpy=bf71e455 fpz=c11b6b1b => near=ffffffff far=ffffffff
+global powerplant_b in fpx=c43f6e39 fpy=bf71e455 fpz=c11b6b1b => link=0000004b fd=00000000
+dist powerplant_b in link=000000f9 fpx=c4b857d4 fpy=c18315c2 fpz=c347535e => fd=489cac85
+search powerplant_b in fr=41200000 fvgap=3f000000 flag=00000001 fpx=c4b857d4 fpy=c18315c2 fpz=c347535e => near=00000016 far=00000101
+global powerplant_b in fpx=c4b857d4 fpy=c18315c2 fpz=c347535e => link=00000015 fd=00000000
+dist powerplant_b in link=00000091 fpx=c477dc33 fpy=c05b2058 fpz=c43a6c51 => fd=421aac8c
+search powerplant_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c477dc33 fpy=c05b2058 fpz=c43a6c51 => near=00000091 far=ffffffff
+global powerplant_b in fpx=c477dc33 fpy=c05b2058 fpz=c43a6c51 => link=00000092 fd=00000000
+dist powerplant_b in link=00000035 fpx=c448c35a fpy=c11eb28f fpz=c41ebb26 => fd=48feb8df
+search powerplant_b in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=c448c35a fpy=c11eb28f fpz=c41ebb26 => near=00000132 far=ffffffff
+global powerplant_b in fpx=c448c35a fpy=c11eb28f fpz=c41ebb26 => link=00000132 fd=00000000
+dist powerplant_b in link=000000ee fpx=c4b74d03 fpy=c18530a0 fpz=c35934c9 => fd=43c56774
+search powerplant_b in fr=41f00000 fvgap=3f000000 flag=00000001 fpx=c4b74d03 fpy=c18530a0 fpz=c35934c9 => near=000000ee far=00000101
+global powerplant_b in fpx=c4b74d03 fpy=c18530a0 fpz=c35934c9 => link=00000015 fd=42f56dd8
+dist powerplant_b in link=00000192 fpx=c4d7b01c fpy=c1679f66 fpz=c32110dc => fd=41b5c58c
+search powerplant_b in fr=41f00000 fvgap=40400000 flag=00000001 fpx=c4d7b01c fpy=c1679f66 fpz=c32110dc => near=00000192 far=ffffffff
+global powerplant_b in fpx=c4d7b01c fpy=c1679f66 fpz=c32110dc => link=00000192 fd=41b5c58c
+dist powerplant_b in link=00000078 fpx=c44acc13 fpy=c11abbb7 fpz=c42de608 => fd=4934809c
+search powerplant_b in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=c44acc13 fpy=c11abbb7 fpz=c42de608 => near=00000117 far=ffffffff
+global powerplant_b in fpx=c44acc13 fpy=c11abbb7 fpz=c42de608 => link=00000117 fd=41289788
+dist powerplant_b in link=00000060 fpx=c4225625 fpy=409acb48 fpz=c2fee216 => fd=42a80c63
+search powerplant_b in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=c4225625 fpy=409acb48 fpz=c2fee216 => near=ffffffff far=00000061
+global powerplant_b in fpx=c4225625 fpy=409acb48 fpz=c2fee216 => link=0000005f fd=00000000
+dist powerplant_b in link=000000dd fpx=c4bc8096 fpy=c18315c2 fpz=c3634bae => fd=4856d18a
+search powerplant_b in fr=41200000 fvgap=3f000000 flag=00000001 fpx=c4bc8096 fpy=c18315c2 fpz=c3634bae => near=00000016 far=00000101
+global powerplant_b in fpx=c4bc8096 fpy=c18315c2 fpz=c3634bae => link=00000017 fd=00000000
+dist powerplant_b in link=0000005d fpx=c435ceec fpy=401ebdb2 fpz=c242bf22 => fd=426e1c4c
+search powerplant_b in fr=40800000 fvgap=3fc00000 flag=00000000 fpx=c435ceec fpy=401ebdb2 fpz=c242bf22 => near=ffffffff far=ffffffff
+global powerplant_b in fpx=c435ceec fpy=401ebdb2 fpz=c242bf22 => link=00000054 fd=00000000
+dist powerplant_b in link=00000135 fpx=c4703995 fpy=c03d746a fpz=c41a906b => fd=49029e3b
+search powerplant_b in fr=41200000 fvgap=3f000000 flag=00000000 fpx=c4703995 fpy=c03d746a fpz=c41a906b => near=ffffffff far=ffffffff
+global powerplant_b in fpx=c4703995 fpy=c03d746a fpz=c41a906b => link=00000084 fd=00000000
+dist powerplant_b in link=0000005f fpx=c420aa8b fpy=3fab28fa fpz=c3004186 => fd=00000000
+search powerplant_b in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=c420aa8b fpy=3fab28fa fpz=c3004186 => near=00000060 far=ffffffff
+global powerplant_b in fpx=c420aa8b fpy=3fab28fa fpz=c3004186 => link=0000005f fd=00000000
+dist powerplant_b in link=00000040 fpx=c4ed319b fpy=c18ae317 fpz=42f3ab14 => fd=49386f04
+search powerplant_b in fr=41200000 fvgap=40400000 flag=00000000 fpx=c4ed319b fpy=c18ae317 fpz=42f3ab14 => near=ffffffff far=ffffffff
+global powerplant_b in fpx=c4ed319b fpy=c18ae317 fpz=42f3ab14 => link=00000007 fd=435d345f
+dist powerplant_b in link=000000c4 fpx=c4eb9cd2 fpy=c1841a9c fpz=426e616a => fd=43574cee
+search powerplant_b in fr=40800000 fvgap=40400000 flag=00000001 fpx=c4eb9cd2 fpy=c1841a9c fpz=426e616a => near=00000164 far=ffffffff
+global powerplant_b in fpx=c4eb9cd2 fpy=c1841a9c fpz=426e616a => link=00000165 fd=00000000
+dist powerplant_b in link=00000042 fpx=c47b3c0f fpy=c05b7b38 fpz=c46c0aa9 => fd=498b164d
+search powerplant_b in fr=40800000 fvgap=40400000 flag=00000000 fpx=c47b3c0f fpy=c05b7b38 fpz=c46c0aa9 => near=ffffffff far=ffffffff
+global powerplant_b in fpx=c47b3c0f fpy=c05b7b38 fpz=c46c0aa9 => link=000000aa fd=43d80d5e
+dist powerplant_b in link=00000030 fpx=c4d03bd3 fpy=4211e6db fpz=43481e0e => fd=4a100d6e
+search powerplant_b in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=c4d03bd3 fpy=4211e6db fpz=43481e0e => near=000000f4 far=000000f3
+global powerplant_b in fpx=c4d03bd3 fpy=4211e6db fpz=43481e0e => link=000000f3 fd=00000000
+dist powerplant_b in link=00000158 fpx=c42d6918 fpy=4009bdb7 fpz=c2b24608 => fd=492b598f
+search powerplant_b in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=c42d6918 fpy=4009bdb7 fpz=c2b24608 => near=00000062 far=ffffffff
+global powerplant_b in fpx=c42d6918 fpy=4009bdb7 fpz=c2b24608 => link=00000062 fd=00000000
+dist powerplant_b in link=000000d1 fpx=c4eff1b0 fpy=c185e0be fpz=431ced58 => fd=48548c33
+search powerplant_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c4eff1b0 fpy=c185e0be fpz=431ced58 => near=00000004 far=ffffffff
+global powerplant_b in fpx=c4eff1b0 fpy=c185e0be fpz=431ced58 => link=00000004 fd=00000000
+dist powerplant_b in link=000000fd fpx=c4a224f1 fpy=bfdfa741 fpz=c34e0f1d => fd=444a59aa
+search powerplant_b in fr=40800000 fvgap=40400000 flag=00000001 fpx=c4a224f1 fpy=bfdfa741 fpz=c34e0f1d => near=000000fd far=ffffffff
+global powerplant_b in fpx=c4a224f1 fpy=bfdfa741 fpz=c34e0f1d => link=000000fd fd=444a59aa
+dist powerplant_b in link=0000001d fpx=c3c1662d fpy=41d9afc0 fpz=c3a3a3e6 => fd=491f67ca
+search powerplant_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c3c1662d fpy=41d9afc0 fpz=c3a3a3e6 => near=0000011f far=ffffffff
+global powerplant_b in fpx=c3c1662d fpy=41d9afc0 fpz=c3a3a3e6 => link=00000023 fd=00000000
+dist powerplant_b in link=00000185 fpx=c445721c fpy=401e5668 fpz=41171fe6 => fd=494d97a9
+search powerplant_b in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=c445721c fpy=401e5668 fpz=41171fe6 => near=0000004a far=ffffffff
+global powerplant_b in fpx=c445721c fpy=401e5668 fpz=41171fe6 => link=0000004a fd=00000000
+dist powerplant_b in link=00000119 fpx=c4cca1fb fpy=c187527d fpz=c36b7402 => fd=49c62cff
+search powerplant_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c4cca1fb fpy=c187527d fpz=c36b7402 => near=000000a0 far=ffffffff
+global powerplant_b in fpx=c4cca1fb fpy=c187527d fpz=c36b7402 => link=0000004e fd=43301fe6
+dist powerplant_b in link=0000007c fpx=c4b32438 fpy=bf366211 fpz=43496721 => fd=483edb5c
+search powerplant_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c4b32438 fpy=bf366211 fpz=43496721 => near=ffffffff far=000000d4
+global powerplant_b in fpx=c4b32438 fpy=bf366211 fpz=43496721 => link=000000d4 fd=42208d27
+dist powerplant_b in link=00000148 fpx=c437007e fpy=c11ef68a fpz=c46cfd0d => fd=41ebae2a
+search powerplant_b in fr=41200000 fvgap=40400000 flag=00000001 fpx=c437007e fpy=c11ef68a fpz=c46cfd0d => near=0000014e far=ffffffff
+global powerplant_b in fpx=c437007e fpy=c11ef68a fpz=c46cfd0d => link=0000014e fd=00000000
+dist powerplant_b in link=00000108 fpx=c4a57ca8 fpy=c14cc3cd fpz=c3953563 => fd=438ad02b
+search powerplant_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c4a57ca8 fpy=c14cc3cd fpz=c3953563 => near=00000109 far=ffffffff
+global powerplant_b in fpx=c4a57ca8 fpy=c14cc3cd fpz=c3953563 => link=00000109 fd=438aab7b
+dist powerplant_b in link=000000b5 fpx=c42a96fe fpy=c1456d1f fpz=c3e89f20 => fd=00000000
+search powerplant_b in fr=41200000 fvgap=40400000 flag=00000001 fpx=c42a96fe fpy=c1456d1f fpz=c3e89f20 => near=000000b4 far=ffffffff
+global powerplant_b in fpx=c42a96fe fpy=c1456d1f fpz=c3e89f20 => link=000000b5 fd=00000000
+dist powerplant_b in link=0000012d fpx=c43785a4 fpy=c139520a fpz=c47e66d5 => fd=49061847
+search powerplant_b in fr=41200000 fvgap=40400000 flag=00000001 fpx=c43785a4 fpy=c139520a fpz=c47e66d5 => near=0000016d far=ffffffff
+global powerplant_b in fpx=c43785a4 fpy=c139520a fpz=c47e66d5 => link=00000030 fd=00000000
+dist powerplant_b in link=0000005d fpx=c448fc56 fpy=c11f9afa fpz=c4189d16 => fd=4890f86b
+search powerplant_b in fr=41f00000 fvgap=40400000 flag=00000001 fpx=c448fc56 fpy=c11f9afa fpz=c4189d16 => near=00000131 far=ffffffff
+global powerplant_b in fpx=c448fc56 fpy=c11f9afa fpz=c4189d16 => link=00000138 fd=42709f7f
+dist powerplant_b in link=00000017 fpx=c4c1cb8f fpy=c002a726 fpz=43816520 => fd=4867e644
+search powerplant_b in fr=41f00000 fvgap=3fc00000 flag=00000000 fpx=c4c1cb8f fpy=c002a726 fpz=43816520 => near=ffffffff far=ffffffff
+global powerplant_b in fpx=c4c1cb8f fpy=c002a726 fpz=43816520 => link=000000ce fd=00000000
+dist powerplant_b in link=00000140 fpx=c4adfa97 fpy=c197e307 fpz=c36c365e => fd=47b7959e
+search powerplant_b in fr=40800000 fvgap=40400000 flag=00000001 fpx=c4adfa97 fpy=c197e307 fpz=c36c365e => near=000000ec far=ffffffff
+global powerplant_b in fpx=c4adfa97 fpy=c197e307 fpz=c36c365e => link=000000ec fd=4196c33e
+dist powerplant_b in link=00000059 fpx=c4700a79 fpy=c047e216 fpz=c41e5a26 => fd=48d02d4c
+search powerplant_b in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=c4700a79 fpy=c047e216 fpz=c41e5a26 => near=ffffffff far=ffffffff
+global powerplant_b in fpx=c4700a79 fpy=c047e216 fpz=c41e5a26 => link=00000084 fd=00000000
+dist powerplant_b in link=00000036 fpx=c48ce09a fpy=402cfeb3 fpz=c3ed03b5 => fd=48bd2bcd
+search powerplant_b in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=c48ce09a fpy=402cfeb3 fpz=c3ed03b5 => near=ffffffff far=ffffffff
+global powerplant_b in fpx=c48ce09a fpy=402cfeb3 fpz=c3ed03b5 => link=000000a9 fd=4424b12e
+dist powerplant_b in link=0000011b fpx=c4bc0e20 fpy=c16c2005 fpz=437e460e => fd=49c1707e
+search powerplant_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c4bc0e20 fpy=c16c2005 fpz=437e460e => near=ffffffff far=000000e7
+global powerplant_b in fpx=c4bc0e20 fpy=c16c2005 fpz=437e460e => link=000000cf fd=00000000
+dist powerplant_b in link=000000e6 fpx=c4e36021 fpy=c184b4d8 fpz=c244abac => fd=4834c91e
+search powerplant_b in fr=41200000 fvgap=40400000 flag=00000001 fpx=c4e36021 fpy=c184b4d8 fpz=c244abac => near=00000154 far=ffffffff
+global powerplant_b in fpx=c4e36021 fpy=c184b4d8 fpz=c244abac => link=00000171 fd=431e6544
+dist powerplant_b in link=000000cc fpx=c4c98398 fpy=c0a2d290 fpz=437fa2dc => fd=00000000
+search powerplant_b in fr=41200000 fvgap=3f000000 flag=00000001 fpx=c4c98398 fpy=c0a2d290 fpz=437fa2dc => near=000000cc far=ffffffff
+global powerplant_b in fpx=c4c98398 fpy=c0a2d290 fpz=437fa2dc => link=000000cc fd=00000000
+dist powerplant_b in link=0000005e fpx=c4385617 fpy=4007a544 fpz=c285378b => fd=43c9170d
+search powerplant_b in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=c4385617 fpy=4007a544 fpz=c285378b => near=0000005d far=ffffffff
+global powerplant_b in fpx=c4385617 fpy=4007a544 fpz=c285378b => link=0000005d fd=4302e79e
+dist powerplant_b in link=00000141 fpx=c4e228aa fpy=c1841a75 fpz=c23c3d1a => fd=4697f4f8
+search powerplant_b in fr=41200000 fvgap=40400000 flag=00000001 fpx=c4e228aa fpy=c1841a75 fpz=c23c3d1a => near=00000154 far=ffffffff
+global powerplant_b in fpx=c4e228aa fpy=c1841a75 fpz=c23c3d1a => link=00000171 fd=422b4c9c
+dist powerplant_b in link=00000089 fpx=c47c2045 fpy=c046e63e fpz=c42aa10f => fd=4385275c
+search powerplant_b in fr=41f00000 fvgap=3fc00000 flag=00000000 fpx=c47c2045 fpy=c046e63e fpz=c42aa10f => near=ffffffff far=ffffffff
+global powerplant_b in fpx=c47c2045 fpy=c046e63e fpz=c42aa10f => link=00000081 fd=438047e8
+dist powerplant_b in link=00000113 fpx=c4a173e4 fpy=c110876b fpz=c38edf2b => fd=48b0d0e5
+search powerplant_b in fr=41f00000 fvgap=40400000 flag=00000001 fpx=c4a173e4 fpy=c110876b fpz=c38edf2b => near=0000000f far=00000108
+global powerplant_b in fpx=c4a173e4 fpy=c110876b fpz=c38edf2b => link=000000fc fd=00000000
+dist powerplant_b in link=00000151 fpx=c435ef47 fpy=c15048d4 fpz=c47f8623 => fd=423f91ac
+search powerplant_b in fr=41200000 fvgap=40400000 flag=00000001 fpx=c435ef47 fpy=c15048d4 fpz=c47f8623 => near=0000015c far=ffffffff
+global powerplant_b in fpx=c435ef47 fpy=c15048d4 fpz=c47f8623 => link=00000030 fd=00000000
+dist powerplant_b in link=00000069 fpx=c478b61e fpy=be121459 fpz=c44ba1bd => fd=4824cf30
+search powerplant_b in fr=40800000 fvgap=3f000000 flag=00000001 fpx=c478b61e fpy=be121459 fpz=c44ba1bd => near=0000008f far=ffffffff
+global powerplant_b in fpx=c478b61e fpy=be121459 fpz=c44ba1bd => link=0000008f fd=00000000
+dist powerplant_b in link=00000069 fpx=c4324999 fpy=c1112a45 fpz=c3ffa0cc => fd=43d732f3
+search powerplant_b in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c4324999 fpy=c1112a45 fpz=c3ffa0cc => near=0000006a far=ffffffff
+global powerplant_b in fpx=c4324999 fpy=c1112a45 fpz=c3ffa0cc => link=00000069 fd=43d732f3
+dist powerplant_b in link=00000091 fpx=c47949ec fpy=c050af77 fpz=c43b1143 => fd=41cc6039
+search powerplant_b in fr=40800000 fvgap=3f000000 flag=00000001 fpx=c47949ec fpy=c050af77 fpz=c43b1143 => near=00000091 far=ffffffff
+global powerplant_b in fpx=c47949ec fpy=c050af77 fpz=c43b1143 => link=00000092 fd=00000000
+dist powerplant_b in link=00000188 fpx=c43c1318 fpy=c122ca68 fpz=c4660418 => fd=49b34956
+search powerplant_b in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=c43c1318 fpy=c122ca68 fpz=c4660418 => near=ffffffff far=ffffffff
+global powerplant_b in fpx=c43c1318 fpy=c122ca68 fpz=c4660418 => link=00000147 fd=00000000
+dist powerplant_b in link=00000047 fpx=c44b3f3f fpy=bf87d1c3 fpz=42988ac9 => fd=434b352a
+search powerplant_b in fr=41f00000 fvgap=3fc00000 flag=00000000 fpx=c44b3f3f fpy=bf87d1c3 fpz=42988ac9 => near=ffffffff far=ffffffff
+global powerplant_b in fpx=c44b3f3f fpy=bf87d1c3 fpz=42988ac9 => link=00000038 fd=4348790a
+dist powerplant_b in link=000000bd fpx=c3d30a89 fpy=bfba33e7 fpz=c344d605 => fd=49fa578a
+search powerplant_b in fr=41200000 fvgap=3f000000 flag=00000001 fpx=c3d30a89 fpy=bfba33e7 fpz=c344d605 => near=00000123 far=00000133
+global powerplant_b in fpx=c3d30a89 fpy=bfba33e7 fpz=c344d605 => link=00000123 fd=4361bfb2
+dist powerplant_b in link=00000082 fpx=c44d09ee fpy=c11a4a82 fpz=c42053b0 => fd=46ec70d8
+search powerplant_b in fr=41200000 fvgap=40400000 flag=00000001 fpx=c44d09ee fpy=c11a4a82 fpz=c42053b0 => near=00000139 far=ffffffff
+global powerplant_b in fpx=c44d09ee fpy=c11a4a82 fpz=c42053b0 => link=00000139 fd=4198a629
+dist powerplant_b in link=000000b9 fpx=c40e39e2 fpy=c0f89c1f fpz=c3d6d4fb => fd=47dd2ffc
+search powerplant_b in fr=40800000 fvgap=3f000000 flag=00000000 fpx=c40e39e2 fpy=c0f89c1f fpz=c3d6d4fb => near=ffffffff far=ffffffff
+global powerplant_b in fpx=c40e39e2 fpy=c0f89c1f fpz=c3d6d4fb => link=0000002e fd=00000000
+dist powerplant_b in link=00000125 fpx=c3cb9606 fpy=c045fa86 fpz=c351ec6d => fd=4306fce4
+search powerplant_b in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=c3cb9606 fpy=c045fa86 fpz=c351ec6d => near=00000124 far=00000133
+global powerplant_b in fpx=c3cb9606 fpy=c045fa86 fpz=c351ec6d => link=00000124 fd=00000000
+dist powerplant_b in link=0000014e fpx=c4bc19d2 fpy=c158da8c fpz=43792a4e => fd=49f2087c
+search powerplant_b in fr=41f00000 fvgap=3fc00000 flag=00000000 fpx=c4bc19d2 fpy=c158da8c fpz=43792a4e => near=ffffffff far=ffffffff
+global powerplant_b in fpx=c4bc19d2 fpy=c158da8c fpz=43792a4e => link=000000e7 fd=420f2e82
+dist airport_test_03_a in link=00000160 fpx=429e4037 fpy=41209220 fpz=c415f492 => fd=431d6965
+search airport_test_03_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=429e4037 fpy=41209220 fpz=c415f492 => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=429e4037 fpy=41209220 fpz=c415f492 => link=0000015f fd=431c2736
+dist airport_test_03_a in link=000000ea fpx=c43f29fb fpy=408acd55 fpz=c3ac41cd => fd=488bba61
+search airport_test_03_a in fr=40800000 fvgap=3fc00000 flag=00000000 fpx=c43f29fb fpy=408acd55 fpz=c3ac41cd => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=c43f29fb fpy=408acd55 fpz=c3ac41cd => link=0000005b fd=00000000
+dist airport_test_03_a in link=00000007 fpx=c31cd70e fpy=40288ca3 fpz=c3c52e0b => fd=00000000
+search airport_test_03_a in fr=40800000 fvgap=40400000 flag=00000001 fpx=c31cd70e fpy=40288ca3 fpz=c3c52e0b => near=00000007 far=ffffffff
+global airport_test_03_a in fpx=c31cd70e fpy=40288ca3 fpz=c3c52e0b => link=00000007 fd=00000000
+dist airport_test_03_a in link=00000010 fpx=c3ea0643 fpy=41153e15 fpz=c3c21463 => fd=478c9f64
+search airport_test_03_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c3ea0643 fpy=41153e15 fpz=c3c21463 => near=000000ce far=ffffffff
+global airport_test_03_a in fpx=c3ea0643 fpy=41153e15 fpz=c3c21463 => link=000000ce fd=00000000
+dist airport_test_03_a in link=000000b9 fpx=c3273b63 fpy=3e8dc9ff fpz=c2de5043 => fd=471f316c
+search airport_test_03_a in fr=40800000 fvgap=3fc00000 flag=00000000 fpx=c3273b63 fpy=3e8dc9ff fpz=c2de5043 => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=c3273b63 fpy=3e8dc9ff fpz=c2de5043 => link=0000009a fd=00000000
+dist airport_test_03_a in link=00000132 fpx=c45a7eb9 fpy=41012d77 fpz=43bffa88 => fd=429c1a5b
+search airport_test_03_a in fr=40800000 fvgap=3f000000 flag=00000001 fpx=c45a7eb9 fpy=41012d77 fpz=43bffa88 => near=00000132 far=000000f0
+global airport_test_03_a in fpx=c45a7eb9 fpy=41012d77 fpz=43bffa88 => link=00000133 fd=00000000
+dist airport_test_03_a in link=0000003a fpx=43586e74 fpy=41235c08 fpz=c257a716 => fd=46800f65
+search airport_test_03_a in fr=41f00000 fvgap=3f000000 flag=00000001 fpx=43586e74 fpy=41235c08 fpz=c257a716 => near=0000016f far=ffffffff
+global airport_test_03_a in fpx=43586e74 fpy=41235c08 fpz=c257a716 => link=00000041 fd=00000000
+dist airport_test_03_a in link=00000096 fpx=437111ac fpy=411b8094 fpz=c36c6a5b => fd=4827c260
+search airport_test_03_a in fr=40800000 fvgap=3f000000 flag=00000001 fpx=437111ac fpy=411b8094 fpz=c36c6a5b => near=0000019a far=ffffffff
+global airport_test_03_a in fpx=437111ac fpy=411b8094 fpz=c36c6a5b => link=00000093 fd=00000000
+dist airport_test_03_a in link=00000003 fpx=c296b7e5 fpy=c08fd16c fpz=c3bf6a7b => fd=42c09f1a
+search airport_test_03_a in fr=41200000 fvgap=40400000 flag=00000001 fpx=c296b7e5 fpy=c08fd16c fpz=c3bf6a7b => near=ffffffff far=00000003
+global airport_test_03_a in fpx=c296b7e5 fpy=c08fd16c fpz=c3bf6a7b => link=00000003 fd=42c09f1a
+dist airport_test_03_a in link=00000139 fpx=c44e5f69 fpy=3e9e2336 fpz=c37bec91 => fd=00000000
+search airport_test_03_a in fr=41200000 fvgap=3f000000 flag=00000001 fpx=c44e5f69 fpy=3e9e2336 fpz=c37bec91 => near=0000010f far=00000137
+global airport_test_03_a in fpx=c44e5f69 fpy=3e9e2336 fpz=c37bec91 => link=0000010e fd=00000000
+dist airport_test_03_a in link=000001b4 fpx=435cb3cc fpy=4117b681 fpz=c2ec2910 => fd=480699da
+search airport_test_03_a in fr=40800000 fvgap=40400000 flag=00000001 fpx=435cb3cc fpy=4117b681 fpz=c2ec2910 => near=00000198 far=ffffffff
+global airport_test_03_a in fpx=435cb3cc fpy=4117b681 fpz=c2ec2910 => link=0000018b fd=41cb42df
+dist airport_test_03_a in link=0000019e fpx=42c8196a fpy=41140f1b fpz=42a8086e => fd=46c0d2f8
+search airport_test_03_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=42c8196a fpy=41140f1b fpz=42a8086e => near=00000167 far=ffffffff
+global airport_test_03_a in fpx=42c8196a fpy=41140f1b fpz=42a8086e => link=0000017b fd=42880255
+dist airport_test_03_a in link=0000002b fpx=c2d5dd1f fpy=4206db86 fpz=c4055a8f => fd=48caa069
+search airport_test_03_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=c2d5dd1f fpy=4206db86 fpz=c4055a8f => near=ffffffff far=00000107
+global airport_test_03_a in fpx=c2d5dd1f fpy=4206db86 fpz=c4055a8f => link=00000107 fd=00000000
+dist airport_test_03_a in link=000001d7 fpx=c2ee9f43 fpy=bff5ad4a fpz=c3c1033a => fd=4911e743
+search airport_test_03_a in fr=41200000 fvgap=3f000000 flag=00000001 fpx=c2ee9f43 fpy=bff5ad4a fpz=c3c1033a => near=00000005 far=ffffffff
+global airport_test_03_a in fpx=c2ee9f43 fpy=bff5ad4a fpz=c3c1033a => link=00000005 fd=00000000
+dist airport_test_03_a in link=000001a2 fpx=4135f73c fpy=3e11cab9 fpz=4284807b => fd=4197b972
+search airport_test_03_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=4135f73c fpy=3e11cab9 fpz=4284807b => near=000001a1 far=ffffffff
+global airport_test_03_a in fpx=4135f73c fpy=3e11cab9 fpz=4284807b => link=000001a1 fd=00000000
+dist airport_test_03_a in link=000001c4 fpx=c43d6b04 fpy=be22f3e2 fpz=41197463 => fd=00000000
+search airport_test_03_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=c43d6b04 fpy=be22f3e2 fpz=41197463 => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=c43d6b04 fpy=be22f3e2 fpz=41197463 => link=00000194 fd=00000000
+dist airport_test_03_a in link=00000134 fpx=c45558fe fpy=4056157f fpz=43e1e84e => fd=428b11ce
+search airport_test_03_a in fr=40800000 fvgap=40400000 flag=00000001 fpx=c45558fe fpy=4056157f fpz=43e1e84e => near=00000134 far=ffffffff
+global airport_test_03_a in fpx=c45558fe fpy=4056157f fpz=43e1e84e => link=00000013 fd=00000000
+dist airport_test_03_a in link=00000173 fpx=c44471c4 fpy=c081c89c fpz=c3901a9b => fd=00000000
+search airport_test_03_a in fr=41200000 fvgap=3f000000 flag=00000001 fpx=c44471c4 fpy=c081c89c fpz=c3901a9b => near=ffffffff far=0000017e
+global airport_test_03_a in fpx=c44471c4 fpy=c081c89c fpz=c3901a9b => link=00000136 fd=00000000
+dist airport_test_03_a in link=0000005f fpx=42e5d4f1 fpy=bfde8f4d fpz=c39fba0f => fd=4233c3a0
+search airport_test_03_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=42e5d4f1 fpy=bfde8f4d fpz=c39fba0f => near=0000005f far=ffffffff
+global airport_test_03_a in fpx=42e5d4f1 fpy=bfde8f4d fpz=c39fba0f => link=0000005f fd=4233c3a0
+dist airport_test_03_a in link=0000006a fpx=c2792587 fpy=41243699 fpz=43bd7ad3 => fd=00000000
+search airport_test_03_a in fr=41200000 fvgap=3f000000 flag=00000001 fpx=c2792587 fpy=41243699 fpz=43bd7ad3 => near=ffffffff far=0000006a
+global airport_test_03_a in fpx=c2792587 fpy=41243699 fpz=43bd7ad3 => link=0000006a fd=00000000
+dist airport_test_03_a in link=000000b8 fpx=4203e1cf fpy=be975e31 fpz=c21e1596 => fd=42860a3c
+search airport_test_03_a in fr=41f00000 fvgap=3fc00000 flag=00000000 fpx=4203e1cf fpy=be975e31 fpz=c21e1596 => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=4203e1cf fpy=be975e31 fpz=c21e1596 => link=000001a6 fd=00000000
+dist airport_test_03_a in link=000000dd fpx=c3330cc1 fpy=3fefbe49 fpz=c330f795 => fd=42df2540
+search airport_test_03_a in fr=41f00000 fvgap=40400000 flag=00000000 fpx=c3330cc1 fpy=3fefbe49 fpz=c330f795 => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=c3330cc1 fpy=3fefbe49 fpz=c330f795 => link=000000f3 fd=00000000
+dist airport_test_03_a in link=0000018c fpx=4359216b fpy=40ca0726 fpz=c2e40d5d => fd=439dce34
+search airport_test_03_a in fr=40800000 fvgap=3f000000 flag=00000000 fpx=4359216b fpy=40ca0726 fpz=c2e40d5d => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=4359216b fpy=40ca0726 fpz=c2e40d5d => link=0000018b fd=42a61626
+dist airport_test_03_a in link=000001d7 fpx=43744dba fpy=4118d9b6 fpz=c370d2b7 => fd=497e7367
+search airport_test_03_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=43744dba fpy=4118d9b6 fpz=c370d2b7 => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=43744dba fpy=4118d9b6 fpz=c370d2b7 => link=00000093 fd=00000000
+dist airport_test_03_a in link=00000073 fpx=c4209ea1 fpy=3f3b546b fpz=435c5cfb => fd=00000000
+search airport_test_03_a in fr=40800000 fvgap=3f000000 flag=00000001 fpx=c4209ea1 fpy=3f3b546b fpz=435c5cfb => near=ffffffff far=00000074
+global airport_test_03_a in fpx=c4209ea1 fpy=3f3b546b fpz=435c5cfb => link=00000073 fd=00000000
+dist airport_test_03_a in link=000001b3 fpx=c43ce2f9 fpy=bf2a7acf fpz=c03fe758 => fd=49030dc5
+search airport_test_03_a in fr=41200000 fvgap=40400000 flag=00000001 fpx=c43ce2f9 fpy=bf2a7acf fpz=c03fe758 => near=000001c5 far=ffffffff
+global airport_test_03_a in fpx=c43ce2f9 fpy=bf2a7acf fpz=c03fe758 => link=00000193 fd=00000000
+dist airport_test_03_a in link=0000007d fpx=c2af4ef7 fpy=40cd1a58 fpz=43fb3150 => fd=00000000
+search airport_test_03_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c2af4ef7 fpy=40cd1a58 fpz=43fb3150 => near=ffffffff far=0000007d
+global airport_test_03_a in fpx=c2af4ef7 fpy=40cd1a58 fpz=43fb3150 => link=0000007d fd=00000000
+dist airport_test_03_a in link=000000f9 fpx=c34924fb fpy=bc9ea6ac fpz=c39f3add => fd=43706ad4
+search airport_test_03_a in fr=41200000 fvgap=40400000 flag=00000000 fpx=c34924fb fpy=bc9ea6ac fpz=c39f3add => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=c34924fb fpy=bc9ea6ac fpz=c39f3add => link=000000f9 fd=43706ad4
+dist airport_test_03_a in link=00000095 fpx=c2f39478 fpy=bfbd67b0 fpz=c234d216 => fd=00000000
+search airport_test_03_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=c2f39478 fpy=bfbd67b0 fpz=c234d216 => near=ffffffff far=00000096
+global airport_test_03_a in fpx=c2f39478 fpy=bfbd67b0 fpz=c234d216 => link=00000095 fd=00000000
+dist airport_test_03_a in link=00000144 fpx=c45c32d8 fpy=4188b5ac fpz=43c22248 => fd=48572760
+search airport_test_03_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=c45c32d8 fpy=4188b5ac fpz=43c22248 => near=000000f0 far=00000132
+global airport_test_03_a in fpx=c45c32d8 fpy=4188b5ac fpz=43c22248 => link=000000f0 fd=00000000
+dist airport_test_03_a in link=000001a9 fpx=c46c5d96 fpy=4188bf0c fpz=43b03e35 => fd=495932f2
+search airport_test_03_a in fr=41f00000 fvgap=3f000000 flag=00000001 fpx=c46c5d96 fpy=4188bf0c fpz=43b03e35 => near=000000ee far=000000ed
+global airport_test_03_a in fpx=c46c5d96 fpy=4188bf0c fpz=43b03e35 => link=000000ee fd=00000000
+dist airport_test_03_a in link=0000000c fpx=c42aead9 fpy=3e8df32a fpz=c396db55 => fd=4445c8e2
+search airport_test_03_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=c42aead9 fpy=3e8df32a fpz=c396db55 => near=0000000c far=ffffffff
+global airport_test_03_a in fpx=c42aead9 fpy=3e8df32a fpz=c396db55 => link=0000000c fd=4445c8e2
+dist airport_test_03_a in link=0000003c fpx=43306ecd fpy=41278211 fpz=41dbf92e => fd=424f3991
+search airport_test_03_a in fr=41200000 fvgap=40400000 flag=00000001 fpx=43306ecd fpy=41278211 fpz=41dbf92e => near=0000003d far=ffffffff
+global airport_test_03_a in fpx=43306ecd fpy=41278211 fpz=41dbf92e => link=0000003d fd=00000000
+dist airport_test_03_a in link=0000002b fpx=c39fa47c fpy=3e8d5fb6 fpz=c39582f9 => fd=482ef9ec
+search airport_test_03_a in fr=40800000 fvgap=3f000000 flag=00000001 fpx=c39fa47c fpy=3e8d5fb6 fpz=c39582f9 => near=000000e3 far=ffffffff
+global airport_test_03_a in fpx=c39fa47c fpy=3e8d5fb6 fpz=c39582f9 => link=000000e2 fd=00000000
+dist airport_test_03_a in link=000000df fpx=41ed125b fpy=bfbe2a41 fpz=c3c22445 => fd=47aee464
+search airport_test_03_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=41ed125b fpy=bfbe2a41 fpz=c3c22445 => near=00000003 far=ffffffff
+global airport_test_03_a in fpx=41ed125b fpy=bfbe2a41 fpz=c3c22445 => link=00000067 fd=00000000
+dist airport_test_03_a in link=0000003c fpx=432d61a7 fpy=411841cb fpz=41bc9efc => fd=40ecb4d3
+search airport_test_03_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=432d61a7 fpy=411841cb fpz=41bc9efc => near=0000003c far=ffffffff
+global airport_test_03_a in fpx=432d61a7 fpy=411841cb fpz=41bc9efc => link=0000003d fd=00000000
+dist airport_test_03_a in link=000001c6 fpx=4292254b fpy=4124bd61 fpz=c40ea392 => fd=497f4fc3
+search airport_test_03_a in fr=41200000 fvgap=3f000000 flag=00000001 fpx=4292254b fpy=4124bd61 fpz=c40ea392 => near=00000160 far=00000104
+global airport_test_03_a in fpx=4292254b fpy=4124bd61 fpz=c40ea392 => link=00000160 fd=00000000
+dist airport_test_03_a in link=00000122 fpx=c4757937 fpy=412bb1b2 fpz=4352bcd9 => fd=46a30aca
+search airport_test_03_a in fr=41200000 fvgap=40400000 flag=00000000 fpx=c4757937 fpy=412bb1b2 fpz=4352bcd9 => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=c4757937 fpy=412bb1b2 fpz=4352bcd9 => link=00000129 fd=00000000
+dist airport_test_03_a in link=00000106 fpx=c2bf2730 fpy=41da15d3 fpz=c406cc34 => fd=436b7644
+search airport_test_03_a in fr=41f00000 fvgap=40400000 flag=00000001 fpx=c2bf2730 fpy=41da15d3 fpz=c406cc34 => near=00000106 far=00000037
+global airport_test_03_a in fpx=c2bf2730 fpy=41da15d3 fpz=c406cc34 => link=00000107 fd=41326073
+dist airport_test_03_a in link=00000169 fpx=42f251f8 fpy=41172968 fpz=42347faa => fd=42d62864
+search airport_test_03_a in fr=41200000 fvgap=40400000 flag=00000000 fpx=42f251f8 fpy=41172968 fpz=42347faa => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=42f251f8 fpy=41172968 fpz=42347faa => link=00000169 fd=42d62864
+dist airport_test_03_a in link=00000051 fpx=42374e9b fpy=bfab638f fpz=c3cabef4 => fd=48f68d8a
+search airport_test_03_a in fr=40800000 fvgap=3f000000 flag=00000001 fpx=42374e9b fpy=bfab638f fpz=c3cabef4 => near=00000067 far=ffffffff
+global airport_test_03_a in fpx=42374e9b fpy=bfab638f fpz=c3cabef4 => link=00000066 fd=431ab674
+dist airport_test_03_a in link=00000074 fpx=c41fe88d fpy=4030dc46 fpz=43611bf6 => fd=00000000
+search airport_test_03_a in fr=41f00000 fvgap=40400000 flag=00000000 fpx=c41fe88d fpy=4030dc46 fpz=43611bf6 => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=c41fe88d fpy=4030dc46 fpz=43611bf6 => link=00000074 fd=00000000
+dist airport_test_03_a in link=00000001 fpx=43774693 fpy=4110126a fpz=c32195c5 => fd=49940e50
+search airport_test_03_a in fr=40800000 fvgap=3fc00000 flag=00000000 fpx=43774693 fpy=4110126a fpz=c32195c5 => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=43774693 fpy=4110126a fpz=c32195c5 => link=00000199 fd=00000000
+dist airport_test_03_a in link=000000f2 fpx=c454d23e fpy=3f47eb4d fpz=43e11cac => fd=4945e608
+search airport_test_03_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=c454d23e fpy=3f47eb4d fpz=43e11cac => near=000000f1 far=00000013
+global airport_test_03_a in fpx=c454d23e fpy=3f47eb4d fpz=43e11cac => link=00000013 fd=00000000
+dist airport_test_03_a in link=00000042 fpx=c443915b fpy=3ed23a7f fpz=c333be8f => fd=497a2da7
+search airport_test_03_a in fr=41f00000 fvgap=3fc00000 flag=00000000 fpx=c443915b fpy=3ed23a7f fpz=c333be8f => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=c443915b fpy=3ed23a7f fpz=c333be8f => link=00000190 fd=00000000
+dist airport_test_03_a in link=0000002e fpx=c3c4f094 fpy=41268216 fpz=c3c476ce => fd=00000000
+search airport_test_03_a in fr=40800000 fvgap=3fc00000 flag=00000001 fpx=c3c4f094 fpy=41268216 fpz=c3c476ce => near=0000002e far=0000010a
+global airport_test_03_a in fpx=c3c4f094 fpy=41268216 fpz=c3c476ce => link=0000002e fd=00000000
+dist airport_test_03_a in link=000001c3 fpx=43657647 fpy=41272fe7 fpz=c3cd7287 => fd=4988ba42
+search airport_test_03_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=43657647 fpy=41272fe7 fpz=c3cd7287 => near=00000151 far=000000fe
+global airport_test_03_a in fpx=43657647 fpy=41272fe7 fpz=c3cd7287 => link=000000fe fd=00000000
+dist airport_test_03_a in link=00000179 fpx=4292bf2d fpy=410fe7ff fpz=42a8d781 => fd=00000000
+search airport_test_03_a in fr=41f00000 fvgap=3fc00000 flag=00000000 fpx=4292bf2d fpy=410fe7ff fpz=42a8d781 => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=4292bf2d fpy=410fe7ff fpz=42a8d781 => link=00000167 fd=00000000
+dist airport_test_03_a in link=00000009 fpx=c3608913 fpy=413bdacd fpz=c3c2f3ac => fd=423fbf5e
+search airport_test_03_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=c3608913 fpy=413bdacd fpz=c3c2f3ac => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=c3608913 fpy=413bdacd fpz=c3c2f3ac => link=0000000a fd=00000000
+dist airport_test_03_a in link=00000177 fpx=4212e1f3 fpy=41066bac fpz=42dd8416 => fd=400ed32e
+search airport_test_03_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=4212e1f3 fpy=41066bac fpz=42dd8416 => near=00000177 far=ffffffff
+global airport_test_03_a in fpx=4212e1f3 fpy=41066bac fpz=42dd8416 => link=000001af fd=00000000
+dist airport_test_03_a in link=00000176 fpx=c4427263 fpy=bef5c898 fpz=c37acad5 => fd=43b878de
+search airport_test_03_a in fr=40800000 fvgap=3fc00000 flag=00000000 fpx=c4427263 fpy=bef5c898 fpz=c37acad5 => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=c4427263 fpy=bef5c898 fpz=c37acad5 => link=00000175 fd=00000000
+dist airport_test_03_a in link=000001cf fpx=c442bd56 fpy=00000000 fpz=c31a0cb2 => fd=00000000
+search airport_test_03_a in fr=41f00000 fvgap=3fc00000 flag=00000001 fpx=c442bd56 fpy=00000000 fpz=c31a0cb2 => near=00000191 far=ffffffff
+global airport_test_03_a in fpx=c442bd56 fpy=00000000 fpz=c31a0cb2 => link=000001be fd=00000000
+dist airport_test_03_a in link=0000000a fpx=42e3f621 fpy=bfbd15f8 fpz=c3868249 => fd=47f4edb2
+search airport_test_03_a in fr=41f00000 fvgap=3fc00000 flag=00000000 fpx=42e3f621 fpy=bfbd15f8 fpz=c3868249 => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=42e3f621 fpy=bfbd15f8 fpz=c3868249 => link=000000b0 fd=00000000
+dist airport_test_03_a in link=0000015e fpx=42d5d959 fpy=41210be2 fpz=c415b084 => fd=00000000
+search airport_test_03_a in fr=40800000 fvgap=3f000000 flag=00000001 fpx=42d5d959 fpy=41210be2 fpz=c415b084 => near=0000015e far=ffffffff
+global airport_test_03_a in fpx=42d5d959 fpy=41210be2 fpz=c415b084 => link=0000015e fd=00000000
+dist airport_test_03_a in link=00000155 fpx=434b4ad8 fpy=4123af40 fpz=c40a54bd => fd=43c67222
+search airport_test_03_a in fr=41f00000 fvgap=40400000 flag=00000000 fpx=434b4ad8 fpy=4123af40 fpz=c40a54bd => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=434b4ad8 fpy=4123af40 fpz=c40a54bd => link=000000ff fd=43232528
+dist airport_test_03_a in link=000001b1 fpx=c24c8268 fpy=40c40dec fpz=437a73a4 => fd=4334977e
+search airport_test_03_a in fr=41f00000 fvgap=3f000000 flag=00000001 fpx=c24c8268 fpy=40c40dec fpz=437a73a4 => near=ffffffff far=000001b1
+global airport_test_03_a in fpx=c24c8268 fpy=40c40dec fpz=437a73a4 => link=000001b0 fd=4332adb8
+dist airport_test_03_a in link=00000025 fpx=434fe341 fpy=41204b47 fpz=c368913e => fd=499f8d88
+search airport_test_03_a in fr=41200000 fvgap=3f000000 flag=00000000 fpx=434fe341 fpy=41204b47 fpz=c368913e => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=434fe341 fpy=41204b47 fpz=c368913e => link=0000009e fd=429ce2e6
+dist airport_test_03_a in link=00000030 fpx=c4675e9a fpy=41a511b2 fpz=431a6629 => fd=4925c99e
+search airport_test_03_a in fr=41200000 fvgap=3f000000 flag=00000001 fpx=c4675e9a fpy=41a511b2 fpz=431a6629 => near=000000ea far=000000e9
+global airport_test_03_a in fpx=c4675e9a fpy=41a511b2 fpz=431a6629 => link=000000e9 fd=00000000
+dist airport_test_03_a in link=000000b6 fpx=c405e0e8 fpy=c0d7bc4f fpz=442cb04f => fd=4988c760
+search airport_test_03_a in fr=41200000 fvgap=3fc00000 flag=00000000 fpx=c405e0e8 fpy=c0d7bc4f fpz=442cb04f => near=ffffffff far=ffffffff
+global airport_test_03_a in fpx=c405e0e8 fpy=c0d7bc4f fpz=442cb04f => link=00000020 fd=00000000
+dist airport_test_03_a in link=0000003d fpx=43283199 fpy=4117ea5a fpz=41c97aa8 => fd=411ce040
+search airport_test_03_a in fr=41200000 fvgap=3fc00000 flag=00000001 fpx=43283199 fpy=4117ea5a fpz=41c97aa8 => near=0000003b far=ffffffff
+global airport_test_03_a in fpx=43283199 fpy=4117ea5a fpz=41c97aa8 => link=0000003c fd=00000000
