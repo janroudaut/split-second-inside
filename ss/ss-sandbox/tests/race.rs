@@ -231,3 +231,25 @@ fn every_shipped_track_loads_with_the_start_grid_just_behind_the_lap_line() {
     assert!(tracks >= 14 && nodes > 3000);
     assert!(worst_line < 80.0, "the node nearest to the lap line is {worst_line} m from distance 0");
 }
+
+#[test]
+fn an_idle_race_session_keeps_stepping_and_posing_on_downtown() {
+    let Some(data) = common::game_data() else { return eprintln!("game data absent: skipped") };
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let resident = common::resident(&data);
+        let (_, main, statics, stream) = common::levels(&data).into_iter().find(|l| l.0 == "downtown").unwrap();
+        let a = Archives { resident: &resident as &dyn ArkSource, main: &main, statics: &statics, stream: &stream };
+        let mut s = ss_sandbox::Session::new(&a, &Options { race: true, ..Options::default() }).unwrap();
+        let idle = Controls { steer: 0.0, throttle: 0.0, brake: 0.0, handbrake: false };
+        for k in 0..600u32 {
+            s.tick(&idle);
+            if k % 60 == 0 {
+                let _ = s.frame(0.5);
+            }
+        }
+        let _ = tx.send(s.sim.ticks);
+    });
+    let ticks = rx.recv_timeout(std::time::Duration::from_secs(240)).expect("the idle session did not finish in 240 s: World::step or the frame pose hangs");
+    assert_eq!(ticks, 600);
+}

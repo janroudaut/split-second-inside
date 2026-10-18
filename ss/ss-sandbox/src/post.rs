@@ -354,7 +354,7 @@ async fn load_cube(device: &wgpu::Device, queue: &wgpu::Queue, container: &[u8])
     Some(ss_scene::texture::upload(device, queue, &dds).await?.view)
 }
 
-/// Sub-steps of 1/60 s for `dt`; bounded whatever `dt` is (an accumulating `while at < dt` loop stalled on float rounding and ran for hours).
+/// Sub-steps of 1/60 s for `dt`: between 1 and 600 for any `dt`, NaN and infinity included.
 fn substeps(dt: f32) -> u32 {
     (dt * 60.0).ceil().max(1.0).min(600.0) as u32
 }
