@@ -104,8 +104,7 @@ fn ai_tracks_agree_with_their_dumps() {
                 add("node_topology_ok", 1);
             }
             assert!(t.lip.links.iter().all(|l| (l.end_node as usize) < t.lip.nodes.len()));
-            assert_eq!(t.lip.link_table.len(), t.lip.links.len());
-            add("lip_tail_bytes", t.lip.tail_bytes as u64);
+            assert_eq!(t.lip.sections.len() as u32, t.lip.section_count);
             // link origins and logic info
             assert_eq!(t.link_origins.len(), t.lip.links.len());
             let lg = &t.logic;

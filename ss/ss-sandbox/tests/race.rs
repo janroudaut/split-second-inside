@@ -197,10 +197,11 @@ fn every_shipped_track_loads_with_the_start_grid_just_behind_the_lap_line() {
                 if len < 1.0 {
                     continue;
                 }
-                let dot = |z: f32| (d[0] * n.tangent[0] + d[1] * n.tangent[1] + z * d[2] * n.tangent[2]) / len;
+                let f = n.forward();
+                let dot = (d[0] * f[0] + d[1] * f[1] + d[2] * f[2]) / len;
                 nodes += 1;
-                z_flipped += usize::from(dot(-1.0) > 0.5);
-                as_stored += usize::from(dot(1.0) > 0.5);
+                z_flipped += usize::from(dot < -0.5);
+                as_stored += usize::from(dot > 0.5);
             }
             let at_line = t.nodes.iter().map(|n| n.distance.min(t.circuit - n.distance)).zip(&t.nodes).min_by(|a, b| {
                 let d = |n: &ss_sandbox::race::TrackNode| (0..3).map(|k| (n.position[k] - t.line.position[k]).powi(2)).sum::<f32>();
@@ -226,7 +227,7 @@ fn every_shipped_track_loads_with_the_start_grid_just_behind_the_lap_line() {
             }
         }
     }
-    println!("FIG track.line_node_worst_m={worst_line:.0} track.loaded={tracks} track.nodes_checked={nodes} track.tangent_z_mirrored_agrees={z_flipped} track.tangent_as_stored_agrees={as_stored}");
+    println!("FIG track.line_node_worst_m={worst_line:.0} track.loaded={tracks} track.nodes_checked={nodes} track.frame_forward_opposes={z_flipped} track.frame_forward_agrees={as_stored}");
     assert!(tracks >= 14 && nodes > 3000);
     assert!(worst_line < 80.0, "the node nearest to the lap line is {worst_line} m from distance 0");
 }

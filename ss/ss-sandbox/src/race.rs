@@ -24,8 +24,7 @@ pub const RESPAWN_HEIGHT: f32 = 0.5;
 #[derive(Clone, Debug)]
 pub struct TrackNode {
     pub position: [f32; 3],
-    /// Unit direction of travel: towards the end node of the first outgoing link (the stored `tangent` agrees with the positions on
-    /// 69 % of the 3,953 nodes only, so it is the fallback, docs/41 section 2).
+    /// Unit direction of travel: towards the end node of the first outgoing link (the frame of the node, `Node::forward`, is the fallback, docs/41 section 2).
     pub forward: [f32; 3],
     /// Metres from the lap line along the lap, in `[0, circuit)`.
     pub distance: f32,
@@ -60,7 +59,7 @@ impl Track {
                 let o = at(link)?;
                 let ahead = sub(lip.nodes.get(lip.links.get(link)?.end_node as usize)?.position, n.position);
                 let len = dot(ahead, ahead).sqrt();
-                let forward = if len > 1e-3 { [ahead[0] / len, ahead[1] / len, ahead[2] / len] } else { n.tangent };
+                let forward = if len > 1e-3 { [ahead[0] / len, ahead[1] / len, ahead[2] / len] } else { n.forward() };
                 Some(TrackNode { position: n.position, forward, distance: (o - line_at).rem_euclid(circuit) })
             })
             .collect();

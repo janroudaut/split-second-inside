@@ -188,11 +188,12 @@ flowchart LR
 **[obs]** Loader `0x49d850` (caller `0x4a8f90`). The five files of a subtrack, 18 sets in all (docks D has none):
 
 ```text
- .lip         u32 x6 record sizes (0x50 node, 0x100 link, 0x34, 0x30, 8, 0x10)   u32 x3 counts (nodes, links, sections)   u32 [?]
-              +0x28  nodes x 0x50:  f32 x3 tangent | f32 x3 position | u32 0 | u32 in_links[4] | u32 out_links[4] | f32 [?] |
-                                    u8 n_in, u8 n_out, u16 0 | u32 own index | u32 0 | f32 [?]
-              then   links x 0x100: u32 end node | f32 x4 point | f32 x4 point | 55 words [?]
-              then   links x 0x34:  13 words [?]      then the sections (x 0x30) and 1,408 bytes of tables [?]
+ .lip         u32 x6 record sizes (0x50 node, 0x100 link, 0x34 section, 0x30 node extra, 8 link extra, 0x10 section extra)   u32 x3 counts (nodes, links, sections)
+              from file offset 0x24, with no gap:  n x 0x50 nodes | l x 0x100 links | c x 0x34 sections | n x 0x30 node extras | l x 8 link extras | c x 0x10 section extras
+              node    +0 quat x y z w | +0x10 position | +0x20 in-links x4 | +0x30 out-links x4 | +0x40 width | +0x44 u8 n_in, n_out | +0x48 own index
+              link    +0 start node | +4 end node | +8 box min, +0x18 box max (vec4, w=1) | +0x30 quat | +0x40/+0x50/+0x60/+0x70 start, end, left, right plane normals
+                      +0x80.. flattened copy | +0xc0 left, right, centre length | +0xcc section | +0xd0 prev links x4 | +0xe0 next links x4 | +0xf0 u8 counts | +0xf4 distance | +0xf8 own index
+              section +0 first link | +4 last link | +8 length | +0xc u8 n_prev, n_next, u16 link count | +0x10 prev sections x4 | +0x20 next sections x4 | +0x30 own index
  .linkorigins u32 n   n x f32      one per link (distance along the lap)
  .logicinfo   serialised struct (below): mFirstLink mFirstCheckpoint mLapCheckpoint mCircuitLength mStartingOffset mFirstLapLength mSecondLapLength mLapLinkToCPLength StartPositions
  .checkpoints serialised struct: Location{ Pos, Row0, Row1, Row2 }  Size  AILink{ mLinkIndex, mHitFraction }  NextCP{ mpCheckpoint, mLinkIndex }
@@ -206,7 +207,16 @@ flowchart LR
 
 **[obs]** Route names: 175 routes in 18 files. Powerplay events open and close routes by the CRC-32 of the route name (`Timeline tried to open/close a route ... (CRC...)`, `0x49d260`): 217 of the 243 `Route` parameters match a name of their own subtrack's `.nis` (the others name routes of empty entries or of another subtrack). This confirms the statement of docs/review/08 section 7.
 
-Still undecoded **[?]**: the geometry words of the links (two points then 55 words), the 13-word link table, the sections and the 1,408-byte tail of the `.lip`; header word 9; the floats at node words 15 and 19; where "Crash zone", "Can respot", "DropZone", "TriggerZone" and "Respot Speed Overwrite" of the dump live in the binary (no word of the 80-byte node record correlates with them; the two unnamed floats look like a width of 17 to 28 and a curvature of about plus or minus 0.01 **[inf]**).
+**[obs]** The `.lip` is the lane geometry (class `SSAITrack::cTrack`, read by `0xae8520`, fixups `0xae8ea0` node, `0x49d000` link, `0xae9010` section; accessors `0xa1b9e0`..`0xa1df40`), fully decoded (`ss_level::track`, `specs/checks/check_ai_lane.py`, `ss-level/tests/lane.rs`, 29 assertions). The earlier reading of the layout was off by four bytes (the "header word 9" is the first float of node 0), which hid the structure: the first record block starts at `0x24`, the blocks follow with no gap, and the file length is exactly `0x24 + n*0x50 + l*0x100 + c*0x34 + n*0x30 + l*8 + c*0x10` in all 18 files. The "13-word link table" is the **section** block (344 sections in all, the same figure as the dumps) and the old "sections and 1,408-byte tail" are the three extras.
+
+| Record | Decoded content (all 18 tracks) |
+|---|---|
+| node (3,954) | orientation quaternion (x, y, z, w; 3,943 within 2 % of unit length, 1,442 pitched), position, up to 4 in-links and 4 out-links, **width** of the road (3.0 to 70 m), own index; `+0x1c` and `+0x4c` are zero. The lateral axis of the frame is the quaternion applied to (1, 0, 0), the direction of travel the quaternion applied to (0, 0, 1) (`0x5010f0`, the rotation `q v q*` without normalising) |
+| node extra (3,954 x 12 words) | word 3 = **racing-line fraction** across the width from the `-side` edge (0.5 = centre in 2,124 nodes; the racing point is `edge(-1) + fraction * (edge(+1) - edge(-1))` with `edge(k) = position + side * width * k / 2`, `0xa1db10`); word 9 = the "Respot Speed Overwrite" of the text dumps (16 nodes); bytes of word 10 = Can respot (byte 0), Crash zone (byte 2), DropZone (byte 3; 778 nodes), checked on all 3,954 against the dumps; `TriggerZone` is False in every node. Words 1, 2 (`-1.0` unless set to 75..100 / 10..40), 4, 5 (1.0 unless 0.3..0.7 / 5), 7, 8, 11 stay unnamed **[?]** |
+| link (4,084) | start node, end node (every node lists the link in its out/in list), box of the four edge corners (about 2 m sideways, 15 m up and down; contains the four corners in 4,033 links), orientation of the link, four **plane normals**: start plane = forward of the start node, end plane = backward of the end node (equal within 0.01 for the 2,512 / 2,509 links between flat nodes; the others have pitched frames and keep the stored normal), left plane and right plane = the normals of the left and right edge lines in the horizontal plane, a flattened copy of the four at `+0x80`, **lengths** of the left edge, right edge and centre line (3-D lengths, within 0.05 in 4,024 links), section index, up to 4 previous and 4 next links (equal to the in-list of the start node and the out-list of the end node in all 4,084), a distance at `+0xf4` (cumulative along the lap, a different measure from `.linkorigins`) and the own index. The link extra is two floats (cumulative distance from the lap origin and the distance left) |
+| section (344) | first link, last link, length (about the racing-line length, `+0xf4` of the last link plus its length minus that of the first within 1 % in 240 sections), previous/next section lists, link count (344 of 344 equal to the links naming the section, which chain from first to last) |
+
+The two vec4 of a link are therefore a bounding box and the "Bezier handles" idea of the earlier docs was wrong (mistake in docs/44 section 7). The exe uses the planes as follows (`0xa1ba70`, `0xa1bd40`): the along coordinate of a point `p` is `n_start . (p - A_left) / (n_start . (p - A_left) + n_end . (p - B_right))` and the lateral coordinate `n_left . (p - A_left) / (n_left . (p - A_left) + n_right . (p - B_right))` (`A_left`, `B_right` = `edge(-1)` of the start node and `edge(+1)` of the end node), both in [0, 1] inside the link. The sideways-link lists of the second text dump are **not** in the `.lip` (every word of the link record is accounted for; the zero words are `+0x28`, `+0x2c`, `+0x4c`, `+0x5c`, `+0xfc`): they are tool output, not read by the exe.
 
 ## 6. Authored files the exe never reads
 

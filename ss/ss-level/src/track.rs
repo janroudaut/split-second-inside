@@ -2,21 +2,33 @@
 //!
 //! | File | Reader | Content | Decoded |
 //! |---|---|---|---|
-//! | `.lip` | 0x49d180 opens, the others read | link/node graph of the racing lines | header, nodes, link end nodes; link geometry and the two tail tables are raw |
+//! | `.lip` | 0x49d180 opens, the others read | link/node graph of the racing lines | all (nodes, links with planes and lengths, sections, the three extras; a few extra words are unnamed) |
 //! | `.linkorigins` | 0x49f180 | `u32 n, n x f32`: one value per link (distance along the lap, starts at `mStartingOffset` for link 0) | all |
 //! | `.checkpoints` | 0x49efc0 | chunked struct list (see `serial`): `Location{Pos, Row0..2}`, `Size`, `AILink`, `NextCP` | one checkpoint per file |
 //! | `.logicinfo` | 0x49e7a0 | `mFirstLink mFirstCheckpoint mLapCheckpoint mCircuitLength mStartingOffset mFirstLapLength mSecondLapLength mLapLinkToCPLength StartPositions` | all |
 //! | `.nis` | 0x49d490 | route identifiers that powerplays open and close by CRC | all |
 //!
 //! ```text
-//!  .lip   u32 x6 sizes (0x50 node, 0x100 link, 0x34, 0x30, 8, 0x10)   u32 x3 counts (nodes, links, sections)   u32 [?]
-//!         +0x28  nodes   x 0x50:  f32 x3 tangent | f32 x3 position | u32 0 | u32 in_links[4] | u32 out_links[4] |
-//!                                 f32 ? | u8 n_in, u8 n_out, u16 0 | u32 own index | u32 0 | f32 ?
-//!         then   links x 0x100:   u32 end node, then 63 words (two vec4 near the start, the rest [?])
-//!         then   links x 0x34:    13 words [?]        then  sections x 0x30  [?]        then 1,408 bytes of float tables [?]
-//!  .nis   u8 'i' (0x69)  u8 count  count x { u16 id, name NUL-terminated, u8 flag }
+//!  .lip   u32 x6 sizes (0x50 node, 0x100 link, 0x34 section, 0x30 node extra, 8 link extra, 0x10 section extra)
+//!         u32 x3 counts (nodes n, links l, sections c)                        file offset 0x24, then the blocks with no gap:
+//!         n x 0x50 nodes | l x 0x100 links | c x 0x34 sections | n x 0x30 node extras | l x 8 link extras | c x 0x10 section extras
+//!
+//!  node (0x50)      +0x00 f32 x4 quaternion x y z w   +0x10 f32 x3 position        +0x1c 0
+//!                   +0x20 u32 x4 in-links             +0x30 u32 x4 out-links
+//!                   +0x40 f32 width                   +0x44 u8 n_in, u8 n_out       +0x48 own index (= extra index)   +0x4c 0
+//!  link (0x100)     +0x00 start node  +0x04 end node  +0x08 vec4 box min (w=1)  +0x18 vec4 box max (w=1)  +0x28 0 0  +0x30 f32 x4 quaternion
+//!                   +0x40 vec3 start plane  +0x50 vec3 end plane  +0x60 vec3 left plane  +0x70 vec3 right plane   (each in a vec4, w = 0)
+//!                   +0x80..+0xbc the same four vec4 with y = +-0       +0xc0 f32 left length  +0xc4 right length  +0xc8 centre length
+//!                   +0xcc section  +0xd0 u32 x4 previous links  +0xe0 u32 x4 next links  +0xf0 u8 n_prev, u8 n_next
+//!                   +0xf4 f32 distance  +0xf8 own index (= link extra index)  +0xfc 0
+//!  section (0x34)   +0x00 first link  +0x04 last link  +0x08 f32 length  +0x0c u8 n_prev, u8 n_next, u16 link count
+//!                   +0x10 u32 x4 previous sections  +0x20 u32 x4 next sections  +0x30 own index (= section extra index)
+//!  node extra (0x30) 12 words: [3] racing fraction, [9] respot speed, [10] bytes can-respot / ? / crash zone / drop zone, [1] [2] [4] [5] [7] [8] [11] undecoded
+//!  link extra (8)   f32 x2        section extra (0x10)  f32 1.0, 0, 0, 4 bytes
+//!  .nis   u8 'i' (0x69)  u8 count  count x { u16 id, name NUL, u8 flag }
 //! ```
-//! The start node of a link is the node whose `out_links` holds it.
+//! The blocks are read by `0xae8520` with the fixups `0xae8ea0` (node), `0x49d000` (link) and `0xae9010` (section) turning indices into pointers.
+//! Claims are pinned by `specs/checks/check_ai_lane.py` and `tests/lane.rs`. The start node of a link is also the node whose `out_links` holds it.
 use crate::names::crc32;
 use crate::read::{count, err, Reader, Result};
 use crate::serial::{self, Chunk};
@@ -144,26 +156,117 @@ pub fn parse_checkpoints(d: &[u8]) -> Result<Vec<Checkpoint>> {
     }])
 }
 
+/// Words 1 and 2 of a node extra are `-1.0` when unset; word 3 is the racing-line fraction across the width, from the `-side` edge.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NodeExtra {
+    pub words: [u32; 12],
+}
+
+impl NodeExtra {
+    pub fn f(&self, i: usize) -> f32 {
+        f32::from_bits(self.words[i])
+    }
+    /// Racing-line position across the width, 0 = the `-side` edge, 0.5 = the centre (`0xa1db10`).
+    pub fn racing_fraction(&self) -> f32 {
+        self.f(3)
+    }
+    /// "Respot Speed Overwrite" of the track dump (0 when unset).
+    pub fn respot_speed(&self) -> f32 {
+        self.f(9)
+    }
+    pub fn can_respot(&self) -> bool {
+        self.words[10] & 0xFF != 0
+    }
+    pub fn crash_zone(&self) -> bool {
+        self.words[10] >> 16 & 0xFF != 0
+    }
+    pub fn drop_zone(&self) -> bool {
+        self.words[10] >> 24 != 0
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Node {
-    pub tangent: [f32; 3],
+    /// Orientation (x, y, z, w); `+x` of the frame is the lateral axis, `+z` the direction of travel. Not always unit length.
+    pub quat: [f32; 4],
     pub position: [f32; 3],
     pub in_links: Vec<u32>,
     pub out_links: Vec<u32>,
+    /// Width of the road across the node, metres.
+    pub width: f32,
     pub index: u32,
-    /// Words 15 and 19 of the record, still unnamed.
-    pub f15: f32,
-    pub f19: f32,
+    pub extra: NodeExtra,
+}
+
+/// `v` rotated by `q` exactly as `0x5010f0` does (`q * v * conj(q)` without normalising).
+pub fn rotate(q: [f32; 4], v: [f32; 3]) -> [f32; 3] {
+    let [x, y, z, w] = q;
+    let t = [2.0 * (y * v[2] - z * v[1]), 2.0 * (z * v[0] - x * v[2]), 2.0 * (x * v[1] - y * v[0])];
+    [
+        v[0] + w * t[0] + (y * t[2] - z * t[1]),
+        v[1] + w * t[1] + (z * t[0] - x * t[2]),
+        v[2] + w * t[2] + (x * t[1] - y * t[0]),
+    ]
+}
+
+impl Node {
+    /// Lateral unit axis of the node frame (towards the `+side` edge).
+    pub fn side(&self) -> [f32; 3] {
+        rotate(self.quat, [1.0, 0.0, 0.0])
+    }
+    /// Direction of travel of the node frame.
+    pub fn forward(&self) -> [f32; 3] {
+        rotate(self.quat, [0.0, 0.0, 1.0])
+    }
+    /// Point at `k` times half the width from the centre along the lateral axis (`-1` = `0xa1d6d0`, `+1` = `0xa1d760`).
+    pub fn edge(&self, k: f32) -> [f32; 3] {
+        let (s, h) = (self.side(), self.width * 0.5 * k);
+        [self.position[0] + s[0] * h, self.position[1] + s[1] * h, self.position[2] + s[2] * h]
+    }
+    /// The racing-line point of the node (`0xa1db10`): the `-side` edge plus the racing fraction of the span between the edges.
+    pub fn racing_point(&self) -> [f32; 3] {
+        let (a, b, f) = (self.edge(-1.0), self.edge(1.0), self.extra.racing_fraction());
+        [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Link {
-    /// Node at the end of the link.
+    pub start_node: u32,
     pub end_node: u32,
-    /// Words 1..63 of the 256-byte record.
-    pub raw: Vec<u32>,
-    /// The two vec4 at words 1..8 (points with w = 1.0).
+    /// Bounding box (min, max) with `w = 1.0`, around the four edge corners with a margin (about 2 m sideways, 15 m up and down).
     pub points: [[f32; 4]; 2],
+    /// Orientation of the link frame (+0x30); its forward is the direction start to end.
+    pub quat: [f32; 4],
+    /// Plane normals (x, y, z): the start plane (forward of the start node), the end plane (backward of the end node), the left
+    /// edge plane (through the `-side` edge, pointing to `+side`) and the right edge plane. Normalised by the editor, not by the loader.
+    pub start_plane: [f32; 3],
+    pub end_plane: [f32; 3],
+    pub left_plane: [f32; 3],
+    pub right_plane: [f32; 3],
+    /// Lengths of the left edge, the right edge and the centre line between the two nodes.
+    pub lengths: [f32; 3],
+    pub section: u32,
+    pub prev_links: Vec<u32>,
+    pub next_links: Vec<u32>,
+    /// Distance field at +0xf4 (cumulative along the lap, 0 for the first link of the file).
+    pub distance: f32,
+    pub index: u32,
+    /// The two floats of the link extra (cumulative distance from the lap origin, remaining distance).
+    pub extra: [f32; 2],
+    /// Words 1..64 of the 256-byte record (the whole record without the start node), kept for the words that are not decoded.
+    pub raw: Vec<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Section {
+    pub first_link: u32,
+    pub last_link: u32,
+    pub length: f32,
+    pub link_count: u32,
+    pub prev_sections: Vec<u32>,
+    pub next_sections: Vec<u32>,
+    pub extra: [u32; 4],
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -171,13 +274,8 @@ pub struct Lip {
     pub sizes: [u32; 6],
     pub nodes: Vec<Node>,
     pub links: Vec<Link>,
+    pub sections: Vec<Section>,
     pub section_count: u32,
-    /// Header word 9: 0 in docks A, nonzero elsewhere [?].
-    pub word9: u32,
-    /// Per-link table of 13 words each (0x34 bytes).
-    pub link_table: Vec<[u32; 13]>,
-    /// Bytes after the link table: sections (0x30 each) and the float tables.
-    pub tail_bytes: usize,
 }
 
 impl Lip {
@@ -195,6 +293,13 @@ impl Lip {
     }
 }
 
+fn list(w: &[u32], n: usize) -> Result<Vec<u32>> {
+    if n > w.len() {
+        return err("link list longer than 4", 0);
+    }
+    Ok(w[..n].to_vec())
+}
+
 pub fn parse_lip(d: &[u8]) -> Result<Lip> {
     let mut r = Reader::new(d);
     let mut sizes = [0u32; 6];
@@ -204,42 +309,82 @@ pub fn parse_lip(d: &[u8]) -> Result<Lip> {
     if sizes != [0x50, 0x100, 0x34, 0x30, 8, 0x10] {
         return err("unexpected record sizes", 0);
     }
-    let (nn, nl, ns, word9) = (r.u32()?, r.u32()?, r.u32()?, r.u32()?);
-    let nn = count(&r, nn, 0x50)?;
-    let mut nodes = Vec::with_capacity(nn);
+    let (nn, nl, ns) = (r.u32()?, r.u32()?, r.u32()?);
+    let (nn, nl, ns) = (count(&r, nn, 0x80)?, count(&r, nl, 0x108)?, count(&r, ns, 0x44)?);
+    let words = |r: &mut Reader, n: usize| (0..n).map(|_| r.u32()).collect::<Result<Vec<u32>>>();
+    let fl = f32::from_bits;
+    let mut raw_nodes = Vec::with_capacity(nn);
     for _ in 0..nn {
-        let w: Vec<u32> = (0..20).map(|_| r.u32()).collect::<Result<_>>()?;
-        let fl = |i: usize| f32::from_bits(w[i]);
-        let (n_in, n_out) = ((w[16] & 0xff) as usize, (w[16] >> 8 & 0xff) as usize);
+        raw_nodes.push(words(&mut r, 20)?);
+    }
+    let mut raw_links = Vec::with_capacity(nl);
+    for _ in 0..nl {
+        raw_links.push(words(&mut r, 64)?);
+    }
+    let mut raw_secs = Vec::with_capacity(ns);
+    for _ in 0..ns {
+        raw_secs.push(words(&mut r, 13)?);
+    }
+    let mut nodes = Vec::with_capacity(nn);
+    for w in raw_nodes {
+        let (n_in, n_out) = ((w[17] & 0xff) as usize, (w[17] >> 8 & 0xff) as usize);
         if n_in > 4 || n_out > 4 {
             return err("node link count above 4", r.at);
         }
+        let extra = NodeExtra { words: words(&mut r, 12)?.try_into().unwrap() };
         nodes.push(Node {
-            tangent: [fl(0), fl(1), fl(2)],
-            position: [fl(3), fl(4), fl(5)],
-            in_links: w[7..7 + n_in].to_vec(),
-            out_links: w[11..11 + n_out].to_vec(),
-            index: w[17],
-            f15: fl(15),
-            f19: fl(19),
+            quat: [fl(w[0]), fl(w[1]), fl(w[2]), fl(w[3])],
+            position: [fl(w[4]), fl(w[5]), fl(w[6])],
+            in_links: list(&w[8..12], n_in)?,
+            out_links: list(&w[12..16], n_out)?,
+            width: fl(w[16]),
+            index: w[18],
+            extra,
         });
     }
-    let nl = count(&r, nl, 0x100)?;
     let mut links = Vec::with_capacity(nl);
-    for _ in 0..nl {
-        let w: Vec<u32> = (0..64).map(|_| r.u32()).collect::<Result<_>>()?;
-        let fl = |i: usize| f32::from_bits(w[i]);
-        links.push(Link { end_node: w[0], points: [[fl(1), fl(2), fl(3), fl(4)], [fl(5), fl(6), fl(7), fl(8)]], raw: w[1..].to_vec() });
+    for w in raw_links {
+        let (n_prev, n_next) = ((w[60] & 0xff) as usize, (w[60] >> 8 & 0xff) as usize);
+        let v3 = |i: usize| [fl(w[i]), fl(w[i + 1]), fl(w[i + 2])];
+        let b = r.bytes(8)?;
+        let extra = [f32::from_le_bytes(b[..4].try_into().unwrap()), f32::from_le_bytes(b[4..].try_into().unwrap())];
+        links.push(Link {
+            start_node: w[0],
+            end_node: w[1],
+            points: [[fl(w[2]), fl(w[3]), fl(w[4]), fl(w[5])], [fl(w[6]), fl(w[7]), fl(w[8]), fl(w[9])]],
+            quat: [fl(w[12]), fl(w[13]), fl(w[14]), fl(w[15])],
+            start_plane: v3(16),
+            end_plane: v3(20),
+            left_plane: v3(24),
+            right_plane: v3(28),
+            lengths: v3(48),
+            section: w[51],
+            prev_links: list(&w[52..56], n_prev)?,
+            next_links: list(&w[56..60], n_next)?,
+            distance: fl(w[61]),
+            index: w[62],
+            extra,
+            raw: w[1..].to_vec(),
+        });
     }
-    let mut link_table = Vec::with_capacity(nl);
-    for _ in 0..nl {
-        let mut t = [0u32; 13];
-        for x in &mut t {
-            *x = r.u32()?;
-        }
-        link_table.push(t);
+    let mut sections = Vec::with_capacity(ns);
+    for w in raw_secs {
+        let (n_prev, n_next) = ((w[3] & 0xff) as usize, (w[3] >> 8 & 0xff) as usize);
+        let x = words(&mut r, 4)?;
+        sections.push(Section {
+            first_link: w[0],
+            last_link: w[1],
+            length: fl(w[2]),
+            link_count: w[3] >> 16,
+            prev_sections: list(&w[4..8], n_prev)?,
+            next_sections: list(&w[8..12], n_next)?,
+            extra: x.try_into().unwrap(),
+        });
     }
-    Ok(Lip { sizes, nodes, links, section_count: ns, word9, link_table, tail_bytes: d.len() - r.at })
+    if !r.done() {
+        return err("trailing bytes after the section extras", r.at);
+    }
+    Ok(Lip { sizes, nodes, links, sections, section_count: ns as u32 })
 }
 
 #[cfg(test)]
