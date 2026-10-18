@@ -1,0 +1,14 @@
+[package]
+name = "ss-powerplay"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ss-assets = { path = "../ss-assets" }
+ss-level = { path = "../ss-level" }
+hkx = { path = "../../hkx" }
+ss-physics = { path = "../ss-physics" }
+ss-driving = { path = "../ss-driving" }
+
+[dev-dependencies]
+ssark.workspace = true

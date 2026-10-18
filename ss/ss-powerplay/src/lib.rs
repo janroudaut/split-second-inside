@@ -1,0 +1,11 @@
+#![forbid(unsafe_code)]
+//! Powerplays: trigger evaluation, timeline execution and animation playback (docs/46). No I/O.
+pub mod spline;
+pub mod anim;
+pub mod pose;
+pub mod library;
+pub mod runner;
+pub mod skin;
+pub mod trigger;
+pub mod bodies;
+pub mod effects;
