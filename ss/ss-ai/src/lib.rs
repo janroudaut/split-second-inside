@@ -14,6 +14,7 @@ pub mod lane;
 pub mod locate;
 pub mod manager;
 pub mod params;
+pub mod planner;
 pub mod percar;
 pub mod percar_gen;
 pub mod player;

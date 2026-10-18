@@ -4,7 +4,7 @@ use ss_level::track::Lip;
 
 pub fn lane_from_lip(lip: &Lip) -> Lane {
     Lane {
-        nodes: lip.nodes.iter().map(|n| Node { quat: n.quat, pos: n.position, width: n.width, frac: Some(n.extra.racing_fraction()) }).collect(),
+        nodes: lip.nodes.iter().map(|n| Node { quat: n.quat, pos: n.position, width: n.width, frac: Some(n.extra.racing_fraction()), extra0: n.extra.words[0] }).collect(),
         links: lip
             .links
             .iter()
@@ -20,6 +20,7 @@ pub fn lane_from_lip(lip: &Lip) -> Lane {
                 prev: l.prev_links.iter().map(|&x| x as usize).collect(),
                 next: l.next_links.iter().map(|&x| x as usize).collect(),
                 distance: l.distance,
+                quat: l.quat,
                 bbox: [[l.points[0][0], l.points[0][1], l.points[0][2]], [l.points[1][0], l.points[1][1], l.points[1][2]]],
             })
             .collect(),

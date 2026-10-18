@@ -16,6 +16,8 @@ pub struct Node {
     pub width: f32,
     /// Racing-line fraction of the node extra (`None` when the node has no extra: the racing point is then the position).
     pub frac: Option<f32>,
+    /// Word 0 of the node extra (0 in all 3,954 nodes of the game).
+    pub extra0: u32,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -35,6 +37,8 @@ pub struct Link {
     pub distance: f32,
     /// Box (min, max) the locator's candidate search tests (link record +0x08 and +0x18).
     pub bbox: [[f32; 3]; 2],
+    /// Frame of the link (record +0x30).
+    pub quat: [f32; 4],
 }
 
 #[derive(Debug, Clone, PartialEq)]

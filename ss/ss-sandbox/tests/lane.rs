@@ -243,5 +243,107 @@ fn the_car_locator_matches_the_executable() {
         same(&format!("{t} global d"), d, &o, "fd");
         n_global += 1;
     }
-    println!("FIG locate.golden_dist={n_dist} locate.golden_search={n_search} locate.golden_near={n_near} locate.golden_far={n_far} locate.golden_global={n_global}");
+    let mut n_desired = 0;
+    for (t, i, o) in locate_rows("desired") {
+        let p = Position { link: i["link"] as usize, lateral: f(&i, "flat"), along: f(&i, "falong") };
+        same(&format!("{t} desired {i:?}"), l[&t].desired_offset(&p), &o, "fd");
+        n_desired += 1;
+    }
+    println!("FIG locate.golden_dist={n_dist} locate.golden_search={n_search} locate.golden_near={n_near} locate.golden_far={n_far} locate.golden_global={n_global} locate.golden_desired={n_desired}");
+}
+
+thread_local! {
+    static SKILLS: std::cell::RefCell<HashMap<String, f32>> = Default::default();
+    static FLAGS: std::cell::RefCell<HashMap<String, (bool, bool)>> = Default::default();
+}
+
+const PLANNER: &str = include_str!("../../../specs/data/ai-golden-planner.tsv");
+
+fn planner_rows() -> Vec<(String, String, Kv, Kv)> {
+    let kv = |s: &str| -> Kv { s.split_whitespace().map(|p| { let (k, v) = p.split_once('=').unwrap(); (k.to_string(), u32::from_str_radix(v, 16).unwrap()) }).collect() };
+    PLANNER
+        .lines()
+        .map(|l| {
+            let (head, rest) = l.split_once(" in ").unwrap();
+            let (i, o) = rest.split_once(" => ").unwrap();
+            let mut it = head.split_whitespace();
+            let kind = it.next().unwrap().to_string();
+            let name = it.next().unwrap().to_string();
+            let run = it.next().unwrap();
+            (kind, format!("{name} {run}"), kv(i), kv(o))
+        })
+        .collect()
+}
+
+fn planner_from(o: &Kv) -> (ss_ai::planner::Planner, ss_ai::planner::Rng) {
+    let mut p = ss_ai::planner::Planner::new();
+    p.route = (0..o["nroute"]).map(|k| o[&format!("rt{k}")] as usize).collect();
+    p.pos = (o["valid"] != 0).then(|| Position { link: o["link"] as usize, lateral: f(o, "flat"), along: f(o, "falong") });
+    p.hyps = (0..o["nh"]).map(|k| Position { link: o[&format!("hl{k}")] as usize, lateral: f(o, &format!("hlat{k}")), along: f(o, &format!("hal{k}")) }).collect();
+    p.acc = f(o, "facc");
+    p.timer = f(o, "ftimer");
+    p.fork = o["fork"] != 0;
+    p.changed = o["chg"] != 0;
+    (p, ss_ai::planner::Rng { state: o["rng"], mult: 0x01df_5e0d })
+}
+
+fn check_planner(label: &str, p: &ss_ai::planner::Planner, rng: &ss_ai::planner::Rng, o: &Kv) {
+    let route: Vec<u32> = p.route.iter().map(|&s| s as u32).collect();
+    let want: Vec<u32> = (0..o["nroute"]).map(|k| o[&format!("rt{k}")]).collect();
+    assert_eq!(route, want, "{label}: route");
+    let pos = p.pos.as_ref();
+    assert_eq!(pos.is_some(), o["valid"] != 0, "{label}: valid");
+    if let Some(q) = pos {
+        assert_eq!((q.link as u32, q.lateral.to_bits(), q.along.to_bits()), (o["link"], o["flat"], o["falong"]), "{label}: position {:?}", q);
+    }
+    assert_eq!(p.hyps.len() as u32, o["nh"], "{label}: hypotheses {:?}", p.hyps);
+    for (k, h) in p.hyps.iter().enumerate() {
+        assert_eq!((h.link as u32, h.lateral.to_bits(), h.along.to_bits()), (o[&format!("hl{k}")], o[&format!("hlat{k}")], o[&format!("hal{k}")]), "{label}: hypothesis {k}");
+    }
+    assert_eq!((p.changed as u32, p.fork as u32, p.acc.to_bits(), p.timer.to_bits(), rng.state), (o["chg"], o["fork"], o["facc"], o["ftimer"], o["rng"]), "{label}: flags");
+}
+
+#[test]
+fn the_route_planner_matches_the_executable() {
+    let l = lanes_or_skip!();
+    let (mut steps, mut inits, mut changes, mut extended) = (0, 0, 0, 0);
+    let mut cur: Option<(ss_ai::planner::Planner, ss_ai::planner::Rng)> = None;
+    for (kind, key, i, o) in planner_rows() {
+        let track = key.split_whitespace().next().unwrap().to_string();
+        let lane = &l[&track];
+        if kind == "pinit" {
+            SKILLS.with(|s| s.borrow_mut().insert(key.clone(), f(&i, "fskill")));
+            FLAGS.with(|s| s.borrow_mut().insert(key.clone(), (i["f169d"] != 0, i["f16a0"] != 0)));
+            let mut fresh = ss_ai::planner::Planner::new();
+            fresh.init(lane, [f(&i, "fpx"), f(&i, "fpy"), f(&i, "fpz")], &mut ss_ai::planner::Rng::default());
+            check_planner(&format!("{key} init"), &fresh, &ss_ai::planner::Rng { state: o["rng"], mult: 0x01df_5e0d }, &o);
+            cur = Some(planner_from(&o));
+            inits += 1;
+            continue;
+        }
+        let (p, rng) = cur.as_mut().unwrap();
+        let car = ss_ai::planner::CarInput {
+            dt: f32::from_bits(0x3c88_8889),
+            pos: [f(&i, "fpx"), f(&i, "fpy"), f(&i, "fpz")],
+            vel: [f(&i, "fvx"), 0.0, f(&i, "fvz")],
+            heading: [f(&i, "fhx"), 0.0, 1.0],
+            skill: SKILLS.with(|s| *s.borrow().get(&key).unwrap()),
+            flag_169d: FLAGS.with(|s| s.borrow().get(&key).unwrap().0),
+            flag_16a0: FLAGS.with(|s| s.borrow().get(&key).unwrap().1),
+        };
+        let before = (p.route.len(), p.pos.as_ref().map(|q| q.link));
+        let dbg = std::env::var("PDBG").ok().and_then(|v| v.parse::<u32>().ok()).is_some_and(|v| v == steps);
+        if dbg {
+            eprintln!("before: route {:?} fork {} acc {} pos {:?} hyps {:?}", p.route, p.fork, p.acc, p.pos, p.hyps);
+        }
+        p.update(lane, &car, rng, ss_ai::planner::Replan { skill0: 0.0, skill1: 0.0 });
+        if dbg {
+            eprintln!("after: route {:?} fork {} acc {} pos {:?} hyps {:?}  want {:?}", p.route, p.fork, p.acc, p.pos, p.hyps, o);
+        }
+        check_planner(&format!("{key} step {steps}"), p, rng, &o);
+        steps += 1;
+        changes += (before.1 != p.pos.as_ref().map(|q| q.link)) as u32;
+        extended += (p.route.len() > before.0) as u32;
+    }
+    println!("FIG planner.golden_runs={inits} planner.golden_steps={steps} planner.golden_link_changes={changes} planner.golden_extensions={extended}");
 }

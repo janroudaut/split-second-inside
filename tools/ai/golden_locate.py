@@ -112,11 +112,38 @@ def rows_for(name, lip, r, n):
     return out
 
 
+def desired_rows(name, lip, r, n):
+    """`desired`: 0x528570, the offset from the racing line the context wants (ctx+0x6c), for a planner position set in memory."""
+    from planner_emu import CTX, PL, build_env
+    e, g, env = build_env(lip)
+    out = []
+    for _ in range(n):
+        li = r.randrange(g.l)
+        lat, t = f32(r.uniform(-0.2, 1.2)), f32(r.uniform(0.0, 1.0))
+        sec = struct.unpack_from("<I", lip, 0x24 + g.n * 0x50 + 0x100 * li + 0xCC)[0]
+        e.w32(PL + 0x10, 1)
+        e.w32(PL + 0x20, g.section(sec))
+        e.wb(PL + 0x50, bytes([1, 0, 0, 0]))
+        e.w32(PL + 0x54, g.link(li))
+        e.wf(PL + 0x58, lat)
+        e.wf(PL + 0x5C, t)
+        e.st = []
+        e.call(0x528570, ecx=CTX, args=[CAR_STUB, CAR_STUB + 0x400], limit=200000)
+        out.append(line("desired", [("link", li), ("flat", lat), ("falong", t)], [("fd", e.rf(CTX + 0x6C))]).replace("desired in", "desired %s in" % name, 1))
+    return out
+
+
+CAR_STUB = 0x4E800000
+
+
 def build_rows():
     r = random.Random(52)
     rows = []
     for name, lip in lips().items():
         rows += rows_for(name, lip, r, int(os.environ.get("ROWS", "60")))
+    r2 = random.Random(53)
+    for name, lip in lips().items():
+        rows += desired_rows(name, lip, r2, 60)
     return "\n".join(rows) + "\n"
 
 
