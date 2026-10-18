@@ -669,3 +669,6 @@ Chronological. Format: *what happened → cause → fix*.
 548. **First draft of `r1.py` `stem_stage` (names R1)**: dead code (`or True`) and `known` hashes that would shrink the output on re-runs. Rewritten; `known` excludes R1 rows so the output is reproducible after the merge.
 549. **Part digits 0..9 chosen before seeing the data (names R1)**: the data showed 0..5. Disclosed in docs/03.
 550. **The `.lights` rule first returned 0 hits (names R1)**: `resolve.R.ok` rejects `bin` for unknown extensions; added to `TYPED`.
+551. **Float stall in `Post::step` (R5)**: accumulating 1/60 sub-steps could loop forever once `at + tiny dt == at`. Fixed by counting the sub-steps and dividing `dt`.
+552. **Post-process state slot order misread (R5)**: the `Respot` slot (4) was missed, its push being at 0xba7d08. `SLOTS` and the check corrected (slots 0-7 verified).
+553. **Background render test left running for 80 min and a probe test file left in `tests/` (R5)**: both removed. The offscreen `--hud` run still hangs (unresolved).
