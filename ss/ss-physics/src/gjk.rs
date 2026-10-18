@@ -249,6 +249,9 @@ fn make_face(v: &[Sv], i: usize, j: usize, k: usize) -> Option<Face> {
     Some(Face { i: idx, n, d })
 }
 
+/// A healthy polytope holds a few hundred faces after 64 iterations; an unclosed horizon on a degenerate hull multiplies them each pass.
+const EPA_MAX_FACES: usize = 1024;
+
 /// Penetration of overlapping cores from the GJK simplex. Returns the contact with `dist` = -depth (radii not added).
 fn epa(a: &Convex, b: &Convex, seed: Vec<Sv2>) -> Option<Contact> {
     let mut v: Vec<Sv> = seed.into_iter().map(|s| s.0).collect();
@@ -290,7 +293,7 @@ fn epa(a: &Convex, b: &Convex, seed: Vec<Sv2>) -> Option<Contact> {
         let (bi, _) = faces.iter().enumerate().fold((0, f32::MAX), |m, (i, f)| if f.d < m.1 { (i, f.d) } else { m });
         let (fn_, fd) = (faces[bi].n, faces[bi].d);
         let w = support_diff(a, b, fn_);
-        if w.w.dot(fn_) - fd < 1e-5 {
+        if w.w.dot(fn_) - fd < 1e-5 || faces.len() > EPA_MAX_FACES {
             return Some(face_contact(&v, &faces[bi]));
         }
         let wi = v.len();

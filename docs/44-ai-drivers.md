@@ -83,7 +83,8 @@ Skill 0.8, default difficulty file, rubber banding on, the player's car driven b
 | nem_training | 1,459 m | 43.1 / 57.8 s | 43.1 s | 8 | 3 |
 | nem_warehouse | 1,693 m | 49.4 / 51.4 s | 49.4 s | 8 | 0 |
 | end_sequence | 1,927 m | none | - | 0 | 868 |
-| downtown, airport | - | not run: the physics step does not return (section 6) | | | |
+| downtown | 5,038 m | 129.9 / 135.2 s | 129.9 s | 8 | 0 |
+| airport_test_03 | 4,322 m | 125.8 / 141.1 s | 125.8 s | 8 | 15 |
 
 The earlier stand-in figures (144.8 s on graveyard, powerplant stalling at 2.3 to 2.8 km) are superseded: the real follower holds 85 to 100 mph (target speeds are floored at 60 mph by the turn-speed code, limit 100 mph),
 so laps are 25 % shorter. Powerplant now completes the lap; its 44 respawns come from the ground gaps of its optional branches (sections 22 to 27 of subtrack b, 15, 16, 22 to 25 of a) and
@@ -91,8 +92,7 @@ end_sequence has 60 of 103 links without ground in the physics world, so it cann
 
 ## 6. Open problems found on the way
 
-- `ss-physics`: with a car idle in a race, `World::step` never returns at tick ~238 on downtown and within 20 ticks on airport_test_03 (reproduced without any AI: test `ticks_without_ai`, `AI_SPLIT=1`);
-  this is outside the AI code (the R3 integration commits are the suspects); `positive_ai_steering_is_a_turn_to_the_right_like_the_cars_input` hangs for that reason.
+- Fixed: `World::step` did not return with a car at rest on downtown (step 238) and airport_test_03 (within 20 steps). Cause: in `ss-physics` `epa` (`gjk.rs`), a degenerate hull-cylinder pair left the horizon of the polytope open, so the face count multiplied at every iteration (4 faces at iteration 0, 10^3 at 23, 7 x 10^5 at 45; each pass is quadratic in it). Bisect between `6837e96` (good) and `9329c02`: first bad commit in {`ca7a4c7`, `311c328`, `0b82d34`} (the intermediate commits do not build for the probe), that is the R3 integration step changing the poses that reach the pair; the EPA code itself dates from the crate's first commit. `EPA_MAX_FACES` (1024) now ends the expansion with the best face so far; a healthy run holds a few hundred. Regression test `rest_ticks_return` (60 ticks at rest on airport_test_03 under a 300 s watchdog), `check_physics_crate.py`. The replay TSVs (`replay`, `race-replay`) differ from the pre-R3 baselines from tick 26 / 16 (last digit of a quaternion component), before the first cap hit at step 238: that drift is the R3 integration step, not this change, and the baselines predate it. `native_replay` is written by `ss-native` and was not regenerated.
 - The ground diagnostic (`ground_under_the_lane` test): 15 to 60 links per track have no ground in the physics world.
 
 ## 7. Mistakes (also in the R4b report)

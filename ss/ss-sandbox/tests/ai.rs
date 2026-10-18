@@ -278,6 +278,23 @@ fn all_levels() {
     }
 }
 
+/// A car at rest on the grid steps 60 ticks (a degenerate hull-cylinder EPA once multiplied its faces without end).
+#[test]
+fn rest_ticks_return() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let r = with_archives("airport_test_03", |a| {
+            let o = Options { level: "airport_test_03".into(), subtrack: 'a', race: true, ..Options::default() };
+            let mut s = Sim::new(a, &o).unwrap();
+            for _ in 0..60 {
+                s.tick(&Controls::default());
+            }
+        });
+        let _ = tx.send(r.is_some());
+    });
+    rx.recv_timeout(std::time::Duration::from_secs(300)).expect("60 ticks at rest did not return");
+}
+
 #[test]
 #[ignore]
 fn ticks_without_ai() {

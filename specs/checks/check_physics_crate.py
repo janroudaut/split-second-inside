@@ -125,6 +125,10 @@ need = ["free_fall", "sphere_rests_on_plane", "box_stack_is_stable", "restitutio
         "toi_policy", "raycast", "phantom", "carwheels", "constraint", "deactivation", "determinism", "broadphase", "material_mixing", "tunnelling"]
 miss = [n for n in need if not any(n in t for t in tests)]
 check("the analytic scenarios are present as tests: " + ", ".join(need), not miss, miss)
+gjk = open(CRATE + "/src/gjk.rs").read()
+check("EPA stops at EPA_MAX_FACES (1024) faces: an unclosed horizon on a degenerate hull multiplied them without end, World::step never returned (docs/44 section 6)",
+      "const EPA_MAX_FACES: usize = 1024;" in gjk and "faces.len() > EPA_MAX_FACES" in gjk)
+check("test rest_ticks_return steps a car at rest on airport_test_03 under a 300 s watchdog", "fn rest_ticks_return" in open(ROOT + "/ss/ss-sandbox/tests/ai.rs").read())
 env = dict(os.environ, CARGO_BUILD_JOBS="2", CARGO_TARGET_DIR=os.environ.get("CARGO_TARGET_DIR", ROOT + "/ss/target"))
 if os.path.isfile(CRATE + "/Cargo.toml"):
     r = subprocess.run(["nice", "cargo", "test", "-q", "-p", "ss-physics"], cwd=ROOT + "/ss", env=env, capture_output=True, text=True, timeout=1500)

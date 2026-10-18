@@ -83,7 +83,7 @@ if not la.present():
     sys.exit(0)
 
 # ---------------------------------------------------------------- 3. data facts, 4. the races
-run(["-p", "ss-sandbox", "--test", "ai"], ["--skip", "positive_ai_steering"])  # that test hangs in ss-physics on downtown at tick ~238 (docs/44 section 6)
+run(["-p", "ss-sandbox", "--test", "ai"])
 check("18 lanes; 18 grids of 8 slots", fig["ai.lanes"] == "18" and fig["ai.grids"] == "18" and fig["ai.slots"] == "144", fig.get("ai.lanes"))
 check("4,084 links, every one with its two vec4 around its two end nodes", fig["ai.links"] == "4084" and fig["ai.links_in_box"] == "4084")
 PIN = {  # level, subtrack -> (first finisher s, last finisher s, best lap s, order)
