@@ -1,6 +1,11 @@
 //! Chase camera of the slice: the game's `cChaseCamera` (`ss_camera::chase`) with the parameters of the car's `ChaseCamFile`
 //! (`vehicles/cameras/chasecameras/<name>.params`), fed with the state of the simulated car (docs/27 section 8, docs/39 section 6).
 use crate::archives::{entry, Archives};
+use ss_camera::bonnet::BonnetCamera;
+use ss_camera::bonnet_params::BonnetParams;
+use ss_camera::bumper::BumperCamera;
+use ss_camera::bumper_params::BumperParams;
+use ss_camera::camera_set::PlayerCameraKind;
 use ss_camera::chase::{ChaseCamera, Subject};
 use ss_camera::chase_params::ChaseParams;
 use ss_camera::Camera;
@@ -13,6 +18,9 @@ const RAD2DEG: f32 = 57.295776;
 
 pub struct Chase {
     camera_model: ChaseCamera,
+    bumper: Option<BumperCamera>,
+    bonnet: Option<BonnetCamera>,
+    pub kind: PlayerCameraKind,
     pub camera: Camera,
     pub previous: Camera,
 }
@@ -27,6 +35,26 @@ pub fn chase_params(a: &Archives, car: &str) -> Result<ChaseParams, String> {
     let file = entry(a.resident, &format!("vehicles/cameras/chasecameras/{}.params", name.to_ascii_lowercase()))
         .ok_or_else(|| format!("no chase camera file {name}"))?;
     ChaseParams::from_text(&String::from_utf8_lossy(&file))
+}
+
+fn camera_file(a: &Archives, car: &str, attribute: &str, dir: &str) -> Result<String, String> {
+    let db = entry(a.resident, "vehicles/vehicledatabase.xml").ok_or("no vehicle database")?;
+    let db = String::from_utf8_lossy(&db);
+    let tag = format!("id=\"{}\"", car.to_ascii_lowercase());
+    let row = db.lines().find(|l| l.to_ascii_lowercase().contains(&tag)).ok_or_else(|| format!("{car} is not in the vehicle database"))?;
+    let name = row.split(&format!("{attribute}=\"")).nth(1).and_then(|r| r.split('"').next()).ok_or_else(|| format!("no {attribute}"))?;
+    let file = entry(a.resident, &format!("vehicles/cameras/{dir}/{}.params", name.to_ascii_lowercase())).ok_or_else(|| format!("no camera file {name}"))?;
+    Ok(String::from_utf8_lossy(&file).into_owned())
+}
+
+/// The `BumperCamFile` of `car` (`vehicles/cameras/bumpercameras/<name>.params`).
+pub fn bumper_params(a: &Archives, car: &str) -> Result<BumperParams, String> {
+    BumperParams::from_text(&camera_file(a, car, "BumperCamFile", "bumpercameras")?)
+}
+
+/// The `BonnetCamFile` of `car` (`vehicles/cameras/bonnetcameras/<name>.params`).
+pub fn bonnet_params(a: &Archives, car: &str) -> Result<BonnetParams, String> {
+    BonnetParams::from_text(&camera_file(a, car, "BonnetCamFile", "bonnetcameras")?)
 }
 
 /// What `cVehicleSubject` (0xa81c60) reads of the vehicle: the body pose (the centre of mass), the kinematic snapshot, the drift timer
@@ -62,19 +90,47 @@ impl Chase {
         let mut camera_model = ChaseCamera::new(params);
         let mut camera = Camera { near: NEAR, far: FAR, clip_set: true, ..Camera::default() };
         camera_model.reset(subject, &mut camera);
-        Chase { camera_model, previous: camera.clone(), camera }
+        Chase { camera_model, bumper: None, bonnet: None, kind: PlayerCameraKind::Chase, previous: camera.clone(), camera }
     }
 
-    /// One simulation tick.
+    /// The bumper and bonnet cameras of the car (`None`: the file is missing, the camera is not in the list).
+    pub fn with_alternates(mut self, bumper: Option<BumperParams>, bonnet: Option<BonnetParams>) -> Chase {
+        self.bumper = bumper.map(BumperCamera::new);
+        self.bonnet = bonnet.map(BonnetCamera::new);
+        self
+    }
+
+    /// One simulation tick; only the camera in use runs.
     pub fn tick(&mut self, dt: f32, subject: &Subject) {
         self.previous = self.camera.clone();
-        self.camera_model.update(dt, subject, &mut self.camera);
+        match (self.kind, &mut self.bumper, &mut self.bonnet) {
+            (PlayerCameraKind::Bumper, Some(b), _) => b.update(dt, subject, &mut self.camera),
+            (PlayerCameraKind::Bonnet, _, Some(b)) => b.update(dt, subject, &mut self.camera),
+            _ => self.camera_model.update(dt, subject, &mut self.camera),
+        }
     }
 
-    /// Camera cut: the model restarts from `subject` and nothing is interpolated towards it.
+    /// Camera cut: the model in use restarts from `subject` and nothing is interpolated towards it.
     pub fn cut(&mut self, subject: &Subject) {
-        self.camera_model.reset(subject, &mut self.camera);
+        match (self.kind, &mut self.bumper, &mut self.bonnet) {
+            (PlayerCameraKind::Bumper, Some(b), _) => b.reset(subject, &mut self.camera),
+            (PlayerCameraKind::Bonnet, _, Some(b)) => b.reset(subject, &mut self.camera),
+            _ => self.camera_model.reset(subject, &mut self.camera),
+        }
         self.previous = self.camera.clone();
+    }
+
+    /// Switches to `kind` (when the car has that camera) with a cut.
+    pub fn set_kind(&mut self, kind: PlayerCameraKind, subject: &Subject) {
+        let have = match kind {
+            PlayerCameraKind::Chase => true,
+            PlayerCameraKind::Bumper => self.bumper.is_some(),
+            PlayerCameraKind::Bonnet => self.bonnet.is_some(),
+        };
+        if have && kind != self.kind {
+            self.kind = kind;
+            self.cut(subject);
+        }
     }
 
     /// Render-side state between the last two ticks (decision C9).

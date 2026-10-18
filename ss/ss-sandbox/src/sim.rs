@@ -27,11 +27,13 @@ pub struct Options {
     /// Plays the level's start cinematic (`startline_p`, docs/27 section 9) before the countdown; needs `race`. Off keeps the replay
     /// timeline of the slice bit for bit.
     pub intro: bool,
+    /// Camera of the player's car at the start (`--camera chase|bumper|bonnet`); the button cycles chase and bumper.
+    pub camera: ss_camera::camera_set::PlayerCameraKind,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { level: "downtown".into(), subtrack: 'a', car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false }
+        Options { level: "downtown".into(), subtrack: 'a', car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase }
     }
 }
 

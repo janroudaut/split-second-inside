@@ -29,3 +29,4 @@ pub mod sim;
 pub use archives::Archives;
 pub use sim::{Buttons, Options, Sim, Tick};
 pub use session::Session;
+pub use ss_camera::camera_set::PlayerCameraKind;

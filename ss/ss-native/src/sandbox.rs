@@ -111,6 +111,8 @@ pub struct Args {
     pub hud: bool,
     /// Race state on and the level's start cinematic before the countdown (docs/27 section 9).
     pub intro: bool,
+    /// `--camera chase|bumper|bonnet`: the player's camera at the start.
+    pub camera: Option<String>,
     /// Offscreen: run the first powerplay whose name contains this (docs/46), looked at from `pp_cam`, started at tick `pp_at`.
     pub powerplay: Option<String>,
     pub pp_at: Option<u64>,
@@ -137,6 +139,7 @@ impl Args {
             "--pad-debug" => self.pad_debug = true,
             "--hud" => self.hud = true,
             "--intro" => self.intro = true,
+            "--camera" => self.camera = Some(value()?),
             "--powerplay" => self.powerplay = Some(value()?),
             "--pp-at" => self.pp_at = Some(num(value()?)?),
             "--pp-cam" => {
@@ -169,9 +172,18 @@ impl Args {
         FileArk::open(&self.game_dir()?.join("data/resident.ark"))
     }
 
+    fn camera_kind(&self) -> ss_sandbox::PlayerCameraKind {
+        use ss_sandbox::PlayerCameraKind as K;
+        match self.camera.as_deref() {
+            Some("bumper") => K::Bumper,
+            Some("bonnet") => K::Bonnet,
+            _ => K::Chase,
+        }
+    }
+
     pub fn options(&self) -> Options {
         let d = Options::default();
-        Options { level: self.level.clone().unwrap_or(d.level), subtrack: self.subtrack.unwrap_or(d.subtrack), car: self.car.clone().unwrap_or(d.car), slot: self.slot.unwrap_or(d.slot), crop: None, race: self.hud || self.intro, intro: self.intro, ..d }
+        Options { level: self.level.clone().unwrap_or(d.level), subtrack: self.subtrack.unwrap_or(d.subtrack), car: self.car.clone().unwrap_or(d.car), slot: self.slot.unwrap_or(d.slot), crop: None, race: self.hud || self.intro, intro: self.intro, camera: self.camera_kind(), ..d }
     }
 
     pub fn files(&self) -> Result<Files, String> {

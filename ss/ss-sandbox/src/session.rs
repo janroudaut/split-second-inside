@@ -1,6 +1,6 @@
 //! Simulation, follow camera and the interpolated car pose of the slice, driven by the `DisplayLoop`.
 use crate::archives::Archives;
-use crate::chase::{chase_params, subject, Chase};
+use crate::chase::{bonnet_params, bumper_params, chase_params, subject, Chase};
 use crate::intro::Intro;
 use crate::sim::{Buttons, Options, Sim, Tick};
 use crate::visual::CarPlacement;
@@ -14,6 +14,7 @@ pub struct Session {
     pub last: Option<Tick>,
     /// The start cinematic while it plays; the chase camera is cut in when it ends.
     pub intro: Option<Intro>,
+    camera_latch: bool,
 }
 
 fn transform(t: &Tick) -> Transform {
@@ -41,8 +42,10 @@ impl Session {
         }
         let (p, q) = sim.start;
         let start = Transform { pos: [p.x, p.y, p.z], rot: Quat([q.x, q.y, q.z, q.w]) };
-        let chase = Chase::new(chase_params(a, &o.car)?, &subject(&sim.car, &sim.level.world));
-        Ok(Session { sim, chase, pose: StatePair::new(start), last: None, intro })
+        let first = subject(&sim.car, &sim.level.world);
+        let mut chase = Chase::new(chase_params(a, &o.car)?, &first).with_alternates(bumper_params(a, &o.car).ok(), bonnet_params(a, &o.car).ok());
+        chase.set_kind(o.camera, &first);
+        Ok(Session { sim, chase, pose: StatePair::new(start), last: None, intro, camera_latch: false })
     }
 
     pub fn tick(&mut self, c: &Controls) -> &Tick {
@@ -69,6 +72,17 @@ impl Session {
             }
         }
         self.last.insert(t)
+    }
+
+    /// The camera-change button, as a level: the rising edge cycles chase and bumper (`ss_camera::camera_set::cycle`, director update
+    /// 0xa99d70 with the latch `+0x635`); the bonnet camera is reached with `Chase::set_kind`.
+    pub fn camera_button(&mut self, down: bool) {
+        if down && !self.camera_latch {
+            let next = ss_camera::camera_set::cycle(self.chase.kind);
+            let subject = subject(&self.sim.car, &self.sim.level.world);
+            self.chase.set_kind(next, &subject);
+        }
+        self.camera_latch = down;
     }
 
     /// Fraction of the frame height covered by each letterbox bar (the start cinematic), 0 otherwise.

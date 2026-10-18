@@ -17,6 +17,11 @@ pub fn buttons(s: &InputState) -> Buttons {
     Buttons { rewind: p.buttons & button::Y != 0, respawn: p.buttons & button::BACK != 0 }
 }
 
+/// The camera-change button: right bumper (the original's binding is not determined, docs/27 section 12); the keyboard maps C to it.
+pub fn camera_button(s: &InputState) -> bool {
+    s.pads.first().is_some_and(|p| p.buttons & button::RB != 0)
+}
+
 /// One diagnostic line: pads seen, first pad raw values (the keyboard is pad 1000 and sorts last), resulting controls, car state.
 pub fn diagnostic(s: &InputState, c: &Controls, speed_mph: f32, heading_deg: f32) -> String {
     let p = s.pads.first().copied().unwrap_or_default();

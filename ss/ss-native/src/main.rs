@@ -119,6 +119,7 @@ impl DisplayHost for Host {
         if let Some(g) = &mut self.game {
             let c = ss_sandbox::input::controls(&self.state);
             let b = ss_sandbox::input::buttons(&self.state);
+            g.session.camera_button(ss_sandbox::input::camera_button(&self.state));
             for _ in 0..ticks {
                 g.session.tick_with(&c, b);
                 if let (Some(l), Some(t)) = (g.visual.powerplay.as_mut(), g.session.last.as_ref()) {
@@ -438,6 +439,7 @@ fn keyboard(input: &mut EventInput, code: KeyCode, down: bool) {
         KeyCode::Space => input.push(PadEvent::Button { pad: KEYBOARD_PAD, mask: button::X, down }),
         KeyCode::KeyR => input.push(PadEvent::Button { pad: KEYBOARD_PAD, mask: button::Y, down }),
         KeyCode::KeyT => input.push(PadEvent::Button { pad: KEYBOARD_PAD, mask: button::BACK, down }),
+        KeyCode::KeyC => input.push(PadEvent::Button { pad: KEYBOARD_PAD, mask: button::RB, down }),
         _ => {}
     }
 }
