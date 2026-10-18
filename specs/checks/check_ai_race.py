@@ -8,7 +8,8 @@ Claims:
   3. Data facts the sandbox relies on: 18 AI tracks (lanes), 4,084 links whose two vec4 are a box around the end nodes, 8 start slots per grid
      (144 in all, as the 8 place multipliers and the 8 DCB place increments).
   4. AI cars alone (8 cars, one lap, skill 0.8, default difficulty file, rubber banding on) driven by the planner, follower and control chain:
-     graveyard A and docks A pinned below (every racer finishes, no respawn); the other levels are in docs/44 section 5.
+     graveyard A and docks A pinned below (every racer finishes; with the obstacle code of docs/44 section 3b three respawns on graveyard, one on
+     docks); the other levels are in docs/44 section 5.
   5. Default off: the replay TSVs of the player-only path are produced by tests that run unchanged (check_race_state.py), `Options::ai` is None
      by default, and the AI code is the only user of `Sim::ai`.
   6. Repository rules: forbid(unsafe), no I/O in ss-ai/ss-sandbox, wasm32 builds, docs/44 in README, sidebar and annex.
@@ -86,16 +87,16 @@ if not la.present():
 run(["-p", "ss-sandbox", "--test", "ai"])
 check("18 lanes; 18 grids of 8 slots", fig["ai.lanes"] == "18" and fig["ai.grids"] == "18" and fig["ai.slots"] == "144", fig.get("ai.lanes"))
 check("4,084 links, every one with its two vec4 around its two end nodes", fig["ai.links"] == "4084" and fig["ai.links_in_box"] == "4084")
-PIN = {  # level, subtrack -> (first finisher s, last finisher s, best lap s, order)
-    "graveyard.a": (108.8, 114.0, 108.8, "7,1,0,6,5,4,2,3"), "docks.a": (114.3, 119.6, 114.4, "7,1,0,6,5,4,2,3"),
+PIN = {  # level, subtrack -> (first finisher s, last finisher s, best lap s, order, respawns)
+    "graveyard.a": (110.1, 121.7, 110.1, "0,1,7,3,6,5,4,2", "3"), "docks.a": (116.9, 133.1, 116.9, "1,5,7,6,4,3,2,0", "1"),
 }
-for k, (a_, b_, c_, o_) in PIN.items():
+for k, (a_, b_, c_, o_, r_) in PIN.items():
     lv, sb = k.split(".")
     run(["-p", "ss-sandbox", "--test", "ai", "probe"], ["--ignored"], dict(AI_LEVEL=lv, AI_SUB=sb, AI_SECS="300"))
     key = f"ai.probe.{k}"
     got = (float(fig[f"{key}.first_s"]), float(fig[f"{key}.last_s"]), float(fig[f"{key}.best_lap_s"]))
-    check(f"race {k}: 8 finishers, no respawn, first/last/best lap {a_} / {b_} / {c_} s, order {o_}",
-          fig[f"{key}.finishers"] == "8" and fig[f"{key}.respawns"] == "0" and fig[f"{key}.order"] == o_ and got == (a_, b_, c_), got)
+    check(f"race {k}: 8 finishers, {r_} respawns, first/last/best lap {a_} / {b_} / {c_} s, order {o_}",
+          fig[f"{key}.finishers"] == "8" and fig[f"{key}.respawns"] == r_ and fig[f"{key}.order"] == o_ and got == (a_, b_, c_), got)
 
 # ---------------------------------------------------------------- 5, 6. defaults and repository rules
 sim = rd("ss/ss-sandbox/src/sim.rs")
