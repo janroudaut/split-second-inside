@@ -52,13 +52,50 @@ pub struct Layout {
     pub stick_radius: f32,
 }
 
+/// Settings-driven look of the overlay (docs/47): `scale` multiplies the layout unit, `left_handed` mirrors the screen left to right.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LayoutOptions {
+    pub scale: f32,
+    pub left_handed: bool,
+}
+
+impl Default for LayoutOptions {
+    fn default() -> Self {
+        Self { scale: 1.0, left_handed: false }
+    }
+}
+
 impl Layout {
     /// Landscape layout in pixels inside the viewport minus the safe-area insets; anchored to the bottom corners.
     pub fn new(width: f32, height: f32, insets: Insets) -> Self {
+        Self::with_options(width, height, insets, LayoutOptions::default())
+    }
+
+    pub fn with_options(width: f32, height: f32, insets: Insets, o: LayoutOptions) -> Self {
+        let l = Self::build(width, height, insets, o.scale.max(0.1));
+        if !o.left_handed {
+            return l;
+        }
+        let mirror = |x: f32| 2.0 * insets.left + (width - insets.left - insets.right) - x;
+        let regions = l
+            .regions
+            .into_iter()
+            .map(|(c, s)| {
+                let s = match s {
+                    Shape::Circle { c, r } => Shape::Circle { c: [mirror(c[0]), c[1]], r },
+                    Shape::Rect { min, max } => Shape::Rect { min: [mirror(max[0]), min[1]], max: [mirror(min[0]), max[1]] },
+                };
+                (c, s)
+            })
+            .collect();
+        Self { regions, stick_center: [mirror(l.stick_center[0]), l.stick_center[1]], stick_radius: l.stick_radius }
+    }
+
+    fn build(width: f32, height: f32, insets: Insets, scale: f32) -> Self {
         let (x0, y0) = (insets.left, insets.top);
         let (x1, y1) = ((width - insets.right).max(x0), (height - insets.bottom).max(y0));
         let (sw, sh) = (x1 - x0, y1 - y0);
-        let u = sh.min(sw / WIDEST_UNIT_ASPECT);
+        let u = sh.min(sw / WIDEST_UNIT_ASPECT) * scale;
         let rect = |l: f32, t: f32, r: f32, b: f32| Shape::Rect { min: [l, t], max: [r, b] };
         let circle = |x: f32, y: f32, r: f32| Shape::Circle { c: [x, y], r: r * u };
         let stick_center = [x0 + 0.28 * u, y1 - 0.3 * u];
@@ -100,6 +137,7 @@ pub enum StickMode {
 pub struct TouchPad {
     layout: Layout,
     mode: StickMode,
+    options: LayoutOptions,
     held: BTreeMap<i32, Control>,
     stick_pointer: Option<i32>,
     origin: [f32; 2],
@@ -109,9 +147,13 @@ pub struct TouchPad {
 
 impl TouchPad {
     pub fn new(width: f32, height: f32, insets: Insets, mode: StickMode) -> Self {
-        let layout = Layout::new(width, height, insets);
+        Self::with_options(width, height, insets, mode, LayoutOptions::default())
+    }
+
+    pub fn with_options(width: f32, height: f32, insets: Insets, mode: StickMode, options: LayoutOptions) -> Self {
+        let layout = Layout::with_options(width, height, insets, options);
         let origin = layout.stick_center;
-        Self { layout, mode, held: BTreeMap::new(), stick_pointer: None, origin, stick: [0.0; 2], emitted: Pad::default() }
+        Self { layout, mode, options, held: BTreeMap::new(), stick_pointer: None, origin, stick: [0.0; 2], emitted: Pad::default() }
     }
 
     pub fn layout(&self) -> &Layout {
@@ -177,7 +219,7 @@ impl TouchPad {
 
     /// New viewport: regions move, so every touch is released.
     pub fn resize(&mut self, width: f32, height: f32, insets: Insets) -> Vec<PadEvent> {
-        self.layout = Layout::new(width, height, insets);
+        self.layout = Layout::with_options(width, height, insets, self.options);
         self.held.clear();
         self.stick_pointer = None;
         self.stick = [0.0; 2];
@@ -239,6 +281,34 @@ impl TouchPad {
 mod tests {
     use super::*;
     use crate::input::{EventInput, Input, InputOptions, XBOX360_PAD, action, action_pressed};
+
+    fn radius(l: &Layout, c: Control) -> f32 {
+        match l.regions.iter().find(|r| r.0 == c).unwrap().1 {
+            Shape::Circle { r, .. } => r,
+            Shape::Rect { .. } => unreachable!(),
+        }
+    }
+
+    #[test]
+    fn scaled_layout_grows_every_control() {
+        let (a, b) = (Layout::new(1280.0, 720.0, Insets::default()), Layout::with_options(1280.0, 720.0, Insets::default(), LayoutOptions { scale: 1.5, left_handed: false }));
+        assert!((radius(&b, Control::Button(button::A)) / radius(&a, Control::Button(button::A)) - 1.5).abs() < 1e-4);
+        assert!((b.stick_radius / a.stick_radius - 1.5).abs() < 1e-4);
+    }
+
+    #[test]
+    fn left_handed_layout_mirrors_and_is_an_involution() {
+        let ins = Insets { left: 20.0, top: 0.0, right: 50.0, bottom: 0.0 };
+        let o = LayoutOptions { scale: 1.0, left_handed: true };
+        let (a, m) = (Layout::new(1280.0, 720.0, ins), Layout::with_options(1280.0, 720.0, ins, o));
+        assert!(a.stick_center[0] < 400.0 && m.stick_center[0] > 800.0, "stick moves to the right-hand side");
+        let Shape::Circle { c: ca, .. } = a.regions.iter().find(|r| r.0 == Control::Button(button::A)).unwrap().1 else { panic!() };
+        let Shape::Circle { c: cm, .. } = m.regions.iter().find(|r| r.0 == Control::Button(button::A)).unwrap().1 else { panic!() };
+        assert!((ca[0] + cm[0] - (1280.0 + 20.0 - 50.0)).abs() < 1e-3 && ca[1] == cm[1]);
+        let mut t = TouchPad::with_options(1280.0, 720.0, ins, StickMode::Fixed, o);
+        let ev = t.down(1, cm);
+        assert!(ev.iter().any(|e| matches!(e, PadEvent::Button { mask, down: true, .. } if *mask == button::A)), "{ev:?}");
+    }
 
     const W: f32 = 1280.0;
     const H: f32 = 720.0;

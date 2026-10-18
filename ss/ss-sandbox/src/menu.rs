@@ -60,7 +60,15 @@ pub struct MenuLayer {
 
 impl MenuLayer {
     pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat, resident: &dyn ArkSource, lang: Language, settings: Settings, env: Env, storage: Box<dyn Storage>) -> Result<MenuLayer, String> {
-        let menu = Menu::new(&ResidentSource(resident), lang, menu_data(resident), settings, env, storage).ok_or("the front-end movies or string table are missing from resident.ark")?;
+        Self::with_tracks(device, format, resident, lang, settings, env, storage, &|_| true)
+    }
+
+    /// As [`MenuLayer::new`], offering only the tracks `keep` accepts (a browser holds the archives of the levels the user picked).
+    #[allow(clippy::too_many_arguments)]
+    pub fn with_tracks(device: &wgpu::Device, format: wgpu::TextureFormat, resident: &dyn ArkSource, lang: Language, settings: Settings, env: Env, storage: Box<dyn Storage>, keep: &dyn Fn(&str) -> bool) -> Result<MenuLayer, String> {
+        let mut data = menu_data(resident);
+        data.tracks.retain(|t| keep(&t.0));
+        let menu = Menu::new(&ResidentSource(resident), lang, data, settings, env, storage).ok_or("the front-end movies or string table are missing from resident.ark")?;
         Ok(MenuLayer { menu, overlay: Overlay::new(device, format) })
     }
 
