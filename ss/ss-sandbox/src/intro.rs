@@ -26,7 +26,7 @@ pub const ORIGINAL_SET: [u32; 8] = [0x328de90a, 0x565b3032, 0x944fbc22, 0x7a05d4
 
 fn read_all(lib: &mut Library, src: &dyn ss_assets::ark::ArkSource, only: Option<&[u32]>) {
     for e in src.entries() {
-        if only.is_some_and(|o| !o.contains(&e.hash)) {
+        if only.is_some_and(|o| !o.contains(&e.hash)) || e.size > 1_000_000 {
             continue;
         }
         let Some(head) = src.head(e, 16) else { continue };
