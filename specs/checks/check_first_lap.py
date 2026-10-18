@@ -99,7 +99,7 @@ pkgs = " ".join("-p " + x for x in re.findall(r'"(ss-[a-z0-9-]+)"', rd("ss/Cargo
 w = subprocess.run(f"cargo check -q --target wasm32-unknown-unknown {pkgs}", shell=True, cwd=ROOT + "/ss", env=env, capture_output=True, text=True)
 check("every library member of the workspace (ss-sandbox included) builds for wasm32-unknown-unknown", w.returncode == 0, w.stderr[-300:])
 src = "".join(open(os.path.join(ROOT, "ss/ss-sandbox/src", f)).read() for f in os.listdir(os.path.join(ROOT, "ss/ss-sandbox/src")) if f.endswith(".rs"))
-check("ss-sandbox forbids unsafe and does no I/O (archives and files come from the platform layer)", "#![forbid(unsafe_code)]" in rd("ss/ss-sandbox/src/lib.rs") and not re.search(r"std::(fs|net|io::(Read|Write|Seek))|\bFile::", src))
+check("ss-sandbox forbids unsafe and reads no file or socket (archives come from the platform layer; only the opt-in SS_ENV_DUMP / SS_LIVERY_DUMP debug dumps write)", "#![forbid(unsafe_code)]" in rd("ss/ss-sandbox/src/lib.rs") and not re.search(r"std::(net|io::(Read|Write|Seek))|std::fs::(read|read_dir|read_to_string|metadata)\b|\bFile::", src))
 check("ss-native stays free of unsafe", "#![forbid(unsafe_code)]" in rd("ss/ss-native/src/main.rs"))
 check("docs/18 section 2 has the row of ss-sandbox; the annex of docs/review/17 lists this check", "| `ss-sandbox` |" in rd("docs/18-rust-skeleton.md") and "check_first_lap.py" in rd("docs/review/17-annexes.md"))
 check("docs/39 is in docs/README.md and docs/_sidebar.md", "39-first-lap.md" in rd("docs/README.md") and "39-first-lap.md" in rd("docs/_sidebar.md"))
