@@ -37,6 +37,12 @@ pub struct Body {
 }
 
 /// New angular velocity to store through slot `+0x44`, or `None` when the stabilisation does not apply.
+/// `fpatan` then `fsub`: the angle is still a 64-bit value on the stack when the subtraction rounds it.
+fn atan2_less(y: f32, x: f32, m: f32) -> f32 {
+    use crate::x87::X80;
+    X80::from_f32(y).atan2(X80::from_f32(x)).sub(X80::from_f32(m)).to_f32()
+}
+
 /// `air_time` is `veh+0x1898`.
 pub fn stabilise(t: &InAirTweaks, air_time: f32, b: &Body) -> Option<[f32; 4]> {
     if !t.enabled || air_time < t.start_time {
@@ -49,11 +55,10 @@ pub fn stabilise(t: &InAirTweaks, air_time: f32, b: &Body) -> Option<[f32; 4]> {
     }
     let (c0, c1, r2) = (b.col0, b.col1, b.col2);
     let dot0 = (c0[2] * w[2] + c0[0] * w[0]) + c0[1] * w[1];
-    let a1 = r2[1].atan2(c1[1]);
-    let p = ((a1 - dot0 * t.advance_time) + t.pitch_align_degrees * DEG_TO_RAD) * t.pitch_strength;
-    let a2 = (-c0[1]).atan2(c1[1]);
+    let a1 = atan2_less(r2[1], c1[1], dot0 * t.advance_time);
+    let p = (a1 + t.pitch_align_degrees * DEG_TO_RAD) * t.pitch_strength;
     let dot_r = w[1] * r2[1] + (r2[0] * w[0] + r2[2] * w[2]);
-    let q = (a2 - dot_r * t.advance_time) * t.roll_strength;
+    let q = atan2_less(-c0[1], c1[1], dot_r * t.advance_time) * t.roll_strength;
     let mut corr = [0.0; 4];
     for i in 0..4 {
         corr[i] = q * r2[i] + p * c0[i];
@@ -65,9 +70,8 @@ pub fn stabilise(t: &InAirTweaks, air_time: f32, b: &Body) -> Option<[f32; 4]> {
         let n = [v[0] * inv, v[1] * inv, v[2] * inv];
         let dotv0 = (c0[2] * n[2] + c0[0] * n[0]) + c0[1] * n[1];
         let dotv2 = (n[0] * r2[0] + n[2] * r2[2]) + r2[1] * n[1];
-        let yaw = dotv0.atan2(dotv2);
         let dot1 = (c1[0] * w[0] + c1[2] * w[2]) + c1[1] * w[1];
-        let yw = (yaw - dot1 * t.advance_time) * t.yaw_strength;
+        let yw = atan2_less(dotv0, dotv2, dot1 * t.advance_time) * t.yaw_strength;
         for i in 0..4 {
             corr[i] += c1[i] * yw;
         }

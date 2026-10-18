@@ -6,7 +6,6 @@ use crate::kinematics::MPH_PER_MPS;
 use crate::settings::Steering;
 
 const DEG_TO_RAD: f32 = 0.0174532924;
-const RAD_TO_DEG: f32 = 57.2957764;
 
 /// Fields of the object at vehicle `+0x550`.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -132,7 +131,7 @@ pub fn target_angle(cfg: &Steering, arg0: f32, stop_force: f32, mass: f32, speed
     let d = if 0.1 > stop_force { 0.1 } else { stop_force };
     let ratio = clamp01(arg0 * mass / d);
     let curve = cfg.speed_to_additional_steering_angle.eval(speed_mph);
-    let sum = curve + ((ratio as f64).atan2(1.0) as f32) * RAD_TO_DEG;
+    let sum = curve + crate::x87::atan2_deg(ratio, 1.0);
     if speed_mph > HIGH_SPEED_MPH { t.high_speed_throttle_angle * throttle + sum } else { sum }
 }
 
@@ -156,14 +155,14 @@ pub fn nudge(cfg: &Steering, angle_deg: &mut f32, n: &NudgeContext, self_mass: f
         return None;
     }
     let (hold, decay) = (cfg.effect_hold_time_s, cfg.effect_decay_time_s);
-    let e = |t: f32| ((-1.0 / decay * (t - hold)) as f64).exp() as f32;
+    let e = |t: f32| crate::x87::exp(-1.0 / decay * (t - hold));
     let v1 = if n.time_a > hold { -e(n.time_a) } else { -1.0 };
     let v2 = if n.time_b > hold { e(n.time_b) } else { 1.0 };
     let eff = v1 + v2;
     if 0.01 >= abs(eff) {
         return None;
     }
-    let a = ((n.hit_z as f64).atan2(abs(n.hit_x) as f64) as f32) * RAD_TO_DEG;
+    let a = crate::x87::atan2_deg(n.hit_z, abs(n.hit_x));
     let third = 0.033333335;
     let (u, hi, lo) = if -60.0 > a {
         ((a + 90.0) * third, cfg.at_60_deg_rear, cfg.exactly_at_rear)
@@ -258,7 +257,7 @@ impl SteeringState {
             [c2[0], c2[1], c2[2]]
         };
         let cos = clamp01((d[0] * c2[0] + d[2] * c2[2]) + d[1] * c2[1]);
-        let skid = (cos as f64).acos() as f32 * RAD_TO_DEG;
+        let skid = crate::x87::acos_deg(cos);
         self.skid_angle = skid;
         self.align_ratio = 0.0;
         let span = cfg.max_skid_angle_to_align_to_velocity - cfg.min_skid_angle_to_align_to_velocity;

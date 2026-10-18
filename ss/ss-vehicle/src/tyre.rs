@@ -12,7 +12,6 @@ use crate::wheel::SETTINGS_E0;
 use crate::Curve;
 
 const K_MPH: f32 = 2.2374146; // 0xbb7cc4
-const RAD_TO_DEG: f32 = 57.2957764; // 0xbb8da0
 const ONE_OVER_90: f32 = 0.0111111114; // 0xc27f60
 const GRAVITY: f32 = 9.81000042; // 0xc36d8c
 const BRAKE_ABS_LIMIT: f32 = 0.1; // 0xba0d5c
@@ -182,8 +181,8 @@ pub fn axis_angle_matrix(axis: [f32; 4], angle: f32) -> [[f32; 4]; 3] {
 /// `0x667af0`: `(axis * sin(angle / 2), cos(angle / 2))`.
 pub fn axis_angle_quat(axis: [f32; 4], angle: f32) -> [f32; 4] {
     let half = angle * 0.5;
-    let (s, c) = ((half as f64).sin() as f32, (half as f64).cos() as f32);
-    [axis[0] * s, axis[1] * s, axis[2] * s, c]
+    use crate::x87::{cos, sin_mul};
+    [sin_mul(half, axis[0]), sin_mul(half, axis[1]), sin_mul(half, axis[2]), cos(half)]
 }
 
 /// `0x61f960(a, b)`: the quaternion product `a * b` in the operand order of the code (`b` is applied after `a`).
@@ -310,7 +309,7 @@ impl Wheel {
         let mut ac = abs(c);
         ac = if 0.0 > ac { 0.0 } else if ac > 1.0 { 1.0 } else { ac };
         ac = if -1.0 > ac { -1.0 } else if ac > 1.0 { 1.0 } else { ac };
-        let slip_angle = (((ac as f64).acos() as f32) * RAD_TO_DEG) * ONE_OVER_90;
+        let slip_angle = crate::x87::acos_deg(ac) * ONE_OVER_90;
         let mut grip_lat = p.lat_slip_angle_to_grip.eval(slip_angle) * i.modifier;
         if i.sliding {
             grip_lat *= SLIDING_LATERAL_SCALE;

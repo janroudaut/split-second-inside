@@ -55,6 +55,7 @@ pub mod truck;
 pub mod tyre;
 pub mod weight_transfer;
 pub mod wheel;
+pub mod x87;
 
 pub use curve::Curve;
 pub use params::Params;

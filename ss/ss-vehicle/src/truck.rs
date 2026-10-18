@@ -13,7 +13,6 @@ const MPS_PER_MPH: f32 = 0.44694445; // 0xba7b7c
 const GRAVITY: f32 = 9.81000042; // 0xbe9ba4
 const HALF_PI: f32 = 1.57079637; // 0xbaba60
 const DEG_TO_RAD: f32 = 0.0174532924; // 0xba4c8c
-const RAD_TO_DEG: f32 = 57.2957764; // 0xbb8da0
 const MIN_TURN_SPEED: f32 = 5.0; // 0xbc17a8
 const ACCEL_FADE_MPH: f32 = 35.0; // 0xc1a5a8
 const MIN_STEER_RAD: f32 = 0.001; // 0xba1648
@@ -186,7 +185,7 @@ impl TruckModel {
         self.target_angle = -0.0 - (s.max_steer_angle * self.steer_in);
         self.angle = self.angle - ((1.0 - s.steer_damping) * (self.angle - self.target_angle));
         let rad = self.angle * DEG_TO_RAD;
-        let sin_a = (rad as f64).sin() as f32;
+        let sin_a = crate::x87::sin(rad);
         let rate = (sin_a * self.speed) / self.wheelbase;
         let up = rows[1];
         self.angular = [up[0] * rate, up[1] * rate, up[2] * rate, up[3] * rate];
@@ -198,7 +197,7 @@ impl TruckModel {
             let c2 = rows[2];
             let mut dot = ((c2[2] * nz) + (c2[1] * ny)) + ((inv * u[0]) * c2[0]);
             dot = if -1.0 > dot { -1.0 } else if dot > 1.0 { 1.0 } else { dot };
-            let theta = ((dot as f64).acos() as f32) * RAD_TO_DEG;
+            let theta = crate::x87::acos_deg(dot);
             if theta > t.min_off_course {
                 self.correction = up;
                 let ratio = theta / t.max_off_course;

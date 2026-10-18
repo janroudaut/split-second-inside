@@ -76,8 +76,7 @@ pub(crate) fn yaw_then_roll(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashC
             rev_limits(st, cfg, rec);
             let fwd = rows[2];
             let cos_v = (((fwd[0] * v[0]) + (fwd[2] * v[2])) + (fwd[1] * v[1])) / speed;
-            let limit = ((f(0x58) * DEG_TO_RAD) as f64).cos() as f32;
-            if !(limit > cos_v.abs()) {
+            if !crate::x87::cos_gt(f(0x58) * DEG_TO_RAD, cos_v.abs()) {
                 st.set_b(0x28, 0);
                 return;
             }
@@ -260,7 +259,7 @@ pub(crate) fn corner_roll(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx
     };
     let d_look = dot_zyx(bn, fwd);
     let d_course = dot_zyx(bn, u);
-    if ((f(0x9c) * DEG_TO_RAD) as f64).cos() as f32 > d_look {
+    if crate::x87::cos_gt(f(0x9c) * DEG_TO_RAD, d_look) {
         st.set_b(0x85, 0);
     }
     for i in 0..3 {
@@ -290,11 +289,11 @@ pub(crate) fn corner_roll(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx
         let mag = body.mass() * accel;
         body.linear_impulse([course[0] * mag, course[1] * mag, course[2] * mag, course[3] * mag]);
     }
-    let near_course = d_course > ((f(0x4c) * DEG_TO_RAD) as f64).cos() as f32;
-    let looks_away = (((f(0x50) * DEG_TO_RAD) as f64).cos() as f32) > d_look;
+    let near_course = crate::x87::cos_lt(f(0x4c) * DEG_TO_RAD, d_course);
+    let looks_away = crate::x87::cos_gt(f(0x50) * DEG_TO_RAD, d_look);
     if st.f(0x7c) == 0.0 && near_course && looks_away {
         let slide = ((u[1] * fwd[1]) + (fwd[2] * u[2])) + (u[0] * fwd[0]);
-        if (((f(0x54) * DEG_TO_RAD) as f64).cos() as f32) > slide.abs() {
+        if crate::x87::cos_gt(f(0x54) * DEG_TO_RAD, slide.abs()) {
             let w = body.angular_velocity();
             body.set_angular_velocity([w[0] * 0.9, w[1] * 0.9, w[2] * 0.9, stale * 0.9]);
             let cross = (st.f(0xb8) * fwd[0]) - (st.f(0xb0) * fwd[2]);

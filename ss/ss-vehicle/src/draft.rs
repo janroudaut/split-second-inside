@@ -42,14 +42,6 @@ impl Default for DraftTweaks {
     }
 }
 
-const RAD_TO_DEG: f32 = 57.295776; // 0xbb8da0
-
-/// `0x757e40`: `fpatan(sqrt((1 + x)(1 - x)), x)`, each step rounded to single precision.
-fn acos_x87(x: f32) -> f32 {
-    let (a, b) = (1.0 + x, 1.0 - x);
-    ((a * b).sqrt() as f64).atan2(x as f64) as f32
-}
-
 impl Draft {
     /// `0x8d1510(delta, cos, speed_a, speed_b, other)`: the proximity pass offers another car at `delta` (squared length between the
     /// distance limits, both speeds over the minimum, the angle `acos(cos)` inside the half cone); the closest one so far is kept.
@@ -63,7 +55,7 @@ impl Draft {
         }
         let c = if cos > -1.0 { cos } else { -1.0 };
         let c = if 1.0 > c { c } else { 1.0 };
-        if acos_x87(c) * RAD_TO_DEG > tw.half_cone_deg {
+        if crate::x87::acos_deg(c) > tw.half_cone_deg {
             return;
         }
         let s = self.sentinel;

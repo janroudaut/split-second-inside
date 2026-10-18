@@ -111,7 +111,7 @@ fn yaw_and_slide(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body: &
     } else if !bad_frame && cfg.f(ext + 0x40) > st.f(0x2c) {
         let b = body.rotation_columns()[1];
         let dot = ((b[2] * up[2]) + (b[1] * up[1])) + (b[0] * up[0]);
-        if dot > ((cfg.f(ext + 0x44) * DEG_TO_RAD) as f64).cos() as f32 {
+        if crate::x87::cos_lt(cfg.f(ext + 0x44) * DEG_TO_RAD, dot) {
             let w = body.angular_velocity();
             let yaw = ((up[2] * w[2]) + (up[1] * w[1])) + (w[0] * up[0]);
             yaw_impulse(body, up4, yaw, st.f(0x60), cfg.f(ext + 0x34));
@@ -352,8 +352,8 @@ fn matrix_of(q: [f32; 4]) -> [[f32; 3]; 3] {
 /// `0x667590`: the rotation about `axis` by `angle` (`0x667af0` then `0x6674d0`).
 pub(crate) fn rotation_about(axis: [f32; 3], angle: f32) -> [[f32; 3]; 3] {
     let h = angle * 0.5;
-    let s = (h as f64).sin() as f32;
-    matrix_of([axis[0] * s, axis[1] * s, axis[2] * s, (h as f64).cos() as f32])
+    use crate::x87::{cos, sin_mul};
+    matrix_of([sin_mul(h, axis[0]), sin_mul(h, axis[1]), sin_mul(h, axis[2]), cos(h)])
 }
 
 /// `0x65f850`: a vector times the three rows.
@@ -468,7 +468,7 @@ fn drone_takedown(cfg: &CrashConfig, ctx: &CrashCtx, body: &mut impl CrashBody, 
         let k = ((cfg.f(0x238c) * i_yy) * (upsign * side)) * TWO_PI;
         body.angular_impulse([axis[0] * k, axis[1] * k, axis[2] * k, axis[3] * k]);
     }
-    if !(((cfg.f(0x2394) * DEG_TO_RAD) as f64).cos() as f32 > a) {
+    if !crate::x87::cos_gt(cfg.f(0x2394) * DEG_TO_RAD, a) {
         return;
     }
     let v = body.linear_velocity();

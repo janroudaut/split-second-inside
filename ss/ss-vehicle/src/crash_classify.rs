@@ -74,8 +74,8 @@ pub fn corner_test(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body:
                 let len = cfg.f(0x580);
                 let zero = len * 0.0;
                 let ang = -((cfg.f(0x590) * DEG_TO_RAD) * sign);
-                let sin = (ang as f64).sin() as f32;
-                let cos = (ang as f64).cos() as f32;
+                let sin = crate::x87::sin(ang);
+                let cos = crate::x87::cos(ang);
                 e = [s[0] + (sin * len), zero + s[1], s[2] + (cos * len), s[3] + zero];
             }
         }
@@ -113,8 +113,7 @@ pub fn corner_test(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body:
             dz *= inv;
         }
         let dot = ((n[0] * dx) + (n[2] * dz)) + (n[1] * dy);
-        let limit = ((cfg.f(0x584 + 4 * j) * DEG_TO_RAD) as f64).cos() as f32;
-        if dot.abs() > limit {
+        if crate::x87::cos_lt(cfg.f(0x584 + 4 * j) * DEG_TO_RAD, dot.abs()) {
             return false;
         }
     }
@@ -132,7 +131,7 @@ pub fn classify(st: &mut CrashState, cfg: &CrashConfig, ctx: &CrashCtx, body: &i
         let rad = cfg.f(0x570) * DEG_TO_RAD;
         let corner = corner_test(st, cfg, ctx, body, world);
         st.set_b(0x8c, corner as u8);
-        hit_kind = if (rad as f64).cos() as f32 > d.abs() { 0 } else { 1 };
+        hit_kind = if crate::x87::cos_gt(rad, d.abs()) { 0 } else { 1 };
         let x = ev.a[0] - ev.b[0];
         let y = ev.a[1] - ev.b[1];
         let z = ev.a[2] - ev.b[2];

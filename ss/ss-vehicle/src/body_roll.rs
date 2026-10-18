@@ -27,8 +27,8 @@ impl Default for BodyRollState {
 /// `0x5768a0(axis, angle)`: row-vector rotation matrix about `axis`.
 pub fn axis_angle(axis: [f32; 3], angle: f32) -> Mat3 {
     let [x, y, z] = axis;
-    let c = (angle as f64).cos() as f32;
-    let ns = -((angle as f64).sin() as f32);
+    let c = crate::x87::cos(angle);
+    let ns = -crate::x87::sin(angle);
     let k = |a: f32, b: f32| a * b - a * b * c;
     [
         [x * x - x * x * c + c, k(y, x) - z * ns, k(x, z) + y * ns],
