@@ -144,8 +144,9 @@ impl GameAudio {
         g
     }
 
-    /// Replaces the looped stand-in engine by the Tonic grains of the car (RPM mapped from idle to the 6000 rpm limiter).
-    pub fn use_grain_engine(&mut self, mut e: GrainEngine) {
+    /// Replaces the looped stand-in engine by the Tonic grains of the car (RPM mapped from idle to the 6000 rpm limiter);
+    /// `label` names the bank in the report.
+    pub fn use_grain_engine(&mut self, mut e: GrainEngine, label: &str) {
         let p = self.grain_params.clone();
         if let Ok(mut m) = self.mixer.lock() {
             m.add_source(Box::new(move |out| {
@@ -153,6 +154,9 @@ impl GameAudio {
                 e.render(rpm, load, out);
             }));
             self.grain = true;
+        }
+        if let Some(s) = self.sounds.sounds.get_mut(&Sfx::Engine) {
+            s.variants.iter_mut().for_each(|v| v.1 = Origin::Bank { bank: label.to_owned(), index: 0, name: "granular engine".to_owned() });
         }
     }
 
@@ -291,8 +295,9 @@ mod tests {
         f.extend([0x77; 28]);
         let bank = TonicBank::parse(&f).unwrap();
         let mut g = GameAudio::new(44100, SoundSet::stand_ins(44100), Music::default());
-        g.use_grain_engine(GrainEngine::from_bank(&bank, 44100).unwrap());
+        g.use_grain_engine(GrainEngine::from_bank(&bank, 44100).unwrap(), "test.tonic");
         assert!(run(&mut g, &Feed { rpm: 3000.0, load: 1.0, ..Feed::default() }, 5) > 0.0);
+        assert!(g.sounds.report().iter().any(|l| l.starts_with("Engine: test.tonic/granular engine")));
     }
 
     #[test]

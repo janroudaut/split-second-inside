@@ -74,6 +74,37 @@ impl Default for Tuning {
     }
 }
 
+impl Tuning {
+    /// Reads the settings of a car's bundle (`Engine_States.xml`, `<Type>_States.xml`, `<Car>_Specific.xml`); the pairing of the
+    /// settings with the state fields follows the order of `0x8560e0` and the offsets of `0x89f880` **[inf]**.
+    pub fn from_settings(get: impl Fn(&str) -> Option<f32>) -> Self {
+        let d = Tuning::default();
+        let g = |n: &str, v: f32| get(n).unwrap_or(v);
+        Tuning {
+            window: g("SettingsTonicGrainWindow", d.window as f32) as i32,
+            exhaust: g("SettingExhaustVolume", d.exhaust),
+            engine: g("SettingEngineVolume", d.engine),
+            master: g("SettingMasterVolume", d.master),
+            accel: [g("SettingAccelExhaustVolume", 1.0), g("SettingAccelEngineVolume", 1.0)],
+            over_run: [g("SettingOverRunExhaustVolume", 1.0), g("SettingOverRunEngineVolume", 1.0)],
+            idle: [g("SettingIdleExhaustVolume", 1.0), g("SettingIdleEngineVolume", 1.0)],
+            ..d
+        }
+    }
+}
+
+impl Tuning {
+    /// The ten fields a bank message carries (window, exhaust, engine, master, accel, over-run and idle pairs).
+    pub fn to_floats(&self) -> [f32; 10] {
+        [self.window as f32, self.exhaust, self.engine, self.master, self.accel[0], self.accel[1], self.over_run[0], self.over_run[1], self.idle[0], self.idle[1]]
+    }
+
+    pub fn from_floats(v: &[f32]) -> Option<Self> {
+        let v: &[f32; 10] = v.get(..10)?.try_into().ok()?;
+        Some(Tuning { window: v[0] as i32, exhaust: v[1], engine: v[2], master: v[3], accel: [v[4], v[5]], over_run: [v[6], v[7]], idle: [v[8], v[9]], ..Tuning::default() })
+    }
+}
+
 /// How a one-shot is chosen inside its kind (`0x8a02c0`).
 #[derive(Clone, Copy, Debug)]
 pub enum Pick {
@@ -336,6 +367,11 @@ impl GrainEngine {
         Some(e)
     }
 
+    /// A `.tonic` / `.tonic2` file as bytes; `None` when it does not parse.
+    pub fn from_tonic_bytes(bytes: &[u8], out_rate: u32) -> Option<Self> {
+        Self::from_bank(&TonicBank::parse(bytes).ok()?, out_rate)
+    }
+
     /// Engine without loops or one-shots; `0x8a0fe0` takes the length range from the `Accel` sweeps.
     pub fn from_sweeps(sweeps: Vec<Sweep>, bank_rate: u32, out_rate: u32) -> Option<Self> {
         if sweeps.is_empty() {
@@ -476,7 +512,8 @@ impl GrainEngine {
         Update { n: block, idle, on: idle[0] > 0.01 || idle[1] > 0.01 }
     }
 
-    fn block(&mut self, rpm: f32, load: f32) -> Vec<f32> {
+    /// One update of the original and its block of audio, at the bank rate; [`GrainEngine::render`] chains these.
+    pub fn next_block(&mut self, rpm: f32, load: f32) -> Vec<f32> {
         let Update { n, idle, on } = self.update(rpm, load);
         self.last_len = n.max(0) as usize;
         let n = self.last_len;
@@ -537,7 +574,7 @@ impl GrainEngine {
                 let drop = (self.pos as usize).min(self.buf.len());
                 self.buf.drain(..drop);
                 self.pos -= drop as f64;
-                let b = self.block(rpm, load);
+                let b = self.next_block(rpm, load);
                 self.buf.extend(b);
             }
             let i = self.pos as usize;
@@ -571,6 +608,20 @@ mod tests {
         let mut r = Lcg(Lcg::SEED);
         assert_eq!(r.next() as u64, (123_456_789u64 * 31_415_821 + 1) % (1 << 30));
         assert!((0..1000).all(|_| r.below(3) < 3));
+    }
+
+    #[test]
+    fn tuning_survives_a_message_and_reads_the_bundle_settings() {
+        let t = Tuning::from_settings(|n| match n {
+            "SettingMasterVolume" => Some(0.5),
+            "SettingAccelExhaustVolume" => Some(0.9),
+            "SettingsTonicGrainWindow" => Some(5.0),
+            _ => None,
+        });
+        assert_eq!((t.master, t.accel, t.window, t.over_run), (0.5, [0.9, 1.0], 5, [1.0; 2]));
+        let u = Tuning::from_floats(&t.to_floats()).unwrap();
+        assert_eq!((u.master, u.accel, u.window), (t.master, t.accel, t.window));
+        assert!(Tuning::from_floats(&[0.0; 9]).is_none());
     }
 
     #[test]
