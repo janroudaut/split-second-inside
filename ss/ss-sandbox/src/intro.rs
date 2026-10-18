@@ -66,6 +66,12 @@ pub struct Intro {
 }
 
 impl Intro {
+    /// Field of view in degrees of the first frame of each shot's camera in the loaded library, for the check that the chosen set
+    /// is the one in force (a level file with the same data names would override it).
+    pub fn shot_fovs(&self, subjects: &Subjects) -> Vec<Option<f32>> {
+        self.player.def.shots.iter().map(|s| s.camera.as_deref().and_then(|n| self.player.library().build(n)).map(|mut r| r.update(0.0, subjects).fov.to_degrees())).collect()
+    }
+
     /// The level's `startline_p`; `None` when the level has no such sequence.
     pub fn new(a: &Archives) -> Option<Intro> {
         let lib = Rc::new(library(a));

@@ -306,6 +306,10 @@ impl SequencePlayer {
         !self.def.looped && self.clock >= self.def.length
     }
 
+    pub fn library(&self) -> &Library {
+        &self.lib
+    }
+
     /// Index (in `def.shots`) of the shot on screen.
     pub fn active(&self) -> Option<usize> {
         self.active
