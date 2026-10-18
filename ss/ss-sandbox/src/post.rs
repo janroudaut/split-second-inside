@@ -16,6 +16,205 @@ pub struct Post {
     rt: RenderTargets,
     pub params: PostParams,
     primed: bool,
+    /// The level's settings, the database and the state machine of the view (docs/40 section 19); `None` without a database.
+    base: Params,
+    db: Option<Params>,
+    machine: StateMachine,
+    /// The level's default cube and the cube of each database state that has its own file.
+    default_cube: Option<wgpu::TextureView>,
+    state_cubes: Vec<(String, wgpu::TextureView)>,
+    skip: Vec<String>,
+}
+
+/// The names of the 36 slots of the exe's state table (`0xd6fcb8`, 0x4c bytes each), in table order: the order of the static initialisers.
+pub const SLOTS: [&str; 36] = [
+    "Crash",
+    "Hud Message",
+    "Area Of Effect",
+    "Powerplay Button Active",
+    "Respot",
+    "High_Speed",
+    "Jump",
+    "Start Grid",
+    "Race Finished",
+    "PowerPlay Triggered Small Explosion",
+    "PowerPlay Triggered Large Explosion",
+    "PowerPlay Triggered Non Explosive",
+    "Powerplay Takedown",
+    "Rubberneck",
+    "Powerplay Route Changer",
+    "Pause Menu",
+    "Results Screen",
+    "Danger State",
+    "Damage",
+    "Explosion Flash",
+    "Car Porn Mode",
+    "Frontend 01",
+    "Frontend 02",
+    "Frontend 03",
+    "Frontend 04",
+    "Frontend 05",
+    "Frontend 06",
+    "Frontend 07",
+    "Frontend 08",
+    "Frontend 09",
+    "Frontend 10",
+    "Frontend 11",
+    "Frontend 12",
+    "Frontend 13",
+    "Frontend 14",
+    "Frontend 15",
+];
+
+/// Target weight of each state this frame, by name (`0x4a8550` fills them from the game state: 1 while a condition holds).
+#[derive(Clone, Debug, Default)]
+pub struct PostWeights(pub Vec<(&'static str, f32)>);
+
+#[derive(Clone, Copy, Debug, Default)]
+struct Timing {
+    fade_in: f32,
+    fade_out: f32,
+    wait_in: f32,
+    wait_out: f32,
+}
+
+/// Phase of one state of one view (`+0x428`) and its timer (`+0x424`): 0 idle, 1 wait before fading in, 2 fading in, 3 on, 4 wait before fading out,
+/// 5 fading out; `hold` is the weight kept while on (`0x54da10`, `0x54daf0`, `0x54ffa0`).
+#[derive(Clone, Copy, Debug, Default)]
+struct Fade {
+    phase: u8,
+    timer: f32,
+    hold: f32,
+}
+
+#[derive(Debug, Clone)]
+pub struct StateMachine {
+    timing: [Timing; 36],
+    fade: [Fade; 36],
+    /// The target weights of the last step (the colour cube choice reads them).
+    weight: [f32; 36],
+}
+
+impl StateMachine {
+    /// Fade and wait times of the database's states.
+    pub fn new(db: &Params) -> StateMachine {
+        let mut timing = [Timing::default(); 36];
+        for (i, name) in SLOTS.iter().enumerate() {
+            let g = format!("PostProcessDatabase/{name}");
+            let f = |k: &str| get(db, &g, k).unwrap_or(0.0);
+            timing[i] = Timing { fade_in: f("b; Fade In Time"), fade_out: f("c; Fade Out Time"), wait_in: f("ca; Wait In Time"), wait_out: f("ca; Wait Out Time") };
+        }
+        StateMachine { timing, fade: [Fade::default(); 36], weight: [0.0; 36] }
+    }
+
+    fn request_in(t: &Timing, f: &mut Fade) {
+        let on = |f: &mut Fade| {
+            f.phase = 3;
+            f.timer = 0.0;
+        };
+        let after_wait = |f: &mut Fade| {
+            if t.fade_in > 0.0 {
+                f.phase = 2;
+                f.timer = 0.0;
+            } else {
+                on(f);
+            }
+        };
+        let start = |f: &mut Fade| {
+            if t.wait_in > 0.0 {
+                f.phase = 1;
+                f.timer = 0.0;
+            } else {
+                after_wait(f);
+            }
+        };
+        match f.phase {
+            0 => start(f),
+            1 if f.timer >= t.wait_in => after_wait(f),
+            2 if f.timer >= t.fade_in => on(f),
+            4 if f.timer >= t.wait_out => start(f),
+            5 if f.timer >= t.fade_out => start(f),
+            _ => {}
+        }
+    }
+
+    fn request_out(t: &Timing, f: &mut Fade) {
+        let fade_out = |f: &mut Fade| {
+            f.timer = 0.0;
+            f.phase = if t.fade_out > 0.0 { 5 } else { 0 };
+        };
+        match f.phase {
+            2 if f.timer < t.fade_in => {
+                if t.fade_out > 0.0 {
+                    f.phase = 5;
+                    f.timer = (1.0 - f.timer / t.fade_in) * t.fade_out;
+                } else {
+                    f.phase = 0;
+                    f.timer = 0.0;
+                }
+            }
+            2 => fade_out(f),
+            3 if t.wait_out > 0.0 => {
+                f.phase = 4;
+                f.timer = 0.0;
+            }
+            3 => fade_out(f),
+            4 if t.wait_out <= f.timer => {
+                f.phase = 5;
+                f.timer = 0.0;
+            }
+            5 if f.timer >= t.fade_out => {
+                f.phase = 0;
+                f.timer = 0.0;
+            }
+            1 => {
+                f.phase = 0;
+                f.timer = 0.0;
+            }
+            _ => {}
+        }
+    }
+
+    /// One frame of `dt` seconds: the factor each state is blended in by (0 when idle). `weights` are target weights by slot name.
+    pub fn step(&mut self, dt: f32, weights: &PostWeights) -> [f32; 36] {
+        let mut out = [0.0; 36];
+        for i in 0..36 {
+            let w = weights.0.iter().find(|(n, _)| *n == SLOTS[i]).map_or(0.0, |x| x.1);
+            self.weight[i] = w;
+            let (t, f) = (&self.timing[i], &mut self.fade[i]);
+            if w <= 0.0 {
+                Self::request_out(t, f);
+            } else {
+                Self::request_in(t, f);
+            }
+            f.timer += dt;
+            out[i] = match f.phase {
+                2 => (f.timer / t.fade_in).min(1.0),
+                3 | 4 => {
+                    if f.phase == 3 {
+                        f.hold = w;
+                    }
+                    f.hold.max(0.0).min(1.0)
+                }
+                5 => ((t.fade_out - f.timer) / t.fade_out).clamp(0.0, 1.0),
+                _ => 0.0,
+            };
+        }
+        out
+    }
+
+    /// The state whose colour cube is shown (`0x48e680`): scanning from the last slot to the first, a state that overwrites the cube takes over when its
+    /// target weight is above the best so far or when it is fading out.
+    pub fn dominant(&self, has_cube: impl Fn(usize) -> bool) -> Option<usize> {
+        let (mut best, mut at) = (0.0f32, None);
+        for i in (0..36).rev().filter(|&i| has_cube(i)) {
+            if best < self.weight[i] || self.fade[i].phase == 5 {
+                best = self.weight[i];
+                at = Some(i);
+            }
+        }
+        at
+    }
 }
 
 /// A `PostProcessDatabase` state at the end of its fade-in; its `Overwrite ... Configuration` flags choose the groups taken from the database.
@@ -26,36 +225,60 @@ pub struct State<'a> {
     pub skip: Vec<String>,
 }
 
-/// A group of the level's settings file, or of the state when the state overwrites it.
+/// The states in force over the level's settings, in the order the exe applies them (`0x48e680`: from the last table slot down to the first), with
+/// the factor each one is blended in by (`0x54ffa0`).
 struct Src<'a> {
     base: &'a Params,
-    state: Option<State<'a>>,
+    db: Option<&'a Params>,
+    states: Vec<(&'a str, f32)>,
+    skip: &'a [String],
 }
 
 impl Src<'_> {
-    fn from_state(&self, overwrite: &str) -> Option<&State<'_>> {
-        let s = self.state.as_ref()?;
-        if s.skip.iter().any(|k| overwrite.starts_with(k.as_str())) {
-            return None;
-        }
-        s.db.entries.iter().any(|e| e.group == format!("PostProcessDatabase/{}", s.name) && e.name.ends_with(overwrite) && e.value == Value::Bool(true)).then_some(s)
+    fn overwrites(&self, state: &str, overwrite: &str) -> bool {
+        let Some(db) = self.db else { return false };
+        !self.skip.iter().any(|k| overwrite.starts_with(k.as_str()))
+            && db.entries.iter().any(|e| e.group == format!("PostProcessDatabase/{state}") && e.name.ends_with(overwrite) && e.value == Value::Bool(true))
     }
 
+    /// The level's value, blended towards each overwriting state by its factor (`0x54e5c0`: floats lerp).
     fn get(&self, group: &str, overwrite: &str, name: &str) -> Option<f32> {
-        match self.from_state(overwrite) {
-            Some(s) => get(s.db, &format!("PostProcessDatabase/{}/{group}", s.name), name),
-            None => get(self.base, &format!("PostProcess/{group}"), name),
+        let mut v = get(self.base, &format!("PostProcess/{group}"), name);
+        for &(s, f) in &self.states {
+            if !self.overwrites(s, overwrite) {
+                continue;
+            }
+            if let Some(sv) = self.db.and_then(|db| get(db, &format!("PostProcessDatabase/{s}/{group}"), name)) {
+                v = Some(v.map_or(sv, |b| b + (sv - b) * f));
+            }
         }
+        v
+    }
+
+    /// Integer settings (blur pass counts) are copied from the state, not blended (`0x54e5c0`).
+    fn get_int(&self, group: &str, overwrite: &str, name: &str) -> Option<f32> {
+        let mut v = get(self.base, &format!("PostProcess/{group}"), name);
+        for &(s, f) in &self.states {
+            if f > 0.0 && self.overwrites(s, overwrite) {
+                if let Some(sv) = self.db.and_then(|db| get(db, &format!("PostProcessDatabase/{s}/{group}"), name)) {
+                    v = Some(sv);
+                }
+            }
+        }
+        v
     }
 
     fn colour(&self, group: &str, overwrite: &str, base: &str) -> Option<[f32; 3]> {
         Some(["r", "g", "b"].map(|c| self.get(group, overwrite, &format!("{base}_{c}")).unwrap_or(0.0)))
     }
 
+    /// Booleans are ORed (`0x54e5c0`); the level files do not set `Filmic Enabled`, which takes the filmic curve [inf].
     fn filmic(&self) -> bool {
-        self.from_state("Tone Mapping Configuration").is_none_or(|s| {
-            let g = format!("PostProcessDatabase/{}/SSToneMapper", s.name);
-            s.db.entries.iter().find(|e| e.group == g && e.name.ends_with("Filmic Enabled")).is_none_or(|e| e.value != Value::Bool(false))
+        let base = self.base.entries.iter().find(|e| e.group == "PostProcess/SSToneMapper" && e.name.ends_with("Filmic Enabled")).is_none_or(|e| e.value != Value::Bool(false));
+        base || self.states.iter().any(|&(s, f)| {
+            f > 0.0
+                && self.overwrites(s, TONE)
+                && self.db.is_some_and(|db| db.entries.iter().any(|e| e.group == format!("PostProcessDatabase/{s}/SSToneMapper") && e.name.ends_with("Filmic Enabled") && e.value == Value::Bool(true)))
         })
     }
 }
@@ -66,9 +289,17 @@ const CUBE: &str = "Color Cube Configuration";
 const GRAD: &str = "Gradient Configuration";
 const VIG: &str = "Vignette Configuration";
 
-/// Tone mapper, bloom, colour cube blend, gradient and vignette settings of a level file, under an optional state.
+/// Tone mapper, bloom, colour cube blend, gradient and vignette settings of a level file, under an optional state at full strength.
 pub fn params_of(base: &Params, state: Option<State>) -> Option<PostParams> {
-    let src = Src { base, state };
+    match &state {
+        Some(s) => blended(base, Some(s.db), &[(s.name, 1.0)], &s.skip),
+        None => blended(base, None, &[], &[]),
+    }
+}
+
+/// [`params_of`] with several states blended in; `states` lists them in the order they are applied.
+pub fn blended(base: &Params, db: Option<&Params>, states: &[(&str, f32)], skip: &[String]) -> Option<PostParams> {
+    let src = Src { base, db, states: states.to_vec(), skip };
     let t = |n: &str| src.get("SSToneMapper", TONE, n);
     let b = |n: &str| src.get("SSBloom", BLOOM, n);
     let (key, scale, speed) = (t("c; Exposure Key")?, t("e; Exposure Scale")?, t("d; Exposure Speed")?);
@@ -99,7 +330,7 @@ pub fn params_of(base: &Params, state: Option<State>) -> Option<PostParams> {
         bright: Bright { exposure: Exposure { a: exposure.a, b: b("g; Exposure Scale").unwrap_or(1.0) }, threshold: b("b; Threshold")?, tone: [b("c; Tone_r")?, b("c; Tone_g")?, b("c; Tone_b")?] },
         tone: Tone { exposure, curve, bloom_curve: Some(b("f; Curve")?), gamma: true },
         grade: Some(grade),
-        blur_passes: b("d; Blur Passes")? as u32,
+        blur_passes: src.get_int("SSBloom", BLOOM, "d; Blur Passes")? as u32,
         blur_sigma: b("e; Blur Amount")? * 0.5,
     })
 }
@@ -132,12 +363,34 @@ impl Post {
         let st = state.zip(db.as_ref()).map(|(name, db)| State { name, db, skip: std::env::var("SS_POST_SKIP").map(|v| v.split(',').map(str::to_owned).collect()).unwrap_or_default() });
         let mut params = params_of(&base, st).ok_or("post-process file without tone mapper or bloom settings")?;
         let mut chain = PostChain::new(device);
-        let cube = match cube_entry(a, &std::env::var("SS_CUBE_SET").unwrap_or_else(|_| rig.name.clone()), std::env::var("SS_CUBE").ok().as_deref().or(state)) {
+        let set = std::env::var("SS_CUBE_SET").unwrap_or_else(|_| rig.name.clone());
+        let cube = match cube_entry(a, &set, std::env::var("SS_CUBE").ok().as_deref().or(state)) {
             Some(c) => load_cube(device, queue, &c).await,
             None => None,
         };
-        match cube {
-            Some(v) => chain.set_cubes(Some((v.clone(), v))),
+        let db = match db {
+            Some(d) => Some(d),
+            None => entry(a.resident, "postprocessdatabase/postprocessdatabase.params").map(|t| parse(&t)),
+        };
+        let mut state_cubes = Vec::new();
+        let mut default_cube = None;
+        if let (Some(db), None) = (&db, state) {
+            default_cube = match cube_entry(a, &set, None) {
+                Some(c) => load_cube(device, queue, &c).await,
+                None => None,
+            };
+            for name in SLOTS {
+                let file = format!("colorcubes/{}/{}.textures", set.to_ascii_lowercase(), name.to_ascii_lowercase().replace(' ', "_"));
+                let wanted = db.entries.iter().any(|e| e.group == format!("PostProcessDatabase/{name}") && e.name.ends_with("Overwrite Color Cube Configuration") && e.value == Value::Bool(true));
+                if let (true, Some(c)) = (wanted, entry(a.main, &file)) {
+                    if let Some(v) = load_cube(device, queue, &c).await {
+                        state_cubes.push((name.to_owned(), v));
+                    }
+                }
+            }
+        }
+        match &cube {
+            Some(v) => chain.set_cubes(Some((v.clone(), v.clone()))),
             None => params.grade = params.grade.map(|g| Grade { input_blend: 0.0, ..g }),
         }
         if std::env::var("SS_GRADE_OFF").is_ok() {
@@ -147,7 +400,36 @@ impl Post {
             g.input_blend = w;
         }
         let rt = RenderTargets::new(device, adapter_caps, size.0, size.1).map_err(|e| e.0)?;
-        Ok(Post { chain, rt, params, primed: false })
+        let machine = StateMachine::new(&db.clone().unwrap_or_else(|| parse(b"")));
+        let skip = std::env::var("SS_POST_SKIP").map(|v| v.split(',').map(str::to_owned).collect()).unwrap_or_default();
+        Ok(Post { chain, rt, params, primed: false, base, db: if state.is_none() { db } else { None }, machine, default_cube, state_cubes, skip })
+    }
+
+    /// Advances the state machine by `dt` seconds of game time and rebuilds the settings from the level's file and the states in force.
+    /// No-op when a fixed state was chosen with `SS_POST_STATE` or the database is missing.
+    pub fn step(&mut self, dt: f32, weights: &PostWeights) {
+        let Some(db) = &self.db else { return };
+        let mut at = 0.0;
+        let mut factors = self.machine.step(0.0, weights);
+        while at < dt {
+            let h = (dt - at).min(1.0 / 60.0);
+            factors = self.machine.step(h, weights);
+            at += h;
+        }
+        let order: Vec<(&str, f32)> = (0..36).rev().filter(|&i| factors[i] > 0.0).map(|i| (SLOTS[i], factors[i])).collect();
+        let has_cube = |i: usize| self.state_cubes.iter().any(|(n, _)| n == SLOTS[i]);
+        let dominant = self.machine.dominant(has_cube).filter(|&i| factors[i] > 0.0);
+        let Some(mut p) = blended(&self.base, Some(db), &order, &self.skip) else { return };
+        match (p.grade.as_mut(), &self.default_cube) {
+            (Some(c), Some(base_cube)) => {
+                let state = dominant.and_then(|i| self.state_cubes.iter().find(|(n, _)| n == SLOTS[i]).map(|(_, v)| v.clone()));
+                c.cube_blend = dominant.map_or(0.0, |i| factors[i]);
+                self.chain.set_cubes(Some((base_cube.clone(), state.unwrap_or_else(|| base_cube.clone()))));
+            }
+            (Some(c), None) => c.input_blend = 0.0,
+            _ => {}
+        }
+        self.params = p;
     }
 
     pub fn resize(&mut self, device: &wgpu::Device, size: (u32, u32)) {
@@ -166,5 +448,60 @@ impl Post {
             self.primed = true;
         }
         self.chain.frame(enc, &self.rt, &self.params, out, format).map_err(|e| e.0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn db() -> Params {
+        parse(
+            b"/PostProcessDatabase/Start Grid:\n\t'b; Fade In Time' = 0.0 (0.0, 30.0);\n\t'c; Fade Out Time' = 1.0 (0.0, 30.0);\n\
+              /PostProcessDatabase/Area Of Effect:\n\t'b; Fade In Time' = 0.5 (0.0, 30.0);\n\t'c; Fade Out Time' = 0.5 (0.0, 30.0);\n",
+        )
+    }
+
+    fn weights(name: &'static str, w: f32) -> PostWeights {
+        PostWeights(vec![(name, w)])
+    }
+
+    fn factor(m: &mut StateMachine, slot: usize, dt: f32, w: &PostWeights) -> f32 {
+        m.step(dt, w)[slot]
+    }
+
+    #[test]
+    fn a_state_without_fade_in_is_fully_on_at_once_and_fades_out_linearly() {
+        let mut m = StateMachine::new(&db());
+        let on = weights("Start Grid", 1.0);
+        assert_eq!(factor(&mut m, 7, 1.0 / 60.0, &on), 1.0);
+        let off = weights("Start Grid", 0.0);
+        let half = (0..30).map(|_| factor(&mut m, 7, 1.0 / 60.0, &off)).last().unwrap();
+        assert!((half - 0.5).abs() < 0.03, "half way through the 1 s fade-out: {half}");
+        let gone = (0..40).map(|_| factor(&mut m, 7, 1.0 / 60.0, &off)).last().unwrap();
+        assert_eq!(gone, 0.0);
+    }
+
+    #[test]
+    fn a_fade_in_cut_short_fades_out_from_where_it_was() {
+        let mut m = StateMachine::new(&db());
+        let on = weights("Area Of Effect", 1.0);
+        let at = (0..15).map(|_| factor(&mut m, 2, 1.0 / 60.0, &on)).last().unwrap();
+        assert!((at - 0.5).abs() < 0.04, "{at}");
+        let off = weights("Area Of Effect", 0.0);
+        let first = factor(&mut m, 2, 1.0 / 60.0, &off);
+        assert!((first - (at - 1.0 / 30.0)).abs() < 0.05, "the fade-out starts at the factor reached: {first} from {at}");
+    }
+
+    #[test]
+    fn the_cube_goes_to_the_heaviest_state_and_the_higher_slot_wins_a_tie() {
+        let mut m = StateMachine::new(&db());
+        let both = PostWeights(vec![("Start Grid", 1.0), ("Area Of Effect", 1.0)]);
+        m.step(1.0 / 60.0, &both);
+        let d = m.dominant(|i| i == 2 || i == 7);
+        assert_eq!(d, Some(7), "equal weights: the scan goes from the last slot down and only a strictly larger weight takes over");
+        let heavy = PostWeights(vec![("Start Grid", 0.5), ("Area Of Effect", 1.0)]);
+        m.step(1.0 / 60.0, &heavy);
+        assert_eq!(m.dominant(|i| i == 2 || i == 7), Some(2));
     }
 }

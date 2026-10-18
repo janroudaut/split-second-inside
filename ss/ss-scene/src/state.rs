@@ -24,6 +24,12 @@ pub enum Pass {
     ShadowAlphaTest,
     OpaqueReflection,
     AlphaTestReflection,
+    /// The reflection-map render of `0x7a2ed0` draws the models of `ReflectionMap/*` with four more variants: `opaque` (the near group of the
+    /// environment) and `opaque_far` (the far group), `skydome` and `default` (the sun and light sprites); see [`Pass::from_key_reflection`].
+    OpaqueNearReflection,
+    OpaqueFarReflection,
+    SkyReflection,
+    SpriteReflection,
 }
 
 impl Pass {
@@ -64,7 +70,16 @@ impl Pass {
             Pass::ShadowAlphaTest => "shadow_alphatest",
             Pass::OpaqueReflection => "opaque_reflection",
             Pass::AlphaTestReflection => "alphatest_reflection",
+            Pass::OpaqueNearReflection => "opaque",
+            Pass::OpaqueFarReflection => "opaque_far",
+            Pass::SkyReflection => "skydome",
+            Pass::SpriteReflection => "default",
         }
+    }
+
+    /// The pass of a draw of a reflection-map model (docs/40 section 18): the keys of those models are `opaque`, `opaque_far`, `skydome` and `default`.
+    pub fn from_key_reflection(key: u32) -> Option<Pass> {
+        [Pass::OpaqueNearReflection, Pass::OpaqueFarReflection, Pass::SkyReflection, Pass::SpriteReflection].into_iter().find(|p| ss_materials::passes::pass_key(p.name()) == key)
     }
 
     pub fn from_key(key: u32) -> Option<Pass> {
@@ -75,7 +90,7 @@ impl Pass {
         match self {
             Pass::Alpha | Pass::Corona => Phase::Forward,
             Pass::ShadowOpaque | Pass::ShadowAlphaTest => Phase::Shadow,
-            Pass::OpaqueReflection | Pass::AlphaTestReflection => Phase::Reflection,
+            Pass::OpaqueReflection | Pass::AlphaTestReflection | Pass::OpaqueNearReflection | Pass::OpaqueFarReflection | Pass::SkyReflection | Pass::SpriteReflection => Phase::Reflection,
             _ => Phase::GBuffer,
         }
     }
@@ -83,7 +98,7 @@ impl Pass {
     /// Draw order inside the G-buffer phase and then the forward phase (docs/35 section 5; the decal sub-passes run in the
     /// order of `0x78bd26..0x78be57`).
     pub fn order(self) -> usize {
-        Pass::ALL.iter().position(|p| *p == self).unwrap()
+        Pass::ALL.iter().position(|p| *p == self).unwrap_or(self as usize)
     }
 
     /// Whether the scene renderer submits the pass at all: `pre_zed` lives behind `[0xd71550]` ("Rendering/Render Sector Pre-Z").
@@ -134,6 +149,17 @@ impl Pass {
             Pass::ShadowOpaque | Pass::ShadowAlphaTest | Pass::OpaqueReflection | Pass::AlphaTestReflection => {
                 PassState { masks: [7, 0, 0], ..base }
             }
+            // `0x7a2ed0`: no cull choice is made here (the exe flips the cull mode with the disk, the quads are drawn two-sided), alpha is written
+            // (the shaders output the HDR scale in it); the sky and the sprites do not write depth, the sprites blend colour by alpha and add alpha.
+            Pass::OpaqueNearReflection | Pass::OpaqueFarReflection => PassState { cull: 1, masks: [0xf, 0, 0], ..base },
+            Pass::SkyReflection => PassState { cull: 1, depth_write: false, masks: [0xf, 0, 0], ..base },
+            Pass::SpriteReflection => PassState {
+                cull: 1,
+                depth_write: false,
+                blend: Some(D3dBlend { src: SRCALPHA, dst: INVSRCALPHA, op: ADD, alpha: Some((ONE, ONE, ADD)) }),
+                masks: [0xf, 0, 0],
+                ..base
+            },
         }
     }
 }

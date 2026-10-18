@@ -98,11 +98,19 @@ impl Session {
         if self.intro.as_ref().is_some_and(Intro::letterbox) { crate::intro::LETTERBOX } else { 0.0 }
     }
 
+    /// Target weights of the post-process states the slice can tell: the start grid until the race starts, the finished race after it
+    /// (`0x4a8550` sets them from the game state; the other conditions need systems the slice does not have).
+    pub fn post_weights(&self) -> crate::post::PostWeights {
+        use crate::race::Phase;
+        let phase = self.sim.race.as_ref().map(|r| r.phase);
+        crate::post::PostWeights(vec![("Start Grid", f32::from(phase == Some(Phase::Countdown))), ("Race Finished", f32::from(phase == Some(Phase::Finished)))])
+    }
+
     /// Camera and car matrix for the render at `alpha` between the last two ticks (decision C9).
     pub fn frame(&self, alpha: f32) -> (ss_camera::Camera, CarPlacement) {
         let t = self.pose.sample(alpha);
         let h = self.sim.car.spec.half;
-        let mut car = CarPlacement { model: model_matrix(t.pos, t.rot.0), half: [h.x, h.y, h.z], center: [0.0, ss_driving::car::CHASSIS_CLEARANCE + h.y, 0.0], wheels: self.last.as_ref().map(|l| crate::visual::wheel_poses(&self.sim.car, &l.report)), particles: Vec::new() };
+        let mut car = CarPlacement { model: model_matrix(t.pos, t.rot.0), half: [h.x, h.y, h.z], center: [0.0, ss_driving::car::CHASSIS_CLEARANCE + h.y, 0.0], wheels: self.last.as_ref().map(|l| crate::visual::wheel_poses(&self.sim.car, &l.report)), particles: Vec::new(), clock: (self.sim.ticks as f64 + f64::from(alpha)) * f64::from(ss_game::clock::STEP), post: self.post_weights() };
         let cam = self.intro.as_ref().map_or_else(|| self.chase.at(alpha), |i| i.at(alpha));
         if let Some(f) = &self.fx {
             car.particles = f.sprites(cam.pos);

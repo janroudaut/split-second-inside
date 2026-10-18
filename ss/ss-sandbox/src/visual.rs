@@ -38,6 +38,8 @@ pub struct Visual {
     sectors: Option<SectorMap>,
     /// The car body, placed as a whole by the car matrix; `None` when the model does not load.
     car_body: Option<Scene>,
+    /// The reflection render around the car (docs/40 section 18); `None` keeps the analytic stand-in map.
+    env: Option<crate::envmap::EnvMap>,
     /// One scene per wheel (front +x, front -x, rear +x, rear -x); the model is shared by the two wheels of an axle.
     wheels: Vec<WheelDraw>,
     /// The sky object (`0x78ba90`): placed at the camera every frame.
@@ -62,6 +64,8 @@ pub struct Visual {
     /// Motion blur and depth of field (docs/48 section 6), built when `SS_MB` or `SS_DOF` is set.
     effects: Option<(ss_scene::effects::Effects, Option<f32>, Option<ss_scene::effects::Dof>)>,
     prev_cam: RefCell<Option<ss_scene::Camera>>,
+    /// Game time of the previous picture, for the state fades.
+    post_clock: std::cell::Cell<Option<f64>>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -146,7 +150,7 @@ async fn add_sectors(scene: &mut Scene, device: &wgpu::Device, queue: &wgpu::Que
 /// Body model of the car on the grid (docs/40 section 2): `vehicles/bodies/<car>/<car>_high.model` with the cage points of `<car>.deform`,
 /// paint colours of palette entry 0.
 #[allow(clippy::too_many_arguments)]
-async fn load_car(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, rig: Option<&Rig>, o: &Options, stats: &mut LoadStats) -> Option<Scene> {
+async fn load_car(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, rig: Option<&Rig>, env: Option<&crate::envmap::EnvMap>, o: &Options, stats: &mut LoadStats) -> Option<Scene> {
     let car = &o.car;
     let d = crate::archives::entry(a.resident, &format!("vehicles/bodies/{car}/{car}_high.model"))?;
     let m = Model::parse(&d).ok()?;
@@ -178,8 +182,8 @@ async fn load_car(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, 
         }
     }
     if let Some(r) = rig {
-        car_constants(&mut scene, r, rig::palette(a, car, 0));
-        let env = wgpu::util::DeviceExt::create_texture_with_data(device, queue, &wgpu::TextureDescriptor {
+        car_constants(&mut scene, r, rig::palette(a, car, 0), env.map_or(1.0, |_| r.reflection.emissive_scale));
+        let analytic = wgpu::util::DeviceExt::create_texture_with_data(device, queue, &wgpu::TextureDescriptor {
             label: Some("paraboloid env"),
             size: wgpu::Extent3d { width: crate::envmap::WIDTH, height: crate::envmap::HEIGHT, depth_or_array_layers: 1 },
             mip_level_count: 1,
@@ -189,7 +193,7 @@ async fn load_car(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, 
             usage: wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
         }, wgpu::util::TextureDataOrder::LayerMajor, &crate::envmap::build(r));
-        scene.set_missing_view(12, env.create_view(&Default::default()));
+        scene.set_missing_view(12, env.map_or_else(|| analytic.create_view(&Default::default()), |e| e.view()));
         scene.set_engine_constant("ParaboloidEnvMap_paraboloidBasis", &crate::envmap::BASIS);
     }
     let scoped = tex.scoped(&format!("vehicles/bodies/{car}/{car}.textures"));
@@ -204,7 +208,7 @@ async fn load_car(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, 
 }
 
 /// Engine constants of the car shaders that come from the rig and the palette (docs/40 section 5).
-fn car_constants(scene: &mut Scene, r: &Rig, palette: Option<[[f32; 3]; 3]>) {
+fn car_constants(scene: &mut Scene, r: &Rig, palette: Option<[[f32; 3]; 3]>, emissive_scale: f32) {
     let v4 = |c: [f32; 3]| [c[0], c[1], c[2], 0.0];
     let [amb, sky, ground] = r.ambience_vehicle;
     scene.set_engine_constant("gbuffer_MotionID", &MOTION_ID);
@@ -213,7 +217,7 @@ fn car_constants(scene: &mut Scene, r: &Rig, palette: Option<[[f32; 3]; 3]>) {
     scene.set_engine_constant("sslighting_ground", &[v4(ground)]);
     scene.set_engine_constant("sslighting_diffuse2", &[v4(r.kicker.0)]);
     scene.set_engine_constant("sslighting_light_dir2", &[v4(r.kicker.1)]);
-    scene.set_engine_constant("sslighting_reflectionConstants", &[[1.0, 1.0, 1.0, 0.0]]);
+    scene.set_engine_constant("sslighting_reflectionConstants", &[[1.0, emissive_scale, 1.0, 0.0]]);
     scene.set_engine_constant("ss_deferred_gbuffer_globalFace", &[[1.0, 0.0, 0.0, 0.0]]);
     let debug: Option<Vec<f32>> = std::env::var("SS_PAINT").ok().map(|v| v.split(',').filter_map(|x| x.parse().ok()).collect());
     let palette = match debug.as_deref() {
@@ -371,7 +375,11 @@ impl Visual {
         let rig = Rig::load(a, &o.level, o.subtrack.to_ascii_uppercase());
         let res_lib = Library::from_ark(a.resident);
         let wheels = load_wheels(device, queue, a, &tex, &res_lib, &o.car, &mut stats).await;
-        let car_body = load_car(device, queue, a, &tex, &res_lib, rig.as_ref(), o, &mut stats).await;
+        let env = match &rig {
+            Some(r) if std::env::var_os("SS_NO_ENVMAP").is_none() => crate::envmap::EnvMap::new(device, queue, a, &tex, &lib, r).await,
+            _ => None,
+        };
+        let car_body = load_car(device, queue, a, &tex, &res_lib, rig.as_ref(), env.as_ref(), o, &mut stats).await;
         if let Some(r) = &rig {
             level.set_engine_constant("sslighting_radiosityTweaks", &[r.radiosity]);
         }
@@ -395,7 +403,7 @@ impl Visual {
             _ => None,
         };
         let (resolve, resolve_bind, mode) = resolve_pass(device, &targets, format, &lum);
-        Visual { far, prof: crate::prof::Prof::from_env(), sectors: map, shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats, powerplay: None, particle_pass: ss_scene::particles::ParticlePass::new(device, 4096), effects: effects_from_env(device, size), prev_cam: RefCell::new(None) }
+        Visual { env, far, prof: crate::prof::Prof::from_env(), sectors: map, shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats, powerplay: None, particle_pass: ss_scene::particles::ParticlePass::new(device, 4096), effects: effects_from_env(device, size), prev_cam: RefCell::new(None), post_clock: std::cell::Cell::new(None) }
     }
 
     pub fn resize(&mut self, device: &wgpu::Device, format: wgpu::TextureFormat, size: (u32, u32)) {
@@ -500,6 +508,10 @@ impl Visual {
             }
         }
         self.level.set_sector_levels(main_levels);
+        if let (Some(env), Some(body)) = (&self.env, &self.car_body) {
+            body.set_engine_constant("ParaboloidEnvMap_paraboloidBasis", &env.render(device, queue, &car.model));
+        }
+        lap("reflection");
         self.place(queue, &cam, car, 0);
         if let (Some(sky), Some((_, rig))) = (&self.sky, &self.lighting) {
             let (s, c) = rig.sky_rotation.to_radians().sin_cos();
@@ -510,6 +522,10 @@ impl Visual {
         }
         self.car_box.write(queue, &ss_scene::scene::mul(&car.model, &cam.view_proj()), car);
         let lit = view == 0 && self.lighting.is_some();
+        if let (true, Some(p)) = (lit, &self.post) {
+            let dt = self.post_clock.replace(Some(car.clock)).map_or(0.0, |t| (car.clock - t).max(0.0));
+            p.borrow_mut().step(dt as f32, &car.post);
+        }
         let mode = if lit { 4 } else if view == 5 { 0 } else { view };
         queue.write_buffer(&self.mode, 0, &[mode.to_le_bytes(), EXPOSURE_KEY.to_le_bytes()].concat());
         lap("place");
@@ -635,6 +651,10 @@ pub struct CarPlacement {
     pub wheels: Option<[WheelPose; 4]>,
     /// Particle sprites to blend over the lit picture (docs/48), far to near; empty without `SS_FX`.
     pub particles: Vec<ss_scene::particles::Sprite>,
+    /// Game time of this picture in seconds: the post-process states fade over it (docs/40 section 19).
+    pub clock: f64,
+    /// Target weights of the `PostProcessDatabase` states this frame.
+    pub post: crate::post::PostWeights,
 }
 
 /// Untextured box drawn into the G-buffer where the car body mesh would be (the body model is not renderable yet, docs/39 section 7).

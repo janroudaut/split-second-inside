@@ -184,7 +184,7 @@ pub struct Scene {
     models: Vec<ModelGpu>,
     draws: Vec<Draw>,
     /// `draws[pass_ranges[pass as usize]]` are the draws of a pass (valid after `finish`).
-    pass_ranges: [std::ops::Range<usize>; 16],
+    pass_ranges: [std::ops::Range<usize>; 20],
     finished: bool,
     /// Calls recorded since the last `take_counts`: draws, pipeline sets, bind-group sets, vertex-buffer sets.
     counts: Cell<[u32; 4]>,
@@ -203,7 +203,12 @@ pub struct Scene {
     /// Skip the frustum test (models whose vertices are moved by the caller leave their node boxes).
     pub no_cull: bool,
     /// Engine constants fed by the caller (lighting, radiosity tweaks, ...), by name; the camera ones stay computed.
-    extra: HashMap<String, Vec<[f32; 4]>>,
+    extra: std::cell::RefCell<HashMap<String, Vec<[f32; 4]>>>,
+    /// A reflection-map model set: its draws take the passes of `Pass::from_key_reflection`.
+    pub reflection: bool,
+    /// `(eye, near limit, far limit)`: the near and far groups of the reflection environment are drawn only within their distance of the eye
+    /// (`0x810fb0`; the tweaks `Lighting/ReflectionMap/draw dist near/far` are 100 and 400 m).
+    pub draw_distance: Cell<Option<([f32; 3], f32, f32)>>,
 }
 
 struct Placeholders {
@@ -319,8 +324,10 @@ impl Scene {
             sampler_cache: HashMap::new(),
             deform: None,
             deform_tex: None,
-            extra: HashMap::new(),
+            extra: Default::default(),
             no_cull: false,
+            reflection: false,
+            draw_distance: Cell::new(None),
         }
     }
 
@@ -378,8 +385,8 @@ impl Scene {
 
     /// Sets an engine constant by its name in the material tables (`sslighting_radiosityTweaks`, ...); registers beyond the values
     /// the shader reads are ignored, missing ones stay zero.
-    pub fn set_engine_constant(&mut self, name: &str, values: &[[f32; 4]]) {
-        self.extra.insert(name.to_owned(), values.to_vec());
+    pub fn set_engine_constant(&self, name: &str, values: &[[f32; 4]]) {
+        self.extra.borrow_mut().insert(name.to_owned(), values.to_vec());
     }
 
     /// Engine-fed constants of the materials in use, with the number of materials that read each.
@@ -498,7 +505,7 @@ impl Scene {
         let model_id = self.models.len();
         let mut vbs: HashMap<usize, wgpu::Buffer> = HashMap::new();
         for e in &mm.entries {
-            let Some(pass) = Pass::from_key(e.pass_key) else {
+            let Some(pass) = (if self.reflection { Pass::from_key_reflection(e.pass_key) } else { Pass::from_key(e.pass_key) }) else {
                 rep.not_drawn_pass += 1;
                 continue;
             };
@@ -685,7 +692,7 @@ impl Scene {
                             Some(v)
                         }
                         _ => engine_constant_model(name, *count, cam, model).or_else(|| {
-                            self.extra.get(name).map(|v| (0..*count).map(|i| v.get(i).copied().unwrap_or([0.0; 4])).collect())
+                            self.extra.borrow().get(name).map(|v| (0..*count).map(|i| v.get(i).copied().unwrap_or([0.0; 4])).collect())
                         }),
                     };
                     v.map(|v| v.iter().flatten().flat_map(|x| x.to_le_bytes()).collect())
@@ -732,6 +739,13 @@ impl Scene {
                 let (lo, hi) = if moved { world_box(d.lo, d.hi) } else { (d.lo, d.hi) };
                 if !self.no_cull && !sees_box(&planes, lo, hi) {
                     continue;
+                }
+                if let (Some((eye, near, far)), true) = (self.draw_distance.get(), matches!(pass, Pass::OpaqueNearReflection | Pass::OpaqueFarReflection)) {
+                    let limit = if pass == Pass::OpaqueFarReflection { far } else { near };
+                    let d2: f32 = (0..3).map(|k| ((lo[k] + hi[k]) * 0.5 - eye[k]).powi(2)).sum();
+                    if d2 >= limit * limit {
+                        continue;
+                    }
                 }
                 let m = &self.models[d.model];
                 if last.map(|l| l.0) != Some(d.pipeline) {

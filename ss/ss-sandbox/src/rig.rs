@@ -22,6 +22,28 @@ pub struct Rig {
     pub ambience_vehicle: [[f32; 3]; 3],
     /// `Lighting/kicker`: diffuse colour and the direction its light travels.
     pub kicker: ([f32; 3], [f32; 3]),
+    pub reflection: ReflectionRig,
+}
+
+/// `Lighting/ReflectionMap` and the constants the exe derives from it for the car shaders (docs/40 section 18).
+#[derive(Debug, Clone, Default)]
+pub struct ReflectionRig {
+    /// `Files/Env`, `Skydome`, `SunLight`, `PointLight`, `SpotLight`: models of `reflectionmap/{environments,skydomes,sunlights,lights}/`.
+    pub env: String,
+    pub skydome: String,
+    pub sun_light: String,
+    /// `Emissive/Emissive scale`: `sslighting_reflectionConstants.y`, the factor of the alpha (HDR scale) channel of the map in the car shader.
+    pub emissive_scale: f32,
+    /// `ReflectionMap_ReflectionMapEmissiveContrib` = (sun, lights, skydome, environment) contributions.
+    pub contrib: [f32; 4],
+    pub sun_diffuse: [f32; 3],
+    /// `Sun/Elevation` (units of pi/2), `Sun/Rotation` (turns) and `Sun/Scale` of the sun sprite.
+    pub sun_elevation: f32,
+    pub sun_rotation: f32,
+    pub sun_scale: f32,
+    /// `Unlit/Sigmoid offset` (`reflectionConstants.x`) and `ReflectionMap/Debug/Render vehicle paint` (`.z`).
+    pub sigmoid_offset: f32,
+    pub render_vehicle_paint: f32,
 }
 
 pub(crate) fn get(p: &Params, group: &str, name: &str) -> Option<f32> {
@@ -118,6 +140,22 @@ impl Rig {
             radiosity: {
                 let c = colour(&p, "Lighting/Radiosity", "Tweak Color");
                 [c[0], c[1], c[2], f("Lighting/Radiosity", "Tweak")]
+            },
+            reflection: {
+                let (g, e) = ("Lighting/ReflectionMap", "Lighting/ReflectionMap/Emissive");
+                ReflectionRig {
+                    env: text(&p, "Lighting/ReflectionMap/Files", "Env").unwrap_or_default(),
+                    skydome: text(&p, "Lighting/ReflectionMap/Files", "Skydome").unwrap_or_default(),
+                    sun_light: text(&p, "Lighting/ReflectionMap/Files", "SunLight").unwrap_or_default(),
+                    emissive_scale: f(e, "Emissive scale"),
+                    contrib: [f(e, "Sun contrib"), f(e, "Lights contrib"), f(e, "Skydome contrib"), f(e, "Environment contrib")],
+                    sun_diffuse: colour(&p, &format!("{g}/Sun"), "Diffuse"),
+                    sun_elevation: f(&format!("{g}/Sun"), "Elevation"),
+                    sun_rotation: f(&format!("{g}/Sun"), "Rotation"),
+                    sun_scale: f(&format!("{g}/Sun"), "Scale"),
+                    sigmoid_offset: f("Lighting/Unlit", "Sigmoid offset"),
+                    render_vehicle_paint: f(&format!("{g}/Debug"), "Render vehicle paint"),
+                }
             },
             ambience_vehicle: amb("Lighting/ambience_vehicle"),
             kicker: (colour(&p, "Lighting/kicker", "diffuse"), travel(f("Lighting/kicker", "rotation"), f("Lighting/kicker", "elevation"))),
