@@ -225,14 +225,15 @@ Everything is replayed against the interpreter (`tools/ai/golden_follow.py`, 60 
 
 [obs, R4b] What the context supplies: the planner position (`ctx+0x28`, docs/44 section 2), `ctx+0x6c` = `0x528570`, the two globals `0x791a10` /
 `0x791be0` (`RaceSetupOverlay/AI/Distance to keep the lane at the start of the race`, default 0 until set, and `RaceSetup/Game Mode/Type`; the test `distance >
-car+0x1608` with a mode of 0 or 1 makes the look-ahead the desired offset itself; the earlier "race-end check" name was wrong). [?] The obstacle code (`0x520f20`, `0x520a30`,
-`0x528cb0`, `0x521c50`, lane manager `0x529000`.. at follower `+0x10b0`) is not transcribed: `0x521c50` is the identity here and the obstacle offset is the "none" value.
+car+0x1608` with a mode of 0 or 1 makes the look-ahead the desired offset itself; the earlier "race-end check" name was wrong). [obs, W2] The obstacle code (`0x520f20`, `0x520a30`,
+`0x528cb0`, `0x521c50`, lane manager `0x529000`.. at follower `+0x10b0`) is transcribed in `ss/ss-ai/src/obstacle.rs` and `racing.rs` (docs/44 section 3b); the stubs of `golden_follow.py` stand for
+empty surroundings: no neighbour, no player ahead, `0x521c50` the identity and the obstacle offset the "none" value.
 
 ## 6. Not done (documented TODO)
 
 | Item | Question |
 |---|---|
-| Obstacle avoidance and lane manager | `0x520f20`, `0x520a30`, `0x528cb0`, `0x521c50` and the lane manager at follower `+0x10b0` (a 10 x 15 grid indexed by along and lateral, read by `0x528cb0`, **[inf]**), fed by the neighbour records of the car input (`+0x12e0..`): read, not transcribed (docs/44 section 7) |
+| Obstacle avoidance and lane manager | transcribed in W2 (docs/44 section 3b); open: which bodies the exe's list holds at the start of a race, the event queue of kind 4 |
 | Respawn trigger | the stuck monitor `0x52d3e0` has five states (idle, not moved, zero-weight section, wrong way, ...): only "not moved 2 m for more than 2 s" is modelled (docs/44) |
 | Drift action | `cDriftAction` and `cHoldFormationAction`, `cTurnAroundAction` are not transcribed |
 | Path `0x525530` | needs the `0xa47220(speed, index)` per-car curves |

@@ -1,11 +1,11 @@
 # 44 — AI drivers in the sandbox
 
-Task P13, rewritten for R4b. Code: `ss/ss-ai/src/{lane,locate,planner,racing,control,skill}.rs` (the transcribed chain), `ss/ss-sandbox/src/ai.rs` (cars, pilots, rubber
+Task P13, rewritten for R4b, completed by W2 (obstacles). Code: `ss/ss-ai/src/{lane,locate,planner,racing,obstacle,control,skill}.rs` (the transcribed chain), `ss/ss-sandbox/src/ai.rs` (cars, pilots, rubber
 banding, standings), `ss/ss-sandbox/src/lane.rs` (`.lip` to `Lane`), the call sites in `ss/ss-sandbox/src/sim.rs`; tests `ss/ss-ai/tests/golden.rs`,
-`ss/ss-sandbox/tests/lane.rs` (golden vectors) and `ss/ss-sandbox/tests/ai.rs` (races); golden generators `tools/ai/golden_{control,lane,follow,locate,planner}.py` over
-`tools/ai/{lane_emu,planner_emu}.py` (data `specs/data/ai-golden-*.tsv`); checks `specs/checks/check_ai_{lane,planner,race}.py`. Marks: **[obs]** measured on the executable
+`ss/ss-sandbox/tests/{lane,obstacle}.rs` and `ss/ss-ai/tests/obstacle.rs` (golden vectors) and `ss/ss-sandbox/tests/ai.rs` (races); golden generators `tools/ai/golden_{control,lane,follow,locate,planner,obstacle}.py` over
+`tools/ai/{lane_emu,planner_emu}.py` (data `specs/data/ai-golden-*.tsv`); checks `specs/checks/check_ai_{lane,planner,race,obstacle}.py`. Marks: **[obs]** measured on the executable
 bytes, the data or a test; **[inf]** chosen or deduced; **[?]** open. The AI is off by default (`Options::ai = None`); with it off the replay TSVs of the player-only path are
-byte for byte what they were.
+byte for byte what they were (checked again after W2: `replay.tsv` and `race-replay.tsv` identical before and after the change).
 
 ## 1. The chain of the exe, as wired
 
@@ -34,13 +34,14 @@ desired offset from the previous position, planner update, follower, control cha
 | Lane geometry and navigator | `0xa1ba70`, `0xa1bd40`, `0xa1bfd0`, `0xa1d180`, `0x4f3430`, `0xa1df40`, `0xa1de40`, `0xa46740` | `golden_lane.py`, 750 rows + 200 advances |
 | Car locator | search `0xa1aab0`, global search `0xa1a1a0`, metric `0xa1cd30`, seed `0xa1ac70` + quad test `0xa1be20`, desired offset `0x528570` | `golden_locate.py`: 300 each of dist, search, global, desired, bit for bit |
 | Route planner | update `0x52dcc0`/`0xa486d0`, hypotheses `0x52e170`/`0x52e370`/`0xa48ba0`, position `0x52dd90`, jump `0xa49300`, post-hook `0xa491b0`, extension `0xa48af0`, fork `0xa489b0`/`0xa48f70`/`0xa485b0`, weight `0x52e5b0`, first fix `0xa494a0`, replan `0x52dc40` | `golden_planner.py`: 15 runs, 7,500 updates on 5 tracks (596 link changes, 37 extensions, 171 dead-reckoning rows, replan every step in the powerplay-flag runs), bit for bit |
-| Follower | `0x522510` and callees; look-ahead `0x5227e0` with the start-lane globals `0x791a10` / `0x791be0` | `golden_follow.py`: 60 rows = 240 updates = 160 rebuilds |
+| Follower | `0x522510` and callees; look-ahead `0x5227e0` with the start-lane globals `0x791a10` / `0x791be0` | `golden_follow.py`: 60 rows = 240 updates = 160 rebuilds (obstacle code stubbed out, empty surroundings in Rust) |
+| Obstacles (section 3b) | neighbour filter `0x4bd680`, records `0x529530`, swept box `0x578450`, grid `0x529000` / `0x528cb0` / `0x528d10` / `0x5292e0` / `0x528c80`, collection `0x520f20`, samples `0x520a30`, players ahead `0x520b50`, candidates `0x520cb0`, yield `0x521c50`, other cars' link `0xa1a860` | `golden_obstacle.py`: leaves on plain memory (400 sweeps, 120 grids, 80 candidate lists, 120 player selections), 160 `0xa1a860` rows and 80 follower scenarios of 4 updates with every obstacle function running, bit for bit |
 | Control chain, skill | `0x524ac0`.., `0x5276b0`.. | docs/30 |
 
 Findings that correct earlier readings **[obs]**: the locator of the racers is `0x52dd90` with the search `0xa1aab0` (candidates = links whose box overlaps a 10 m cube,
-near class = within 1.5 m vertically), not `0xa47f10`/`0xa1a860` (the base class's update; `0xa1a860` is used for the positions of other cars by the obstacle code);
+near class = within 1.5 m vertically), not `0xa47f10`/`0xa1a860` (the base class's update; `0xa1a860` is the link under the position of another car in the obstacle code, `Lane::locate_point`);
 the "race-end check" `0x791a10`/`0x791be0` are the tweak `RaceSetupOverlay/AI/Distance to keep the lane at the start of the race` (0 until set) and `RaceSetup/Game Mode/Type`;
-`car+0x160c` (speed limit) is `HighSpeedEffects/mHighSpeedMPH` = 100 mph; the table of other cars' routes (`car+0x12e0`..) is never filled (`car+0x15f0 = 0`), so the crowd term of the
+`car+0x160c` (speed limit) is `HighSpeedEffects/mHighSpeedMPH` = 100 mph; the table of other cars' routes (`car+0x12f0`.., count byte `+0x15f0`) is never filled (`car+0x15f0 = 0`; the neighbour list `car+0x60`.. with its count word `+0x12e0` is another thing, filled by `0x4bd680`, section 3b), so the crowd term of the
 weight is the constant 1.6; the weight is `1 + 2.5 (1 - angle/pi) + 1.6 + random * word0` (999 for a script-opened route, 0 for a closed one); the route queue holds 8 sections and is
 extended when shorter than 100 m; node 0 of a `.lip` has an extra like the others.
 
@@ -49,7 +50,7 @@ Route state **[obs]**: the section extra word 0 is the route's weight/open flag.
 
 ## 3. Sandbox wiring
 
-- `ai.rs`: `Pilot` (planner, follower, driver, rubber banding), `Ai` (cars, shared generator, lane, standings), `AiOptions { count, file, skill, drive_player, rubber_band, close_groundless }`.
+- `ai.rs`: `Pilot` (planner, follower, driver, rubber banding), `Ai` (cars, shared generator, lane, standings, the blackboard of the racers), `AiOptions { count, file, skill, drive_player, rubber_band, close_groundless, keep_lane_m }`.
   Per-car turn speeds come from `ssai/percarinfo.params` (the car's name). Cars that finish keep driving; the AI starts when the countdown ends.
 - Respawn **[inf]/[obs]**: the stuck monitor `0x52d3e0` (state 1, test `0x52d1f0`): the car has not moved 2 m (`0xd17f24` = 4 m^2) from its last sample for more than 2.0 s (`0xbc4434`)
   puts it back on the racing line 15 m further along its route; a car more than 25 m below the lane is also put back **[inf]**. The other states of the monitor (zero-weight section,
@@ -59,36 +60,100 @@ Route state **[obs]**: the section extra word 0 is the route's weight/open flag.
   Without it half the cars of graveyard A fall into the gap of sections 19/20.
 - Default off: with `Options::ai = None` the `replay`, `race-replay` and `native_replay` TSVs are byte for byte the baselines compared before and after the change.
 
+## 3b. Obstacles: the other cars as boxes, the lane grid, the yield
+
+```mermaid
+flowchart TB
+    B["other bodies (position, rotation columns, local box)"] --> N["0x4bd680: within 100 m of the car -> car+0x60, count +0x12e0"]
+    N --> R["0x529530: one oriented box per body<br/>(local box grown by half the own diagonal)"]
+    R --> G["0x529000: grid of 10 rows x 15 columns ahead of the planner position<br/>cell = first box a 10 m segment meets (0x578450)"]
+    G --> F["0x5292e0: columns free in every row"]
+    F --> C{"none, or all?"}
+    C -- yes --> X["no obstacle offset, list kept"]
+    C -- no --> L["nearest free lane -> offset 0.5 * width * (lane - 0.5) at +0x17d0<br/>list +0x17e0: box, id, side (lane above the box's lane?)"]
+    G --> S["0x520a30 per predicted sample: cell under (distance, lateral)"]
+    S --> P["0x528d10: free lateral beside the box on the side of the list entry (default high)"]
+    P --> M["sample moved there (0xa1de40)"]
+    Y["0x521c50: players ahead by less than 25 m, bands of 2.5 m around their desired offset"] --> A["look-ahead = the free lateral nearest to the desired offset"]
+```
+
+**[obs]** (every line replayed bit for bit, section 2):
+
+- `0x520f20` runs at each rebuild of the predicted path, before it. It first drops the list entries (`+0x17e0`, stride 0x58) whose body is no longer a neighbour, sets the
+  obstacle offset `+0x17d0` to -1000, and returns, after `0x528c80` (clear the grid unless its last pass was full), when the car has no neighbour or is a human's. Otherwise
+  the margin is half the diagonal of the own box in x and z (`car+0x1660..0x1678`, the chassis box `veh+0xf2c/0xf3c`), the records are built (`0x529530`: the shape's
+  `getAabb` with the identity transform `0xd7a6d0`, grown by the margin; the centre is the body origin plus the **unrotated** centre of the local box, the axes are the rotation columns),
+  the grid is rebuilt, and the free columns computed. With no free column, or all fifteen, nothing else changes (list kept). Otherwise the free column nearest to the car's lateral
+  coordinate gives the obstacle offset `0.5 * width * (lane - 0.5)` (the exe applies the factor 0.5 to the full lane width of the link at the car) and the list is rebuilt with, for each
+  box, `high = lane > lateral of the box's centre` (the link under the centre is `0xa1a860` called with the point, 0, 1: boxes of the link holding the point, quad test `0xa1be20`).
+- The grid: ten rows of 10 m along the route from the planner position (`0xa46740` per row), fifteen columns at the lateral coordinates `1/30 + k/15` (summed in `f32`), each cell the
+  first record (list order) whose box the segment from the previous row's point to this row's point meets with a parameter in `[0, 1]`. The flag byte `+0x708` is "every cell holds a
+  box"; with it set the free-lane routine answers all fifteen lanes.
+- `0x520a30`, called by `0x5214d0` for each of the seven samples right after the offset of the sample is set: the cell under `(distance ahead, lateral)`; when it holds a box, the side
+  is the list entry's flag (1 when the list has no entry for it), `0x528d10` scans the rows the box occupies for the free column right beside it (high side: scanning down from the highest column,
+  the last free column met before the box, the highest over the rows, 0 when no row has one; low side: the mirror image, 1 when none), and the sample takes that lateral coordinate.
+- `0x521c50`, at the end of the look-ahead: nothing for a human car, a lane narrower than 10 m at the car, or no player selected. `0x520b50` selects the players (blackboard entries `+0x70`
+  = distance covered, `+0x54` = the desired offset published) other than the car whose progress is ahead of the car's by 0 to less than 25 m, three at most, nearest first; bands of
+  2.5 m around their desired offsets are removed from the line, starting from the look-ahead, taking edges of bands as candidates (sorted by distance to the car's own desired offset,
+  nearest first) within 0.9 of the lane on each side of the racing line. The exe indexes the players array by the position in the selection list (`players[j]`, `players[k]`), which is
+  reproduced; the curvature test at the head of the function (an angle over 60 m against 0.5) cannot fail.
+- The constants of the static object `0xd726a0` (constructor `0x51f4e0`): 3 players, 25 m, 10 m, 2.5 m, 0.5, 0.9 (`0xd72810..0xd72824`).
+
+**[inf]** (the exe's inputs the sandbox has to choose):
+
+- The body list of the exe (`0x4bd680`, from the vehicle list and the manager's event queue) is the physics side's; the sandbox gives every other car (the player's included), the car itself
+  excluded: nothing in `0x4bd680` or `0x520f20` removes the car's own body, which would block its own row 0. The event queue (ids of kind 4) is empty here. A body's local box is the compound
+  child of `Car::spawn` (`chase::chassis`), its position the body origin of the physics world.
+- The players array is the blackboard of the racers by index (0 the player, then the AI cars), refreshed at the end of each AI frame as the manager does (`0xabcb30` slot +8); the car's
+  index is `owner+0x1c`.
+- The grid keeps body identifiers, not pointers: the exe keeps pointers into the dead stack frame of `0x520f20`, read later in the same update (valid memory). A grid left full by an early exit
+  (`0x528c80` clears only a grid that was not full) would be read later from a stack that other cars' passes have overwritten; the sandbox reads the identifiers kept.
+- `RaceSetupOverlay/AI/Distance to keep the lane at the start of the race` (section 2) is 200 m in 17 of the 21 overlay files of `resident.ark`, 140 m in two, 100 m in two, and is 0 without
+  overlay. `AiOptions::keep_lane_m` is 200 m with `RaceSetup/Game Mode/Type` 0.
+
 ## 4. Not done
 
-- Obstacle avoidance and lane manager: `0x520f20` (collects the other cars into the follower's list at `+0x17e0`, stride 0x58, positions located with `0xa1a860`), `0x520a30`
-  (lane assignment through the 10 x 15 grid `0x528cb0`, **[inf]**), `0x521c50` (post-process of the look-ahead, identity here), lane manager `0x529000`..`0x529530` at follower `+0x10b0`, fed by the
-  neighbour records of the car input (`+0x12e0`..). Read, not transcribed: the cars do not avoid each other.
+- Which bodies the exe's list holds at the start of a race **[?]**. The list has the layout `0x7a7730` fills (a count word at `+0x400`, up to 256 pointers, from the vehicle manager `0xd82554`), nothing found
+  says whether the cars waiting on the grid are in it, nor that the car's own body is excluded. With every car in it (the sandbox), the side-by-side start produces the effects of section 5.
 - Drift, hold-formation and turn-around actions; powerplay actions; the other states of the stuck monitor; the per-level `AI_<level>.params`.
 - The speed multiplier curve of the skill (`veh+0x114`) has no consumer in `ss-driving`: it scales the destination speed here **[inf]**.
 - Seeds of the shared generator are the constructor defaults **[inf]**.
 
 ## 5. Measured: AI cars alone, one lap, 8 cars
 
-Skill 0.8, default difficulty file, rubber banding on, the player's car driven by the same pilot, `cargo test --release -p ss-sandbox --test ai probe -- --ignored` (`AI_LEVEL`, `AI_SUB`):
+Skill 0.8, default difficulty file, rubber banding on, the player's car driven by the same pilot, `cargo test --release -p ss-sandbox --test ai probe -- --ignored` (`AI_LEVEL`, `AI_SUB`;
+`AI_KEEP` = `keep_lane_m`, 200 by default). Three configurations, each run once (the sandbox is deterministic): **before W2** (no obstacle code: the table of R4b), **obstacles** (W2 with
+`AI_KEEP=0`: the look-ahead is never held on the own lane at the start) and **obstacles + keep lane** (W2 as committed, 200 m). First / last finisher in seconds, and the respawns of the stuck monitor
+summed over the eight cars:
 
-| Level (subtrack a) | Circuit | First / last finisher | Best lap | Finishers | Respawns |
-|---|---|---|---|---|---|
-| graveyard | 4,244 m | 108.8 / 114.0 s | 108.8 s | 8 | 0 |
-| docks | 4,344 m | 114.3 / 119.6 s | 114.4 s | 8 | 0 |
-| powerplant | 4,038 m | 121.0 / 128.9 s | 121.0 s | 8 | 44 |
-| nem_downtown | 1,777 m | 51.6 / 53.9 s | 51.6 s | 8 | 0 |
-| nem_graveyard | 1,740 m | 50.5 / 52.8 s | 50.5 s | 8 | 8 |
-| nem_storm | 1,903 m | 53.0 / 55.6 s | 53.0 s | 8 | 0 |
-| nem_training | 1,459 m | 43.1 / 57.8 s | 43.1 s | 8 | 3 |
-| nem_warehouse | 1,693 m | 49.4 / 51.4 s | 49.4 s | 8 | 0 |
-| end_sequence | 1,927 m | none | - | 0 | 868 |
-| downtown | 5,038 m | 129.9 / 135.2 s | 129.9 s | 8 | 0 |
-| airport_test_03 | 4,322 m | 125.8 / 141.1 s | 125.8 s | 8 | 15 |
+| Level (subtrack a) | Circuit | Before W2 | Obstacles | Obstacles + keep lane |
+|---|---|---|---|---|
+| graveyard | 4,244 m | 108.8 / 114.0 s, 0 | 110.0 / 126.8 s, 4 | 110.1 / 121.7 s, 3 |
+| docks | 4,344 m | 114.3 / 119.6 s, 0 | 116.8 / 126.8 s, 0 | 116.9 / 133.1 s, 1 |
+| powerplant | 4,038 m | 121.0 / 128.9 s, 44 | 119.9 / 131.3 s, 35 | 108.2 / 137.0 s, 50 |
+| nem_downtown | 1,777 m | 51.6 / 53.9 s, 0 | 51.2 / 67.1 s, 1 | 51.4 / 60.8 s, 0 |
+| nem_graveyard | 1,740 m | 50.5 / 52.8 s, 8 | 50.4 / 58.7 s, 8 | 50.2 / 57.6 s, 8 |
+| nem_storm | 1,903 m | 53.0 / 55.6 s, 0 | 53.0 / 61.5 s, 0 | 53.2 / 61.3 s, 0 |
+| nem_training | 1,459 m | 43.1 / 57.8 s, 3 | 45.0 / 68.6 s, 5 | 45.2 / 60.8 s, 3 |
+| nem_warehouse | 1,693 m | 49.4 / 51.4 s, 0 | 50.3 / 58.6 s, 0 | 49.8 / 58.0 s, 0 |
+| downtown | 5,038 m | 129.9 / 135.2 s, 0 | 130.1 / 179.3 s, 5 | 130.1 / 145.7 s, 4 |
+| airport_test_03 | 4,322 m | 125.8 / 141.1 s, 15 | 125.3 / 147.9 s, 16 | 133.4 / 147.6 s, 17 |
 
-The earlier stand-in figures (144.8 s on graveyard, powerplant stalling at 2.3 to 2.8 km) are superseded: the real follower holds 85 to 100 mph (target speeds are floored at 60 mph by the turn-speed code, limit 100 mph),
-so laps are 25 % shorter. Powerplant now completes the lap; its 44 respawns come from the ground gaps of its optional branches (sections 22 to 27 of subtrack b, 15, 16, 22 to 25 of a) and
-end_sequence has 60 of 103 links without ground in the physics world, so it cannot be raced. Graveyard A order of arrival 7,1,0,6,5,4,2,3 (grid slots), pinned by `check_ai_race.py` with docks A.
+All eight cars finish on every circuit in every configuration (end_sequence cannot be raced: 60 of 103 links have no ground).
+
+Effect **[obs]**: the first car is little slower (graveyard +1.3 s, docks +2.6 s, nem_training +2.1 s), the last car loses 8 to 19 s (a lap of 114 s becomes 122 s on graveyard, 133 s on docks) and the
+arrival orders change (graveyard A: 0,1,7,3,6,5,4,2 instead of 7,1,0,6,5,4,2,3; docks A: 1,5,7,6,4,3,2,0). The pack no longer drives in parallel lines; on graveyard and downtown cars that never
+needed the stuck monitor now do (3 and 4 respawns). The powerplant first finisher is 13 s faster with the keep-lane rule, with 50 respawns instead of 44: **[inf]** a respawn puts a car 15 m further along its route, which can skip
+the ground gaps of the optional branches, so this time says nothing about the pace.
+
+Cause of the new respawns: **[obs]** switching off only the sample move of `0x520a30` (a test build; the obstacle offset, the list and the yield stay) gives, on graveyard A, 0 respawns and
+109.4 / 114.8 s with the order 7,1,0,6,5,4,3,2 (before W2: 7,1,0,6,5,4,2,3). With it on, three cars of the grid (the trace shows them at lateral 0.14 with steering at the stop) hit the wall at the start (8 s) and are put back by the monitor. **[inf]** The mechanism: they
+start with a car ahead in their column and the other column filling the rest of the lane (the boxes are grown by half the own diagonal, 2.5 m, so a car blocks 6.8 m across), so `0x5292e0` answers
+no free lane and the list is not refreshed; the side is then high by default, `0x528d10` finds no free cell on the high side and answers lateral 0, the edge, which is where the samples go. Whether the cars waiting on the grid are in the exe's body list is open (section 4).
+
+Earlier stand-in figures (144.8 s on graveyard, powerplant stalling at 2.3 to 2.8 km) were superseded in R4b: the real follower holds 85 to 100 mph (target speeds are floored at 60 mph by the
+turn-speed code, limit 100 mph). Powerplant completes the lap; its respawns come from the ground gaps of its optional branches (sections 22 to 27 of subtrack b, 15, 16, 22 to 25 of a). The
+arrival orders of graveyard A and docks A are pinned by `check_ai_race.py`.
 
 ## 6. Open problems found on the way
 
