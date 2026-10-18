@@ -71,6 +71,12 @@ impl Chase {
         self.camera_model.update(dt, subject, &mut self.camera);
     }
 
+    /// Camera cut: the model restarts from `subject` and nothing is interpolated towards it.
+    pub fn cut(&mut self, subject: &Subject) {
+        self.camera_model.reset(subject, &mut self.camera);
+        self.previous = self.camera.clone();
+    }
+
     /// Render-side state between the last two ticks (decision C9).
     pub fn at(&self, alpha: f32) -> Camera {
         self.previous.lerp(&self.camera, alpha)

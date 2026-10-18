@@ -1,5 +1,5 @@
 //! Scripted input and the per-tick state file.
-use crate::sim::{Sim, Tick};
+use crate::sim::{Buttons, Sim, Tick};
 use ss_driving::car::Controls;
 use ss_game::{clock::TICK_RATE_MAX, DisplayHost, DisplayLoop, DisplayRate};
 use std::fmt::Write;
@@ -43,9 +43,22 @@ pub fn row(tick: u64, t: &Tick, c: &Controls) -> String {
     s
 }
 
+/// Button levels from tick `.0` on, until the next entry.
+pub type Presses<'a> = &'a [(u64, Buttons)];
+
+pub const RACE_HEADER: &str = "tick\tx\ty\tz\tqx\tqy\tqz\tqw\tmph\tforward_mph\twheels\tsteer_angle\tsteer\tthrottle\tbrake\tphase\tlaps_done\tprogress\treplaying\n";
+
+/// The race columns of a tick: phase, laps done, progress along the lap, replay flag.
+pub fn race_row(sim: &Sim, t: &Tick) -> String {
+    let r = sim.race.as_ref();
+    format!("\t{}\t{}\t{:.3}\t{}", r.map_or(0, |r| r.phase as u8), r.map_or(0, |r| r.laps_done), r.map_or(0.0, |r| r.progress), u8::from(t.replaying))
+}
+
 struct Host<'a> {
     sim: &'a mut Sim,
     script: &'a Script,
+    presses: Presses<'a>,
+    race: bool,
     limit: u64,
     out: String,
 }
@@ -59,8 +72,15 @@ impl DisplayHost for Host<'_> {
                 return;
             }
             let c = self.script.at(self.sim.ticks);
-            let t = self.sim.tick(&c);
-            self.out.push_str(&row(self.sim.ticks, &t, &c));
+            let b = self.presses.iter().rev().find(|p| p.0 <= self.sim.ticks).map_or_else(Buttons::default, |p| p.1);
+            let t = self.sim.tick_with(&c, b);
+            let mut line = row(self.sim.ticks, &t, &c);
+            if self.race {
+                line.truncate(line.len() - 1);
+                line.push_str(&race_row(self.sim, &t));
+                line.push('\n');
+            }
+            self.out.push_str(&line);
         }
     }
     fn render(&mut self, _: f32) {}
@@ -68,7 +88,17 @@ impl DisplayHost for Host<'_> {
 
 /// Drives `sim` for `ticks` fixed steps through the `DisplayLoop` at `rate` with a constant frame time of `1 / hz`.
 pub fn run(sim: &mut Sim, script: &Script, ticks: u64, rate: DisplayRate, hz: f32) -> String {
-    let mut host = Host { sim, script, limit: ticks, out: HEADER.to_string() };
+    drive(sim, script, &[], false, ticks, rate, hz)
+}
+
+/// [`run`] with button presses and the race columns.
+pub fn run_race(sim: &mut Sim, script: &Script, presses: Presses, ticks: u64, rate: DisplayRate, hz: f32) -> String {
+    drive(sim, script, presses, true, ticks, rate, hz)
+}
+
+fn drive(sim: &mut Sim, script: &Script, presses: Presses, race: bool, ticks: u64, rate: DisplayRate, hz: f32) -> String {
+    let header = if race { RACE_HEADER } else { HEADER };
+    let mut host = Host { sim, script, presses, race, limit: ticks, out: header.to_string() };
     let mut lp = DisplayLoop::new(rate);
     while host.sim.ticks < ticks {
         lp.frame(1.0 / hz, TICK_RATE_MAX, &mut host);

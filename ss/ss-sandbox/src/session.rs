@@ -1,7 +1,7 @@
 //! Simulation, follow camera and the interpolated car pose of the slice, driven by the `DisplayLoop`.
 use crate::archives::Archives;
 use crate::chase::{chase_params, subject, Chase};
-use crate::sim::{Options, Sim, Tick};
+use crate::sim::{Buttons, Options, Sim, Tick};
 use crate::visual::CarPlacement;
 use ss_driving::car::Controls;
 use ss_game::interp::{Quat, StatePair, Transform};
@@ -39,10 +39,21 @@ impl Session {
     }
 
     pub fn tick(&mut self, c: &Controls) -> &Tick {
-        let t = self.sim.tick(c);
+        self.tick_with(c, Buttons::default())
+    }
+
+    /// A respawn or the first frame of a replay is a cut: the pose and the camera jump instead of sliding there.
+    pub fn tick_with(&mut self, c: &Controls, b: Buttons) -> &Tick {
+        let t = self.sim.tick_with(c, b);
         let tf = transform(&t);
-        self.chase.tick(ss_game::clock::STEP, &subject(&self.sim.car, &self.sim.level.world));
-        self.pose.push(tf);
+        let subject = subject(&self.sim.car, &self.sim.level.world);
+        if t.teleported {
+            self.chase.cut(&subject);
+            self.pose.teleport(tf);
+        } else {
+            self.chase.tick(ss_game::clock::STEP, &subject);
+            self.pose.push(tf);
+        }
         self.last.insert(t)
     }
 
@@ -50,7 +61,7 @@ impl Session {
     pub fn frame(&self, alpha: f32) -> (ss_camera::Camera, CarPlacement) {
         let t = self.pose.sample(alpha);
         let h = self.sim.car.spec.half;
-        let car = CarPlacement { model: model_matrix(t.pos, t.rot.0), half: [h.x, h.y, h.z], center: [0.0, ss_driving::car::CHASSIS_CLEARANCE + h.y, 0.0] };
+        let car = CarPlacement { model: model_matrix(t.pos, t.rot.0), half: [h.x, h.y, h.z], center: [0.0, ss_driving::car::CHASSIS_CLEARANCE + h.y, 0.0], wheels: self.last.as_ref().map(|l| crate::visual::wheel_poses(&self.sim.car, &l.report)) };
         (self.chase.at(alpha), car)
     }
 }

@@ -1,5 +1,6 @@
 //! Driver controls from the polled input state (docs/39 section 6).
 use ss_driving::car::Controls;
+use crate::sim::Buttons;
 use ss_engine::{button, InputState};
 
 /// First pad: right trigger or A is the gas, left trigger or B the brake, X the handbrake, the left stick the steering. The
@@ -8,6 +9,12 @@ pub fn controls(s: &InputState) -> Controls {
     let Some(p) = s.pads.first() else { return Controls::default() };
     let on = |m: u32| if p.buttons & m != 0 { 1.0 } else { 0.0 };
     Controls { steer: p.left[0], throttle: p.triggers[1].max(on(button::A)), brake: p.triggers[0].max(on(button::B)), handbrake: p.buttons & button::X != 0 }
+}
+
+/// Y rewinds (replays the last three seconds), Back respawns at the last checkpoint; the keyboard maps R and T to them.
+pub fn buttons(s: &InputState) -> Buttons {
+    let Some(p) = s.pads.first() else { return Buttons::default() };
+    Buttons { rewind: p.buttons & button::Y != 0, respawn: p.buttons & button::BACK != 0 }
 }
 
 /// One diagnostic line: pads seen, first pad raw values (the keyboard is pad 1000 and sorts last), resulting controls, car state.

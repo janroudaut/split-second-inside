@@ -11,9 +11,11 @@ pub mod offscreen;
 pub mod png;
 pub mod rig;
 pub mod replay;
+pub mod race;
+pub mod rewind;
 pub mod session;
 pub mod sim;
 
 pub use archives::Archives;
-pub use sim::{Options, Sim, Tick};
+pub use sim::{Buttons, Options, Sim, Tick};
 pub use session::Session;

@@ -131,7 +131,7 @@ impl Args {
 
     pub fn options(&self) -> Options {
         let d = Options::default();
-        Options { level: self.level.clone().unwrap_or(d.level), subtrack: self.subtrack.unwrap_or(d.subtrack), car: self.car.clone().unwrap_or(d.car), slot: self.slot.unwrap_or(d.slot), crop: None }
+        Options { level: self.level.clone().unwrap_or(d.level), subtrack: self.subtrack.unwrap_or(d.subtrack), car: self.car.clone().unwrap_or(d.car), slot: self.slot.unwrap_or(d.slot), crop: None, ..d }
     }
 
     pub fn files(&self) -> Result<Files, String> {

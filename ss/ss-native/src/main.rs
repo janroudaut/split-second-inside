@@ -69,8 +69,9 @@ impl DisplayHost for Host {
         self.state = self.input.poll();
         if let Some(g) = &mut self.game {
             let c = ss_sandbox::input::controls(&self.state);
+            let b = ss_sandbox::input::buttons(&self.state);
             for _ in 0..ticks {
-                g.session.tick(&c);
+                g.session.tick_with(&c, b);
             }
             if let (Some(last), Some(t)) = (&mut self.pad_debug, &g.session.last) {
                 if last.elapsed() >= Duration::from_secs(1) {
@@ -78,6 +79,9 @@ impl DisplayHost for Host {
                     let [x, _, z, w] = [t.rot[0], t.rot[1], t.rot[2], t.rot[3]];
                     let (fx, fz) = (2.0 * (x * z + t.rot[1] * w), 1.0 - 2.0 * (x * x + t.rot[1] * t.rot[1]));
                     println!("{}", ss_sandbox::input::diagnostic(&self.state, &c, t.report.speed_mph, fx.atan2(fz).to_degrees()));
+                    if let Some(h) = g.session.sim.hud() {
+                        println!("{}", h.line());
+                    }
                 }
             }
         }
@@ -203,7 +207,7 @@ impl ApplicationHandler for App {
             let t0 = Instant::now();
             let g = self.sandbox.files().and_then(|files| {
                 let a = files.archives();
-                let options = self.sandbox.options();
+                let options = ss_sandbox::Options { race: true, ..self.sandbox.options() };
                 let session = ss_sandbox::Session::new(&a, &options)?;
                 let visual = pollster::block_on(ss_sandbox::visual::Visual::new(renderer.device(), renderer.queue(), &a, renderer.size(), renderer.format(), &options));
                 Ok(Game { session, visual, view: self.sandbox.view.unwrap_or(0) })
@@ -275,7 +279,7 @@ impl ApplicationHandler for App {
     }
 }
 
-/// Arrows or WASD steer and drive, Space is the handbrake. Opposite keys held together cancel.
+/// Arrows or WASD steer and drive, Space is the handbrake, R rewinds (pad Y) and T respawns (pad Back). Opposite keys held together cancel.
 fn keyboard(input: &mut EventInput, code: KeyCode, down: bool) {
     let v = if down { 1.0 } else { 0.0 };
     let axis = |axis, value| PadEvent::Axis { pad: KEYBOARD_PAD, axis, value };
@@ -285,6 +289,8 @@ fn keyboard(input: &mut EventInput, code: KeyCode, down: bool) {
         KeyCode::ArrowUp | KeyCode::KeyW => input.push(axis(PadAxis::RightTrigger, v)),
         KeyCode::ArrowDown | KeyCode::KeyS => input.push(axis(PadAxis::LeftTrigger, v)),
         KeyCode::Space => input.push(PadEvent::Button { pad: KEYBOARD_PAD, mask: button::X, down }),
+        KeyCode::KeyR => input.push(PadEvent::Button { pad: KEYBOARD_PAD, mask: button::Y, down }),
+        KeyCode::KeyT => input.push(PadEvent::Button { pad: KEYBOARD_PAD, mask: button::BACK, down }),
         _ => {}
     }
 }

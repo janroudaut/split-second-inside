@@ -14,6 +14,7 @@ ss-physics = { path = "../ss-physics" }
 ss-camera = { path = "../ss-camera" }
 ss-engine = { path = "../ss-engine" }
 ss-game = { path = "../ss-game" }
+ss-rewind = { path = "../ss-rewind" }
 
 [dev-dependencies.ss-shader]
 path = "../ss-shader"

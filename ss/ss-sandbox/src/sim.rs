@@ -1,5 +1,7 @@
 //! The fixed-step part of the slice: collision world of a level, a car on a start slot, per-tick controls.
 use crate::archives::{entry, Archives};
+use crate::race::{Hud, Race, Track, DEFAULT_LAPS};
+use crate::rewind::CarRewind;
 use ss_driving::car::{frame_from_forward_up, Car, CarSpec, Controls, Report};
 use ss_driving::level::{build, Level, LevelFiles};
 use ss_driving::params_text::TextParams;
@@ -16,11 +18,14 @@ pub struct Options {
     pub slot: usize,
     /// Half-extent of the collision box kept around the slot, in metres; `None` keeps the whole level.
     pub crop: Option<f32>,
+    /// Countdown, laps and the lap line (docs/41); off keeps the free-drive slice with the controls live from tick 0.
+    pub race: bool,
+    pub laps: u32,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { level: "downtown".into(), subtrack: 'a', car: "musclecar_12".into(), slot: 1, crop: None }
+        Options { level: "downtown".into(), subtrack: 'a', car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS }
     }
 }
 
@@ -30,6 +35,16 @@ pub struct Tick {
     pub origin: V3,
     pub rot: [f32; 4],
     pub report: Report,
+    /// The car was moved by a respawn or a replay: no interpolation towards this state.
+    pub teleported: bool,
+    pub replaying: bool,
+}
+
+/// Buttons of the driver as levels; the sim acts on the rising edge.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Buttons {
+    pub rewind: bool,
+    pub respawn: bool,
 }
 
 pub struct Sim {
@@ -37,6 +52,11 @@ pub struct Sim {
     pub car: Car,
     pub ticks: u64,
     pub start: (V3, ss_physics::Quat),
+    pub track: Option<Track>,
+    pub race: Option<Race>,
+    pub rewind: CarRewind,
+    buttons: Buttons,
+    last_report: Report,
 }
 
 impl Sim {
@@ -61,14 +81,67 @@ impl Sim {
         let q = frame_from_forward_up(v3(r[0][0], r[0][1], r[0][2]), v3(r[1][0], r[1][1], r[1][2]));
         let origin = v3(p[0], p[1], p[2]);
         let car = Car::spawn(&mut level.world, spec, origin, q);
-        Ok(Sim { level, car, ticks: 0, start: (origin, q) })
+        let (track, race) = if o.race { (Some(Track::load(a, lv, o.subtrack)?), Some(Race::new(o.laps))) } else { (None, None) };
+        Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, rewind: CarRewind::default(), buttons: Buttons::default(), last_report: Report::default() })
     }
 
     pub fn tick(&mut self, c: &Controls) -> Tick {
-        self.level.world.step();
-        let report = self.car.update(&mut self.level.world, c, &self.level.materials, FIXED_DT);
+        self.tick_with(c, Buttons::default())
+    }
+
+    /// One fixed step: the race and the replay gate the controls, the rewind button and the respawn button act on their rising edge, then
+    /// restore, physics, record (docs/26), then the race sees the new position.
+    pub fn tick_with(&mut self, c: &Controls, b: Buttons) -> Tick {
+        let pressed = Buttons { rewind: b.rewind && !self.buttons.rewind, respawn: b.respawn && !self.buttons.respawn };
+        self.buttons = b;
+        let mut teleported = false;
+        let busy = self.rewind.replaying() || self.race.as_ref().is_some_and(Race::locked);
+        if pressed.respawn && !busy {
+            teleported = self.respawn();
+        }
+        if pressed.rewind && !busy {
+            self.rewind.request();
+        }
+        let hand_back = self.rewind.hand_back_left > 0.0;
+        if hand_back {
+            self.rewind.hand_back_left -= FIXED_DT;
+        }
+        let drive = if busy || hand_back { Controls::default() } else { *c };
+        let step = self.rewind.substep(&mut self.level.world, &mut self.car, |w, car| {
+            w.step();
+            let r = car.update(w, &drive, &self.level.materials, FIXED_DT);
+            self.last_report = r;
+        });
         self.ticks += 1;
+        teleported |= step.started;
+        let origin = self.car.origin(&self.level.world);
+        if let (Some(race), Some(track)) = (&mut self.race, &self.track) {
+            if teleported || step.ended {
+                race.teleported();
+            }
+            if !step.replaying {
+                race.update(track, [origin.x, origin.y, origin.z]);
+            }
+        }
         let q = self.level.world.body(self.car.body).tf.rot;
-        Tick { origin: self.car.origin(&self.level.world), rot: [q.x, q.y, q.z, q.w], report }
+        Tick { origin, rot: [q.x, q.y, q.z, q.w], report: self.last_report.clone(), teleported, replaying: step.replaying }
+    }
+
+    /// Back to the last checkpoint of the lap: the car stands there, stopped, facing the direction of travel (`Car::respawn`). The rewind
+    /// history is cleared: a replay never crosses the jump.
+    pub fn respawn(&mut self) -> bool {
+        let (Some(race), Some(track)) = (&self.race, &self.track) else { return false };
+        let Some((p, t)) = race.respawn_point(track) else { return false };
+        let forward = v3(t[0], t[1], t[2]);
+        let q = frame_from_forward_up(forward, v3(0.0, 1.0, 0.0));
+        self.car.respawn(&mut self.level.world, v3(p[0], p[1], p[2]), q);
+        self.rewind.manager.restart();
+        true
+    }
+
+    /// HUD data of the race (`None` without one). The other racers are not simulated yet.
+    pub fn hud(&self) -> Option<Hud> {
+        let (race, track) = (self.race.as_ref()?, self.track.as_ref()?);
+        Some(race.hud(0, race.place(track, &[])))
     }
 }
