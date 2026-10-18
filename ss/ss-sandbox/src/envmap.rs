@@ -101,7 +101,7 @@ pub struct EnvMap {
     sampler: wgpu::Sampler,
 }
 
-async fn load(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, path: &str) -> Option<Scene> {
+pub(crate) async fn load(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, path: &str) -> Option<Scene> {
     let d = crate::archives::entry(a.main, &path.to_ascii_lowercase())?;
     let m = Model::parse(&d).ok()?;
     let StreamLoc::Internal(s) = m.stream_loc(&d) else { return None };
@@ -126,7 +126,11 @@ fn view(r: [f32; 3], u: [f32; 3], f: [f32; 3], eye: [f32; 3]) -> [f32; 16] {
 /// position `eye + 1500 D`, with `D` the direction to the sun from the rig's `ReflectionMap/Sun` turns.
 pub fn sun_matrix(eye: [f32; 3], elevation: f32, rotation: f32, scale: f32) -> [f32; 16] {
     let (e, r) = (elevation * std::f32::consts::FRAC_PI_2, rotation * std::f32::consts::TAU);
-    let d = [-r.sin() * e.cos(), e.sin(), -r.cos() * e.cos()];
+    sprite_matrix(eye, [-r.sin() * e.cos(), e.sin(), -r.cos() * e.cos()], SUN_DISTANCE, scale)
+}
+
+/// A sprite of size `scale` facing the camera at `eye + distance D` (`0x7a2ed0` and the lens flare's `0x499220` build the same rows).
+pub fn sprite_matrix(eye: [f32; 3], d: [f32; 3], distance: f32, scale: f32) -> [f32; 16] {
     let x = [d[2], 0.0, -d[0]];
     let y = [-d[0] * d[1], d[0] * d[0] + d[2] * d[2], -d[1] * d[2]];
     let row = |v: [f32; 3]| [v[0] * scale, v[1] * scale, v[2] * scale, 0.0];
@@ -135,7 +139,7 @@ pub fn sun_matrix(eye: [f32; 3], elevation: f32, rotation: f32, scale: f32) -> [
     m[0..4].copy_from_slice(&x);
     m[4..8].copy_from_slice(&y);
     m[8..12].copy_from_slice(&z);
-    m[12..16].copy_from_slice(&[eye[0] + d[0] * SUN_DISTANCE, eye[1] + d[1] * SUN_DISTANCE, eye[2] + d[2] * SUN_DISTANCE, 1.0]);
+    m[12..16].copy_from_slice(&[eye[0] + d[0] * distance, eye[1] + d[1] * distance, eye[2] + d[2] * distance, 1.0]);
     m
 }
 

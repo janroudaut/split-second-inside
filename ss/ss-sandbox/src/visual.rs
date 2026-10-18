@@ -64,6 +64,8 @@ pub struct Visual {
     /// Motion blur and depth of field (docs/48 section 6), built when `SS_MB` or `SS_DOF` is set.
     effects: Option<(ss_scene::effects::Effects, Option<f32>, Option<ss_scene::effects::Dof>)>,
     prev_cam: RefCell<Option<ss_scene::Camera>>,
+    /// The sun's lens flare (docs/48 section 6.3), on whenever the level is lit and has the settings; `SS_NO_FLARE=1` switches it off.
+    flare: Option<crate::flare::Flare>,
     /// Game time of the previous picture, for the state fades.
     post_clock: std::cell::Cell<Option<f64>>,
 }
@@ -403,7 +405,11 @@ impl Visual {
             _ => None,
         };
         let (resolve, resolve_bind, mode) = resolve_pass(device, &targets, format, &lum);
-        Visual { env, far, prof: crate::prof::Prof::from_env(), sectors: map, shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats, powerplay: None, particle_pass: ss_scene::particles::ParticlePass::new(device, 4096), effects: effects_from_env(device, size), prev_cam: RefCell::new(None), post_clock: std::cell::Cell::new(None) }
+        let flare = match (&rig, lighting.is_some(), std::env::var_os("SS_NO_FLARE")) {
+            (Some(r), true, None) => crate::flare::Flare::new(device, queue, a, &tex, &lib, r, size, far).await,
+            _ => None,
+        };
+        Visual { env, far, prof: crate::prof::Prof::from_env(), sectors: map, shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats, powerplay: None, particle_pass: ss_scene::particles::ParticlePass::new(device, 4096), effects: effects_from_env(device, size), prev_cam: RefCell::new(None), flare, post_clock: std::cell::Cell::new(None) }
     }
 
     pub fn resize(&mut self, device: &wgpu::Device, format: wgpu::TextureFormat, size: (u32, u32)) {
@@ -415,6 +421,9 @@ impl Visual {
         (self.resolve, self.resolve_bind, self.mode) = (p, b, m);
         if let Some(p) = &self.post {
             p.borrow_mut().resize(device, size);
+        }
+        if let Some(f) = &mut self.flare {
+            f.resize(device, size);
         }
     }
 
@@ -571,6 +580,11 @@ impl Visual {
             let prev = self.prev_cam.replace(Some(cam));
             let mb = mb.zip(prev.as_ref()).map(|(g, p)| ss_scene::effects::MotionBlur::from_cameras(p, &cam, (w, h), g));
             fx.encode(device, queue, &self.targets, &cam, mb.as_ref(), dof.as_ref());
+            enc = device.create_command_encoder(&Default::default());
+        }
+        if let (true, Some(f)) = (lit, &self.flare) {
+            queue.submit([enc.finish()]);
+            f.render(device, queue, &cam, &self.targets.hdr);
             enc = device.create_command_encoder(&Default::default());
         }
         let posted = lit && self.post.as_ref().is_some_and(|p| p.borrow_mut().encode(&mut enc, &self.targets.hdr, target, self.format).is_ok());

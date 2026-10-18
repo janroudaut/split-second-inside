@@ -7,6 +7,7 @@ pub mod archives;
 pub mod audio;
 pub mod chase;
 pub mod envmap;
+pub mod flare;
 pub mod fx;
 pub mod hud;
 pub mod menu;
