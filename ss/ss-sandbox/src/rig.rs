@@ -14,13 +14,15 @@ pub struct Rig {
     pub sky_height: f32,
     /// `sslighting_radiosityTweaks`: `Lighting/Radiosity` tweak colour, then `Tweak` (the exponent applied to the baked vertex colour).
     pub radiosity: [f32; 4],
+    /// `Lighting/Params/Post Process`: the post-process settings file of the level archive (`params/<name>`).
+    pub post_file: String,
     /// `Lighting/ambience_vehicle`: ambient, sky and ground colours of a car.
     pub ambience_vehicle: [[f32; 3]; 3],
     /// `Lighting/kicker`: diffuse colour and the direction its light travels.
     pub kicker: ([f32; 3], [f32; 3]),
 }
 
-fn get(p: &Params, group: &str, name: &str) -> Option<f32> {
+pub(crate) fn get(p: &Params, group: &str, name: &str) -> Option<f32> {
     p.entries.iter().find(|e| e.group == group && e.name == name).and_then(|e| match e.value {
         Value::Float(v) => Some(v),
         Value::Int(v) => Some(v as f32),
@@ -73,6 +75,7 @@ impl Rig {
                 diffuse,
                 unlit_scale: f("Lighting/Emissive", "Sky Emissive Scale"),
             },
+            post_file: text(&p, "Lighting/Params", "Post Process").unwrap_or_default(),
             sky: text(&p, "Lighting/Sky", "Filename").unwrap_or_default(),
             sky_rotation: f("Lighting/Sky", "Rotation"),
             sky_height: f("Lighting/Sky", "Height"),

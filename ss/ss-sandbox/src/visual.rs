@@ -1,7 +1,9 @@
 //! The level and the car on the GPU, and the stand-in for the lighting stage that turns the G-buffer into a picture (docs/39 section 5).
 use crate::archives::Archives;
 use crate::rig::{self, Rig};
+use crate::post::Post;
 use crate::sim::Options;
+use std::cell::RefCell;
 use crate::chase;
 use crate::textures::Textures;
 use ss_assets::ark::{find, sniff, stream_hash, ArkSource, Kind};
@@ -31,8 +33,8 @@ pub struct Visual {
     pub level: Scene,
     /// The car body, placed as a whole by the car matrix; `None` when the model does not load.
     car_body: Option<Scene>,
-    /// One scene per wheel with its matrix in the car frame (front +x, front -x, rear +x, rear -x).
-    wheels: Vec<(Scene, [f32; 16])>,
+    /// One scene per wheel (front +x, front -x, rear +x, rear -x); the model is shared by the two wheels of an axle.
+    wheels: Vec<WheelDraw>,
     /// The sky object (`0x78ba90`): placed at the camera every frame.
     sky: Option<Scene>,
     lighting: Option<(LightPass, Rig)>,
@@ -42,6 +44,8 @@ pub struct Visual {
     resolve_bind: wgpu::BindGroup,
     mode: wgpu::Buffer,
     lum: Lum,
+    post: Option<RefCell<Post>>,
+    format: wgpu::TextureFormat,
     pub stats: LoadStats,
 }
 
@@ -95,7 +99,8 @@ async fn load_car(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, 
     if let Some(r) = rig {
         car_constants(&mut scene, r, rig::palette(a, car, 0));
     }
-    let r = scene.add_model_textured(device, Some((queue, tex)), &m, &d[s..], &[lib], 1).await;
+    let scoped = tex.scoped(&format!("vehicles/bodies/{car}/{car}.textures"));
+    let r = scene.add_model_textured(device, Some((queue, &scoped)), &m, &d[s..], &[lib], 1).await;
     stats.draws += r.draws;
     stats.build_errors += r.build_errors.len();
     if stats.first_error.is_none() {
@@ -123,28 +128,69 @@ fn car_constants(scene: &mut Scene, r: &Rig, palette: Option<[[f32; 3]; 3]>) {
     }
 }
 
-/// Wheel model entries of the resident archive (front, rear), chosen by `SS_WHEEL=<front hex>,<rear hex>` while the naming is open.
-const DEFAULT_WHEELS: &str = "1f008d6c,09ca4190";
+struct WheelDraw {
+    scene: Scene,
+    rest: [f32; 3],
+    right: bool,
+}
 
-async fn load_wheels(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, car: &str, stats: &mut LoadStats) -> Vec<(Scene, [f32; 16])> {
+/// Where a wheel is in the car frame and how it turns: hub centre, steering yaw and spin angle (radians).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WheelPose {
+    pub centre: [f32; 3],
+    pub steer: f32,
+    pub spin: f32,
+}
+
+/// Wheel poses from the car state: the ray start of the suspension lowered by its length (`0x8bd9e0` geometry, docs/36), the steering
+/// angle on the front pair, the rim travel of each wheel object (`+0x44`, metres: its rate is the rim speed) over the radius.
+pub fn wheel_poses(car: &ss_driving::car::Car, report: &ss_driving::car::Report) -> [WheelPose; 4] {
+    std::array::from_fn(|k| {
+        let l = car.sim.susp.local[k];
+        let s = &car.spec.settings.suspension;
+        let radius = if k < 2 { s.front_axle_wheel_radius } else { s.rear_axle_wheel_radius };
+        WheelPose { centre: [l[0], l[1] - report.lengths[k], l[2]], steer: if k < 2 { report.steer_angle } else { 0.0 }, spin: car.sim.wheels[k].angle / radius }
+    })
+}
+
+fn rot_x(a: f32) -> [f32; 16] {
+    let (s, c) = a.sin_cos();
+    [1., 0., 0., 0., 0., c, s, 0., 0., -s, c, 0., 0., 0., 0., 1.]
+}
+
+fn rot_y(a: f32) -> [f32; 16] {
+    let (s, c) = a.sin_cos();
+    [c, 0., -s, 0., 0., 1., 0., 0., s, 0., c, 0., 0., 0., 0., 1.]
+}
+
+/// Matrix of a wheel in the car frame: spin about the axle, the left wheel is the right model turned half a turn (so its spin reverses), then steering and placement.
+fn wheel_matrix(right: bool, p: &WheelPose) -> [f32; 16] {
+    use ss_scene::scene::{mul, IDENTITY};
+    let mut t = IDENTITY;
+    t[12..15].copy_from_slice(&p.centre);
+    let spin = rot_x(if right { p.spin } else { -p.spin });
+    let side = if right { IDENTITY } else { rot_y(std::f32::consts::PI) };
+    mul(&mul(&mul(&spin, &side), &rot_y(p.steer)), &t)
+}
+
+/// Wheel models of the car: `vehicles/bodies/<car>/<car>_fw_high.model` and `_bw_high.model`, the rule of the vehicle model-set loader `0xac92b0`
+/// (`<car>_<fw|bw>` + LOD name + `.model`, LOD names `High Mid Low XLow` from `0xd54354`), with the textures of `<car>_whls.textures`.
+/// `SS_WHEEL_LOD=mid` picks another detail level.
+async fn load_wheels(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, car: &str, stats: &mut LoadStats) -> Vec<WheelDraw> {
     let mut out = Vec::new();
-    let sel = std::env::var("SS_WHEEL").unwrap_or_else(|_| DEFAULT_WHEELS.into());
-    let hashes: Vec<u32> = sel.split(',').filter_map(|h| u32::from_str_radix(h, 16).ok()).collect();
+    let lod = std::env::var("SS_WHEEL_LOD").unwrap_or_else(|_| "high".into());
     let Some(centres) = crate::archives::entry(a.resident, &format!("vehicles/handling/configs/{car}.rdata")).and_then(|d| ss_driving::car::wheel_centres(&d)) else { return out };
+    let scoped = tex.scoped(&format!("vehicles/bodies/{car}/{car}_whls.textures"));
     for (i, c) in centres.iter().enumerate() {
-        let Some(&h) = hashes.get(usize::from(i >= 2)).or(hashes.first()) else { break };
-        let Some(e) = find(a.resident.entries(), h) else { continue };
-        let Some(d) = a.resident.read(e) else { continue };
+        let axle = if i < 2 { "fw" } else { "bw" };
+        let Some(d) = crate::archives::entry(a.resident, &format!("vehicles/bodies/{car}/{car}_{axle}_{lod}.model")) else { continue };
         let Ok(m) = Model::parse(&d) else { continue };
         let StreamLoc::Internal(s) = m.stream_loc(&d) else { continue };
         let mut scene = Scene::new(device, queue);
-        let r = scene.add_model_textured(device, Some((queue, tex)), &m, &d[s..], &[lib], 1).await;
+        let r = scene.add_model_textured(device, Some((queue, &scoped)), &m, &d[s..], &[lib], 1).await;
         stats.draws += r.draws;
         scene.finish();
-        let flip = if c[0] < 0.0 { [-1., 0., 0., 0., 0., 1., 0., 0., 0., 0., -1., 0., 0., 0., 0., 1.] } else { ss_scene::scene::IDENTITY };
-        let mut t = ss_scene::scene::IDENTITY;
-        t[12..15].copy_from_slice(&c[..3]);
-        out.push((scene, ss_scene::scene::mul(&flip, &t)));
+        out.push(WheelDraw { scene, rest: [c[0], c[1], c[2]], right: c[0] >= 0.0 });
     }
     out
 }
@@ -205,8 +251,13 @@ impl Visual {
         (stats.textures_requested, stats.textures_uploaded) = level.texture_counts();
         let targets = Targets::new(device, size.0, size.1);
         let lum = Lum::new(device);
+        let caps = ss_render::targets::Caps { rgba16f: true, r32f: true, depth: None };
+        let post = match &rig {
+            Some(r) if !format.is_srgb() && std::env::var_os("SS_NO_POST").is_none() => Post::new(device, caps, a, r, size).map_err(|e| stats.first_error.get_or_insert(e)).ok().map(RefCell::new),
+            _ => None,
+        };
         let (resolve, resolve_bind, mode) = resolve_pass(device, &targets, format, &lum);
-        Visual { lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats }
+        Visual { post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats }
     }
 
     pub fn resize(&mut self, device: &wgpu::Device, format: wgpu::TextureFormat, size: (u32, u32)) {
@@ -216,18 +267,44 @@ impl Visual {
         self.targets = Targets::new(device, size.0, size.1);
         let (p, b, m) = resolve_pass(device, &self.targets, format, &self.lum);
         (self.resolve, self.resolve_bind, self.mode) = (p, b, m);
+        if let Some(p) = &self.post {
+            p.borrow_mut().resize(device, size);
+        }
+    }
+
+    /// `SS_ORBIT=<yaw degrees>,<distance>,<height>` replaces the camera by one circling the car (inspection of the model from any side).
+    fn orbit(car: &CarPlacement, camera: &ss_camera::Camera) -> Option<ss_camera::Camera> {
+        let spec = std::env::var("SS_ORBIT").ok()?;
+        let v: Vec<f32> = spec.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+        let [yaw, dist, h] = v[..] else { return None };
+        let m = &car.model;
+        let (s, c) = yaw.to_radians().sin_cos();
+        let axis = |i: usize, k: f32| [m[4 * i] * k, m[4 * i + 1] * k, m[4 * i + 2] * k];
+        let target = [m[12] + m[4] * 0.35, m[13] + m[5] * 0.35, m[14] + m[6] * 0.35];
+        let off: Vec<[f32; 3]> = vec![axis(0, dist * s), axis(2, dist * c), axis(1, h)];
+        let eye: [f32; 3] = std::array::from_fn(|j| target[j] + off[0][j] + off[1][j] + off[2][j]);
+        let mut f: [f32; 3] = std::array::from_fn(|j| target[j] - eye[j]);
+        let n = f.iter().map(|x| x * x).sum::<f32>().sqrt();
+        f = f.map(|x| x / n);
+        let mut r = [f[2], 0.0, -f[0]];
+        let rn = (r[0] * r[0] + r[2] * r[2]).sqrt().max(1e-6);
+        r = r.map(|x| x / rn);
+        let u = [f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]];
+        Some(ss_camera::Camera { pos: eye, basis: [r, u, f], fov: 0.6, near: 0.1, ..camera.clone() })
     }
 
     /// Draws one frame into `target` (a view of the format given to `new`); `car_model` places the car mesh.
     pub fn render(&self, device: &wgpu::Device, queue: &wgpu::Queue, target: &wgpu::TextureView, camera: &ss_camera::Camera, car: &CarPlacement, view: ViewMode) {
         let (w, h) = self.targets.size;
-        let cam = chase::scene_camera(camera, w, h);
+        let orbit = Self::orbit(car, camera);
+        let cam = chase::scene_camera(orbit.as_ref().unwrap_or(camera), w, h);
         self.level.set_camera(queue, &cam);
         if let Some(b) = &self.car_body {
             b.set_camera_model(queue, &cam, &car.model);
         }
-        for (w, local) in &self.wheels {
-            w.set_camera_model(queue, &cam, &ss_scene::scene::mul(local, &car.model));
+        for (k, w) in self.wheels.iter().enumerate() {
+            let pose = car.wheels.map_or(WheelPose { centre: w.rest, ..Default::default() }, |p| p[k]);
+            w.scene.set_camera_model(queue, &cam, &ss_scene::scene::mul(&wheel_matrix(w.right, &pose), &car.model));
         }
         if let (Some(sky), Some((_, rig))) = (&self.sky, &self.lighting) {
             let (s, c) = rig.sky_rotation.to_radians().sin_cos();
@@ -243,7 +320,7 @@ impl Visual {
         let mut enc = device.create_command_encoder(&Default::default());
         let mut scenes = vec![(&self.level, &cam)];
         scenes.extend(self.car_body.iter().map(|b| (b, &cam)));
-        scenes.extend(self.wheels.iter().map(|(w, _)| (w, &cam)));
+        scenes.extend(self.wheels.iter().map(|w| (&w.scene, &cam)));
         scenes.extend(self.sky.iter().map(|b| (b, &cam)));
         Scene::render_gbuffer(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0]);
         if self.car_body.is_none() && self.wheels.is_empty() {
@@ -258,10 +335,11 @@ impl Visual {
                 Scene::render_forward(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0], true);
             }
         }
-        if lit {
+        let posted = lit && self.post.as_ref().is_some_and(|p| p.borrow_mut().encode(&mut enc, &self.targets.hdr, target, self.format).is_ok());
+        if lit && !posted {
             self.lum.encode(device, &mut enc, &self.targets);
         }
-        {
+        if !posted {
             let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("resolve"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } })],
@@ -313,6 +391,8 @@ pub struct CarPlacement {
     pub half: [f32; 3],
     /// Box centre in the car frame.
     pub center: [f32; 3],
+    /// Wheel poses of the car state; `None` draws the wheels at their rest position.
+    pub wheels: Option<[WheelPose; 4]>,
 }
 
 /// Untextured box drawn into the G-buffer where the car body mesh would be (the body model is not renderable yet, docs/39 section 7).

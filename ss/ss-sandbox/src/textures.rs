@@ -73,6 +73,32 @@ impl<'a> Textures<'a> {
     }
 }
 
+/// The textures of one resident container first (a car's `<car>.textures` or `<car>_whls.textures`), then the shared map: the same
+/// texture name is in many cars' containers, and each model reads its own car's.
+pub struct Scoped<'a, 'b> {
+    base: &'b Textures<'a>,
+    container: u32,
+}
+
+impl<'a> Textures<'a> {
+    pub fn scoped<'b>(&'b self, container_path: &str) -> Scoped<'a, 'b> {
+        Scoped { base: self, container: ss_level::names::hash(container_path) }
+    }
+}
+
+impl TextureLoader for Scoped<'_, '_> {
+    fn dds(&self, hash: u32) -> Option<Vec<u8>> {
+        if let Some(c) = self.base.container(true, self.container) {
+            if let Some(k) = c.1.entries.iter().position(|e| e.hash == hash) {
+                if let Some(i) = c.1.image_of_entry(k) {
+                    return Some(c.0[c.1.images[i].clone()].to_vec());
+                }
+            }
+        }
+        self.base.dds(hash)
+    }
+}
+
 impl TextureLoader for Textures<'_> {
     fn dds(&self, hash: u32) -> Option<Vec<u8>> {
         match *self.map.get(&hash)? {

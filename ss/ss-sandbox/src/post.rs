@@ -1,0 +1,68 @@
+//! The post chain of the sandbox view (docs/40 section 7): `ss_render::PostChain` on the lit `color` target, with the settings of the rig's
+//! `PostProcess_<Level>_<Rig>.params`. The mapping of the settings onto the shader registers is an inference (docs/29 section 4, docs/40).
+use crate::archives::{entry, Archives};
+use crate::rig::{get, Rig};
+use ss_assets::params::parse;
+use ss_render::graph::PostParams;
+use ss_render::post::{Bright, Curve, ExpLum, Exposure, LogLum, PostChain, Tone};
+use ss_render::targets::{Caps, RenderTargets, TargetId};
+
+/// Frames of adaptation run before the first picture, so that a still frame shows the settled exposure.
+const PRIME_FRAMES: u32 = 90;
+
+pub struct Post {
+    chain: PostChain,
+    rt: RenderTargets,
+    pub params: PostParams,
+    primed: bool,
+}
+
+/// `PostProcess/SSToneMapper` and `SSBloom` of a settings file.
+pub fn params_of(text: &[u8]) -> Option<PostParams> {
+    let p = parse(text);
+    let t = |n: &str| get(&p, "PostProcess/SSToneMapper", n);
+    let b = |n: &str| get(&p, "PostProcess/SSBloom", n);
+    let (key, scale, speed) = (t("c; Exposure Key")?, t("e; Exposure Scale")?, t("d; Exposure Speed")?);
+    let (lo, hi, white) = (t("f; Min Average Luminance")?, t("g; Max Average Luminance")?, t("b; White Luminance")?);
+    // Filmic curve: with White Luminance 1 the extended Reinhard curve is the identity [inf]; toe is g, shoulder is w, K maps `white` to 1.
+    let (g, w) = (t("j; Filmic Toe").unwrap_or(1.0), t("k; Filmic Shoulder").unwrap_or(1.0));
+    let k = (white.powf(g) + w) / white.powf(g);
+    // ExpLuminance feeds its previous texel back as a log luminance: only mul 1 and add 0 keep a fixed point at the average [inf]; the texel is clamped to 1 luminance.
+    let exposure = Exposure { a: key, b: scale };
+    let q = 1.0 / 64.0;
+    Some(PostParams {
+        log: LogLum { taps: [[-q, -q], [q, -q], [-q, q], [q, q]], lo, hi },
+        exp: ExpLum { rate: speed, mix: 1.0, mul: 1.0, add: 0.0 },
+        bright: Bright { exposure: Exposure { a: exposure.a, b: b("g; Exposure Scale").unwrap_or(1.0) }, threshold: b("b; Threshold")?, tone: [b("c; Tone_r")?, b("c; Tone_g")?, b("c; Tone_b")?] },
+        tone: Tone { exposure, curve: Curve::Filmic { g, w, k }, bloom_curve: Some(b("f; Curve")?), gamma: true },
+        blur_passes: b("d; Blur Passes")? as u32,
+        blur_sigma: b("e; Blur Amount")? * 0.5,
+    })
+}
+
+impl Post {
+    pub fn new(device: &wgpu::Device, adapter_caps: Caps, a: &Archives, rig: &Rig, size: (u32, u32)) -> Result<Post, String> {
+        let text = entry(a.main, &format!("params/{}", rig.post_file.to_ascii_lowercase())).ok_or_else(|| format!("no post-process file {}", rig.post_file))?;
+        let params = params_of(&text).ok_or("post-process file without tone mapper or bloom settings")?;
+        let rt = RenderTargets::new(device, adapter_caps, size.0, size.1).map_err(|e| e.0)?;
+        Ok(Post { chain: PostChain::new(device), rt, params, primed: false })
+    }
+
+    pub fn resize(&mut self, device: &wgpu::Device, size: (u32, u32)) {
+        if let Ok(rt) = RenderTargets::new(device, self.rt.caps, size.0, size.1) {
+            self.rt = rt;
+            self.primed = false;
+        }
+    }
+
+    /// Copies `hdr` into the chain's `Scene` target and tone-maps it into `out`.
+    pub fn encode(&mut self, enc: &mut wgpu::CommandEncoder, hdr: &wgpu::Texture, out: &wgpu::TextureView, format: wgpu::TextureFormat) -> Result<(), String> {
+        let (w, h) = self.rt.size;
+        enc.copy_texture_to_texture(hdr.as_image_copy(), self.rt.texture(TargetId::Scene).as_image_copy(), wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 });
+        if !self.primed {
+            self.chain.adapt(enc, &self.rt, &self.params, PRIME_FRAMES);
+            self.primed = true;
+        }
+        self.chain.frame(enc, &self.rt, &self.params, out, format).map_err(|e| e.0)
+    }
+}

@@ -61,6 +61,18 @@ fn fs_log_lum(in: VsOut) -> @location(0) vec4<f32> {
 }
 
 @fragment
+fn fs_lum_mean(in: VsOut) -> @location(0) vec4<f32> {
+    let n = textureDimensions(lum_a);
+    var acc = 0.0;
+    for (var y = 0u; y < n.y; y++) {
+        for (var x = 0u; x < n.x; x++) {
+            acc += textureLoad(lum_a, vec2<i32>(i32(x), i32(y)), 0).x;
+        }
+    }
+    return vec4<f32>(acc / f32(n.x * n.y), 0.0, 0.0, 1.0);
+}
+
+@fragment
 fn fs_exp_lum(in: VsOut) -> @location(0) vec4<f32> {
     let px = vec2<i32>(in.pos.xy);
     let x = textureLoad(lum_a, px, 0).x;

@@ -10,6 +10,7 @@ pub enum PassId {
     DownQuart,
     DownEight,
     LogLum,
+    LumMean,
     ExpLum,
     CopyLast,
     Bright,
@@ -41,8 +42,8 @@ pub const SLOTS: [Slot; 14] = [
     Slot::Pass(PassSpec { id: PassId::DownQuart, shader: "DownSample2x2", reads: &[T::HalfHdr], writes: T::QuartHdr }),
     Slot::Pass(PassSpec { id: PassId::DownEight, shader: "DownSample2x2", reads: &[T::QuartHdr], writes: T::EightHdr }),
     Slot::Pass(PassSpec { id: PassId::LogLum, shader: "LogLuminance", reads: &[T::EightHdr], writes: T::AlZero }),
-    Slot::Todo("luminance reduction between the 16x16 log texture and the average texel: shaders and passes not identified [?]; AL_Two_ unused"),
-    Slot::Pass(PassSpec { id: PassId::ExpLum, shader: "ExpLuminance", reads: &[T::AlZero, T::LastAvgLuminance], writes: T::AlOne }),
+    Slot::Pass(PassSpec { id: PassId::LumMean, shader: "(mean of the 16x16 texels)", reads: &[T::AlZero], writes: T::AlTwo }),
+    Slot::Pass(PassSpec { id: PassId::ExpLum, shader: "ExpLuminance", reads: &[T::AlTwo, T::LastAvgLuminance], writes: T::AlOne }),
     Slot::Pass(PassSpec { id: PassId::CopyLast, shader: "(texture copy)", reads: &[T::AlOne], writes: T::LastAvgLuminance }),
     Slot::Pass(PassSpec { id: PassId::Bright, shader: "SSBloomBrightPassExp", reads: &[T::QuartHdr, T::AlOne], writes: T::EightHdr }),
     Slot::Pass(PassSpec { id: PassId::Blur, shader: "GaussianFilter", reads: &[T::EightHdr], writes: T::EightHdr }),
@@ -86,6 +87,18 @@ impl PostChain {
     /// Runs the chain from `Scene` to `out`. `out_format` must not be sRGB (decision C3).
     pub fn frame(&mut self, enc: &mut wgpu::CommandEncoder, rt: &RenderTargets, p: &PostParams, out: &wgpu::TextureView, out_format: wgpu::TextureFormat) -> Result<(), RenderError> {
         post::check_output_format(out_format)?;
+        self.run(enc, rt, p, Some((out, out_format)));
+        Ok(())
+    }
+
+    /// Only the luminance adaptation of `frame`, `steps` times over the same `Scene`: the exposure a viewer would have after that many frames (the first frame has no previous luminance).
+    pub fn adapt(&mut self, enc: &mut wgpu::CommandEncoder, rt: &RenderTargets, p: &PostParams, steps: u32) {
+        for _ in 0..steps {
+            self.run(enc, rt, p, None);
+        }
+    }
+
+    fn run(&mut self, enc: &mut wgpu::CommandEncoder, rt: &RenderTargets, p: &PostParams, out: Option<(&wgpu::TextureView, wgpu::TextureFormat)>) {
         let none = post::Uniforms::default();
         let v = |id| Some(rt.view(id));
         let texel = |id: T| {
@@ -102,14 +115,18 @@ impl PostChain {
                 PassId::LogLum => {
                     self.draw(enc, Pass::LogLum, &p.log.pack(), &Inputs { a: v(T::EightHdr), ..Default::default() }, rt.view(T::AlZero), rt.format(T::AlZero));
                 }
+                PassId::LumMean => {
+                    self.draw(enc, Pass::LumMean, &none, &Inputs { lum_a: v(T::AlZero), ..Default::default() }, rt.view(T::AlTwo), rt.format(T::AlTwo));
+                }
                 PassId::ExpLum => {
-                    let inp = Inputs { lum_a: v(T::AlZero), lum_b: v(T::LastAvgLuminance), ..Default::default() };
+                    let inp = Inputs { lum_a: v(T::AlTwo), lum_b: v(T::LastAvgLuminance), ..Default::default() };
                     self.draw(enc, Pass::ExpLum, &p.exp.pack(), &inp, rt.view(T::AlOne), rt.format(T::AlOne));
                 }
                 PassId::CopyLast => {
                     let size = rt.texture(T::AlOne).size();
                     enc.copy_texture_to_texture(rt.texture(T::AlOne).as_image_copy(), rt.texture(T::LastAvgLuminance).as_image_copy(), size);
                 }
+                PassId::Bright | PassId::Blur | PassId::ToneMap if out.is_none() => {}
                 PassId::Bright => {
                     let inp = Inputs { a: v(T::QuartHdr), lum_a: v(T::AlOne), ..Default::default() };
                     self.draw(enc, Pass::Bright, &p.bright.pack(), &inp, rt.view(T::EightHdr), rt.format(T::EightHdr));
@@ -123,12 +140,12 @@ impl PostChain {
                     }
                 }
                 PassId::ToneMap => {
+                    let (out, out_format) = out.expect("guarded above");
                     let inp = Inputs { a: v(T::Scene), b: v(T::EightHdr), lum_a: v(T::AlOne), ..Default::default() };
                     self.draw(enc, Pass::Tonemap(p.tone), &p.tone.pack(), &inp, out, out_format);
                 }
             }
         }
-        Ok(())
     }
 }
 

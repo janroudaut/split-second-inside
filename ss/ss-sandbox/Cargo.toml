@@ -8,6 +8,7 @@ wgpu.workspace = true
 ss-assets = { path = "../ss-assets" }
 ss-materials = { path = "../ss-materials" }
 ss-scene = { path = "../ss-scene" }
+ss-render = { path = "../ss-render" }
 ss-level = { path = "../ss-level" }
 ss-driving = { path = "../ss-driving" }
 ss-physics = { path = "../ss-physics" }
