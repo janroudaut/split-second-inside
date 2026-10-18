@@ -184,7 +184,7 @@ fn read_quat(c: &mut Cur, kind: u8) -> Result<[f32; 4], Error> {
     let b = c.take(n)?;
     let le = |b: &[u8]| b.iter().rev().fold(0u64, |a, &x| a << 8 | x as u64);
     let q = match kind {
-        0 => { if std::env::var_os("PPDBG").is_some() { eprintln!("polar {:08x}", le(b)); } polar32(le(b) as u32) }
+        0 => polar32(le(b) as u32),
         1 => three_comp(12, le(b)),
         2 => {
             // three 16-bit words: 15 bits of component and one spare bit each; the spares carry the shift (words 0, 1) and the sign (word 2)
@@ -200,9 +200,6 @@ fn read_quat(c: &mut Cur, kind: u8) -> Result<[f32; 4], Error> {
         5 => std::array::from_fn(|i| f32::from_le_bytes([b[4 * i], b[4 * i + 1], b[4 * i + 2], b[4 * i + 3]])),
         k => return bad(format!("rotation quantization {k} is not decoded")),
     };
-    if std::env::var_os("PPDBG").is_some() && (q.iter().map(|x| x * x).sum::<f32>() - 1.0).abs() > 1e-2 {
-        eprintln!("non-unit kind {kind} bytes {b:02x?} -> {q:?}");
-    }
     Ok(q)
 }
 
@@ -315,27 +312,6 @@ impl Spline {
             blocks.push(tracks);
         }
         Ok(Spline { duration: raw.duration, num_frames: raw.num_frames, block_duration: raw.block_duration, frame_duration: raw.frame_duration, blocks })
-    }
-
-    /// Debug: (rotation kind-agnostic) largest angle in degrees between consecutive control points of dynamic rotations.
-    pub fn max_cp_step(&self) -> (f32, usize, usize) {
-        let mut worst = (0.0f32, 0usize, 0usize);
-        for (b, blk) in self.blocks.iter().enumerate() {
-            for (t, tr) in blk.iter().enumerate() {
-                if let RotChan::Dynamic { points, .. } = &tr.rot {
-                    for w in points.windows(2) {
-                        let d: f32 = w[0].iter().zip(&w[1]).map(|(a, b)| a * b).sum::<f32>().abs().min(1.0);
-                        let ang = d.acos().to_degrees() * 2.0;
-                        if ang > worst.0 { worst = (ang, b, t); }
-                    }
-                }
-            }
-        }
-        worst
-    }
-
-    pub fn debug_rot(&self, b: usize, t: usize) -> Vec<[f32; 4]> {
-        match &self.blocks[b][t].rot { RotChan::Dynamic { points, .. } => points.clone(), RotChan::Static(q) => vec![*q], RotChan::Default => vec![] }
     }
 
     pub fn tracks(&self) -> usize {

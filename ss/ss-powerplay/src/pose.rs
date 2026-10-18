@@ -106,19 +106,11 @@ mod tests {
 
     #[test]
     fn inverse_round_trips() {
-        let a = Affine::from_transform(&Transform { t: [1.0, 2.0, 3.0], q: [0.1, 0.5, -0.3, 0.8], s: [1.0; 3] });
-        let a = Affine::from_transform(&Transform { q: normalise(a_q()), ..Transform { t: [1.0, 2.0, 3.0], q: [0.0, 0.0, 0.0, 1.0], s: [1.0, 2.0, 0.5] } });
+        let q = [0.1f32, 0.5, -0.3, 0.8];
+        let n = q.iter().map(|x| x * x).sum::<f32>().sqrt();
+        let a = Affine::from_transform(&Transform { t: [1.0, 2.0, 3.0], q: q.map(|x| x / n), s: [1.0, 2.0, 0.5] });
         let p = [0.3, -1.0, 2.0];
         let r = a.inverse().apply(a.apply(p));
         assert!((0..3).all(|i| (r[i] - p[i]).abs() < 1e-5), "{r:?}");
-    }
-
-    fn a_q() -> [f32; 4] {
-        [0.1, 0.5, -0.3, 0.8]
-    }
-
-    fn normalise(q: [f32; 4]) -> [f32; 4] {
-        let n = q.iter().map(|x| x * x).sum::<f32>().sqrt();
-        q.map(|x| x / n)
     }
 }

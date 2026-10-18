@@ -106,9 +106,6 @@ impl Layer {
             }
             scene.finish();
             scene.no_cull = true;
-            if std::env::var_os("SS_PP_DEBUG").is_some() {
-                eprintln!("model {path}: draws {} passes {:?} failures {:?} constants {:?}", scene.draw_count(), scene.pass_counts(), scene.failures().take(2).collect::<Vec<_>>(), scene.engine_constants());
-            }
             draws.insert(path, Draw { scene, bones, model: ss_scene::scene::IDENTITY, visible: false });
         }
         let w = lib.defs[def].world[3];
@@ -130,10 +127,6 @@ impl Layer {
     /// One fixed tick on `world`; the animated models are posed for the render that follows.
     pub fn tick(&mut self, queue: &wgpu::Queue, world: &mut World, vehicles: &[Vehicle], dynamic: &[BodyId]) {
         let out = self.pp.step(world, vehicles, dynamic);
-        if std::env::var_os("SS_PP_DEBUG").is_some() && self.pp.runner.ticks % 60 == 1 {
-            let drawn = out.pieces.iter().filter(|p| p.visible && self.draws.contains_key(&p.model)).count();
-            eprintln!("powerplay tick {} pieces {} visible {} drawable {drawn} events {}", self.pp.runner.ticks, out.pieces.len(), out.pieces.iter().filter(|p| p.visible).count(), out.events.len());
-        }
         for d in self.draws.values_mut() {
             d.visible = false;
         }
