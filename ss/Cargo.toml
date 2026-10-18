@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["ss-engine", "ss-pad", "ss-render", "ss-native", "ss-web", "ss-shader", "ss-game", "ss-rewind", "ss-physics", "ss-assets", "ss-camera", "ss-audio-formats", "ss-gfx-formats", "ss-gfx-vm", "ss-vehicle", "ss-display", "ss-ai", "ss-materials", "ss-level", "ss-driving", "ss-scene", "ss-sandbox", "ss-audio", "ss-hud", "ss-powerplay", "ss-frontend", "ss-settings", "ss-career"]
+members = ["ss-engine", "ss-pad", "ss-render", "ss-native", "ss-web", "ss-shader", "ss-game", "ss-rewind", "ss-physics", "ss-assets", "ss-camera", "ss-audio-formats", "ss-gfx-formats", "ss-gfx-vm", "ss-vehicle", "ss-display", "ss-ai", "ss-materials", "ss-level", "ss-driving", "ss-scene", "ss-sandbox", "ss-audio", "ss-hud", "ss-powerplay", "ss-frontend", "ss-settings", "ss-particles", "ss-career"]
 
 [workspace.package]
 version = "0.1.0"

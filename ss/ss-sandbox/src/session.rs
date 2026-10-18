@@ -15,6 +15,8 @@ pub struct Session {
     /// The start cinematic while it plays; the chase camera is cut in when it ends.
     pub intro: Option<Intro>,
     camera_latch: bool,
+    /// Particle effects of the car (docs/48); on with `SS_FX`.
+    pub fx: Option<crate::fx::Fx>,
 }
 
 fn transform(t: &Tick) -> Transform {
@@ -45,7 +47,8 @@ impl Session {
         let first = subject(&sim.car, &sim.level.world);
         let mut chase = Chase::new(chase_params(a, &o.car)?, &first).with_alternates(bumper_params(a, &o.car).ok(), bonnet_params(a, &o.car).ok());
         chase.set_kind(o.camera, &first);
-        Ok(Session { sim, chase, pose: StatePair::new(start), last: None, intro, camera_latch: false })
+        let fx = if crate::fx::Fx::from_env() { crate::fx::Fx::new(a, o, &mut sim) } else { None };
+        Ok(Session { sim, chase, pose: StatePair::new(start), last: None, intro, camera_latch: false, fx })
     }
 
     pub fn tick(&mut self, c: &Controls) -> &Tick {
@@ -55,6 +58,9 @@ impl Session {
     /// A respawn or the first frame of a replay is a cut: the pose and the camera jump instead of sliding there.
     pub fn tick_with(&mut self, c: &Controls, b: Buttons) -> &Tick {
         let t = self.sim.tick_with(c, b);
+        if let Some(f) = &mut self.fx {
+            f.tick(&self.sim, &t);
+        }
         let tf = transform(&t);
         let subject = subject(&self.sim.car, &self.sim.level.world);
         if t.teleported {
@@ -96,8 +102,12 @@ impl Session {
     pub fn frame(&self, alpha: f32) -> (ss_camera::Camera, CarPlacement) {
         let t = self.pose.sample(alpha);
         let h = self.sim.car.spec.half;
-        let car = CarPlacement { model: model_matrix(t.pos, t.rot.0), half: [h.x, h.y, h.z], center: [0.0, ss_driving::car::CHASSIS_CLEARANCE + h.y, 0.0], wheels: self.last.as_ref().map(|l| crate::visual::wheel_poses(&self.sim.car, &l.report)) };
-        (self.intro.as_ref().map_or_else(|| self.chase.at(alpha), |i| i.at(alpha)), car)
+        let mut car = CarPlacement { model: model_matrix(t.pos, t.rot.0), half: [h.x, h.y, h.z], center: [0.0, ss_driving::car::CHASSIS_CLEARANCE + h.y, 0.0], wheels: self.last.as_ref().map(|l| crate::visual::wheel_poses(&self.sim.car, &l.report)), particles: Vec::new() };
+        let cam = self.intro.as_ref().map_or_else(|| self.chase.at(alpha), |i| i.at(alpha));
+        if let Some(f) = &self.fx {
+            car.particles = f.sprites(cam.pos);
+        }
+        (cam, car)
     }
 }
 

@@ -88,11 +88,14 @@ impl DisplayHost for Host<'_> {
         if self.frame % self.cfg.every.max(1) != 0 && self.frame != self.cfg.frames {
             return;
         }
-        let (mut cam, car) = self.session.frame(alpha);
+        let (mut cam, mut car) = self.session.frame(alpha);
         if let (Some(l), Some(v)) = (&self.visual.powerplay, self.pp_view) {
             cam = l.camera(&cam, v.yaw, v.dist, v.height);
         }
         let view = self.target.create_view(&Default::default());
+        if let Some(f) = self.visual.powerplay.as_ref().and_then(|l| l.fx.as_ref()) {
+            car.particles.extend(f.sprites(cam.pos));
+        }
         self.visual.render(self.device, self.queue, &view, &cam, &car, self.cfg.view);
         if let Some(h) = &mut self.hud {
             let mut enc = self.device.create_command_encoder(&Default::default());

@@ -1,0 +1,162 @@
+offset	name	type	min	max	labels
+0x010	LifeSpan	float	0.0	100.0	
+0x014	LifeSpanRandomise	float	0.0	1.0	
+0x018	Rate	float	0.0	5000.0	
+0x01c	EmitOnConstruction	bool	0	1	
+0x020	EmitterVolumeType	enum			point|box|sphere
+0x030	EmitterVolume_x	float	0.0	100.0	
+0x034	EmitterVolume_y	float	0.0	100.0	
+0x038	EmitterVolume_z	float	0.0	100.0	
+0x044	EmitterSurfaceVel	enum			Face Normal|Controller Up
+0x048	EmitterSurfaceVariance	float	-25.0	25.0	
+0x04c	InitialVelocityBase	float	-100.0	100.0	
+0x050	InitialVelocityRand	float	0.0	100.0	
+0x054	VelocityFromEmitter	float	0.0	1.0	
+0x058	Spread_x	float	0.0	360.0	
+0x05c	Spread_y	float	0.0	360.0	
+0x060	LFO_1_Dest	enum			off|life span|rate|emitter surface variance|initial velocity base|initial velocity rand|velocity from emitter|spread|lfo rate 1|lfo amount 1|lfo rate 2|lfo amount 2|lfo rate 3|lfo amount 3|size range x|size range y|rotation range|accel|fixed velocity|drag|drag direction|size envelope x start|size envelope x hold|size envelope x end|size envelope y start|size envelope y hold|size envelope y end|rotation envelope start|rotation envelope hold|rotation envelope end|alpha envelope start|alpha envelope hold|alpha envelope end|emissivity envelope start|emissivity envelope hold|emissivity envelope end|tint amount start|tint amount hold|tint amount end
+0x064	LFO_1_Type	enum			sin|sawtooth|triangle|square|noise|qnoise
+0x068	LFO_1_Rate	float	0.0	1.0	
+0x06c	LFO_1_Amount	float	0.0	1.0	
+0x070	LFO_1_Amplitude	float	0.0	1000.0	
+0x074	LFO_1_PhaseOffset	float	0.0	1000.0	
+0x078	LFO_2_Dest	enum			off|life span|rate|emitter surface variance|initial velocity base|initial velocity rand|velocity from emitter|spread|lfo rate 1|lfo amount 1|lfo rate 2|lfo amount 2|lfo rate 3|lfo amount 3|size range x|size range y|rotation range|accel|fixed velocity|drag|drag direction|size envelope x start|size envelope x hold|size envelope x end|size envelope y start|size envelope y hold|size envelope y end|rotation envelope start|rotation envelope hold|rotation envelope end|alpha envelope start|alpha envelope hold|alpha envelope end|emissivity envelope start|emissivity envelope hold|emissivity envelope end|tint amount start|tint amount hold|tint amount end
+0x07c	LFO_2_Type	enum			sin|sawtooth|triangle|square|noise|qnoise
+0x080	LFO_2_Rate	float	0.0	1.0	
+0x084	LFO_2_Amount	float	0.0	1.0	
+0x088	LFO_2_Amplitude	float	0.0	1000.0	
+0x08c	LFO_2_PhaseOffset	float	0.0	1000.0	
+0x090	LFO_3_Dest	enum			off|life span|rate|emitter surface variance|initial velocity base|initial velocity rand|velocity from emitter|spread|lfo rate 1|lfo amount 1|lfo rate 2|lfo amount 2|lfo rate 3|lfo amount 3|size range x|size range y|rotation range|accel|fixed velocity|drag|drag direction|size envelope x start|size envelope x hold|size envelope x end|size envelope y start|size envelope y hold|size envelope y end|rotation envelope start|rotation envelope hold|rotation envelope end|alpha envelope start|alpha envelope hold|alpha envelope end|emissivity envelope start|emissivity envelope hold|emissivity envelope end|tint amount start|tint amount hold|tint amount end
+0x094	LFO_3_Type	enum			sin|sawtooth|triangle|square|noise|qnoise
+0x098	LFO_3_Rate	float	0.0	1.0	
+0x09c	LFO_3_Amount	float	0.0	1.0	
+0x0a0	LFO_3_Amplitude	float	0.0	1000.0	
+0x0a4	LFO_3_PhaseOffset	float	0.0	1000.0	
+0x0a8	SizeRangeX_x	float	-50.0	50.0	
+0x0ac	SizeRangeX_y	float	-50.0	50.0	
+0x0b0	SizeRangeY_x	float	-50.0	50.0	
+0x0b4	SizeRangeY_y	float	-50.0	50.0	
+0x0b8	RotationRange_x	float	0.0	360.0	
+0x0bc	RotationRange_y	float	0.0	360.0	
+0x0c0	RotationDir	enum			Random|Clockwise|Counter Clockwise|Velocity
+0x0c4	CollProbability	float	0.0	1.0	
+0x0c8	CollDamping	float	0.0	1.0	
+0x0d0	Accel_x	float	-100.0	100.0	
+0x0d4	Accel_y	float	-100.0	100.0	
+0x0d8	Accel_z	float	-100.0	100.0	
+0x0e0	FixedVelocity_x	float	-10.0	10.0	
+0x0e4	FixedVelocity_y	float	-10.0	10.0	
+0x0e8	FixedVelocity_z	float	-10.0	10.0	
+0x0f0	Drag	float	-0.5	0.5	
+0x100	DragDirection_x	float	-1.0	1.0	
+0x104	DragDirection_y	float	-1.0	1.0	
+0x108	DragDirection_z	float	-1.0	1.0	
+0x110	SizeEnvelopeX_StartVal	float	-10.0	250.0	
+0x114	SizeEnvelopeX_HoldVal	float	-10.0	250.0	
+0x118	SizeEnvelopeX_EndVal	float	-10.0	250.0	
+0x11c	SizeEnvelopeX_Attack	float	0.0	1.0	
+0x120	SizeEnvelopeX_Hold	float	0.0	1.0	
+0x124	SizeEnvelopeX_Decay	float	0.0	1.0	
+0x128	SizeEnvelopeY_StartVal	float	-10.0	250.0	
+0x12c	SizeEnvelopeY_HoldVal	float	-10.0	250.0	
+0x130	SizeEnvelopeY_EndVal	float	-10.0	250.0	
+0x134	SizeEnvelopeY_Attack	float	0.0	1.0	
+0x138	SizeEnvelopeY_Hold	float	0.0	1.0	
+0x13c	SizeEnvelopeY_Decay	float	0.0	1.0	
+0x140	RotationEnvelope_StartVal	float	0.0	10.0	
+0x144	RotationEnvelope_HoldVal	float	0.0	10.0	
+0x148	RotationEnvelope_EndVal	float	0.0	10.0	
+0x14c	RotationEnvelope_Attack	float	0.0	1.0	
+0x150	RotationEnvelope_Hold	float	0.0	1.0	
+0x154	RotationEnvelope_Decay	float	0.0	1.0	
+0x158	AttachToController	bool	0	1	
+0x15c	AlphaEnvelope_StartVal	float	0.0	2.0	
+0x160	AlphaEnvelope_HoldVal	float	0.0	2.0	
+0x164	AlphaEnvelope_EndVal	float	0.0	2.0	
+0x168	AlphaEnvelope_Attack	float	0.0	1.0	
+0x16c	AlphaEnvelope_Hold	float	0.0	1.0	
+0x170	AlphaEnvelope_Decay	float	0.0	1.0	
+0x180	ColorEnvelope_StartVal_r	float	0.0	1.0	
+0x184	ColorEnvelope_StartVal_g	float	0.0	1.0	
+0x188	ColorEnvelope_StartVal_b	float	0.0	1.0	
+0x190	ColorEnvelope_HoldVal_r	float	0.0	1.0	
+0x194	ColorEnvelope_HoldVal_g	float	0.0	1.0	
+0x198	ColorEnvelope_HoldVal_b	float	0.0	1.0	
+0x1a0	ColorEnvelope_EndVal_r	float	0.0	1.0	
+0x1a4	ColorEnvelope_EndVal_g	float	0.0	1.0	
+0x1a8	ColorEnvelope_EndVal_b	float	0.0	1.0	
+0x1b0	ColorEnvelope_Attack	float	0.0	1.0	
+0x1b4	ColorEnvelope_Hold	float	0.0	1.0	
+0x1b8	ColorEnvelope_Decay	float	0.0	1.0	
+0x1c0	EmissivityEnvelope_StartVal	float	0.0	100.0	
+0x1c4	EmissivityEnvelope_HoldVal	float	0.0	100.0	
+0x1c8	EmissivityEnvelope_EndVal	float	0.0	100.0	
+0x1cc	EmissivityEnvelope_Attack	float	0.0	1.0	
+0x1d0	EmissivityEnvelope_Hold	float	0.0	1.0	
+0x1d4	EmissivityEnvelope_Decay	float	0.0	1.0	
+0x1d8	TintMode	enum			None|Blend|Screen|Multiply|Add
+0x1dc	TintAmount_StartVal	float	0.0	1.0	
+0x1e0	TintAmount_HoldVal	float	0.0	1.0	
+0x1e4	TintAmount_EndVal	float	0.0	1.0	
+0x1e8	TintAmount_Attack	float	0.0	1.0	
+0x1ec	TintAmount_Hold	float	0.0	1.0	
+0x1f0	TintAmount_Decay	float	0.0	1.0	
+0x200	Modulation_1_Src	enum			off|wheel speed|wheel spin|wheel slide|engine rpm|boost time
+0x204	Modulation_1_Dst	enum			off|life span|rate|emitter surface variance|initial velocity base|initial velocity rand|velocity from emitter|spread|lfo rate 1|lfo amount 1|lfo rate 2|lfo amount 2|lfo rate 3|lfo amount 3|size range x|size range y|rotation range|accel|fixed velocity|drag|drag direction|size envelope x start|size envelope x hold|size envelope x end|size envelope y start|size envelope y hold|size envelope y end|rotation envelope start|rotation envelope hold|rotation envelope end|alpha envelope start|alpha envelope hold|alpha envelope end|emissivity envelope start|emissivity envelope hold|emissivity envelope end|tint amount start|tint amount hold|tint amount end
+0x208	Modulation_1_Envelope_StartVal	float			
+0x20c	Modulation_1_Envelope_HoldVal	float			
+0x210	Modulation_1_Envelope_EndVal	float			
+0x214	Modulation_1_Envelope_Attack	float	0.0	1.0	
+0x218	Modulation_1_Envelope_Hold	float	0.0	1.0	
+0x21c	Modulation_1_Envelope_Decay	float	0.0	1.0	
+0x220	Modulation_2_Src	enum			off|wheel speed|wheel spin|wheel slide|engine rpm|boost time
+0x224	Modulation_2_Dst	enum			off|life span|rate|emitter surface variance|initial velocity base|initial velocity rand|velocity from emitter|spread|lfo rate 1|lfo amount 1|lfo rate 2|lfo amount 2|lfo rate 3|lfo amount 3|size range x|size range y|rotation range|accel|fixed velocity|drag|drag direction|size envelope x start|size envelope x hold|size envelope x end|size envelope y start|size envelope y hold|size envelope y end|rotation envelope start|rotation envelope hold|rotation envelope end|alpha envelope start|alpha envelope hold|alpha envelope end|emissivity envelope start|emissivity envelope hold|emissivity envelope end|tint amount start|tint amount hold|tint amount end
+0x228	Modulation_2_Envelope_StartVal	float			
+0x22c	Modulation_2_Envelope_HoldVal	float			
+0x230	Modulation_2_Envelope_EndVal	float			
+0x234	Modulation_2_Envelope_Attack	float	0.0	1.0	
+0x238	Modulation_2_Envelope_Hold	float	0.0	1.0	
+0x23c	Modulation_2_Envelope_Decay	float	0.0	1.0	
+0x240	Modulation_3_Src	enum			off|wheel speed|wheel spin|wheel slide|engine rpm|boost time
+0x244	Modulation_3_Dst	enum			off|life span|rate|emitter surface variance|initial velocity base|initial velocity rand|velocity from emitter|spread|lfo rate 1|lfo amount 1|lfo rate 2|lfo amount 2|lfo rate 3|lfo amount 3|size range x|size range y|rotation range|accel|fixed velocity|drag|drag direction|size envelope x start|size envelope x hold|size envelope x end|size envelope y start|size envelope y hold|size envelope y end|rotation envelope start|rotation envelope hold|rotation envelope end|alpha envelope start|alpha envelope hold|alpha envelope end|emissivity envelope start|emissivity envelope hold|emissivity envelope end|tint amount start|tint amount hold|tint amount end
+0x248	Modulation_3_Envelope_StartVal	float			
+0x24c	Modulation_3_Envelope_HoldVal	float			
+0x250	Modulation_3_Envelope_EndVal	float			
+0x254	Modulation_3_Envelope_Attack	float	0.0	1.0	
+0x258	Modulation_3_Envelope_Hold	float	0.0	1.0	
+0x25c	Modulation_3_Envelope_Decay	float	0.0	1.0	
+0x260	Modulation_4_Src	enum			off|wheel speed|wheel spin|wheel slide|engine rpm|boost time
+0x264	Modulation_4_Dst	enum			off|life span|rate|emitter surface variance|initial velocity base|initial velocity rand|velocity from emitter|spread|lfo rate 1|lfo amount 1|lfo rate 2|lfo amount 2|lfo rate 3|lfo amount 3|size range x|size range y|rotation range|accel|fixed velocity|drag|drag direction|size envelope x start|size envelope x hold|size envelope x end|size envelope y start|size envelope y hold|size envelope y end|rotation envelope start|rotation envelope hold|rotation envelope end|alpha envelope start|alpha envelope hold|alpha envelope end|emissivity envelope start|emissivity envelope hold|emissivity envelope end|tint amount start|tint amount hold|tint amount end
+0x268	Modulation_4_Envelope_StartVal	float			
+0x26c	Modulation_4_Envelope_HoldVal	float			
+0x270	Modulation_4_Envelope_EndVal	float			
+0x274	Modulation_4_Envelope_Attack	float	0.0	1.0	
+0x278	Modulation_4_Envelope_Hold	float	0.0	1.0	
+0x27c	Modulation_4_Envelope_Decay	float	0.0	1.0	
+0x280	Modulation_5_Src	enum			off|wheel speed|wheel spin|wheel slide|engine rpm|boost time
+0x284	Modulation_5_Dst	enum			off|life span|rate|emitter surface variance|initial velocity base|initial velocity rand|velocity from emitter|spread|lfo rate 1|lfo amount 1|lfo rate 2|lfo amount 2|lfo rate 3|lfo amount 3|size range x|size range y|rotation range|accel|fixed velocity|drag|drag direction|size envelope x start|size envelope x hold|size envelope x end|size envelope y start|size envelope y hold|size envelope y end|rotation envelope start|rotation envelope hold|rotation envelope end|alpha envelope start|alpha envelope hold|alpha envelope end|emissivity envelope start|emissivity envelope hold|emissivity envelope end|tint amount start|tint amount hold|tint amount end
+0x288	Modulation_5_Envelope_StartVal	float			
+0x28c	Modulation_5_Envelope_HoldVal	float			
+0x290	Modulation_5_Envelope_EndVal	float			
+0x294	Modulation_5_Envelope_Attack	float	0.0	1.0	
+0x298	Modulation_5_Envelope_Hold	float	0.0	1.0	
+0x29c	Modulation_5_Envelope_Decay	float	0.0	1.0	
+0x2e0	LightMode	enum			None|NormalBased|Volumetric|UnlitTinted|EmissiveTinted
+0x2e4	AnimTexOverLife	bool	0	1	
+0x2e8	LightAmount	float	0.0	1.0	
+0x2ec	FadeOutDistance	float	0.0	400.0	
+0x2f0	FadeInDistance	float	0.0	1000.0	
+0x2f4	NearClipDistance	float	0.0	100.0	
+0x2f8	FarClipDistance	float	0.0	1000.0	
+0x2fc	Shadowed	bool	0	1	
+0x300	ShadowAmount	float	0.0	1.0	
+0x304	SoftRendered	bool	0	1	
+0x308	SoftScale	float	9.999999747378752e-06	25.0	
+0x30c	RenderLowRes	bool	0	1	
+0x310	BlendMode	enum			Alpha|AlphaTest|Additive|Subtractive
+0x314	SortType	enum			None|Far->Near|Near->Far|Old->Young|Young->Old
+0x318	SpriteType	enum			Viewplane Aligned|Viewpoint Aligned|Axis Aligned|Controller Aligned|World Vel Aligned|World Vel 3D Aligned (for WaterTech)|Screen Vel Aligned|Screen Space
+0x31c	LightAttenuation	float	0.0	0.30000001192092896	
+0x320	SpriteUpAxis_x	float	-1.0	1.0	
+0x324	SpriteUpAxis_y	float	-1.0	1.0	
+0x328	SpriteUpAxis_z	float	-1.0	1.0	

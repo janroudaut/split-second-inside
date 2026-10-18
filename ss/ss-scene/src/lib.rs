@@ -4,6 +4,7 @@
 
 pub mod graph;
 pub mod lighting;
+pub mod particles;
 pub mod pipeline;
 pub mod scene;
 pub mod shadow;

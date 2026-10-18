@@ -58,6 +58,7 @@ pub struct Visual {
     far: f32,
     /// Powerplays (docs/46), off unless a caller sets it.
     pub powerplay: Option<crate::powerplay::Layer>,
+    particle_pass: ss_scene::particles::ParticlePass,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -359,7 +360,7 @@ impl Visual {
             _ => None,
         };
         let (resolve, resolve_bind, mode) = resolve_pass(device, &targets, format, &lum);
-        Visual { far, prof: crate::prof::Prof::from_env(), sectors: map, shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats, powerplay: None }
+        Visual { far, prof: crate::prof::Prof::from_env(), sectors: map, shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats, powerplay: None, particle_pass: ss_scene::particles::ParticlePass::new(device, 4096) }
     }
 
     pub fn resize(&mut self, device: &wgpu::Device, format: wgpu::TextureFormat, size: (u32, u32)) {
@@ -503,6 +504,7 @@ impl Visual {
                 });
                 pass.encode(device, queue, &mut enc, &self.targets, &cam, &rig.light, frame.as_ref());
                 Scene::render_forward(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0], false);
+                self.particle_pass.draw(device, queue, &mut enc, &self.targets, &cam, &car.particles);
             }
             None => {
                 Scene::render_forward(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0], true);
@@ -567,7 +569,7 @@ fn resolve_pass(device: &wgpu::Device, t: &Targets, format: wgpu::TextureFormat,
 }
 
 /// Where and how big the car stand-in is: the chassis collision box of the physics (docs/36 section 4).
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct CarPlacement {
     pub model: [f32; 16],
     pub half: [f32; 3],
@@ -575,6 +577,8 @@ pub struct CarPlacement {
     pub center: [f32; 3],
     /// Wheel poses of the car state; `None` draws the wheels at their rest position.
     pub wheels: Option<[WheelPose; 4]>,
+    /// Particle sprites to blend over the lit picture (docs/48), far to near; empty without `SS_FX`.
+    pub particles: Vec<ss_scene::particles::Sprite>,
 }
 
 /// Untextured box drawn into the G-buffer where the car body mesh would be (the body model is not renderable yet, docs/39 section 7).

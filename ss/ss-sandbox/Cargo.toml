@@ -23,6 +23,7 @@ ss-powerplay = { path = "../ss-powerplay" }
 ss-frontend = { path = "../ss-frontend" }
 ss-settings = { path = "../ss-settings" }
 ss-career = { path = "../ss-career" }
+ss-particles = { path = "../ss-particles" }
 ss-audio = { path = "../ss-audio" }
 ss-audio-formats = { path = "../ss-audio-formats" }
 
