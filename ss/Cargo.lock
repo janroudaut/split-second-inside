@@ -1997,6 +1997,8 @@ dependencies = [
  "ss-driving",
  "ss-engine",
  "ss-game",
+ "ss-gfx-formats",
+ "ss-hud",
  "ss-level",
  "ss-materials",
  "ss-physics",

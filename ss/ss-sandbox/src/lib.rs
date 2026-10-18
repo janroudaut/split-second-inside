@@ -5,6 +5,7 @@
 pub mod ai;
 pub mod archives;
 pub mod chase;
+pub mod envmap;
 pub mod hud;
 pub mod textures;
 pub mod visual;
