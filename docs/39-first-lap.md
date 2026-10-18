@@ -2,6 +2,8 @@
 
 Code in `ss/ss-sandbox/` (library, no I/O, wasm32 builds), `ss/ss-native/src/sandbox.rs` (archives from files, command line, headless modes), additions to `ss/ss-scene/` (textures, sampler states, instance matrix, draw grouping) and `ss/ss-render/` (adapter limits, `render_with`). Check `specs/checks/check_first_lap.py`; tests `ss/ss-sandbox/tests/{replay,render}.rs` and the unit tests of `src/`. Marks: **[obs]** measured by the check or a test, **[inf]** chosen or deduced, **[?]** open. The sandbox is the integration of the crates of docs/27, 33, 34, 36 and 37 into something that runs; it adds no knowledge of the exe, only the glue and the measurements below.
 
+> **Update (docs/41):** the `ss-native` window now runs a race (countdown, laps, respawn, rewind; Y / R and Back / T); `Options::race` is off by default so the replay of this document is unchanged.
+
 > **Update (docs/40):** the lit image, the car body mesh, the sky and the four stand-in wheels now exist; sections 5 and 7 below describe the state before that work, and `--view 0` now shows the lit image (`--view 5` the albedo). The docks asphalt of section 5 was not reproduced.
 
 ## 1. Result in one paragraph
