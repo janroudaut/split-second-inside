@@ -1,0 +1,150 @@
+!directory: /BumperCameras/MusclecarBumper.params
+
+/BumperCameras/MusclecarBumper.params/BasicPosition:
+	'000;Distance' = 0.9761897921562195 (-1.0, 10.0);
+	'001;Height' = 0.10298861563205719 (-5.0, 5.0);
+	'002;Min height above ground' = 0.24242106080055237 (0.0, 1.0);
+	'003;Additional Pitch' = 0.0 (0.0, 30.0);
+	'004;Distance when looking back' = -2.0078413486480713 (-10.0, 10.0);
+
+/BumperCameras/MusclecarBumper.params/Collision/Bump/Car:
+	'000;VelocityMultiplierX' = -2.0873849391937256 (-15.0, 15.0);
+	'001;VelocityMultiplierY' = 0.0 (0.0, 15.0);
+	'002;VelocityMultiplierZ' = 1.0059542655944824 (0.0, 15.0);
+	'003;SpringCriticality' = 1.06494140625 (0.0099999, 10.0);
+	'004;SpringStrengthX' = 7.165552616119385 (0.0, 15.0);
+	'005;SpringStrengthY' = 4.981635570526123 (0.0, 15.0);
+	'006;SpringStrengthZ' = 5.635629177093506 (0.0, 15.0);
+	'007;MaximumSpringVelocityX' = 15.906704902648926 (0.0, 30.0);
+	'008;MaximumSpringVelocityY' = 23.096445083618164 (0.0, 30.0);
+	'009;MaximumSpringVelocityZ' = 21.934385299682617 (0.0, 30.0);
+
+/BumperCameras/MusclecarBumper.params/Collision/Bump/Environment:
+	'000;VelocityMultiplierX' = -1.5418803691864014 (-15.0, 15.0);
+	'001;VelocityMultiplierY' = 0.0 (0.0, 15.0);
+	'002;VelocityMultiplierZ' = 1.2323788404464722 (0.0, 15.0);
+	'003;SpringCriticality' = 1.0769612789154053 (0.0099999, 10.0);
+	'004;SpringStrengthX' = 6.611133575439453 (0.0, 15.0);
+	'005;SpringStrengthY' = 5.17966890335083 (0.0, 15.0);
+	'006;SpringStrengthZ' = 4.734377384185791 (0.0, 15.0);
+	'007;MaximumSpringVelocityX' = 20.2838134765625 (0.0, 30.0);
+	'008;MaximumSpringVelocityY' = 15.595511436462402 (0.0, 30.0);
+	'009;MaximumSpringVelocityZ' = 16.902082443237305 (0.0, 30.0);
+
+/BumperCameras/MusclecarBumper.params/Collision/Bump/Furniture:
+	'000;VelocityMultiplierX' = -1.7419430017471313 (-15.0, 15.0);
+	'001;VelocityMultiplierY' = 0.0 (0.0, 15.0);
+	'002;VelocityMultiplierZ' = 0.9819672107696533 (0.0, 15.0);
+	'003;SpringCriticality' = 0.9702655673027039 (0.0099999, 10.0);
+	'004;SpringStrengthX' = 7.320084571838379 (0.0, 15.0);
+	'005;SpringStrengthY' = 6.309762954711914 (0.0, 15.0);
+	'006;SpringStrengthZ' = 6.688411712646484 (0.0, 15.0);
+	'007;MaximumSpringVelocityX' = 19.997732162475586 (0.0, 30.0);
+	'008;MaximumSpringVelocityY' = 21.624494552612305 (0.0, 30.0);
+	'009;MaximumSpringVelocityZ' = 19.573299407958984 (0.0, 30.0);
+
+/BumperCameras/MusclecarBumper.params/Collision/Bump/NemesisTruck:
+	'000;VelocityMultiplierX' = 0.8890814781188965 (-15.0, 15.0);
+	'001;VelocityMultiplierY' = 0.0 (0.0, 15.0);
+	'002;VelocityMultiplierZ' = 0.49913832545280457 (0.0, 15.0);
+	'003;SpringCriticality' = 0.4095376133918762 (0.0099999, 10.0);
+	'004;SpringStrengthX' = 9.93514347076416 (0.0, 15.0);
+	'005;SpringStrengthY' = 8.168747901916504 (0.0, 15.0);
+	'006;SpringStrengthZ' = 7.783496379852295 (0.0, 15.0);
+	'007;MaximumSpringVelocityX' = 13.417799949645996 (0.0, 30.0);
+	'008;MaximumSpringVelocityY' = 11.776676177978516 (0.0, 30.0);
+	'009;MaximumSpringVelocityZ' = 16.997159957885742 (0.0, 30.0);
+
+/BumperCameras/MusclecarBumper.params/Collision/Bump:
+	'000;Enabled' = false;
+
+/BumperCameras/MusclecarBumper.params/Shake/Collisions_Car:
+	'000;MinimumImpulse' = 0.0 (0.0, 100.0);
+	'001;MaximumImpulse' = 1.173291802406311 (0.0, 100.0);
+	'002;MaximumAngle' = 1.886513590812683 (0.0, 20.0);
+	'003;DecayRate' = 18.435317993164062 (0.0, 100.0);
+	'004;NoisePersistence' = 0.5868274569511414 (0.0099999, 1.2);
+	'005;NoiseNumberOfOctaves' = 4 (1, 10);
+	'006;NoiseRate' = 7.502724647521973 (0.0, 100.0);
+	'007;PitchScale' = 0.8548586964607239 (0.0, 3.0);
+	'008;YawScale' = 1.2051359415054321 (0.0, 3.0);
+	'009;RollScale' = 0.0 (0.0, 3.0);
+	'010;Smoothing' = 1.0 (0.0, 1.0);
+
+/BumperCameras/MusclecarBumper.params/Shake/Collisions_Collidable:
+	'000;MinimumImpulse' = 0.09487122297286987 (0.0, 100.0);
+	'001;MaximumImpulse' = 0.36179882287979126 (0.0, 100.0);
+	'002;MaximumAngle' = 1.0647274255752563 (0.0, 20.0);
+	'003;DecayRate' = 17.088830947875977 (0.0, 100.0);
+	'004;NoisePersistence' = 0.4424439072608948 (0.0099999, 1.2);
+	'005;NoiseNumberOfOctaves' = 4 (1, 10);
+	'006;NoiseRate' = 7.935720920562744 (0.0, 100.0);
+	'007;PitchScale' = 0.9162927865982056 (0.0, 3.0);
+	'008;YawScale' = 1.232038140296936 (0.0, 3.0);
+	'009;RollScale' = 0.0 (0.0, 3.0);
+	'010;Smoothing' = 0.8089958429336548 (0.0, 1.0);
+
+/BumperCameras/MusclecarBumper.params/Shake/Collisions_Environment:
+	'000;MinimumImpulse' = 5.798007965087891 (0.0, 100.0);
+	'001;MaximumImpulse' = 12.007847785949707 (0.0, 100.0);
+	'002;MaximumAngle' = 7.799467086791992 (0.0, 20.0);
+	'003;DecayRate' = 18.37617301940918 (0.0, 100.0);
+	'004;NoisePersistence' = 0.419419527053833 (0.0099999, 1.2);
+	'005;NoiseNumberOfOctaves' = 4 (1, 10);
+	'006;NoiseRate' = 10.296475410461426 (0.0, 100.0);
+	'007;PitchScale' = 0.9737124443054199 (0.0, 3.0);
+	'008;YawScale' = 0.845342218875885 (0.0, 3.0);
+	'009;RollScale' = 0.0 (0.0, 3.0);
+	'010;Smoothing' = 0.815483570098877 (0.0, 1.0);
+
+/BumperCameras/MusclecarBumper.params/Shake/Collisions_Nemesis_Truck:
+	'000;MinimumImpulse' = 0.68598872423172 (0.0, 100.0);
+	'001;MaximumImpulse' = 12.123809814453125 (0.0, 100.0);
+	'002;MaximumAngle' = 9.603777885437012 (0.0, 20.0);
+	'003;DecayRate' = 13.702925682067871 (0.0, 100.0);
+	'004;NoisePersistence' = 0.4424487352371216 (0.0099999, 1.2);
+	'005;NoiseNumberOfOctaves' = 4 (1, 10);
+	'006;NoiseRate' = 12.354645729064941 (0.0, 100.0);
+	'007;PitchScale' = 1.1517057418823242 (0.0, 3.0);
+	'008;YawScale' = 0.902072548866272 (0.0, 3.0);
+	'009;RollScale' = 0.0 (0.0, 3.0);
+	'010;Smoothing' = 0.8553550839424133 (0.0, 1.0);
+
+/BumperCameras/MusclecarBumper.params/Shake/PowerplayAudio:
+	'000;MinPowerplayAudioThreshold' = 0.1894274652004242 (0.0, 1.0);
+	'001;MaxPowerplayAudioThreshold' = 0.5885941982269287 (0.0, 1.0);
+	'002;MaximumAngle' = 5.354588985443115 (0.0, 20.0);
+	'003;DecayRate' = 7.201497554779053 (0.0, 100.0);
+	'004;NoisePersistence' = 0.6223254203796387 (0.0099999, 1.2);
+	'005;NoiseNumberOfOctaves' = 4 (1, 10);
+	'006;NoiseRate' = 8.566216468811035 (0.0, 100.0);
+	'007;PitchScale' = 0.8791387677192688 (0.0, 3.0);
+	'008;YawScale' = 1.1363447904586792 (0.0, 3.0);
+	'009;RollScale' = 0.0 (0.0, 3.0);
+	'010;Smoothing' = 0.8981623649597168 (0.0, 1.0);
+	'011;Shake Decay Threshold' = 0.39334964752197266 (0.0, 1.0);
+	'012;Shake Decay Time Min Threshold' = 0.7950586080551147 (0.0, 10.0);
+	'013;Shake Decay Time Max Threshold' = 1.5620510578155518 (0.0, 10.0);
+
+/BumperCameras/MusclecarBumper.params/Shake/SpeedShake:
+	'000;SpeedToRotationalAmplitudeCurve' = [ 0.0 0.0373831 0.0747664 0.1308407 0.1925232 0.2691588 0.3626166 0.4878505 0.6485977 1.0 ] (0.0, 1.0);
+	'000;SpeedToRotationalAmplitudeCurve_AmplitudeScale' = 1.7430129051208496 (0.0, 10.0);
+	'000;SpeedToRotationalAmplitudeCurve_SpeedMPHMax' = 168.1027069091797 (0.0, 180.0);
+	'001;HighSpeedAmplitude' = 0.467926025390625 (0.0, 10.0);
+	'002;LowRevPersistence' = 0.4883020222187042 (0.0, 1.0);
+	'003;HighRevPersistence' = 0.6147836446762085 (0.0, 1.0);
+	'004;NumberOfOctaves' = 6 (0, 10);
+	'005;Frequency' = 9.918622970581055 (0.0, 10.0);
+	'006;ShakeOriginDistance' = 0.0 (0.0, 100.0);
+	'007;InAirAmplitude' = 2.366525650024414 (0.0, 10.0);
+	'008;MaxTotalAmplitude' = 2.5242416858673096 (0.0, 10.0);
+
+/BumperCameras/MusclecarBumper.params/VerticalFov:
+	'000;SpeedToFOVCurve' = [ 0.55 0.56 0.5699999 0.5799999 0.5899999 0.6 0.61 0.62 0.6299999 0.6399999 ] (0.0, 1.0);
+	'000;SpeedToFOVCurve_FOVScale' = 82.7067642211914 (30.0, 100.0);
+	'000;SpeedToFOVCurve_SpeedMPHMax' = 180.0 (0.0, 180.0);
+	'001;VerticalFovChangeFractionRate' = 11.589009284973145 (0.0, 60.0);
+	'002;FreeLookFieldOfView' = 41.113216400146484 (30.0, 90.0);
+	'003;AutoCorrectFov' = false;
+	'004;ApproxDistanceBetweenFocalPointAndCarRear' = 3.379601240158081 (0.0, 10.0);
+	'005;ExtraHighSpeedFOV' = 5.598560810089111 (0.0, 10.0);
