@@ -152,6 +152,11 @@ check("ss-audio: forbid(unsafe_code), no std::fs/net/thread/time in the library,
       and "[dependencies]" not in open(SS + "/ss-audio/Cargo.toml").read().replace("[dev-dependencies]", ""), "")
 r = cargo("check", "-q", "-p", "ss-audio", "--target", "wasm32-unknown-unknown")
 check("ss-audio builds for wasm32", r.returncode == 0, r.stderr[-200:])
+if "x86_64-pc-windows-gnu" in subprocess.run(["rustup", "target", "list", "--installed"], capture_output=True, text=True).stdout:
+    r = cargo("check", "-q", "--target", "x86_64-pc-windows-gnu", "-p", "ss-native", "--features", "audio")
+    check("ss-native with the cpal backend (feature audio) type-checks for x86_64-pc-windows-gnu", r.returncode == 0, r.stderr[-200:])
+else:
+    print("SKIP windows-gnu target not installed")
 r = cargo("test", "-q", "-p", "ss-audio")
 check("ss-audio unit tests pass", r.returncode == 0 and "10 passed" in r.stdout + r.stderr, (r.stdout + r.stderr)[-200:])
 done()

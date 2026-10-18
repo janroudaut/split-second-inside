@@ -23,9 +23,8 @@ inferred; **[?]** open. Nobody listened to anything: every statement about sound
 | largest banks | `music` 149 samples / 430 M frames (9,754 s, 2 h 43 min of the 3 h 30 min), `global_streamed` 79, `debug_particles` 47 |
 
 The decoder needed one fix to reach 422: **frames may carry scalefactor index 63**, which ISO 11172-3 forbids and which `ss-audio-formats` rejected (samples 2, 6, 7, 9 and 16 of
-`debug_collision` are among those that fail without the fix). FMOD and ffmpeg read it with the formula's value `2^(1 - 63/3)`; so does the crate now. Against ffmpeg (raw payload through the `mp3`
-demuxer) **290 samples** reach the same frame count and differ by at most **1 LSB** after rounding; for the other **132** ffmpeg returns a different frame count (a few frames more
-or fewer, one sample returns nothing), cause not established, so those are checked by length only **[?]**.
+`debug_collision` are among those that fail without the fix). ffmpeg reads it **[obs]** and FMOD evidently does too **[inf]** (the encoder produced it, the game plays it); the crate now uses the formula's value `2^(1 - 63/3)`. Against ffmpeg (raw payload through the `mp3`
+demuxer) **290 samples** reach the same frame count and differ by at most **1 LSB** after rounding; for the other **132** ffmpeg returns a different frame count (fewer frames in the cases looked at, one sample returns nothing), cause not established, so those are checked by length only **[?]**.
 
 No PCM, no IMA ADPCM, no Vorbis, no XMA sample exists in the shipped banks, so no new codec was written: `decode_pcm8/16` and `decode_ima_adpcm_xbox` stay as they are in `ss-audio-formats` (synthetic tests only).
 
@@ -137,8 +136,8 @@ turns into a fall of about 0.2 to 0.4 s.
 `TruckEngine` as the only recording (made seamless by an equal-power cross-fade of 4000 frames, played at pitch `rpm / 1000` between 0.5 and 6.5). Files: `out/audio/engine_sweep.wav`, `engine_sweep.tsv`.
 
 - **Length and level**: 441,000 frames (10.000 s); peak 0.663 of full scale; RMS 0.179.
-- **Control track**: gear 1 up to 40 mph (RPM 1000 to 5950), gear 2 from 40 (4100 to 5900), gear 3 from 80 (4300 to 5900), gear 4 from 110; the RPM is within 1000..6000 everywhere; the RPM falls of the three shifts
-  are 5819 to 4344 (t = 3.0 to 3.5 s), 5805 to 4533 (6.0 to 6.5 s) and 5684 to 4922 (8.5 to 9.0 s).
+- **Control track**: gear 1 up to 40 mph (RPM 1000 to 5950), gear 2 from 40 (4100 to 5900), gear 3 from 80 (4300 to 5900), gear 4 from 110; the RPM is within 1000..6000 everywhere; at the three shifts the sampled RPM goes
+  5560 (2.83 s) then 4290 (3.40 s), 5616 (5.67 s) then 5351 (6.24 s, still falling) and 5625 (8.50 s) then 4957 (9.07 s); the control track is sampled every 0.567 s.
 - **Spectrum** (8192-point Hann windows every second): the recording is a steady low-frequency line spectrum, strongest line **43 Hz** (with lines at 79, 99 and 119 Hz; autocorrelation fundamental 20 Hz,
   RMS stable within 0.28 to 0.31 over its 3.6 s). In the sweep the strongest line above 30 Hz sits at 43 Hz at idle and rises with the playback ratio: dividing it by the ratio gives 35 to 42 Hz in all nine windows,
   i.e. the pitch follows the RPM as designed. The energy below 200 Hz falls from 76 % (idle) to 45-50 % in most windows and below 1 % in two (t = 5.7 and 7.9 s, line at 221 Hz, 72-78 % of the energy in 200-1000 Hz); 1-4 kHz holds 7 to 15 % (9.6 % at idle). The sweep gets brighter but stays inside the recording's band, because resampling only scales it. The spectral centroid goes from 383 Hz (idle) to 1.2 to 1.8 kHz above 3,000 rpm.
