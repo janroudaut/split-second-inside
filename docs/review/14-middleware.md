@@ -224,7 +224,7 @@ code and must be reproduced.
 |---|---|---|---|
 | Havok vehicle kit | 14 classes, 21,131 bytes, never constructed | `check_havok_usage.py` | [obs] |
 | 451 Havok functions | referenced by nothing, 161,262 bytes | this chapter | [obs] |
-| Havok Animation (mostly) | linked; no `hka*` vtable of its own, one studio class (`cHavokPoseUserDataControl`) derives from `hkaDefaultAnimationControl`, 14 packfiles carry skeleton data; its licence function `0x6a5ff0` is reached by no bound | `check_havok_usage.py`, this chapter | [obs] |
+| Havok Animation (mostly) | linked; no `hka*` vtable of its own, one studio class (`cHavokPoseUserDataControl`) derives from `hkaDefaultAnimationControl`, 14 packfiles carry skeleton data; its licence function `0x6a5ff0` is reached by no bound. **Phase 2 qualifies "mostly unused"**: the 19 powerplay packfiles (`.hkpps`) hold 2,742 animated systems and 2,721 `hkaSplineSkeletalAnimation` clips (2,534 with data) that the game plays (§13) | `check_havok_usage.py`, `check_powerplays.py`, this chapter | [obs] |
 | 15 of 17 Havok visual-debugger viewers | switches default to zero; the debugger is a tool | `check_havok_usage.py` | [obs] |
 | `Net::RV` (18 classes), competition, two of three environments | a flag is never set in the shipped configuration | chapter 11 | [obs] flag, [inf] reach |
 | Scaleform zlib and JPEG | absent by construction, with the messages that say so | §4 | [obs] |
@@ -264,6 +264,24 @@ studio simply wrote less code it never called.
 - **[?]** What the Havok evaluation-key check does at run time.
 - **[?]** Why chapter 10 reads 66 % at M for its zone where this closure reads 70 %: restricting this closure to one vtable per class name
   gives 42 %, so that is not the cause.
+
+## 13. What the port replaced (phase 2)
+
+The reimplementation replaced each library by the smallest thing that honours the contract this chapter measured. Sources: chapters 9 to 12, [`docs/25`](../25-physics-crate.md), [`docs/28`](../28-audio-and-gfx-format-crates.md), [`docs/31`](../31-gfx-vm-crate.md), [`docs/42`](../42-audio.md), [`docs/46`](../46-powerplays.md).
+
+| Library | In the original | In the port | Mark |
+|---|---|---|---|
+| Havok 5.5 Physics | 4,434 functions linked, a reached subset | `ss-physics`, a rigid-body world that replaces the subset the game uses, tables replayed from the executable; `hkx` reads the packfiles | [obs] |
+| Havok Animation | spline clips in the powerplay packfiles | `ss-powerplay::spline` decodes the `hkaSplineSkeletalAnimation` blobs itself; every block of the 2,534 clips with data is consumed to its last byte | [obs] |
+| FMOD | 92 imports, a thread, a command queue | `ss-audio` (mixer, positioning, event model, backend trait) with `cpal`/WASAPI natively and WebAudio in the browser; the banks are decoded by `ss-audio-formats` | [obs] |
+| Scaleform GFx | linked whole, 324 typed commands | `ss-gfx-vm` (ActionScript 1/2 interpreter, 49 opcodes) and `ss-hud` (CPU rasteriser); it keeps the original's function names | [obs] |
+| Bink 1 | 16 imports, frame buffers registered by the engine | `ss_gfx_formats::bink`: container and video of revisions `h` and `i`, equal to FFmpeg's YUV 4:2:0 on the 94 files (62 whole, 32 over the first 60 frames); no audio track | [obs] |
+| Quazal | 414 classes | not replaced: stubs of the front-end screens (chapter 11 §10b) | [obs] |
+| DirectInput | 45 default binding rows | `ss-pad` (`gilrs`) and `ss-engine::input` with the original binding table; settings screen with a learn mode | [obs] |
+
+Two lessons for the method. First, the **import table is the interface** held (92 FMOD functions, 16 Bink): the port's replacement surface was designed from it and nothing in the playing code has contradicted it. Second, a bound on "reached" code
+says what the *executable* calls, not what the *data* needs: Havok Animation looked nearly dead until the powerplay data was read, and the engine sound had no visible source until the grain files were found. Both corrections came from the archives, not from the disassembly.
+Whether the linked Havok Animation functions or the studio's own code samples the spline clips in the original is not traced **[?]**.
 
 ## Checks that lock this chapter
 

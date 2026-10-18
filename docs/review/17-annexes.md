@@ -147,6 +147,7 @@ cited in three or more of the chapters 3 to 13 and 15 appears here.
 | `0xabcb30` | `AIBase::cAIManager::Update` | 8 |
 | `0xac61a0` | the vehicle loader log line with the PS3 SPU heap | 12, 15 |
 | `0xb662d0` | static constructors: the 8 game states and the tuning variables | 3, 13 |
+| `0xbc53d8` | CRC-32 table (reflected, seed `0xffffffff`, no final xor): command names, camera names, the profile tree node names | 7, 10, 13 |
 | `0xd57e80` | the table of network mode names | 11 |
 | `0xd64e88` | the initial state object (`Bootup`) | 3 |
 | `0xd65ff4` | global object whose method is called at the start of `Render` | 3, 10 |

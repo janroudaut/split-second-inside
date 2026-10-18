@@ -401,6 +401,15 @@ Static values read from the registered variables **[obs]**:
   (INVALID MESSAGE, BLOCKED USER, TIME OUT, … ROOM FULL, CONNECTION LOST, CABLE UNPLUGGED).
 - **[?]** Whether anything else sets the flag `0xd91d8c` (a debugger, a patch, a command line parsed into raw memory): only code references were scanned.
 
+## 10b. What the port did with it (phase 2)
+
+Nothing in the port speaks to Quazal, as §9 recommended. The online side is present only as **stubs of the front-end**: the screens `FE_online_play` (`0x1b`, `cOnlinePlay`, constructor `0x478cc0`), `FE_lobby` (`0x2e`, `0x4764a0`) and
+`FE_quick_match` (`0x31`, `0x474690`) are in the 22-row screen table of `ss-frontend` and locked against the constructors by `check_frontend.py`, but they lead nowhere ([`docs/47`](../47-frontend-settings.md) section 2.1; [`docs/49`](../49-career-and-saves.md) section 4).
+**[obs]** The original profile keeps an `Online` node with the Rendez-Vous login (`RVLogin` is the profile name, the password empty) and the last race form; the port reads the node on import and does not use it. The `leaderboard` tables stored in the
+profile's `SeasonMode/championship` node are **local** (the standings of the eight drivers of the season, computed by `0x775fe0` as the sum over episodes of a row of `championshipTable`, sorted by points at `0x7b03d0`),
+which settles the first half of the scores question of §9 item 5: a single-player championship needs no network. Whether the 40 online leaderboards of §6.3 were written from single-player play stays **[?]**.
+The front-end decision recorded for the port (items 2 and 3 of §9: refuse like Online, or implement a discovery) is not taken in code: the menu entry exists, the connection does not.
+
 ## 11. Checks that lock this chapter's numbers
 [`specs/checks/check_network.py`](../../specs/checks/check_network.py): the RTTI census (414 / 56 / 5 / 2 / 1 and the 10 DOs), the imports (no `xlive`), the single
 `InternetGetConnectedState` site, the vtable zone shares, the server table and its selector, the manager's references (378 / 193 and the split by area),

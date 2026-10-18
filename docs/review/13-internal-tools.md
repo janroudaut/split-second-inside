@@ -533,7 +533,7 @@ tools**. Reproducing the original means reproducing this *registry*, its names a
    cameras, post-processing): names built at run time, or dedicated data managers? Answered in §6.4 for the mechanism: objects register nodes under built names before the load (palettes, camera director, post-processing), and the camera data managers route `Cameras/…` paths to their resources; vehicles: [chapter 6](06-driving-and-collisions.md) §2-3. Still open: the share of each mechanism per line, and the setters inside the camera resources.
 3. ~~**The write path** of a file (saving): the caller that produces `value (min, max);` is not traced.~~ Answered in §6.5: the exe has
    no text writer (only `NullTweakInterface` receives the export); `cSerialiseXML` reads `.xml` data. Still open: the caller of the registry's
-   export slot and the role of the 6 `cSerialiseBIN` sites [?].
+   export slot [?]; the 6 `cSerialiseBIN` sites are partly answered in §11 (profile and `config_ss.cfg`).
 4. **How the debug menu is opened** and the exact role of `game_setup/use_dev_menus`, `Cheats/CheatEvenInSubmission`, the
    `DebugCheat_…` actions and a possible command line (nothing other than `/revoke` was seen in chapter 3).
 5. **The final values** (not only starting values) of the BSS variables: initialized by other functions? Never compared with the
@@ -541,6 +541,22 @@ tools**. Reproducing the original means reproducing this *registry*, its names a
 6. **The 8 names** whose file range differs from that of the code: which function rewrites the range, and when?
 7. **The role of the 4,053 dynamic sites** taken one by one (groups, built names): only `0x8df100` (31) and `0x412fc0` (37 names) have been read here. [Chapter 6](06-driving-and-collisions.md) §2 reads the vehicle part further: `0x8df100` is the Chassis block of 17 sibling registrars that declare 227 settings (`check_vehicle_registrars.py`); the camera and post-processing families are traced in §6.4 (mechanism only; the per-site census is still open).
 8. **The `Catnip/…` keys on the protocol side**: exact form of the messages, outside lighting (`0x851e00`).
+
+## 11. What the port did with it (phase 2)
+
+**The registry became generated code [obs].** Where the reference behaviour is a typed registry filled by constructors, the port generates the same shape from the executable's own registrars instead of copying values by hand:
+`ss-ai` carries the difficulty block (one field per registered variable at its exe offset, defaults replayed from the constructor), 46 tweak globals of the SSAI range and the six per-car variables with their ranges
+([`docs/30`](../30-ai-crate.md), `check_ai_crate.py`); `ss-camera` a registry of 263 chase-camera settings read from the registrar `0xa824b0` (167 and 119 for the bonnet and bumper registrars `0xa8e220` and `0xa8aac0`);
+`ss-vehicle` the Chassis settings of `0x8df100` and the crash-state registry of `0x8d9b50` (**2,289 settings**, run on the exe and compared in both directions with `Vehicles/CrashState/Generic.params`, `check_crash_state_registry.py`).
+The unknown-name-on-write rule of §10 holds there too: a name absent from the registry is skipped and reported, never an error.
+
+**Files the game does not write as text [obs].** §6.5 found no text writer. Phase 2 found what the game does write: the profile `_<hex of the name>.sav` and `config_ss.cfg` (65 bytes) are a **tagged tree** serialised through a `cSerialiseBIN`
+(`FUN_0041c7a0`, `FUN_0041c8c0` wrap a `Memory|` buffer; section nodes `f00dabcd | CRC-32 of the name | items | deaddcba`, CRC table `0xbc53d8`, seed `0xffffffff`, no final xor, binary version 3, flags 4), and the `.sav` is then passed
+through a position-keyed xor by the protection layer, which was **not read** ([`docs/49`](../49-career-and-saves.md) section 2). Whether these calls are among the 6 `cSerialiseBIN` sites counted in §3 was not matched **[?]**.
+The port keeps its own settings in a text file of another name (`split-second-port.ini`, [`docs/47`](../47-frontend-settings.md) section 7.2) and refuses to write the original's folder: the `Storage` type rejects any path containing `disney interactive studios`.
+
+**The tweak values the sandbox reads [inf].** `GameModeHUDs/*.params` (11 files, 16 element types), `ssai/percarinfo.params`, the `PostProcess` groups and the light-rig files are loaded through the port's `.params` reader (`ss-assets`, lexer tables checked against the exe) and drive the HUD layout, the AI turn speeds and the
+post chain; the debug menu and the `QA/…` options of §8 are not reproduced.
 
 ## Checks that lock down this chapter
 [`specs/checks/check_params_parser.py`](../../specs/checks/check_params_parser.py) (34 assertions): loader vtable and the no-op `!directory` slot, parser and

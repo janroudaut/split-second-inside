@@ -467,6 +467,22 @@ priorities and affinities (a console layout), the job layer's shape, overlapped 
   actually started (the count comes from a caller argument) and what `HavokThreads/zero..five` do besides being stored.
 - **[?]** The creators and counts of **Quazal**'s threads and of `0x57c8d0`'s role.
 
+## 9b. What the port did with it (phase 2)
+
+The first-lap slice is the first consumer of the streaming rules; two results bear on this chapter. Sources: [`docs/45`](../45-web-build.md), [`docs/37`](../37-scene-renderer.md) section 8, [`docs/39`](../39-first-lap.md).
+
+- **Reading the archives lazily, in a browser [obs].** The port never reads an archive whole: `ssark` parses the 12-byte header and the table, then reads the stored range of each entry. In the browser a read costs about 2 ms whatever its size
+  (4 KB 1.92 ms, 64 KB 2.21 ms, 1 MB 4.04 ms, 8 MB 15.96 ms, in a worker over `FileReaderSync`), so the first version, which issued each read as asked, loaded downtown in 68 to 70 s (25,559 reads, 996 MB). Two measures brought it to 28 to 36 s with
+  5,660 reads and 2.6 GB moved: aligned 256 KB blocks (64 blocks per archive), and one sequential 8 MB-chunk pass over the 795 MB `resident.ark` that keeps the first 1 KB of every entry (the 17,189 heads that texture set-up takes at random offsets).
+  This is the port's answer to "overlapped I/O is free to change" of §8.
+- **What is drawn decides what is read [obs].** The sector visibility rule of the scene renderer (`0x78b0c0` -> `0x7c5570`; the camera sector is the first whose quad A contains the eye; LOD level 3 under 150 m, 2 under 300 m, 1 under the low distance, then clamped by the
+  `SectorVisibility.xml` row) cut downtown's draw set from 71,210 entries (six stacked copies of every sector, one per light rig) to 12,221 (226 models), and the archive bytes read in the browser from 2,643 MB to 2,005 MB; the load went from 31.6 s to 23.6 s.
+  The static models are the sector models `<sector>_rig<k>l.model` (low, resident) and `<sector>_rig<k>md.model` (mid and detail, external stream); all 1,348 downtown entries and the 8,424 static entries of the 11 levels resolve to one (sector, rig, kind) by the hash of the name (format string `CityStatic|%s_rig%d`, `0xc19134`),
+  which ties the streaming files of this chapter to the light rig of the level (one rig per race). The streaming distances of §5 (`Sectors/Streaming/e; Max Sector Stream Dist` = 400) are separate from the draw distances and the sandbox does not implement them: it creates all the models of the chosen rig at load and draws by the visibility rule **[inf]**, so the priority and request order of §5 are not reproduced.
+- **The pixels of a doubled texture bank are a separate stream [obs].** The 87 resident `.textures` containers whose entries come in stub/real pairs have their pixels in an entry `<bank>.streamtex` (`u32 size | DDS` repeated); the exe's bank constructor (`0xb1c4b0` -> `0xb1c190`) opens it next to the bank and a loader job
+  (`DataStream::cLoaderJobPooled`, `0xabe570`, queue `0xa146a0`) reads it on first use. This is the front-end counterpart of `.Stream.ark` for levels ([`docs/47`](../47-frontend-settings.md) section 5.1).
+- **Load time [obs].** Before the sector rule downtown loaded in 16 s natively on the discrete GPU (`docs/39`) and in 31.6 s in Chrome on an integrated GPU (23.6 s after it, above); the original's own load time was not measured **[?]**.
+
 ## 10. Checks that lock this chapter's numbers
 [`specs/checks/check_memory.py`](../../specs/checks/check_memory.py) (102 checks): `new`/`delete`/current-heap/lazy-init listings, the 64 MiB constant,
 growth and out-of-memory paths, the `cHeapInterface` and `Slag` vtables, raw call counts (2,718 / 4,363), Scaleform's allocator class and its
