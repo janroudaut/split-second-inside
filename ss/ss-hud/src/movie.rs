@@ -61,6 +61,52 @@ impl FontLib {
     }
 }
 
+impl FontLib {
+    /// Draws one line of `text` in the library font `name` (export name, e.g. `$HudFontB`) with its top-left corner at `(x, y)`,
+    /// `size` pixels high; returns the advance width. Missing glyphs are skipped.
+    pub fn draw_text(&self, canvas: &mut Canvas, name: &str, text: &str, (x, y): (f32, f32), size: f32, color: [f32; 4]) -> f32 {
+        let Some(font) = self.0.get(name) else { return 0.0 };
+        let k = size / EM;
+        let mut segs: Vec<Seg> = Vec::new();
+        let mut pen = x;
+        for c in text.chars() {
+            if let Some(&gi) = font.codes.get(&(c as u16)) {
+                let gm: Mat = [k, 0.0, 0.0, k, pen, y + font.ascent * k];
+                for s in &font.glyphs[gi] {
+                    segs.push(match *s {
+                        Seg::L(a, b) => Seg::L(apply(&gm, a), apply(&gm, b)),
+                        Seg::Q(a, c, b) => Seg::Q(apply(&gm, a), apply(&gm, c), apply(&gm, b)),
+                    });
+                }
+            }
+            pen += font.advance(c) * k;
+        }
+        let n = Node {
+            kind: NodeKind::Draw(Vec::new()),
+            m: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+            mul: [1.0; 4],
+            add: [0.0; 3],
+            blend: 1,
+            masks: Vec::new(),
+            mask_def: None,
+            filters: Vec::new(),
+        };
+        fill(canvas, &segs, &[1.0, 0.0, 0.0, 1.0, 0.0, 0.0], &Paint::Solid(color), &n, &[]);
+        pen - x
+    }
+
+    /// Advance width of `text` at `size` pixels.
+    pub fn text_width(&self, name: &str, text: &str, size: f32) -> f32 {
+        self.0.get(name).map_or(0.0, |f| text.chars().map(|c| f.advance(c) * size / EM).sum())
+    }
+
+    pub fn names(&self) -> Vec<&str> {
+        let mut v: Vec<&str> = self.0.keys().map(String::as_str).collect();
+        v.sort_unstable();
+        v
+    }
+}
+
 #[derive(Clone, Copy, Default)]
 pub struct Options {
     /// Flat colour (straight RGBA) for bitmap fills, whose pixels are not available; `None` leaves them undrawn.

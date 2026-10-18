@@ -89,9 +89,49 @@ fn title_and_main_menu_draw_the_localised_strings() {
     t.draw(&mut c);
     let lit = |c: &Canvas| c.over.iter().filter(|p| p[3] > 0.5).count();
     assert!(lit(&c) > 500, "press start text drawn");
-    let mut m = MainMenu::new(&a, &src).unwrap();
+    let mut m = MainMenu::new(&a, &src, &ss_frontend::screens::ORIGINAL_CARDS).unwrap();
     m.advance(1.5);
     let mut c2 = Canvas::new(960, 540);
     m.draw(&mut c2);
     assert!(lit(&c2) > 2000, "menu drawn");
+}
+
+#[test]
+fn the_menu_walks_from_the_title_to_a_race_and_saves_settings() {
+    use ss_frontend::flow::{Key, Stage};
+    use ss_frontend::menu::{Menu, MenuData};
+    use ss_settings::{Env, MemoryStorage, Settings, Storage};
+    use std::{cell::RefCell, rc::Rc};
+
+    struct Shared(Rc<RefCell<MemoryStorage>>);
+    impl Storage for Shared {
+        fn load(&self) -> Option<String> {
+            self.0.borrow().load()
+        }
+        fn store(&mut self, t: &str) -> Result<(), String> {
+            self.0.borrow_mut().store(t)
+        }
+    }
+
+    let Some(src) = dir() else { return };
+    let data = MenuData {
+        modes: vec!["TEXT_GAMEMODE_NAME_RACE".into()],
+        tracks: vec![("downtown".into(), "DOWNTOWN".into()), ("docks".into(), "DOCKS".into())],
+        cars: vec![("a".into(), "A".into())],
+    };
+    let store = Rc::new(RefCell::new(MemoryStorage::default()));
+    let mut m = Menu::new(&src, Language::French, data, Settings::default(), Env::default(), Box::new(Shared(store.clone()))).unwrap();
+    for k in [Key::Accept, Key::Down, Key::Accept, Key::Right, Key::Back] {
+        m.key(k);
+        m.update(0.1);
+    }
+    assert_eq!(m.flow.stage, Stage::MainMenu);
+    let text = store.borrow().load().expect("settings stored when the screen closed");
+    assert!(text.contains("[display]"), "{text}");
+    for k in [Key::Up, Key::Accept, Key::Accept, Key::Down, Key::Accept, Key::Accept] {
+        m.key(k);
+    }
+    let s = m.selection().expect("race");
+    assert_eq!((s.track.as_str(), s.car.as_str()), ("docks", "a"));
+    assert!(m.warnings.is_empty());
 }

@@ -1901,9 +1901,11 @@ name = "ss-frontend"
 version = "0.1.0"
 dependencies = [
  "ss-assets",
+ "ss-display",
  "ss-gfx-formats",
  "ss-gfx-vm",
  "ss-hud",
+ "ss-settings",
 ]
 [[package]]
 name = "ss-game"

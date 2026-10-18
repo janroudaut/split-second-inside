@@ -93,15 +93,7 @@ pub fn flash_keys(i: &MenuInput) -> Vec<u8> {
     k
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Key {
-    Up,
-    Down,
-    Left,
-    Right,
-    Accept,
-    Back,
-}
+pub use ss_settings::Key;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stage {

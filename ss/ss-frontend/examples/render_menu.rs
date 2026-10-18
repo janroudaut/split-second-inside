@@ -1,5 +1,5 @@
 //! `render_menu <resident dir> <out.png> title|main [selected] [lang] [seconds]`: offscreen render of a front-end screen at 1920 x 1080.
-use ss_frontend::screens::{Assets, Language, MainMenu, Source, Title};
+use ss_frontend::screens::{Assets, Language, MainMenu, ORIGINAL_CARDS, Source, Title};
 use ss_hud::{Canvas, png};
 
 struct Dir(std::path::PathBuf);
@@ -27,13 +27,13 @@ fn main() {
             t.draw(&mut c);
         }
         _ => {
-            let mut m = MainMenu::new(&assets, &src).expect("menu");
+            let mut m = MainMenu::new(&assets, &src, &ORIGINAL_CARDS).expect("menu");
             m.select(a.get(3).map_or(0, |s| s.parse().unwrap()));
             for _ in 0..(secs * 30.0) as usize {
                 m.advance(1.0 / 30.0);
             }
             m.draw(&mut c);
-            eprintln!("bank {} images, skipped {}; card bitmaps {} of {:?}", assets.bank.len(), assets.bank.skipped, m.cards[0].external_stems().len(), m.cards[0].external_stems());
+            eprintln!("bank {} images, skipped {}", assets.bank.len(), assets.bank.skipped);
         }
     }
     let mut px = vec![0u8; w * h * 4];

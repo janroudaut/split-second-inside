@@ -5,6 +5,7 @@
 pub mod bank;
 pub mod dict;
 pub mod flow;
+pub mod menu;
 pub mod screens;
 
 pub use bank::Bank;

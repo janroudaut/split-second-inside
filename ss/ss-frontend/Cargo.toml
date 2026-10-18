@@ -8,3 +8,5 @@ ss-assets = { path = "../ss-assets" }
 ss-gfx-formats = { path = "../ss-gfx-formats" }
 ss-gfx-vm = { path = "../ss-gfx-vm" }
 ss-hud = { path = "../ss-hud" }
+ss-settings = { path = "../ss-settings" }
+ss-display = { path = "../ss-display" }

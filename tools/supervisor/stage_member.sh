@@ -14,8 +14,9 @@ c,t=sys.argv[1:3]
 lock=open("ss/Cargo.lock").read()
 m=re.search(r'\[\[package\]\]\nname = "%s"\n.*?(?=\n\[\[package\]\]|\Z)'%re.escape(c),lock,re.S)
 cur=open(t+"/Cargo.lock").read()
-if m and ('name = "%s"'%c) not in cur:
+if m:
     blocks=re.split(r'\n(?=\[\[package\]\])',cur.rstrip("\n"))
+    blocks=[b for b in blocks if 'name = "%s"\n'%c not in b.split("\n",2)[1]+"\n"]
     blocks.append(m.group(0).rstrip("\n"))
     head,rest=blocks[0],blocks[1:]
     rest.sort(key=lambda b:re.search(r'name = "([^"]+)"',b).group(1))

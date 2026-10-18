@@ -109,46 +109,81 @@ impl Title {
     }
 }
 
-/// One card of the main-menu carousel: `TEXT_*` key of its label.
-pub const MAIN_MENU_CARDS: [&str; 5] = ["TEXT_SEASON", "TEXT_QUICKPLAY", "TEXT_ONLINE", "TEXT_STATISTICS", "TEXT_OPTIONS"];
+/// The prompt bar of `ui/commonui/prompt_bar.gfx`: screen title, help line and the two buttons (drives `main.bar_mc`, docs/47 section 3.3).
+pub struct PromptBar {
+    pub movie: Movie,
+    dict: Rc<Dict>,
+}
+
+impl PromptBar {
+    pub fn new(a: &Assets, src: &dyn Source) -> Option<PromptBar> {
+        let mut movie = a.movie(src, path::PROMPT_BAR)?;
+        call(&mut movie, "main.gotoAndPlay", &[Arg::str("On")]);
+        call(&mut movie, "main.bar_mc.gotoAndPlay", &[Arg::str("ScrollOn")]);
+        Some(PromptBar { movie, dict: a.dict.clone() })
+    }
+
+    /// `title` and `help` are `TEXT_*` keys or literal text; the buttons are `TEXT_SELECT` (A, Enter) and `TEXT_BACK` (B, Esc).
+    pub fn set(&mut self, title: &str, help: &str) {
+        let (title, help) = (self.dict.text(title).trim().to_string(), self.dict.text(help).trim().to_string());
+        let vm = &mut self.movie.vm;
+        vm.set_path("main.bar_mc.title_mc.helpText1_txt.text", &Arg::Str(title));
+        vm.set_path("main.bar_mc.help_mc.helpText1_txt.text", &Arg::Str(help));
+        for (button, key, cap) in [("buttonA_mc", "TEXT_SELECT", "ENTER"), ("buttonB_mc", "TEXT_BACK", "ESC")] {
+            vm.set_path(&format!("main.bar_mc.{button}.icon_mc.keyText_txt.text"), &Arg::str(cap));
+            vm.set_path(&format!("main.bar_mc.{button}.text_txt.text"), &Arg::str(self.dict.text(key)));
+            vm.set_path(&format!("main.bar_mc.{button}._alpha"), &Arg::Num(100.0));
+            let _ = vm.invoke(&format!("main.bar_mc.{button}.icon_mc.gotoAndStop"), &[Arg::str("PC_GenKey")]);
+        }
+    }
+
+    pub fn advance(&mut self, dt: f64) {
+        self.movie.advance(dt);
+    }
+
+    pub fn draw(&self, c: &mut Canvas) {
+        let k = c.w as f32 / self.movie.stage.0;
+        self.movie.render(c, &[k, 0.0, 0.0, k, 0.0, (c.h as f32 - self.movie.stage.1 * k) / 2.0], &Options::default());
+    }
+}
+
+/// Cards of the original main menu **[obs]** `TEXT_SEASON`, `TEXT_QUICKPLAY`, `TEXT_ONLINE` (the two keys with a `_HELP` twin
+/// are the ones read off the screenshots); the rest of the original list is **[?]**.
+pub const ORIGINAL_CARDS: [(&str, &str); 5] = [
+    ("TEXT_SEASON", "TEXT_SEASON_HELP"),
+    ("TEXT_QUICKPLAY", "TEXT_QUICKPLAY_HELP"),
+    ("TEXT_ONLINE", "TEXT_ONLINE_HELP"),
+    ("TEXT_STATISTICS", "TEXT_STATISTICS_HELP"),
+    ("TEXT_OPTIONS", "TEXT_OPTIONS_HELP"),
+];
 
 pub struct MainMenu {
     pub cards: Vec<Movie>,
-    pub bar: Movie,
+    pub bar: PromptBar,
     pub selected: usize,
     dict: Rc<Dict>,
-    help: Vec<&'static str>,
+    keys: Vec<(&'static str, &'static str)>,
 }
 
 impl MainMenu {
-    pub fn new(a: &Assets, src: &dyn Source) -> Option<MainMenu> {
-        let mut bar = a.movie(src, path::PROMPT_BAR)?;
-        call(&mut bar, "main.gotoAndPlay", &[Arg::str("On")]);
-        call(&mut bar, "main.bar_mc.gotoAndPlay", &[Arg::str("ScrollOn")]);
+    pub fn new(a: &Assets, src: &dyn Source, keys: &[(&'static str, &'static str)]) -> Option<MainMenu> {
+        let bar = PromptBar::new(a, src)?;
         let mut cards = Vec::new();
-        for _ in MAIN_MENU_CARDS {
+        for _ in keys {
             cards.push(a.movie(src, path::MEDIA_MODULE)?);
         }
-        let mut m = MainMenu { cards, bar, selected: 0, dict: a.dict.clone(), help: vec!["TEXT_SEASON_HELP", "TEXT_QUICKPLAY_HELP"] };
+        let mut m = MainMenu { cards, bar, selected: 0, dict: a.dict.clone(), keys: keys.to_vec() };
         m.apply();
         Some(m)
     }
 
     fn apply(&mut self) {
-        for (i, (m, key)) in self.cards.iter_mut().zip(MAIN_MENU_CARDS).enumerate() {
+        for (i, (m, (key, _))) in self.cards.iter_mut().zip(&self.keys).enumerate() {
             let label = self.dict.text(key).to_string();
             call(m, "SetActive", &[Arg::Str(label), Arg::Bool(i == self.selected)]);
         }
-        let title = self.dict.text("TEXT_MAIN_MENU").to_string();
-        let help = self.help.get(self.selected).map_or(String::new(), |k| self.dict.text(k).trim().to_string());
-        self.bar.vm.set_path("main.bar_mc.title_mc.helpText1_txt.text", &Arg::Str(title));
-        for (button, key, cap) in [("buttonA_mc", "TEXT_SELECT", "ENTER"), ("buttonB_mc", "TEXT_BACK", "ESC")] {
-            self.bar.vm.set_path(&format!("main.bar_mc.{button}.icon_mc.keyText_txt.text"), &Arg::str(cap));
-            self.bar.vm.set_path(&format!("main.bar_mc.{button}.text_txt.text"), &Arg::str(self.dict.text(key)));
-            self.bar.vm.set_path(&format!("main.bar_mc.{button}._alpha"), &Arg::Num(100.0));
-            let _ = self.bar.vm.invoke(&format!("main.bar_mc.{button}.icon_mc.gotoAndStop"), &[Arg::str("PC_GenKey")]);
-        }
-        self.bar.vm.set_path("main.bar_mc.help_mc.helpText1_txt.text", &Arg::Str(help));
+        let help = self.keys[self.selected].1;
+        self.bar.set("TEXT_MAIN_MENU", if self.dict.get(help).is_some() { help } else { "" });
     }
 
     pub fn select(&mut self, i: usize) {
@@ -177,8 +212,7 @@ impl MainMenu {
             let k = side / m.stage.1;
             m.render(c, &[k, 0.0, 0.0, k, ox, oy], &Options::default());
         }
-        let k = c.w as f32 / self.bar.stage.0;
-        self.bar.render(c, &[k, 0.0, 0.0, k, 0.0, (h - self.bar.stage.1 * k) / 2.0], &Options::default());
+        self.bar.draw(c);
     }
 }
 
