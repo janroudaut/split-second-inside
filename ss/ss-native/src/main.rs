@@ -55,6 +55,8 @@ struct Host {
     game: Option<Game>,
     /// Front-end menus (`--menu`) until a race is picked.
     menu: Option<ss_sandbox::menu::MenuLayer>,
+    /// The menu layer kept for the result hook while a season event is raced.
+    career: Option<(ss_sandbox::menu::MenuLayer, (usize, usize))>,
     router: pads::PadRouter,
     /// What the settings screen offers; its `pads` follow the router.
     env: ss_settings::Env,
@@ -105,7 +107,7 @@ impl DisplayHost for Host {
                     Ok(g) => {
                         self.game = Some(g);
                         self.input.push(PadEvent::Connected(KEYBOARD_PAD));
-                        self.menu = None;
+                        self.career = self.menu.take().zip(sel.event);
                     }
                     Err(e) => eprintln!("{e}"),
                 }
@@ -122,6 +124,15 @@ impl DisplayHost for Host {
             g.session.camera_button(ss_sandbox::input::camera_button(&self.state));
             for _ in 0..ticks {
                 g.session.tick_with(&c, b);
+                if self.career.is_some() {
+                    if let Some(o) = g.session.sim.outcome() {
+                        if let Some((mut layer, ev)) = self.career.take() {
+                            let r = layer.record_outcome(ev, &o);
+                            eprintln!("career: event {ev:?} finished {:?}, reward {r:?}", o.order);
+                            layer.menu.warnings.iter().for_each(|w| eprintln!("profile: {w}"));
+                        }
+                    }
+                }
                 if let (Some(l), Some(t)) = (g.visual.powerplay.as_mut(), g.session.last.as_ref()) {
                     l.tick(self.renderer.queue(), &mut g.session.sim.level.world, &[ss_sandbox::powerplay::Layer::player_vehicle(t)], &[]);
                 }
@@ -365,7 +376,7 @@ impl ApplicationHandler for App {
             input.push(PadEvent::Connected(KEYBOARD_PAD));
         }
         let router = std::mem::replace(&mut self.router, pads::PadRouter::new(Default::default()));
-        self.host = Some(Host { game, menu, router, env, sandbox: self.sandbox.clone(), renderer, gilrs, input, state: InputState::default(), ticks: 0, pad_debug: self.sandbox.pad_debug.then(Instant::now) });
+        self.host = Some(Host { game, menu, career: None, router, env, sandbox: self.sandbox.clone(), renderer, gilrs, input, state: InputState::default(), ticks: 0, pad_debug: self.sandbox.pad_debug.then(Instant::now) });
         self.t0 = Instant::now();
         window.request_redraw();
         self.window = Some(window);

@@ -177,6 +177,19 @@ impl Sim {
         true
     }
 
+    /// Result of the race once the player has finished (`None` before, or without a race). `order` lists the racers by finish: the player's rank is
+    /// fixed at the finish tick, the AI cars behind it follow in the standings at the time of the call. The scoring modes and the episode counters
+    /// other than the time have no source in the sandbox: no score, zero counters.
+    pub fn outcome(&self) -> Option<ss_career::Outcome> {
+        let (race, track) = (self.race.as_ref()?, self.track.as_ref()?);
+        self.finished_at?;
+        let order = match &self.ai {
+            Some(ai) => ai.standings(track, (self.finished_at, race.distance(track))).iter().map(|s| s.racer).collect(),
+            None => vec![0],
+        };
+        Some(ss_career::Outcome { order, time: race.hud(0, 1).race_time, score: -1, stats: [0; 7] })
+    }
+
     /// HUD data of the race (`None` without one); the place counts the AI cars when there are any.
     pub fn hud(&self) -> Option<Hud> {
         let (race, track) = (self.race.as_ref()?, self.track.as_ref()?);

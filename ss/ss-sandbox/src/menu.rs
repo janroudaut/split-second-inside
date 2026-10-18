@@ -97,6 +97,11 @@ impl MenuLayer {
         Ok(warnings)
     }
 
+    /// Result hook: records the race `outcome` of season event `event` (`Selection::event`) and rewrites the profile.
+    pub fn record_outcome(&mut self, event: (usize, usize), outcome: &ss_career::Outcome) -> Option<ss_career::Reward> {
+        self.menu.record_outcome(event, outcome)
+    }
+
     pub fn draw(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, view: &wgpu::TextureView) {
         let mut canvas = Canvas::new(SIZE.0, SIZE.1);
         self.menu.draw(&mut canvas);

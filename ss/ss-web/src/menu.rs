@@ -15,6 +15,7 @@ use web_sys::{File, OffscreenCanvas};
 
 use super::lap::{BlobArk, gpu, hook, launch, now_ms, say, scope};
 use super::settings::PostStorage;
+use ss_sandbox::menu::MenuLayer as Layer;
 use super::{Loop, measure_refresh_mhz, raf, web_caps};
 
 const KEYBOARD_PAD: u32 = 1000;
@@ -93,7 +94,7 @@ thread_local! {
 /// settings text of the page, `lang` the `LANG` number of the original (1 English, 2 French...), `setting` a display-rate override ("" = the settings').
 /// Returns when the menu is on screen; the race starts later from the menu and ends with a `started` message.
 #[wasm_bindgen]
-pub async fn lap_menu_start(canvas: OffscreenCanvas, files: Array, bc: bool, setting: String, backend: String, lang: u32, settings: String) -> Result<String, JsError> {
+pub async fn lap_menu_start(canvas: OffscreenCanvas, files: Array, bc: bool, setting: String, backend: String, lang: u32, settings: String, profile: String) -> Result<String, JsError> {
     hook();
     let t0 = now_ms();
     let fail = |e: String| JsError::new(&e);
@@ -108,7 +109,7 @@ pub async fn lap_menu_start(canvas: OffscreenCanvas, files: Array, bc: bool, set
     let renderer = gpu(canvas, bc, &backend).await?;
     say("stage", &format!("menu gpu: {:?}", renderer.adapter_info));
     let mhz = measure_refresh_mhz().await;
-    let storage = PostStorage(RefCell::new((!settings.is_empty()).then_some(settings)));
+    let storage = PostStorage(RefCell::new((!settings.is_empty()).then_some(settings)), "settings");
     let (stored, warnings) = ss_settings::screen::load(&storage);
     for w in warnings {
         say("stage", &format!("settings: {w}"));
@@ -116,7 +117,12 @@ pub async fn lap_menu_start(canvas: OffscreenCanvas, files: Array, bc: bool, set
     let rate = if setting.is_empty() { stored.display.rate } else { ss_display::RateSetting::parse(&setting).map_err(fail)? };
     let env = ss_settings::Env { caps: web_caps(mhz), ..Default::default() };
     let lang = ss_frontend::screens::Language::from_lang(lang);
-    let menu = MenuLayer::with_tracks(renderer.device(), renderer.format(), &resident, lang, stored, env, Box::new(storage), &|t| levels.contains(&t)).map_err(fail)?;
+    let mut menu = MenuLayer::with_tracks(renderer.device(), renderer.format(), &resident, lang, stored, env, Box::new(storage), &|t| levels.contains(&t)).map_err(fail)?;
+    let store = PostStorage(RefCell::new((!profile.is_empty()).then_some(profile)), "profile");
+    match menu.attach_career(&resident, Box::new(store), None) {
+        Ok(w) => w.iter().for_each(|w| say("stage", &format!("profile: {w}"))),
+        Err(e) => say("stage", &format!("no career: {e}")),
+    }
     let host = MenuHost { menu, renderer, resident, files, rate, pads: Vec::new(), prev: Pad::default(), picked: None, frames: 0 };
     let mut lp = Loop { caps: web_caps(mhz), dloop: DisplayLoop::default(), pacer: None, due: 0.0, last: None, frames: 0, host };
     let plan = lp.apply(rate);
@@ -147,8 +153,20 @@ fn spin() {
     std::mem::forget(slot);
 }
 
+thread_local! {
+    /// The menu layer and season event of the race being started, for the result hook of `LapHost`.
+    static PENDING: RefCell<Option<(Layer, (usize, usize))>> = const { RefCell::new(None) };
+}
+
+pub(crate) fn take_pending() -> Option<(Layer, (usize, usize))> {
+    PENDING.with(|p| p.borrow_mut().take())
+}
+
 async fn start_race(h: MenuHost) {
     let sel = h.menu.menu.selection();
+    if let Some(ev) = sel.as_ref().and_then(|s| s.event) {
+        PENDING.with(|p| *p.borrow_mut() = Some((h.menu, ev)));
+    }
     let res = async {
         let sel = sel.ok_or("no selection")?;
         let t0 = now_ms();

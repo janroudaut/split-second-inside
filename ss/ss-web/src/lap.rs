@@ -172,6 +172,8 @@ struct LapHost {
     cpu_ms: Vec<f64>,
     stamps: Vec<f64>,
     audio: crate::audio::Tx, // audio
+    /// Menu layer and season event handed over by the menu: consumed by the result hook when the player finishes.
+    career: Option<(ss_sandbox::menu::MenuLayer, (usize, usize))>,
 }
 
 const WINDOW: usize = 600;
@@ -188,6 +190,14 @@ impl DisplayHost for LapHost {
             let t = self.session.tick_with(&c, b);
             self.peak_mph = self.peak_mph.max(t.report.speed_mph);
             self.audio.after_tick(&self.session, c.throttle); // audio
+            if self.career.is_some() {
+                if let Some(o) = self.session.sim.outcome() {
+                    if let Some((mut layer, ev)) = self.career.take() {
+                        let r = layer.record_outcome(ev, &o);
+                        say("stage", &format!("career: event {ev:?} finished {:?}, reward {r:?}", o.order));
+                    }
+                }
+            }
         }
         self.audio.flush(); // audio
     }
@@ -294,7 +304,7 @@ pub(crate) async fn launch(renderer: Renderer, arks: [&BlobArk; 4], options: &Op
         wasm_mb()
     );
     let mhz = measure_refresh_mhz().await;
-    let host = LapHost { session, visual, renderer, state: InputState::default(), ticks: 0, peak_mph: 0.0, cpu_ms: Vec::new(), stamps: Vec::new(), audio: crate::audio::Tx::new(&a, &options.car) };
+    let host = LapHost { session, visual, renderer, state: InputState::default(), ticks: 0, peak_mph: 0.0, cpu_ms: Vec::new(), stamps: Vec::new(), audio: crate::audio::Tx::new(&a, &options.car), career: crate::menu::take_pending() };
     let mut lp = Loop { caps: web_caps(mhz), dloop: DisplayLoop::default(), pacer: None, due: 0.0, last: None, frames: 0, host };
     let p = lp.apply(rate);
     stats.pop();

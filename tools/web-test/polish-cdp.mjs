@@ -103,6 +103,7 @@ await p.key("Escape", "Escape", 27);
 await sleep(800);
 const stored = await p.ev(`localStorage.getItem("split-second-port.ini")`);
 console.log("localStorage:", JSON.stringify(stored));
+console.log("profile (docs/49):", JSON.stringify(await p.ev(`localStorage.getItem("split-second-port-profile.ini")`)));
 await p.key("ArrowUp", "ArrowUp", 38);
 await p.key("Enter", "Enter", 13); // quick play
 await sleep(800);

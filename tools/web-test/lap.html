@@ -25,7 +25,7 @@
 <pre id="log">Query: ?level=downtown&bc=0|1&rate=original|match|uncapped|&lt;Hz&gt;&size=1280x720&backend=auto|webgpu|gl&touch=1 (force the overlay). Keys: arrows/WASD, Space, R rewind, T respawn.</pre>
 <script type="module" src="audio.js"></script> <!-- audio -->
 <script type="module">
-import init, { lap_key, lap_pads_open, lap_pads_poll, touch_start, touch_reload_settings, settings_load, settings_save } from "./pkg/ss_web.js";
+import init, { lap_key, lap_pads_open, lap_pads_poll, touch_start, touch_reload_settings, settings_load, settings_save, profile_load, profile_save } from "./pkg/ss_web.js";
 
 const q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -104,6 +104,7 @@ async function run(files, level, menu = useMenu) {
     else if (m.type === "panic") { lap.errors.push(m.text); log("PANIC " + m.text); }
     else if (m.type === "error") fail(m.text);
     else if (m.type === "settings") { const e = settings_save(m.text); if (e) log("settings: " + e); touch_reload_settings(); }
+    else if (m.type === "profile") { const e = profile_save(m.text); if (e) log("profile: " + e); }
     else if (m.type === "menu" || m.type === "started") worker.postMessage({ type: "resize", w: lap.size[0], h: lap.size[1] });
     if (m.type === "menu") { lap.state = "menu"; lap.menu = JSON.parse(m.summary); log("menu " + m.summary); document.title = "MENU"; }
     else if (m.type === "started") {
@@ -114,7 +115,7 @@ async function run(files, level, menu = useMenu) {
   const off = $("c").transferControlToOffscreen();
   sent = true;
   setInterval(() => worker.postMessage({ type: "stats" }), 1000);
-  if (menu) worker.postMessage({ type: "menu_start", canvas: off, files: files.filter(Boolean), bc: q.get("bc") !== "0", rate: q.get("rate") || "", backend: q.get("backend") || "auto", lang: +(q.get("lang") || 1), settings: settings_load() }, [off]);
+  if (menu) worker.postMessage({ type: "menu_start", canvas: off, files: files.filter(Boolean), bc: q.get("bc") !== "0", rate: q.get("rate") || "", backend: q.get("backend") || "auto", lang: +(q.get("lang") || 1), settings: settings_load(), profile: profile_load() }, [off]);
   else worker.postMessage({ type: "start", canvas: off, files, level, bc: q.get("bc") !== "0", rate: q.get("rate") || "original", backend: q.get("backend") || "auto" }, [off]);
   reshape();
   const frame = () => { const pads = lap_pads_poll(); worker.postMessage({ type: "input", pads }, [pads.buffer]); requestAnimationFrame(frame); };

@@ -73,6 +73,17 @@ impl Menu {
         Some(r.credits)
     }
 
+    /// Result hook of a finished season race ([`Career::finish_event`]): updates the career, writes the profile and refreshes the lists.
+    pub fn record_outcome(&mut self, event: (usize, usize), o: &ss_career::Outcome) -> Option<ss_career::Reward> {
+        let (c, store) = self.career.as_mut()?;
+        let r = c.finish_event(event.0, event.1, o);
+        if let Err(e) = store.store(&c.profile.to_text()) {
+            self.warnings.push(e);
+        }
+        self.refresh_season();
+        Some(r)
+    }
+
     fn refresh_season(&mut self) {
         let Some((c, _)) = &self.career else { return };
         let cars = c.unlocked_cars();
