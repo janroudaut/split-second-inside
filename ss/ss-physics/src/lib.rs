@@ -13,6 +13,7 @@ pub mod contact;
 pub mod filter;
 pub mod gjk;
 pub mod math;
+pub mod motion_step;
 pub mod narrow;
 pub mod poly;
 pub mod query;
