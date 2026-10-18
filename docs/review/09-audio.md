@@ -20,7 +20,8 @@ unknown. Code excerpts are **disassembler output**, not original source.
 | How much of FMOD is used? | **92 imported functions out of 1,114 exported**; the `EventSystem` API goes through the virtual table | [obs] |
 | Is the 3D sound FMOD's? | **no** [inf]: no `set3DAttributes`, `set3DListenerAttributes`, `Geometry` or `Reverb` import; positions, radii, cones and Doppler are recomputed by `Audio::Voice` | [obs] imports, [inf] reach |
 | A home-made layer over FMOD? | yes: mixer (`DynamicMixer`), 18 studio-written DSPs that run *inside* FMOD's graph, the "Tonic" engine, file system, allocator | [obs] existence |
-| Are all the banks there? | **no**, in this install: 3 of the 15 projects loaded by the code exist under their name, 4 exist only as `debug_*`, 8 have no file | [obs] |
+| Are all the banks there? | **in `data/audio/release/`, no**: 3 of the 15 projects loaded by the code exist under their name, 4 only as `debug_*`, 8 have no file. **In `resident.ark`, yes**: it holds **63 `FEV1` and 55 `FSB4`** files, among them the 8 projects missing on disk (§7.5) | [obs] |
+| What is the engine sound? | **a granular replay of real engine recordings**, not synthesis and not an FMOD event: 60 files `Audio/Tonic/_OutputFiles/<car>.tonic` / `.tonic2` in `resident.ark` (30 cars, two sweeps of 14.9 and 23.4 s cut into 301 to 1,120 grains for `supercar_04`, IMA ADPCM), played by `cPlaybackEnginePlayer` from a normalised RPM and a load (§6) | [obs] data and loader, [inf] constants |
 
 ---
 
@@ -291,14 +292,33 @@ parameters are hundreds of settings (`Settings…`, 344 in the common file): "ag
 volumes, low-pass/band-pass filters, saturation), rev ranges, gear durations.
 
 The data is assembled by a *bundle* of three files: `Audio/Tonic/_StateEngine/<car>.xml` points to `_CarTypeSpecific/Engine_States.xml`,
-`_CarTypeSpecific/<type>_States.xml` and `_CarSpecific/<car>_Specific.xml`. **[obs]** Among the 80 vehicle names in `directory.txt`, **9** have such a bundle
-in `resident.ark`: `Supercar_04`, `Supercar_07` to `Supercar_11`, `Truck_03`, `Truck_06`, `Truck_08`. The absence of the other 71 is **not** proof that
-they have no "Tonic" engine (AI cars use `Vehicles/CPU/%s` and `%s/Tonic/%s`) **[?]**.
+`_CarTypeSpecific/<type>_States.xml` and `_CarSpecific/<car>_Specific.xml`. **[obs]** Among the 80 vehicle names in `directory.txt`, **30** have such a bundle
+in `resident.ark`, each with its recording pair `Audio/Tonic/_OutputFiles/<car>.tonic` and `.tonic2` (60 files; `supercar_04, 07..11`, `supercar2_04, 09, 10`,
+`hypercar_03, 04, 06, 07`, `hypercar2_07`, `muscle_03, 05, 08, 14, 22, 24, 25`, `muscle2_05, 24, 25`, `truck_03, 06, 08, 09`, `truck2_03, 08`).
 
-**[inf]** "Tonic" (`Tonic::Grain::Playback::cPlaybackEnginePlayer`, strings `Tonic Engine [%d]`, `SettingsTonicGrainWindow`) is a studio-written
-**granular engine-sound synthesiser**: it replays grains of engine recordings according to revs and load, through `System::playDSP` and
-`Channel::setFrequency`/`setPosition`, which explains those imports. The port need not copy the implementation, but must reproduce the perceived
-behaviour; the algorithm is not decoded **[?]**.
+> **Correction (task R7).** The first version of this section counted **9** bundles and called the source of the engine sound unknown. Both were wrong for the
+> same reason: only the names resolved at that time were counted, and the 60 recordings sat in `resident.ark` as anonymous `bin` entries. Hashing the two format
+> strings the exe builds (`Audio(noassert)|Audio/Tonic/_OutputFiles/%s.%s` and `…/_StateEngine/%s.xml`, function `0x83b540`) with the 30 car names finds all of them
+> (mistake 562 of [`mistakes.md`](../mistakes.md); [`docs/42`](../42-audio.md) section 6; `check_tonic.py`). Which of the 80 vehicle names plays which bundle is still **[?]**.
+
+**[obs]** "Tonic" (`Tonic::Grain::Playback::cPlaybackEnginePlayer`, strings `Tonic Engine [%d]`, `SettingsTonicGrainWindow`) is a studio-written
+**granular replay of recorded engine runs**. The file (loader `0x8a4230`) is a header, two *sweeps* and 18 to 23 one-shots and two loops; a sweep is a list of
+grains, each with two channels, and the payload is IMA ADPCM in 32-byte blocks (56 samples, 44.1 kHz for `.tonic`, 21 kHz and about half the size for `.tonic2`,
+whose use for split screen is **[inf]**). For `supercar_04` the `Accel` sweep is 824 grains (3,624 down to 754 samples) and 23.403 s in all, the `OverRun` sweep 504
+grains and 14.883 s. Concatenated, each is **one continuous recording of a real engine run**: the throttle-on run from idle to the limiter, and the lifted-throttle run from the
+limiter back to idle (the median jump between consecutive grains is 340 against an RMS of 13,300). The parameters therefore do not generate sound; they choose
+which slice plays.
+
+The per-update mixer `0x8a1740` (debug print `rpm [%.2f] rpm rate-of-change [%.2f] load [%.2f] targetNumSamples [%u]`) works from a normalised `rpm` and a `load`
+(both 0..1, both rate-limited): the `Accel` sweep is mixed at `load`, the `OverRun` sweep at `1 - load`, and the target grain length is
+`(longest - shortest) x (1 - rpm) + shortest` samples, so a higher RPM plays shorter grains of the recording. Each scheduled piece is a `GrainJob` with a fade-in, a fade-out and
+an `isReversed` flag. The two channels then go through the per-aggression-band volumes, low-pass, band-pass and saturation of the settings. **[obs]** code, **[inf]** the constants.
+The port's reading and a rendered sweep are in `docs/42` section 6.5. Still **[?]**: the grain-selection and fade rules of `0x8a2d70` (806 lines), when a reversed grain is
+used, the scheduling of the one-shots and the loops, and the meaning of the one-shot `kind` values (0 to 9, a name table at `0xd47af8` has 8 names).
+
+The same archive holds the AI cars' side: `audio/release/vehicles/cpu/<car>.fev` (30 files) each define one event `Tonic/<car>` and one 7.4 to 10.1 s mono recording
+(`tonic_source/Supercar_04_MR2_Flat4_v4.wav` and so on, named after the real car the studio recorded) **[obs]**. That AI cars play those events and the player's car the grain banks
+is **[inf]** (the exe builds `Vehicles/CPU/%s` and `%s/Tonic/%s`).
 
 ---
 
@@ -327,15 +347,17 @@ string in the executable contains `Audio/Submission`: the list is a leftover of 
 (`Global/ReverbAndGroups`, `Tonic/Tonic`, `Vehicles/Generic/Generic`, `Menu/Menu`, `Swooshes/Swooshes`, `Scrapes/Scrapes`, `Collision/CollisionEffects`,
 `GenericPowerPlays/Generic_LFE`).
 
-**[?]** Not determined: what happens at run time. The loader is tolerant, so at best some sounds (particles, collisions, surfaces, swooshes) would be
-missing; at worst events named `particles/particles/dust` do not resolve against a project `DEBUG_particles`. It is also possible that the
-`AudioFilesystemFactory` layer (virtual files) rewrites the names, or that this install does not have all the audio data. Settling it needs a run
-of the game, which is out of scope.
+**[obs, task R7]** The question this paragraph used to leave open is answered by the data: the loader does not look on the disk alone. `resident.ark` holds
+**63 `FEV1` and 55 `FSB4`** files under `audio/release/…` paths (§7.5), and the 8 projects without a file in `data/audio/release/` are among them (`Tonic/Tonic`,
+`Vehicles/Generic/Generic`, `Global/ReverbAndGroups`, `Menu/Menu`, `Swooshes`, `Scrapes`, `Collision/CollisionEffects`, `GenericPowerPlays/Generic_LFE`). The "silently ignored" test
+`0x402300` is therefore not a sign that the install is incomplete. That the file layer tries the resident archive for a path the disk lacks is **[inf]**: the order of the lookups
+and the role of the `DEBUG_` project names of the four `debug_*.fev` files on disk are **not** read from the code. Nobody ran the game to hear it.
 
 ### 7.3 Categories and groups
 The 11 mixer groups found again as FMOD categories are `Master`, `Music`, `Powerplays`, `HUD`, `Collisions`, `Ambience`, `Surfaces`, `Particles`,
-`HyperReal`, `Speech`, `Camera` **[obs]**. The 5 missing ones match the projects with no file (`Tonic` for the engine, `Swooshes`,
-`Global/ReverbAndGroups` for reverb and groups) **[inf]**.
+`HyperReal`, `Speech`, `Camera` **[obs]**. The 5 missing ones match the projects with no file on disk (`Tonic` for the engine, `Swooshes`,
+`Global/ReverbAndGroups` for reverb and groups) **[inf]**; those projects are in `resident.ark` (§7.5), which makes it likely that the categories are defined there **[inf]**: the
+`FEV1` category tables of those files were not read.
 
 ### 7.4 Per-level data (`resident.ark`)
 **[obs]** For 6 places (`airport`, `docks`, `downtown`, `graveyard`, `powerplant`, `nem_training`), `Audio/Locales/<l>/<l>_Audio.xml`, `…_Audio_Reverb.xml` and
@@ -347,6 +369,21 @@ which looks disabled **[inf]**). A single trigger uses the Patch Bay (`RaceEndMu
 
 `Audio/XML/Particles.xml`: 10 particle sounds (`dust`, `explosion`, `red_barrel`, `fire`, `debris`, `debris_xtreme`, `sparks`…`sparks4`), each tied to an FMOD
 event path (`particles/particles/dust`, `nem_truck/Truck/BarrelTrail_Red`…).
+
+### 7.5 The projects inside `resident.ark` (task R7) **[obs]**
+
+The 4,377 entries that were anonymous at the time of the first draft hide the audio projects. Hashed as `audio/release/<dir>/<project>.fev` and `.fsb` (the layout of the disk, with the
+directory the identifiers did not carry), **118 entries resolve** as 63 `FEV1` and 55 `FSB4` files (211 audio names with the 93 Tonic names of §6; `analysis/ark-names-r7.tsv`, `check_tonic.py`):
+
+| Group | Content |
+|---|---|
+| the projects of `0x7f5900` | `Tonic/Tonic` (events `Tonic/Engine`, `Tonic/Dummy`, a `TestSound` of 17,280 frames), `Vehicles/Generic/Generic` (`TestSound`, `ReverseGearWhine`, 3 samples), `Global/ReverbAndGroups`, `Menu`, `Swooshes`, `Scrapes`, `Collision`, `CollisionEffects`, `Surface`, `Particles`, `Debug`, `GenericPowerPlays`, `Generic_LFE` |
+| per level (32 files) | `locales/<level>/<level>`, `_streamed`, `debug_<level>`, `nem_helicopter`, `nem_truck`, `nem_training`, `end` |
+| vehicles (60 files) | `vehicles/cpu/<car>.fev` and `.fsb`, see §6 |
+
+Of the 55 banks, 54 decode with the Layer II decoder of `ss-audio-formats`: **1,157 samples, 132,360,192 frames (about 50 minutes at 44.1 kHz), all Layer II**; the 15 banks of the disk give 422
+samples and 12,606 s, again all Layer II (`docs/42` section 1.1). Five `FEV1` files (`airport`, `downtown`, `Generic_LFE`, `Debug`, `CollisionEffects`) and one `FSB4` (`Swooshes`, 256 unexplained bytes
+after the sync points) are not read by the current parsers **[?]**. So the picture of §7.1 ("22 files on disk") is the disk only; with the resident archive the code finds all 15 projects.
 
 > **Dig: DLLs newer than the game lets on.** *[obs]* `fmodex.dll` and `fmod_event.dll` were linked on **2010-04-01** (version 4.28.09); the
 > executable was linked on **2010-05-05**, five weeks later, and explicitly tests version `0x42809` at start-up. *[ctx?]* The `FEV1`/`FSB4` format is
@@ -386,25 +423,37 @@ The import-level view of FMOD and Bink (92 of 1,114 and 16 of 71 exports, studio
 3. **The 92 imported functions are the minimum surface** of a replacement FMOD, plus 15 to 20 `EventSystem`/`EventProject`/`EventGroup` methods called through the
    virtual table (§2.2), whose full list is still to be established; `Geometry`, 3D `Reverb`, `SoundGroup` and recording are not used.
 4. **The data**: `DynamicMixer.xml` (groups, 7 DSPs, stacks, curves), `PatchBay.xml`, `Particles.xml`, `Audio/Locales/*` (triggers, swooshes), the
-   `Tonic` bundles. The `XenonStereo` / `PS3*` presets are to be kept as (disabled) options of the port.
-5. **The banks**: decode `FEV1` and `FSB4` (FMOD Designer 4.x formats, not decoded here, §10); do **not** assume the 15 projects exist: the original game
-   tolerates their absence.
+   30 `Tonic` bundles with their 60 grain files (§6). The `XenonStereo` / `PS3*` presets are to be kept as (disabled) options of the port.
+5. **The banks**: decode `FEV1` and `FSB4` (FMOD Designer 4.x formats). The samples are now decoded end to end (all Layer II, §7.5 and `docs/42`); the event tails (curves, parameter ranges) are not.
+   The 15 projects are not all on the disk (§7.2) but they are in `resident.ark`; a port that reads only `data/audio/release/` plays without the engine, the swooshes and the scrapes.
 6. **Case of the mixer's DSP tags**: test both spellings before deciding whether matching is case-sensitive.
 
 ---
 
 ## 10. What is not known yet
-- **[?]** The fate of the 12 FEV projects not found under their name (§7.2): missing sounds, or names rewritten by the file layer?
+- ~~**[?]** The fate of the 12 FEV projects not found under their name (§7.2)~~ — answered in §7.5: 8 of them are in `resident.ark`; the 4 `debug_*` files on disk and the lookup order stay **[?]**.
 - **[?]** The receivers of the other virtual-table calls in `LLAudio2` (`+0x10`, `+0x1c`, `+0x24`, `+0x28`, `+0x2c`…): read the tables of `EventProjectI`,
   `EventGroupI`, `EventCategoryI`, `MusicSystemI` in the DLL and tie each site to one.
 - **[?]** The unit of the audio thread's `0x64` timeout, any other signaller of the event `0xd8426c`, the thread's priority and affinity.
 - **[?]** The role of each of the 52 command handlers other than 0 and 1; ids 8 and 22 (the most frequent); the meaning of `time` in the recording; the
   recording's source platform.
-- **[?]** The format of `FSB4` *samples* (header mode `0x40`, codecs) and of `FEV1` (events, curves, parameters): only headers and strings were read.
+- ~~**[?]** The format of `FSB4` *samples* (header mode `0x40`, codecs)~~ — answered: Layer II, 422 of 422 samples on disk and 1,157 in the resident archive decode (`docs/42`). **[?]** remains for the `FEV1` event tails (curves, parameter ranges, envelopes) and for 6 files the parsers do not read (§7.5).
 - **[?]** Mixer curve interpolation, the mapping of the XML DSP tags to classes, case sensitivity, the Patch Bay's game-parameter names.
-- **[?]** The 71 cars without a `Tonic` bundle: which engine sound do they use (FMOD events?).
+- ~~**[?]** The 71 cars without a `Tonic` bundle~~ — the count was 50 vehicle names, not 71 (30 bundles exist, §6). **[?]** Which bundle each of the 80 vehicle names plays, what the 50 others play, and the `Tonic` grain scheduler `0x8a2d70` with its filters.
 - **[?]** The slow branch of `cAudioManager::Update` (every 101 passes) and the second `LLAudio2::Update` call in `0x7f1a50`.
 - **[?]** Network sound (`cVoiceChatDOHandler`): outside FMOD according to the imports, channel not studied.
+
+## 10b. What the port did with it (phase 2)
+
+The reimplementation turned part of this chapter into code, documented in [`docs/42`](../42-audio.md) (checks: `check_audio_crate.py`, `check_tonic.py`, `check_audio_integration.py`):
+
+- **[obs]** The `ss-audio-formats` decoders read all 422 samples of the 15 banks (557,694,720 frames, 12,606 s); 290 samples equal ffmpeg within 1 LSB, for 132 ffmpeg returns another frame count (cause not established **[?]**).
+  One fix was needed: frames with scalefactor index 63, forbidden by ISO 11172-3, occur in the data and are decoded by the formula's value.
+- **[obs]** 255 events in 7 projects (`Music` 109, `Global_Streamed` 73, `FrontEndMenu` 28, four `DEBUG_*` projects 14 + 18 + 4 + 9). The only event parameters are `speed` / `Speed` and `param00`: **no event has an RPM, load or gear parameter**, which agrees with §6 (the engine is not an event).
+- **[obs]** `ss-audio` (mixer, 3D positioning, event model, gear-table engine, backend trait) with a `cpal`/WASAPI backend run on the Windows host, a WebAudio output in the browser, and a `GrainEngine` that replays a `.tonic` bank
+  (a rendered 12 s sweep rises from a strongest line of 51 Hz to 195 Hz and back to 90 Hz). **Nobody listened**: whether it sounds like the original is not known.
+- **[inf]** In the first-lap slice the engine is still a synthesised stand-in (a 60 Hz harmonic loop), tagged `STAND-IN` at start; the loaders do not yet hand the player's `.tonic` file to the grain engine. In the browser every sound is a stand-in.
+- The 3-2-1 countdown beeps are a port addition: the start-grid samples are continuous mixes (a claim that had run ahead of its evidence and was corrected in `docs/42` section 5.9).
 
 ## 11. Checks that lock this chapter's numbers
 [`specs/checks/check_audio.py`](../../specs/checks/check_audio.py): DLL versions and dates; the 92 imports by class, the absences; thunks and `rel32` callers;
@@ -413,7 +462,9 @@ constructor, the thread thunk, `CreateThread`/`WaitForSingleObject`/`Sleep`; the
 position in `Update`; static reachability; the RTTI census; home-made DSPs and wrappers; the file list, `.fev`/`.fsb`, the 15 projects, disk matching;
 `DynamicMixer.xml`, `PatchBay.xml`, `Particles.xml`, `Tonic` states and bundles; per-level triggers and swooshes; the command recording. The address
 zones (§1.2), the roles of `cAudioManager::Update`'s subsystems (§3.4) and everything marked **[inf]** or **[?]** have no check.
+Its "9 bundles" assertion measured the names resolved when it was written and is superseded by [`check_tonic.py`](../../specs/checks/check_tonic.py) (about 1 min: the 60 grain files and 118 FMOD files by path hash, 211 names, the grain format walked to the last byte of all 60 files, the IMA block headers);
+the decode of the banks, the 255 events and the port crates are locked by [`check_audio_crate.py`](../../specs/checks/check_audio_crate.py) (about 3.5 min) and [`check_audio_integration.py`](../../specs/checks/check_audio_integration.py).
 
 ## 12. Mistakes made on the way
 See `docs/mistakes.md` (entries for the supervisor to log): "unused" concluded from an absence in `calls.tsv` (`registerDSP`, `0x8634c0`), imports taken for the
-FMOD API actually used, `this` read from `ecx` when the constructor copies it into `edi`, FEV projects taken for file names without checking the disk.
+FMOD API actually used, `this` read from `ecx` when the constructor copies it into `edi`, FEV projects taken for file names without checking the disk, and (mistake 562) **the engine recordings declared absent from the install, and "9 bundles"**, concluded from the names resolved at the time while the entries were anonymous in `resident.ark`.
