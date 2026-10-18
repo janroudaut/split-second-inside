@@ -1,5 +1,5 @@
 stage	grade	new	candidates	chance_hits_bound
-digit variants of resolved paths (0..39 per digit run)	B	15	809717	0.7865
+digit variants of resolved paths (0..39 per digit run)	B	66	951890	0.9246
 sibling extensions of resolved stems	B	54	112840	0.1096
 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	59	113152464	0.0000
-vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	20	113152464	0.8367
+vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	20	113152464	0.8218

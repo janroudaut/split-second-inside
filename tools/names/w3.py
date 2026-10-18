@@ -100,6 +100,11 @@ def variants(rows):
         if ext:
             stems[base].add(ext)
             exts[ext] += 1
+        for run in set(re.findall(r"[0-9]+", p)):
+            w = len(run)
+            for v in range(0, 40):
+                new = str(v).zfill(w) if run[0] == "0" else str(v)
+                dig.add(re.sub(r"(?<![0-9])" + run + r"(?![0-9])", new, p))
         for m in re.finditer(r"[0-9]+", p):
             w = len(m.group())
             for v in range(0, 40):

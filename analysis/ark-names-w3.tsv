@@ -2,11 +2,14 @@ hash	path	group	type	method	grade	archives
 00388009	powerplays/animations/downtown/pp12_road_explode/pp12_road_explode_p1_a.mcl	powerplays	?	W3 digit variants of resolved paths (0..39 per digit run)	B	downtownpowerplays.ark
 03a33e4d	powerplays/animations/powerplant/pre/pb03_planenosedrop_mpr3.mcl	powerplays	?	W3 digit variants of resolved paths (0..39 per digit run)	B	powerplantpowerplays.ark
 072e8462	nem_warehouse_po.textures	level	sxet	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	nem_warehouse.ark
+0732c53f	environments/objects/physicsinstances/rockfall_large_5_custom/rockfall_large_5_custom.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 085f1f45	physicsdebris/dt_deb_metal03.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	downtown.ark,end_sequence.ark
 08e060f1	powerplays/animations/graveyard/post/pp17_rc1_mpo1.mcl	powerplays	?	W3 digit variants of resolved paths (0..39 per digit run)	B	graveyardpowerplays.ark
+093e3050	environments/objects/physicsinstances/airport_ext_sign_03/airport_ext_sign_03.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 09629be2	physicsdebris/missile_01.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	airport_test_03.ark,docks.ark,downtown.ark,end_sequence.ark,graveyard.ark,nem_downtown.ark,nem_graveyard.ark,nem_storm.ark,nem_training.ark,nem_warehouse.ark,powerplant.ark
 0a2d3601	physicsdebris/gy_deb_rock03.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	graveyard.ark
 0c860f22	sectors/nem_downtown.fxc	level	cxf	W3 sibling extensions of resolved stems	B	nem_downtown.ark
+0d97ff08	environments/objects/physicsinstances/sign_docks_04/sign_docks_04.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 0ec089c1	sectors/docks.fxc	level	cxf	W3 sibling extensions of resolved stems	B	docks.ark
 0f812d7b	physicsdebris/truckbarrel_physics.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	airport_test_03.ark,docks.ark,downtown.ark,end_sequence.ark,graveyard.ark,nem_downtown.ark,nem_graveyard.ark,nem_storm.ark,nem_training.ark,nem_warehouse.ark,powerplant.ark
 0f8b7676	ui/frontend/models/fe_good_clouds.shaderinst	resident	irds	W3 vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	resident.ark
@@ -15,59 +18,78 @@ hash	path	group	type	method	grade	archives
 15b9444e	physicsdebris/do_deb_wood01.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	downtown.ark,powerplant.ark
 15bf4b68	sectors/nem_storm.textures	level	sxet	W3 sibling extensions of resolved stems	B	nem_storm.ark
 16f1fe45	physicsdebris/ap_deb_concrete04.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	powerplant.ark
+17927e81	environments/objects/physicsinstances/rock_overhang_5_custom/rock_overhang_5_custom.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 1a30cf77	sectors/nem_graveyard.fxc	level	cxf	W3 sibling extensions of resolved stems	B	nem_graveyard.ark
 1ad01524	physicsdebris/ap_deb_metal03.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	downtown.ark
 1b3e027f	physicsdebris/dt_deb_brick03.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	downtown.ark,end_sequence.ark
 1b5c2721	physicsdebris/ap_deb_panel03.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	docks.ark,graveyard.ark,nem_training.ark,powerplant.ark
 1d361b45	sectors/nem_graveyard.shaderinst	level	irds	W3 sibling extensions of resolved stems	B	nem_graveyard.ark
+1d73eff4	environments/objects/physicsinstances/sign_docks_06/sign_docks_06.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 1e30e14e	sectors/nem_warehouse.textures	level	sxet	W3 sibling extensions of resolved stems	B	nem_warehouse.ark
+20ac8578	environments/objects/physicsinstances/rock_overhang_5_custom/rock_overhang_5_custom.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 2502aee0	physicsdebris/gy_deb_concrete02.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	airport_test_03.ark
 262dc8c8	sectors/docks.textures	level	sxet	W3 sibling extensions of resolved stems	B	docks.ark
+27351b64	environments/objects/physicsinstances/airport_ext_sign_03/airport_ext_sign_03.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 29b17efd	sectors/airport_test_03.fxc	level	cxf	W3 sibling extensions of resolved stems	B	airport_test_03.ark
 2c6b3ec7	physicsdebris/gy_deb_wood01.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	graveyard.ark,powerplant.ark
 2cd28b45	nem_downtown_po.textures	level	sxet	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	nem_downtown.ark
 2dbeb51e	physicsdebris/po_deb_pipe04.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	powerplant.ark
 2eb4dd08	nem_storm_po.textures	level	sxet	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	nem_storm.ark
+3103ddda	environments/objects/physicsinstances/docks_gate_05/docks_gate_05.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 31bd53de	sectors/powerplant.textures	level	sxet	W3 sibling extensions of resolved stems	B	powerplant.ark
 32cc2e7c	powerplays/physicsmaterials/pp_pp10_pier_bld1noswap_mpo_832e32fe/anim_46/isdriveable	resident	?	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 32fec7d8	sectors/nem_warehouse.shaders	level	rdhs	W3 sibling extensions of resolved stems	B	nem_warehouse.ark
+38dd0d4d	environments/objects/physicsinstances/sign_docks_04/sign_docks_04.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 38f171c1	physicsdebris/do_deb_metal04.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	docks.ark,downtown.ark,graveyard.ark,nem_training.ark,powerplant.ark
+397f0b7a	environments/objects/physicsinstances/rockfall_large_5_custom/rockfall_large_5_custom.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 3a98146f	ui/frontend/models/supercar_09.fxc	resident	cxf	W3 vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	resident.ark
 3d455a86	physicsdebris/dt_deb_metal04.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	docks.ark,downtown.ark,end_sequence.ark,powerplant.ark
 4014ff30	powerplays/animations/downtown/generic/aa/aa_l_train_02.tex.crcs	powerplays	?	W3 sibling extensions of resolved stems	B	downtownpowerplays.ark
 42845451	vehicles/handling/configs/aisupercar_02c.params	resident	?	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
+440bf32c	environments/objects/physicsinstances/sign_docks_04/sign_docks_04.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 45c093bb	powerplays/animations/docks/pre/rcb2_truck04_mpr4.tex.crcs	powerplays	?	W3 digit variants of resolved paths (0..39 per digit run)	B	dockspowerplays.ark
 48e25cb0	ui/frontend/models/placeholder.shaders	resident	rdhs	W3 vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	resident.ark
 48e451f4	skydome/skydome.model	level	r0108	W3 vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	downtown.ark,nem_downtown.ark,nem_graveyard.ark,nem_training.ark
 4a9f7f8f	physicsdebris/do_deb_wood02.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	downtown.ark
 4aa18cb2	physicsdebris/po_deb_concrete01.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	airport_test_03.ark,downtown.ark,powerplant.ark
+4b9cee98	environments/objects/physicsinstances/rock_overhang_4_custom/rock_overhang_4_custom.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 4bcb8e11	powerplays/animations/downtown/generic/aa/aa_l_train_01.tex.crcs	powerplays	?	W3 sibling extensions of resolved stems	B	downtownpowerplays.ark
 4bd83986	physicsdebris/ap_deb_concrete05.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	downtown.ark,end_sequence.ark,powerplant.ark
 4c98df9e	powerplays/animations/downtown/pre/pa01_collapsing_building_2_mpr1.mcl	powerplays	?	W3 digit variants of resolved paths (0..39 per digit run)	B	downtownpowerplays.ark
 4f95757b	powerplays/animations/downtown/pre/pa01_collapsing_building_1_mpr3.tex.crcs	powerplays	?	W3 digit variants of resolved paths (0..39 per digit run)	B	downtownpowerplays.ark
 503b7783	powerplays/animations/docks/pre/pb05_exploding_silo_anim_mpr5.tex.crcs	powerplays	?	W3 sibling extensions of resolved stems	B	dockspowerplays.ark
 5041f463	sectors/downtown.shaderinst	level	irds	W3 sibling extensions of resolved stems	B	downtown.ark
+50c67e62	environments/objects/physicsinstances/rockfall_large_5_custom/rockfall_large_5_custom.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 50d0ec47	graveyard_po.textures	level	sxet	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	graveyard.ark
 512cfb58	physicsdebris/dt_deb_brick_lrg_01.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	downtown.ark,end_sequence.ark
+51738dc4	environments/objects/physicsinstances/rock_overhang_6_custom/rock_overhang_6_custom.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 54fabb0d	powerplays/animations/downtown/pre/pp09_crn_girder_drp_mpr3.mcl	powerplays	?	W3 digit variants of resolved paths (0..39 per digit run)	B	downtownpowerplays.ark
+5721e428	environments/objects/physicsinstances/sign_docks_06/sign_docks_06.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 58a66f76	sectors/downtown.shaders	level	rdhs	W3 sibling extensions of resolved stems	B	downtown.ark
 59e8ea21	physicsdebris/gy_deb_concrete03.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	airport_test_03.ark,downtown.ark
 5a5826a2	physicsdebris/gy_deb_panel01.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	powerplant.ark
 5b7819bb	sectors/docks.shaderinst	level	irds	W3 sibling extensions of resolved stems	B	docks.ark
 5bf20664	powerplays/animations/docks/pre/pb05_exploding_silo_anim_mpr4.tex.crcs	powerplays	?	W3 sibling extensions of resolved stems	B	dockspowerplays.ark
+5d235905	environments/objects/physicsinstances/rockfall_large_2_custom/rockfall_large_2_custom.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 5f1728c1	sectors/nem_warehouse.shaderinst	level	irds	W3 sibling extensions of resolved stems	B	nem_warehouse.ark
 5f6b5e43	ui/frontend/models/fe_good_clouds.shaders	resident	rdhs	W3 vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	resident.ark
+5fa482a9	environments/objects/physicsinstances/airport_ext_sign_03/airport_ext_sign_03.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 60882fa1	physicsdebris/dt_deb_rock01.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	graveyard.ark
 61517a08	physicsdebris/gy_deb_wood02.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	graveyard.ark,powerplant.ark
 67a89545	powerplays/animations/docks/pre/pb05_exploding_silo_anim_mpr3.tex.crcs	powerplays	?	W3 sibling extensions of resolved stems	B	dockspowerplays.ark
 690757e6	physicsdebris/dt_deb_rock06.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	graveyard.ark
 6b01000d	skydome/skydome.textures	level	sxet	W3 vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	downtown.ark,nem_downtown.ark,nem_graveyard.ark,nem_training.ark
+6cffa961	environments/objects/physicsinstances/rock_overhang_4_custom/rock_overhang_4_custom.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 6dd7ad02	physicsdebris/do_deb_metal05.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	docks.ark,graveyard.ark,powerplant.ark
 6e67bada	ui/frontend/models/supercar_09.textures	resident	sxet	W3 vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	resident.ark
+6fedd8c0	environments/objects/physicsinstances/rockfall_large_2_custom/rockfall_large_2_custom.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
+712208b0	environments/objects/physicsinstances/metal_barrel_02/metal_barrel_02.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 71d056d4	sectors/nem_training.shaderinst	level	irds	W3 sibling extensions of resolved stems	B	nem_training.ark
 735f2426	powerplays/animations/docks/pre/pb05_exploding_silo_anim_mpr2.tex.crcs	powerplays	?	W3 sibling extensions of resolved stems	B	dockspowerplays.ark
 73747821	sectors/nem_training.textures	level	sxet	W3 sibling extensions of resolved stems	B	nem_training.ark
+745ec384	environments/objects/physicsinstances/rock_overhang_4_custom/rock_overhang_4_custom.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 75d4cc72	physicsdebris/po_deb_metal01.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	powerplant.ark
+768d57b8	environments/objects/physicsinstances/rock_overhang_3_custom/rock_overhang_3_custom.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 783f4c82	physicsdebris/ap_deb_concrete01.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	airport_test_03.ark,docks.ark,downtown.ark,end_sequence.ark,graveyard.ark,nem_training.ark,powerplant.ark
 7a52157e	ui/frontend/models/fe_good_clouds.model	resident	r0108	W3 vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	resident.ark
 7b26005a	sectors/airport_test_03.shaders	level	rdhs	W3 sibling extensions of resolved stems	B	airport_test_03.ark
@@ -78,12 +100,17 @@ hash	path	group	type	method	grade	archives
 7f571843	ui/frontend/models/fe_good_clouds.textures	resident	sxet	W3 vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	resident.ark
 7f85bad0	physicsdebris/do_deb_wood03.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	downtown.ark,graveyard.ark,powerplant.ark
 7f87c7f3	physicsdebris/po_deb_concrete02.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	airport_test_03.ark,downtown.ark,powerplant.ark
+8202fd70	environments/objects/physicsinstances/sign_docks_04/sign_docks_04.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 823483d4	sectors/nem_graveyard.shaders	level	rdhs	W3 sibling extensions of resolved stems	B	nem_graveyard.ark
 854db27e	sectors/nem_storm.shaders	level	rdhs	W3 sibling extensions of resolved stems	B	nem_storm.ark
+857089ae	vehicles/bodies/supercar_12/supercar_12.textures	resident	sxet	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 88538aa5	sectors/nem_training.shaders	level	rdhs	W3 sibling extensions of resolved stems	B	nem_training.ark
+89f8a8e1	environments/objects/physicsinstances/airport_landing_light_02/airport_landing_light_02.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 8acc41e8	powerplays/animations/docks/pre/pb05_exploding_silo_anim_mpr0.tex.crcs	powerplays	?	W3 sibling extensions of resolved stems	B	dockspowerplays.ark
 8b5215e7	sectors/end_sequence.shaders	level	rdhs	W3 sibling extensions of resolved stems	B	end_sequence.ark
 8f0c035b	physicsdebris/po_deb_pipe01.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	docks.ark,downtown.ark,graveyard.ark,powerplant.ark
+9096608c	environments/objects/physicsinstances/sign_docks_06/sign_docks_06.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
+94716c74	environments/objects/physicsinstances/rockfall_large_2_custom/rockfall_large_2_custom.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 95997807	sectors/nem_downtown.textures	level	sxet	W3 sibling extensions of resolved stems	B	nem_downtown.ark
 96aa677e	powerplays/animations/powerplant/aa/aa_car_pickup_01a.tex.crcs	powerplays	?	W3 sibling extensions of resolved stems	B	powerplantpowerplays.ark
 9a19393d	sectors/graveyard.shaders	level	rdhs	W3 sibling extensions of resolved stems	B	graveyard.ark
@@ -104,6 +131,7 @@ aae2203c	downtown_po.textures	level	sxet	W3 vocabulary sweep, shapes with >= 5 h
 ab4719b0	physicsdebris/po_deb_panel02.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	docks.ark,graveyard.ark,nem_training.ark,powerplant.ark
 acb3745b	sectors/nem_storm.shaderinst	level	irds	W3 sibling extensions of resolved stems	B	nem_storm.ark
 ad2587c3	physicsdebris/ap_deb_concrete02.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	airport_test_03.ark,docks.ark,downtown.ark,end_sequence.ark,powerplant.ark
+ad34ddfa	environments/objects/physicsinstances/rockfall_large_5_custom/rockfall_large_5_custom.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 ad7e2d70	sectors/downtown.textures	level	sxet	W3 sibling extensions of resolved stems	B	downtown.ark
 b05fcb2b	ui/frontend/models/placeholder.model	resident	r0108	W3 vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	resident.ark
 b1039ea2	physicsdebris/ap_deb_metal01.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	downtown.ark
@@ -117,21 +145,38 @@ bafdb1af	powerplays/animations/powerplant/pre/pp06_chimneyanim_mpr2.mcl	powerpla
 bc92a160	sectors/graveyard.fxc	level	cxf	W3 sibling extensions of resolved stems	B	graveyard.ark
 bca4ba84	powerplays/animations/downtown/pp08_skyscraper/pp08_sky_entr_flag_a.mcl	powerplays	?	W3 sibling extensions of resolved stems	B	downtownpowerplays.ark
 bd235ceb	nem_training_po.textures	level	sxet	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	nem_training.ark
+bf8ba782	environments/objects/physicsinstances/docks_gate_05/docks_gate_05.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 c1513751	sectors/powerplant.shaderinst	level	irds	W3 sibling extensions of resolved stems	B	powerplant.ark
+c22553a1	environments/objects/physicsinstances/rock_overhang_6_custom/rock_overhang_6_custom.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
+c243a8b7	environments/objects/physicsinstances/docks_gate_05/docks_gate_05.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
+c26cd441	environments/objects/physicsinstances/rock_overhang_3_custom/rock_overhang_3_custom.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
+c325ca5c	environments/objects/physicsinstances/rock_overhang_6_custom/rock_overhang_6_custom.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 c33bf5ff	sectors/nem_downtown.shaders	level	rdhs	W3 sibling extensions of resolved stems	B	nem_downtown.ark
 c3df1b5c	skydome/skydome.fxc	level	cxf	W3 vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	downtown.ark,nem_downtown.ark,nem_graveyard.ark,nem_training.ark
 c4bfe776	ui/frontend/models/placeholder.textures	resident	sxet	W3 vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	resident.ark
+c5b380cc	environments/objects/physicsinstances/airport_ext_sign_03/airport_ext_sign_03.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
+cda02d3c	environments/objects/physicsinstances/rock_overhang_5_custom/rock_overhang_5_custom.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
+ce82f681	environments/objects/physicsinstances/rockfall_large_4_custom/rockfall_large_4_custom.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 cf24fb3f	physicsdebris/do_deb_metal02.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	docks.ark,graveyard.ark,powerplant.ark
 d047551f	sectors/end_sequence.textures	level	sxet	W3 sibling extensions of resolved stems	B	end_sequence.ark
+d2268649	environments/objects/physicsinstances/metal_barrel_02/metal_barrel_02.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 d2605539	skydome/skydome.shaders	level	rdhs	W3 vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	downtown.ark,nem_downtown.ark,nem_graveyard.ark,nem_training.ark
 d378e404	physicsdebris/dt_deb_metal02.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	docks.ark,downtown.ark,end_sequence.ark,powerplant.ark
+d4d5a0a4	environments/objects/physicsinstances/rockfall_large_4_custom/rockfall_large_4_custom.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 d546fac0	physicsdebris/gy_deb_rock02.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	graveyard.ark
+d81a901c	environments/objects/physicsinstances/rock_overhang_4_custom/rock_overhang_4_custom.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 d86a091e	sectors/docks.shaders	level	rdhs	W3 sibling extensions of resolved stems	B	docks.ark
+d8c38304	environments/objects/physicsinstances/airport_landing_light_02/airport_landing_light_02.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 daf0b90c	sectors/airport_test_03.textures	level	sxet	W3 sibling extensions of resolved stems	B	airport_test_03.ark
+dc08546c	environments/objects/physicsinstances/metal_barrel_02/metal_barrel_02.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
+dcf3e528	environments/objects/physicsinstances/rockfall_large_2_custom/rockfall_large_2_custom.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 df38630a	sectors/end_sequence.fxc	level	cxf	W3 sibling extensions of resolved stems	B	end_sequence.ark
 df50e9e7	powerplays/animations/downtown/pa01_collapsing_building/pa01_collapsing_bott05_a.mcl	powerplays	?	W3 digit variants of resolved paths (0..39 per digit run)	B	downtownpowerplays.ark
 dfafe321	sectors/nem_storm.fxc	level	cxf	W3 sibling extensions of resolved stems	B	nem_storm.ark
+dfc9bf18	environments/objects/physicsinstances/airport_landing_light_02/airport_landing_light_02.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 e20bc304	physicsdebris/ap_deb_concrete03.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	airport_test_03.ark,docks.ark,downtown.ark,end_sequence.ark,powerplant.ark
+e294f2fc	environments/objects/physicsinstances/rock_overhang_3_custom/rock_overhang_3_custom.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
+e2e928a4	environments/objects/physicsinstances/rock_overhang_5_custom/rock_overhang_5_custom.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 e3008ccc	ui/frontend/models/supercar_09.shaders	resident	rdhs	W3 vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	resident.ark
 e55fec52	sectors/end_sequence.shaderinst	level	irds	W3 sibling extensions of resolved stems	B	end_sequence.ark
 e5e9d9e3	physicsdebris/ap_deb_metal02.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	downtown.ark
@@ -142,8 +187,14 @@ ec92aee9	physicsdebris/dt_deb_wood01.model	level	r0108	W3 vocabulary sweep, shap
 f01c739f	physicsdebris/gy_deb_concrete01.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	downtown.ark
 f05e94a8	docks_po.textures	level	sxet	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	docks.ark
 f5435247	ui/frontend/models/supercar_09.model	resident	r0108	W3 vocabulary sweep, stems present in the exe or in resolved paths hitting >= 2 extensions	B	resident.ark
+f5bc1c58	environments/objects/physicsinstances/rock_overhang_6_custom/rock_overhang_6_custom.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
+f5c91dd1	environments/objects/physicsinstances/sign_docks_06/sign_docks_06.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
+f64ea53c	environments/objects/physicsinstances/rockfall_large_4_custom/rockfall_large_4_custom.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 f7a5d510	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_tower06part02_a.mcl	powerplays	?	W3 digit variants of resolved paths (0..39 per digit run)	B	powerplantpowerplays.ark
 f8d879dd	physicsdebris/po_deb_pipe03.model	level	r0108	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	powerplant.ark
 f9d1c348	sectors/powerplant.shaders	level	rdhs	W3 sibling extensions of resolved stems	B	powerplant.ark
+fa490d78	environments/objects/physicsinstances/rockfall_large_4_custom/rockfall_large_4_custom.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 fa9fe8eb	sectors/powerplant.fxc	level	cxf	W3 sibling extensions of resolved stems	B	powerplant.ark
+fba38704	environments/objects/physicsinstances/metal_barrel_02/metal_barrel_02.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 fba5b57b	sectors/nem_warehouse.fxc	level	cxf	W3 sibling extensions of resolved stems	B	nem_warehouse.ark
+ffe26cf2	environments/objects/physicsinstances/docks_gate_05/docks_gate_05.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark

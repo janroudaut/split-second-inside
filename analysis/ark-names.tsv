@@ -1087,6 +1087,7 @@ hash	path	group	type	method	grade	archives
 072e8462	nem_warehouse_po.textures	level	sxet	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	nem_warehouse.ark
 072ebb6e	powerplays/animations/graveyard/post/pp17_rc3_mpo0.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	graveyardpowerplays.ark
 072f7230	powerplays/animations/graveyard/generic/post/pg_telescopiccrane_s_mpo1.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	graveyardpowerplays.ark
+0732c53f	environments/objects/physicsinstances/rockfall_large_5_custom/rockfall_large_5_custom.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 0737ad8e	q139_rig3md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,graveyard.static.ark,powerplant.static.ark
 07392d76	powerplays/animations/airport_test_03/generic/aa/aa_car_pickup_01a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	airport_test_03powerplays.ark
 073d89b1	powerplays/animations/graveyard/generic/post/pg_telescopiccrane_s_mpo2.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	graveyardpowerplays.ark
@@ -1239,6 +1240,7 @@ hash	path	group	type	method	grade	archives
 092754cb	q009_rig5l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,downtown.static.ark
 09288958	vehicles/bodies/musclecar_06/musclecar_06_fw_low.model	resident	r0108	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 0932ee56	q084_rig2md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	docks.stream.ark,downtown.stream.ark,graveyard.stream.ark,powerplant.stream.ark
+093e3050	environments/objects/physicsinstances/airport_ext_sign_03/airport_ext_sign_03.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 09445a40	powerplays/animations/graveyard/pre/pp23_rock_blast_set3_z4_mpr3.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	graveyardpowerplays.ark
 0946e23c	vehicles/bodies/musclecar_08/musclecar_08_dynamicparts.params	resident	txt	P11 directory header x known dirs x stems	A	resident.ark
 0948917d	q155_rig0md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	airport_test_03.stream.ark,powerplant.stream.ark
@@ -1528,6 +1530,7 @@ hash	path	group	type	method	grade	archives
 0d8f57ac	powerplays/animations/downtown/generic/pre/pg08_fueltruck_a_mpr3.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 0d93e95d	powerplays/animations/docks/generic/pre/pg05_multibus_1_mpr0.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 0d9793ed	powerplays/animations/docks/rcb1_cruise_liner/rcb1_warehouserigged_a.model	powerplays	r0108	data paths x .model	B	dockspowerplays.ark
+0d97ff08	environments/objects/physicsinstances/sign_docks_04/sign_docks_04.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 0d9d6f2d	powerplays/animations/downtown/generic/pre/pg08_fueltruck_a_mpr4.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 0da10a36	q051_rig0md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,docks.static.ark,downtown.static.ark,graveyard.static.ark,nem_warehouse.static.ark,powerplant.static.ark
 0da907b0	powerplays/animations/docks/pre/rcb2_cf01_mpr0.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
@@ -2500,6 +2503,7 @@ hash	path	group	type	method	grade	archives
 178af1aa	q146_rig0l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,docks.static.ark,powerplant.static.ark
 17908fd9	powerplays/animations/powerplant/pp01_coolingtower/cooling_tower_rubble02_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	powerplantpowerplays.ark
 17919e7e	vehicles/bodies/musclecar_drone/musclecar_drone_bw_mid.fxc	resident	cxf	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
+17927e81	environments/objects/physicsinstances/rock_overhang_5_custom/rock_overhang_5_custom.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 1792a7d5	audio/tonic/_outputfiles/muscle_05.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 17955776	powerplays/animations/powerplant/pre/pg12_petrochemical02_mpr1.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	powerplantpowerplays.ark
 1795e74e	powerplays/animations/downtown/generic/pre/pg07_cars_3_30m_mpr4.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
@@ -2916,6 +2920,7 @@ hash	path	group	type	method	grade	archives
 1d5c4945	powerplays/animations/docks/pre/pa02_chimney_mpr2.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 1d5c4a3c	powerplays/animations/downtown/rc02_train_derailment/rc02_cleanspan1_a.model	powerplays	r0108	data paths x .model	B	downtownpowerplays.ark
 1d6b1083	powerplays/animations/graveyard/post/pp17_rc1_mpo0.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	graveyardpowerplays.ark
+1d73eff4	environments/objects/physicsinstances/sign_docks_06/sign_docks_06.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 1d774638	vehicles/bodies/musclecar_14/musclecar_14_fw_low.model	resident	r0108	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 1d7ff8d1	vehicles/frontend/bodies/musclecar_08/musclecar_08.textures	resident	sxet	P11 sibling .textures of P11 stems r0	A	resident.ark
 1d87341d	vehicles/handling/configs/unique_01.rdata	resident	bin	P11 vehicles/handling/configs/<name>.rdata	A	resident.ark
@@ -3128,6 +3133,7 @@ hash	path	group	type	method	grade	archives
 20a437bb	vehicles/frontend/bodies/supercar_04/supercar_04.textures	resident	sxet	P11 sibling .textures of P11 stems r0	A	resident.ark
 20a7f0f5	vehicles/bodies/musclecar_14/musclecar_14_bw_mid.shaders	resident	rdhs	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 20ab665b	powerplays/animations/airport_test_03/pa11_petrolstation/pa11_signa_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	airport_test_03powerplays.ark
+20ac8578	environments/objects/physicsinstances/rock_overhang_5_custom/rock_overhang_5_custom.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 20ae27f9	powerplays/animations/downtown/generic/pre/pg07_cars_3_30m_mpr2.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 20af3202	q292_rig0l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,powerplant.static.ark
 20b800f4	powerplays/animations/docks/pre/pb05_exploding_silo_anim_mpr0.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
@@ -3595,6 +3601,7 @@ hash	path	group	type	method	grade	archives
 272e90ba	q065_rig1md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	airport_test_03.stream.ark,docks.stream.ark,downtown.stream.ark,graveyard.stream.ark,powerplant.stream.ark
 272f3ad6	powerplays/animations/docks/pre/rcb1_cruise_liner_crain_mpr3.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 272fc214	powerplays/animations/end_sequence/pa01_collapsing_building/pa01_unbroken_b02.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	end_sequencepowerplays.ark
+27351b64	environments/objects/physicsinstances/airport_ext_sign_03/airport_ext_sign_03.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 27354bf1	q146_rig2md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,powerplant.static.ark
 27395e85	powerplays/animations/downtown/pp08_skyscraper/pp08_skyglass01_a.model	powerplays	r0108	data paths x .model	B	downtownpowerplays.ark
 273dd995	powerplays/animations/end_sequence/pa01_collapsing_building/pa01_unbroken_b03.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	end_sequencepowerplays.ark
@@ -4894,6 +4901,7 @@ hash	path	group	type	method	grade	archives
 30f63c18	q032_rig3md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	docks.stream.ark,downtown.stream.ark,graveyard.stream.ark,powerplant.stream.ark
 30f90466	q015_rig5l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,downtown.static.ark
 30ff702d	powerplays/animations/downtown/post/pa03_heli_tunnel3_mpo1.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
+3103ddda	environments/objects/physicsinstances/docks_gate_05/docks_gate_05.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 3103fae4	environments/objects/physicsinstances/lamppost_dt_08/lamppost_dt_08.fxc	resident	cxf	R1 PhysicsInstances/<n>/<n>	A	resident.ark
 31075e78	vehicles/bodies/truck_05/truck_05_fw_low.model	resident	r0108	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 310bdf3f	q103_rig1md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	airport_test_03.stream.ark,docks.stream.ark,downtown.stream.ark,graveyard.stream.ark,powerplant.stream.ark
@@ -5493,6 +5501,7 @@ hash	path	group	type	method	grade	archives
 38da9d22	vehicles/bodies/truck_03/coronas.params	resident	txt	P11 vehicles/bodies/<car>/coronas.params	A	resident.ark
 38dae2f3	powerplays/animations/graveyard/pp23_rock_blast_set3_z4/pp23_rockblast_twires_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	graveyardpowerplays.ark
 38db1d5e	q125_rig2md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	docks.stream.ark,graveyard.stream.ark,powerplant.stream.ark
+38dd0d4d	environments/objects/physicsinstances/sign_docks_04/sign_docks_04.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 38dd9c99	powerplays/animations/docks/pb05_exploding_silo/pb05_exploding_silo4_a.tex.crcs	powerplays	txt	data paths x .tex.crcs	A	dockspowerplays.ark
 38e30931	environments/levels/graveyard/cameras/takedownsequences/pa06_radar_tower_2.params	resident	txt	P11 directory header x known dirs x stems	A	resident.ark
 38e89f7a	vehicles/lights/truck_06_lights.textures	resident	sxet	P11 template propagation over car id (after siblings)	A	resident.ark
@@ -5546,6 +5555,7 @@ hash	path	group	type	method	grade	archives
 3976186e	powerplays/animations/downtown/pp18_building_explode02/pp18_be_window01post_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	downtownpowerplays.ark
 39763d17	q083_rig0md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	airport_test_03.stream.ark,docks.stream.ark,downtown.stream.ark,graveyard.stream.ark,powerplant.stream.ark
 397bf741	powerplays/animations/powerplant/generic/pge_startfinishline/pge_startfinishline_03_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	powerplantpowerplays.ark
+397f0b7a	environments/objects/physicsinstances/rockfall_large_5_custom/rockfall_large_5_custom.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 398a23f8	powerplays/animations/airport_test_03/pa07_monorailcarpark/pa07_mcarglass3_pre_a.tex.crcs	powerplays	txt	data paths x .tex.crcs	A	airport_test_03powerplays.ark
 398af418	vehicles/bodies/musclecar_12/musclecar_12_low.model	resident	r0108	P11 car models bodies/%s/%s_{high,low}.model	A	resident.ark
 398c7344	vehicles/bodies/musclecar_11/musclecar_11_bw_high.shaderinst	resident	irds	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
@@ -6255,6 +6265,7 @@ hash	path	group	type	method	grade	archives
 44075332	q124_rig3md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,graveyard.static.ark,powerplant.static.ark
 44087683	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_etower03part01_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	powerplantpowerplays.ark
 44097480	environments/objects/physicsinstances/rock_tower_custom/rock_tower_custom.model	resident	r0108	R1 PhysicsInstances/<n>/<n>	A	resident.ark
+440bf32c	environments/objects/physicsinstances/sign_docks_04/sign_docks_04.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 440feb1a	q220_rig2md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	powerplant.stream.ark
 441003a0	powerplays/animations/graveyard/post/rc02_barrier_break_mpo1.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	graveyardpowerplays.ark
 441a21df	powerplays/animations/powerplant/pp01_coolingtower/cooling_tower_part07_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	powerplantpowerplays.ark
@@ -6753,6 +6764,7 @@ hash	path	group	type	method	grade	archives
 4b935e79	powerplays/animations/downtown/pp12_road_explode/pp12_road_two_bits_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	downtownpowerplays.ark
 4b954978	q162_rig1md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	airport_test_03.stream.ark,powerplant.stream.ark
 4b9c1200	vehicles/frontend/bodies/supercar_01/supercar_01.model	resident	r0108	P11 car models frontend/bodies/%s/%s.model	A	resident.ark
+4b9cee98	environments/objects/physicsinstances/rock_overhang_4_custom/rock_overhang_4_custom.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 4bac13dc	powerplays/animations/docks/generic/pg_van/pg_vanp_roling_a.model	powerplays	r0108	R1 powerplay model names from timelines, packfiles and moving_assets	A	dockspowerplays.ark
 4baec9e2	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_tower05part02_a.model	powerplays	r0108	data paths x .model	B	powerplantpowerplays.ark
 4bb0f019	powerplays/animations/powerplant/generic/pre/pg13_warehouseshortcut_mpr0.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	powerplantpowerplays.ark
@@ -7104,6 +7116,7 @@ hash	path	group	type	method	grade	archives
 50bc6184	powerplays/animations/docks/pa10_sideways_ship_launch/pa10_splash_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	dockspowerplays.ark
 50bd4c04	vehicles/frontend/bodies/supercar_03/supercar_03.model	resident	r0108	P11 car models frontend/bodies/%s/%s.model	A	resident.ark
 50c65d44	q010_rig2l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,downtown.static.ark,graveyard.static.ark,powerplant.static.ark
+50c67e62	environments/objects/physicsinstances/rockfall_large_5_custom/rockfall_large_5_custom.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 50cafd50	powerplays/animations/downtown/pre/pa11_petrolstationa_mpr4.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 50cdb734	powerplays/animations/docks/rcb2_car_ferry/rcb2_aircraft_carrier3_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	dockspowerplays.ark
 50d0ec47	graveyard_po.textures	level	sxet	W3 vocabulary sweep, shapes with >= 5 hits in one directory and extension	A	graveyard.ark
@@ -7160,6 +7173,7 @@ hash	path	group	type	method	grade	archives
 5171255d	powerplays/animations/downtown/pre/pa01_collapsing_building_4_mpr4.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 5171e461	vehicles/bodies/musclecar_15/musclecar_15_bw_low.shaders	resident	rdhs	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 51738b76	powerplays/animations/powerplant/pb03_planenosedrop/pb03_hellicopter_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	powerplantpowerplays.ark
+51738dc4	environments/objects/physicsinstances/rock_overhang_6_custom/rock_overhang_6_custom.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 5177229c	powerplays/animations/docks/pre/rcb2_truck04_mpr3.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 5184e57c	q037_rig4md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	docks.stream.ark,downtown.stream.ark
 518c8623	powerplays/animations/downtown/pre/pa01_c_b_c_mpr1.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
@@ -7876,6 +7890,7 @@ hash	path	group	type	method	grade	archives
 570afc5c	q115_rig5md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	docks.stream.ark
 5716374d	vehicles/bodies/supercar_01/supercar_01_fw_low.shaders	resident	rdhs	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 571e78bf	powerplays/animations/docks/pb03_explosive_train_car/pb03_bits_frame_a.model	powerplays	r0108	data paths x .model	B	dockspowerplays.ark
+5721e428	environments/objects/physicsinstances/sign_docks_06/sign_docks_06.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 572b0a72	q320_rig1md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	powerplant.static.ark
 57313454	backdrop/end_sequence_backdrop0.model	level	r0108	template backdrop/%s_backdrop%d.model	C	end_sequence.ark
 57339c58	q054_rig3md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	docks.stream.ark,downtown.stream.ark,graveyard.stream.ark,powerplant.stream.ark
@@ -8244,6 +8259,7 @@ hash	path	group	type	method	grade	archives
 5d1f065b	powerplays/animations/downtown/pa08_const_collapse/pa08_const_crane_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	downtownpowerplays.ark
 5d1fe513	powerplays/animations/end_sequence/generic/pga08_billboard_large_02_a/pga08_boarddamaged_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	end_sequencepowerplays.ark
 5d20b3ce	powerplays/animations/graveyard/post/rc02_barrier_break_mpo2.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	graveyardpowerplays.ark
+5d235905	environments/objects/physicsinstances/rockfall_large_2_custom/rockfall_large_2_custom.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 5d27b43e	powerplays/animations/downtown/pre/pa01_collapsing_building_4_mpr3.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 5d2d2e98	gamelogic/tracks/docks/params/racesetupoverlay_a.params	resident	txt	template gamelogic/tracks/%s/params/racesetupoverlay_%s.params	A	resident.ark
 5d2db17d	powerplays/animations/docks/pre/rcb2_truck04_mpr2.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
@@ -8408,6 +8424,7 @@ hash	path	group	type	method	grade	archives
 5f98635b	powerplays/animations/graveyard/pp20_rock_blast_set3_z2/pp20_rock_blast2_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	graveyardpowerplays.ark
 5fa00617	powerplays/animations/end_sequence/pp07_cranehitstruck/pp07_trailer_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	end_sequencepowerplays.ark
 5fa0a082	q237_rig0md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	airport_test_03.stream.ark,powerplant.stream.ark
+5fa482a9	environments/objects/physicsinstances/airport_ext_sign_03/airport_ext_sign_03.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 5fa4e51f	powerplays/animations/downtown/rc02_train_derailment/rc02_bridge_span4_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	downtownpowerplays.ark
 5fa8a32b	powerplays/animations/downtown/post/rc02_train_mpo1.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 5fae3b52	powerplays/animations/downtown/pre/pa03_heli_tunnel_roofa_mpr3.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
@@ -10351,6 +10368,7 @@ hash	path	group	type	method	grade	archives
 6cf5f581	q337_rig2md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	powerplant.stream.ark
 6cf85d80	q092_rig0l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,docks.static.ark,downtown.static.ark,graveyard.static.ark,powerplant.static.ark
 6cfcd507	q221_rig1l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,powerplant.static.ark
+6cffa961	environments/objects/physicsinstances/rock_overhang_4_custom/rock_overhang_4_custom.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 6d06ce30	powerplays/animations/downtown/pre/pp_placeholder_mpr5.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 6d0833ec	vehicles/bodies/supercar_05/supercar_05_bw_low.fxc	resident	cxf	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 6d0a5a1c	powerplays/animations/docks/generic/pg09_mac_truck/pg09_flatbed_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	dockspowerplays.ark
@@ -10551,6 +10569,7 @@ hash	path	group	type	method	grade	archives
 6fe59a7d	audio/release/collision/collision.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 6fe59c1b	audio/release/collision/collision.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 6fe8dff8	powerplays/animations/downtown/generic/pre/pg07_cars_6_mpr0.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
+6fedd8c0	environments/objects/physicsinstances/rockfall_large_2_custom/rockfall_large_2_custom.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 6fee2128	q067_rig0l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,docks.static.ark,downtown.static.ark,graveyard.static.ark,nem_downtown.static.ark,powerplant.static.ark
 6ff3079d	q037_rig3md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	docks.stream.ark,downtown.stream.ark,graveyard.stream.ark,powerplant.stream.ark
 7001e214	powerplays/animations/downtown/generic/pre/pg_vanroling_mpr2.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
@@ -11379,6 +11398,7 @@ hash	path	group	type	method	grade	archives
 71193436	subtracks/a/sectorvisibility.xml	level	txt	template subtracks/%s/sectorvisibility.xml	A	airport_test_03.ark,docks.ark,downtown.ark,end_sequence.ark,graveyard.ark,nem_downtown.ark,nem_graveyard.ark,nem_storm.ark,nem_training.ark,nem_warehouse.ark,powerplant.ark
 711e55e1	generic/params/rigidbodies/propane_cylinder2_custom.params	resident	txt	directory.txt listings	A	resident.ark
 71206f16	powerplays/animations/downtown/rc02_train_derailment/rc02_cleanspillar1_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	downtownpowerplays.ark
+712208b0	environments/objects/physicsinstances/metal_barrel_02/metal_barrel_02.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 7122e05a	powerplays/animations/powerplant/generic/pre/pg15_wreckingball_mpr3.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	powerplantpowerplays.ark
 71246001	environments/objects/physicsinstances/warehouse_shelf_01/warehouse_shelf_01.shaders	resident	rdhs	R1 PhysicsInstances/<n>/<n>	A	resident.ark
 71259c20	powerplays/timelines/powerplant/pp03_turbine_hz_event_t.xml	powerplays	?	legacy table (shape-filtered)	L	powerplantpowerplays.ark
@@ -11593,6 +11613,7 @@ hash	path	group	type	method	grade	archives
 74559c11	q014_rig2md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,downtown.static.ark,graveyard.static.ark,powerplant.static.ark
 74569312	vehicles/bodies/supercar_08/supercar_08_fw_high.model	resident	r0108	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 745e3ddb	q092_rig5l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,downtown.static.ark
+745ec384	environments/objects/physicsinstances/rock_overhang_4_custom/rock_overhang_4_custom.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 7464db4d	vehicles/bodies/supercar_03/supercar_03_bw_low.shaders	resident	rdhs	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 746e9c68	vehicles/bodies/supercar_07/supercar_07_bw_low.fxc	resident	cxf	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 74715e50	vehicles/bodies/musclecar_10/musclecar_10_bw_high.model	resident	r0108	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
@@ -11724,6 +11745,7 @@ hash	path	group	type	method	grade	archives
 768afdbb	airport_test_03.highlighttags	level	txt	data paths x .highlighttags	A	airport_test_03.ark
 768bd8c4	powerplays/animations/downtown/generic/pg08_fueltruck/pg08_fueltruck_a.model	powerplays	r0108	R1 powerplay model names from timelines, packfiles and moving_assets	A	downtownpowerplays.ark
 768cdfbe	powerplays/animations/docks/pre/rcb1_cruise_liner_glass_mpr0.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
+768d57b8	environments/objects/physicsinstances/rock_overhang_3_custom/rock_overhang_3_custom.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 7691f229	q169_rig2l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	powerplant.static.ark
 7692370d	powerplays/animations/graveyard/pre/pp22_rock_blast2_mpr3.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	graveyardpowerplays.ark
 76983254	vehicles/bodies/supercar_09/supercar_09_fw_mid.fxc	resident	cxf	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
@@ -13046,6 +13068,7 @@ hash	path	group	type	method	grade	archives
 81ff4798	powerplays/animations/downtown/pp18_building_explode_corner/pp18_pre_window03_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	downtownpowerplays.ark
 81ff8001	vehicles/bodies/truck_07/truck_07_bw_low.shaders	resident	rdhs	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 8201f759	powerplays/animations/downtown/post/pp10_pier_bld1nofrags_mpo.model	powerplays	r0108	data paths x .model	B	downtownpowerplays.ark
+8202fd70	environments/objects/physicsinstances/sign_docks_04/sign_docks_04.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 82051e4d	ui/ingame/carunlock/musclecar_09/carunlock_musclecar_09.gfx	resident	gfx	template ui/ingame/carunlock/%s/carunlock_%s.gfx	A	resident.ark
 8206459c	powerplays/animations/docks/generic/post/pg_vanroling_mpo.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	dockspowerplays.ark
 820d82f8	physics/nem_downtown.hkcoll	level	w57	level rule hkcoll	A	nem_downtown.ark
@@ -13272,6 +13295,7 @@ hash	path	group	type	method	grade	archives
 8555ddde	q169_rig2md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	powerplant.stream.ark
 855e9e2d	q116_rig1md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,docks.static.ark,downtown.static.ark,graveyard.static.ark,powerplant.static.ark
 8560cc57	powerplays/animations/airport_test_03/pa11_petrolstation/pa11_pumpspre02_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	airport_test_03powerplays.ark
+857089ae	vehicles/bodies/supercar_12/supercar_12.textures	resident	sxet	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 8577b0c6	powerplays/animations/downtown/generic/post/pg07_cars_3_30m_mpo.model	powerplays	r0108	R1 powerplay model names from timelines, packfiles and moving_assets	A	downtownpowerplays.ark
 85827079	powerplays/animations/docks/generic/pre/pg_vanrolingv2_mpr3.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 8582b611	powerplays/timelines/graveyard/sc02_crane_wtower_t.xml	powerplays	?	legacy table (shape-filtered)	L	graveyardpowerplays.ark
@@ -13553,6 +13577,7 @@ hash	path	group	type	method	grade	archives
 89f363f7	audio/release/locales/end/end.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 89f55c24	q330_rig3l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	powerplant.static.ark
 89f6f544	q209_rig3md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	powerplant.stream.ark
+89f8a8e1	environments/objects/physicsinstances/airport_landing_light_02/airport_landing_light_02.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 89fed565	powerplays/animations/downtown/pp09_crn_girder_drp/pp09_crn_girder_drpb_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	downtownpowerplays.ark
 89ff99e8	powerplays/animations/graveyard/pp15_petrolstation/pa11_pillerpost01_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	graveyardpowerplays.ark
 8a06f090	powerplays/animations/downtown/pre/pa06_building_demowall_mpr1.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
@@ -14858,6 +14883,7 @@ hash	path	group	type	method	grade	archives
 907e5cf7	q194_rig1md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,powerplant.static.ark
 907e9f6a	powerplays/animations/downtown/pre/pp08_skyscraper_mpr2.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 9092f935	vehicles/bodies/truck_05/truck_05_bw_mid.shaders	resident	rdhs	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
+9096608c	environments/objects/physicsinstances/sign_docks_06/sign_docks_06.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 9099088a	powerplays/animations/downtown/pre/pp13_footbridge_mpr2.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 909c1c9b	powerplays/animations/end_sequence/pp01_endsequenze/pga17_med_chunks_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	end_sequencepowerplays.ark
 909c6a70	q005_rig3md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,downtown.static.ark,graveyard.static.ark,powerplant.static.ark
@@ -15115,6 +15141,7 @@ hash	path	group	type	method	grade	archives
 94604ee9	q244_rig0l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,powerplant.static.ark
 9461e274	vehicles/bodies/musclecar_11/musclecar_11_fw_mid.fxc	resident	cxf	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 946f6382	q205_rig1md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	airport_test_03.stream.ark,powerplant.stream.ark
+94716c74	environments/objects/physicsinstances/rockfall_large_2_custom/rockfall_large_2_custom.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 94727549	vehicles/bodies/supercar_01/supercar_01_fw_high.shaders	resident	rdhs	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 94782c08	vehicles/bodies/supercar_03/supercar_03_fw_high.model	resident	r0108	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 94805932	q253_rig0md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,powerplant.static.ark
@@ -17090,6 +17117,7 @@ ad26da68	vehicles/bodies/supercar_16/supercar_16_fw_high.shaderinst	resident	ird
 ad27ad56	powerplays/animations/docks/pa10_sideways_ship_launch/pa10_sideways_ship_launch_a.model	powerplays	r0108	data paths x .model	B	dockspowerplays.ark
 ad2d7b19	powerplays/animations/docks/pre/rcb1_cruise_liner_whs02_mpr3.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 ad2e17ac	vehicles/bodies/supercar_14/supercar_14_fw_low.fxc	resident	cxf	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
+ad34ddfa	environments/objects/physicsinstances/rockfall_large_5_custom/rockfall_large_5_custom.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 ad34fb05	vehicles/bodies/supercar_11/supercar_11_whls.textures	resident	sxet	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 ad3b929a	powerplays/animations/docks/pre/rcb1_cruise_liner_whs02_mpr4.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 ad41cb9c	q056_rig1md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	airport_test_03.stream.ark,docks.stream.ark,downtown.stream.ark,graveyard.stream.ark,powerplant.stream.ark
@@ -18371,6 +18399,7 @@ bf7733bb	powerplays/animations/powerplant/generic/pge_startfinishline/pge_startf
 bf7bb72d	q205_rig2md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	powerplant.static.ark
 bf7c76b6	q063_rig1md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,docks.static.ark,graveyard.static.ark,powerplant.static.ark
 bf8977f9	q074_rig0md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	airport_test_03.stream.ark,docks.stream.ark,downtown.stream.ark,graveyard.stream.ark,powerplant.stream.ark
+bf8ba782	environments/objects/physicsinstances/docks_gate_05/docks_gate_05.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 bf8c0de5	powerplays/animations/docks/generic/post/pg_telescopiccrane_l_mpo2.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 bf8d681e	vehicles/bodies/supercar_08/supercar_08_high.fxc	resident	cxf	P11 sibling .fxc of P11 stems r0	A	resident.ark
 bf8e289c	vehicles/bodies/musclecar_07/musclecar_07_dynamicparts.params	resident	txt	P11 directory header x known dirs x stems	A	resident.ark
@@ -18543,6 +18572,7 @@ c2140822	powerplays/animations/downtown/pa03_heli_tunnel/pa03_detailb_4_a.mcl	po
 c21c156d	q247_rig0md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,powerplant.static.ark
 c21c7ef9	q098_rig2md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	docks.stream.ark,downtown.stream.ark,graveyard.stream.ark,powerplant.stream.ark
 c21fa41c	q071_rig5l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,downtown.static.ark
+c22553a1	environments/objects/physicsinstances/rock_overhang_6_custom/rock_overhang_6_custom.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 c229fc71	powerplays/animations/downtown/post/pp16_reversing_truck_mpo4.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 c22e43d1	q101_rig1md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,docks.static.ark,downtown.static.ark,graveyard.static.ark,powerplant.static.ark
 c22ebc3c	powerplays/animations/end_sequence/pp01_endsequenze/digger1_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	end_sequencepowerplays.ark
@@ -18550,6 +18580,7 @@ c2322220	q169_rig0md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.
 c2322417	vehicles/handling/configs/musclecar_01.params	resident	txt	P11 vehicles/handling/configs/<name>.params	A	resident.ark
 c23b0ed7	colorcubes/afternoon/pause_menu.textures	level	sxet	dirlist names x dirs x ext	C	docks.ark,graveyard.ark,nem_training.ark
 c23de5d2	ui/frontend/params/uitweaks.params	resident	?	legacy table (shape-filtered)	L	resident.ark
+c243a8b7	environments/objects/physicsinstances/docks_gate_05/docks_gate_05.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 c243b122	powerplays/animations/airport_test_03/post/pa15_carpark_mpo.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	airport_test_03powerplays.ark
 c248e9ca	powerplays/animations/airport_test_03/pre/pa02_tffront01_mpr0.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	airport_test_03powerplays.ark
 c2497d18	vehicles/bodies/truck_08/truck_08_bw_low.shaderinst	resident	irds	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
@@ -18560,6 +18591,7 @@ c25b628f	q333_rig0md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.mo
 c2637778	powerplays/animations/docks/pa03_warehouse_shortcut/pa03_warehouse_shortcut_a_mpo0.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 c266a3ca	powerplays/animations/docks/generic/pre/pga01_explosivebarrels_mpr4.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 c268012d	q148_rig0md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,docks.static.ark,powerplant.static.ark
+c26cd441	environments/objects/physicsinstances/rock_overhang_3_custom/rock_overhang_3_custom.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 c2718ef9	powerplays/animations/docks/pa03_warehouse_shortcut/pa03_warehouse_shortcut_a_mpo1.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 c2739d5f	musclecar_06/docks/nemesissplitscreen.deform	resident	txt	template %s/%s/%s.deform	C	resident.ark
 c27a2f91	q002_rig1md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,docks.static.ark,downtown.static.ark,graveyard.static.ark,powerplant.static.ark
@@ -18607,6 +18639,7 @@ c3151ebf	powerplays/animations/docks/pre/rca2_listing_ship_mpr3.tex.crcs	powerpl
 c315f26c	powerplays/animations/downtown/pre/rc02_train_derailment_mpr0.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 c318362d	backdrop/downtown_backdrop4.shaderinst	level	irds	sibling extensions r0	B	downtown.ark
 c325861d	vehicles/bodies/musclecar_13/musclecar_13_fw_low.shaders	resident	rdhs	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
+c325ca5c	environments/objects/physicsinstances/rock_overhang_6_custom/rock_overhang_6_custom.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 c32cdf0f	powerplays/animations/docks/post/pb01_silorupture03_mpo5.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 c32eb719	powerplays/animations/downtown/pa03_heli_tunnel/pa03_car09_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	downtownpowerplays.ark
 c32fecbe	q005_rig3md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	docks.stream.ark,downtown.stream.ark,graveyard.stream.ark,powerplant.stream.ark
@@ -18780,6 +18813,7 @@ c5a59603	colorcubes/sunrise/results_screen.textures	level	sxet	dirlist names x d
 c5aaf7b4	powerplays/animations/downtown/post/pa01_c_b_anim_c_1_mpo4.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 c5aca63c	powerplays/animations/downtown/post/pa01_collapsing_building_2_mpo3.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 c5b0ba9e	powerplays/animations/downtown/post/rc02_explodcars_mpo3.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
+c5b380cc	environments/objects/physicsinstances/airport_ext_sign_03/airport_ext_sign_03.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 c5b3de26	q057_rig3l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,downtown.static.ark,graveyard.static.ark,powerplant.static.ark
 c5b7ca5a	powerplays/timelines/end_sequence/pp13_footbridge_t.xml	powerplays	?	legacy table (shape-filtered)	L	end_sequencepowerplays.ark
 c5b80665	powerplays/animations/downtown/pp08_skyscraper/pp08_skyswp2_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	downtownpowerplays.ark
@@ -19285,6 +19319,7 @@ cd95adb2	powerplays/animations/docks/generic/pre/pg_vanrolingv3_mpr0.model	power
 cd992ed2	q222_rig2md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	powerplant.static.ark
 cd99ee5b	q080_rig1md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,docks.static.ark,downtown.static.ark,graveyard.static.ark,powerplant.static.ark
 cd9c4a44	powerplays/animations/airport_test_03/generic/post/pg05_multibus_1_mpo.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	airport_test_03powerplays.ark
+cda02d3c	environments/objects/physicsinstances/rock_overhang_5_custom/rock_overhang_5_custom.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 cda220d4	event/racing/tracklogic/c/track.lip	level	bin	level rule track.lip	A	docks.ark,downtown.ark
 cda22859	event/racing/tracklogic/c/track.nis	level	bin	level rule track.nis	A	docks.ark,downtown.ark
 cda5cd70	q037_rig2md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,downtown.static.ark,graveyard.static.ark,powerplant.static.ark
@@ -19340,6 +19375,7 @@ ce70c348	vehicles/bodies/musclecar_12/musclecar_12_fw_mid.shaderinst	resident	ir
 ce781537	vehicles/bodies/truck_04/truck_04_whls.textures	resident	sxet	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 ce792439	backdrop/airport_test_03_backdrop0.model	level	r0108	template backdrop/%s_backdrop%d.model	C	airport_test_03.ark
 ce7c652b	powerplays/animations/graveyard/rc02_dam_rupture/rc02_routeentry_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	graveyardpowerplays.ark
+ce82f681	environments/objects/physicsinstances/rockfall_large_4_custom/rockfall_large_4_custom.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 ce8b5bb2	powerplays/animations/docks/pre/pa06_stacking_cranes_mpr4.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 ce8e0a86	q034_rig2l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,downtown.static.ark,graveyard.static.ark,powerplant.static.ark
 ce8e4b08	powerplays/animations/downtown/pa06_building_demo/pa_06_collapse_rubble_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	downtownpowerplays.ark
@@ -19590,6 +19626,7 @@ d21c1020	powerplays/animations/graveyard/pre/pp16_rockfall_small_mpr0.model	powe
 d21c9f6a	vehicles/bodies/supercar_11/supercar_11_fw_low.shaderinst	resident	irds	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 d220d429	q229_rig0md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,powerplant.static.ark
 d221a13b	powerplays/animations/powerplant/powerplant_pps.fxc	powerplays	cxf	R1 powerplay system shader set <level>_pps	A	powerplantpowerplays.ark
+d2268649	environments/objects/physicsinstances/metal_barrel_02/metal_barrel_02.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 d22a05d6	powerplays/animations/downtown/pre/pp18_b_ex_cnr_mpr2.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 d2381d57	powerplays/animations/downtown/pre/pp18_b_ex_cnr_mpr3.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 d2389743	powerplays/animations/powerplant/post/pp16_rolling_silo_mpo1.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	powerplantpowerplays.ark
@@ -19779,6 +19816,7 @@ d4c3ae3e	q267_rig1md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.
 d4c4d7f3	audio/tonic/_stateengine/supercar_04.xml	resident	txt	template audio/tonic/_stateengine/%s.xml	A	resident.ark
 d4cf390b	environments/levels/docks/subtracks/a/1257448642.-794183347.params	powerplays	?	legacy table (shape-filtered)	L	dockspowerplays.ark
 d4d4feda	q052_rig5md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	downtown.static.ark
+d4d5a0a4	environments/objects/physicsinstances/rockfall_large_4_custom/rockfall_large_4_custom.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 d4d9332f	audio/release/vehicles/cpu/truck2_08.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 d4d934cd	audio/release/vehicles/cpu/truck2_08.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 d4d98a5f	q092_rig1l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,docks.static.ark,downtown.static.ark,graveyard.static.ark,powerplant.static.ark
@@ -19990,6 +20028,7 @@ d80b1693	powerplays/animations/downtown/generic/pge_startfinishline/pge_startfin
 d80c7511	q038_rig4md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,downtown.static.ark
 d8146984	vehicles/bodies/unique_01/unique_01_bw_mid.shaderinst	resident	irds	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 d8181c20	powerplays/animations/downtown/generic/pre/pg05_multibus_2_mpr1.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
+d81a901c	environments/objects/physicsinstances/rock_overhang_4_custom/rock_overhang_4_custom.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 d8204342	q118_rig2md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	docks.stream.ark,downtown.stream.ark,graveyard.stream.ark,powerplant.stream.ark
 d825b2d7	colorcubes/midday/pause_menu.textures	level	sxet	dirlist names x dirs x ext	C	airport_test_03.ark,downtown.ark,nem_downtown.ark,powerplant.ark
 d82633a1	powerplays/animations/downtown/generic/pre/pg05_multibus_2_mpr2.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
@@ -20041,6 +20080,7 @@ d8b145f0	vehicles/frontend/bodies/musclecar_02/musclecar_02.model	resident	r0108
 d8b563eb	powerplays/animations/downtown/generic/pre/pg_vanrolingv3_mpr2.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 d8bb62fb	q076_rig0md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	airport_test_03.stream.ark,docks.stream.ark,graveyard.stream.ark,powerplant.stream.ark
 d8c37b6c	powerplays/animations/downtown/generic/pre/pg_vanrolingv3_mpr3.mcl	powerplays	irds	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
+d8c38304	environments/objects/physicsinstances/airport_landing_light_02/airport_landing_light_02.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 d8c4ccb1	q257_rig3md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	powerplant.static.ark
 d8c4e385	vehicles/bodies/supercar_10/supercar_10_fw_mid.shaders	resident	rdhs	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 d8ca24e4	vehicles/bodies/musclecar_05/musclecar_05_bw_low.fxc	resident	cxf	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
@@ -20288,6 +20328,7 @@ dc005514	powerplays/animations/end_sequence/pp77_cars/pp77_largecar02_a.mcl	powe
 dc029237	q140_rig2md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,graveyard.static.ark,powerplant.static.ark
 dc03128f	powerplays/animations/powerplant/post/pp06_petro_building_mpo1.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	powerplantpowerplays.ark
 dc085330	vehicles/bodies/supercar_14/supercar_14_bw_low.fxc	resident	cxf	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
+dc08546c	environments/objects/physicsinstances/metal_barrel_02/metal_barrel_02.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 dc089442	q064_rig3l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,downtown.static.ark,graveyard.static.ark,powerplant.static.ark
 dc13a908	vehicles/bodies/supercar_01/supercar_01_fw_low.model	resident	r0108	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 dc16e564	backdrop/pa07_mcarpark_pre_a_d4faf1a00_backdrop22	level	txt	template backdrop/%s_backdrop%d	C	airport_test_03.ark
@@ -20341,6 +20382,7 @@ dcd4577d	q026_rig3md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.
 dce2334a	powerplays/animations/downtown/pp10_pier_explode/pp10_pierbase_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	downtownpowerplays.ark
 dce3328b	powerplays/animations/end_sequence/pp77_cars/pp77_prelargecar01_a.model	powerplays	r0108	data paths x .model	B	end_sequencepowerplays.ark
 dcee3ed9	powerplays/animations/downtown/post/pa06_building_demo_mpo0.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
+dcf3e528	environments/objects/physicsinstances/rockfall_large_2_custom/rockfall_large_2_custom.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 dcff5bcc	q119_rig4l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,downtown.static.ark
 dd02eec3	environments/levels/docks/cameras/takedownsequences/pb03_explosive_train_car_p.params	resident	txt	P11 directory header x known dirs x stems	A	resident.ark
 dd06d597	q260_rig1md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,powerplant.static.ark
@@ -20522,6 +20564,7 @@ dfb95e5c	environments/objects/physicsinstances/reflector_post_02c/reflector_post
 dfbb876e	vehicles/bodies/supercar_15/supercar_15_bw_low.fxc	resident	cxf	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 dfc54150	q113_rig1md.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,docks.static.ark,downtown.static.ark,graveyard.static.ark,powerplant.static.ark
 dfc90979	lightrigs/midday_v02/midday_v02.shaders	level	rdhs	P11 sibling .shaders of P11 stems r0	A	nem_graveyard.ark,nem_storm.ark,nem_training.ark
+dfc9bf18	environments/objects/physicsinstances/airport_landing_light_02/airport_landing_light_02.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 dfc9c97c	powerplays/animations/docks/post/pp00_warehouse_shortcut_mpo1.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 dfd076a6	powerplays/animations/powerplant/pb03_planenosedrop/pb03_hellicopter_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	powerplantpowerplays.ark
 dfd3a4c4	q078_rig4l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark
@@ -20704,6 +20747,7 @@ e2830e59	q043_rig2md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.
 e288cc4b	q279_rig0l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,powerplant.static.ark
 e28bb8a1	powerplays/animations/airport_test_03/generic/pre/pg08_fueltruck_a_mpr0.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	airport_test_03powerplays.ark
 e28bc745	powerplays/animations/docks/post/pb01_silorupture03_mpo0.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
+e294f2fc	environments/objects/physicsinstances/rock_overhang_3_custom/rock_overhang_3_custom.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 e298b180	q114_rig0md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	airport_test_03.stream.ark,docks.stream.ark,graveyard.stream.ark,powerplant.stream.ark
 e2998c23	powerplays/animations/docks/rcb2_car_ferry/rcb2_truck01_a.model	powerplays	r0108	data paths x .model	B	dockspowerplays.ark
 e29dca43	powerplays/timelines/pge_lap_l_t.xml	powerplays	?	legacy table (shape-filtered)	L	airport_test_03powerplays.ark,dockspowerplays.ark,downtownpowerplays.ark,graveyardpowerplays.ark,powerplantpowerplays.ark
@@ -20715,6 +20759,7 @@ e2ccee1a	q123_rig4md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.
 e2d54e74	powerplays/animations/downtown/post/pa01_collapsing_building_2_mpo4.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 e2da40ab	powerplays/animations/docks/pre/rcb1_cruise_liner_whs02_mpr2.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 e2e3c484	q121_rig3l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	docks.static.ark,graveyard.static.ark,powerplant.static.ark
+e2e928a4	environments/objects/physicsinstances/rock_overhang_5_custom/rock_overhang_5_custom.fxc	resident	cxf	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 e2f09884	environments/objects/physicsinstances/cable_spool_01/cable_spool_01.fxc	resident	cxf	R1 PhysicsInstances/<n>/<n>	A	resident.ark
 e2f2df9e	powerplays/animations/graveyard/pp17_rock_charge/pp17_wires_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	graveyardpowerplays.ark
 e2f58e16	q062_rig2md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	docks.stream.ark,downtown.stream.ark,graveyard.stream.ark,powerplant.stream.ark
@@ -21975,7 +22020,9 @@ f5a35b21	powerplays/animations/downtown/rc02_train_derailment/rc02_bridge_lpilla
 f5a49e6b	powerplays/animations/docks/post/rca2_listing_ship_mpo5.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 f5a7d327	powerplays/animations/downtown/pp18_building_explode02/pp18_be_window03pre_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	downtownpowerplays.ark
 f5aaa0bd	vehicles/bodies/nemesistruck01/nemesistruck01_low.shaders	resident	rdhs	P11 sibling .shaders of P11 stems r0	A	resident.ark
+f5bc1c58	environments/objects/physicsinstances/rock_overhang_6_custom/rock_overhang_6_custom.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 f5bd32d6	audio/locales/docks/docks_audio_swooshes.xml	resident	txt	template audio/locales/%s/%s_audio_swooshes.xml	A	resident.ark
+f5c91dd1	environments/objects/physicsinstances/sign_docks_06/sign_docks_06.shaders	resident	rdhs	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 f5cd97fd	powerplays/animations/graveyard/post/pp02_dgrill2_mpo3.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	graveyardpowerplays.ark
 f5d4813f	q170_rig2l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	powerplant.static.ark
 f5d67e9f	powerplays/animations/docks/pa02_chimney/pa02_chimney_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	dockspowerplays.ark
@@ -22014,6 +22061,7 @@ f63ad18b	vehicles/bodies/supercar_11/supercar_11_low.shaders	resident	rdhs	P11 s
 f63be9ee	powerplays/animations/docks/pre/rcb2_cf01_mpr2.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 f6412776	vehicles/lights/truck_02_lights.textures	resident	sxet	P11 template propagation over car id (after siblings)	A	resident.ark
 f643cb83	powerplays/animations/docks/generic/post/pg_telescopiccrane_m_mpo5.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
+f64ea53c	environments/objects/physicsinstances/rockfall_large_4_custom/rockfall_large_4_custom.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 f6500598	vehicles/frontend/bodies/musclecar_15/musclecar_15.fxc	resident	cxf	P11 sibling .fxc of P11 stems r0	A	resident.ark
 f6502240	q108_rig5md.model.stream	stream	bin	R1 sector stream <sector>_rig<k>md.model.stream	A	docks.stream.ark
 f65341d3	vehicles/bodies/supercar_06/supercar_06_fw_high.shaders	resident	rdhs	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
@@ -22252,6 +22300,7 @@ fa31962c	powerplays/animations/downtown/pa03_heli_tunnel/pa03_heli_swap9_a.model
 fa34acb2	powerplays/animations/powerplant/generic/pg02_helicopter/pg02_helicopter_a.model	powerplays	r0108	R1 powerplay model names from timelines, packfiles and moving_assets	A	powerplantpowerplays.ark
 fa389ca2	powerplays/animations/docks/pre/pa02_chimney_mpr5.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	dockspowerplays.ark
 fa3e0823	q195_rig1l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	airport_test_03.static.ark,powerplant.static.ark
+fa490d78	environments/objects/physicsinstances/rockfall_large_4_custom/rockfall_large_4_custom.shaderinst	resident	irds	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 fa57ed9c	powerplays/animations/docks/pg12_petrochemical/pg12_petrochemical_pipes1_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	dockspowerplays.ark
 fa58283c	vehicles/frontend/bodies/unique_03/unique_03.fxc	resident	cxf	P11 sibling .fxc of P11 stems r0	A	resident.ark
 fa5b5307	powerplays/animations/airport_test_03/pa07_monorailcarpark/pa07_mcarpark_post3_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	airport_test_03powerplays.ark
@@ -22334,6 +22383,7 @@ fb9ee4c8	vehicles/bodies/supercar_14/supercar_14_bw_low.model	resident	r0108	R1 
 fba1b995	powerplays/animations/docks/rca1_ship_launch/rca1_firstfloor_a.tex.crcs	powerplays	bin	R1 powerplay model names from timelines, packfiles and moving_assets	A	dockspowerplays.ark
 fba27c41	powerplays/animations/powerplant/post/pp06_pipes_mpo0.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	powerplantpowerplays.ark
 fba30566	q233_rig3l.model	static	r0108	R1 sector model <sector>_rig<k>{l,md}.model	A	powerplant.static.ark
+fba38704	environments/objects/physicsinstances/metal_barrel_02/metal_barrel_02.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 fba38a19	vehicles/bodies/musclecar_14/musclecar_14_fw_high.shaders	resident	rdhs	R1 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	resident.ark
 fba5b57b	sectors/nem_warehouse.fxc	level	cxf	W3 sibling extensions of resolved stems	B	nem_warehouse.ark
 fbaa4f40	powerplays/animations/end_sequence/pp01_endsequenze/pga17_small_chunks_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	end_sequencepowerplays.ark
@@ -22632,6 +22682,7 @@ ffd88f0a	powerplays/animations/downtown/pa03_heli_tunnel/pa03_heli_swap2_a.tex.c
 ffda4d1b	ui/ingame/carunlock/supercar_07/carunlock_supercar_07.gfx	resident	gfx	template ui/ingame/carunlock/%s/carunlock_%s.gfx	A	resident.ark
 ffdaeec0	powerplays/animations/downtown/pre/pp10_pier_explode_mpr0.tex.crcs	powerplays	bin	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 ffdfe145	powerplays/animations/downtown/pp12_road_explode/pp12_rubble_a.mcl	powerplays	irds	R1 powerplay model names from timelines, packfiles and moving_assets	A	downtownpowerplays.ark
+ffe26cf2	environments/objects/physicsinstances/docks_gate_05/docks_gate_05.model	resident	r0108	W3 digit variants of resolved paths (0..39 per digit run)	B	resident.ark
 ffe3309e	powerplays/animations/downtown/pre/pa06_building_demo_mpr5.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
 ffe8dc95	powerplays/animations/airport_test_03/pa10_hangerwalkway/pa10_hangerwalkway_all_pre1.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	airport_test_03powerplays.ark
 fff4b503	powerplays/animations/downtown/pre/rc02_train_derailment_mpr0.model	powerplays	r0108	R1 powerplay model parts <name><k>, k = 0..9	A	downtownpowerplays.ark
