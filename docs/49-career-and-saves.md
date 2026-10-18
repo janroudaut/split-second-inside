@@ -1,6 +1,6 @@
 # 49 — Career, profiles and the save file (task P18)
 
-Code: `ss/ss-career` (new), `ss/ss-frontend` (`flow.rs`, `menu.rs`: season and episode screens), `ss/ss-sandbox/src/menu.rs` (`attach_career`), `ss/ss-native` (profile file, `SS_IMPORT_SAVE`). Tools: `tools/career/save.py`. Check: `specs/checks/check_career.py` (40 statements). Evidence tags as elsewhere: **[obs]** read in the exe or the data, **[run]** observed on the running original, **[inf]** inferred, **[?]** open.
+Code: `ss/ss-career` (new), `ss/ss-frontend` (`flow.rs`, `menu.rs`: season and episode screens), `ss/ss-sandbox/src/menu.rs` (`attach_career`), `ss/ss-native` (profile file, `SS_IMPORT_SAVE`). Tools: `tools/career/save.py`. Checks: `specs/checks/check_career.py` (40 statements) and `specs/checks/check_career_result.py` (section 5b). Evidence tags as elsewhere: **[obs]** read in the exe or the data, **[run]** observed on the running original, **[inf]** inferred, **[?]** open.
 
 ## 1. Result in one paragraph
 
@@ -12,7 +12,7 @@ flowchart LR
   P --> T["Tree::parse<br/>232 nodes, exact re-encode"]
   T --> I["original::import<br/>read only, version gates"]
   I --> PR["Profile<br/>(port model)"]
-  PR <-->|"to_text / parse"| S["Storage<br/>file, memory, localStorage later"]
+  PR <-->|"to_text / parse"| S["Storage<br/>file, memory, localStorage"]
   PR --> C["Career<br/>credits, unlocks, play order"]
   D["season.xml<br/>trackfiltration.xml"] --> C
   C --> M["ss-frontend<br/>season, episodes, events, garage"]
@@ -115,7 +115,32 @@ flowchart TD
 - **Event lock** (`0x779d00`, one criterion type per `UnlockCriteria`, nine types in the exe's table, two used): an event of an episode not started is locked; `Credits` needs `thresholds[PlayOrder] <= total credits`; the stat types need the episode's own counter at least `Data` (`RivalsWrecked` is the seventh counter, offset `+0x2c`); a type the port does not know is never satisfied. A qualifier has no criteria.
 - **Play order** (`0x7755b0`, run after loading): if the number of started episodes (`PlayOrder != -1`) equals the number finished, the first unstarted episode gets `max + 1`. So the season opens one episode at a time, in file order; the episode list (`0x47dfd0`) refuses a locked one with the sound `Menu/Menu/Locked`. The strings `TEXT_CHOOSE_ONLY_1_EPISODE`, `..._MID_SEASON_EPISODE`, `..._FINALE_EPISODE` suggest that the real game offers a choice at some weeks **[?]**: the port follows the code it read.
 - **Cars** (`0xa05fe0` over the three counters credits, championship points, finished episodes): basic cars when `credits >= threshold`; elite cars when all three of `Credits`, `ChampionshipPoints`, `NumEpisodesThatMustBeFinished` are met; the order never changes. Points are the human driver's row of `championshipTable` (`player0` **[inf]**); finished episodes are counted by `0x775210`.
-- **Championship** points: `ChampionshipPointRewards[position]` per driver, written to the table and re-sorted into the leaderboard (`record_result` stores the human's cell of a championship event, `record_championship` writes the eight drivers of a full standing).
+- **Championship** points: a cell of `championshipTable` holds a **finishing position** (-1 = none), not points; the points are `ChampionshipPointRewards[cell]` (section 5b). `record_championship` writes the positions of the drivers of a full standing and re-sorts the leaderboard.
+
+## 5b. The result hook
+
+**[obs]** What the exe does when a championship event ends (`FUN_00801440`, read by static analysis of the decompiled function and its callees, no run):
+
+```mermaid
+flowchart TD
+  E["championship event over<br/>FUN_00801440"] --> H{"a human racer<br/>beyond the podium?"}
+  H -->|"yes"| X["nothing written"]
+  H -->|"no"| T{"event type == 3<br/>(Championship)"}
+  T -->|"no"| X
+  T -->|"yes"| C["old = cell(0, episode)<br/>FUN_00775fa0"]
+  C --> B{"old < 0 or<br/>human position < old"}
+  B -->|"no"| X
+  B -->|"yes"| W["new-best flag = 1<br/>for every racer: cell(player, episode) = position<br/>FUN_00775fc0, dirty byte +0x220"]
+  W --> L["leaderboard rebuild FUN_00776160<br/>score = sum of points[cell] over 12 episodes (FUN_00775fe0)"]
+```
+
+- The table is `int[8 players][12 episodes]` at `+0x20` of the championship object (`FUN_00775fc0` stores `[this + (player * 12 + episode) * 4 + 0x20]` and sets the byte at `+0x220`; `FUN_00775fa0` loads it). The first eight ints are the points array, defaulted by `FUN_00775a60` to 8, 7, 6, 5, 4, 3, 2, 1 (the same figures as `ChampionshipPointRewards`) with the table at -1 and the leaderboard at `(i, 0)`. `FUN_00775fe0` returns the sum of `points[cell]` over the cells that are not -1.
+- The event object keeps `Position` at `+0xf0`, `Score` at `+0xf4`, `Time` at `+0xf8` (all reset by `0x779550` to -1, -1, a float constant) and a table of rewards by position at `*(+0x108) + 0x40`; `FUN_00779500` returns `reward[position]`, or 0 for a championship event whose position exceeds 2.
+- **[inf]** Where the exe stores `Position`, `Score`, `Time` and the seven episode counters for the other event types was **not found**: no store to `+0xf0` outside the constructors, the reset and the serialiser is reachable from the code read (the result screens `FUN_007d5d70`, `FUN_008018a0`, `FUN_00801ec0`, `FUN_0080beb0` only read). The port keeps the better position, the best time and adds the counters, as docs/49 section 5 describes; `Score` stays -1 and the counters 0 because the sandbox has no source for them.
+
+**The port.** `ss_career::Outcome` (`order`: racers by finish with 0 the human, `time`, `score`, `stats`) goes through `Career::finish_event(ep, ev, &outcome)`: `record_result` with the human's position, then, for a championship event, `record_championship` with the gate above (podium and better than the stored cell). `Sim::outcome()` (ss-sandbox) answers once the player has finished: `order` comes from the AI standings (racer 0 is the human, racer n the n-th AI car; the human's rank is fixed at his finish tick, the others may still change until they cross the line **[inf]**), `time` is the race time. `Menu::record_outcome` / `MenuLayer::record_outcome` call it, write the profile through its `Storage` and refresh the season lists. `ss-native` keeps the menu layer while a season event is raced and calls the hook once, when `outcome()` first answers; a quick-play race (no `Selection.event`) records nothing.
+
+**Web.** The worker attaches the career at menu start with a `PostStorage` of kind `profile`: it holds the text the page loaded and posts `{type: "profile", text}` on every store (the worker has no `localStorage`). The page (`tools/web-test/lap.html`) passes `profile_load()` to `lap_menu_start`, and `profile_save(text)` writes `localStorage["split-second-port-profile.ini"]`. The profile is the port's text form (section 6), the equivalent of the serialised tree; every access goes through a `Result` (`local()` fails cleanly when storage is blocked) and the menu renders from the defaults without it. The menu layer is handed to the race (`take_pending`), so `LapHost` records the result when the player finishes. The profile is therefore written at menu start (the attach writes the parsed or default profile back) and after each season race. Not run in a browser (guardrail 1b); `check_career_result.py` checks the sources and the wasm32 build.
 
 ## 6. The crate `ss-career`
 
@@ -140,8 +165,8 @@ No I/O: every entry point takes bytes or text, persistence goes through `ss_sett
 - The mapping of `Settings/Difficulty` to the `difficultymodifiers` files; the exact meaning of the three `reminder` slots that default to 10,000,000; the two 12-byte units of `TrackRecords`; the layout inside the 45,180-byte controls table (so no control bindings are imported).
 - Which gameplay counter raises which of the 48 achievements, and whether the 100 decal bytes are indexed like the 50 database sections.
 - The "choose the next episode" weeks, and the exact use of quick-play unlocks (`ESPF_UNLOCKED_QUICK_PLAY_TRACK`, `newQuickPlay*` are read and kept but the quick-play lists are not gated by them).
-- Nothing ends a race yet in the sandbox with a position: `Menu::record_result` is the call-site for it (no result screen). The season events whose track is not a loadable level (`nem_*`, `end_sequence`, `Variation`, `LightRigName`) are listed but cannot start.
-- The web build does not attach a career (no `localStorage` implementation of the profile `Storage`).
+- There is no result screen in the sandbox: the hook records silently (stderr line in `ss-native`, a `stage` message in the web worker). The season events whose track is not a loadable level (`nem_*`, `end_sequence`, `Variation`, `LightRigName`) are listed but cannot start.
+- The web hook was built for wasm32 and not run in a browser; the episode counters and `Score` have no source in the sandbox (section 5b).
 
 ## 8. Mistakes made on this task
 
