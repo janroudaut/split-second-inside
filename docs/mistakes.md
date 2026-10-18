@@ -708,3 +708,8 @@ Chronological. Format: *what happened → cause → fix*.
 587. **Audio bundle name guessed from the car name (W1)**: the real name is the `AudioFile` attribute of `vehicles/vehicledatabase.xml` (`Musclecar_12` plays `Truck_06`; 84 cars resolve to 27 banks). Pinned check updated.
 588. **First `check_grain` thresholds wrong in two places (W1)**: block = raw length of the chosen grain; the recording's fundamental is 4.0 to 4.2 x its grain rate. Claims rewritten with reasons.
 589. **Grain examples clipped (peak 2.45) (W1)**: two channels summed at gain 1; master set to 0.4.
+590. **Catastrophic regex in a scratch name filter (W3)**: a nested quantifier ran 9 minutes; killed by PID, rewritten without nesting.
+591. **`python3 -I` hid the script directory (W3)**: `import lib` failed; run without `-I` for scripts that import siblings.
+592. **Stage grade not applied to the already-added rows (W3)**: sweep stems showed B in the stage table and A in the rows; name tables reverted, re-run and re-merged, nothing bad committed.
+593. **Digit-variant rule too narrow (W3)**: one digit run at a time could not map `supercar_13/supercar_13.textures` to `supercar_12/...`; replacing all occurrences of a run took the hits from 15 to 66.
+594. **R1 joint bound treats two files of one package as independent (`stem_stage`, `tools/names/r1.py`)**: they share one stem hash, a single 32-bit event. Left unchanged (small vocabulary); to review.
