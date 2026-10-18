@@ -55,8 +55,8 @@ impl SoundSet {
         sounds.insert(Sfx::ImpactSmall, Sound { variants: (0..3).map(|i| (synth::thump(rate, 0.15, 11 + i), Origin::StandIn("decaying thump"))).collect() });
         sounds.insert(Sfx::ImpactLarge, Sound { variants: (0..3).map(|i| (synth::thump(rate, 0.9, 31 + i), Origin::StandIn("decaying thump"))).collect() });
         sounds.insert(Sfx::Landing, one(synth::thump(rate, 0.5, 91), "decaying thump"));
-        sounds.insert(Sfx::CountBeep, one(synth::beep(rate, 440.0, 0.3), "no countdown sample in the banks"));
-        sounds.insert(Sfx::GoBeep, one(synth::beep(rate, 880.0, 0.7), "no countdown sample in the banks"));
+        sounds.insert(Sfx::CountBeep, one(synth::beep(rate, 440.0, 0.3), "port addition: the original start has no 3-2-1 sound"));
+        sounds.insert(Sfx::GoBeep, one(synth::beep(rate, 880.0, 0.7), "port addition: the original start has no 3-2-1 sound"));
         sounds.insert(Sfx::Blast, one(synth::blast(rate, 1.6, 5), "noise burst"));
         SoundSet { sounds, named: HashMap::new() }
     }

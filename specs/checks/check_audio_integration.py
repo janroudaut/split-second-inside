@@ -2,8 +2,8 @@
 
   1. Crate rules: ss-audio keeps no file/thread/time access and depends only on ss-audio-formats; unsafe is forbidden everywhere; the
      feed packing round-trips; wasm32 builds for ss-audio, ss-sandbox and ss-web; the cpal backend type-checks for Windows.
-  2. The sources the director uses exist in the shipped banks under the names the code asks for (independent FSB parser), and the
-     banks hold no countdown beep or voice: the countdown is a stand-in.
+  2. The sources the director uses exist in the shipped banks under the names the code asks for (independent FSB parser); no bank
+     sample is named like a countdown and the start-grid samples are continuous mixes: the 3-2-1 beeps are a port addition.
   3. On the real data: the music events of a track and the finishing stingers resolve to the right bank samples, a powerplay audio entry
      names an event of a shipped FEV project in 55 of 439 cases, the feed follows a race start (countdown 3, 2, 1, GO, RPM from the car's
      gear tables, tyre slip, impacts) and the director renders it.
@@ -83,7 +83,19 @@ else:
     check("each streamed level bank that exists has a general-ambience sample",
           all(any("general ambience" in n.lower() for n in banks[b]) for b in banks if b.endswith("_streamed") and b not in ("global_streamed", "end_streamed", "nem_truck_streamed", "nem_training_streamed", "graveyard_streamed", "powerplant_streamed")), "")
     countish = [(b, n) for b, ns in banks.items() for n in ns if re.search(r"count|beep|321|three|\bgo\b", n, re.I)]
-    check("no bank sample is a countdown beep or voice (the 3-2-1-GO sounds are stand-ins)", countish == [], str(countish))
+    check("no bank sample is named like a countdown beep or voice", countish == [], str(countish))
+    import numpy as np
+    import wave
+    gaps = {}
+    for f in sorted(glob.glob(ROOT + "/out/audio/global_streamed/07*_start_grid_*.wav")):
+        w = wave.open(f)
+        x = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").reshape(-1, w.getnchannels()).astype(float).mean(1) / 32768
+        win = w.getframerate() // 4
+        rms = [float(np.sqrt((x[i:i + win] ** 2).mean())) for i in range(0, len(x) - win, win)]
+        body = rms[:max(i for i, e in enumerate(rms) if e > 0.15) + 1]
+        gaps[os.path.basename(f)] = min(body)
+    check("the seven start-grid samples are continuous mixes (no 250 ms window of the body under RMS 0.05): no isolated beep or spoken number, so the 3-2-1 beeps are a port addition",
+          len(gaps) == 7 and min(gaps.values()) > 0.05, str({k[:18]: round(v, 2) for k, v in gaps.items()}))
 
     # --- 3. real-data tests -------------------------------------------------------------------------------------------------
     r = cargo("test", "-q", "-p", "ss-audio", "--test", "catalog", "--", "--nocapture")

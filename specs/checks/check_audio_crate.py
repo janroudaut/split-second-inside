@@ -112,7 +112,7 @@ params = sorted({(e["project"], e["params"]) for e in ev if e["params"]})
 check("the only event parameters in the shipped .fev files are speed/Speed (particles, tyres) and param00 (2 menu events): no RPM or load parameter in FMOD",
       params == [("DEBUG_Surface", "Speed"), ("DEBUG_particles", "speed"), ("FrontEndMenu", "param00")], str(params))
 check("only two events mention engine, rpm or motor: StartGrid/EngineBlips and TELESCOPIC_CRANE/ENGINE (the crane power-play, which plays TruckEngine); no car engine event: the car engine is the Tonic engine",
-      sorted(e["group"] + "/" + e["event"] for e in ev if re.search(r"engine|rpm|motor", e["group"] + e["event"], re.I)] == ["/StartGrid/EngineBlips", "/TELESCOPIC_CRANE/ENGINE"], "")
+      sorted([e["group"] + "/" + e["event"] for e in ev if re.search(r"engine|rpm|motor", e["group"] + e["event"], re.I)]) == ["/StartGrid/EngineBlips", "/TELESCOPIC_CRANE/ENGINE"], "")
 eng = [m for m in man if re.search(r"engine", m["name"], re.I)]
 check("the banks hold three engine recordings only: TruckEngine (generic power plays), jet engine idle loop (airport), ferry engine loop (docks)",
       sorted((m["bank"], m["name"]) for m in eng) == [("airport_streamed", "jet engine idle loop.wav"), ("debug_genericpowerplays", "TruckEngine.wav"), ("docks_streamed", "ferry engine loop.wav")], str([(m["bank"], m["name"]) for m in eng]))

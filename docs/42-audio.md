@@ -86,7 +86,7 @@ chapter 9 §9.
 
 ## 2. The `ss-audio` crate
 
-Pure Rust, no dependency, `#![forbid(unsafe_code)]`, no I/O (the example programs read files), builds for `wasm32-unknown-unknown` **[obs]**, 10 unit tests.
+Pure Rust, `#![forbid(unsafe_code)]`, one dependency (`ss-audio-formats`, bytes in and samples out), no file, network, thread or clock access (the example programs and the native loader open the files; `bank` only takes a `Read + Seek`), builds for `wasm32-unknown-unknown` **[obs]**, 23 tests with the game folder (10 of them are the playback core of section 2, the rest belong to section 5).
 
 ```mermaid
 flowchart LR
@@ -99,7 +99,7 @@ flowchart LR
     SP["spatial<br/>radii, pan, Doppler"] -->|"gain, pan, pitch"| MIX
     MIX -->|"render(block)"| BE["AudioBackend trait"]
     BE --> CP["cpal (ss-native, feature audio, Windows)"]
-    BE --> WA["WebAudio (ss-web) [?]"]
+    BE --> WA["ScriptProcessor on the page (ss-web)"]
 ```
 
 | Module | Content |
@@ -169,11 +169,11 @@ flowchart LR
 
 ### 5.1 Stand-in policy
 
-**[obs]** The install has no car engine recording, no tyre-surface loop set beyond three tarmac clips, no countdown beep or voice and none of the per-level powerplay event projects (`locale/...`). The rule:
+**[obs]** The install has no car engine recording, no tyre-surface loop set beyond three tarmac clips, and none of the per-level powerplay event projects (`locale/...`). It has no sample *named* like a countdown beep or voice, and the start-grid samples (`StartGrid/RACE`, `ELIMINATION`, `TIME_TRIAL`, `Championship` and the three `start_grid_mix` files) are continuous 6 to 25 s mixes: measured on the decoded WAVs, no 250 ms window of their body falls under an RMS of 0.05 before the final fade (the check does it for the seven files), so there is no isolated beep or spoken number in them either. The original's start is the 5 s `startline_p` camera sequence with no 3-2-1 ([docs/27](27-camera-crate.md) section 9); the port's 3-2-1-GO beeps are therefore a **port addition** (they follow the port's own countdown of [docs/41](41-race-state.md)), tagged as such, not a stand-in for a lost original sound. The start-grid mixes, the one thing the original plays at that moment, are not played (section 5.8). The rule:
 
 1. A recording from the install wins, found **by name** (`SoundSet::set` with `Origin::Bank`), never by guess: the loader asks for `small1.wav`, `DryTarmac_Skid1.wav`, ..., and checks the name of the sample it decoded.
 2. Where there is none, a deterministic synthesised clip fills in (`ss_audio::synth`) and carries `Origin::StandIn(reason)`. `SoundSet::report` prints one line per sound with the origin, and the native build prints them at start (`STAND-IN (...)`), so a run states what it is playing.
-3. A stand-in is never described as the original sound. The engine, wind, countdown beeps and the powerplay blast (below) are stand-ins in every build; in the browser everything is a stand-in (the banks are not among the four archives the page receives).
+3. A stand-in is never described as the original sound. The engine, wind and the powerplay blast (below) are stand-ins, and the countdown beeps a port addition, in every build; in the browser everything is a stand-in (the banks are not among the four archives the page receives).
 
 **Why the engine is synthesised and not the crane recording** the earlier `EngineAudio` pitched: `TruckEngine` is a 3.6 s mono 32 kHz recording of another machine, pitched up to 6.5 times; a 60 Hz harmonic stack (24 partials, 1 s, an integer number of periods, so it loops without a seam) follows the RPM over the same range with no resampling of a foreign recording, works in the browser without the bank, and is honest about being synthetic. The gear table, RPM slew and load are the original's data (`Engine_States.xml` + the type file); the grain layers are the missing part.
 
@@ -187,7 +187,7 @@ flowchart LR
 | wind | speed: silent under 30 mph, full at 130 | **STAND-IN** low-passed noise (level banks hold `wind loop.wav` for docks and airport only; the loader takes it when present, which was not exercised in a run) |
 | collision | speed change of the car body in one tick above 3 m/s (large above 8 m/s) | bank `debug_collision` `small1..5` and `large1..5` |
 | landing | wheels back down after more than 10 ticks in the air, fall speed above 3 m/s | bank `debug_surface` `ONE_SHOT_1..3` **[inf]** (the `LandImpact` event has no decoded layer; these are the only one-shots of that bank) |
-| countdown, GO | the HUD's 3, 2, 1 and the start of the race | **STAND-IN** sine beeps 440 Hz (0.3 s) and 880 Hz (0.7 s) |
+| countdown, GO | the port's 3, 2, 1 and the start of the race | **port addition**: sine beeps 440 Hz (0.3 s) and 880 Hz (0.7 s) |
 | ambience | the level's streamed bank: `<level> general ambience` (`downtown_streamed` sample 0, 100 s) else `global_streamed` | bank, looped, gain 0.35 |
 | powerplay events | `Audio` node of a started kind-8 entry: `sound_name`, `inner_radius`, `outer_radius`, position | section 5.7 |
 | music | section 5.6 | bank `music` |
@@ -225,14 +225,14 @@ The game's selection code (`0x83d1e0`, strings `Music/%s/RaceSection0%d`, tweaks
 
 ### 5.7 Collisions and powerplay events
 
-**Collisions.** The original starts the impact sound from the chassis collision callback's filter and response (`0x8c67f0`, `0x8c6e10`, emitters `0x575140`, `0x8da530`, `0x8da980`, [`docs/19`](19-vehicle-collisions.md)). The slice does not route the contacts to the callback (`Car::enable_contacts` is off, and turning it on changes the car's physics), so there is no event record to read: the feed derives an impact from the speed change of the car body in one tick (3 m/s, large above 8 m/s, pan from the direction in the car's frame) **[inf]**. In the 30 s test drive 7 impacts were heard (3 large, 4 small) when the car met the first barrier and walls. When the contacts are wired, the event's `collision_type` and `impulse` replace that estimate at the one place that builds `Impact`.
+**Collisions.** The original starts the impact sound from the chassis collision callback's filter and response (`0x8c67f0`, `0x8c6e10`, emitters `0x575140`, `0x8da530`, `0x8da980`, [`docs/19`](19-vehicle-collisions.md)). The slice does not route the contacts to the callback (`Car::enable_contacts` is off in the sandbox; it replaces the world's listener with `ChassisListener`, whose filter and response write the friction, restitution and rejection of contact points, so turning it on would change the car's physics by construction **[inf]**: no replay with contacts enabled was compared with the current one), so there is no event record to read and **collision sounds from the chassis callback were not done**: the feed derives an impact from the speed change of the car body in one tick (3 m/s, large above 8 m/s, pan from the direction in the car's frame) **[inf]**. In the 30 s test drive 7 impacts were heard (3 large, 4 small) when the car met the first barrier and walls. When the contacts are wired, the event's `collision_type` and `impulse` replace that estimate at the one place that builds `Impact`.
 
 **Powerplay audio.** A timeline entry of kind 8 carries an `Audio` node: `sound_name` (`GenericPowerPlays/EXPLOSIONS/FIRE_EXPL`), `inner_radius`, `outer_radius`, flags such as `is_looping_sound`, and a transform. `Layer::tick` collects the entries that start into `Layer::audio`; `GameAudio` spatialises each against the camera with `spatialize` and plays the recording named by `Catalog::locate`. Over all levels and subtracks **[obs]**: 2,251 audio entries, 439 distinct names; 15 are events of a shipped project with a decoded sound definition (`GenericPowerPlays/CARS/CAR_ROLL` is `CAR_ROLL_1.wav`), 40 are events of a shipped project whose layers the FEV reader does not decode and are matched to a sample of the project's bank by name (`BIG_EXPL` finds `BIG_EXPLODE_01`, **[inf]**), and **384 name events of projects that are not in the install** (`locale/BRIDGE/...`, `docks/...`, `nem_truck/...`, like `Tonic`). Those play the **STAND-IN** noise burst (peak 0.7), counted as `powerplay_cue_stand_in`. Running the downtown definitions for 20 s each produced 45 cues; the director played five of them with finite gains.
 
 ### 5.8 Not verified, remaining
 
 - **Not verified**: how any of it sounds. Levels between the sounds (the gains 0.55 engine, 0.5 wind, 0.6 skid, 0.35 ambience, the master 0.8) are mine and untuned; the real clips are played at their stored level. No comparison with the original's sound was possible (the original may be run, but this work captured no audio from it).
-- **Remaining**: the car engine grains; surface discrimination and the `Speed` curves of the tyre events; the `DynamicMixer` groups, ducking and DSPs; reverb zones; wind and ambience sources for levels whose banks lack them; music: the original's track picker and section rule, the nemesis-mode sections (`RaceSection04..07`, `SuddenDeath`); speech; the front-end sounds (the `FrontEndMenu` events are not wired to the menu); sounds of the AI cars and of the other cars' engines; an `AudioWorklet` in the browser; bank access in the browser (a file input for the `.fsb` files); audio while rewinding or paused.
+- **Remaining**: collision events from the chassis callback's filter and response (`0x8c67f0`, `0x8c6e10`) and the sound emitters `0x575140`, `0x8da530`, `0x8da980` (the feed estimates impacts instead); playing the start-grid mixes at the race start; the car engine grains; surface discrimination and the `Speed` curves of the tyre events; the `DynamicMixer` groups, ducking and DSPs; reverb zones; wind and ambience sources for levels whose banks lack them; music: the original's track picker and section rule, the nemesis-mode sections (`RaceSection04..07`, `SuddenDeath`); speech; the front-end sounds (the `FrontEndMenu` events are not wired to the menu); sounds of the AI cars and of the other cars' engines; an `AudioWorklet` in the browser; bank access in the browser (a file input for the `.fsb` files); audio while rewinding or paused.
 
 ### 5.9 Mistakes of this task
 
@@ -240,5 +240,7 @@ The game's selection code (`0x83d1e0`, strings `Music/%s/RaceSection0%d`, tweaks
 2. **A server started from a subshell instead of `run_in_background`** (the guardrail, already mistake 6 of P14). Fix: stopped by its pid, restarted properly, stopped at the end.
 3. **The blast stand-in clipped** (peak 3.7 in the powerplay test): the noise burst was not normalised. Fix: normalised to 0.7, and the mixer clamps its output; this broke the mixer's ramp test (values above 1), now scaled.
 4. **`check_audio_crate.py` asserted "no dependencies" and "10 tests"**, both made false by this task. Fix: the claims now name the one dependency (`ss-audio-formats`) and a minimum of tests.
-5. **The first browser run left the context suspended after the click** (0 callbacks). Cause not found; the next run passed (section 5.5). Not hidden: the check pins the measurements of the passing runs only.
+5. **The second of three browser runs left the context suspended after the click** (0 callbacks); the first and the third passed. Cause not found (section 5.5). Not hidden: the check pins the measurements of the passing runs only.
 6. **A Windows rerun failed to compile** (`exit 101`) because another agent's unfinished `session.rs` was in the working tree; repeated once it built. Not caused by this task.
+7. **Chrome started with `nohup ... &` instead of `run_in_background`** (the same guardrail as mistake 2); it was closed through the DevTools `Browser.close` call at the end, and the port was checked afterwards.
+8. **A claim ran ahead of its evidence**: the first version said "no bank sample is a countdown beep or voice" on the strength of a file-name search; the start-grid files were then measured (continuous mixes) and the 3-2-1 turned out to be a port addition (section 5.1).
