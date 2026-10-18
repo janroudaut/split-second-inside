@@ -46,7 +46,8 @@ def main():
         r = "\t".join(f)
         if h in rows:
             if rows[h].split("\t")[1] == r.split("\t")[1]:
-                rows[h] = r if rows[h].split("\t")[5] == r.split("\t")[5] else rows[h]
+                if RANK.get(rows[h].split("\t")[5], 9) <= RANK[f[5]]:
+                    rows[h] = r
                 continue
             if RANK.get(rows[h].split("\t")[5], 9) >= RANK[f[5]]:
                 print("KEEP (existing row is not of a lower grade):", rows[h].split("\t")[:2], "vs", r.split("\t")[1])
