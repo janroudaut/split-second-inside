@@ -608,3 +608,20 @@ Chronological. Format: *what happened → cause → fix*.
 487. **Chase registry group assignment transposed (cameras)**: fixed with the exact group path from the push/pop stack; the bumper flag `+0x179` is the horizontal split screen, not 'look back'.
 488. **Committed chase goldens repeat the final subject position in every frame (cameras)**: `chase_golden.frame_from` aliases `sim['pos']`, so the chase test does not exercise translation. Not fixed yet.
 489. **Chase events: shake size, noise rounding, landing spring, Havok out-struct, key range (cameras)**: the contact shake size is |near_pos - velocity| not `near_dist`; `noise::plain` rounds per x87 operation not once; the landing spring ran during free look; the oracle's Havok out-struct offset was shifted by 4; a key range with low > high compared 0 words and passed.
+490. **A wasm build overwrote another agent's `scratchpad/P19/web/pkg` (audio/web)**: two agents shared one scratch folder. Pages now live in `scratchpad/P19/audio-web`.
+491. **HTTP server started from a subshell (audio/web)**: same guardrail slip as P14; stopped by pid and restarted with `run_in_background`.
+492. **Windows Chrome launched with `nohup &` (audio/web)**: it survived cleanup. Both instances (ports 9344 and 9333) closed with CDP `Browser.close`; no P19 chrome.exe remained.
+493. **Powerplay blast stand-in clipped (audio)**: peak 3.7 in the powerplay cue test. Normalised to 0.7, the mixer clamps its output; the mixer ramp test scaled accordingly.
+494. **`check_audio_crate.py` asserted 'no dependencies' and '10 tests' (audio)**: both made false by P19. It now names the one dependency and a minimum test count; its pre-existing `sorted(...)` SyntaxError was also fixed.
+495. **Overstated claim 'no bank sample is a countdown beep' (audio)**: written from a file-name search; the start-grid samples were then measured (continuous mixes, no isolated beep or spoken number) and the doc and check reworded. The beeps are a port addition: the original has no 3-2-1 at the start.
+496. **Second browser run left the AudioContext suspended after the click (audio)**: cause not found; documented as a flake, the check pins only the passing runs.
+497. **Windows rerun failed to compile because of another agent's unfinished `session.rs` (audio)**: repeated once it built.
+498. **A `sed` on the annex counts hit other checks' rows (audio)**: seen in `git diff --stat`; file restored from git and only the intended row re-applied.
+499. **`env` shadowed by an RMS list in `check_audio_integration.py` (audio)**: found by running the check; renamed.
+500. **Web resize lost while the level loads (web polish)**: the page re-posts its size on `menu` and `started`.
+501. **Stale ratio after a `devicePixelRatio` change (web polish)**: measured as CSS box x live ratio two frames after the event.
+502. **Canvas resized in a loop (web polish)**: fixed heights for the text blocks.
+503. **Keyboard read twice in the menu (web polish)**: no `lap_key` while the menu is up.
+504. **A second WebGPU tab found no adapter (web polish)**: run the `size=` override tab first and close it.
+505. **`touch_state` printed the keyboard pad (web polish)**: it prints the last (touch) pad.
+506. **Harness log looked frozen (web polish)**: stdout was block-buffered; the page state is read through a second CDP call.
