@@ -47,6 +47,10 @@ check("CRT acos 0x757e40: `[0xd9b7ec] == 0` goes to the x87 path, MXCSR `& 0x1f8
 t = text(0x757E98, 0x40)
 check("CRT acos x87 path 0x757e98 computes `fpatan(sqrt((1 + x)(1 - x)), x)`: fld1 fadd, fld1 fsub, fmulp, fsqrt, fxch, fpatan",
       all(w in t for w in ["fsqrt", "fpatan"]) and t.index("fsqrt") < t.index("fpatan") and t.count("fld1") == 2)
+t = text(0x7589D8, 0x40)
+check("CRT asin 0x758980 (x87 path 0x7589d8) is the acos sequence without the `fxch st(1)`: `fpatan(x, sqrt((1 + x)(1 - x)))`; the heading angle `veh+0x1800` of the snapshot (call at 0x8be90d) and of step 5 (0x8c140b) goes through it",
+      "fsqrt" in t and t[t.index("fsqrt") + 1] == "fpatan" and "fxch st(1)" not in t[:t.index("fpatan")]
+      and any(i.address == 0x8BE90D and i.op_str == "0x758980" for i in insns(0x8BE590)) and any(i.address == 0x8C140B and i.op_str == "0x758980" for i in insns(0x8C0E30)))
 t = text(0x765200, 0x20)
 check("0x765200 stores st(0) as a double (`fstp qword`), runs the SSE2 routine 0x76521e and reloads the binary64 result with `fld qword`", t[4] == "fstp qword ptr [esp]" and any(w == "fld qword ptr [esp + 4]" for w in text(0x76521E, 0x130)))
 t = text(0x75F1D8, 0x20)
@@ -92,6 +96,7 @@ check("box callbacks: 0x8d1810 copies the trigger into the holder only when `+0x
 check("0x8d18e0 and 0x8beb20 are debug overlays (`Slow to speed`, `Wheels in box`, `Available friction` strings; 0x8beb20 gated by BSS bytes 0xd97a..)",
       F[0x8D18E0] > 300 and F[0x8BEB20] > 500 and u32(data, 0xC37B20) != 0)
 
+check("annex row", "check_r3_fidelity.py" in open(os.path.join(ROOT, "docs/review/17-annexes.md")).read())
 names = ["motionstep", "debris", "proximity"]
 check("golden vectors of the new functions are exactly what the interpreter produces from the executable bytes",
       subprocess.run([sys.executable, os.path.join(ROOT, "tools/vehicle/golden.py"), "check"] + names, capture_output=True).returncode == 0)
