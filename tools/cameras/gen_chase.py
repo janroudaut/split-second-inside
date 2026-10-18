@@ -84,7 +84,19 @@ def main():
     names = {}
     for g in groups:
         names[g] = pascal(g)
+    shared = {"SpeedToPositionSpring": ["SpeedToPositionSpring/Standard", "SpeedToPositionSpring/Drift"],
+              "BumpSpring": ["Collision/Bump/Car", "Collision/Bump/Environment", "Collision/Bump/Furniture", "Collision/Bump/NemesisTruck"],
+              "CollisionShake": ["Shake/Collisions_Car", "Shake/Collisions_Environment", "Shake/Collisions_Collidable", "Shake/Collisions_Nemesis_Truck"]}
+    skip = set()
+    for n, gs in shared.items():
+        sig = [(r["leaf"], r["kind"]) for r in groups[gs[0]]]
+        assert all([(r["leaf"], r["kind"]) for r in groups[g]] == sig for g in gs), n
+        for g in gs:
+            names[g] = n
+        skip.update(gs[1:])
     for g, rs in groups.items():
+        if g in skip:
+            continue
         o.append("#[derive(Debug, Clone, Default, PartialEq)]")
         o.append("pub struct %s {" % names[g])
         for r in rs:

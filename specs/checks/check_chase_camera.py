@@ -82,6 +82,23 @@ check("original update, default subject: camera at (0, Height, Distance) of Basi
 fov = e.rf(C.OUT + 0x44)
 check("vertical FoV = SpeedToFOVCurve[0] * FOVScale degrees (40.2 deg, not 55)", abs(fov - 0.402018 * 100 * math.pi / 180) < 1e-4, "%.5f rad" % fov)
 
+import chase_golden as G  # noqa: E402
+import disasm as D  # noqa: E402
+
+_exe = D.load()
+check("cChaseCamera vtable 0xc5ae50 slot 5 is the update 0xa89240; cChaseCameraData vtable 0xc5ae04 slot 5 is the registrar 0xa824b0",
+      D.u32(_exe, 0xC5AE50 + 20) == 0xA89240 and D.u32(_exe, 0xC5AE04 + 20) == 0xA824B0)
+check("cVehicleSubject vtable 0xc5a15c: slot 8 -> 0xa81710 (orientation), 0xc -> 0xa80ce0 (velocity), 0x44 -> 0xa81a60 (drifting byte)",
+      [D.u32(_exe, 0xC5A15C + k) for k in (8, 0xC, 0x44)] == [0xA81710, 0xA80CE0, 0xA81A60])
+consts = {0xBB7CC4: 2.2374146, 0xBB8DA0: 57.29578, 0xBA4C8C: 0.017453292, 0xC5AE30: 1e-6, 0xBF2408: -3.1415927, 0xC5AE2C: 3.1415927,
+          0xBA0C10: 6.2831855, 0xD5A960: 0.9, 0xD5A968: 1.2, 0xBC4A50: 90.0, 0xBAD4E0: 0.7, 0xBA0F50: 0.3, 0xBA2954: 0.95, 0xD5A994: 2.0}
+bad = {hex(a): D.f32(_exe, a) for a, v in consts.items() if abs(D.f32(_exe, a) - v) > 1e-6 * max(1.0, abs(v))}
+check("the constants of the port (mph factor, degree factors, pi, 0.9 and 1.2 split-screen scales, 90 degree FoV cap, shake mix, landing 0.95, 2 s) are in the executable", not bad, str(bad))
+rows = G.run(open(G.REAL).read(), G.scenarios()["sweep"][:30])[0]
+gold = open(ROOT + "/specs/data/chase-golden-sweep-real.tsv").read().splitlines()[:30]
+same = all(G.line(dt, f, out, w) == g for (dt, f, out, w), g in zip(rows, gold))
+check("the first 30 frames of the committed golden vectors equal a fresh run of the original update on the interpreter", same)
+
 r = subprocess.run(["cargo", "test", "--manifest-path", ROOT + "/ss/Cargo.toml", "-p", "ss-camera", "--test", "chase"], capture_output=True, text=True)
-check("ss-camera chase tests pass", r.returncode == 0, r.stdout[-300:] + r.stderr[-300:] if r.returncode else "")
+check("ss-camera chase tests pass (6 scenarios x 2 parameter sets, state words and camera against the original)", r.returncode == 0, r.stdout[-300:] + r.stderr[-300:] if r.returncode else "")
 done()

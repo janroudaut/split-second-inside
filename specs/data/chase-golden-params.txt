@@ -1,0 +1,384 @@
+!directory: /ChaseCameras/MuscleChase.params
+
+/ChaseCameras/MuscleChase.params/BasicPosition:
+	'000;Distance' = -6.513016223907471 (-10.0, 0.0);
+	'001;Height' = 1.0862081050872803 (-5.0, 5.0);
+
+/ChaseCameras/MuscleChase.params/CameraCollision:
+	'000;Enabled' = true;
+	'001;SphereRadius' = 0.6060526371002197 (0.0099999, 2.0);
+
+/ChaseCameras/MuscleChase.params/Collision/Bump/Car:
+	'000;VelocityMultiplierX' = -1.9656500816345215 (-15.0, 15.0);
+	'001;VelocityMultiplierY' = 0.0 (0.0, 15.0);
+	'002;VelocityMultiplierZ' = 1.0436924695968628 (0.0, 15.0);
+	'003;SpringCriticality' = 0.8423301577568054 (0.0099999, 10.0);
+	'004;SpringStrengthX' = 6.287214279174805 (0.0, 15.0);
+	'005;SpringStrengthY' = 6.655883312225342 (0.0, 15.0);
+	'006;SpringStrengthZ' = 7.165552616119385 (0.0, 15.0);
+	'007;MaximumSpringVelocityX' = 15.941234588623047 (0.0, 30.0);
+	'008;MaximumSpringVelocityY' = 18.034011840820312 (0.0, 30.0);
+	'009;MaximumSpringVelocityZ' = 15.906704902648926 (0.0, 30.0);
+
+/ChaseCameras/MuscleChase.params/Collision/Bump/Environment:
+	'000;VelocityMultiplierX' = -2.3096444606781006 (-15.0, 15.0);
+	'001;VelocityMultiplierY' = 0.7968350648880005 (0.0, 15.0);
+	'002;VelocityMultiplierZ' = 0.7709401845932007 (0.0, 15.0);
+	'003;SpringCriticality' = 1.2410967350006104 (0.0099999, 10.0);
+	'004;SpringStrengthX' = 7.702368259429932 (0.0, 15.0);
+	'005;SpringStrengthY' = 6.731008052825928 (0.0, 15.0);
+	'006;SpringStrengthZ' = 6.611133575439453 (0.0, 15.0);
+	'007;MaximumSpringVelocityX' = 16.574941635131836 (0.0, 30.0);
+	'008;MaximumSpringVelocityY' = 15.150007247924805 (0.0, 30.0);
+	'009;MaximumSpringVelocityZ' = 20.2838134765625 (0.0, 30.0);
+
+/ChaseCameras/MuscleChase.params/Collision/Bump/Furniture:
+	'000;VelocityMultiplierX' = -1.5595511198043823 (-15.0, 15.0);
+	'001;VelocityMultiplierY' = 0.0 (0.0, 15.0);
+	'002;VelocityMultiplierZ' = 0.8709715008735657 (0.0, 15.0);
+	'003;SpringCriticality' = 0.7650412917137146 (0.0099999, 10.0);
+	'004;SpringStrengthX' = 6.137295246124268 (0.0, 15.0);
+	'005;SpringStrengthY' = 6.064159870147705 (0.0, 15.0);
+	'006;SpringStrengthZ' = 7.320084571838379 (0.0, 15.0);
+	'007;MaximumSpringVelocityX' = 20.191240310668945 (0.0, 30.0);
+	'008;MaximumSpringVelocityY' = 21.402917861938477 (0.0, 30.0);
+	'009;MaximumSpringVelocityZ' = 19.997732162475586 (0.0, 30.0);
+
+/ChaseCameras/MuscleChase.params/Collision/Bump/NemesisTruck:
+	'000;VelocityMultiplierX' = 2.162449598312378 (-15.0, 15.0);
+	'001;VelocityMultiplierY' = 0.0 (0.0, 15.0);
+	'002;VelocityMultiplierZ' = 0.35563257336616516 (0.0, 15.0);
+	'003;SpringCriticality' = 0.4370897114276886 (0.0099999, 10.0);
+	'004;SpringStrengthX' = 11.230612754821777 (0.0, 15.0);
+	'005;SpringStrengthY' = 10.530969619750977 (0.0, 15.0);
+	'006;SpringStrengthZ' = 9.93514347076416 (0.0, 15.0);
+	'007;MaximumSpringVelocityX' = 13.614579200744629 (0.0, 30.0);
+	'008;MaximumSpringVelocityY' = 12.972494125366211 (0.0, 30.0);
+	'009;MaximumSpringVelocityZ' = 13.417799949645996 (0.0, 30.0);
+
+/ChaseCameras/MuscleChase.params/Collision/Bump:
+	'000;Enabled' = true;
+
+/ChaseCameras/MuscleChase.params/Collision/CarVsVarLean:
+	'000;Enabled' = false;
+	'001;MinLeanTime' = 0.1962779313325882 (0.0, 10.0);
+	'002;MaxLeanTime' = 1.1331439018249512 (0.0, 10.0);
+	'003;MaxTimeBetweenCollisions' = 0.23754997551441193 (0.0, 10.0);
+	'004;LeanDecay' = 0.8799688816070557 (0.0, 10.0);
+	'005;LeanOffset.x' = 1.41488516330719 (0.0, 10.0);
+	'006;LeanOffset.y' = 0.0 (0.0, 10.0);
+	'007;LeanOffset.z' = 0.0 (0.0, 10.0);
+
+/ChaseCameras/MuscleChase.params/CourseFollow:
+	'000;Look Vs Velocity Heading Interpolation (0-align to look, 1-align to velocity)' = 0.07502724975347519 (0.0, 1.0);
+
+/ChaseCameras/MuscleChase.params/Elevation/FocalPoint/HeightChange:
+	'000;UphillMaximumAngle' = 51.29152297973633 (0.0, 90.0);
+	'001;UphillMaximumChange' = 1.6758922338485718 (-10.0, 10.0);
+	'002;DownhillMaximumAngle' = 44.32471466064453 (0.0, 90.0);
+	'003;DownhillMaximumChange' = 0.0 (-10.0, 10.0);
+
+/ChaseCameras/MuscleChase.params/Elevation/FocalPoint:
+	'000;ChangeFraction' = 5.692273139953613 (0.0, 60.0);
+	'001;MaximumChangeRate' = 0.7865191698074341 (0.0, 10.0);
+
+/ChaseCameras/MuscleChase.params/Elevation/Position/DistanceChange:
+	'000;UphillMaximumAngle' = 63.88364791870117 (0.0, 90.0);
+	'001;UphillMaximumChange' = -4.022995948791504 (-10.0, 10.0);
+	'002;DownhillMaximumAngle' = 39.819950103759766 (0.0, 90.0);
+	'003;DownhillMaximumChange' = 0.0 (-10.0, 10.0);
+
+/ChaseCameras/MuscleChase.params/Elevation/Position/HeightChange:
+	'000;UphillMaximumAngle' = 54.977569580078125 (0.0, 90.0);
+	'001;UphillMaximumChange' = -3.4651072025299072 (-10.0, 10.0);
+	'002;DownhillMaximumAngle' = 67.74121856689453 (0.0, 90.0);
+	'003;DownhillMaximumChange' = 4.85397481918335 (-10.0, 10.0);
+
+/ChaseCameras/MuscleChase.params/Elevation/Position:
+	'000;ChangeFraction' = 5.239163875579834 (0.0, 60.0);
+	'001;MaximumChangeRate' = 0.8005231618881226 (0.0, 10.0);
+
+/ChaseCameras/MuscleChase.params/FocalPoint/ChangeWithSpeed:
+	'000;MaximumSpeed' = 93.5936050415039 (0.0, 100.0);
+	'001;MaximumChange' = 0.41274604201316833 (-10.0, 10.0);
+
+/ChaseCameras/MuscleChase.params/FocalPoint:
+	'000;Distance' = 1.7759796380996704 (-5.0, 5.0);
+	'001;Height' = 0.11261770129203796 (-5.0, 5.0);
+	'002;Offset' = 0.0 (-10.0, 10.0);
+
+/ChaseCameras/MuscleChase.params/FreeLook:
+	'000;InputThreshold' = 0.634006679058075 (0.0, 1.0);
+	'001;YawChangeFractionRate' = 13.391365051269531 (0.0, 60.0);
+	'002;UseMaximumRate' = false;
+	'003;YawChangeRateMaximum' = 587.1481323242188 (0.0, 1080.0);
+	'004;UpInterpolationRate' = 3.2155725955963135 (0.0, 60.0);
+	'005;UpInterpolationRateInAirScale' = 0.20206350088119507 (0.0, 1.0);
+	'006;WorldUpMinimumInAirTime' = 0.19207556545734406 (0.0, 2.0);
+	'007;FollowCourseInAir' = true;
+	'008;InterpolationTime' = 0.2100936770439148 (0.0, 2.0);
+	'009;PositionHeight' = 0.47701504826545715 (-5.0, 5.0);
+	'010;PositionDistance' = -7.02670431137085 (-10.0, 0.0);
+	'011;FocalPointHeight' = 0.6478344798088074 (-5.0, 5.0);
+	'012;FocalPointDistance' = 0.027964159846305847 (-5.0, 5.0);
+	'013;FieldOfView' = 56.04433059692383 (0.1, 180.0);
+	'014;UseLastInput' = false;
+	'015;DisableAtLessThanLeftRightInput' = 0.17107102274894714 (0.0, 1.0);
+
+/ChaseCameras/MuscleChase.params/InAirCourseFollow:
+	'000;MinimumOffUpAngle' = 0.0 (0.0, 90.0);
+	'001;MinimumTimeToLanding' = 0.8828913569450378 (0.0, 2.0);
+	'002;InterpolationRate' = 1.6063767671585083 (0.0, 10.0);
+
+/ChaseCameras/MuscleChase.params/InterestPoint:
+	'000;Max Orbit Pitch Change' = 8.001664161682129 (0.0, 180.0);
+	'001;Max Orbit Yaw Change' = 31.11627197265625 (0.0, 180.0);
+	'002;Max Rotation Pitch Change' = 8.566216468811035 (0.0, 180.0);
+	'003;Max Rotation Yaw Change' = 21.978469848632812 (0.0, 180.0);
+
+/ChaseCameras/MuscleChase.params/LandingSpring:
+	'000;SpringStrength' = 85.22586059570312 (0.0, 100.0);
+	'001;SpringDampening' = 0.05486857146024704 (0.0, 1.0);
+	'002;SpringMaxVelocity' = 89.81623840332031 (0.0, 100.0);
+	'003;SpringMaxDisplacement' = 1.180048942565918 (0.0, 2.0);
+	'004;TimeInAirToRestLength' = 0.3975293040275574 (0.0, 10.0);
+	'005;MaxRestLength' = 1.0413674116134644 (0.0, 10.0);
+	'006;RestLengthToPitch' = 0.26145192980766296 (0.0, 10.0);
+
+/ChaseCameras/MuscleChase.params/LookBack:
+	'000;Distance' = 7.083624839782715 (0.0, 10.0);
+	'001;Height' = 0.9065597653388977 (0.0, 10.0);
+	'002;Pitch' = 2.4033615589141846 (0.0, 90.0);
+	'003;SpeedShake' = false;
+
+/ChaseCameras/MuscleChase.params/LookYaw:
+	'000;LookYawVsSideSpeed' = [ 0.0 0.0 0.0 5.0 8.0 12.0 17.0 23.0 30.0 30.0 30.0 ] (0.0, 100.0);
+	'000;LookYawVsSideSpeed_LookYawAngleScale' = 0.12295673042535782 (0.0, 1.0);
+	'000;LookYawVsSideSpeed_SideSpeedMax' = 59.51173782348633 (0.0, 100.0);
+	'001;LookYawScaleVsForwardSpeed' = [ 0.0 0.1729999 0.418 0.6819999 1.0 1.0 1.0 1.0 1.0 1.0 1.0 ] (0.0, 1.0);
+	'001;LookYawScaleVsForwardSpeed_ForwardSpeedMax' = 100.0 (0.0, 100.0);
+	'001;LookYawScaleVsForwardSpeed_ScaleScale' = 1.0 (0.0, 1.0);
+	'002;LookYawChangeFractionRate' = 1.6828277111053467 (0.0, 60.0);
+	'003;LookYawChangeRateMaximum' = 8.270676612854004 (0.0, 60.0);
+
+/ChaseCameras/MuscleChase.params/Nemesis Proximity/Collisions/CameraRoll:
+	'000;mBankInheritanceFactorFromLateralBump' = 0.36126357316970825 (0.0, 3.0);
+
+/ChaseCameras/MuscleChase.params/Nemesis Proximity/Collisions:
+	'000;Time For Collision Shake To Grow' = 0.0 (0.0, 1.0);
+	'001;Time For Collision Shake To Decay' = 0.3498997092247009 (0.0, 5.0);
+	'002;Collision Shake Magnitude' = 3.379601240158081 (0.0, 50.0);
+
+/ChaseCameras/MuscleChase.params/Nemesis Proximity:
+	'000;Min Distance' = 1.119712233543396 (0.0, 32.0);
+	'001;Max Distance' = 3.66060733795166 (0.0, 32.0);
+	'002;Camera Height Offset' = 0.0 (-16.0, 16.0);
+	'003;Camera Height Damping' = 1.0 (0.0, 1.0);
+	'004;Camera Distance Offset' = 0.0 (-16.0, 16.0);
+	'005;Camera Distance Damping' = 1.0 (0.0, 1.0);
+	'006;Focal Point Height Offset' = 0.0 (-16.0, 16.0);
+	'007;Focal Point Height Damping' = 0.8019198179244995 (0.0, 1.0);
+	'008;Shake Max Distance' = 11.540223121643066 (0.0099999, 100.0);
+	'009;Shake Roll Max Magnitude' = 0.03694009780883789 (0.0, 0.2);
+	'010;Shake Roll Rate' = 26.076107025146484 (0.0099999, 60.0);
+	'011;Shake Yaw Max Magnitude' = 0.03306858241558075 (0.0, 0.2);
+	'012;Shake Yaw Rate' = 28.19955062866211 (0.0099999, 60.0);
+	'013;Shake Pitch Max Magnitude' = 0.03485565260052681 (0.0, 0.2);
+	'014;Shake Pitch Rate' = 30.15766716003418 (0.0099999, 60.0);
+	'015;Shake NoisePersistance' = 0.8967176675796509 (0.0099999, 1.2);
+	'016;Shake NoiseNumberOfOctaves' = 5 (1, 10);
+
+/ChaseCameras/MuscleChase.params/Roll:
+	'000;RollVsSideSpeed' = [ 0.0 4.0 ] (0.0, 45.0);
+	'000;RollVsSideSpeed_RollScale' = 0.8377166986465454 (0.0, 1.0);
+	'000;RollVsSideSpeed_SideSpeedMax' = 33.305301666259766 (0.0, 100.0);
+	'001;RollScaleVsForwardSpeed' = [ 0.0181818 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 ] (0.0, 1.0);
+	'001;RollScaleVsForwardSpeed_ForwardSpeedMax' = 78.43880462646484 (0.0, 100.0);
+	'001;RollScaleVsForwardSpeed_ScaleScale' = 0.8641981482505798 (0.0, 1.0);
+	'002;ChangeFractionRate' = 60.0 (0.0, 60.0);
+	'003;ChangeRateMaximum' = 7.773946285247803 (0.0, 90.0);
+	'004;FlipDirection' = false;
+
+/ChaseCameras/MuscleChase.params/Shake/Collisions_Car:
+	'000;MinimumImpulse' = 0.0 (0.0, 100.0);
+	'001;MaximumImpulse' = 0.8901097178459167 (0.0, 100.0);
+	'002;MaximumAngle' = 2.4173600673675537 (0.0, 20.0);
+	'003;DecayRate' = 12.779841423034668 (0.0, 100.0);
+	'004;NoisePersistence' = 0.37914368510246277 (0.0099999, 1.2);
+	'005;NoiseNumberOfOctaves' = 4 (1, 10);
+	'006;NoiseRate' = 8.845969200134277 (0.0, 100.0);
+	'007;PitchScale' = 0.9728527665138245 (0.0, 3.0);
+	'008;YawScale' = 0.780227780342102 (0.0, 3.0);
+	'009;RollScale' = 0.0 (0.0, 3.0);
+	'010;Smoothing' = 0.9343926906585693 (0.0, 1.0);
+
+/ChaseCameras/MuscleChase.params/Shake/Collisions_Collidable:
+	'000;MinimumImpulse' = 0.10360847413539886 (0.0, 100.0);
+	'001;MaximumImpulse' = 0.3752630650997162 (0.0, 100.0);
+	'002;MaximumAngle' = 0.9310725927352905 (0.0, 20.0);
+	'003;DecayRate' = 17.932052612304688 (0.0, 100.0);
+	'004;NoisePersistence' = 0.6201233267784119 (0.0099999, 1.2);
+	'005;NoiseNumberOfOctaves' = 4 (1, 10);
+	'006;NoiseRate' = 10.784660339355469 (0.0, 100.0);
+	'007;PitchScale' = 0.5478053689002991 (0.0, 3.0);
+	'008;YawScale' = 0.5211100578308105 (0.0, 3.0);
+	'009;RollScale' = 0.0 (0.0, 3.0);
+	'010;Smoothing' = 0.7675402760505676 (0.0, 1.0);
+
+/ChaseCameras/MuscleChase.params/Shake/Collisions_Environment:
+	'000;MinimumImpulse' = 5.0394086837768555 (0.0, 100.0);
+	'001;MaximumImpulse' = 18.07659339904785 (0.0, 100.0);
+	'002;MaximumAngle' = 5.502425193786621 (0.0, 20.0);
+	'003;DecayRate' = 19.702167510986328 (0.0, 100.0);
+	'004;NoisePersistence' = 0.38031479716300964 (0.0099999, 1.2);
+	'005;NoiseNumberOfOctaves' = 4 (1, 10);
+	'006;NoiseRate' = 10.680922508239746 (0.0, 100.0);
+	'007;PitchScale' = 0.9911178350448608 (0.0, 3.0);
+	'008;YawScale' = 1.1152490377426147 (0.0, 3.0);
+	'009;RollScale' = 0.0 (0.0, 3.0);
+	'010;Smoothing' = 1.0 (0.0, 1.0);
+
+/ChaseCameras/MuscleChase.params/Shake/Collisions_Nemesis_Truck:
+	'000;MinimumImpulse' = 0.504084050655365 (0.0, 100.0);
+	'001;MaximumImpulse' = 15.345715522766113 (0.0, 100.0);
+	'002;MaximumAngle' = 11.185027122497559 (0.0, 20.0);
+	'003;DecayRate' = 19.201566696166992 (0.0, 100.0);
+	'004;NoisePersistence' = 0.559272050857544 (0.0099999, 1.2);
+	'005;NoiseNumberOfOctaves' = 4 (1, 10);
+	'006;NoiseRate' = 11.018452644348145 (0.0, 100.0);
+	'007;PitchScale' = 1.1466333866119385 (0.0, 3.0);
+	'008;YawScale' = 1.2075012922286987 (0.0, 3.0);
+	'009;RollScale' = 0.0 (0.0, 3.0);
+	'010;Smoothing' = 1.0 (0.0, 1.0);
+
+/ChaseCameras/MuscleChase.params/Shake/PowerplayAudio:
+	'000;MinPowerplayAudioThreshold' = 0.8402924537658691 (0.0, 1.0);
+	'001;MaxPowerplayAudioThreshold' = 1.0 (0.0, 1.0);
+	'002;MaximumAngle' = 3.834306240081787 (0.0, 20.0);
+	'003;DecayRate' = 12.597926139831543 (0.0, 100.0);
+	'004;NoisePersistence' = 0.5908681750297546 (0.0099999, 1.2);
+	'005;NoiseNumberOfOctaves' = 4 (1, 10);
+	'006;NoiseRate' = 10.36403751373291 (0.0, 100.0);
+	'007;PitchScale' = 1.0624803304672241 (0.0, 3.0);
+	'008;YawScale' = 0.9411667585372925 (0.0, 3.0);
+	'009;RollScale' = 0.0 (0.0, 3.0);
+	'010;Smoothing' = 1.0 (0.0, 1.0);
+	'011;Shake Decay Threshold' = 0.3950504958629608 (0.0, 1.0);
+	'012;Shake Decay Time Min Threshold' = 1.0697021484375 (0.0, 10.0);
+	'013;Shake Decay Time Max Threshold' = 1.869991660118103 (0.0, 10.0);
+
+/ChaseCameras/MuscleChase.params/Shake/SpeedShake:
+	'000;SpeedToRotationalAmplitudeCurve' = [ 0.0 0.0749999 0.1590908 0.2568184 0.3568181 0.4681818 0.5727272 0.6909089 0.8431816 1.0 ] (0.0, 1.0);
+	'000;SpeedToRotationalAmplitudeCurve_AmplitudeScale' = 2.0228230953216553 (0.0, 10.0);
+	'000;SpeedToRotationalAmplitudeCurve_SpeedMPHMax' = 178.25656127929688 (0.0, 180.0);
+	'001;HighSpeedAmplitude' = 0.9442181587219238 (0.0, 10.0);
+	'002;LowRevPersistence' = 0.4470076262950897 (0.0, 1.0);
+	'003;HighRevPersistence' = 0.5202382206916809 (0.0, 1.0);
+	'004;NumberOfOctaves' = 6 (0, 10);
+	'005;Frequency' = 9.70261287689209 (0.0, 10.0);
+	'006;ShakeOriginDistance' = 1.1691850423812866 (0.0, 100.0);
+	'007;InAirAmplitude' = 1.5837821960449219 (0.0, 10.0);
+	'008;MaxTotalAmplitude' = 5.62552547454834 (0.0, 10.0);
+
+/ChaseCameras/MuscleChase.params/SpeedDependence:
+	'000;DistanceChangeMaximum' = 0.0 (-10.0, 10.0);
+	'001;HeightChangeMaximum' = -0.3151927888393402 (-10.0, 10.0);
+	'002;MaximumSpeed' = 143.61936950683594 (0.0, 200.0);
+	'003;HighSpeedDistanceChange' = 0.3460443317890167 (-2.0, 2.0);
+	'004;HighSpeedHeightChange' = -0.1648751050233841 (-2.0, 2.0);
+
+/ChaseCameras/MuscleChase.params/SpeedToPositionSpring/Drift:
+	'000;AtScaleFactor' = 0.0 (0.0, 2.0);
+	'001;UpScaleFactor' = 0.0 (0.0, 2.0);
+	'002;MaxLatMovementPerSecond' = 1.210232138633728 (0.0, 10.0);
+	'003;AngleToSideMovementCurve' = [ 0.0 0.2589197 0.4777467 0.6551349 0.7621889 0.8334048 0.8948302 0.9471896 0.9823968 1.0 ] (0.0, 1.0);
+	'003;AngleToSideMovementCurve_AngleMax' = 52.67490768432617 (0.0, 90.0);
+	'003;AngleToSideMovementCurve_DisplacementScale' = 1.133480429649353 (-10.0, 10.0);
+	'004;SpeedToSideMovementScaleCurve' = [ 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 ] (0.0, 1.0);
+	'004;SpeedToSideMovementScaleCurve_ScaleScale' = 0.9005163311958313 (0.0, 10.0);
+	'004;SpeedToSideMovementScaleCurve_SpeedMPHMax' = 174.25096130371094 (0.0, 180.0);
+	'005;LongStrength' = 12.769308090209961 (0.0, 100.0);
+	'006;LongDampening' = 0.0834803581237793 (0.0, 1.0);
+	'007;LongMaxVelocity' = 2.405721664428711 (0.0, 10.0);
+	'008;LongMaxDisplacement' = 2.0 (0.0, 2.0);
+	'009;SpeedToLongAccelToSpringRestLengthCurve' = [ 0.0074999 0.0074999 0.0074999 0.0074999 0.0074999 0.0074999 0.0074999 0.0074999 0.0074999 0.0074999 ] (0.0, 1.0);
+	'009;SpeedToLongAccelToSpringRestLengthCurve_RestLengthFactorScale' = 0.9709662199020386 (0.0, 10.0);
+	'009;SpeedToLongAccelToSpringRestLengthCurve_SpeedMax' = 180.0 (0.0, 180.0);
+	'010;SpeedToLongDecelToSpringRestLengthCurve' = [ 0.0049999 0.0049999 0.0049999 0.0049999 0.0049999 0.0049999 0.0049999 0.0049999 0.0049999 0.0049999 ] (0.0, 1.0);
+	'010;SpeedToLongDecelToSpringRestLengthCurve_RestLengthFactorScale' = 0.913480281829834 (0.0, 10.0);
+	'010;SpeedToLongDecelToSpringRestLengthCurve_SpeedMax' = 173.2719268798828 (0.0, 180.0);
+	'011;PitchStrength' = 84.92528533935547 (0.0, 100.0);
+	'012;PitchDampening' = 0.0965447649359703 (0.0, 1.0);
+	'013;PitchMaxVelocity' = 11.52994155883789 (0.0, 60.0);
+	'014;PitchMaxDisplacement' = 30.177764892578125 (0.0, 60.0);
+	'015;SpeedToLongAccelToPitchSpringRestLengthCurve' = [ 0.5 0.5 0.5 0.5 0.5 0.5499997 0.6083331 0.6749998 0.7638887 0.888889 ] (0.0, 1.0);
+	'015;SpeedToLongAccelToPitchSpringRestLengthCurve_RestLengthFactorScale' = 0.23802688717842102 (0.0, 10.0);
+	'015;SpeedToLongAccelToPitchSpringRestLengthCurve_SpeedMax' = 113.06512451171875 (0.0, 180.0);
+	'016;SpeedToLongDecelToPitchSpringRestLengthCurve' = [ 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5758427 0.6966292 0.884831 ] (0.0, 1.0);
+	'016;SpeedToLongDecelToPitchSpringRestLengthCurve_RestLengthFactorScale' = 0.20831072330474854 (0.0, 10.0);
+	'016;SpeedToLongDecelToPitchSpringRestLengthCurve_SpeedMax' = 108.98921203613281 (0.0, 180.0);
+
+/ChaseCameras/MuscleChase.params/SpeedToPositionSpring/Standard:
+	'000;AtScaleFactor' = 0.0 (0.0, 2.0);
+	'001;UpScaleFactor' = 0.0 (0.0, 2.0);
+	'002;MaxLatMovementPerSecond' = 1.1685477495193481 (0.0, 10.0);
+	'003;AngleToSideMovementCurve' = [ 0.0 0.0742896 0.1814278 0.3189987 0.4714263 0.6143649 0.7661099 0.8782818 0.9570407 1.0 ] (0.0, 1.0);
+	'003;AngleToSideMovementCurve_AngleMax' = 52.84620666503906 (0.0, 90.0);
+	'003;AngleToSideMovementCurve_DisplacementScale' = 0.5528044700622559 (-10.0, 10.0);
+	'004;SpeedToSideMovementScaleCurve' = [ 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 ] (0.0, 1.0);
+	'004;SpeedToSideMovementScaleCurve_ScaleScale' = 1.225000023841858 (0.0, 10.0);
+	'004;SpeedToSideMovementScaleCurve_SpeedMPHMax' = 142.1436767578125 (0.0, 180.0);
+	'005;LongStrength' = 8.3456449508667 (0.0, 100.0);
+	'006;LongDampening' = 0.0975324735045433 (0.0, 1.0);
+	'007;LongMaxVelocity' = 1.7751628160476685 (0.0, 10.0);
+	'008;LongMaxDisplacement' = 1.7140803337097168 (0.0, 2.0);
+	'009;SpeedToLongAccelToSpringRestLengthCurve' = [ 0.2 0.2 0.2 0.2 0.2 0.2 0.2 0.2 0.2 0.2 ] (0.0, 1.0);
+	'009;SpeedToLongAccelToSpringRestLengthCurve_RestLengthFactorScale' = 0.4784961938858032 (0.0, 10.0);
+	'009;SpeedToLongAccelToSpringRestLengthCurve_SpeedMax' = 170.05868530273438 (0.0, 180.0);
+	'010;SpeedToLongDecelToSpringRestLengthCurve' = [ 0.05 0.05 0.05 0.05 0.05 0.05 0.05 0.05 0.05 0.05 ] (0.0, 1.0);
+	'010;SpeedToLongDecelToSpringRestLengthCurve_RestLengthFactorScale' = 0.9969376921653748 (0.0, 10.0);
+	'010;SpeedToLongDecelToSpringRestLengthCurve_SpeedMax' = 145.229736328125 (0.0, 180.0);
+	'011;PitchStrength' = 100.0 (0.0, 100.0);
+	'012;PitchDampening' = 0.12410182505846024 (0.0, 1.0);
+	'013;PitchMaxVelocity' = 9.762386322021484 (0.0, 60.0);
+	'014;PitchMaxDisplacement' = 27.556886672973633 (0.0, 60.0);
+	'015;SpeedToLongAccelToPitchSpringRestLengthCurve' = [ 1.0 0.6454545 0.5 0.5 0.5277261 0.5702397 0.6238444 0.6996296 0.7920507 0.891866 ] (0.0, 1.0);
+	'015;SpeedToLongAccelToPitchSpringRestLengthCurve_RestLengthFactorScale' = 0.1531485766172409 (0.0, 10.0);
+	'015;SpeedToLongAccelToPitchSpringRestLengthCurve_SpeedMax' = 180.0 (0.0, 180.0);
+	'016;SpeedToLongDecelToPitchSpringRestLengthCurve' = [ 0.5 0.5 0.5 0.5 0.5 0.5289389 0.5755627 0.6286173 0.7186494 0.83762 ] (0.0, 1.0);
+	'016;SpeedToLongDecelToPitchSpringRestLengthCurve_RestLengthFactorScale' = 0.15414884686470032 (0.0, 10.0);
+	'016;SpeedToLongDecelToPitchSpringRestLengthCurve_SpeedMax' = 176.6904754638672 (0.0, 180.0);
+
+/ChaseCameras/MuscleChase.params/VerticalFov:
+	'000;SpeedToFOVCurve' = [ 0.467355 0.4924502 0.5175408 0.5412784 0.5664661 0.5914283 0.6201449 0.6514476 0.6910533 0.7515884 ] (0.0, 1.0);
+	'000;SpeedToFOVCurve_FOVScale' = 100.0 (30.0, 100.0);
+	'000;SpeedToFOVCurve_SpeedMPHMax' = 135.67727661132812 (0.0, 180.0);
+	'001;VerticalFovChangeFractionRate' = 11.45756721496582 (0.0, 60.0);
+	'002;FreeLookFieldOfView' = 35.699180603027344 (30.0, 90.0);
+	'003;AutoCorrectFov' = true;
+	'004;ApproxDistanceBetweenFocalPointAndCarRear' = 2.4538216590881348 (0.0, 10.0);
+	'005;ExtraHighSpeedFOV' = 4.887081146240234 (0.0, 10.0);
+
+/ChaseCameras/MuscleChase.params/VerticalPositionChangeFractions:
+	'000;UpwardsOnGround' = 15.247264862060547 (0.0, 60.0);
+	'001;UpwardsInAir' = 23.29668426513672 (0.0, 60.0);
+	'002;DownwardsOnGround' = 17.37409019470215 (0.0, 60.0);
+	'003;DownwardsInAir' = 16.40874481201172 (0.0, 60.0);
+	'004;InterpolationRate' = 11.602068901062012 (0.0, 100.0);
+
+/ChaseCameras/MuscleChase.params/YawChangeRate/PowerslideBehavior:
+	'000;TimeToMaxAngle' = 2.1291801929473877 (0.0, 5.0);
+	'001;MaxYawChange' = 0.0 (0.0, 360.0);
+	'002;MaxSlipAngle' = 31.949462890625 (5.0, 60.0);
+
+/ChaseCameras/MuscleChase.params/YawChangeRate:
+	'000;YawChangeFractionRateVsAngle' = [ 0.2 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 ] (0.0, 1.0);
+	'000;YawChangeFractionRateVsAngle_AngleMax' = 107.75215148925781 (0.0, 200.0);
+	'000;YawChangeFractionRateVsAngle_FractionRateScale' = 6.922154903411865 (0.0, 60.0);
+	'001;YawChangeFractionRateVsAngleDrifting' = [ 0.2 0.4727272 0.7272727 1.0 1.0 1.0 1.0 1.0 1.0 1.0 0.2 ] (0.0, 1.0);
+	'001;YawChangeFractionRateVsAngleDrifting_AngleMax' = 122.92303466796875 (0.0, 200.0);
+	'001;YawChangeFractionRateVsAngleDrifting_FractionRateScale' = 3.822862386703491 (0.0, 60.0);
+	'002;RateMaximumVsSpeed' = [ 360.0 360.0 360.0 360.0 360.0 360.0 360.0 360.0 360.0 360.0 360.0 ] (0.0, 540.0);
+	'002;RateMaximumVsSpeed_RateMaximumScale' = 0.8496707081794739 (0.0, 1.0);
+	'002;RateMaximumVsSpeed_SpeedMax' = 98.75711822509766 (0.0, 200.0);
+	'003;UseForwardSpeed' = false;

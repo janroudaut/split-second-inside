@@ -20,3 +20,4 @@ node_modules/
 /ss/.tools/
 scratchpad/
 analysis/analysis.sqlite*
+specs/data/chase-golden-*.state.tsv

@@ -196,7 +196,7 @@ pub struct ElevationPositionDistanceChange {
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct ElevationFocalPointHeightChange {
+pub struct ElevationPositionHeightChange {
     /// `UphillMaximumAngle`, offset 0x35c, range (0, 90)
     pub uphill_maximum_angle: f32,
     /// `UphillMaximumChange`, offset 0x360, range (-10, 10)
@@ -216,7 +216,7 @@ pub struct ElevationPosition {
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct ElevationPositionHeightChange {
+pub struct ElevationFocalPointHeightChange {
     /// `UphillMaximumAngle`, offset 0x394, range (0, 90)
     pub uphill_maximum_angle: f32,
     /// `UphillMaximumChange`, offset 0x398, range (-10, 10)
@@ -298,7 +298,7 @@ pub struct ShakeSpeedShake {
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct ShakeCollisionsCar {
+pub struct CollisionShake {
     /// `MinimumImpulse`, offset 0x450, range (0, 100)
     pub minimum_impulse: f32,
     /// `MaximumImpulse`, offset 0x454, range (0, 100)
@@ -320,84 +320,6 @@ pub struct ShakeCollisionsCar {
     /// `RollScale`, offset 0x474, range (0, 3)
     pub roll_scale: f32,
     /// `Smoothing`, offset 0x478, range (0, 1)
-    pub smoothing: f32,
-}
-
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct ShakeCollisionsEnvironment {
-    /// `MinimumImpulse`, offset 0x47c, range (0, 100)
-    pub minimum_impulse: f32,
-    /// `MaximumImpulse`, offset 0x480, range (0, 100)
-    pub maximum_impulse: f32,
-    /// `MaximumAngle`, offset 0x484, range (0, 20)
-    pub maximum_angle: f32,
-    /// `DecayRate`, offset 0x488, range (0, 100)
-    pub decay_rate: f32,
-    /// `NoisePersistence`, offset 0x48c, range (0.01, 1.2)
-    pub noise_persistence: f32,
-    /// `NoiseNumberOfOctaves`, offset 0x490, range (1, 10)
-    pub noise_number_of_octaves: i32,
-    /// `NoiseRate`, offset 0x494, range (0, 100)
-    pub noise_rate: f32,
-    /// `PitchScale`, offset 0x498, range (0, 3)
-    pub pitch_scale: f32,
-    /// `YawScale`, offset 0x49c, range (0, 3)
-    pub yaw_scale: f32,
-    /// `RollScale`, offset 0x4a0, range (0, 3)
-    pub roll_scale: f32,
-    /// `Smoothing`, offset 0x4a4, range (0, 1)
-    pub smoothing: f32,
-}
-
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct ShakeCollisionsCollidable {
-    /// `MinimumImpulse`, offset 0x4a8, range (0, 100)
-    pub minimum_impulse: f32,
-    /// `MaximumImpulse`, offset 0x4ac, range (0, 100)
-    pub maximum_impulse: f32,
-    /// `MaximumAngle`, offset 0x4b0, range (0, 20)
-    pub maximum_angle: f32,
-    /// `DecayRate`, offset 0x4b4, range (0, 100)
-    pub decay_rate: f32,
-    /// `NoisePersistence`, offset 0x4b8, range (0.01, 1.2)
-    pub noise_persistence: f32,
-    /// `NoiseNumberOfOctaves`, offset 0x4bc, range (1, 10)
-    pub noise_number_of_octaves: i32,
-    /// `NoiseRate`, offset 0x4c0, range (0, 100)
-    pub noise_rate: f32,
-    /// `PitchScale`, offset 0x4c4, range (0, 3)
-    pub pitch_scale: f32,
-    /// `YawScale`, offset 0x4c8, range (0, 3)
-    pub yaw_scale: f32,
-    /// `RollScale`, offset 0x4cc, range (0, 3)
-    pub roll_scale: f32,
-    /// `Smoothing`, offset 0x4d0, range (0, 1)
-    pub smoothing: f32,
-}
-
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct ShakeCollisionsNemesisTruck {
-    /// `MinimumImpulse`, offset 0x4d4, range (0, 100)
-    pub minimum_impulse: f32,
-    /// `MaximumImpulse`, offset 0x4d8, range (0, 100)
-    pub maximum_impulse: f32,
-    /// `MaximumAngle`, offset 0x4dc, range (0, 20)
-    pub maximum_angle: f32,
-    /// `DecayRate`, offset 0x4e0, range (0, 100)
-    pub decay_rate: f32,
-    /// `NoisePersistence`, offset 0x4e4, range (0.01, 1.2)
-    pub noise_persistence: f32,
-    /// `NoiseNumberOfOctaves`, offset 0x4e8, range (1, 10)
-    pub noise_number_of_octaves: i32,
-    /// `NoiseRate`, offset 0x4ec, range (0, 100)
-    pub noise_rate: f32,
-    /// `PitchScale`, offset 0x4f0, range (0, 3)
-    pub pitch_scale: f32,
-    /// `YawScale`, offset 0x4f4, range (0, 3)
-    pub yaw_scale: f32,
-    /// `RollScale`, offset 0x4f8, range (0, 3)
-    pub roll_scale: f32,
-    /// `Smoothing`, offset 0x4fc, range (0, 1)
     pub smoothing: f32,
 }
 
@@ -440,7 +362,7 @@ pub struct CollisionBump {
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct CollisionBumpCar {
+pub struct BumpSpring {
     /// `SpringStrengthX`, offset 0x53c, range (0, 15)
     pub spring_strength_x: f32,
     /// `SpringStrengthY`, offset 0x540, range (0, 15)
@@ -460,78 +382,6 @@ pub struct CollisionBumpCar {
     /// `MaximumSpringVelocityY`, offset 0x5b0, range (0, 30)
     pub maximum_spring_velocity_y: f32,
     /// `MaximumSpringVelocityZ`, offset 0x5b4, range (0, 30)
-    pub maximum_spring_velocity_z: f32,
-}
-
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct CollisionBumpEnvironment {
-    /// `SpringStrengthX`, offset 0x548, range (0, 15)
-    pub spring_strength_x: f32,
-    /// `SpringStrengthY`, offset 0x54c, range (0, 15)
-    pub spring_strength_y: f32,
-    /// `SpringStrengthZ`, offset 0x550, range (0, 15)
-    pub spring_strength_z: f32,
-    /// `VelocityMultiplierX`, offset 0x578, range (-15, 15)
-    pub velocity_multiplier_x: f32,
-    /// `VelocityMultiplierY`, offset 0x57c, range (0, 15)
-    pub velocity_multiplier_y: f32,
-    /// `VelocityMultiplierZ`, offset 0x580, range (0, 15)
-    pub velocity_multiplier_z: f32,
-    /// `SpringCriticality`, offset 0x5a0, range (0.01, 10)
-    pub spring_criticality: f32,
-    /// `MaximumSpringVelocityX`, offset 0x5b8, range (0, 30)
-    pub maximum_spring_velocity_x: f32,
-    /// `MaximumSpringVelocityY`, offset 0x5bc, range (0, 30)
-    pub maximum_spring_velocity_y: f32,
-    /// `MaximumSpringVelocityZ`, offset 0x5c0, range (0, 30)
-    pub maximum_spring_velocity_z: f32,
-}
-
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct CollisionBumpFurniture {
-    /// `SpringStrengthX`, offset 0x554, range (0, 15)
-    pub spring_strength_x: f32,
-    /// `SpringStrengthY`, offset 0x558, range (0, 15)
-    pub spring_strength_y: f32,
-    /// `SpringStrengthZ`, offset 0x55c, range (0, 15)
-    pub spring_strength_z: f32,
-    /// `VelocityMultiplierX`, offset 0x584, range (-15, 15)
-    pub velocity_multiplier_x: f32,
-    /// `VelocityMultiplierY`, offset 0x588, range (0, 15)
-    pub velocity_multiplier_y: f32,
-    /// `VelocityMultiplierZ`, offset 0x58c, range (0, 15)
-    pub velocity_multiplier_z: f32,
-    /// `SpringCriticality`, offset 0x5a4, range (0.01, 10)
-    pub spring_criticality: f32,
-    /// `MaximumSpringVelocityX`, offset 0x5c4, range (0, 30)
-    pub maximum_spring_velocity_x: f32,
-    /// `MaximumSpringVelocityY`, offset 0x5c8, range (0, 30)
-    pub maximum_spring_velocity_y: f32,
-    /// `MaximumSpringVelocityZ`, offset 0x5cc, range (0, 30)
-    pub maximum_spring_velocity_z: f32,
-}
-
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct CollisionBumpNemesisTruck {
-    /// `SpringStrengthX`, offset 0x560, range (0, 15)
-    pub spring_strength_x: f32,
-    /// `SpringStrengthY`, offset 0x564, range (0, 15)
-    pub spring_strength_y: f32,
-    /// `SpringStrengthZ`, offset 0x568, range (0, 15)
-    pub spring_strength_z: f32,
-    /// `VelocityMultiplierX`, offset 0x590, range (-15, 15)
-    pub velocity_multiplier_x: f32,
-    /// `VelocityMultiplierY`, offset 0x594, range (0, 15)
-    pub velocity_multiplier_y: f32,
-    /// `VelocityMultiplierZ`, offset 0x598, range (0, 15)
-    pub velocity_multiplier_z: f32,
-    /// `SpringCriticality`, offset 0x5a8, range (0.01, 10)
-    pub spring_criticality: f32,
-    /// `MaximumSpringVelocityX`, offset 0x5d0, range (0, 30)
-    pub maximum_spring_velocity_x: f32,
-    /// `MaximumSpringVelocityY`, offset 0x5d4, range (0, 30)
-    pub maximum_spring_velocity_y: f32,
-    /// `MaximumSpringVelocityZ`, offset 0x5d8, range (0, 30)
     pub maximum_spring_velocity_z: f32,
 }
 
@@ -634,7 +484,7 @@ pub struct NemesisProximityCollisionsCameraRoll {
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct SpeedToPositionSpringStandard {
+pub struct SpeedToPositionSpring {
     /// `AtScaleFactor`, offset 0x68c, range (0, 2)
     pub at_scale_factor: f32,
     /// `UpScaleFactor`, offset 0x690, range (0, 2)
@@ -672,44 +522,6 @@ pub struct SpeedToPositionSpringStandard {
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct SpeedToPositionSpringDrift {
-    /// `AtScaleFactor`, offset 0x868, range (0, 2)
-    pub at_scale_factor: f32,
-    /// `UpScaleFactor`, offset 0x86c, range (0, 2)
-    pub up_scale_factor: f32,
-    /// `MaxLatMovementPerSecond`, offset 0x870, range (0, 10)
-    pub max_lat_movement_per_second: f32,
-    /// `AngleToSideMovementCurve`, offset 0x874, range (0.0, 1.0)
-    pub angle_to_side_movement_curve: Curve,
-    /// `SpeedToSideMovementScaleCurve`, offset 0x8bc, range (0.0, 1.0)
-    pub speed_to_side_movement_scale_curve: Curve,
-    /// `LongStrength`, offset 0x904, range (0, 100)
-    pub long_strength: f32,
-    /// `LongDampening`, offset 0x908, range (0, 1)
-    pub long_dampening: f32,
-    /// `LongMaxVelocity`, offset 0x90c, range (0, 10)
-    pub long_max_velocity: f32,
-    /// `LongMaxDisplacement`, offset 0x910, range (0, 2)
-    pub long_max_displacement: f32,
-    /// `SpeedToLongAccelToSpringRestLengthCurve`, offset 0x914, range (0.0, 1.0)
-    pub speed_to_long_accel_to_spring_rest_length_curve: Curve,
-    /// `SpeedToLongDecelToSpringRestLengthCurve`, offset 0x95c, range (0.0, 1.0)
-    pub speed_to_long_decel_to_spring_rest_length_curve: Curve,
-    /// `PitchStrength`, offset 0x9a4, range (0, 100)
-    pub pitch_strength: f32,
-    /// `PitchDampening`, offset 0x9a8, range (0, 1)
-    pub pitch_dampening: f32,
-    /// `PitchMaxVelocity`, offset 0x9ac, range (0, 60)
-    pub pitch_max_velocity: f32,
-    /// `PitchMaxDisplacement`, offset 0x9b0, range (0, 60)
-    pub pitch_max_displacement: f32,
-    /// `SpeedToLongAccelToPitchSpringRestLengthCurve`, offset 0x9b4, range (0.0, 1.0)
-    pub speed_to_long_accel_to_pitch_spring_rest_length_curve: Curve,
-    /// `SpeedToLongDecelToPitchSpringRestLengthCurve`, offset 0x9fc, range (0.0, 1.0)
-    pub speed_to_long_decel_to_pitch_spring_rest_length_curve: Curve,
-}
-
-#[derive(Debug, Clone, Default, PartialEq)]
 pub struct LandingSpring {
     /// `SpringStrength`, offset 0xa44, range (0, 100)
     pub spring_strength: f32,
@@ -740,33 +552,33 @@ pub struct ChaseParams {
     pub yaw_change_rate: YawChangeRate,
     pub speed_dependence: SpeedDependence,
     pub elevation_position_distance_change: ElevationPositionDistanceChange,
-    pub elevation_focal_point_height_change: ElevationFocalPointHeightChange,
-    pub elevation_position: ElevationPosition,
     pub elevation_position_height_change: ElevationPositionHeightChange,
+    pub elevation_position: ElevationPosition,
+    pub elevation_focal_point_height_change: ElevationFocalPointHeightChange,
     pub elevation_focal_point: ElevationFocalPoint,
     pub yaw_change_rate_powerslide_behavior: YawChangeRatePowerslideBehavior,
     pub in_air_course_follow: InAirCourseFollow,
     pub course_follow: CourseFollow,
     pub vertical_position_change_fractions: VerticalPositionChangeFractions,
     pub shake_speed_shake: ShakeSpeedShake,
-    pub shake_collisions_car: ShakeCollisionsCar,
-    pub shake_collisions_environment: ShakeCollisionsEnvironment,
-    pub shake_collisions_collidable: ShakeCollisionsCollidable,
-    pub shake_collisions_nemesis_truck: ShakeCollisionsNemesisTruck,
+    pub shake_collisions_car: CollisionShake,
+    pub shake_collisions_environment: CollisionShake,
+    pub shake_collisions_collidable: CollisionShake,
+    pub shake_collisions_nemesis_truck: CollisionShake,
     pub shake_powerplay_audio: ShakePowerplayAudio,
     pub collision_bump: CollisionBump,
-    pub collision_bump_car: CollisionBumpCar,
-    pub collision_bump_environment: CollisionBumpEnvironment,
-    pub collision_bump_furniture: CollisionBumpFurniture,
-    pub collision_bump_nemesis_truck: CollisionBumpNemesisTruck,
+    pub collision_bump_car: BumpSpring,
+    pub collision_bump_environment: BumpSpring,
+    pub collision_bump_furniture: BumpSpring,
+    pub collision_bump_nemesis_truck: BumpSpring,
     pub collision_car_vs_var_lean: CollisionCarVsVarLean,
     pub look_back: LookBack,
     pub interest_point: InterestPoint,
     pub nemesis_proximity: NemesisProximity,
     pub nemesis_proximity_collisions: NemesisProximityCollisions,
     pub nemesis_proximity_collisions_camera_roll: NemesisProximityCollisionsCameraRoll,
-    pub speed_to_position_spring_standard: SpeedToPositionSpringStandard,
-    pub speed_to_position_spring_drift: SpeedToPositionSpringDrift,
+    pub speed_to_position_spring_standard: SpeedToPositionSpring,
+    pub speed_to_position_spring_drift: SpeedToPositionSpring,
     pub landing_spring: LandingSpring,
 }
 
@@ -862,11 +674,11 @@ impl ChaseParams {
             p.elevation_position_distance_change.downhill_maximum_change = float(g, "Elevation/Position/DistanceChange", "DownhillMaximumChange")?;
         }
         {
-            let g = find(&all, "Elevation/FocalPoint/HeightChange")?;
-            p.elevation_focal_point_height_change.uphill_maximum_angle = float(g, "Elevation/FocalPoint/HeightChange", "UphillMaximumAngle")?;
-            p.elevation_focal_point_height_change.uphill_maximum_change = float(g, "Elevation/FocalPoint/HeightChange", "UphillMaximumChange")?;
-            p.elevation_focal_point_height_change.downhill_maximum_angle = float(g, "Elevation/FocalPoint/HeightChange", "DownhillMaximumAngle")?;
-            p.elevation_focal_point_height_change.downhill_maximum_change = float(g, "Elevation/FocalPoint/HeightChange", "DownhillMaximumChange")?;
+            let g = find(&all, "Elevation/Position/HeightChange")?;
+            p.elevation_position_height_change.uphill_maximum_angle = float(g, "Elevation/Position/HeightChange", "UphillMaximumAngle")?;
+            p.elevation_position_height_change.uphill_maximum_change = float(g, "Elevation/Position/HeightChange", "UphillMaximumChange")?;
+            p.elevation_position_height_change.downhill_maximum_angle = float(g, "Elevation/Position/HeightChange", "DownhillMaximumAngle")?;
+            p.elevation_position_height_change.downhill_maximum_change = float(g, "Elevation/Position/HeightChange", "DownhillMaximumChange")?;
         }
         {
             let g = find(&all, "Elevation/Position")?;
@@ -874,11 +686,11 @@ impl ChaseParams {
             p.elevation_position.maximum_change_rate = float(g, "Elevation/Position", "MaximumChangeRate")?;
         }
         {
-            let g = find(&all, "Elevation/Position/HeightChange")?;
-            p.elevation_position_height_change.uphill_maximum_angle = float(g, "Elevation/Position/HeightChange", "UphillMaximumAngle")?;
-            p.elevation_position_height_change.uphill_maximum_change = float(g, "Elevation/Position/HeightChange", "UphillMaximumChange")?;
-            p.elevation_position_height_change.downhill_maximum_angle = float(g, "Elevation/Position/HeightChange", "DownhillMaximumAngle")?;
-            p.elevation_position_height_change.downhill_maximum_change = float(g, "Elevation/Position/HeightChange", "DownhillMaximumChange")?;
+            let g = find(&all, "Elevation/FocalPoint/HeightChange")?;
+            p.elevation_focal_point_height_change.uphill_maximum_angle = float(g, "Elevation/FocalPoint/HeightChange", "UphillMaximumAngle")?;
+            p.elevation_focal_point_height_change.uphill_maximum_change = float(g, "Elevation/FocalPoint/HeightChange", "UphillMaximumChange")?;
+            p.elevation_focal_point_height_change.downhill_maximum_angle = float(g, "Elevation/FocalPoint/HeightChange", "DownhillMaximumAngle")?;
+            p.elevation_focal_point_height_change.downhill_maximum_change = float(g, "Elevation/FocalPoint/HeightChange", "DownhillMaximumChange")?;
         }
         {
             let g = find(&all, "Elevation/FocalPoint")?;

@@ -5,6 +5,7 @@
 pub mod behaviors;
 pub mod blender;
 pub mod camera;
+pub mod chase;
 pub mod chase_params;
 pub mod curve;
 pub mod director;

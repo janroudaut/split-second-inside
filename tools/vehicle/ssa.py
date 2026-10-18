@@ -16,11 +16,13 @@ import emu as E  # noqa: E402
 
 
 class Ex:
-    __slots__ = ("op", "args", "name")
+    __slots__ = ("op", "args", "name", "n")
     _ids = 0
 
     def __init__(self, op, *args, name=None):
         self.op, self.args, self.name = op, args, name
+        self.n = Ex._ids
+        Ex._ids += 1
 
     def __add__(s, o): return Ex("+", s, lift(o))
     def __radd__(s, o): return Ex("+", lift(o), s)

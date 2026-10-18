@@ -40,6 +40,11 @@ MANUAL = [  # rows whose registration goes through helpers the extractor does no
     ("Shake/Collisions_Collidable", "NoiseNumberOfOctaves", 0x4BC), ("Shake/Collisions_Nemesis_Truck", "NoiseNumberOfOctaves", 0x4E8),
     ("Shake/PowerplayAudio", "NoiseNumberOfOctaves", 0x514), ("Nemesis Proximity", "Shake NoiseNumberOfOctaves", 0x660),
 ]
+ELEVATION = {  # the code nests the groups in a way the extractor does not follow: ramps of the 0x344 set and of the 0x38c set
+    **{o: "Elevation/Position/DistanceChange" for o in (0x34C, 0x350, 0x36C, 0x370)},
+    **{o: "Elevation/Position/HeightChange" for o in (0x35C, 0x360, 0x37C, 0x380)},
+    **{o: "Elevation/FocalPoint/HeightChange" for o in (0x394, 0x398, 0x3A4, 0x3A8)},
+}
 REG = {"0x487ae0": "f", "0x487b40": "i", "0x488620": "curve", "0x488820": "vec"}
 _exe = D.load()
 
@@ -143,6 +148,7 @@ def build():
         free = [e for e in prim if id(e) not in used and e["leaf"] == leaf]
         ok = [e for e in free if e["mn"] is None or mn is None or (abs(float(e["mn"]) - mn) < 1e-3 and abs(float(e["mx"]) - mx) < 1e-3)]
         pool = ok or free
+        force = force or ELEVATION.get(off)
         pref = [e for e in pool if e["g"] == force] if force else [e for e in pool if e["g"] in cur]
         pick = (pref or pool)[0]
         used.add(id(pick))
