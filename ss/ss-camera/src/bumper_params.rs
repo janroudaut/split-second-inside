@@ -83,8 +83,8 @@ impl Default for BasicPosition {
         BasicPosition {
             distance: 0.0_f32,
             distance_when_looking_back: -2.0_f32,
-            height: 1.70000005_f32,
-            min_height_above_ground: 0.600000024_f32,
+            height: 1.7_f32,
+            min_height_above_ground: 0.6_f32,
             additional_pitch: 1.0_f32,
         }
     }
@@ -92,13 +92,13 @@ impl Default for BasicPosition {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct VerticalFov {
-    /// `SpeedToFOVCurve`, offset 0x60, range (None, None)
+    /// `SpeedToFOVCurve`, offset 0x60, no range
     pub speed_to_fov_curve: Curve,
     /// `VerticalFovChangeFractionRate`, offset 0xa8, range (0, 60)
     pub vertical_fov_change_fraction_rate: f32,
     /// `FreeLookFieldOfView`, offset 0xac, range (30, 90)
     pub free_look_field_of_view: f32,
-    /// `AutoCorrectFov`, offset 0xb0, range (None, None)
+    /// `AutoCorrectFov`, offset 0xb0, no range
     pub auto_correct_fov: bool,
     /// `ApproxDistanceBetweenFocalPointAndCarRear`, offset 0xb4, range (0, 10)
     pub approx_distance_between_focal_point_and_car_rear: f32,
@@ -109,8 +109,8 @@ pub struct VerticalFov {
 impl Default for VerticalFov {
     fn default() -> Self {
         VerticalFov {
-            speed_to_fov_curve: Curve::new(vec![0.550000012_f32, 0.560000002_f32, 0.569999993_f32, 0.579999983_f32, 0.590000033_f32, 0.600000024_f32, 0.610000014_f32, 0.620000005_f32, 0.629999995_f32, 0.639999986_f32], 160.0_f32, 100.0_f32),
-            vertical_fov_change_fraction_rate: 10.0_f32,
+            speed_to_fov_curve: Curve::new(vec![0.55_f32, 0.56_f32, 0.57_f32, 0.58_f32, 0.59000003_f32, 0.6_f32, 0.61_f32, 0.62_f32, 0.63_f32, 0.64_f32], 1.6e+02_f32, 1e+02_f32),
+            vertical_fov_change_fraction_rate: 1e+01_f32,
             free_look_field_of_view: 47.0_f32,
             auto_correct_fov: false,
             approx_distance_between_focal_point_and_car_rear: 4.0_f32,
@@ -121,7 +121,7 @@ impl Default for VerticalFov {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShakeSpeedShake {
-    /// `SpeedToRotationalAmplitudeCurve`, offset 0xbc, range (None, None)
+    /// `SpeedToRotationalAmplitudeCurve`, offset 0xbc, no range
     pub speed_to_rotational_amplitude_curve: Curve,
     /// `HighSpeedAmplitude`, offset 0x104, range (0, 10)
     pub high_speed_amplitude: f32,
@@ -144,7 +144,7 @@ pub struct ShakeSpeedShake {
 impl Default for ShakeSpeedShake {
     fn default() -> Self {
         ShakeSpeedShake {
-            speed_to_rotational_amplitude_curve: Curve::new(vec![0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32], 160.0_f32, 5.0_f32),
+            speed_to_rotational_amplitude_curve: Curve::new(vec![0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32], 1.6e+02_f32, 5.0_f32),
             high_speed_amplitude: 0.0_f32,
             low_rev_persistence: 0.0_f32,
             high_rev_persistence: 0.0_f32,
@@ -159,7 +159,7 @@ impl Default for ShakeSpeedShake {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct CollisionBump {
-    /// `Enabled`, offset 0x124, range (None, None)
+    /// `Enabled`, offset 0x124, no range
     pub enabled: bool,
 }
 
@@ -205,9 +205,9 @@ impl Default for BumpSpring {
             velocity_multiplier_y: 0.0_f32,
             velocity_multiplier_z: 1.0_f32,
             spring_criticality: 1.0_f32,
-            maximum_spring_velocity_x: 20.0_f32,
-            maximum_spring_velocity_y: 20.0_f32,
-            maximum_spring_velocity_z: 20.0_f32,
+            maximum_spring_velocity_x: 2e+01_f32,
+            maximum_spring_velocity_y: 2e+01_f32,
+            maximum_spring_velocity_z: 2e+01_f32,
         }
     }
 }
@@ -247,7 +247,7 @@ impl Default for CollisionShake {
             decay_rate: 15.0_f32,
             noise_persistence: 0.5_f32,
             noise_number_of_octaves: 4,
-            noise_rate: 10.0_f32,
+            noise_rate: 1e+01_f32,
             pitch_scale: 1.0_f32,
             yaw_scale: 1.0_f32,
             roll_scale: 0.0_f32,
@@ -291,13 +291,13 @@ pub struct ShakePowerplayAudio {
 impl Default for ShakePowerplayAudio {
     fn default() -> Self {
         ShakePowerplayAudio {
-            min_powerplay_audio_threshold: 0.200000003_f32,
+            min_powerplay_audio_threshold: 0.2_f32,
             max_powerplay_audio_threshold: 0.5_f32,
             maximum_angle: 5.0_f32,
             decay_rate: 9.0_f32,
             noise_persistence: 0.5_f32,
             noise_number_of_octaves: 4,
-            noise_rate: 10.0_f32,
+            noise_rate: 1e+01_f32,
             pitch_scale: 1.0_f32,
             yaw_scale: 1.0_f32,
             roll_scale: 0.0_f32,

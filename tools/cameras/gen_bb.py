@@ -86,7 +86,7 @@ fn curve(g: &Group, name: &str, out: &mut Curve, n: &mut usize) -> Result<(), St
 
 def f32lit(w):
     v = struct.unpack("<f", struct.pack("<I", w))[0]
-    s = "%.9g" % v
+    s = next(t for t in ("%.*g" % (p, v) for p in range(1, 10)) if struct.pack("<f", float(t)) == struct.pack("<f", v))
     if "." not in s and "e" not in s and "inf" not in s and "nan" not in s:
         s += ".0"
     return s + "_f32"
@@ -132,7 +132,8 @@ def gen(kind, cls, vt, registrar, ctor):
             continue
         o += ["#[derive(Debug, Clone, PartialEq)]", "pub struct %s {" % names[g]]
         for r in rs:
-            o += ["    /// `%s`, offset %s, range (%s, %s)" % (r["leaf"], r["offset"], r["min"], r["max"]), "    pub %s: %s," % (snake(r["leaf"]), RUST[r["kind"]])]
+            rng = "range (%s, %s)" % (r["min"], r["max"]) if r["min"] != "None" else "no range"
+            o += ["    /// `%s`, offset %s, %s" % (r["leaf"], r["offset"], rng), "    pub %s: %s," % (snake(r["leaf"]), RUST[r["kind"]])]
         o += ["}", "", "impl Default for %s {" % names[g], "    fn default() -> Self {", "        %s {" % names[g]]
         for r in rs:
             o.append("            %s: %s," % (snake(r["leaf"]), default(r)))

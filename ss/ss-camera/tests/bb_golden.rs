@@ -125,6 +125,7 @@ struct Worst {
     state_words: usize,
     state_exact: usize,
     first: Option<String>,
+    out_at: String,
 }
 
 fn err(g: f32, w: f32) -> f32 {
@@ -141,6 +142,7 @@ fn compare(w: &mut Worst, tag: &str, got: &[f32; 14], words: &[(usize, u32)], wa
         let e = err(*g, f32::from_bits(want[&format!("o{j}")]));
         if e > w.out {
             w.out = e;
+            w.out_at = format!("{tag} o{j}");
             if e > 1e-4 && w.first.is_none() {
                 w.first = Some(format!("{tag}: o{j} got {g} want {}", f32::from_bits(want[&format!("o{j}")])));
             }
@@ -224,9 +226,10 @@ fn scenarios(kind: &str) {
         for scen in ["rest", "accel", "hill", "jump", "slide", "sweep", "look"] {
             if let Some(w) = run(kind, scen, tag) {
                 println!(
-                    "{kind}/{scen}/{tag}: {} frames, camera {:e}, state {:e} ({} of {} words bit exact){}",
+                    "{kind}/{scen}/{tag}: {} frames, camera {:e} ({}), state {:e} ({} of {} words bit exact){}",
                     w.frames,
                     w.out,
+                    w.out_at,
                     w.state,
                     w.state_exact,
                     w.state_words,

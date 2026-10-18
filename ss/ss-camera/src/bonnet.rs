@@ -189,7 +189,7 @@ impl BonnetCamera {
         let a = neg(ang);
         let (sa, ca) = (a.sin_x(), a.cos_x());
         let px = subj.pos[0] + (((ca * 0.0) + (sa * d)) + (0.0 * h));
-        let py_raw = subj.pos[1] + (((0.0 + (0.0 * d)) + (1.0 * h)));
+        let py_raw = subj.pos[1] + ((0.0 + (0.0 * d)) + (1.0 * h));
         let pz = subj.pos[2] + (((neg(sa) * 0.0) + (ca * d)) + (0.0 * h));
         // vertical smoothing of the camera height (VerticalPositionChangeFractions)
         let vp = &p.vertical_position_change_fractions;
@@ -326,7 +326,7 @@ fn normalize(v: [f32; 3]) -> [f32; 3] {
     }
 }
 
-/// How close the nearest nemesis truck is, 0 at `min` to 1 at `max` (state `at::NEMESIS_DISTANCE`).
+/// 0xaae980 / 0xaaea20: how close the nearest nemesis truck is, 0 at `min` to 1 at `max` (state `at::NEMESIS_DISTANCE`).
 fn proximity_ratio(distance: f32, min: f32, max: f32) -> f32 {
     let t = (distance - min) / (max - min);
     if 0.0 > t {

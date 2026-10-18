@@ -102,7 +102,8 @@ def scenarios(kind="bumper"):
         s["yaw"] += s["yawrate"] * dt
     S["sweep"] = build(300, sweep)
 
-    # the director's setters, as pokes of the camera object: (frame, offset, 'b' byte | 'w' word as f32 bits)
+    # the director's setters, as pokes of the camera object: (frame, offset, 'b' byte | 'f' float). Bumper: 0x179 horizontal split screen,
+    # 0x17c / 0x180 the look-around stick, 0x18c rear view. Bonnet: 0x18c rear view.
     pokes = {
         "bumper": [(60, 0x179, "b", 1), (120, 0x179, "b", 0), (130, 0x17C, "f", -1.0), (170, 0x17C, "f", 0.0), (170, 0x180, "f", 1.0),
                    (210, 0x180, "f", -1.0), (250, 0x180, "f", 0.0), (250, 0x18C, "b", 1), (280, 0x18C, "b", 0)],

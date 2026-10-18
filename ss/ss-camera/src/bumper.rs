@@ -14,21 +14,21 @@ use crate::chase::{Subject, DEG2RAD, MPH};
 use crate::Camera;
 
 const STATE_SIZE: usize = 0x2b0;
-/// 0xd5aa10: the stick magnitude above which free look turns the camera (a tweak variable of the executable, 0.65).
+/// 0xd5aa10, tweak variable `BumperCameras/InputThresholdForLookAround` (0.65): the stick magnitude above which the camera looks around.
 const STICK_THRESHOLD: f32 = 0.65;
-/// 0xd5aa18 / 0xd5aa20: field-of-view and distance factors while looking back (tweak variables, 0.8 and 1.0).
-const LOOK_BACK_FOV: f32 = 0.8;
-const LOOK_BACK_DISTANCE: f32 = 1.0;
-/// 0xd5aa28: weight of the bump-spring offset (0.5).
+/// 0xd5aa18 / 0xd5aa20, tweak variables `BumperCameras/HorizontalSplitScreen/FOV Scale` (0.8) and `.../Distance Scale` (1.0).
+const SPLIT_SCREEN_FOV: f32 = 0.8;
+const SPLIT_SCREEN_DISTANCE: f32 = 1.0;
+/// 0xd5aa28, tweak variable `BumperCameras/AOE Shake Scale` (0.5): weight of the spring offsets.
 const SPRING_WEIGHT: f32 = 0.5;
 /// 0xba0d20: the time step of the single update the reset runs.
 const RESET_DT: f32 = 0.016666668;
 
 pub mod at {
-    pub const LOOK_BACK: usize = 0x179;
+    pub const SPLIT_SCREEN: usize = 0x179;
     pub const STICK_X: usize = 0x17c;
     pub const STICK_Y: usize = 0x180;
-    pub const FLIP: usize = 0x18c;
+    pub const LOOK_BACK: usize = 0x18c;
     pub const SPRING_POS: usize = 0x144;
     pub const SPRING_ROT: usize = 0x154;
     pub const SHAKE_PHASE: usize = 0x254;
@@ -75,12 +75,14 @@ impl BumperCamera {
         self.st.words(0x134, 0x2a0)
     }
 
-    pub fn set_look_back(&mut self, on: bool) {
-        self.st.set_b(at::LOOK_BACK, on);
+    /// The horizontal split-screen flag (state 0x179): the distance and the field of view are scaled by the tweak variables.
+    pub fn set_split_screen(&mut self, on: bool) {
+        self.st.set_b(at::SPLIT_SCREEN, on);
     }
 
-    pub fn set_flip(&mut self, on: bool) {
-        self.st.set_b(at::FLIP, on);
+    /// The rear-view flag (state 0x18c): right and forward are turned around.
+    pub fn set_look_back(&mut self, on: bool) {
+        self.st.set_b(at::LOOK_BACK, on);
     }
 
     /// The free-look stick (state 0x17c / 0x180).
@@ -96,7 +98,7 @@ impl BumperCamera {
         cam.basis = subj.rot;
         let pitch = axis_angle([1.0, 0.0, 0.0], (neg(d.additional_pitch)) * DEG2RAD);
         cam.basis = mm(&pitch, &cam.basis);
-        let scale = if self.st.b(at::LOOK_BACK) { LOOK_BACK_DISTANCE } else { 1.0 };
+        let scale = if self.st.b(at::SPLIT_SCREEN) { SPLIT_SCREEN_DISTANCE } else { 1.0 };
         let k = d.distance * scale;
         for i in 0..3 {
             cam.pos[i] += cam.basis[2][i] * k;
@@ -124,27 +126,22 @@ impl BumperCamera {
         self.mount(subj, cam);
         let (sx, sy) = (self.st.f(at::STICK_X), self.st.f(at::STICK_Y));
         let len = (sx * sx + sy * sy).sqrt();
-        if self.st.b(at::FLIP) {
+        if self.st.b(at::LOOK_BACK) {
             cam.basis[0] = cam.basis[0].map(neg);
             cam.basis[2] = cam.basis[2].map(neg);
         }
         if len > STICK_THRESHOLD {
             let b = cam.basis;
-            if sx.abs() > sy.abs() {
-                if 0.0 > sx {
-                    cam.basis[0] = b[0].map(neg);
-                    cam.basis[2] = b[2].map(neg);
-                    return self.finish(dt, subj, cam);
-                }
-            }
-            if sy.abs() > sx.abs() {
-                if 0.0 > sy {
-                    cam.basis[2] = b[0];
-                    cam.basis[0] = b[2].map(neg);
-                } else {
-                    cam.basis[2] = b[0].map(neg);
-                    cam.basis[0] = b[2];
-                }
+            let (ax, ay) = (sx.abs(), sy.abs());
+            if ax > ay && 0.0 > sx {
+                cam.basis[0] = b[0].map(neg);
+                cam.basis[2] = b[2].map(neg);
+            } else if ay > ax && 0.0 > sy {
+                cam.basis[2] = b[0];
+                cam.basis[0] = b[2].map(neg);
+            } else if ay > ax {
+                cam.basis[2] = b[0].map(neg);
+                cam.basis[0] = b[2];
             }
         }
         self.finish(dt, subj, cam)
@@ -156,9 +153,9 @@ impl BumperCamera {
         let speed = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt() * MPH;
         // 0xaabdd0
         ease_fov(cam, dt, p.vertical_fov.speed_to_fov_curve.eval(speed), p.vertical_fov.vertical_fov_change_fraction_rate, false);
-        if self.st.b(at::LOOK_BACK) {
-            cam.fov *= LOOK_BACK_FOV;
-            cam.fov_4_3 *= LOOK_BACK_FOV;
+        if self.st.b(at::SPLIT_SCREEN) {
+            cam.fov *= SPLIT_SCREEN_FOV;
+            cam.fov_4_3 *= SPLIT_SCREEN_FOV;
         }
         // 0xaaceb0
         let k = &p.shake_speed_shake;

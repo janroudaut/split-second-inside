@@ -81,21 +81,21 @@ impl Default for BasicPosition {
         BasicPosition {
             distance: 0.5_f32,
             distance_when_looking_back: -2.0_f32,
-            height: 1.70000005_f32,
-            min_height_above_ground: 0.400000006_f32,
+            height: 1.7_f32,
+            min_height_above_ground: 0.4_f32,
         }
     }
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct VerticalFov {
-    /// `SpeedToFOVCurve`, offset 0x5c, range (None, None)
+    /// `SpeedToFOVCurve`, offset 0x5c, no range
     pub speed_to_fov_curve: Curve,
     /// `VerticalFovChangeFractionRate`, offset 0xa4, range (0, 60)
     pub vertical_fov_change_fraction_rate: f32,
     /// `FreeLookFieldOfView`, offset 0xa8, range (30, 90)
     pub free_look_field_of_view: f32,
-    /// `AutoCorrectFov`, offset 0xac, range (None, None)
+    /// `AutoCorrectFov`, offset 0xac, no range
     pub auto_correct_fov: bool,
     /// `ApproxDistanceBetweenFocalPointAndCarRear`, offset 0xb0, range (0, 10)
     pub approx_distance_between_focal_point_and_car_rear: f32,
@@ -106,8 +106,8 @@ pub struct VerticalFov {
 impl Default for VerticalFov {
     fn default() -> Self {
         VerticalFov {
-            speed_to_fov_curve: Curve::new(vec![0.550000012_f32, 0.560000002_f32, 0.569999993_f32, 0.579999983_f32, 0.590000033_f32, 0.600000024_f32, 0.610000014_f32, 0.620000005_f32, 0.629999995_f32, 0.639999986_f32], 160.0_f32, 100.0_f32),
-            vertical_fov_change_fraction_rate: 10.0_f32,
+            speed_to_fov_curve: Curve::new(vec![0.55_f32, 0.56_f32, 0.57_f32, 0.58_f32, 0.59000003_f32, 0.6_f32, 0.61_f32, 0.62_f32, 0.63_f32, 0.64_f32], 1.6e+02_f32, 1e+02_f32),
+            vertical_fov_change_fraction_rate: 1e+01_f32,
             free_look_field_of_view: 47.0_f32,
             auto_correct_fov: false,
             approx_distance_between_focal_point_and_car_rear: 4.0_f32,
@@ -128,7 +128,7 @@ impl Default for FocalPoint {
     fn default() -> Self {
         FocalPoint {
             distance: 0.5_f32,
-            height: 0.800000012_f32,
+            height: 0.8_f32,
         }
     }
 }
@@ -144,7 +144,7 @@ pub struct FocalPointChangeWithSpeed {
 impl Default for FocalPointChangeWithSpeed {
     fn default() -> Self {
         FocalPointChangeWithSpeed {
-            maximum_speed: 50.0_f32,
+            maximum_speed: 5e+01_f32,
             maximum_change: 1.0_f32,
         }
     }
@@ -152,9 +152,9 @@ impl Default for FocalPointChangeWithSpeed {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct LookYaw {
-    /// `LookYawVsSideSpeed`, offset 0xcc, range (None, None)
+    /// `LookYawVsSideSpeed`, offset 0xcc, no range
     pub look_yaw_vs_side_speed: Curve,
-    /// `LookYawScaleVsForwardSpeed`, offset 0x118, range (None, None)
+    /// `LookYawScaleVsForwardSpeed`, offset 0x118, no range
     pub look_yaw_scale_vs_forward_speed: Curve,
     /// `LookYawChangeFractionRate`, offset 0x164, range (0, 60)
     pub look_yaw_change_fraction_rate: f32,
@@ -165,35 +165,35 @@ pub struct LookYaw {
 impl Default for LookYaw {
     fn default() -> Self {
         LookYaw {
-            look_yaw_vs_side_speed: Curve::new(vec![0.0_f32, 1.20000005_f32, 2.9000001_f32, 9.30000019_f32, 15.5_f32, 19.0_f32, 19.0_f32, 19.0_f32, 19.2999992_f32, 19.2999992_f32, 19.2999992_f32], 100.0_f32, 1.0_f32),
-            look_yaw_scale_vs_forward_speed: Curve::new(vec![0.0_f32, 0.172999993_f32, 0.418000013_f32, 0.681999981_f32, 1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32], 100.0_f32, 1.0_f32),
-            look_yaw_change_fraction_rate: 3.08999991_f32,
-            look_yaw_change_rate_maximum: 29.8999996_f32,
+            look_yaw_vs_side_speed: Curve::new(vec![0.0_f32, 1.2_f32, 2.9_f32, 9.3_f32, 15.5_f32, 19.0_f32, 19.0_f32, 19.0_f32, 19.3_f32, 19.3_f32, 19.3_f32], 1e+02_f32, 1.0_f32),
+            look_yaw_scale_vs_forward_speed: Curve::new(vec![0.0_f32, 0.173_f32, 0.418_f32, 0.682_f32, 1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32], 1e+02_f32, 1.0_f32),
+            look_yaw_change_fraction_rate: 3.09_f32,
+            look_yaw_change_rate_maximum: 29.9_f32,
         }
     }
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Roll {
-    /// `RollVsSideSpeed`, offset 0x16c, range (None, None)
+    /// `RollVsSideSpeed`, offset 0x16c, no range
     pub roll_vs_side_speed: Curve,
-    /// `RollScaleVsForwardSpeed`, offset 0x1b8, range (None, None)
+    /// `RollScaleVsForwardSpeed`, offset 0x1b8, no range
     pub roll_scale_vs_forward_speed: Curve,
     /// `ChangeFractionRate`, offset 0x204, range (0, 60)
     pub change_fraction_rate: f32,
     /// `ChangeRateMaximum`, offset 0x208, range (0, 90)
     pub change_rate_maximum: f32,
-    /// `FlipDirection`, offset 0x20c, range (None, None)
+    /// `FlipDirection`, offset 0x20c, no range
     pub flip_direction: bool,
 }
 
 impl Default for Roll {
     fn default() -> Self {
         Roll {
-            roll_vs_side_speed: Curve::new(vec![0.0_f32, 1.5_f32, 3.91000009_f32, 6.73999977_f32, 10.0_f32, 13.0_f32, 15.3500004_f32, 17.3500004_f32, 19.0_f32, 20.0_f32, 20.2600002_f32], 100.0_f32, 1.0_f32),
-            roll_scale_vs_forward_speed: Curve::new(vec![0.0_f32, 0.172999993_f32, 0.418000013_f32, 0.681999981_f32, 1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32], 100.0_f32, 1.0_f32),
+            roll_vs_side_speed: Curve::new(vec![0.0_f32, 1.5_f32, 3.91_f32, 6.74_f32, 1e+01_f32, 13.0_f32, 15.35_f32, 17.35_f32, 19.0_f32, 2e+01_f32, 20.26_f32], 1e+02_f32, 1.0_f32),
+            roll_scale_vs_forward_speed: Curve::new(vec![0.0_f32, 0.173_f32, 0.418_f32, 0.682_f32, 1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32], 1e+02_f32, 1.0_f32),
             change_fraction_rate: 1.0_f32,
-            change_rate_maximum: 40.0_f32,
+            change_rate_maximum: 4e+01_f32,
             flip_direction: false,
         }
     }
@@ -215,7 +215,7 @@ impl Default for Pitch {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShakeSpeedShake {
-    /// `SpeedToRotationalAmplitudeCurve`, offset 0x214, range (None, None)
+    /// `SpeedToRotationalAmplitudeCurve`, offset 0x214, no range
     pub speed_to_rotational_amplitude_curve: Curve,
     /// `HighSpeedAmplitude`, offset 0x25c, range (0, 10)
     pub high_speed_amplitude: f32,
@@ -238,7 +238,7 @@ pub struct ShakeSpeedShake {
 impl Default for ShakeSpeedShake {
     fn default() -> Self {
         ShakeSpeedShake {
-            speed_to_rotational_amplitude_curve: Curve::new(vec![0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32], 160.0_f32, 5.0_f32),
+            speed_to_rotational_amplitude_curve: Curve::new(vec![0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32], 1.6e+02_f32, 5.0_f32),
             high_speed_amplitude: 0.0_f32,
             low_rev_persistence: 0.0_f32,
             high_rev_persistence: 0.0_f32,
@@ -253,22 +253,22 @@ impl Default for ShakeSpeedShake {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct YawChangeRate {
-    /// `YawChangeFractionRateVsAngle`, offset 0x27c, range (None, None)
+    /// `YawChangeFractionRateVsAngle`, offset 0x27c, no range
     pub yaw_change_fraction_rate_vs_angle: Curve,
-    /// `YawChangeFractionRateVsAngleDrifting`, offset 0x2c8, range (None, None)
+    /// `YawChangeFractionRateVsAngleDrifting`, offset 0x2c8, no range
     pub yaw_change_fraction_rate_vs_angle_drifting: Curve,
-    /// `RateMaximumVsSpeed`, offset 0x314, range (None, None)
+    /// `RateMaximumVsSpeed`, offset 0x314, no range
     pub rate_maximum_vs_speed: Curve,
-    /// `UseForwardSpeed`, offset 0x360, range (None, None)
+    /// `UseForwardSpeed`, offset 0x360, no range
     pub use_forward_speed: bool,
 }
 
 impl Default for YawChangeRate {
     fn default() -> Self {
         YawChangeRate {
-            yaw_change_fraction_rate_vs_angle: Curve::new(vec![0.200000003_f32, 0.200000003_f32, 0.200000003_f32, 0.200000003_f32, 0.200000003_f32, 0.200000003_f32, 0.200000003_f32, 0.200000003_f32, 0.200000003_f32, 0.200000003_f32, 0.200000003_f32], 100.0_f32, 20.0_f32),
-            yaw_change_fraction_rate_vs_angle_drifting: Curve::new(vec![0.200000003_f32, 0.200000003_f32, 0.200000003_f32, 0.200000003_f32, 0.200000003_f32, 0.200000003_f32, 0.200000003_f32, 0.200000003_f32, 0.200000003_f32, 0.200000003_f32, 0.200000003_f32], 100.0_f32, 20.0_f32),
-            rate_maximum_vs_speed: Curve::new(vec![360.0_f32, 360.0_f32, 360.0_f32, 360.0_f32, 360.0_f32, 360.0_f32, 360.0_f32, 360.0_f32, 360.0_f32, 360.0_f32, 360.0_f32], 100.0_f32, 1.0_f32),
+            yaw_change_fraction_rate_vs_angle: Curve::new(vec![0.2_f32, 0.2_f32, 0.2_f32, 0.2_f32, 0.2_f32, 0.2_f32, 0.2_f32, 0.2_f32, 0.2_f32, 0.2_f32, 0.2_f32], 1e+02_f32, 2e+01_f32),
+            yaw_change_fraction_rate_vs_angle_drifting: Curve::new(vec![0.2_f32, 0.2_f32, 0.2_f32, 0.2_f32, 0.2_f32, 0.2_f32, 0.2_f32, 0.2_f32, 0.2_f32, 0.2_f32, 0.2_f32], 1e+02_f32, 2e+01_f32),
+            rate_maximum_vs_speed: Curve::new(vec![3.6e+02_f32, 3.6e+02_f32, 3.6e+02_f32, 3.6e+02_f32, 3.6e+02_f32, 3.6e+02_f32, 3.6e+02_f32, 3.6e+02_f32, 3.6e+02_f32, 3.6e+02_f32, 3.6e+02_f32], 1e+02_f32, 1.0_f32),
             use_forward_speed: false,
         }
     }
@@ -276,7 +276,7 @@ impl Default for YawChangeRate {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct FreeLook {
-    /// `FollowCourseInAir`, offset 0x364, range (None, None)
+    /// `FollowCourseInAir`, offset 0x364, no range
     pub follow_course_in_air: bool,
 }
 
@@ -343,14 +343,14 @@ impl Default for VerticalPositionChangeFractions {
             upwards_in_air: 4.0_f32,
             downwards_on_ground: 15.0_f32,
             downwards_in_air: 5.0_f32,
-            interpolation_rate: 10.0_f32,
+            interpolation_rate: 1e+01_f32,
         }
     }
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct CollisionBump {
-    /// `Enabled`, offset 0x38c, range (None, None)
+    /// `Enabled`, offset 0x38c, no range
     pub enabled: bool,
 }
 
@@ -396,9 +396,9 @@ impl Default for BumpSpring {
             velocity_multiplier_y: 0.0_f32,
             velocity_multiplier_z: 1.0_f32,
             spring_criticality: 1.0_f32,
-            maximum_spring_velocity_x: 20.0_f32,
-            maximum_spring_velocity_y: 20.0_f32,
-            maximum_spring_velocity_z: 20.0_f32,
+            maximum_spring_velocity_x: 2e+01_f32,
+            maximum_spring_velocity_y: 2e+01_f32,
+            maximum_spring_velocity_z: 2e+01_f32,
         }
     }
 }
@@ -438,7 +438,7 @@ impl Default for CollisionShake {
             decay_rate: 15.0_f32,
             noise_persistence: 0.5_f32,
             noise_number_of_octaves: 4,
-            noise_rate: 10.0_f32,
+            noise_rate: 1e+01_f32,
             pitch_scale: 1.0_f32,
             yaw_scale: 1.0_f32,
             roll_scale: 0.0_f32,
@@ -482,13 +482,13 @@ pub struct ShakePowerplayAudio {
 impl Default for ShakePowerplayAudio {
     fn default() -> Self {
         ShakePowerplayAudio {
-            min_powerplay_audio_threshold: 0.200000003_f32,
+            min_powerplay_audio_threshold: 0.2_f32,
             max_powerplay_audio_threshold: 0.5_f32,
             maximum_angle: 5.0_f32,
             decay_rate: 9.0_f32,
             noise_persistence: 0.5_f32,
             noise_number_of_octaves: 4,
-            noise_rate: 10.0_f32,
+            noise_rate: 1e+01_f32,
             pitch_scale: 1.0_f32,
             yaw_scale: 1.0_f32,
             roll_scale: 0.0_f32,
@@ -550,12 +550,12 @@ impl Default for NemesisProximity {
             focal_point_height_offset: 0.0_f32,
             focal_point_height_damping: 1.0_f32,
             shake_max_distance: 15.0_f32,
-            shake_roll_max_magnitude: 0.0299999993_f32,
-            shake_roll_rate: 30.0_f32,
-            shake_yaw_max_magnitude: 0.0299999993_f32,
-            shake_yaw_rate: 32.0999985_f32,
-            shake_pitch_max_magnitude: 0.0299999993_f32,
-            shake_pitch_rate: 28.7700005_f32,
+            shake_roll_max_magnitude: 0.03_f32,
+            shake_roll_rate: 3e+01_f32,
+            shake_yaw_max_magnitude: 0.03_f32,
+            shake_yaw_rate: 32.1_f32,
+            shake_pitch_max_magnitude: 0.03_f32,
+            shake_pitch_rate: 28.77_f32,
             shake_noise_persistance: 1.0_f32,
             shake_noise_number_of_octaves: 5,
         }
@@ -576,7 +576,7 @@ impl Default for NemesisProximityCollisions {
     fn default() -> Self {
         NemesisProximityCollisions {
             time_for_collision_shake_to_grow: 0.0_f32,
-            time_for_collision_shake_to_decay: 0.400000006_f32,
+            time_for_collision_shake_to_decay: 0.4_f32,
             collision_shake_magnitude: 4.0_f32,
         }
     }
@@ -591,7 +591,7 @@ pub struct NemesisProximityCollisionsCameraRoll {
 impl Default for NemesisProximityCollisionsCameraRoll {
     fn default() -> Self {
         NemesisProximityCollisionsCameraRoll {
-            m_bank_inheritance_factor_from_lateral_bump: 0.300000012_f32,
+            m_bank_inheritance_factor_from_lateral_bump: 0.3_f32,
         }
     }
 }
