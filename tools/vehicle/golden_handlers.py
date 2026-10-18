@@ -239,7 +239,7 @@ def machine2(seed=109, n=260):
 
 
 def draft_feed(seed=113, n=240):
-    """`0x8d1510(delta, cos, speed_a, speed_b, other)`: the proximity feed of the draft component; `acos` (0x757e40) is hooked with its own formula."""
+    """`0x8d1510(delta, cos, speed_a, speed_b, other)`: the proximity feed of the draft component; `acos` (0x757e40) is hooked with binary64 libm (the SSE2 path 0x765200 returns a double)."""
     from vmem import VEH, Env
     import math as m_
     r = random.Random(seed)
@@ -247,13 +247,7 @@ def draft_feed(seed=113, n=240):
     for _ in range(n):
         e = Env()
 
-        def acos_hook(e_):
-            x = e_.st[0]
-            a = f32(1.0 + x)
-            b = f32(1.0 - x)
-            s = f32(m_.sqrt(f32(a * b)))
-            e_.st[0] = f32(m_.atan2(s, x))
-        e.hook(0x757E40, acos_hook, pops=0)
+        e.hook(0x757E40, lambda e_: e_.st.__setitem__(0, m_.acos(max(-1.0, min(1.0, e_.st[0])))), pops=0)
         D = VEH + 0x5D8
         V = VEH + 0x900
         inp = []

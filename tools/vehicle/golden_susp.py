@@ -178,7 +178,7 @@ def snapshot(seed=23, n=100):
     for _ in range(n):
         e = Env()
         e.hook(0x8BC000, lambda e_: None, pops=0)
-        e.hook(0x758980, lambda e_: e_.st.__setitem__(0, f32(math.acos(max(-1.0, min(1.0, e_.st[0]))))), pops=0)
+        e.hook(0x758980, lambda e_: e_.st.__setitem__(0, math.acos(max(-1.0, min(1.0, e_.st[0])))), pops=0)
         inp = []
         yaw, pit, rol = rnd_f(r, -3, 3), rnd_f(r, -0.3, 0.3), rnd_f(r, -0.3, 0.3)
         cy, sy, cp, sp, cr, sr = math.cos(yaw), math.sin(yaw), math.cos(pit), math.sin(pit), math.cos(rol), math.sin(rol)

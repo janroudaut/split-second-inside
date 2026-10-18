@@ -2,7 +2,8 @@
 
 It is a verification oracle for the Rust ports (never the game: no process, no protection involved). Floats: SSE scalar
 operations round to binary32; x87 operations round to binary32 after every operation (the process runs with the
-precision control word at 24 bits, docs/review/06b section 4.1). Transcendentals use libm in binary64 then round.
+precision control word at 24 bits, docs/review/06b section 4.1). Transcendentals (fsin, fcos, fptan, fpatan, f2xm1) leave their
+binary64 libm value on the stack unrounded, as the hardware leaves a 64-bit mantissa: the next arithmetic op rounds to 24 bits.
 
 Usage:  e = Emu(); e.write_f32(addr, v); r = e.call(0x8ce010, ecx=wheel, args=[...], ret_n=0x30); e.st0 / e.eax
 Hooks:  e.hook(addr, fn, pops=N)  -> fn(emu) replaces the function; N bytes of arguments are popped (ret N).
@@ -461,11 +462,11 @@ class Emu:
         elif mn == "fldz":
             self.fpush(0.0)
         elif mn == "fldl2e":
-            self.fpush(f32(1.4426950408889634))
+            self.fpush(1.4426950408889634)
         elif mn == "frndint":
             self.st[0] = float(round(self.st[0]))
         elif mn == "f2xm1":
-            self.st[0] = f32(2.0 ** self.st[0] - 1.0)
+            self.st[0] = math.expm1(self.st[0] * math.log(2.0))
         elif mn == "fscale":
             self.st[0] = f32(self.st[0] * 2.0 ** math.trunc(self.st[1]))
         elif mn == "fild":
@@ -494,19 +495,20 @@ class Emu:
         elif mn == "fsqrt":
             self.st[0] = f32(math.sqrt(self.st[0])) if self.st[0] >= 0 else math.nan
         elif mn == "fsin":
-            self.st[0] = f32(math.sin(self.st[0]))
+            self.st[0] = math.sin(self.st[0])
         elif mn == "fcos":
-            self.st[0] = f32(math.cos(self.st[0]))
+            self.st[0] = math.cos(self.st[0])
         elif mn == "fptan":
-            self.st[0] = f32(math.tan(self.st[0]))
+            self.st[0] = math.tan(self.st[0])
             self.fpush(1.0)
         elif mn == "fpatan":
-            r = f32(math.atan2(self.st[1], self.st[0]))
+            r = math.atan2(self.st[1], self.st[0])
             self.fpop()
             self.st[0] = r
         elif mn in ("fcom", "fcomp", "fucom", "fucomp", "fcompp", "fucompp"):
-            self.fcmp(self.st[0], self.st[self.fi(txt[0]) if txt else 1])
-            self.fpop()
+            self.fcmp(self.st[0], self.rf(self.ea(ops[0])) if mem else self.st[self.fi(txt[0]) if txt else 1])
+            if mn.endswith("p"):
+                self.fpop()
             if mn.endswith("pp"):
                 self.fpop()
         elif mn == "fnstsw":

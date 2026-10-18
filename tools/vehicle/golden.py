@@ -182,7 +182,7 @@ def drive(seed=11, n=60):
     rows = []
     for _ in range(n):
         e = Env()
-        e.hook(0x757E40, lambda e_: e_.st.__setitem__(0, f32(math.acos(max(-1.0, min(1.0, e_.st[0]))))), pops=0)
+        e.hook(0x757E40, lambda e_: e_.st.__setitem__(0, math.acos(max(-1.0, min(1.0, e_.st[0])))), pops=0)
         inp = []
         yaw, pit, rol = rnd_f(r, -3, 3), rnd_f(r, -0.15, 0.15), rnd_f(r, -0.15, 0.15)
         cy, sy, cp, sp, cr, sr = math.cos(yaw), math.sin(yaw), math.cos(pit), math.sin(pit), math.cos(rol), math.sin(rol)
@@ -281,7 +281,7 @@ def engine(seed=5, n=120):
     rows = []
     for _ in range(n):
         e = Env()
-        e.hook(0x757E40, lambda e_: e_.st.__setitem__(0, f32(math.acos(max(-1.0, min(1.0, e_.st[0]))))), pops=0)
+        e.hook(0x757E40, lambda e_: e_.st.__setitem__(0, math.acos(max(-1.0, min(1.0, e_.st[0])))), pops=0)
         inp = []
         yaw = rnd_f(r, -3, 3)
         c, s_ = math.cos(yaw), math.sin(yaw)
@@ -374,7 +374,7 @@ def truck(seed=3, n=120):
     M, BL, ST = 0x10000000, 0x22000000, 0x27000000
     for _ in range(n):
         e = Env()
-        e.hook(0x757E40, lambda e_: e_.st.__setitem__(0, f32(math.acos(max(-1.0, min(1.0, e_.st[0]))))), pops=0)
+        e.hook(0x757E40, lambda e_: e_.st.__setitem__(0, math.acos(max(-1.0, min(1.0, e_.st[0])))), pops=0)
         e.hook(0x82FDD0, lambda e_: None, pops=0)
         e.hook(0x82FA50, lambda e_: None, pops=4)
         calls_b13030 = []
@@ -531,6 +531,7 @@ def _handlers(name):
     return f
 
 
+FILES["motionstep"] = lambda: render(__import__("golden_motion").motion_step())
 FILES.update({"crashyawroll": _handlers("yawroll"), "crashroll": _handlers("roll"), "crashcorner2": _handlers("cornerroll"), "crashmachine2": _handlers("machine2"), "draftfeed": _handlers("draft_feed"), "boxpush": _handlers("box_push")})
 
 
