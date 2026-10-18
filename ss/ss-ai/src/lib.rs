@@ -9,7 +9,6 @@ pub mod dcb;
 pub mod difficulty;
 pub mod difficulty_gen;
 pub mod drivers;
-pub mod follow;
 pub mod lane;
 pub mod locate;
 pub mod manager;

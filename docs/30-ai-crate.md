@@ -22,7 +22,9 @@ was used for every transcription; Ghidra pseudo-code only located the functions 
 | `src/skill.rs` | rubber banding: `0x5276b0`, `0x527140`, `0x527470` |
 | `src/control.rs` | control chain `0x524ac0` and the abstract `VehicleControl` |
 | `src/manager.rs`, `src/queue.rs`, `src/player.rs` | update order, powerplay cooldown arming, 512-entry queue, driver kinds, contexts, actions (per flag), statistics |
-| `src/follow.rs` | **[inf]** aim point and destination speed on a closed line (Catmull-Rom resampling, look-ahead, cornering and braking speed); stands in for the follower of section 5b (docs/44) |
+| `src/lane.rs`, `src/locate.rs` | the AI track as the navigator sees it (`.lip` nodes, links, sections, positions) and the car locator (`0xa1aab0`, `0xa1a1a0`, `0xa1cd30`, `0xa1ac70`, desired offset `0x528570`); bit for bit against the interpreter (docs/44) |
+| `src/planner.rs` | `SSAI::cRoutePlanner`: hypotheses, route queue, fork choice by weight, first fix (`0x52dcc0` and callees); bit for bit against the interpreter (docs/44) |
+| `src/racing.rs` | the follower `0x522510`: predicted path of 25 entries, aim point, destination speed, look-ahead; bit for bit against the interpreter (section 5b) |
 | `src/params.rs`, `src/curve.rs` | `.params` reader (quoted names, `\'`, order prefixes `NNN;`, lists, ranges); the shared piecewise-linear curve |
 
 The generator is [`tools/ai/gen_ai_params.py`](../tools/ai/gen_ai_params.py) (`--check` compares with the committed files); it
@@ -192,46 +194,51 @@ above (brake). The abstract interface is `control::VehicleControl` (steer, throt
 `+0x1608`, lap `+0x1698`, lap fraction `+0x1604`, lap length `+0x15fc`, reference index `+0x15f4`, place `+0x163c`, yaw rate `+0x1634`
 (angular velocity dot up), speed limit `+0x160c`, flags `+0x169c`, `+0x169d`, `+0x169e`.
 
-## 5b. The follower that produces the aim point (read, not transcribed)
+## 5b. The follower that produces the aim point (transcribed in R4, wired in R4b)
 
 [obs] `cFollowCloseRacingLine` (vtable `0xbc17b4`, RTTI `0xd17294`) overrides these slots; addresses from the vtable bytes, checked by `check_ai_race.py`:
 slot 3 `0x522510` (update), 11 `0x51fe30` (default output record), 12 `0x5204c0` (destination speed), 16 `0x51fee0` (aim point), 17 `0x5227e0`
-(look-ahead distance), 18 `0x520b50`, 10 `0x527ee0` (builds the `cSSTrackNavigator`, shared by the nine `SSAI` followers).
+(look-ahead distance), 18 `0x520b50`, 10 `0x527ee0` (builds the `cSSTrackNavigator`, shared by the nine `SSAI` followers). The earlier reading of this section
+(a 20-entry table, "look-ahead from the vehicle bounds") was corrected by R4: the table has 25 entries, the "look-ahead" is a lateral offset in metres from
+the racing line, `0x6ace90` returns the AI manager (its difficulty block holds the maximum distance to the racing line as a fraction of the width) and the
+speed unit of `+0x15f8` is mph.
 
 ```mermaid
 flowchart TB
-    U["update 0x522510"] --> V{"navigator valid?<br/>0xa46960 / 0xa462c0"}
+    L["look-ahead (slot 17) 0x5227e0<br/>desired offset 0x528570, band by skill"] --> U
+    U["update 0x522510"] --> V{"navigator position valid?<br/>0xa46960 / 0xa462c0"}
     V -- no --> D["target = constants 0xd1f990.., speed 0"]
     V -- yes --> R{"car moved > sqrt(18) m from the stored point,<br/>or behind it"}
-    R -- yes --> T["rebuild the table of 20 predicted entries<br/>0x520f20, 0xa1df40, 0x5214d0, 0x521b10,<br/>0x520590, 0x51ffc0, 0x520100"]
+    R -- yes --> T["rebuild: 10 racing-line samples 10 m apart (0x5214d0),<br/>B-spline segments (0x521b10), 25 entries 3 m apart (0x520590),<br/>times and turn speeds (0x51ffc0), braking pass (0x520100)"]
     R -- no --> G
     T --> G["aim point: slot 16 0x51fee0<br/>speed: slot 12 0x5204c0"]
-    G --> O["output record: +4/+8/+0xc point, +0x14 speed,<br/>5 lane records copied for the statistics"]
+    G --> O["output record: +4/+8/+0xc point, +0x14 speed"]
 ```
 
-[obs] The table has 20 entries of 40 bytes at `this+0x20`: position (`+0x20..+0x28`), direction delta (`+0x30..+0x38`), speed (`+0x40`).
-`0x51fee0` returns `entry[i].position + k * entry[i].delta` with `k = DirectionFactorVsSkill(skill)` (curve object `0xd72718`, `0x579220`) and
-`i` the tweak global `0xd72808` ("Index of the predicted pos whose direction to use as target"); when the track position is outside `[0, 1]`
-(`0xa46960()+8`) and the car is not a human's (`+0x169e`) the entry of `0xd7280c` ("... when out of track") is returned raw. `0x5204c0` returns
-`entry[0xd72808].speed * IdealSpeedMultiplierVsSkill(skill)` (curve `0xd7278c`). `0x51ffc0` fills the entries' predicted time
-(`distance / speed`, accumulated; speed floor 60 from `0xba0d24`); `0x520100` post-processes the entries against the speed limit `+0x160c` through `0x527fe0` [?]. `0x5227e0` is the look-ahead
-distance stored at `this+0x18` (`AIStat_LookAhead`): the per-vehicle bounds `[+0x14c, +0x148]` of the object `0x6ace90(...)` interpolated by
-`1 - skill^2`, times the position fraction between two navigator nodes and 0.5, clamped.
+[obs] The table has 25 entries of 40 bytes at `this+0x20`: position (`+0x20..+0x28`), direction delta (`+0x30..+0x38`), speed (`+0x40`), time (`+0x44`).
+`0x51fee0` returns `entry[i].position + k * entry[i].delta` with `k = DirectionFactorVsSkill(skill)` (5 .. 40 m) and `i` = 4 (`0xd72808`); the entry
+`0xd7280c` = 15 is returned raw when the position is outside `[0, 1]` and the car is not a human's. `0x5204c0` returns `entry[4].speed * IdealSpeedMultiplierVsSkill(skill)` (1.5 .. 1.0).
+The turn speed of a segment interpolates the per-car "Max Speed for Turn Radius of 20 / 40 / 60 meters" and is kept in [60 mph, car+0x160c]; the braking pass brakes at
+15 m/s^2 (`0xd72814`). `0x5227e0` stores at `this+0x18` the lateral offset: the context's desired offset (`0x528570`: the car's own signed offset, clamped to the lane) minus
+the car's offset plus the car's offset clamped to `+-width * m / 2` where `m` is the difficulty block's fraction at the skill (`skill^2` blend).
+Everything is replayed against the interpreter (`tools/ai/golden_follow.py`, 60 rows = 240 updates = 160 rebuilds on 5 tracks, 0 mismatches).
 
-[?] The values of the three skill curves (they are registered with data-curve defaults by `0x51f780` and no extracted file overrides them), the
-two index globals, the builders of the table and the vehicle bounds `+0x148/+0x14c` are not read; the navigator accessors (`0xa1d5c0`, `0xa46340`,
-`0xa1db10`) walk the `.lip` graph whose link geometry is undecoded (docs/34 section 5: the two vec4 of a link are its bounding box, measured:
-a box containing both end nodes in every link of the 18 tracks, [obs] `tests/ai.rs`).
+[obs, R4b] What the context supplies: the planner position (`ctx+0x28`, docs/44 section 2), `ctx+0x6c` = `0x528570`, the two globals `0x791a10` /
+`0x791be0` (`RaceSetupOverlay/AI/Distance to keep the lane at the start of the race`, default 0 until set, and `RaceSetup/Game Mode/Type`; the test `distance >
+car+0x1608` with a mode of 0 or 1 makes the look-ahead the desired offset itself; the earlier "race-end check" name was wrong). [?] The obstacle code (`0x520f20`, `0x520a30`,
+`0x528cb0`, `0x521c50`, lane manager `0x529000`.. at follower `+0x10b0`) is not transcribed: `0x521c50` is the identity here and the obstacle offset is the "none" value.
 
 ## 6. Not done (documented TODO)
 
 | Item | Question |
 |---|---|
-| Track following | the exact predicted-path table (§5b: stride, indices, curves read; the builders `0x520f20`, `0x5214d0`, `0x521b10`, `0x520590` and the lane geometry of the `.lip` links are not); obstacle avoidance. `follow.rs` stands in for them **[inf]** (docs/44) |
+| Obstacle avoidance and lane manager | `0x520f20`, `0x520a30`, `0x528cb0`, `0x521c50` and the lane manager at follower `+0x10b0` (a 10 x 15 grid indexed by along and lateral, read by `0x528cb0`, **[inf]**), fed by the neighbour records of the car input (`+0x12e0..`): read, not transcribed (docs/44 section 7) |
+| Respawn trigger | the stuck monitor `0x52d3e0` has five states (idle, not moved, zero-weight section, wrong way, ...): only "not moved 2 m for more than 2 s" is modelled (docs/44) |
+| Drift action | `cDriftAction` and `cHoldFormationAction`, `cTurnAroundAction` are not transcribed |
 | Path `0x525530` | needs the `0xa47220(speed, index)` per-car curves |
 | Race script remainder | fake results, `0x51c6a0`, test modes |
 | Event queue | consumer; meaning of the two lists and kind 4 |
-| Cadence | exact AI dt (chapter 8, §3 point 6): the control step uses the constant 1/30, the pedal and PI steps use the dt of the record |
+| Cadence | [inf] once per frame of two fixed steps, dt = 1/30 (chapter 8 section 3; the control step uses the constant 1/30, the pedal and PI steps the dt of the record) |
 | Application of DCB increments, season profile | `0x7af690`, `0x7d7b50` |
 | Nemesis trucks, helicopter | only the construction lists are modelled |
 | `DriverSkill`, achievement levels | no consumer found |

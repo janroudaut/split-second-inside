@@ -22,26 +22,23 @@ const LEVELS: [(&str, &str); 11] = [
 ];
 
 #[test]
-fn the_pilot_line_closes_on_every_track_and_every_grid_has_eight_slots() {
-    let (mut lines, mut worst, mut grids, mut slots) = (0, 0.0f32, 0, 0);
+fn every_track_has_a_lane_and_every_grid_has_eight_slots() {
+    let (mut lanes, mut grids, mut slots) = (0, 0, 0);
     for (level, subs) in LEVELS {
         with_archives(level, |a| {
             for sub in subs.chars() {
-                let line = Ai::load_line(a, level, sub).unwrap();
-                let track = ss_sandbox::race::Track::load(a, level, sub).unwrap();
-                let gap = (line.length - track.circuit).abs() / track.circuit;
-                assert!(gap < 0.15, "{level} {sub}: line {} circuit {}", line.length, track.circuit);
-                worst = worst.max(gap);
-                lines += 1;
+                let lane = Ai::load_lane(a, level, sub).unwrap();
+                assert!(lane.links.len() > 50 && !lane.sections.is_empty(), "{level} {sub}");
                 let g = Entities::parse(&entry(a.main, &LevelFile::Entities(sub).path(level)).unwrap()).unwrap().start_grid().len();
+                lanes += 1;
                 grids += 1;
                 slots += g;
                 assert_eq!(g, 8);
             }
         });
     }
-    if lines > 0 {
-        println!("FIG ai.lines={lines} ai.line_vs_circuit_worst_pct={:.1} ai.grids={grids} ai.slots={slots}", worst * 100.0);
+    if lanes > 0 {
+        println!("FIG ai.lanes={lanes} ai.grids={grids} ai.slots={slots}");
     }
 }
 
@@ -111,14 +108,38 @@ struct Result {
     laps: Vec<Vec<f32>>,
     respawns: Vec<u32>,
     order: Vec<usize>,
+    /// Laps completed by each racer when the run stopped.
+    done: Vec<u32>,
+    circuit: f32,
 }
 
-fn race(a: &Archives, file: usize, skill: f32, laps: u32, max_s: u32) -> Result {
-    let o = Options { level: "graveyard".into(), race: true, laps, ai: Some(AiOptions { count: 7, file, skill, drive_player: true }), ..Options::default() };
+#[allow(clippy::too_many_arguments)]
+fn race(a: &Archives, level: &str, sub: char, file: usize, skill: f32, rubber_band: bool, laps: u32, max_s: u32) -> Result {
+    let count: usize = std::env::var("AI_COUNT").ok().and_then(|v| v.parse().ok()).unwrap_or(7);
+    let o = Options {
+        level: level.into(),
+        subtrack: sub,
+        race: true,
+        laps,
+        ai: Some(AiOptions { count, file, skill, drive_player: true, rubber_band, close_groundless: true }),
+        ..Options::default()
+    };
     let mut s = Sim::new(a, &o).unwrap();
     let all = |s: &Sim| s.finished_at.is_some() && s.ai.as_ref().unwrap().cars.iter().all(|c| c.finished_at.is_some());
-    for _ in 0..60 * max_s {
+    let trace = std::env::var("AI_TRACE").is_ok();
+    for t in 0..60 * max_s + 180 {
         s.tick(&Controls::default());
+        if trace && (t % 120 == 0 || (t > 2300 && t < 2700 && t % 30 == 0)) {
+            let ai = s.ai.as_ref().unwrap();
+            let w = &s.level.world;
+            let line: Vec<String> = std::iter::once((&s.car, ai.player.as_ref().unwrap())).chain(ai.cars.iter().map(|c| (&c.car, &c.pilot))).map(|(c, p)| {
+                let o = c.origin(w);
+                let (rt, pos) = p.route();
+                let tg = p.last.map_or(String::new(), |(t, d)| format!("aim=({:.0},{:.0}) v={:.0} d={:.1} la={:.1}", t.aim[0], t.aim[2], t.speed, d, t.lookahead));
+                format!("({:.0},{:.0},{:.0}) {:.0}mph r{} idle{:.1} {:?} {} {}", o.x, o.y, o.z, w.body(c.body).lin_vel.len() * 2.2369, p.respawns, p.idle().0, rt, pos.map_or(String::new(), |q| format!("l{} {:.2}/{:.2}", q.link, q.lateral, q.along)), tg)
+            }).collect();
+            eprintln!("t={:>4}s {}", t / 60, line.join(" | "));
+        }
         if all(&s) {
             break;
         }
@@ -133,7 +154,28 @@ fn race(a: &Archives, file: usize, skill: f32, laps: u32, max_s: u32) -> Result 
         laps: std::iter::once(lap(s.race.as_ref().unwrap())).chain(ai.cars.iter().map(|c| lap(&c.race))).collect(),
         respawns: std::iter::once(ai.player.as_ref().unwrap().respawns).chain(ai.cars.iter().map(|c| c.pilot.respawns)).collect(),
         order,
+        done: std::iter::once(s.race.as_ref().unwrap().laps_done).chain(ai.cars.iter().map(|c| c.race.laps_done)).collect(),
+        circuit: track.circuit,
     }
+}
+
+fn figures(key: &str, r: &Result) {
+    let done: Vec<f32> = r.finish.iter().flatten().copied().collect();
+    let all_laps: Vec<f32> = r.laps.iter().flatten().copied().collect();
+    let best = all_laps.iter().cloned().fold(f32::MAX, f32::min);
+    let mean = all_laps.iter().sum::<f32>() / all_laps.len().max(1) as f32;
+    println!(
+        "FIG ai.{key}.circuit_m={:.0} ai.{key}.finishers={} ai.{key}.first_s={:.1} ai.{key}.last_s={:.1} ai.{key}.best_lap_s={best:.1} ai.{key}.mean_lap_s={mean:.1} ai.{key}.laps_done={} ai.{key}.respawns={} ai.{key}.order={} ai.{key}.finish={} ai.{key}.lapsdone={:?}",
+        r.circuit,
+        done.len(),
+        done.iter().cloned().fold(f32::MAX, f32::min),
+        done.iter().cloned().fold(0.0, f32::max),
+        r.done.iter().sum::<u32>(),
+        r.respawns.iter().sum::<u32>(),
+        r.order.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(","),
+        r.finish.iter().map(|x| x.map_or("-".into(), |v| format!("{v:.1}"))).collect::<Vec<_>>().join(","),
+        r.done
+    );
 }
 
 /// AI cars alone (the player's car is driven by the same pilot) on graveyard A: the five difficulty files at skill 0.8, the default file at
@@ -143,20 +185,119 @@ fn race(a: &Archives, file: usize, skill: f32, laps: u32, max_s: u32) -> Result 
 fn ai_only_races_on_graveyard() {
     let runs: Vec<(usize, f32, u32)> = vec![(0, 0.8, 2), (1, 0.8, 1), (2, 0.8, 1), (3, 0.8, 1), (4, 0.8, 1), (0, 0.55, 1), (0, 1.0, 1)];
     for (file, skill, laps) in runs {
-        let Some(r) = with_archives("graveyard", |a| race(a, file, skill, laps, 420)) else { return eprintln!("game data absent: skipped") };
-        let done: Vec<f32> = r.finish.iter().flatten().copied().collect();
-        let all_laps: Vec<f32> = r.laps.iter().flatten().copied().collect();
-        let best = all_laps.iter().cloned().fold(f32::MAX, f32::min);
-        let mean = all_laps.iter().sum::<f32>() / all_laps.len().max(1) as f32;
-        let key = format!("f{file}.s{}.l{laps}", (skill * 100.0) as u32);
-        println!(
-            "FIG ai.{key}.finishers={} ai.{key}.first_s={:.1} ai.{key}.last_s={:.1} ai.{key}.best_lap_s={best:.1} ai.{key}.mean_lap_s={mean:.1} ai.{key}.respawns={} ai.{key}.order={}",
-            done.len(),
-            done.iter().cloned().fold(f32::MAX, f32::min),
-            done.iter().cloned().fold(0.0, f32::max),
-            r.respawns.iter().sum::<u32>(),
-            r.order.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",")
-        );
-        assert_eq!(done.len(), 8, "{key}: every racer finishes");
+        let Some(r) = with_archives("graveyard", |a| race(a, "graveyard", 'a', file, skill, true, laps, 420)) else { return eprintln!("game data absent: skipped") };
+        figures(&format!("f{file}.s{}.l{laps}", (skill * 100.0) as u32), &r);
+        assert_eq!(r.finish.iter().flatten().count(), 8, "every racer finishes");
     }
+}
+
+/// One lap of an AI-only race on one subtrack, a quick look: `AI_LEVEL=graveyard AI_SUB=a cargo test --release -p ss-sandbox --test ai probe -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn probe() {
+    let (level, sub) = (std::env::var("AI_LEVEL").unwrap_or("graveyard".into()), std::env::var("AI_SUB").unwrap_or("a".into()).chars().next().unwrap());
+    let max_s: u32 = std::env::var("AI_SECS").ok().and_then(|v| v.parse().ok()).unwrap_or(300);
+    let rb = std::env::var("AI_RB").map_or(true, |v| v != "0");
+    let Some(r) = with_archives(&level, |a| race(a, &level, sub, 0, 0.8, rb, 1, max_s)) else { return eprintln!("game data absent: skipped") };
+    figures(&format!("probe.{level}.{sub}"), &r);
+}
+
+/// Where the physics world has no ground under the lane (nodes whose downward ray from 6 m above finds nothing within 12 m), by section.
+#[test]
+#[ignore]
+fn ground_under_the_lane() {
+    for (level, subs) in LEVELS {
+      for sub in subs.chars() {
+        let level = level.to_string();
+        with_archives(&level, |a| {
+        let o = Options { level: level.clone(), subtrack: sub, race: true, ..Options::default() };
+        let mut s = Sim::new(a, &o).unwrap();
+        let lane = Ai::load_lane(a, &level, sub).unwrap();
+        let mut added = 0;
+        if std::env::var("AI_PP").is_ok() {
+            if let Some(b) = entry(a.main, &LevelFile::PowerplayBodies(sub).path(&level)) {
+                for pb in ss_driving::props::parse_bodies(&b).unwrap() {
+                    if let Some(shape) = pb.shape.clone() {
+                        let mut d = ss_physics::BodyDesc::new(shape, pb.tf, ss_physics::MotionType::Keyframed).material(pb.friction, pb.restitution);
+                        d.mass = 0.0;
+                        s.level.world.add_body(d);
+                        added += 1;
+                    }
+                }
+            }
+        }
+        let mut bad = std::collections::BTreeMap::<usize, Vec<usize>>::new();
+        for (i, l) in lane.links.iter().enumerate() {
+            let n = &lane.nodes[l.start];
+            let from = ss_physics::v3(n.pos[0], n.pos[1] + 6.0, n.pos[2]);
+            let to = ss_physics::v3(n.pos[0], n.pos[1] - 12.0, n.pos[2]);
+            let hit = s.level.world.cast_ray(from, to, ss_physics::filter::info(ss_physics::filter::LAYER_CARWHEELS, 0), None);
+            if hit.is_none() {
+                bad.entry(l.section).or_default().push(i);
+            }
+        }
+        println!("{level} {sub}: +{added} bodies, no ground under {} of {} links; by section: {:?}", bad.values().map(Vec::len).sum::<usize>(), lane.links.len(), bad);
+        });
+      }
+    }
+}
+
+/// Powerplay bodies of a subtrack near a point: `AI_LEVEL AI_SUB AI_AT=x,y,z`.
+#[test]
+#[ignore]
+fn bodies_near() {
+    let (level, sub) = (std::env::var("AI_LEVEL").unwrap_or("graveyard".into()), std::env::var("AI_SUB").unwrap_or("a".into()).chars().next().unwrap());
+    let at: Vec<f32> = std::env::var("AI_AT").unwrap_or("790,150,-640".into()).split(',').map(|v| v.parse().unwrap()).collect();
+    with_archives(&level, |a| {
+        let b = entry(a.main, &LevelFile::PowerplayBodies(sub).path(&level)).unwrap();
+        let mut w = ss_physics::World::shipped();
+        for pb in ss_driving::props::parse_bodies(&b).unwrap() {
+            let name = pb.name.clone();
+            let Some(shape) = pb.shape.clone() else { println!("{name}: no shape at {:?}", pb.tf.pos); continue };
+            let mut d = ss_physics::BodyDesc::new(shape, pb.tf, ss_physics::MotionType::Keyframed);
+            d.mass = 0.0;
+            let id = w.add_body(d);
+            let bb = w.aabb_of(id);
+            let c = |lo: f32, hi: f32, p: f32| p >= lo - 40.0 && p <= hi + 40.0;
+            if c(bb.min.x, bb.max.x, at[0]) && c(bb.min.y, bb.max.y, at[1]) && c(bb.min.z, bb.max.z, at[2]) {
+                println!("{name}: {:?} .. {:?}", bb.min, bb.max);
+            }
+        }
+    });
+}
+
+/// One lap of an AI-only race with 8 cars on the first subtrack of each of the 11 levels (rubber banding on, skill 0.8, default difficulty file).
+/// About ten minutes in release: `cargo test --release -p ss-sandbox --test ai all_levels -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn all_levels() {
+    for (level, subs) in LEVELS {
+        let sub = subs.chars().next().unwrap();
+        let Some(r) = with_archives(level, |a| race(a, level, sub, 0, 0.8, true, 1, 600)) else { return eprintln!("game data absent: skipped") };
+        figures(&format!("{level}.{sub}"), &r);
+    }
+}
+
+#[test]
+#[ignore]
+fn ticks_without_ai() {
+    let (level, sub) = (std::env::var("AI_LEVEL").unwrap_or("graveyard".into()), std::env::var("AI_SUB").unwrap_or("a".into()).chars().next().unwrap());
+    with_archives(&level, |a| {
+        let o = Options { level: level.clone(), subtrack: sub, race: true, ..Options::default() };
+        let mut s = Sim::new(a, &o).unwrap();
+        let t0 = std::time::Instant::now();
+        for t in 0..400 {
+            if std::env::var("AI_SPLIT").is_ok() {
+                s.level.world.step();
+                eprintln!("tick {t} world step done {:?}", t0.elapsed());
+                let _ = s.car.update(&mut s.level.world, &Controls::default(), &s.level.materials, ss_physics::FIXED_DT);
+                eprintln!("tick {t} car update done {:?}", t0.elapsed());
+            } else {
+                s.tick(&Controls::default());
+            }
+            if t % 20 == 0 {
+                eprintln!("tick {t} {:?}", t0.elapsed());
+            }
+        }
+    });
 }

@@ -150,6 +150,11 @@ impl Planner {
         self.pos.as_ref()
     }
 
+    /// `0xa462c0`: the planner position when it is valid: set, and its section is in the route.
+    pub fn valid_position(&self, lane: &Lane) -> Option<&Position> {
+        self.pos.as_ref().filter(|p| self.route.contains(&lane.links[p.link].section))
+    }
+
     fn front_is(&self, sec: usize) -> bool {
         self.route.first() == Some(&sec)
     }
@@ -458,7 +463,7 @@ impl Planner {
         let mut chosen: Option<Position> = None;
         let mut done = false;
         if !self.hyps.is_empty() {
-            let off = self.pos.as_ref().map_or(0.0, |p| self.route_distance(lane, p));
+            let off = self.valid_position(lane).map_or(0.0, |p| self.route_distance(lane, p));
             for pass in 0..2usize {
                 if pass == 1 && self.route.len() <= 1 {
                     break;
@@ -561,7 +566,7 @@ impl Planner {
 
     /// `0x52dc40`.
     fn replan(&mut self, lane: &Lane, car: &CarInput, rng: &mut Rng) {
-        if let Some(p) = self.pos.clone() {
+        if let Some(p) = self.valid_position(lane).cloned() {
             self.build_query(car, rng);
             self.jump(lane, p, rng);
         }

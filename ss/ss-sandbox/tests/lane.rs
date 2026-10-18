@@ -163,6 +163,8 @@ fn the_follower_update_matches_the_executable() {
                 speed: f(&i, &format!("fspeedin{step}")),
                 skill: f(&i, "fskill"),
                 speed_limit: f(&i, "flimit"),
+                travelled: f(&i, "ftrav"),
+                start: ss_ai::racing::StartLane { distance: f(&i, "ftweak"), mode: i["mode"] },
                 human: i["human"] != 0,
                 flag_169f: i["f169f"] != 0,
             };

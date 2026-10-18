@@ -31,6 +31,7 @@ from lane_emu import LINKS, build  # noqa: E402
 OUT_TSV = os.path.join(ROOT, "specs/data/ai-golden-follow.tsv")
 FOL, CTX, OWNER, MGR, PCI, CAR, OUT, STATE, LREC, ROUTE = 0x50000000, 0x51000000, 0x52000000, 0x53000000, 0x54000000, 0x55000000, 0x56000000, 0x57000000, 0x58000000, 0x59000000
 CP = STATE + 0x50
+START = 0x5A000000
 STEPS = 4
 TRACKS = (("nem_training", "a"), ("graveyard", "a"), ("docks", "b"), ("powerplant", "b"))
 
@@ -45,8 +46,8 @@ def stubs(e):
     def avoid(m):
         m.st = [m.rf(m.regs["esp"] + 4)]
     e.hook(0x521C50, avoid, pops=8)
-    e.hook(0x791A10, lambda m: m.fpush(1.0e9), pops=0)
-    e.hook(0x791BE0, lambda m: m.regs.__setitem__("eax", 2), pops=0)
+    e.hook(0x791A10, lambda m: m.fpush(m.rf(START)), pops=0)
+    e.hook(0x791BE0, lambda m: m.regs.__setitem__("eax", m.r32(START + 4)), pops=0)
 
     def memcpy(m):
         d, s_, n = m.arg(0), m.arg(1), m.arg(2)
@@ -125,13 +126,18 @@ def case(e, g, r, name, lip):
     e.wf(CAR + 0x15F8, speed)
     e.wf(CAR + 0x160C, limit)
     e.wf(CAR + 0x1618, skill)
-    e.wf(CAR + 0x1608, 0.0)
+    tweak = f32(r.choice([0.0, 1.0e9, 60.0, 30.0]))
+    mode = r.choice([0, 1, 2, 3, 5])
+    travelled = f32(r.choice([0.0, 10.0, 50.0, 100.0]))
+    e.wf(START, tweak)
+    e.w32(START + 4, mode)
+    e.wf(CAR + 0x1608, travelled)
     e.wb(CAR + 0x169E, bytes([int(human)]))
     e.wb(CAR + 0x169F, bytes([int(flag169f)]))
     # several updates: the car moves along the track between them (the navigator position advances by 0.5 to 6 m)
     ins = [("link", li), ("flat", lat), ("falong", t), ("nroute", len(route))] + [("rt%d" % k, s_) for k, s_ in enumerate(route)]
     ins += [("fskill", skill), ("flimit", limit), ("human", int(human)), ("f169f", int(flag169f)), ("fdesired", desired), ("fband0", band[0]), ("fband1", band[1]),
-            ("fs20", speeds[0]), ("fs40", speeds[1]), ("fs60", speeds[2])]
+            ("fs20", speeds[0]), ("fs40", speeds[1]), ("fs60", speeds[2]), ("ftweak", tweak), ("mode", mode), ("ftrav", travelled)]
     outs = []
     for step in range(STEPS):
         if step > 0:

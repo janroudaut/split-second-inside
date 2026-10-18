@@ -45,6 +45,21 @@ struct Segment {
     len: f32,
 }
 
+/// The two globals the look-ahead reads (`0x791a10`, `0x791be0`): the tweak `RaceSetupOverlay/AI/Distance to keep the lane at the start of the
+/// race` (0 until set) and the race setup's `Game Mode/Type`. While the car has covered less than the distance and the mode is 0 or 1 the
+/// look-ahead is the context's desired offset itself.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StartLane {
+    pub distance: f32,
+    pub mode: u32,
+}
+
+impl Default for StartLane {
+    fn default() -> Self {
+        StartLane { distance: 0.0, mode: 2 }
+    }
+}
+
 /// The input record of the car (`cAIPlayerInput`) fields the follower reads.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct CarState {
@@ -58,6 +73,9 @@ pub struct CarState {
     pub skill: f32,
     /// +0x160c, mph.
     pub speed_limit: f32,
+    /// +0x1608: distance covered (metres along the track).
+    pub travelled: f32,
+    pub start: StartLane,
     /// +0x169e: a human's car.
     pub human: bool,
     /// +0x169f.
@@ -183,12 +201,17 @@ pub fn speed_for_radius(radius: f32, s: [f32; 3]) -> f32 {
 }
 
 impl Follower {
-    /// `0x5227e0`, without the obstacle code and with `desired` (`ctx+0x6c`) as the lane offset the car wants.
+    /// `0x5227e0`: the lateral offset from the racing line the predicted points converge to. The obstacle post-process `0x521c50` is not
+    /// transcribed (identity); `desired` is the driving context's offset `ctx+0x6c` (`Lane::desired_offset`).
     pub fn compute_lookahead(&mut self, lane: &Lane, cp: &Position, car: &CarState, band: LineBand, desired: f32) {
-        self.lookahead = if self.obstacle_offset != -1000.0 {
-            self.obstacle_offset
+        if self.obstacle_offset != -1000.0 {
+            self.lookahead = self.obstacle_offset;
+            return;
+        }
+        let off = lane.offset_m(cp);
+        self.lookahead = if car.start.distance > car.travelled && car.start.mode < 2 {
+            desired
         } else {
-            let off = lane.offset_m(cp);
             let s2 = car.skill * car.skill;
             let m = (band.skill0 - band.skill1) * (1.0 - s2) + band.skill1;
             let l = &lane.links[cp.link];

@@ -93,7 +93,10 @@ impl Sim {
         let origin = v3(p[0], p[1], p[2]);
         let car = Car::spawn(&mut level.world, spec, origin, q);
         let (track, race) = if o.race || o.ai.is_some() { (Some(Track::load(a, lv, o.subtrack)?), Some(Race::new(o.laps))) } else { (None, None) };
-        let ai = o.ai.as_ref().map(|ao| Ai::new(a, ao, lv, o.subtrack, o.laps, o.slot, &car.spec, &mut level.world)).transpose()?;
+        let ai = match (&o.ai, &track) {
+            (Some(ao), Some(t)) => Some(Ai::new(a, ao, lv, o.subtrack, o.laps, o.slot, &o.car, &car.spec, t, &mut level.world)?),
+            _ => None,
+        };
         Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, finished_at: None, rewind: CarRewind::default(), buttons: Buttons::default(), last_report: Report::default() })
     }
 
@@ -118,26 +121,30 @@ impl Sim {
         if hand_back {
             self.rewind.hand_back_left -= FIXED_DT;
         }
-        if let (Some(Ai { player: Some(p), line, .. }), false) = (&mut self.ai, busy) {
-            if let Some((o, q)) = p.unstick(&self.level.world, &self.car, line) {
+        if let (Some(ai), false) = (&mut self.ai, busy) {
+            if let Some((o, q)) = ai.player_unstick(&self.level.world, &self.car) {
                 self.car.respawn(&mut self.level.world, o, q);
                 self.rewind.manager.restart();
                 teleported = true;
             }
         }
-        let drive = match (&mut self.ai, &self.track) {
+        let drive = match &mut self.ai {
             _ if busy || hand_back => Controls::default(),
-            (Some(Ai { player: Some(p), line, speed_factor, .. }), _) => p.controls(&self.level.world, &self.car, line, *speed_factor),
+            Some(ai) if ai.player.is_some() => ai.player_controls(&self.level.world, &self.car, self.ticks).unwrap_or(*c),
             _ => *c,
         };
-        let go = self.race.as_ref().is_some_and(|r| r.phase == crate::race::Phase::Racing);
+        let started = self.race.as_ref().is_some_and(|r| r.phase != crate::race::Phase::Countdown);
         let tick = self.ticks;
+        let player = match (&self.race, &self.track) {
+            (Some(r), Some(t)) => (self.finished_at, r.distance(t)),
+            _ => (None, 0.0),
+        };
         let step = self.rewind.substep(&mut self.level.world, &mut self.car, |w, car| {
             w.step();
             let r = car.update(w, &drive, &self.level.materials, FIXED_DT);
             self.last_report = r;
             if let (Some(ai), Some(track)) = (&mut self.ai, &self.track) {
-                ai.update(w, &self.level.materials, track, go, tick);
+                ai.update(w, &self.level.materials, track, started, tick, player);
             }
         });
         self.ticks += 1;
