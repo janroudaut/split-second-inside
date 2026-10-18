@@ -2032,6 +2032,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "ss-settings"
+version = "0.1.0"
+dependencies = [
+ "ss-display",
+]
+[[package]]
 name = "ss-shader"
 version = "0.1.0"
 dependencies = [

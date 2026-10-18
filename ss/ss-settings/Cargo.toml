@@ -1,0 +1,7 @@
+[package]
+name = "ss-settings"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ss-display = { path = "../ss-display" }
