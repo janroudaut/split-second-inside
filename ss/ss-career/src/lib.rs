@@ -11,7 +11,7 @@ pub mod leaf;
 pub mod original;
 pub mod profile;
 
-pub use career::{Career, EventState, Reward};
+pub use career::{Career, EventState, Outcome, Reward};
 pub use data::{Catalog, Criterion, Event, EventKind, Season};
 pub use profile::{EpisodeProgress, EventResult, Profile};
 pub use ss_settings::Storage;

@@ -18,6 +18,16 @@ pub struct Reward {
     pub points: i32,
 }
 
+/// What a finished race hands to the career: `order[n]` is the racer that finished n-th (0 = the human), `score` -1 when the mode has none,
+/// `stats` the seven counters of an episode gained during the race.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Outcome {
+    pub order: Vec<usize>,
+    pub time: f32,
+    pub score: i32,
+    pub stats: [i32; 7],
+}
+
 #[derive(Clone, Debug)]
 pub struct Career {
     pub season: Season,
@@ -112,9 +122,15 @@ impl Career {
         self.credits_where(|_, _| true)
     }
 
-    /// The human driver's championship points: row 0 of the table, negative cells count as zero.
+    /// Points of a driver: each cell of the championship table holds a finishing position, -1 for none, indexing `ChampionshipPointRewards`
+    /// (`FUN_00775fe0` sums `rewards[cell]` over the twelve episodes).
+    fn driver_points(&self, driver: usize) -> i32 {
+        self.profile.champ_table[driver].iter().filter(|&&c| c >= 0).map(|&c| self.season.point_rewards.get(c as usize).copied().unwrap_or(0)).sum()
+    }
+
+    /// The human driver's championship points: row 0 of the table.
     pub fn total_points(&self) -> i32 {
-        self.profile.champ_table[0].iter().map(|&p| p.max(0) as i32).sum()
+        self.driver_points(0)
     }
 
     pub fn event_state(&self, ep: usize, ev: usize) -> EventState {
@@ -161,31 +177,42 @@ impl Career {
             *d += s;
         }
         let points = if self.event(ep, ev).map(|e| e.kind) == Some(EventKind::Championship) { self.season.point_rewards.get(position.max(0) as usize).copied().unwrap_or(0) } else { 0 };
-        if self.event(ep, ev).map(|e| e.kind) == Some(EventKind::Championship) {
-            let cell = &mut self.profile.champ_table[0][ep];
-            *cell = (*cell).max(points as i16);
-            self.rebuild_leaderboard();
-        }
         self.assign_play_order();
         Reward { credits: self.total_credits() - before, points }
     }
 
-    /// Writes the championship standings of an episode: `order[n]` is the driver (0 = the human) that finished n-th.
-    pub fn record_championship(&mut self, ep: usize, order: &[usize]) {
-        if ep >= EPISODES {
-            return;
+    /// Result hook of a finished season event: the human's position goes through [`Career::record_result`]; a championship event then writes
+    /// the standings of all drivers (`FUN_00801440`).
+    pub fn finish_event(&mut self, ep: usize, ev: usize, o: &Outcome) -> Reward {
+        let Some(position) = o.order.iter().position(|&d| d == 0) else { return Reward::default() };
+        let r = self.record_result(ep, ev, position as i32, o.score, o.time, o.stats);
+        if self.event(ep, ev).map(|e| e.kind) == Some(EventKind::Championship) && self.event_state(ep, ev) != EventState::Locked {
+            self.record_championship(ep, &o.order);
+        }
+        r
+    }
+
+    /// Championship event end (`FUN_00801440`): `order[n]` is the driver (0 = the human) that finished n-th. Nothing is written unless the human
+    /// is on the podium and beats the stored cell (or there is none); then every driver's cell takes its finishing position.
+    /// Returns whether the table changed.
+    pub fn record_championship(&mut self, ep: usize, order: &[usize]) -> bool {
+        let Some(human) = order.iter().position(|&d| d == 0).filter(|&p| ep < EPISODES && p < 3) else { return false };
+        let old = self.profile.champ_table[0][ep];
+        if old >= 0 && human as i16 >= old {
+            return false;
         }
         for (pos, &driver) in order.iter().enumerate().take(PLAYERS) {
             if driver < PLAYERS {
-                self.profile.champ_table[driver][ep] = self.season.point_rewards.get(pos).copied().unwrap_or(0) as i16;
+                self.profile.champ_table[driver][ep] = pos as i16;
             }
         }
         self.rebuild_leaderboard();
+        true
     }
 
     /// The standings of `FUN_00776160`: per driver the sum of the earned cells, best first, the previous table dropped.
     fn rebuild_leaderboard(&mut self) {
-        let mut board: Vec<(i32, i32)> = (0..PLAYERS).map(|d| (d as i32, self.profile.champ_table[d].iter().map(|&p| p.max(0) as i32).sum())).collect();
+        let mut board: Vec<(i32, i32)> = (0..PLAYERS).map(|d| (d as i32, self.driver_points(d))).collect();
         board.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
         self.profile.leaderboard = board;
     }
@@ -267,19 +294,39 @@ mod tests {
             c.record_result(0, ev, 0, 0, 0.0, [0; 7]);
         }
         assert_eq!(c.record_result(0, 5, 0, 0, 0.0, [0; 7]).points, 8);
+        assert!(c.record_championship(0, &[0, 3, 1]));
         assert_eq!((c.total_points(), c.profile.leaderboard[0]), (8, (0, 8)));
         assert!(c.unlocked_cars().contains(&"e".to_string()), "8 points and one finished episode");
         c.record_result(0, 5, 1, 0, 0.0, [0; 7]);
-        assert_eq!(c.total_points(), 8, "a worse run never lowers the points");
+        assert!(!c.record_championship(0, &[3, 0, 1]), "a worse run never lowers the points");
+        assert_eq!(c.total_points(), 8);
+    }
+
+    #[test]
+    fn finish_event_records_the_position_and_the_standings() {
+        let mut c = Career::new(season(), Profile::named("x"));
+        let out = |order: &[usize]| Outcome { order: order.to_vec(), time: 61.5, score: -1, stats: [0; 7] };
+        assert_eq!(c.finish_event(0, 0, &out(&[2, 0, 1])).credits, 40);
+        assert_eq!(c.profile.episodes[0].events[0].position, 1);
+        assert_eq!(c.finish_event(0, 5, &out(&[0, 1])), Reward::default(), "a locked event records nothing");
+        for ev in 1..5 {
+            c.finish_event(0, ev, &out(&[0, 1]));
+        }
+        assert_eq!(c.finish_event(0, 5, &out(&[1, 0])).points, 7);
+        assert_eq!((c.total_points(), c.profile.champ_table[1][0]), (7, 0));
+        assert!(c.episode_open(1), "the podium finishes the episode");
+        assert_eq!(c.finish_event(0, 0, &out(&[1, 2])), Reward::default(), "the human is absent");
     }
 
     #[test]
     fn the_championship_table_feeds_the_elite_cars() {
         let mut c = Career::new(season(), Profile::named("x"));
-        c.record_championship(0, &[0, 3, 1]);
+        assert!(c.record_championship(0, &[0, 3, 1]));
         assert_eq!(c.total_points(), 8);
         assert_eq!(c.profile.leaderboard[0], (0, 8));
-        assert_eq!(c.profile.champ_table[3][0], 7);
+        assert_eq!(c.profile.champ_table[3][0], 1, "the cell is the position, worth 7 points");
+        assert_eq!(c.profile.leaderboard[1], (3, 7));
+        assert!(!c.record_championship(1, &[3, 4, 5, 0]), "off the podium: nothing written");
         assert!(!c.unlocked_cars().contains(&"e".to_string()), "no finished episode yet");
         c.profile.episodes[0].events[5].position = 0;
         assert!(c.unlocked_cars().contains(&"e".to_string()));
