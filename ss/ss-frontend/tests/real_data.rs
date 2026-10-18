@@ -57,6 +57,26 @@ fn the_front_end_bank_has_real_pixels() {
 }
 
 #[test]
+fn the_streamtex_files_give_the_doubled_banks_their_full_images() {
+    use ss_assets::texture::Sxet;
+    let Some(src) = dir() else { return };
+    for (sxet, stream) in std::iter::once(ss_frontend::screens::path::HUD).chain(ss_frontend::screens::path::INGAME) {
+        let bytes = src.read(sxet).unwrap();
+        let sx = Sxet::parse(&bytes).unwrap();
+        assert!(sx.has_streamtex_halves(), "{sxet}");
+        let bank = ss_frontend::screens::load_bank(&src, [(sxet, stream)]).unwrap();
+        let n = sx.entries.len() / 2;
+        let wide = (0..n).filter(|&j| sx.entries[j + n].width * sx.entries[j + n].height > 1 && sx.entries[j + n].faces == 1).count();
+        assert_eq!(bank.len(), wide, "{sxet}: {n} entries");
+    }
+    let hud = ss_frontend::screens::load_bank(&src, [ss_frontend::screens::path::HUD]).unwrap();
+    assert_eq!(hud.len(), 116);
+    let b = hud.get("Dials_Info_Brackets").unwrap();
+    assert_eq!((b.w, b.h), (128, 128));
+    assert!(b.rgba.chunks_exact(4).any(|p| p[3] > 200));
+}
+
+#[test]
 fn text_metrics_reach_the_movie() {
     let Some(src) = dir() else { return };
     let a = Assets::load(&src, Language::French).unwrap();

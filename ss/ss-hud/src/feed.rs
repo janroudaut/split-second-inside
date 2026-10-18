@@ -137,6 +137,11 @@ impl HudMovies {
         h
     }
 
+    /// Binds the external images of the three movies through `lookup(stem)`; returns how many bitmaps are bound.
+    pub fn attach_bitmaps(&mut self, mut lookup: impl FnMut(&str) -> Option<crate::Image>) -> usize {
+        [&mut self.info, &mut self.power, &mut self.message].into_iter().map(|m| m.attach_bitmaps(&mut lookup)).sum()
+    }
+
     fn start(&mut self, l: Layout) {
         let (i, p) = (&mut self.info, &mut self.power);
         call(i, "SetMode", &[Arg::Num(0.0)]);

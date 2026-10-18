@@ -1,8 +1,10 @@
 //! The in-race HUD of the sandbox (docs/43): `Hud` race data into the `ss-hud` movies, drawn by the `ss-render` overlay pass.
 use crate::archives::entry;
+use crate::menu::ResidentSource;
 use crate::race::Hud;
 use ss_assets::ark::ArkSource;
 use ss_gfx_formats::GfxFile;
+use ss_frontend::screens::{load_bank, path};
 use ss_hud::feed::{HudMovies, Labels, RaceHud, CHASE_QUICKRACE};
 use ss_hud::{Canvas, FontLib, Options};
 use ss_render::overlay::Overlay;
@@ -24,7 +26,9 @@ fn gfx(a: &dyn ArkSource, path: &str) -> Result<GfxFile, String> {
 impl HudLayer {
     pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat, resident: &dyn ArkSource, labels: Labels) -> Result<HudLayer, String> {
         let lib = FontLib::new(&gfx(resident, "ui/fonts/gfxfontlib.gfx")?);
-        let movies = HudMovies::new(&gfx(resident, "ui/hud/dialsinfo.gfx")?, &gfx(resident, "ui/hud/dialspower.gfx")?, &gfx(resident, "ui/hud/hud.gfx")?, &lib, labels, CHASE_QUICKRACE);
+        let mut movies = HudMovies::new(&gfx(resident, "ui/hud/dialsinfo.gfx")?, &gfx(resident, "ui/hud/dialspower.gfx")?, &gfx(resident, "ui/hud/hud.gfx")?, &lib, labels, CHASE_QUICKRACE);
+        let bank = load_bank(&ResidentSource(resident), [path::HUD]).ok_or("ui/hud/textures/hud.textures: unreadable")?;
+        movies.attach_bitmaps(|stem| bank.get(stem).cloned());
         Ok(HudLayer { movies, overlay: Overlay::new(device, format) })
     }
 

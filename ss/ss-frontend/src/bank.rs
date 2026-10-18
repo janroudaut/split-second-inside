@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use ss_assets::bcdecode;
-use ss_assets::texture::{Dds, PixelFormat, Sxet};
+use ss_assets::texture::{streamtex_images, Dds, Dim, PixelFormat, Sxet};
 use ss_hud::Image;
 
 #[derive(Default)]
@@ -49,10 +49,21 @@ pub fn decode_dds(d: &Dds<'_>) -> Option<Image> {
 impl Bank {
     /// Adds every embedded image of a container that has a name tail.
     pub fn add_sxet(&mut self, bytes: &[u8]) -> Option<usize> {
+        self.add_sxet_streamed(bytes, None)
+    }
+
+    /// Like [`Bank::add_sxet`]; `streamtex` is the container's `.streamtex` entry (docs/47 section 5), which replaces the 1 x 1 stub of a
+    /// resident doubled container by the full image of the same name.
+    pub fn add_sxet_streamed(&mut self, bytes: &[u8], streamtex: Option<&[u8]>) -> Option<usize> {
         let s = Sxet::parse(bytes).ok()?;
+        let full = streamtex.filter(|_| s.has_streamtex_halves()).and_then(|d| streamtex_images(d).ok().map(|r| (d, r)));
         let mut added = 0;
         for (i, (_, name)) in s.names.iter().enumerate() {
-            let img = s.dds(bytes, i).ok().filter(|d| d.width * d.height > 1 && d.dim == ss_assets::texture::Dim::D2).and_then(|d| decode_dds(&d));
+            let dds = match &full {
+                Some((d, r)) => r.get(i).and_then(|r| Dds::parse(&d[r.clone()]).ok()),
+                None => s.dds(bytes, i).ok().filter(|d| d.width * d.height > 1),
+            };
+            let img = dds.filter(|d| d.dim == Dim::D2).and_then(|d| decode_dds(&d));
             match img {
                 Some(img) => {
                     self.images.insert(stem(name), img);

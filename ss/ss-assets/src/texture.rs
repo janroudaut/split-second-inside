@@ -193,6 +193,22 @@ pub fn streamed_bin(d: &[u8]) -> Result<Dds<'_>> {
     Ok(t)
 }
 
+/// A `.streamtex` entry: `u32 size | DDS` repeated to the end of the file; the byte range of each DDS.
+pub fn streamtex_images(d: &[u8]) -> Result<Vec<Range<usize>>> {
+    let mut out = Vec::new();
+    let mut p = 0;
+    while p < d.len() {
+        let size = u32_at(d, p)? as usize;
+        let end = p.saturating_add(4).saturating_add(size);
+        if d.get(p + 4..p + 8) != Some(b"DDS ") || end > d.len() {
+            return err("streamtex image", p);
+        }
+        out.push(p + 4..end);
+        p = end;
+    }
+    Ok(out)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SxetEntry {
     pub hash: u32,
@@ -301,6 +317,13 @@ impl Sxet {
         self.entry_image.get(k).copied().flatten()
     }
 
+    /// Resident doubled container (all 87): entry `j + n/2` has the hash of entry `j` and is the full image of embedded image `j`;
+    /// the full images are the `.streamtex` entry next to the container (`x.textures` -> `x.streamtex`), in entry order.
+    pub fn has_streamtex_halves(&self) -> bool {
+        let h = self.entries.len() / 2;
+        self.doubled && (0..h).all(|j| self.entries[j].hash == self.entries[j + h].hash)
+    }
+
     /// Large half of a pair: its image is a `.bin` of the `.stream` archive.
     pub fn is_streamed_half(&self, k: usize) -> bool {
         self.doubled && k % 2 == 1 && self.entries[k].hash == self.entries[k - 1].hash
@@ -325,6 +348,20 @@ mod tests {
         d[84..88].copy_from_slice(fourcc);
         d[112..116].copy_from_slice(&caps2.to_le_bytes());
         d
+    }
+
+    #[test]
+    fn streamtex_is_size_prefixed_dds_images_to_the_end() {
+        let img = dds(b"DXT5", 4, 4, 1, 0, 16);
+        let mut f = Vec::new();
+        for _ in 0..2 {
+            f.extend_from_slice(&(img.len() as u32).to_le_bytes());
+            f.extend_from_slice(&img);
+        }
+        let r = streamtex_images(&f).unwrap();
+        assert_eq!(r, vec![4..4 + img.len(), 8 + img.len()..8 + 2 * img.len()]);
+        f.push(0);
+        assert!(streamtex_images(&f).is_err());
     }
 
     #[test]

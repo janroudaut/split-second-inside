@@ -10,7 +10,19 @@ use crate::{Bank, Dict};
 /// Archive paths (relative to the extracted `resident.ark`) the front-end needs.
 pub mod path {
     pub const FONT_LIB: &str = "_unnamed/48533c4e.gfx";
-    pub const BANKS: [&str; 2] = ["_unnamed/8ffc02ac.sxet", "_unnamed/b51ef6db.sxet"];
+    /// A texture bank and, for a resident doubled container, its `.streamtex` entry (docs/47 section 5).
+    pub type Bank = (&'static str, Option<&'static str>);
+    pub const FLASH: Bank = ("_unnamed/8ffc02ac.sxet", None);
+    pub const DEMO: Bank = ("_unnamed/b51ef6db.sxet", None);
+    /// `ui/hud/textures/hud.textures` with `ui/hud/textures/hud.streamtex`.
+    pub const HUD: Bank = ("_unnamed/0fd414f3.sxet", Some("_unnamed/1481c1cc.bin"));
+    /// `ui/ingame/textures/ingame{1,2,3}` and `ui/ingame/vehicleselect/textures/vehicleselect`.
+    pub const INGAME: [Bank; 4] = [
+        ("_unnamed/36d94ac6.sxet", Some("_unnamed/ce234659.bin")),
+        ("_unnamed/2b22bbe5.sxet", Some("_unnamed/6307f91a.bin")),
+        ("_unnamed/1f6c2d04.sxet", Some("_unnamed/f7ecabdb.bin")),
+        ("_unnamed/773cf831.sxet", Some("_unnamed/9a35464e.bin")),
+    ];
     pub const PRESS_START: &str = "ui/frontend/flash/fe_pressstart_overlay.gfx";
     pub const MEDIA_MODULE: &str = "ui/frontend/flash/fe_mediamodule03_movie.gfx";
     pub const PROMPT_BAR: &str = "ui/commonui/prompt_bar.gfx";
@@ -54,6 +66,18 @@ pub trait Source {
     fn read(&self, path: &str) -> Option<Vec<u8>>;
 }
 
+/// The images of the listed banks; a bank missing from the source is skipped.
+pub fn load_bank(src: &dyn Source, banks: impl IntoIterator<Item = path::Bank>) -> Option<Bank> {
+    let mut bank = Bank::default();
+    for (sxet, stream) in banks {
+        if let Some(b) = src.read(sxet) {
+            let st = stream.and_then(|p| src.read(p));
+            bank.add_sxet_streamed(&b, st.as_deref())?;
+        }
+    }
+    Some(bank)
+}
+
 pub struct Assets {
     pub lib: FontLib,
     pub dict: Rc<Dict>,
@@ -64,13 +88,8 @@ impl Assets {
     pub fn load(src: &dyn Source, lang: Language) -> Option<Assets> {
         let lib = FontLib::new(&GfxFile::parse(&src.read(path::FONT_LIB)?).ok()?);
         let dict = Rc::new(Dict::parse(src.read(lang.dict_path())?)?);
-        let mut bank = Bank::default();
-        for p in path::BANKS {
-            if let Some(b) = src.read(p) {
-                bank.add_sxet(&b)?;
-            }
-        }
-        Some(Assets { lib, dict, bank: Rc::new(bank) })
+        let banks = [path::FLASH, path::DEMO, path::HUD].into_iter().chain(path::INGAME);
+        Some(Assets { lib, dict, bank: Rc::new(load_bank(src, banks)?) })
     }
 
     pub fn movie(&self, src: &dyn Source, p: &str) -> Option<Movie> {
