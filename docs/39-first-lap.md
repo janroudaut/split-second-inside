@@ -56,7 +56,7 @@ Samplers are bound by the pixel sampler register (`Binding::code_register`, IRDS
 
 ## 6. The camera and the input
 
-**[obs]** The follow camera is the `SpringToLocation` behaviour of `ss-camera` (read from `0xa5d5f0`), fed with its data medians: the three sections of the data have stiffness 100, damping 30 and mass 5 (`analysis/camera-knowledge.json`, `check_first_lap.py`). **[inf]** The two targets are the original's gap: the chase camera class has no data in the files (docs/review/cameras.md), so the position target is 6 m behind and 2.2 m above the car's origin along its horizontal heading, the look target 6 m ahead and 1 m above. The camera is updated once per tick and interpolated between the last two ticks with `Camera::lerp`, the car pose with `StatePair<Transform>` (decision C9).
+**[obs]** The follow camera is the game's own `cChaseCamera` (`ss_camera::chase`, docs/27 section 8), built from the `ChaseCamFile` of the car (MuscleChaseLowEnd for Musclecar_12, read from `resident.ark`) and fed each tick with a `Subject` taken from the simulated car. An earlier version used a `SpringToLocation` stand-in with inferred offsets (6 m / 2.2 m / 55 deg) on the wrong belief that the chase class had no data: the files were unnamed, not absent. The camera is updated once per tick and interpolated between the last two ticks with `Camera::lerp`, the car pose with `StatePair<Transform>` (decision C9).
 
 **[obs]** The keyboard is a virtual pad (`PadEvent`s on pad 1000) polled with the physical pads through `EventInput`; the first pad drives. `ss_pad::pump` is called each frame as in the platform loops of docs/32.
 
