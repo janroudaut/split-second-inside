@@ -3,6 +3,7 @@
 
 use ss_camera::chase::{ChaseCamera, Subject};
 use ss_camera::chase_events::Inputs;
+use ss_camera::chase_world::{CameraWorld, CastHit, Chassis};
 use ss_camera::chase_params::ChaseParams;
 use ss_camera::Camera;
 use std::collections::HashMap;
@@ -74,6 +75,35 @@ fn inputs(m: &HashMap<String, u32>) -> Inputs {
         nemesis_a: v(0x3a4),
         nemesis_b: v(0x3b4),
         nemesis_c: [fv(0x3c4), fv(0x3c8)],
+        chassis: match m.get("rt.e5c") {
+            None => Chassis::default(),
+            Some(_) => {
+                let r = |off: usize| fv_rt(m, off);
+                Chassis {
+                    pos: r(0xe5c),
+                    rot: [r(0xe6c), r(0xe7c), r(0xe8c)],
+                    local_min: r(0xf2c),
+                    local_max: r(0xf3c),
+                }
+            }
+        },
+    }
+}
+
+fn fv_rt(m: &HashMap<String, u32>, off: usize) -> [f32; 3] {
+    std::array::from_fn(|i| f32::from_bits(m[&format!("rt.{:x}", off + 4 * i)]))
+}
+
+/// Replays the scripted hits of a frame (`cast.<i>` = fraction, ffffffff = no hit) and logs the end points of the casts.
+struct Script {
+    hits: Vec<Option<f32>>,
+    log: Vec<[f32; 6]>,
+}
+
+impl CameraWorld for Script {
+    fn cast_box(&mut self, from: [f32; 3], to: [f32; 3], _: [f32; 3], _: &[[f32; 3]; 3]) -> Option<CastHit> {
+        self.log.push([from[0], from[1], from[2], to[0], to[1], to[2]]);
+        self.hits.get(self.log.len() - 1).copied().flatten().map(|fraction| CastHit { fraction, normal: [0.0, 1.0, 0.0] })
     }
 }
 
@@ -104,6 +134,7 @@ struct Report {
     state: f32,
     exact: usize,
     words: usize,
+    casts_bad: usize,
 }
 
 fn rel(g: f32, w: f32) -> f32 {
@@ -127,19 +158,49 @@ fn replay(scen: &str, tag: &str, verbose: bool) -> Option<Report> {
     }
     let (lo, hi) = lines.next().and_then(|l| l.strip_prefix("keys ")).and_then(|r| r.split_once('-')).unwrap();
     let range = usize::from_str_radix(lo, 16).unwrap()..usize::from_str_radix(hi, 16).unwrap();
+    let world = lines.peek().and_then(|l| l.strip_prefix("world ")).map(|n| n.parse::<f32>().unwrap());
+    if world.is_some() {
+        lines.next();
+    }
     let base = if tag == "real" { real()? } else { std::fs::read_to_string(format!("{DATA}/chase-golden-params.txt")).ok()? };
     let mut cam = ChaseCamera::new(ChaseParams::from_text(&edited(&base, &edits)).unwrap());
     let mut out = Camera::default();
     lines.next();
-    let mut rep = Report { frames: 0, camera: 0.0, state: 0.0, exact: 0, words: 0 };
+    let mut rep = Report { frames: 0, camera: 0.0, state: 0.0, exact: 0, words: 0, casts_bad: 0 };
     for (k, line) in lines.enumerate() {
         let (i, o) = line.strip_prefix("in ").unwrap().split_once(" => ").unwrap();
         let (i, o) = (kv(i), kv(o));
         let (s, inp) = (subject(&i), inputs(&i));
         if k == 0 {
+            if let Some(near) = world {
+                out.near = near;
+            }
             cam.reset(&s, &mut out);
         }
-        cam.update_with(f(&i, "dt"), &s, &inp, &mut out);
+        let mut script = Script {
+            hits: (0..8).map_while(|n| i.get(&format!("cast.{n}"))).map(|b| (*b != 0xffff_ffff).then(|| f32::from_bits(*b))).collect(),
+            log: Vec::new(),
+        };
+        cam.update_in_world(f(&i, "dt"), &s, &inp, &mut script, &mut out);
+        if world.is_some() {
+            let want = (0..).take_while(|n| o.contains_key(&format!("cq{n}.0"))).count();
+            if want != script.log.len() {
+                if verbose && rep.casts_bad < 6 {
+                    println!("frame {k}: {want} casts expected, {} made", script.log.len());
+                }
+                rep.casts_bad += 1;
+            }
+            for (n, c) in script.log.iter().enumerate().take(want) {
+                for (j, v) in c.iter().enumerate() {
+                    if (*v - f32::from_bits(o[&format!("cq{n}.{j}")])).abs() > 0.02 {
+                        if verbose && rep.casts_bad < 6 {
+                            println!("frame {k} cast {n}.{j}: want {} got {v}", f32::from_bits(o[&format!("cq{n}.{j}")]));
+                        }
+                        rep.casts_bad += 1;
+                    }
+                }
+            }
+        }
         let got = [
             out.pos[0], out.pos[1], out.pos[2], out.basis[0][0], out.basis[0][1], out.basis[0][2], out.basis[1][0], out.basis[1][1],
             out.basis[1][2], out.basis[2][0], out.basis[2][1], out.basis[2][2], out.fov, out.fov_4_3,
@@ -168,7 +229,7 @@ fn replay(scen: &str, tag: &str, verbose: bool) -> Option<Report> {
     Some(rep)
 }
 
-const SCENARIOS: &[&str] = &["coll_car", "coll_env", "coll_col", "coll_mix", "coll_car_roll", "coll_env_roll", "coll_col_roll", "coll_mix_roll", "coll_drift", "bump_car", "bump_env", "bump_env_flag", "bump_env_air", "bump_mix", "bump_mix_over", "nem_shake", "nem_collision", "nem_collision_grow", "nem_bump", "pp_ramp", "pp_roll", "lean", "interest", "interest_wide", "adjust", "fl_stick", "fl_last", "fl_rate", "fl_back", "fl_back_stick", "fl_instant", "fl_air", "split", "vertical"];
+const SCENARIOS: &[&str] = &["coll_car", "coll_env", "coll_col", "coll_mix", "coll_car_roll", "coll_env_roll", "coll_col_roll", "coll_mix_roll", "coll_drift", "bump_car", "bump_env", "bump_env_flag", "bump_env_air", "bump_mix", "bump_mix_over", "nem_shake", "nem_collision", "nem_collision_grow", "nem_bump", "pp_ramp", "pp_roll", "lean", "interest", "interest_wide", "adjust", "fl_stick", "fl_last", "fl_rate", "fl_back", "fl_back_stick", "fl_instant", "fl_air", "split", "vertical", "cc_none", "cc_hit", "cc_third", "cc_free", "cc_speed"];
 
 #[test]
 fn event_scenarios_match_the_original() {
@@ -180,7 +241,7 @@ fn event_scenarios_match_the_original() {
                     "{scen}/{tag}: {} frames, camera {:e}, state {:e}, {}/{} words bit-exact",
                     r.frames, r.camera, r.state, r.exact, r.words
                 );
-                assert!(r.camera < 2e-4 && r.state < 1e-5, "{scen}/{tag}: camera {:e} state {:e}", r.camera, r.state);
+                assert!(r.words > 0 && r.camera < 2e-4 && r.state < 1e-5 && r.casts_bad == 0, "{scen}/{tag}: camera {:e} state {:e} casts {}", r.camera, r.state, r.casts_bad);
                 ran += 1;
             }
         }

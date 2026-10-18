@@ -162,6 +162,26 @@ check("0xa87ad0 (activation) clears 0x218..0x220, 0x228..0x230 and the roll 0x21
 check("0xaada70 is reached with the roll pointer non-null (0xa89240 passes the address of a local): the collision branch behind its null test is dead",
       len(call_sites(0xAADA70)) == 1)
 
+# ---- camera collision
+col = code(0xA87B90, 0xA883C4)
+n_cast = sum(1 for _, mn, op in col if mn == "call" and op == hex(0xAAB140))
+n_shape = sum(1 for _, mn, op in col if mn == "call" and op == hex(0xAAAFD0))
+check("0xa87b90 runs the shape set-up 0xaaafd0 twice and the box cast 0xaab140 three times (two with the first, one in the fallback)", (n_shape, n_cast) == (2, 3), str((n_shape, n_cast)))
+havok = [op for a, mn, op in code(0xAAB140, 0xAAB4C5) if mn == "call"]
+check("the only calls of 0xaab140 outside the camera classes are the Havok cast 0x6305f0 and the input constructor 0xaaa420", set(havok) == {"0xaaa420", "0x6305f0"}, str(havok))
+unread = []
+for a, b in ((0xA87B90, 0xA883C4), (0xA89240, 0xA8AAB1), (0xAAA000, 0xAAF800)):
+    for addr, mn, op in code(a, b):
+        for m in re.finditer(r"\[(e[a-z]{2}) \+ (0x205|0x208)\]", op):
+            if m.group(1) != "esp":
+                unread.append((hex(addr), op))
+check("CameraCollision Enabled (0x205) and SphereRadius (0x208) are read by no update code: the camera cast always runs", not unread, str(unread[:3]))
+rd = {int(m.group(1), 16) for _, _, op in code(0xA88A30, 0xA88C3A) for m in re.finditer(r"\+ (0x[0-9a-f]+)\]", op)}
+check("0xa88a30 reads the car's race table (global 0xd6a04c, stride 0xfa8) at +0xe5c.., +0xe6c/0xe7c/0xe8c rows, +0xf2c / +0xf3c corners", {0xE5C, 0xE60, 0xE64, 0xE6C, 0xE7C, 0xE8C, 0xF2C, 0xF3C, 0xF44} <= rd, str(sorted(map(hex, rd))))
+c3 = {0xBA6C5C: -10.0, 0xBC1BBC: 10.0, 0xBAA9DC: 1.7777778, 0xBE9B9C: 0.025, 0xC5DF18: 0.000625, 0xBA108C: 0.05, 0xC5AE74: 0.79999995, 0xBAD4E0: 0.7}
+bad = {hex(a): D.f32(exe, a) for a, v in c3.items() if abs(D.f32(exe, a) - v) > 1e-6 * max(1.0, abs(v))}
+check("constants of the camera collision (+-10 push limit, 16/9, 0.025 box depth, 0.000625, 0.05 and 0.8 speed scale, 0.7 box scale)", not bad, str(bad))
+
 # ---- hidden defaults of the data constructor
 import chase_oracle as C  # noqa: E402
 from emu import Emu  # noqa: E402

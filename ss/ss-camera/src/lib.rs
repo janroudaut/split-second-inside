@@ -14,6 +14,7 @@ pub mod camera_set;
 pub mod chase;
 pub mod chase_events;
 pub mod chase_params;
+pub mod chase_world;
 pub mod curve;
 pub mod director;
 pub mod layers;

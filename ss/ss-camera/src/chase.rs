@@ -9,6 +9,7 @@
 
 use crate::chase_events::{adjust_position, free_look, free_look_position, interest_point, bump, car_lean, nemesis_shake, powerplay_roll, powerplay_shake, shake_params, shake_position, shake_roll, Inputs};
 use crate::chase_params::ChaseParams;
+use crate::chase_world::{camera_collision, chassis_box, CameraWorld, NoWorld};
 use crate::math::V3;
 use crate::noise;
 use crate::Camera;
@@ -723,7 +724,7 @@ impl ChaseCamera {
         }
         st.set_w(0x2cc, 5);
         let _ = dir;
-        self.step(dt, subj, &inp, cam);
+        self.step(dt, subj, &inp, &mut NoWorld, cam);
         let st = &mut self.st;
         st.set_f(0x210, 0.0);
         for b in [0x138, 0x15c, 0x180, 0x1b8, 0x1dc] {
@@ -743,11 +744,17 @@ impl ChaseCamera {
 
     /// `update` with the camera-object inputs (`Inputs`) the game writes before each update.
     pub fn update_with(&mut self, dt: f32, subj: &Subject, inp: &Inputs, cam: &mut Camera) {
-        inp.apply(&mut self.st);
-        self.step(dt, subj, inp, cam);
+        self.update_in_world(dt, subj, inp, &mut NoWorld, cam);
     }
 
-    fn step(&mut self, dt: f32, subj: &Subject, inp: &Inputs, cam: &mut Camera) {
+    /// `update_with` with the collision world the camera is cast against (`CameraWorld`).
+    pub fn update_in_world(&mut self, dt: f32, subj: &Subject, inp: &Inputs, world: &mut dyn CameraWorld, cam: &mut Camera) {
+        inp.apply(&mut self.st);
+        self.step(dt, subj, inp, world, cam);
+    }
+
+    fn step(&mut self, dt: f32, subj: &Subject, inp: &Inputs, world: &mut dyn CameraWorld, cam: &mut Camera) {
+        let mut prev_pos = cam.pos;
         let p = &self.params;
         let st = &mut self.st;
         // course and yaw (0xaabef0, 0xaaace0, 0xaac3f0)
@@ -1024,6 +1031,8 @@ impl ChaseCamera {
         }
         adjust_position(inp, &b3, &mut pp);
         pose_end(subj, &i, pp, b3, cam);
+        chassis_box(st, &inp.chassis);
+        camera_collision(st, subj, cam, &mut prev_pos, world);
         if st.b(0x261) {
             split_pull(subj, cam);
         }

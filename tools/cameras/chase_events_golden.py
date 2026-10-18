@@ -60,9 +60,13 @@ def set_params(text, edits):
     return text
 
 
+RT_FIELDS = [0xE5C, 0xE60, 0xE64, 0xE6C, 0xE70, 0xE74, 0xE7C, 0xE80, 0xE84, 0xE8C, 0xE90, 0xE94, 0xF2C, 0xF30, 0xF34, 0xF3C, 0xF40, 0xF44]
+NEAR = 0.2
+
+
 class Scenario:
-    def __init__(self, frames, keys, edits=None, collision=None):
-        self.frames, self.keys, self.edits, self.collision = frames, keys, edits or {}, collision
+    def __init__(self, frames, keys, edits=None, world=False):
+        self.frames, self.keys, self.edits, self.world = frames, keys, edits or {}, world
 
 
 def drive(n, speed=30.0, yawrate=0.0, hook=None):
@@ -252,13 +256,43 @@ def scenarios():
     S["split"] = Scenario(drive(100, hook=split), ik)
     vertical = {("BasicPosition", "Distance"): 0.0, ("FocalPoint", "Distance"): 0.0, ("FocalPoint", "Height"): 3.0}
     S["vertical"] = Scenario(drive(40, speed=0.0), ik, edits=vertical)
+    # (c) camera collision (0xa87b90, state 0x3d4..0x454): the Havok box cast returns the scripted hits; casts run once the car has been on the
+    # ground for 2 s (frame 120), or in free look; with the car airborne and no free look only the third cast runs
+    wk = list(range(0x3DC, 0x458, 4))
+
+    def casts(table, base=None):
+        def hook(k, f, ev):
+            if base:
+                base(k, f, ev)
+            for (a, b), script in table.items():
+                if a <= k < b:
+                    ev["casts"] = script
+        return hook
+
+    S["cc_none"] = Scenario(drive(200, hook=casts({})), wk, world=True)
+    S["cc_hit"] = Scenario(drive(200, hook=casts({(130, 140): [0.5, 0.3], (150, 155): [None, 0.4], (160, 165): [0.25, None], (170, 172): [0.0, 1.0]})), wk, world=True)
+
+    def airborne(k, f, ev):
+        if 130 <= k < 190:
+            f["air_time"] = 0.5
+
+    S["cc_third"] = Scenario(drive(200, hook=casts({(135, 145): [0.6], (150, 160): [0.0], (165, 170): [1.0]}, airborne)), wk, world=True)
+    S["cc_free"] = Scenario(drive(200, hook=casts({(60, 80): [0.5, 0.35], (100, 120): [None, 0.2]}, stick({(50, 150): (-0.9, 0.3)}))), wk, world=True)
+    S["cc_speed"] = Scenario(drive(200, speed=60.0, hook=casts({(130, 140): [0.5, 0.3], (150, 160): [0.8]})), wk, world=True)
     S["lean"] = Scenario(drive(220, hook=both(pulses(lean), side)), lk, edits={("Collision/CarVsVarLean", "Enabled"): "true"})
     return S
 
 
+def chassis(f):
+    """The car body box (race table words) of a frame: position, axes of the subject, local corners of a 1.8 x 0.9 x 4.3 m body."""
+    return list(f["pos"]) + list(f["rot0"]) + list(f["rot1"]) + list(f["rot2"]) + [-0.9, -0.3, -2.1, 0.9, 0.6, 2.2]
+
+
 def run(params_text, sc):
-    e = C.Chase(params_text, collision=sc.collision is not None, hidden=True)
+    e = C.Chase(params_text, hidden=True, world=sc.world)
     S = C.SUBJ
+    if sc.world:
+        e.wf(C.OUT + 0x64, NEAR)
 
     def put(f, ev):
         for name, off, n, kind in G.FIELDS:
@@ -276,6 +310,10 @@ def run(params_text, sc):
                 e.wf(C.CAM + off, v)
             else:
                 e.wb(C.CAM + off, bytes([v]))
+        if sc.world:
+            for off, v in zip(RT_FIELDS, chassis(f)):
+                e.wf(C.RT + off, v)
+            e.script, e.casts, e.cast_i = list(ev.get("casts", [])), [], 0
 
     rows = []
     put(sc.frames[0][1], sc.frames[0][2])
@@ -289,11 +327,12 @@ def run(params_text, sc):
         o = C.OUT
         out = [e.rf(o + 4 + 4 * i) for i in range(3)] + [e.rf(o + b + 4 * i) for b in (0x14, 0x24, 0x34) for i in range(3)]
         out += [e.rf(o + 0x44), e.rf(o + 0x48)]
-        rows.append((dt, f, ev, out, [e.r32(C.CAM + a) for a in sc.keys]))
+        casts = list(e.casts) if sc.world else []
+        rows.append((dt, f, ev, out, [e.r32(C.CAM + a) for a in sc.keys], casts))
     return rows, (reset_out, reset_words)
 
 
-def line(dt, f, ev, out, words, keys):
+def line(dt, f, ev, out, words, keys, casts=(), world=False):
     ins = ["dt=" + hx(f32(dt))]
     for name, off, n, kind in G.FIELDS:
         v = f[name]
@@ -302,7 +341,13 @@ def line(dt, f, ev, out, words, keys):
             ins.append("%s.%d=%s" % (name, i, hx(f32(v[i]) if kind == "f" else int(v[i]))))
     for off, kind, v in ev_words(ev):
         ins.append("ev.%x=%s" % (off, hx(f32(v)) if kind == "f" else "%08x" % int(v)))
+    if world:
+        for off, v in zip(RT_FIELDS, chassis(f)):
+            ins.append("rt.%x=%s" % (off, hx(f32(v))))
+        for i, r in enumerate(ev.get("casts", [])):
+            ins.append("cast.%d=%s" % (i, "ffffffff" if r is None else hx(f32(r))))
     outs = ["o%d=%s" % (i, hx(v)) for i, v in enumerate(out)]
+    outs += ["cq%d.%d=%s" % (i, j, hx(v)) for i, c in enumerate(casts) for j, v in enumerate(c)]
     outs += ["s%x=%s" % (a, hx(w)) for a, w in zip(keys, words) if w]
     return "in " + " ".join(ins) + " => " + " ".join(outs)
 
@@ -318,9 +363,10 @@ def texts(only=None):
             rows, (ro, rw) = run(ptxt, sc)
             txt = "".join("edit %s|%s=%s\n" % (g, l, v) for (g, l), v in sc.edits.items())
             txt += "keys %x-%x\n" % (sc.keys[0], sc.keys[-1] + 4)
+            txt += "world %s\n" % NEAR if sc.world else ""
             txt += "reset " + " ".join("o%d=%s" % (i, hx(v)) for i, v in enumerate(ro)) + " " + " ".join(
                 "s%x=%s" % (a, hx(w)) for a, w in zip(sc.keys, rw) if w) + "\n"
-            txt += "\n".join(line(dt, f, ev, out, w, sc.keys) for dt, f, ev, out, w in rows) + "\n"
+            txt += "\n".join(line(dt, f, ev, out, w, sc.keys, c, sc.world) for dt, f, ev, out, w, c in rows) + "\n"
             yield os.path.join(OUT, "chase-ev-%s-%s.tsv" % (name, tag)), txt
 
 

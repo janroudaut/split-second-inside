@@ -6,6 +6,7 @@
 
 use crate::chase::{axis_angle, mm, State, Subject};
 use crate::chase_params::{BumpSpring, ChaseParams, CollisionShake};
+use crate::chase_world::Chassis;
 use crate::math::V3;
 
 /// The values the game writes into the camera object before each update (director 0xa983d0 and the setters 0xa86a60, 0xa86aa0,
@@ -35,6 +36,8 @@ pub struct Inputs {
     pub nemesis_a: V3,
     pub nemesis_b: V3,
     pub nemesis_c: [f32; 2],
+    /// The car's body box (race table), read by the camera collision.
+    pub chassis: Chassis,
 }
 
 impl Default for Inputs {
@@ -53,6 +56,7 @@ impl Default for Inputs {
             nemesis_a: [0.0; 3],
             nemesis_b: [0.0; 3],
             nemesis_c: [0.0; 2],
+            chassis: Chassis::default(),
         }
     }
 }
