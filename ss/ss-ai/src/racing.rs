@@ -17,6 +17,7 @@
 #![allow(clippy::manual_clamp, clippy::assign_op_pattern)]
 
 use crate::lane::{Lane, Position};
+use crate::obstacle::{records, within_range, yield_lookahead, Around, Body, Grid, Listed, COLS};
 use crate::Curve;
 
 pub const PATH_LEN: usize = 25;
@@ -80,6 +81,9 @@ pub struct CarState {
     pub human: bool,
     /// +0x169f.
     pub flag_169f: bool,
+    /// The car's own box in its frame, x and z (min, max): +0x1660 / +0x1670 and +0x1668 / +0x1678.
+    pub box_x: [f32; 2],
+    pub box_z: [f32; 2],
 }
 
 /// Parameters of the static object `0xd726a0` (constructor `0x51f4e0`).
@@ -135,15 +139,18 @@ pub struct Follower {
     segments: Vec<Segment>,
     /// `this+0x18`: lateral offset from the racing line, metres, the predicted points converge to.
     pub lookahead: f32,
-    /// `this+0x17d0`: `-1000` once a rebuild has run (obstacle offset; no obstacles are modelled).
+    /// `this+0x17d0`: the lateral offset the obstacle pass chose, `-1000` for none.
     obstacle_offset: f32,
+    /// `this+0x10b0`: the lane grid, and `this+0x17e0`: the boxes of the last pass with the side to pass them on.
+    pub grid: Grid,
+    pub listed: Vec<Listed>,
     /// Rebuilds since the creation (diagnostics).
     pub rebuilds: u32,
 }
 
 impl Default for Follower {
     fn default() -> Self {
-        Follower { path: [Entry::default(); PATH_LEN], samples: Vec::new(), segments: Vec::new(), lookahead: 0.0, obstacle_offset: 0.0, rebuilds: 0 }
+        Follower { path: [Entry::default(); PATH_LEN], samples: Vec::new(), segments: Vec::new(), lookahead: 0.0, obstacle_offset: 0.0, grid: Grid::default(), listed: Vec::new(), rebuilds: 0 }
     }
 }
 
@@ -201,15 +208,20 @@ pub fn speed_for_radius(radius: f32, s: [f32; 3]) -> f32 {
 }
 
 impl Follower {
-    /// `0x5227e0`: the lateral offset from the racing line the predicted points converge to. The obstacle post-process `0x521c50` is not
-    /// transcribed (identity); `desired` is the driving context's offset `ctx+0x6c` (`Lane::desired_offset`).
-    pub fn compute_lookahead(&mut self, lane: &Lane, cp: &Position, car: &CarState, band: LineBand, desired: f32) {
+    /// `this+0x17d0`.
+    pub fn obstacle_offset(&self) -> f32 {
+        self.obstacle_offset
+    }
+
+    /// `0x5227e0`: the lateral offset from the racing line the predicted points converge to; `desired` is the driving context's offset
+    /// `ctx+0x6c` (`Lane::desired_offset`).
+    pub fn compute_lookahead(&mut self, lane: &Lane, cp: &Position, car: &CarState, band: LineBand, desired: f32, around: &Around) {
         if self.obstacle_offset != -1000.0 {
             self.lookahead = self.obstacle_offset;
             return;
         }
         let off = lane.offset_m(cp);
-        self.lookahead = if car.start.distance > car.travelled && car.start.mode < 2 {
+        let value = if car.start.distance > car.travelled && car.start.mode < 2 {
             desired
         } else {
             let s2 = car.skill * car.skill;
@@ -222,12 +234,13 @@ impl Follower {
             let c = if lo > off { lo } else if off > v { v } else { off };
             (desired - off) + c
         };
+        self.lookahead = yield_lookahead(lane, cp, car.human, car.travelled, desired, value, around);
     }
 
     /// `0x5214d0`, `0x521b10`, `0x520590`, `0x51ffc0`, `0x520100`: the whole rebuild from the navigator position `cp`.
     #[allow(clippy::too_many_arguments)]
-    fn rebuild(&mut self, lane: &Lane, route: &[usize], cp: &Position, car: &CarState, p: &FollowParams, turn: TurnSpeeds) {
-        self.obstacle_offset = -1000.0;
+    fn rebuild(&mut self, lane: &Lane, route: &[usize], cp: &Position, car: &CarState, p: &FollowParams, turn: TurnSpeeds, around: &Around) {
+        self.collect(lane, route, cp, car, around);
         self.rebuilds += 1;
         let off = lane.offset_m(cp);
         self.build_samples(lane, route, cp, car, p, off);
@@ -259,6 +272,7 @@ impl Follower {
                 self.lookahead
             };
             lane.set_offset(&mut q, 1.0, gain);
+            avoid(&self.grid, &self.listed, lane, acc, &mut q);
             s.push(Sample { pos: lane.world(&q), delta: h });
         }
         let n = s.len();
@@ -399,9 +413,9 @@ impl Follower {
 
     /// `0x522510`: the target of the car for this update. `cp` is the navigator position of the car (`None` when it is not on the track).
     #[allow(clippy::too_many_arguments)]
-    pub fn update(&mut self, lane: &Lane, route: &[usize], cp: Option<&Position>, car: &CarState, p: &FollowParams, turn: TurnSpeeds, band: LineBand, desired: f32) -> Target {
+    pub fn update(&mut self, lane: &Lane, route: &[usize], cp: Option<&Position>, car: &CarState, p: &FollowParams, turn: TurnSpeeds, band: LineBand, desired: f32, around: &Around) -> Target {
         if let Some(cp) = cp {
-            self.compute_lookahead(lane, cp, car, band, desired);
+            self.compute_lookahead(lane, cp, car, band, desired, around);
         }
         let Some(cp) = cp else { return Target { aim: [1.0; 3], speed: 0.0, lookahead: self.lookahead } };
         let b1 = self.path[1].pos;
@@ -409,9 +423,46 @@ impl Follower {
         let dot = (car.heading[2] * dz + car.heading[1] * dy) + car.heading[0] * dx;
         let rebuild = 0.0 > dot || (dz * dz + dy * dy) + dx * dx > 18.0;
         if rebuild {
-            self.rebuild(lane, route, cp, car, p, turn);
+            self.rebuild(lane, route, cp, car, p, turn, around);
         }
         Target { aim: self.aim_point(cp, car, p), speed: self.dest_speed(car, p), lookahead: self.lookahead }
+    }
+
+    /// `0x520f20`: the boxes of the bodies within 100 m, the grid of the lane ahead, and the lateral offset of the nearest free lane.
+    fn collect(&mut self, lane: &Lane, route: &[usize], cp: &Position, car: &CarState, around: &Around) {
+        let near: Vec<&Body> = around.bodies.iter().filter(|b| within_range(car.pos, b.pos)).collect();
+        self.listed.retain(|e| near.iter().any(|b| b.id == e.id));
+        self.obstacle_offset = -1000.0;
+        if near.is_empty() || car.human {
+            self.grid.clear();
+            return;
+        }
+        let (hx, hz) = ((car.box_x[1] - car.box_x[0]) * 0.5, (car.box_z[1] - car.box_z[0]) * 0.5);
+        let margin = (((hx * hx) + (hz * hz)) as f64).sqrt() as f32;
+        let recs = records(&near, margin);
+        self.grid.update(lane, route, &recs, cp);
+        let free = self.grid.free_lanes();
+        if free.is_empty() || free.len() == COLS {
+            return;
+        }
+        let (mut best_d, mut best) = (f32::from_bits(0x7f7f_ffff), cp.lateral);
+        for &v in &free {
+            let d = (cp.lateral - v).abs();
+            if best_d > d {
+                best_d = d;
+                best = v;
+            }
+        }
+        let l = &lane.links[cp.link];
+        let (we, ws) = (lane.nodes[l.end].width, lane.nodes[l.start].width);
+        let w = (we - ws) * cp.along + ws;
+        self.obstacle_offset = (w * 0.5) * (best - 0.5);
+        self.listed.clear();
+        for r in &recs {
+            let c = r.obb.center;
+            let x = lane.locate_point(c).map_or(0.5, |k| lane.lateral(k, c));
+            self.listed.push(Listed { obb: r.obb, id: r.id, high: best > x });
+        }
     }
 
     /// `0x51fee0`.
@@ -436,3 +487,11 @@ fn sub3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
 
+
+/// `0x520a30`: the predicted sample `along` metres ahead moves to the side of the first box in its grid cell.
+fn avoid(grid: &Grid, listed: &[Listed], lane: &Lane, along: f32, q: &mut Position) {
+    let Some(id) = grid.cell(along, q.lateral) else { return };
+    let mode = listed.iter().find(|e| e.id == id).map_or(1, |e| e.high as u32);
+    let to = Position { link: q.link, lateral: grid.pass(id, mode), along: q.along };
+    lane.set_offset(q, 1.0, lane.offset_m(&to));
+}

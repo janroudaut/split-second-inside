@@ -162,6 +162,39 @@ impl Lane {
         d
     }
 
+    /// `0xa1a860` called as the obstacle code calls it (no section filter, no global fallback): among the links whose box holds `p` and whose quad
+    /// contains it, the one whose centre line passes nearest when `p` is inside the link's coordinates, else the one nearest the middle of its quad.
+    /// Candidate order is the link index order **[inf]**.
+    pub fn locate_point(&self, p: [f32; 3]) -> Option<usize> {
+        let max = f32::from_bits(0x7f7f_ffff);
+        let (mut d_in, mut l_in, mut d_out, mut l_out) = (max, None, max, None);
+        for (i, l) in self.links.iter().enumerate() {
+            let b = &l.bbox;
+            if !(0..3).all(|k| !(b[0][k] > p[k]) && !(p[k] > b[1][k])) || !self.quad_contains(i, p) {
+                continue;
+            }
+            let (lat, along) = (self.lateral(i, p), self.along(i, p));
+            if lat > 0.0 && 1.0 > lat && along > 0.0 && 1.0 > along {
+                let o = closest_on_segment(self.nodes[l.start].pos, self.nodes[l.end].pos, p);
+                let (dx, dy, dz) = (o[0] - p[0], o[1] - p[1], o[2] - p[2]);
+                let d = (dz * dz + dx * dx) + dy * dy;
+                if d_in > d {
+                    d_in = d;
+                    l_in = Some(i);
+                }
+            } else {
+                let (u, v) = (lat - 0.5, along - 0.5);
+                let ds = v * v + u * u;
+                let abs = |x: f32| if 0.0 > x { -0.0 - x } else { x };
+                if abs(d_out) > abs(ds) {
+                    d_out = ds;
+                    l_out = Some(i);
+                }
+            }
+        }
+        l_in.or(l_out)
+    }
+
     /// `0xa1dd70`: the position of `p` on `link`.
     pub fn position_on(&self, link: usize, p: [f32; 3]) -> Position {
         Position { link, lateral: self.lateral(link, p), along: self.along(link, p) }
@@ -200,5 +233,21 @@ impl Lane {
         } else {
             d
         }
+    }
+}
+
+/// `0xa1d460`: the point of the segment `a`-`b` nearest to `p`.
+fn closest_on_segment(a: [f32; 3], b: [f32; 3], p: [f32; 3]) -> [f32; 3] {
+    let (dx, dy, dz) = (b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    let len2 = (dx * dx + dz * dz) + dy * dy;
+    let k = -1.0 / len2;
+    let dot = (dx * (a[0] - p[0]) + dz * (a[2] - p[2])) + dy * (a[1] - p[1]);
+    let t = k * dot;
+    if !(0.0 < t) {
+        a
+    } else if !(t < 1.0) {
+        b
+    } else {
+        [a[0] + dx * t, a[1] + dy * t, dz * t + a[2]]
     }
 }

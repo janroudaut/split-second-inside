@@ -167,9 +167,10 @@ fn the_follower_update_matches_the_executable() {
                 start: ss_ai::racing::StartLane { distance: f(&i, "ftweak"), mode: i["mode"] },
                 human: i["human"] != 0,
                 flag_169f: i["f169f"] != 0,
+                ..CarState::default()
             };
             let before = fol.rebuilds;
-            let tg = fol.update(lane, &route, Some(&cp), &car, &FollowParams::default(), TurnSpeeds([f(&i, "fs20"), f(&i, "fs40"), f(&i, "fs60")]), LineBand { skill0: f(&i, "fband0"), skill1: f(&i, "fband1") }, f(&i, "fdesired"));
+            let tg = fol.update(lane, &route, Some(&cp), &car, &FollowParams::default(), TurnSpeeds([f(&i, "fs20"), f(&i, "fs40"), f(&i, "fs60")]), LineBand { skill0: f(&i, "fband0"), skill1: f(&i, "fband1") }, f(&i, "fdesired"), &ss_ai::obstacle::Around::default());
             rebuilds += (fol.rebuilds != before) as u32;
             updates += 1;
             let mut chk = |name: String, got: f32, key: String| {

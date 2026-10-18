@@ -128,23 +128,23 @@ impl Sim {
                 teleported = true;
             }
         }
-        let drive = match &mut self.ai {
-            _ if busy || hand_back => Controls::default(),
-            Some(ai) if ai.player.is_some() => ai.player_controls(&self.level.world, &self.car, self.ticks).unwrap_or(*c),
-            _ => *c,
-        };
-        let started = self.race.as_ref().is_some_and(|r| r.phase != crate::race::Phase::Countdown);
-        let tick = self.ticks;
         let player = match (&self.race, &self.track) {
             (Some(r), Some(t)) => (self.finished_at, r.distance(t)),
             _ => (None, 0.0),
         };
+        let drive = match &mut self.ai {
+            _ if busy || hand_back => Controls::default(),
+            Some(ai) if ai.player.is_some() => ai.player_controls(&self.level.world, &self.car, self.ticks, player.1).unwrap_or(*c),
+            _ => *c,
+        };
+        let started = self.race.as_ref().is_some_and(|r| r.phase != crate::race::Phase::Countdown);
+        let tick = self.ticks;
         let step = self.rewind.substep(&mut self.level.world, &mut self.car, |w, car| {
             w.step();
             let r = car.update(w, &drive, &self.level.materials, FIXED_DT);
             self.last_report = r;
             if let (Some(ai), Some(track)) = (&mut self.ai, &self.track) {
-                ai.update(w, &self.level.materials, track, started, tick, player);
+                ai.update(w, &self.level.materials, track, started, tick, player, car);
             }
         });
         self.ticks += 1;

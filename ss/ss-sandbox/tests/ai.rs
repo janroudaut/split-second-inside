@@ -6,6 +6,7 @@ use ss_sandbox::ai::{Ai, AiOptions};
 use ss_level::entities::Entities;
 use ss_level::names::LevelFile;
 use ss_sandbox::archives::entry;
+use ss_physics::v3;
 use ss_sandbox::{Archives, Options, Sim};
 
 fn with_archives<R>(level: &str, f: impl FnOnce(&Archives) -> R) -> Option<R> {
@@ -121,22 +122,27 @@ fn race(a: &Archives, level: &str, sub: char, file: usize, skill: f32, rubber_ba
         subtrack: sub,
         race: true,
         laps,
-        ai: Some(AiOptions { count, file, skill, drive_player: true, rubber_band, close_groundless: true }),
+        ai: Some(AiOptions { count, file, skill, drive_player: true, rubber_band, close_groundless: true, keep_lane_m: std::env::var("AI_KEEP").ok().and_then(|v| v.parse().ok()).unwrap_or(200.0) }),
         ..Options::default()
     };
     let mut s = Sim::new(a, &o).unwrap();
     let all = |s: &Sim| s.finished_at.is_some() && s.ai.as_ref().unwrap().cars.iter().all(|c| c.finished_at.is_some());
-    let trace = std::env::var("AI_TRACE").is_ok();
+    // AI_TRACE=step,from,to in ticks (default every 120 ticks)
+    let trace_range: Option<(u32, u32, u32)> = std::env::var("AI_TRACE").ok().map(|v| {
+        let p: Vec<u32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+        (p.first().copied().unwrap_or(120), p.get(1).copied().unwrap_or(0), p.get(2).copied().unwrap_or(u32::MAX))
+    });
     for t in 0..60 * max_s + 180 {
         s.tick(&Controls::default());
-        if trace && (t % 120 == 0 || (t > 2300 && t < 2700 && t % 30 == 0)) {
+        if trace_range.is_some_and(|(step, from, to)| t % step == 0 && t >= from && t < to) {
             let ai = s.ai.as_ref().unwrap();
             let w = &s.level.world;
             let line: Vec<String> = std::iter::once((&s.car, ai.player.as_ref().unwrap())).chain(ai.cars.iter().map(|c| (&c.car, &c.pilot))).map(|(c, p)| {
                 let o = c.origin(w);
                 let (rt, pos) = p.route();
                 let tg = p.last.map_or(String::new(), |(t, d)| format!("aim=({:.0},{:.0}) v={:.0} d={:.1} la={:.1}", t.aim[0], t.aim[2], t.speed, d, t.lookahead));
-                format!("({:.0},{:.0},{:.0}) {:.0}mph r{} idle{:.1} {:?} {} {}", o.x, o.y, o.z, w.body(c.body).lin_vel.len() * 2.2369, p.respawns, p.idle().0, rt, pos.map_or(String::new(), |q| format!("l{} {:.2}/{:.2}", q.link, q.lateral, q.along)), tg)
+                let fo = p.follower();
+                format!("({:.0},{:.0},{:.0}) {:.0}mph r{} idle{:.1} {:?} {} {} ob={:.1} nl={} full={} ctl=({:.2},{:.2},{:.2}) yaw={:.2}", o.x, o.y, o.z, w.body(c.body).lin_vel.len() * 2.2369, p.respawns, p.idle().0, rt, pos.map_or(String::new(), |q| format!("l{} {:.2}/{:.2}", q.link, q.lateral, q.along)), tg, fo.obstacle_offset(), fo.listed.len(), fo.grid.is_full(), p.controls().steer, p.controls().throttle, p.controls().brake, w.body(c.body).tf.rot.rotate(v3(0.0, 0.0, 1.0)).x.atan2(w.body(c.body).tf.rot.rotate(v3(0.0, 0.0, 1.0)).z))
             }).collect();
             eprintln!("t={:>4}s {}", t / 60, line.join(" | "));
         }

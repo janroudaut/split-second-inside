@@ -10,11 +10,12 @@ use ss_ai::control::{DriveInput, DriveTarget, Driver};
 use ss_ai::difficulty;
 use ss_ai::difficulty_gen::DifficultySetting;
 use ss_ai::lane::{Lane, Position};
+use ss_ai::obstacle::{Around, Body, Rival};
 use ss_ai::percar::PerCarTable;
 use ss_ai::planner::{CarInput, Planner, Replan, Rng};
 use ss_ai::racing::{CarState, FollowParams, Follower, LineBand, StartLane, TurnSpeeds};
 use ss_ai::skill::{self, DriverScript, Frame, Neighbour};
-use ss_driving::car::{frame_from_forward_up, Car, CarSpec, Controls};
+use ss_driving::car::{frame_from_forward_up, Car, CarSpec, Controls, CHASSIS_CLEARANCE};
 use ss_level::entities::Entities;
 use ss_level::names::LevelFile;
 use ss_level::track::parse_lip;
@@ -45,11 +46,14 @@ pub struct AiOptions {
     pub rubber_band: bool,
     /// Close the optional branches that have no ground in the physics world (`Ai::close_groundless_branches`).
     pub close_groundless: bool,
+    /// `RaceSetupOverlay/AI/Distance to keep the lane at the start of the race` (metres of track): 200 in 17 of the 21 overlay files, 140 and 100 in
+    /// the others, 0 without overlay. While a car has covered less the look-ahead stays on its own lane **[inf: the overlay of a plain race]**.
+    pub keep_lane_m: f32,
 }
 
 impl Default for AiOptions {
     fn default() -> Self {
-        AiOptions { count: 7, file: 0, skill: 0.8, drive_player: false, rubber_band: true, close_groundless: true }
+        AiOptions { count: 7, file: 0, skill: 0.8, drive_player: false, rubber_band: true, close_groundless: true, keep_lane_m: 200.0 }
     }
 }
 
@@ -63,6 +67,7 @@ pub struct Shared {
     turn: TurnSpeeds,
     band: LineBand,
     replan: Replan,
+    start: StartLane,
     setting: DifficultySetting,
     cfg: skill::Config,
     rubber_band: bool,
@@ -120,8 +125,9 @@ impl Pilot {
         Pilot { planner: Planner::new(), skill, script, ..Default::default() }
     }
 
-    /// One AI frame for the car: rubber banding, planner, follower, control chain. Returns the controls for the next two steps.
-    pub fn think(&mut self, sh: &mut Shared, world: &World, car: &Car, view: Option<&RaceView>) -> Controls {
+    /// One AI frame for the car: rubber banding, planner, follower, control chain. Returns the controls for the next two steps. `progress` is the
+    /// distance the car has covered along the track (`car+0x1608`).
+    pub fn think(&mut self, sh: &mut Shared, world: &World, car: &Car, view: Option<&RaceView>, around: &Around, progress: f32) -> Controls {
         if let (Some(script), Some(v), true) = (&mut self.script, view, sh.rubber_band) {
             let frame = Frame {
                 reference: Some(Neighbour { my_place: v.my_place, ref_place: v.ref_place, my_progress_m: v.my_progress_m, ref_progress_m: v.ref_progress_m }),
@@ -152,19 +158,22 @@ impl Pilot {
         }
         let desired = self.planner.valid_position(&sh.lane).map_or(0.0, |p| sh.lane.desired_offset(p));
         self.planner.update(&sh.lane, &input, &mut sh.rng, sh.replan);
+        let (lo, hi) = chassis_box(car);
         let state = CarState {
             pos: input.pos,
             heading: input.heading,
             speed,
             skill: self.skill,
             speed_limit: SPEED_LIMIT_MPH,
-            travelled: view.map_or(0.0, |v| v.my_progress_m),
-            start: StartLane::default(),
+            travelled: progress,
+            start: sh.start,
             human: false,
             flag_169f: false,
+            box_x: [lo[0], hi[0]],
+            box_z: [lo[2], hi[2]],
         };
         let cp = self.planner.valid_position(&sh.lane);
-        let t = self.follower.update(&sh.lane, &self.planner.route, cp, &state, &sh.params, sh.turn, sh.band, desired);
+        let t = self.follower.update(&sh.lane, &self.planner.route, cp, &state, &sh.params, sh.turn, sh.band, desired, around);
         self.last = Some((t, desired));
         let drive_in = DriveInput {
             dt: input.dt,
@@ -222,6 +231,24 @@ impl Pilot {
     }
 }
 
+/// The local box of the chassis shape in the body frame (the compound child of `Car::spawn`), as `getAabb` of the shape returns it.
+fn chassis_box(car: &Car) -> ([f32; 3], [f32; 3]) {
+    let c = v3(0.0, CHASSIS_CLEARANCE + car.spec.half.y, 0.0) - car.spec.com;
+    let (lo, hi) = (c - car.spec.half, c + car.spec.half);
+    ([lo.x, lo.y, lo.z], [hi.x, hi.y, hi.z])
+}
+
+/// A car as the neighbour code of the follower sees its body: origin, rotation columns, local box.
+fn body_of(world: &World, car: &Car, id: u32) -> Body {
+    let b = world.body(car.body);
+    let col = |v: V3| {
+        let r = b.tf.rot.rotate(v);
+        [r.x, r.y, r.z]
+    };
+    let (min, max) = chassis_box(car);
+    Body { id, pos: [b.tf.pos.x, b.tf.pos.y, b.tf.pos.z], axes: [col(v3(1.0, 0.0, 0.0)), col(v3(0.0, 1.0, 0.0)), col(v3(0.0, 0.0, 1.0))], min, max }
+}
+
 pub struct AiCar {
     pub slot: usize,
     pub car: Car,
@@ -235,6 +262,8 @@ pub struct Ai {
     pub shared: Shared,
     pub player: Option<Pilot>,
     circuit: f32,
+    /// The blackboard entries of the racers by index (0 is the player), as of the end of the last AI frame **[inf]**.
+    rivals: Vec<Option<Rival>>,
 }
 
 /// Racers of `standings`: 0 is the player, `1 + i` is `cars[i]`.
@@ -324,11 +353,13 @@ impl Ai {
             turn,
             band: LineBand { skill0: setting.max_line_offset_skill0, skill1: setting.max_line_offset_skill1 },
             replan: Replan { skill0: setting.reevaluate_after_powerplay_skill0, skill1: setting.reevaluate_after_powerplay_skill1 },
+            start: StartLane { distance: o.keep_lane_m, mode: 0 },
             setting,
             cfg,
             rubber_band: o.rubber_band,
         };
-        Ok(Ai { cars, shared, player: o.drive_player.then(|| Pilot::new(o.skill, None)), circuit: track.circuit })
+        let rivals = vec![Some(Rival::default()); 1 + cars.len()];
+        Ok(Ai { cars, shared, player: o.drive_player.then(|| Pilot::new(o.skill, None)), circuit: track.circuit, rivals })
     }
 
     fn view(&self, race: &Race, mine: f32, my_place: i32, ref_place: i32, ref_progress: f32, ticks_since_go: u32) -> RaceView {
@@ -346,10 +377,20 @@ impl Ai {
         }
     }
 
-    /// Controls of the player's car when an AI drives it; recomputed once per AI frame.
-    pub fn player_controls(&mut self, world: &World, car: &Car, tick: u64) -> Option<Controls> {
-        let p = self.player.as_mut()?;
-        Some(if tick % STEP_TICKS == 0 { p.think(&mut self.shared, world, car, None) } else { p.controls })
+    /// The bodies of every racer but `me` (0 is the player's car, `1 + i` is `cars[i]`).
+    fn bodies(&self, world: &World, player: &Car, me: usize) -> Vec<Body> {
+        std::iter::once(player).chain(self.cars.iter().map(|c| &c.car)).enumerate().filter(|&(k, _)| k != me).map(|(k, c)| body_of(world, c, k as u32)).collect()
+    }
+
+    /// Controls of the player's car when an AI drives it; recomputed once per AI frame. `distance` is the player's distance along the track.
+    pub fn player_controls(&mut self, world: &World, car: &Car, tick: u64, distance: f32) -> Option<Controls> {
+        self.player.as_ref()?;
+        if tick % STEP_TICKS != 0 {
+            return self.player.as_ref().map(|p| p.controls);
+        }
+        let bodies = self.bodies(world, car, 0);
+        let around = Around { bodies: &bodies, rivals: &self.rivals, index: 0 };
+        Some(self.player.as_mut()?.think(&mut self.shared, world, car, None, &around, distance))
     }
 
     /// The player's pilot is stuck: where to put the car (see `Pilot::unstick`).
@@ -358,7 +399,7 @@ impl Ai {
     }
 
     /// One tick of every AI car, after the world step; `go` is false during the countdown. `player` is the player's finish tick and distance.
-    pub fn update(&mut self, world: &mut World, materials: &dyn ss_driving::car::MaterialMap, track: &Track, go: bool, tick: u64, player: (Option<u64>, f32)) {
+    pub fn update(&mut self, world: &mut World, materials: &dyn ss_driving::car::MaterialMap, track: &Track, go: bool, tick: u64, player: (Option<u64>, f32), player_car: &Car) {
         let frame = go && tick % STEP_TICKS == 0;
         let standings = frame.then(|| self.standings(track, player));
         for i in 0..self.cars.len() {
@@ -375,7 +416,11 @@ impl Ai {
                     c.car.respawn(world, p, q);
                     c.race.teleported();
                 }
-                c.pilot.think(&mut self.shared, world, &c.car, view.as_ref());
+                let bodies = self.bodies(world, player_car, i + 1);
+                let around = Around { bodies: &bodies, rivals: &self.rivals, index: i + 1 };
+                let c = &mut self.cars[i];
+                let progress = c.race.distance(track);
+                c.pilot.think(&mut self.shared, world, &c.car, view.as_ref(), &around, progress);
             }
             let c = &mut self.cars[i];
             let drive = if racing { c.pilot.controls } else { Controls::default() };
@@ -385,6 +430,11 @@ impl Ai {
             if c.race.phase == Phase::Finished && c.finished_at.is_none() {
                 c.finished_at = Some(tick);
             }
+        }
+        if frame {
+            let desired = |p: &Pilot| p.last.map_or(0.0, |(_, d)| d);
+            let mine = Rival { progress: player.1, desired: self.player.as_ref().map_or(0.0, desired) };
+            self.rivals = std::iter::once(Some(mine)).chain(self.cars.iter().map(|c| Some(Rival { progress: c.race.distance(track), desired: desired(&c.pilot) }))).collect();
         }
     }
 
@@ -406,6 +456,14 @@ impl Pilot {
     /// Route of the planner and lane position, for diagnostics.
     pub fn idle(&self) -> (f32, bool) {
         (self.idle_s, self.fell)
+    }
+
+    pub fn controls(&self) -> Controls {
+        self.controls
+    }
+
+    pub fn follower(&self) -> &Follower {
+        &self.follower
     }
 
     pub fn route(&self) -> (&[usize], Option<&Position>) {

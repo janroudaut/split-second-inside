@@ -12,6 +12,7 @@ pub mod drivers;
 pub mod lane;
 pub mod locate;
 pub mod manager;
+pub mod obstacle;
 pub mod params;
 pub mod planner;
 pub mod percar;
