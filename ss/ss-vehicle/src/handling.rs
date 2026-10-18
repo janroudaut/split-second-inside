@@ -3,8 +3,9 @@
 //! The surface slot is the first word of the surface-material record of the hit triangle's material type
 //! ([`crate::suspension::SURFACE_OF_MATERIAL`]); slot `i` is the settings group named `SURFACE_NAMES[i]` (the registrar `0x8dd3a0`
 //! walks the name table `0xd3c258`). The acceleration/slow-down box push (`0x8d1700`, reached when the holder's current-box word `+0x24`
-//! is not -1) is [`box_push`]; the box detection that sets that word and the per-wheel surface re-sample `0x8d1b10` are not ported and the
-//! word keeps its constructor value -1.
+//! is not -1) is [`box_push`]. The word is set by the trigger-volume callbacks `0x8d1810` / `0x8d1870` ([`CurrentBox`]) and the per-wheel
+//! surface re-sample `0x8d1b10` ([`resample`], after the world's ray casts against the box volume) runs only while a box is active: with no
+//! trigger volumes in the level data the word keeps its constructor value -1.
 
 use crate::settings::HandlingModifiers;
 
@@ -39,6 +40,58 @@ pub struct BoxState {
     pub rate: f32,
 }
 
+/// The data of a handling-box trigger the enter callback copies (`obj+8` -> kind, `+0xc` limit, `+0x10` minimum, `+0x14` rate).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BoxData {
+    pub kind: i32,
+    pub limit_mph: f32,
+    pub min_mph: f32,
+    pub rate: f32,
+}
+
+/// The holder's current-box word `+0x24` (-1: none) with the copy `0x8d1810` makes when a car enters a box trigger `id` and `0x8d1870`
+/// undoes when it leaves that same trigger. A second box entered while one is active is ignored.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CurrentBox {
+    pub id: i32,
+    pub state: BoxState,
+}
+
+impl Default for CurrentBox {
+    fn default() -> Self {
+        Self { id: -1, state: BoxState::default() }
+    }
+}
+
+impl CurrentBox {
+    pub fn enter(&mut self, id: i32, d: &BoxData) {
+        if self.id == -1 {
+            self.id = id;
+            self.state = BoxState { kind: d.kind, limit_mph: d.limit_mph, min_mph: d.min_mph, rate: d.rate };
+        }
+    }
+    pub fn leave(&mut self, id: i32) {
+        if self.id == id {
+            self.id = -1;
+        }
+    }
+}
+
+/// `0x8d1b10`, after its ray casts: for each wheel whose ray hit the box volume, the flag `holder+0x14+4k` is 1 and the friction
+/// `holder+4+4k` is re-read from the surface slot of the hit material (0 for a wheel in the air); a wheel whose ray missed keeps the value
+/// `0x8d1ce0` just wrote and its flag is 0.
+pub fn resample(cfg: &HandlingModifiers, hit_material: [Option<u32>; 4], grounded: [bool; 4], friction: &mut [f32; 4]) -> [f32; 4] {
+    let mut flags = [0.0; 4];
+    for k in 0..4 {
+        if let Some(m) = hit_material[k] {
+            flags[k] = 1.0;
+            let surface = crate::suspension::SURFACE_OF_MATERIAL.get(m as usize).copied().unwrap_or(-1);
+            friction[k] = if grounded[k] { cfg.friction.get(surface as usize).copied().unwrap_or(0.0) } else { 0.0 };
+        }
+    }
+    flags
+}
+
 /// `0x8d1700(veh, arg, dt)`: a push along the body's forward axis, `-(rate speed)` in a slow-down box (the car is slowed in proportion to
 /// its speed) and `rate arg speed` in an acceleration box (`arg` clamped to >= 0), through the force-and-spin routine `0x8bdef0`.
 pub fn box_push<B: crate::interface::CarBody>(b: &BoxState, cfg: &HandlingModifiers, speed: f32, arg: f32, dt: f32, body: &mut B) {
@@ -64,6 +117,29 @@ pub fn box_push<B: crate::interface::CarBody>(b: &BoxState, cfg: &HandlingModifi
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn box_enter_and_leave_follow_the_trigger_id() {
+        let mut c = CurrentBox::default();
+        let d = BoxData { kind: 1, limit_mph: 80.0, min_mph: 20.0, rate: 0.0 };
+        c.enter(5, &d);
+        c.enter(6, &BoxData::default());
+        assert_eq!((c.id, c.state.limit_mph), (5, 80.0));
+        c.leave(6);
+        assert_eq!(c.id, 5);
+        c.leave(5);
+        assert_eq!(c.id, -1);
+    }
+
+    #[test]
+    fn resample_sets_flags_and_reads_the_surface_friction_of_grounded_wheels() {
+        let mut cfg = HandlingModifiers::default();
+        cfg.friction[4] = 0.6;
+        let mut fr = [1.0; 4];
+        let flags = resample(&cfg, [Some(10), None, Some(10), Some(10)], [true, true, false, true], &mut fr);
+        assert_eq!(flags, [1.0, 0.0, 1.0, 1.0]);
+        assert_eq!(fr, [0.6, 1.0, 0.0, 0.6]);
+    }
     use crate::golden::{parse, Row};
     use crate::interface::{RigidBodyView, SimpleBody};
 

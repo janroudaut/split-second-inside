@@ -435,6 +435,10 @@ impl<H: Hooks> VehicleSim<H> {
         let ev = record(true, ty, c, a, b, &mut veh, &Tweaks::default(), &mut self.f, props)?;
         self.f.b1868 = veh.b1868;
         self.events.insert(0, ev.to_contact_event(other, game_object_id));
+        if let Some(d) = veh.debris_call {
+            let f = self.snap.frame[2];
+            self.collision.debris_hit([d.direction[0], d.direction[1], d.direction[2]], [f[0], f[1], f[2]]);
+        }
         Some(veh.debris_call)
     }
 }

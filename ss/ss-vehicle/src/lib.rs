@@ -44,6 +44,7 @@ pub mod low_speed;
 pub mod motion;
 pub mod nemesis;
 pub mod params;
+pub mod proximity;
 pub mod rest;
 pub mod settings;
 pub mod sim;

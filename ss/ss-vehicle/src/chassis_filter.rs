@@ -1,6 +1,6 @@
 //! The chassis collision callback's contact filter `0x8c67f0` (slot 5, called when a contact point is added): decides whether the point is
-//! kept. The original also starts a spark / sound emitter (`0x575140`, `0x8da530`, `0x8da980`) for fast contacts against heavy bodies; that has no
-//! effect on the answer and is not ported.
+//! kept. Before its rejection rules it also queues a spark record for the collision-effects manager (`0x8da530`, `0x8da980`, `0x8da8b0`):
+//! [`spark_record`] and [`spark_queued`]; that has no effect on the answer.
 
 const MPH_PER_MPS: f32 = 2.2374146; // 0xbb7cc4
 const KICK_TIME: f32 = 0.25; // 0xd486a4, written to `veh+0x189c`
@@ -47,6 +47,44 @@ impl Default for FilterTweaks {
             p2: [-1.59, 0.36, 0.23],
         }
     }
+}
+
+/// `DAT_00d48924`: the mass (kg) a body must have for a type-10 contact to start a spark record.
+pub const SPARK_MIN_MASS: f32 = 2000.0;
+
+/// The record `0x8c67f0` queues for the collision-effects manager (`0x8da8b0`): contact position (`contact+0x70`), contact direction (`contact+0`,
+/// negated when the chassis is body B) and the other body.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SparkRecord {
+    pub position: [f32; 3],
+    pub normal: [f32; 3],
+    pub other: u32,
+}
+
+/// The first test of `0x8c67f0` (before the rejection rules): a record is made when the effects queue exists (`manager+0x14`), the layer-table
+/// type is not 1, 3, 4 or 6, and a type-10 contact has an `other_mass` of at least [`SPARK_MIN_MASS`] (`0x629150` of the other body).
+pub fn spark_record(ty: u32, queue_present: bool, other_mass: f32, position: [f32; 3], dir: [f32; 3], chassis_b: bool, other: u32) -> Option<SparkRecord> {
+    let mass = if ty == 10 { other_mass } else { SPARK_MIN_MASS };
+    if !queue_present || matches!(ty, 1 | 3 | 4 | 6) || SPARK_MIN_MASS > mass {
+        return None;
+    }
+    let n = if chassis_b { [-0.0 - dir[0], -0.0 - dir[1], -0.0 - dir[2]] } else { dir };
+    Some(SparkRecord { position, normal: n, other })
+}
+
+/// What `0x8da980` asks of the other body: its motion type (`body+0xd8`: 6 keyframed, 7 fixed), or an owner object of kind `0x12` with its flag
+/// (`owner+0xe`), or the filter layer `0x18` (`body+0x2c`).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SparkTarget {
+    pub motion_type: u8,
+    pub owner_kind_0x12_flag: bool,
+    pub layer: u32,
+}
+
+/// `0x8da980(slot, record)`: the record joins the queue of vehicle `slot` (below 32) when the other body is scenery-like and the slot's state word
+/// (`manager+0x30+0x920 slot`) is not `0x40`.
+pub fn spark_queued(slot: u32, t: &SparkTarget, slot_state: u32) -> bool {
+    slot < 0x20 && (t.motion_type == 6 || t.motion_type == 7 || t.owner_kind_0x12_flag || t.layer == 0x18) && slot_state != 0x40
 }
 
 /// What the filter reads of the vehicle.
@@ -189,6 +227,20 @@ impl FilterOut {
 mod tests {
     use super::*;
     use crate::golden::{parse, Row};
+
+    #[test]
+    fn spark_gate_follows_the_type_and_the_mass_of_a_type_10_contact() {
+        let r = |ty, q, m| spark_record(ty, q, m, [1.0, 2.0, 3.0], [0.0, 1.0, 0.0], false, 7);
+        assert!(r(2, true, 0.0).is_some());
+        assert!(r(2, false, 0.0).is_none());
+        assert!([1, 3, 4, 6].iter().all(|&t| r(t, true, 9999.0).is_none()));
+        assert!(r(10, true, 1999.0).is_none() && r(10, true, 2000.0).is_some());
+        let flipped = spark_record(2, true, 0.0, [0.0; 3], [0.0, 1.0, 0.0], true, 7).unwrap();
+        assert_eq!(flipped.normal, [-0.0, -1.0, -0.0]);
+        let t = |m| SparkTarget { motion_type: m, ..Default::default() };
+        assert!(spark_queued(3, &t(7), 0) && spark_queued(3, &t(6), 0) && !spark_queued(3, &t(1), 0));
+        assert!(!spark_queued(32, &t(7), 0) && !spark_queued(3, &t(7), 0x40));
+    }
 
     #[test]
     fn filter_replays_the_original() {

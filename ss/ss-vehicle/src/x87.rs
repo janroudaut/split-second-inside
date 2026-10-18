@@ -116,6 +116,32 @@ fn round64(v: Dd) -> Dd {
     quick(v.hi, (v.lo / q).round_ties_even() * q)
 }
 
+/// `atan2` to about 1e-15 from `+ - * / sqrt` only (the Newton step in `X80::atan2` does the rest), so no libm sits on the path.
+fn atan2_seed(y: f64, x: f64) -> f64 {
+    const PI: f64 = std::f64::consts::PI;
+    if x == 0.0 && y == 0.0 {
+        return if x.is_sign_negative() { PI.copysign(y) } else { y };
+    }
+    let (ay, ax) = (y.abs(), x.abs());
+    let (num, den, swap) = if ay <= ax { (ay, ax, false) } else { (ax, ay, true) };
+    let mut t = num / den;
+    t /= 1.0 + (1.0 + t * t).sqrt();
+    t /= 1.0 + (1.0 + t * t).sqrt();
+    let t2 = t * t;
+    let mut series = 0.0;
+    for k in (0..12).rev() {
+        series = series * -t2 + 1.0 / (2 * k + 1) as f64;
+    }
+    let mut a = 4.0 * t * series;
+    if swap {
+        a = PI / 2.0 - a;
+    }
+    if x < 0.0 {
+        a = PI - a;
+    }
+    a.copysign(y)
+}
+
 /// A value on the x87 stack: a 64-bit mantissa held as a double-double.
 #[derive(Clone, Copy, Debug)]
 pub struct X80(Dd);
@@ -205,7 +231,7 @@ impl X80 {
         let (y, xv) = (self.0, x.0);
         let (yf, xf) = (y.hi, xv.hi);
         let special = yf == 0.0 || xf == 0.0 || !yf.is_finite() || !xf.is_finite();
-        let a0 = yf.atan2(xf);
+        let a0 = atan2_seed(yf, xf);
         if special {
             let r = if yf == 0.0 && xf.is_sign_negative() {
                 PI.mul(Dd::of(if yf.is_sign_negative() { -1.0 } else { 1.0 }))
@@ -374,6 +400,18 @@ mod tests {
     fn x87_acos_x87_path(x: f32) -> f32 {
         let (a, b) = (1.0 + x, 1.0 - x);
         X80::from_f32((a * b).sqrt()).atan2(X80::from_f32(x)).mul(X80::from_f32(57.295776)).to_f32()
+    }
+
+    /// The SSE2 `acos` (`0x765200`) is a binary64 routine good to about an ulp: ours is the correctly rounded value.
+    #[test]
+    fn acos_is_the_binary64_value() {
+        let mut worst = 0u64;
+        for i in 0..20000 {
+            let x = (i as f32 / 10000.0) - 1.0;
+            let (got, want) = (acos(x).to_f64(), (x as f64).acos());
+            worst = worst.max(got.to_bits().abs_diff(want.to_bits()));
+        }
+        assert!(worst <= 1, "{worst} ulp");
     }
 
     #[test]

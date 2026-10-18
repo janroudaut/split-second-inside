@@ -30,6 +30,22 @@ pub struct CollisionState {
     pub aoe_timer: f32,
 }
 
+impl CollisionState {
+    /// `0x8d2600(this, a, b, dir)`: a debris hit along `dir`; `forward` is the body's forward column (`body+0x100`). Counts the hit, keeps
+    /// the largest and adds up `clamp(-0 - dir . forward, 0, 1)`.
+    pub fn debris_hit(&mut self, dir: [f32; 3], forward: [f32; 3]) {
+        let dot = ((dir[2] * forward[2]) + (dir[1] * forward[1])) + (dir[0] * forward[0]);
+        let v = -0.0 - dot;
+        let v = if v > 0.0 { v } else { 0.0 };
+        let v = if 1.0 > v { v } else { 1.0 };
+        self.counts[0] += 1;
+        if v > self.pending[0] {
+            self.pending[0] = v;
+        }
+        self.magnitudes[0] += v;
+    }
+}
+
 impl Default for CollisionState {
     fn default() -> Self {
         Self { counts: [0; 3], pending: [0.0; 3], magnitudes: [0.0; 3], ratios: [0.0; 3], aoe_timer: NO_TIMER }
@@ -264,6 +280,18 @@ mod tests {
     use super::*;
     use crate::interface::SimpleBody;
     use crate::Curve;
+
+    #[test]
+    fn debris_hit_replays_the_executable() {
+        use crate::golden::{parse, Row};
+        let rows = parse(include_str!("../../../specs/data/vehicle-golden-debris.tsv"));
+        assert!(rows.len() >= 200);
+        for (n, r) in rows.iter().enumerate() {
+            let mut st = CollisionState { counts: [Row::i(&r.inp, "icount"), 0, 0], pending: [Row::f(&r.inp, "fmax"), 0.0, 0.0], magnitudes: [Row::f(&r.inp, "fsum"), 0.0, 0.0], ..Default::default() };
+            st.debris_hit(Row::fv::<3>(&r.inp, "fdir"), Row::fv::<3>(&r.inp, "ffwd"));
+            assert_eq!((st.counts[0], st.pending[0].to_bits(), st.magnitudes[0].to_bits()), (r.out["ocount"], r.out["omax"], r.out["osum"]), "row {n}");
+        }
+    }
 
     fn cfg() -> Collision {
         Collision {
