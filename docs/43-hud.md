@@ -72,6 +72,8 @@ The menus use the same format (`ui/frontend/flash/*.gfx`, 33 movies, plus the ty
 - The window path of `ss-native` does not draw the HUD (offscreen `--png N --hud` does): the call is in `ss-sandbox/src/offscreen.rs`.
 - Original screenshots with the `DÉRAPAGE` label were not found among the captured frames; the label is rendered but not compared.
 
+> **Update (P17, `docs/47`):** the `DICT` offset is self-relative and the strings are now read from the files (section 4 of docs/47); `textWidth`, `_width` and bitmap fills exist for the `FE_*` banks; the HUD's own bitmap pixels are still not found (docs/47 section 5).
+
 ## 8. Mistakes
 
 1. **"gfxfontlib.swf not shipped"** (docs/28, docs/31, review/10): the file is `ui/fonts/gfxfontlib.gfx` in `resident.ark`; found only when the `%s.textures` naming rule was applied to `UI/HUD/Textures`.

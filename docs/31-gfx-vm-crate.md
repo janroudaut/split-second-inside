@@ -155,6 +155,8 @@ Scripted sessions (`runner::scenario`): `tick N`, `call <name> <args>`, `get <pa
 
 ## 8. Gaps and next steps
 
+> **Update (P17, `docs/47` section 6):** `_width`, `_height` and `TextField.textWidth` / `textHeight` are answered (`MovieDef.bounds`, `Host::text_metrics`); a colour transform without multiply terms returns `_alpha` to 100. `loadMovie` and several movies in one VM remain open.
+
 - **[?]** `_width`, `_height` and `TextField.textWidth` return 0 or are absent: they need shape bounds and text layout. `hud.gfx` uses `textMask._width + 50` in `expandBrackets`, and `textWidth` appears 5 times; layout code that reads them sees 0 until the renderer exists.
 - **[?]** The `variable` binding of `DefineEditText` (a text field bound to a variable name) is stored as a property but not synchronised.
 - **[?]** Clip actions and button actions are not executed (none exist in the movies, docs/28 §2.1); `DefineButton2` is a static character. `StartSound` and `SoundStreamHead2` tags are ignored; the sounds the movies play go through `FSCommand:PlaySound`.

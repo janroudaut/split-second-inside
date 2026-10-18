@@ -28,7 +28,7 @@ flowchart TD
 | Crate | Content **[obs]** |
 |---|---|
 | `ss-engine` | `trait Storage` (`async read_range(name, range)`), `read_table` and `read_entry` (on top of `ssark::parse_table`/`stored_range`/`decode`); `input.rs`: `trait Input`, `Pad`, `DiState`, the original binding table, `EventInput`; `view.rs`: FOV and projection. No I/O. |
-| `ss-pad` | `gilrs` adapter: `translate`, `pump`, `open` (section 8.4). Not yet used by `ss-native` / `ss-web`. |
+| `ss-pad` | `gilrs` adapter: `translate`, `pump`, `open` (section 8.4); `raw_event`, `std_events`, `info` and `pump_full` for the pad profiles of `ss-settings` (docs/47 section 7.3). |
 | `ss-render` | `Renderer::new(&Instance, Surface, w, h)`, `resize` (reconfigures the surface and recreates the depth target, size clamped to the adapter limit), `size`, `render`. The triangle and the background are drawn by `triangle.wgsl` (hard-coded vertices, `vertex_index`). Does not create the surface: the caller supplies it (window on native, canvas on the web). |
 | `ss-native` | `FileStorage` (`std::fs`, seek + read_exact), `winit` 0.30 loop (`ApplicationHandler`), argument = `.ark` archive whose table is listed. `SS_FRAMES=N` quits after N frames (test). |
 | `ss-web` | `#![cfg(target_arch = "wasm32")]`; `start(canvas)`, `resize(w, h)`, the `start_loop` family and the touch overlay exported by `wasm-bindgen`; `BlobStorage` (`File.slice` + `arrayBuffer`). `lap.rs`: the first lap in a worker (`BlobArk` over `FileReaderSync`, `lap_start`, pad snapshots from the page), docs/45. |
@@ -44,6 +44,8 @@ flowchart TD
 | `ss-gfx-formats` | Decoder for the Scaleform GFx movies (tags, ActionScript 1/2 bytecode), bytes in, no drawing. `docs/28`. |
 | `ss-gfx-vm` | ActionScript 1/2 virtual machine for the GFx movies on top of `ss-gfx-formats`, no rendering. Documentation chapter pending **[?]**. |
 | `ss-hud` | In-race HUD: executes the GFx movies with `ss-gfx-vm` and draws the display list on a CPU canvas (coverage accumulation, glyphs of `gfxfontlib`, gradients, masks, glow / shadow / blur filters, the blend layers of docs/35); `feed.rs` makes the calls the exe makes (position, laps, action, power levels). `docs/43`. |
+| `ss-frontend` | Front-end of the original: `DICT` string tables (self-relative offsets, lookup2), texture banks as RGBA images by `.tga` stem, the 22-screen table, menu input record and Flash key codes, the title and main-menu movies and the prompt bar on the `ss-hud` canvas, the menu session (`Menu`: title, main menu, quick-play lists, settings page). Pure CPU, no I/O. `docs/47`. |
+| `ss-settings` | Port settings: `split-second-port.ini` (display rate, adapter, resolution, touch, pad profiles), pad bindings by raw code with a learn mode, the settings screen as data, the `Storage` trait (memory, file; web `localStorage` pending). Pure, wasm32 builds. `docs/47`. |
 | `ss-display` | Display plan from a user setting and a capability report; adapter ranking with a hybrid-laptop policy. `docs/32`. |
 | `ss-ai` | AI as pure logic: manager update order, drivers, difficulty data, rubber banding, control output. `docs/30` (pending **[?]**). |
 | `ss-materials` | Material data from bytes: `IRDS` records, `RDHS` schemas, `CXF` shader libraries, the link from a model's material key to a vertex+pixel bytecode pair with bindings by name; the render states the exe sets per pass, the vertex-declaration maps and the matching of a declaration to a vertex shader (`render_state`). `docs/33`, `docs/35`. |
