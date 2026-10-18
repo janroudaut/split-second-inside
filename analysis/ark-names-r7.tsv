@@ -2,9 +2,17 @@ hash	path	group	type	method	grade	archives
 02c6a81d	audio/tonic/_carspecific/supercar_04_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 034b30ff	audio/tonic/_outputfiles/muscle_25.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 03e9fd3f	audio/tonic/_outputfiles/truck_03.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+03ed4b39	audio/release/locales/airport/airport.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+03ed4cd7	audio/release/locales/airport/airport.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+05d5be97	audio/release/locales/airport/airport_streamed.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+0650b6a1	audio/release/locales/graveyard/graveyard.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+0650b83f	audio/release/locales/graveyard/graveyard.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 0725951f	audio/tonic/_outputfiles/muscle_14.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 075a55b6	audio/tonic/_outputfiles/hypercar_03.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 081cb2e8	audio/tonic/_outputfiles/supercar_11.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+08e7ab77	audio/release/locales/end/end_streamed.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+0a65138d	audio/release/locales/airport/debug_airport.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+0a65152b	audio/release/locales/airport/debug_airport.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 0afff93f	audio/tonic/_outputfiles/muscle_03.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 0c692584	audio/tonic/_outputfiles/truck_08.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 0cfa81fa	audio/tonic/_outputfiles/hypercar2_07.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
@@ -13,48 +21,124 @@ hash	path	group	type	method	grade	archives
 11738511	audio/tonic/_carspecific/hypercar2_07_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 1265d99a	audio/tonic/_outputfiles/muscle_08.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 128724d0	audio/tonic/_outputfiles/supercar_08.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+12bb95af	audio/release/locales/downtown/downtown_streamed.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 15b3db0b	audio/tonic/_outputfiles/supercar2_09.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 1623523f	audio/tonic/_outputfiles/muscle2_05.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+163ae077	audio/release/global/reverbandgroups.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+163ae215	audio/release/global/reverbandgroups.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+17522321	audio/release/vehicles/generic/generic.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+175224bf	audio/release/vehicles/generic/generic.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 1792a7d5	audio/tonic/_outputfiles/muscle_05.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+17be4bcf	audio/release/locales/nem_training/nem_training_streamed.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 1902e9fc	audio/tonic/_outputfiles/hypercar_03.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 1aac8d51	audio/tonic/_outputfiles/truck2_03.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 1b377cca	audio/tonic/_carspecific/hypercar_06_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
+1bc112a1	audio/release/locales/powerplant/powerplant.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+1bc1143f	audio/release/locales/powerplant/powerplant.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+1fe9dcb3	audio/release/tonic/tonic.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+1fe9de51	audio/release/tonic/tonic.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 232bb596	audio/tonic/_outputfiles/truck2_08.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 241898e4	audio/tonic/_carspecific/truck_09_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 29e73bc3	audio/tonic/_carspecific/supercar2_04_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 2ac5dee6	audio/tonic/_cartypespecific/muscle_states.xml	resident	txt	R7 audio/tonic/_cartypespecific/<type>_states.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
+3128ef21	audio/release/vehicles/cpu/supercar2_04.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+3128f0bf	audio/release/vehicles/cpu/supercar2_04.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+316f64a6	audio/release/vehicles/cpu/supercar2_09.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+316f6644	audio/release/vehicles/cpu/supercar2_09.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+32a569bc	audio/release/vehicles/cpu/supercar2_10.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+32a56b5a	audio/release/vehicles/cpu/supercar2_10.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+356fa955	audio/release/vehicles/cpu/hypercar_03.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+356faaf3	audio/release/vehicles/cpu/hypercar_03.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+357dc0d6	audio/release/vehicles/cpu/hypercar_04.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers ; supersedes the template guess of ark-names.tsv (the entry is an FEV/FSB file)	A	resident.ark
+357dc274	audio/release/vehicles/cpu/hypercar_04.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+3599efd8	audio/release/vehicles/cpu/hypercar_06.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+3599f176	audio/release/vehicles/cpu/hypercar_06.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+35a80759	audio/release/vehicles/cpu/hypercar_07.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+35a808f7	audio/release/vehicles/cpu/hypercar_07.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+39a0711a	audio/release/vehicles/cpu/muscle2_05.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+39a072b8	audio/release/vehicles/cpu/muscle2_05.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 3ae51d01	audio/tonic/_outputfiles/truck2_03.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+3cfc0ad7	audio/release/vehicles/cpu/muscle2_24.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+3cfc0c75	audio/release/vehicles/cpu/muscle2_24.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+3d0a2258	audio/release/vehicles/cpu/muscle2_25.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+3d0a23f6	audio/release/vehicles/cpu/muscle2_25.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 3e5d7562	audio/tonic/_outputfiles/supercar_08.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 3eaf9f3e	audio/tonic/_cartypespecific/truck_states.xml	resident	txt	R7 audio/tonic/_cartypespecific/<type>_states.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 3eee37cc	audio/tonic/_outputfiles/supercar_04.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 3efddc53	audio/tonic/_outputfiles/hypercar_06.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 414f60c5	audio/tonic/_outputfiles/truck_09.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+417c9921	audio/release/locales/downtown/downtown.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+417c9abf	audio/release/locales/downtown/downtown.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 423acf45	audio/tonic/_carspecific/truck_08_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 424afd5c	audio/tonic/_outputfiles/truck2_08.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+46a9936d	audio/release/locales/docks/docks_streamed.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 476d6011	audio/tonic/_outputfiles/supercar_09.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 48a24fd0	audio/tonic/_outputfiles/muscle_22.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 49ebf99e	audio/tonic/_cartypespecific/supercar_states.xml	resident	txt	R7 audio/tonic/_cartypespecific/<type>_states.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 4a8d9973	audio/tonic/_outputfiles/muscle_14.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 4aadf096	audio/tonic/_carspecific/muscle_14_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 4de9253d	audio/tonic/_outputfiles/hypercar_04.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+56962ed7	audio/release/scrapes/scrapes.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+56963075	audio/release/scrapes/scrapes.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 577be98c	audio/tonic/_carspecific/hypercar_04_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
+58685ccd	audio/release/genericpowerplays/generic_lfe.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+58685e6b	audio/release/genericpowerplays/generic_lfe.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+6027cc2f	audio/release/locales/powerplant/powerplant_streamed.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 6c1b9838	audio/tonic/_carspecific/supercar_09_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 6c69a975	audio/tonic/_cartypespecific/engine_states.xml	resident	txt	R7 audio/tonic/_cartypespecific/<type>_states.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 6eeea6f6	audio/tonic/_outputfiles/muscle2_24.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 6f3b8295	audio/tonic/_outputfiles/hypercar_04.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+6fe59a7d	audio/release/collision/collision.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+6fe59c1b	audio/release/collision/collision.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 759e1fed	audio/tonic/_carspecific/hypercar_03_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
+7820a37f	audio/release/debug/debug.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+7820a51d	audio/release/debug/debug.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 7849acd1	audio/tonic/_carspecific/muscle_08_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 7955aad3	audio/tonic/_outputfiles/truck_03.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 7c4a2538	audio/tonic/_outputfiles/hypercar2_07.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 7e7f3c07	audio/tonic/_carspecific/truck_06_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 80bb8b2e	audio/tonic/_outputfiles/truck_08.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+82697a2c	audio/release/vehicles/cpu/muscle_03.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+82697bca	audio/release/vehicles/cpu/muscle_03.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+8285a92e	audio/release/vehicles/cpu/muscle_05.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+8285aacc	audio/release/vehicles/cpu/muscle_05.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+82afefb1	audio/release/vehicles/cpu/muscle_08.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+82aff14f	audio/release/vehicles/cpu/muscle_08.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+842c6a4c	audio/release/vehicles/cpu/muscle_14.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+842c6bea	audio/release/vehicles/cpu/muscle_14.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+85c513e9	audio/release/vehicles/cpu/muscle_22.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+85c51587	audio/release/vehicles/cpu/muscle_22.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers ; supersedes the template guess of ark-names.tsv (the entry is an FEV/FSB file)	A	resident.ark
+85e142eb	audio/release/vehicles/cpu/muscle_24.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+85e14489	audio/release/vehicles/cpu/muscle_24.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 85e14ecf	audio/tonic/_cartypespecific/hypercar_states.xml	resident	txt	R7 audio/tonic/_cartypespecific/<type>_states.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
+85ef5a6c	audio/release/vehicles/cpu/muscle_25.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+85ef5c0a	audio/release/vehicles/cpu/muscle_25.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 86672476	audio/tonic/_carspecific/muscle_25_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
+88c1c8b9	audio/release/locales/nem/nem_helicopter.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+88c1ca57	audio/release/locales/nem/nem_helicopter.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+89f36259	audio/release/locales/end/end.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+89f363f7	audio/release/locales/end/end.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 8a3dce99	audio/tonic/_carspecific/supercar_08_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
+8a742b25	audio/release/vehicles/cpu/supercar_04.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers ; supersedes the template guess of ark-names.tsv (the entry is an FEV/FSB file)	A	resident.ark
+8a742cc3	audio/release/vehicles/cpu/supercar_04.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+8a9e71a8	audio/release/vehicles/cpu/supercar_07.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+8a9e7346	audio/release/vehicles/cpu/supercar_07.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+8aac8929	audio/release/vehicles/cpu/supercar_08.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+8aac8ac7	audio/release/vehicles/cpu/supercar_08.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+8abaa0aa	audio/release/vehicles/cpu/supercar_09.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+8abaa248	audio/release/vehicles/cpu/supercar_09.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+8bf0a5c0	audio/release/vehicles/cpu/supercar_10.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+8bf0a75e	audio/release/vehicles/cpu/supercar_10.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+8bfebd41	audio/release/vehicles/cpu/supercar_11.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+8bfebedf	audio/release/vehicles/cpu/supercar_11.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 8e2161b1	audio/tonic/_outputfiles/supercar2_10.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 8fac86f8	audio/tonic/_carspecific/truck2_03_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 933c2bde	audio/tonic/_carspecific/supercar2_09_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 93987d6b	audio/tonic/_outputfiles/supercar_10.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+94d3a3b3	audio/release/surface/surface.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+94d3a551	audio/release/surface/surface.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+96a1be2f	audio/release/locales/nem/nem_truck.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+96a1bfcd	audio/release/locales/nem/nem_truck.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 9961a62c	audio/tonic/_outputfiles/supercar2_04.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 9b6a0420	audio/tonic/_outputfiles/muscle_24.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 9ed8c1e6	audio/tonic/_outputfiles/supercar_04.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
@@ -65,30 +149,64 @@ a4895ad7	audio/tonic/_carspecific/muscle_24_specific.xml	resident	txt	R7 audio/t
 a63ea241	audio/tonic/_outputfiles/supercar_09.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 a6df0932	audio/tonic/_outputfiles/hypercar_07.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 a86004fa	audio/tonic/_carspecific/supercar_07_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
+a90e6737	audio/release/locales/docks/debug_docks.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+a90e68d5	audio/release/locales/docks/debug_docks.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers ; supersedes the template guess of ark-names.tsv (the entry is an FEV/FSB file)	A	resident.ark
 adc63153	audio/tonic/_outputfiles/muscle_03.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 ae46f5d3	audio/tonic/_outputfiles/muscle2_05.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+b0944061	audio/release/locales/nem/nem_truck_streamed.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+b0b4445a	audio/release/vehicles/cpu/truck_03.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+b0b445f8	audio/release/vehicles/cpu/truck_03.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+b0de8add	audio/release/vehicles/cpu/truck_06.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+b0de8c7b	audio/release/vehicles/cpu/truck_06.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 b0f93170	audio/tonic/_outputfiles/truck_06.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+b0fab9df	audio/release/vehicles/cpu/truck_08.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+b0fabb7d	audio/release/vehicles/cpu/truck_08.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 b0ff70bc	audio/tonic/_outputfiles/muscle2_24.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+b108d160	audio/release/vehicles/cpu/truck_09.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+b108d2fe	audio/release/vehicles/cpu/truck_09.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 b10df90d	audio/tonic/_carspecific/muscle2_24_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 b26ec652	audio/tonic/_outputfiles/muscle_24.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 b6455998	audio/tonic/_outputfiles/muscle_08.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 b708b581	audio/tonic/_carspecific/supercar_11_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 b7b59bbf	audio/tonic/_outputfiles/hypercar_06.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+bc6b0db7	audio/release/swooshes/swooshes.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+bc6b0f55	audio/release/swooshes/swooshes.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+c20e7f01	audio/release/locales/nem_training/nem_training.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+c20e809f	audio/release/locales/nem_training/nem_training.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 cba7aa62	audio/tonic/_outputfiles/muscle_22.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+cf6b488d	audio/release/locales/downtown/debug_downtown.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+cf6b4a2b	audio/release/locales/downtown/debug_downtown.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers ; supersedes the template guess of ark-names.tsv (the entry is an FEV/FSB file)	A	resident.ark
 d2b04ff4	audio/tonic/_carspecific/muscle_05_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 d33677a7	audio/tonic/_outputfiles/supercar_10.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+d492bdaa	audio/release/vehicles/cpu/truck2_03.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+d492bf48	audio/release/vehicles/cpu/truck2_03.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+d4d9332f	audio/release/vehicles/cpu/truck2_08.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+d4d934cd	audio/release/vehicles/cpu/truck2_08.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+d579683b	audio/release/genericpowerplays/genericpowerplays.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+d57969d9	audio/release/genericpowerplays/genericpowerplays.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 d67c4883	audio/tonic/_outputfiles/supercar_07.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 d6cfd3d5	audio/tonic/_outputfiles/muscle2_25.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 d8e5df2a	audio/tonic/_carspecific/truck_03_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
+d96577b7	audio/release/menu/menu.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+d9657955	audio/release/menu/menu.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 dac252fd	audio/tonic/_outputfiles/muscle_05.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+dca268b3	audio/release/particles/particles.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers ; supersedes the template guess of ark-names.tsv (the entry is an FEV/FSB file)	A	resident.ark
+dca26a51	audio/release/particles/particles.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 dda0e98f	audio/tonic/_outputfiles/supercar_07.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 df34ee2a	audio/tonic/_carspecific/muscle2_05_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 e0cdc799	audio/tonic/_carspecific/muscle_22_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 e5e5abfd	audio/tonic/_outputfiles/muscle2_25.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 e7550193	audio/tonic/_outputfiles/muscle_25.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+e77c5613	audio/release/vehicles/cpu/hypercar2_07.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+e77c57b1	audio/release/vehicles/cpu/hypercar2_07.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 e89cb80d	audio/tonic/_outputfiles/truck_09.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
 ec9bd700	audio/tonic/_outputfiles/hypercar_07.tonic	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+ef450057	audio/release/collision/collisioneffects.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+ef4501f5	audio/release/collision/collisioneffects.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+f2f0a82f	audio/release/locales/graveyard/graveyard_streamed.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 f9017713	audio/tonic/_carspecific/truck2_08_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 fb79aa4a	audio/tonic/_outputfiles/supercar_11.tonic2	resident	bin	R7 audio/tonic/_outputfiles/<car>.tonic and .tonic2 (exe 0x83b540)	A	resident.ark
+fb8c8da3	audio/release/locales/docks/docks.fev	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
+fb8c8f41	audio/release/locales/docks/docks.fsb	resident	txt	R7 audio/release/<dir>/<project>.fev|fsb (exe "Audio/%s/%s.fev", "%s.fsb"); project names read from the FEV headers	A	resident.ark
 fc4b7f88	audio/tonic/_carspecific/supercar2_10_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark
 fd154669	audio/tonic/_carspecific/hypercar_07_specific.xml	resident	txt	R7 audio/tonic/_carspecific/<car>_specific.xml (bundle of _stateengine/<car>.xml)	A	resident.ark

@@ -73,10 +73,10 @@ The car engine is driven by `AudioStateMachine` and the `Tonic` granular engine 
 So the vehicle state the sound reads is: **speed (mph), throttle/power load, skid, downforce (weight), gear-change state** and the RPM derived from them **[inf]**. The original steps
 through gears with randomised timers and picks the next gear by "closest speed" (`SpeedHint`); the port computes the RPM as a function of speed (§2.3).
 
-What the banks do **not** contain **[obs]**: the grain recordings of the cars. `Tonic/Tonic` and `Vehicles/Generic/Generic` are two of the eight projects the code loads that do not exist
-in this install ([chapter 9](review/09-audio.md) §7.2), and the three samples whose name says engine are `TruckEngine` (crane, 3.6 s, mono 32 kHz, `debug_genericpowerplays`), `jet engine idle loop`
-(airport, 4.3 s) and `ferry engine loop` (docks, 6.0 s). The recordings are not in the FMOD banks at all: they sit in `resident.ark`, as the 60 `Audio/Tonic/_OutputFiles/<car>.tonic` and `.tonic2` files
-of section 6 (earlier versions of this document and of chapter 9 called their source unknown; the paths had not been hashed, so the entries were anonymous `bin` files).
+What the 15 banks on disk do **not** contain **[obs]**: the grain recordings of the cars. `Tonic/Tonic` and `Vehicles/Generic/Generic` are two of the eight projects the code loads that have no file under
+`data/audio/release/` ([chapter 9](review/09-audio.md) §7.2; they are in `resident.ark`, section 6.6), and the three samples on disk whose name says engine are `TruckEngine` (crane, 3.6 s, mono 32 kHz, `debug_genericpowerplays`), `jet engine idle loop`
+(airport, 4.3 s) and `ferry engine loop` (docks, 6.0 s). The grains are not in the FMOD banks of the disk: they sit in `resident.ark`, as the 60 `Audio/Tonic/_OutputFiles/<car>.tonic` and `.tonic2` files
+of section 6 (earlier versions of this document and of chapter 9 called their source unknown; the paths had not been hashed, so the entries were anonymous `bin` files). Section 6.6 adds the FMOD projects found in the same archive.
 
 ### 1.5 Where FMOD is called
 
@@ -170,7 +170,7 @@ flowchart LR
 
 ### 5.1 Stand-in policy
 
-**[obs]** The install has no car engine recording, no tyre-surface loop set beyond three tarmac clips, and none of the per-level powerplay event projects (`locale/...`). It has no sample *named* like a countdown beep or voice, and the start-grid samples (`StartGrid/RACE`, `ELIMINATION`, `TIME_TRIAL`, `Championship` and the three `start_grid_mix` files) are continuous 6 to 25 s mixes: measured on the decoded WAVs, no 250 ms window of their body falls under an RMS of 0.05 before the final fade (the check does it for the seven files), so there is no isolated beep or spoken number in them either. The original's start is the 5 s `startline_p` camera sequence with no 3-2-1 ([docs/27](27-camera-crate.md) section 9); the port's 3-2-1-GO beeps are therefore a **port addition** (they follow the port's own countdown of [docs/41](41-race-state.md)), tagged as such, not a stand-in for a lost original sound. The start-grid mixes, the one thing the original plays at that moment, are not played (section 5.8). The rule:
+**[obs]** The 15 banks on disk have no car engine recording, no tyre-surface loop set beyond three tarmac clips, and none of the per-level powerplay event projects (`locale/...`); `resident.ark` does hold the car recordings and the per-level projects (section 6.6), which this slice does not load. It has no sample *named* like a countdown beep or voice, and the start-grid samples (`StartGrid/RACE`, `ELIMINATION`, `TIME_TRIAL`, `Championship` and the three `start_grid_mix` files) are continuous 6 to 25 s mixes: measured on the decoded WAVs, no 250 ms window of their body falls under an RMS of 0.05 before the final fade (the check does it for the seven files), so there is no isolated beep or spoken number in them either. The original's start is the 5 s `startline_p` camera sequence with no 3-2-1 ([docs/27](27-camera-crate.md) section 9); the port's 3-2-1-GO beeps are therefore a **port addition** (they follow the port's own countdown of [docs/41](41-race-state.md)), tagged as such, not a stand-in for a lost original sound. The start-grid mixes, the one thing the original plays at that moment, are not played (section 5.8). The rule:
 
 1. A recording from the install wins, found **by name** (`SoundSet::set` with `Origin::Bank`), never by guess: the loader asks for `small1.wav`, `DryTarmac_Skid1.wav`, ..., and checks the name of the sample it decoded.
 2. Where there is none, a deterministic synthesised clip fills in (`ss_audio::synth`) and carries `Origin::StandIn(reason)`. `SoundSet::report` prints one line per sound with the origin, and the native build prints them at start (`STAND-IN (...)`), so a run states what it is playing.
@@ -255,7 +255,7 @@ Marks: **[obs]** measured by [`specs/checks/check_tonic.py`](../specs/checks/che
 `FUN_0083b540` (called per player slot, 2 slots of `0x550` bytes) builds two paths with the format strings `Audio(noassert)|Audio/Tonic/_OutputFiles/%s.%s` (extension `tonic`, or `tonic2` when its last argument is set) and
 `Audio(noassert)|Audio/Tonic/_StateEngine/%s.xml`. Hashed like every resource path (lower case, `h*31+c`), the 30 car names of `_StateEngine/` give **60 output files in `resident.ark`**, all present: 30 `.tonic`
 (2.38 to 2.63 MB) and 30 `.tonic2` (1.18 to 1.32 MB). The same rule resolves 33 more anonymous entries, the XML files the bundle names: 28 `_CarSpecific/<car>_Specific.xml` and the 5 `_CarTypeSpecific/<type>_States.xml`
-(`engine`, `supercar`, `hypercar`, `muscle`, `truck`). The 93 names are in `analysis/ark-names-r7.tsv` (grade A, each hashes to its entry); they are **not merged** into `ark-names.tsv`, whose total (22,288 of 26,665) several
+(`engine`, `supercar`, `hypercar`, `muscle`, `truck`). The 93 names (211 with section 6.6) are in `analysis/ark-names-r7.tsv` (grade A, each hashes to its entry); they are **not merged** into `ark-names.tsv`, whose total (22,288 of 26,665) several
 documents and checks pin.
 
 The 30 bundles are `supercar_04, 07..11`, `supercar2_04, 09, 10`, `hypercar_03, 04, 06, 07`, `hypercar2_07`, `muscle_03, 05, 08, 14, 22, 24, 25`, `muscle2_05, 24, 25`, `truck_03, 06, 08, 09`, `truck2_03, 08`: not 9 as
@@ -313,5 +313,22 @@ Not decoded **[?]**: the grain-selection and fade rules in `FUN_008a2d70` (806 l
   one-shots, the loops and the filters are not played. Two unit tests.
 - `Mixer::add_source` and `GameAudio::use_grain_engine` replace the stand-in engine loop by the grains (the feed's RPM mapped from 1000 to 6000 onto 0..1). **The loaders do not call it yet**: choosing the bank of the player's car and
   reading its entry out of `resident.ark` in the native and browser builds is the remaining step, so the slice still reports the engine as a stand-in.
-- Rendered run (`cargo run --release -p ss-audio --example tonic_engine -- out/resident/_unnamed/3eee37cc.bin out/audio/tonic`): 12 s, RPM 0 to 1 at full load in 8 s, then 1 to 0.3 off load. The strongest line per second
+- Rendered run (`cargo run --release -p ss-audio --example tonic_engine -- out/resident/_unnamed/3eee37cc.bin out/tonic`): 12 s, RPM 0 to 1 at full load in 8 s, then 1 to 0.3 off load. The strongest line per second
   is 51, 68, 74, 82, 96, 113, 146, 195 Hz while climbing and 189, 140, 114, 90 Hz after, peak 0.965, RMS 0.30 **[obs]**. Whether it sounds like the original was not heard.
+
+### 6.6 The FMOD projects inside `resident.ark` **[obs]**
+
+The 4,377 anonymous entries hold more than the engine banks: `resident.ark` contains **63 `FEV1` and 55 `FSB4` files** (the 118 `audio/release` rows of `ark-names-r7.tsv`), the projects the code loads at start
+through `Audio(noassert)|Audio/%s/%s.fev` and `%s.fsb`, i.e. exactly the ones the disk lacks: `Tonic/Tonic` (events `Tonic/Engine`, `Tonic/Dummy`, one 17,280-frame `TestSound`), `Vehicles/Generic/Generic`
+(`TestSound`, `ReverseGearWhine`, 3 samples), `Global/ReverbAndGroups`, `Menu`, `Swooshes`, `Scrapes`, `Collision`, `CollisionEffects`, `Surface`, `Particles`, `Debug`, `GenericPowerPlays`, `Generic_LFE`, and the 32 per-level
+files (`locales/<level>/<level>`, `_streamed`, `debug_<level>`, `nem_helicopter`, `nem_truck`, `nem_training`, `end`). Of the 55 banks, 54 decode with the existing Layer II decoder: **1,157 samples, 132,360,192 frames
+(about 50 min at 44.1 kHz), all Layer II, none left over**. Five FEV files (`airport`, `downtown`, `Generic_LFE`, `Debug`, `CollisionEffects`) and one FSB (`Swooshes`, "256 unexplained bytes after the sync points") are not read by the
+current parsers (variants of the header, not studied) **[?]**.
+
+The 30 vehicle projects `audio/release/vehicles/cpu/<car>.fev` each have one event `Tonic/<car>` (the format `%s/Tonic/%s` of the exe) and one 7.4 to 10.1 s mono 44.1 kHz recording
+`tonic_source/<Car>_<Model>.wav` (`Supercar_04_MR2_Flat4_v4`, `Supercar_09_Ferrari`, `Hypercar_04_AudiR8_v4`, `Muscle_05_65_Mustang_v2`, `Truck_08_Maserati_v4`, ...). They are whole engine recordings,
+not grain banks; the file names give the real car each studio recording came from. That AI cars play these events and player cars the grain banks is **[inf]** (chapter 9 §6 reads `Vehicles/CPU/%s` and `%s/Tonic/%s` for the AI cars).
+The 7.4 to 10.1 s of these recordings and the 23.4 s + 14.9 s of the sweeps are different takes: the grain banks do not reproduce them **[obs]** (lengths).
+
+So a faithful port has, for each of the 30 cars, both the recorded run the player hears (grains) and a looped recording for the AI cars; the "no car recording" limit stated up to section 5 is lifted. What stays open:
+the choice of bank per vehicle (the 80 vehicle names of `directory.txt` outnumber the 30 bundles) **[?]**, the grain scheduler of `FUN_008a2d70` (section 6.4) and the filters.

@@ -23,7 +23,7 @@ if not os.path.exists(RES):
     print("SKIP game data absent")
     sys.exit(0)
 SS = ROOT + "/ss"
-OUT = ROOT + "/out/audio/tonic"
+OUT = ROOT + "/out/tonic"
 d = open(RES, "rb").read()
 n = struct.unpack_from("<I", d, 8)[0]
 # table geometry as ssark: read from the Rust constants
@@ -49,12 +49,16 @@ check("30 cars have a `_StateEngine/<car>.xml` bundle (analysis/ark-names.tsv)",
 files = [f"audio/tonic/_outputfiles/{c}.{e}" for c in cars for e in ("tonic", "tonic2")]
 check("60 `_OutputFiles/<car>.tonic|.tonic2` paths all hash to an entry of resident.ark", all(hash_path(p) in tab for p in files))
 names = [l.split("\t") for l in open(ROOT + "/analysis/ark-names-r7.tsv").read().split("\n")[1:] if l]
-check("analysis/ark-names-r7.tsv: 93 rows (60 outputs, 28 car-specific, 5 type files), each hashes to a distinct resident entry, none already in ark-names.tsv",
-      len(names) == 93 and all(hash_path(r[1]) == int(r[0], 16) and int(r[0], 16) in tab for r in names)
-      and len({r[0] for r in names}) == 93 and not ({r[0] for r in names} & {l.split("\t")[0] for l in open(ROOT + "/analysis/ark-names.tsv")}),
+old = {l.split("\t")[0]: l.split("\t") for l in open(ROOT + "/analysis/ark-names.tsv")}
+sup = [r for r in names if r[0] in old]
+check("analysis/ark-names-r7.tsv: 211 rows, each hashes to a distinct resident entry; only 6 hashes were already in ark-names.tsv (5 grade C template guesses, 1 grade A) and those rows say they supersede them",
+      len(names) == 211 and all(hash_path(r[1]) == int(r[0], 16) and hash_path(r[1]) in tab for r in names) and len({r[0] for r in names}) == 211
+      and len(sup) == 6 and all("supersedes" in r[4] for r in sup) and sorted(old[r[0]][5] for r in sup) == ["A", "C", "C", "C", "C", "C"],
       len(names))
-kinds = {k: sum(r[1].startswith(f"audio/tonic/{k}/") for r in names) for k in ("_outputfiles", "_carspecific", "_cartypespecific")}
-check("93 = 60 + 28 + 5", kinds == {"_outputfiles": 60, "_carspecific": 28, "_cartypespecific": 5}, kinds)
+kinds = {k: sum(r[1].startswith(k) for r in names) for k in ("audio/tonic/_outputfiles/", "audio/tonic/_carspecific/", "audio/tonic/_cartypespecific/", "audio/release/vehicles/cpu/", "audio/release/locales/")}
+check("211 = 60 outputs + 28 car-specific XML + 5 type XML + 60 vehicles/cpu banks + 32 locale banks + 26 other audio/release banks",
+      kinds == {"audio/tonic/_outputfiles/": 60, "audio/tonic/_carspecific/": 28, "audio/tonic/_cartypespecific/": 5, "audio/release/vehicles/cpu/": 60, "audio/release/locales/": 32}
+      and sum(r[1].startswith("audio/release/") for r in names) == 118, kinds)
 
 exe = open(GAME + "/SplitSecond.exe", "rb").read()
 check("the exe holds the format strings of both paths and the extensions 'tonic' / 'tonic2'",
@@ -177,6 +181,24 @@ for t in range(12):
 check("run: dominant frequency rises from the first second to the eighth (rpm 0 to 1) and is lower again by the twelfth",
       peaks[7] > 2.5 * peaks[0] and peaks[11] < 0.6 * peaks[7], [round(p) for p in peaks])
 check("run: peak below full scale, no silence", 0.2 < np.abs(x).max() < 1.0 and x.std() > 0.1, f"peak {np.abs(x).max():.3f} rms {x.std():.3f}")
+
+r = cargo("run", "--release", "-q", "-p", "ss-audio", "--example", "resident_banks", "--", ROOT + "/out/resident/_unnamed", OUT + "/resident_banks.tsv")
+check("resident_banks runs over the extracted resident.ark", r.returncode == 0, r.stderr[-200:])
+rb = [l.split("\t") for l in open(OUT + "/resident_banks.tsv").read().split("\n")[1:] if l]
+fev = [r for r in rb if r[0] == "fev"]
+fsb = [r for r in rb if r[0] == "fsb"]
+check("resident.ark holds 63 FEV1 and 55 FSB4 entries (118, all named by the 118 audio/release rows); the existing parsers read 58 of 63 FEV and 54 of 55 FSB",
+      (len(fev), len(fsb)) == (63, 55) and {r[1] for r in rb} == {r[0] for r in names if r[1].startswith("audio/release/")}
+      and sum(r[2] == "PARSE ERROR" for r in fev) == 5 and sum(r[2] == "PARSE ERROR" for r in fsb) == 1, (len(fev), len(fsb)))
+ok = [r for r in fsb if r[2] != "PARSE ERROR"]
+check("every sample of the 54 readable FSBs is Layer II and decodes: 1,157 samples, 132,360,192 frames",
+      (sum(int(r[3]) for r in ok), sum(int(r[4]) for r in ok), sum(int(r[5]) for r in ok), {r[6] for r in ok}) == (1157, 1157, 132360192, {"MpegLayer2"}))
+cpu = [r for r in fev if "tonic_source/" in r[7]]
+check("30 per-car projects, one event `Tonic/<car>` and one sample `tonic_source/<car>_<model>.wav` each (327,168 to 446,976 frames, 7.4 to 10.1 s mono 44.1 kHz)",
+      len(cpu) == 30 and all(f"events Tonic/{r[2]}" in r[7] for r in cpu)
+      and 327168 <= min(int(r[5]) for r in fsb if "tonic_source" not in r[7] and r[3] == "1" and r[7].startswith(("Supercar", "Hypercar", "Muscle", "Truck"))) and max(int(r[5]) for r in fsb if r[7].startswith(("Supercar", "Hypercar", "Muscle", "Truck"))) == 446976)
+check("the Tonic project holds events `Tonic/Engine` and `Tonic/Dummy`, and `Vehicles/Generic/Generic` holds `TestSound` and `ReverseGearWhine`",
+      any(r[2] == "Tonic" and "events Tonic/Engine;Tonic/Dummy" in r[7] for r in fev) and any(r[2] == "Generic" and "TestSound/ReverseGearWhine" in r[7] for r in fev))
 
 r = cargo("test", "-q", "-p", "ss-audio-formats", "-p", "ss-audio")
 txt = r.stdout + r.stderr

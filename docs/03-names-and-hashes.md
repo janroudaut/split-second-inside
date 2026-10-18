@@ -171,11 +171,22 @@ Resolved: **22,288 / 26,665 (83.6 %)**, against 9,132 before the R1 rules, 9,119
 
 [inf] What is left is the resident props and front-end models (about 390 packages, `UI/Frontend/Models`, particles, truck parts), 506 resident texture sets whose stems are not those of their models, 835 resident and 278 level text entries (settings trees whose file name is not their `!directory` header), the 149 level `bin` entries (light-rig side files and similar), the backdrop and tile packages of the level archives (69 each), and a few dozen powerplay leftovers. Their stems occur neither in the exe nor in the shipped text; the archive order shows only the neighbouring directory.
 
-## R7 addendum: the Tonic engine files [obs]
+## R7 addendum: the Tonic engine files and the FMOD projects of `resident.ark` [obs]
 The exe builds `Audio/Tonic/_OutputFiles/%s.%s` (`tonic`, `tonic2`), `Audio/Tonic/_StateEngine/%s.xml` and, inside the bundle, `_CarSpecific/<car>_Specific.xml` and `_CarTypeSpecific/<type>_States.xml`
-([docs/42](42-audio.md) section 6). With the 30 car names of `_StateEngine/` and the 5 type names, **93 more hashes resolve** (grade A, all resident): 60 `.tonic` / `.tonic2` (type `bin`), 28 car-specific XML and 5 type XML
-(type `text`), including `engine_states.xml` (`6c69a975`). They are in `analysis/ark-names-r7.tsv` and are **not yet merged** into `ark-names.tsv` / `ssark/names.tsv`: the totals above (22,288 and the groups) stay as measured
-before R7; merged, they would be 22,381 of 26,665 and 4,284 anonymous. Check: `specs/checks/check_tonic.py`.
+([docs/42](42-audio.md) section 6), and `Audio(noassert)|Audio/%s/%s.fev` / `%s.fsb` for the FMOD projects. With the 30 car names of `_StateEngine/`, the 5 type names, the project names read from the 63 `FEV1` headers and
+the directory layout of the disk (`audio/release/<dir>/<project>`), **211 hashes resolve** (grade A, all resident), in `analysis/ark-names-r7.tsv`:
+
+| rows | path | content |
+|---:|---|---|
+| 60 | `audio/tonic/_outputfiles/<car>.tonic`, `.tonic2` | the grain banks (type `bin`) |
+| 28 + 5 | `audio/tonic/_carspecific/<car>_specific.xml`, `_cartypespecific/<type>_states.xml` | engine settings (incl. `engine_states.xml`, `6c69a975`) |
+| 60 | `audio/release/vehicles/cpu/<car>.fev`, `.fsb` | one event `Tonic/<car>` and one recording `tonic_source/<car>_<model>.wav` per car |
+| 32 | `audio/release/locales/<level>/<project>.fev`, `.fsb` | the per-level projects (ambience, powerplay debug, `nem_*`) |
+| 26 | `audio/release/{tonic,vehicles/generic,global,menu,collision,swooshes,scrapes,surface,particles,debug,genericpowerplays}/...` | the projects the code loads at start (`Tonic/Tonic`, `Vehicles/Generic/Generic`, ...) |
+
+Six of the 211 hashes already carried a name in `ark-names.tsv` (five grade C template guesses such as `x20416af4/test23`, and the grade A `cameras/data/plane_nose_drop/splineid` for `85c51587`); the entries are
+FEV/FSB files, so the new rows say they supersede them. The file is **not yet merged** into `ark-names.tsv` / `ssark/names.tsv`: the totals above (22,288 and the groups) stay as measured before R7; merged they would be
+22,493 of 26,665 and 4,172 anonymous. The note under "Not determined yet" that audio banks are probably not addressed through `audio/<name>.fev` was close: they are addressed as `audio/release/<dir>/<name>.fev`. Check: `specs/checks/check_tonic.py`.
 
 ## Not determined yet
 - [?] Particle, user-interface and truck-part models of the resident archive (387 `r0108`, 391 `irds`): the car, wheel and prop families are named, the rest has no database that lists it.
@@ -183,8 +194,7 @@ before R7; merged, they would be 22,381 of 26,665 and 4,284 anonymous. Check: `s
 - [?] Whether shaders and textures are addressed by a path hash that includes a prefix other than the plain path
   (the hit rate of `.shaderinst`/`.shaders`/`.fxc`/`.textures` is 3 to 11 against thousands of entries).
 - [?] The exact origin of the 15,199 figure in earlier notes.
-- [?] Audio: `.fev`/`.fsb` candidates from 272,583 FMOD identifiers gave no hit, so audio banks are probably
-  not addressed through `audio/<name>.fev` in the archives.
+- [?] Audio: `.fev`/`.fsb` candidates from 272,583 FMOD identifiers gave no hit; resolved by the R7 addendum above (the paths are `audio/release/<dir>/<project>.fev`, with a directory the identifiers did not carry).
 
 ## What the port must reproduce
 Names are not needed to run: the engine hashes the path it wants and finds the entry (`h*31 + c` over the
