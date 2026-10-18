@@ -255,8 +255,8 @@ Marks: **[obs]** measured by [`specs/checks/check_tonic.py`](../specs/checks/che
 `FUN_0083b540` (called per player slot, 2 slots of `0x550` bytes) builds two paths with the format strings `Audio(noassert)|Audio/Tonic/_OutputFiles/%s.%s` (extension `tonic`, or `tonic2` when its last argument is set) and
 `Audio(noassert)|Audio/Tonic/_StateEngine/%s.xml`. Hashed like every resource path (lower case, `h*31+c`), the 30 car names of `_StateEngine/` give **60 output files in `resident.ark`**, all present: 30 `.tonic`
 (2.38 to 2.63 MB) and 30 `.tonic2` (1.18 to 1.32 MB). The same rule resolves 33 more anonymous entries, the XML files the bundle names: 28 `_CarSpecific/<car>_Specific.xml` and the 5 `_CarTypeSpecific/<type>_States.xml`
-(`engine`, `supercar`, `hypercar`, `muscle`, `truck`). The 93 names (211 with section 6.6) are in `analysis/ark-names-r7.tsv` (grade A, each hashes to its entry); they are **not merged** into `ark-names.tsv`, whose total (22,288 of 26,665) several
-documents and checks pin.
+(`engine`, `supercar`, `hypercar`, `muscle`, `truck`). The 93 names (211 with section 6.6) are in `analysis/ark-names-r7.tsv` (grade A, each hashes to its entry); they are merged into `ark-names.tsv` (task W3); the total several
+documents and checks pin is 22,692 of 26,665 after the merge.
 
 The 30 bundles are `supercar_04, 07..11`, `supercar2_04, 09, 10`, `hypercar_03, 04, 06, 07`, `hypercar2_07`, `muscle_03, 05, 08, 14, 22, 24, 25`, `muscle2_05, 24, 25`, `truck_03, 06, 08, 09`, `truck2_03, 08`: not 9 as
 [chapter 9](review/09-audio.md) §6 counted, which used only the names then resolved. Pairs of cars share a recording (`supercar_04` and `supercar2_04` have the same sizes, so do `hypercar_07` and `hypercar2_07`).
@@ -318,7 +318,7 @@ The player (`Audio::Tonic::Grain::Playback::cPlaybackEnginePlayer`; its debug ca
 
 ### 6.6 The FMOD projects inside `resident.ark` **[obs]**
 
-The 4,377 anonymous entries hold more than the engine banks: `resident.ark` contains **63 `FEV1` and 55 `FSB4` files** (the 118 `audio/release` rows of `ark-names-r7.tsv`), the projects the code loads at start
+The 4,377 entries that were anonymous at the time hold more than the engine banks: `resident.ark` contains **63 `FEV1` and 55 `FSB4` files** (the 118 `audio/release` rows of `ark-names-r7.tsv`), the projects the code loads at start
 through `Audio(noassert)|Audio/%s/%s.fev` and `%s.fsb`, i.e. exactly the ones the disk lacks: `Tonic/Tonic` (events `Tonic/Engine`, `Tonic/Dummy`, one 17,280-frame `TestSound`), `Vehicles/Generic/Generic`
 (`TestSound`, `ReverseGearWhine`, 3 samples), `Global/ReverbAndGroups`, `Menu`, `Swooshes`, `Scrapes`, `Collision`, `CollisionEffects`, `Surface`, `Particles`, `Debug`, `GenericPowerPlays`, `Generic_LFE`, and the 32 per-level
 files (`locales/<level>/<level>`, `_streamed`, `debug_<level>`, `nem_helicopter`, `nem_truck`, `nem_training`, `end`). Of the 55 banks, 54 decode with the existing Layer II decoder: **1,157 samples, 132,360,192 frames

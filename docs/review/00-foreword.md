@@ -156,7 +156,7 @@ The chapters were written from static analysis; the port then turned much of tha
 - **A second body of documents.** `docs/23` to `docs/49` (plus `27b` and `27c`) describe the Rust crates under `ss/` (29 workspace directories, from `ss-assets` to `ss-sandbox`) and the measurements behind them. The logbook index groups them by theme (`docs/README.md`).
 - **Where the review and the port disagree, the later measurement wins** and the chapter carries a "Port update" note (chapters 1 to 8, including 6b, do; chapter 2's pinned name counts follow the latest merge).
 - **Nothing in the port changes the tags.** A statement stays **[obs]** only if a check pins it; the transcriptions compared bit for bit with the original code run through `tools/vehicle/emu.py` are **[obs]** for the function replayed and **[inf]** for the plumbing around it.
-- **Names.** The share of recovered archive paths went from 2,594 of 26,665 (9.7 %) to 22,288 of 26,665 (83.6 %); a later round found 211 more (not yet merged into the pinned figure, chapter 2 §5.1).
+- **Names.** The share of recovered archive paths went from 2,594 of 26,665 (9.7 %) to 22,288 of 26,665 (83.6 %); two later rounds found 211 and 199 more, 22,692 of 26,665 (85.1 %) in all (chapter 2 §5.1).
 
 ## 7. What is not known yet
 - **[?]** Whether the protection alters the code or the data at run time; the work cannot tell from the file.

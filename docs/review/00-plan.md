@@ -70,7 +70,7 @@ The plan above was written before the implementation phase. The port (`docs/23` 
 |---|---|---|
 | 0 Foreword | `docs/38`, `docs/README.md` | observation of the original from outside (guardrail 1 relaxed, 1b), the `[run]` tag, section 6.1 on the port |
 | 1 Overview | `docs/23` to `docs/49` | layers mapped to crates; what has no crate (network, memory layer) |
-| 2 Data and archives | `docs/03`, `43`, `48`, `49`, `34`, `33` | names 83.6 % then +211 (R7, unmerged), `.sav` format, HUD `.streamtex`, particle `.bin` entries, `.lip` geometry |
+| 2 Data and archives | `docs/03`, `43`, `48`, `49`, `34`, `33` | names 83.6 % then 85.1 % (R7 +211, W3 +199), `.sav` format, HUD `.streamtex`, particle `.bin` entries, `.lip` geometry |
 | 3 Main loop | `docs/26`, `32`, `38`, `39`, `41`, `45` | the loop as `ss-game`, 30 Hz confirmed on the original, configurable display rate, browser frame rate |
 | 4 Rendering | `docs/24`, `29`, `33`, `35`, `37`, `40`, `48` | shaders, render states, targets, sector visibility, lighting, tone mapper, effects |
 | 5 Physics | `docs/25` | `ss-physics`, x87 block, integration step, EPA cap |

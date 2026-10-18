@@ -238,6 +238,7 @@ list below is built from the docstrings of the files themselves and lists the 10
 | `check_names_p11.py` | the P11 name rules (vehicle-database ids, light rigs, sibling families, directory headers): hit rates, chance-hit bounds, the negative results (palettes, kernel open order) | 2 |
 | `check_names_p18.py` | the P18 name rules: nine camera files of the vehicle database and four shader-combo paths of the exe's strings, 13 rows grade A, chance-hit bounds, idempotent merge | 2 |
 | `check_names_r1.py` | the R1 name rules: sector parts of the static and stream archives, wheels, powerplay model packages (`.mcl`, `.tex.crcs`), PhysicsInstances, 13,156 rows grade A, joint chance-hit bounds, idempotent merge | 10 |
+| `check_names_w3.py` | the W3 name rules: digit and sibling variants of resolved paths, the decoy-controlled vocabulary sweep (`physicsdebris`, `<level>_po.textures`, `sectors/<level>.*`, `skydome`, front-end models), 199 rows (59 A, 140 B), the 211 R7 rows merged, 22,692 of 26,665 resolved, signatures of the 4,172 hashes anonymous after R7 | 12 |
 | `check_network.py` | Quazal and the `Net`/`ATVNet` layers: RTTI census, imports, servers, the manager singleton, state tables, the flag gating Rendez-Vous, the Xbox-style session strings, the data side | 11 |
 | `check_no_unsafe.py` | `#![forbid(unsafe_code)]` at every crate root, no `unsafe` keyword, and a negative test proving the rule bites | 16 |
 | `check_params_exe_names.py` | only 6 of the 25 `Mods/Collisions` setting names exist as strings in the executable | 6 |

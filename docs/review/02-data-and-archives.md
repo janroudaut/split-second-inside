@@ -17,7 +17,7 @@ Tags: **[obs]** is measured by [`specs/checks/check_chapter2.py`](../../specs/ch
 | How is an entry addressed? | by a **32-bit hash of the lower-cased path**, `h = h*31 + c`; the table of each archive is sorted by ascending hash and the exe binary-searches it | [obs] |
 | How is it packed? | **11,933** entries stored as they are, **25,129** compressed with a byte-oriented **LZSS** (4,096-byte ring, 12-bit position, 4-bit length); the flag field has no other value | [obs] |
 | Does the exe contain a path list? | **no**; 19 paths are shipped inside `frontendpowerplays.ark` and all the others were recovered from outside (§5) | [obs] |
-| How many names are known? | **22,288 of 26,665** distinct hashes (83.6 %; 9,132 before the R1 rules of `docs/03`, 9,119 before the P18 rules, 8,114 before the P11 rules of `docs/03` and 2,594 before the level rules of `docs/34` were merged); 22,102 of them are trusted enough to be exported | [obs] |
+| How many names are known? | **22,692 of 26,665** distinct hashes (85.1 %; 22,288 before the R7 names and the W3 rules of `docs/03`, 9,132 before the R1 rules of `docs/03`, 9,119 before the P18 rules, 8,114 before the P11 rules of `docs/03` and 2,594 before the level rules of `docs/34` were merged); 22,511 of them are trusted enough to be exported | [obs] |
 | Are entries typed? | **no field says so**; the first bytes do (`IRDS`, `RDHS`, `CXF`, `SXET`, `GFX`, a packfile magic, `01 00 08 00` for models) and the exe's code contains none of these constants | [obs] |
 | Is a path shared between archives? | 3,880 hashes occur in several archives; only 326 of them have the same size everywhere, so a shared path usually names **different content per level** | [obs] |
 
@@ -155,7 +155,7 @@ The function the loader uses is `0x571080`; its loop body is seven instructions 
 0x5710a0  add   eax, ecx      ; h = h * 31 + lower(c)
 ```
 
-`0x5312f0` maps `A` to `Z` to `a` to `z` in its first four instructions (and handles Latin-1 letters further down). **The hash is therefore case-insensitive in the executable.** All 22,288 recovered paths
+`0x5312f0` maps `A` to `Z` to `a` to `z` in its first four instructions (and handles Latin-1 letters further down). **The hash is therefore case-insensitive in the executable.** All 22,692 recovered paths
 are lower case with `/` separators and hash to their entry, and upper-casing a path changes its hash (200 samples tested): without the lower-casing step only the lower-case form could match **[obs]**.
 
 The lookup is `0x5710c0`: it hashes the name, then binary-searches a table of 20-byte entries by the `u32` at `+0x10` (the hash field of the on-disk entry) with an **unsigned** compare;
@@ -179,13 +179,15 @@ There are **26,665** distinct hashes of non-empty entries. They split cleanly by
 
 | Hashes found only in | Distinct | Resolved |
 |---|---:|---:|
-| powerplays archives | 8,328 | 8,193 |
+| powerplays archives | 8,328 | 8,216 |
 | stream archives | 6,998 | 6,998 |
-| resident / seclusion | 6,842 | 3,417 |
+| resident / seclusion | 6,842 | 3,690 |
 | static archives | 3,182 | 3,182 |
-| level archives | 1,313 | 496 |
+| level archives | 1,313 | 604 |
 | both powerplays and resident | 2 | 2 |
-| **total** | **26,665** | **22,288 (83.6 %)** |
+| **total** | **26,665** | **22,692 (85.1 %)** |
+
+> Corrected: the table read powerplays 8,193, resident 3,417 and level 496 (22,288 in all) before the R7 names and the W3 rules (`docs/03`) were merged.
 
 > Corrected: the table read powerplays 1,435, stream 5,413, resident 1,796, static 6, level 480 and a total of 9,132 (34.2 %) before the R1 rules were merged (13,156 names: sector parts, wheels, powerplay packages, props; `docs/03`).
 
@@ -229,13 +231,15 @@ vehicle, level and subtrack vocabularies and with 75,871 identifiers harvested f
 the stage "data paths x `.model`" alone adds **1,030** names **[obs]**, from paths found in text assets.
 
 ### 5.3 What stays anonymous
-**4,377** hashes stay unresolved **[obs]** (corrected: 17,533 before the R1 rules, 24,071 before the level rules, 18,551 before the P11 rules, 17,546 before the P18 rules); what is left is small and irregular:
+**3,973** hashes stay unresolved **[obs]** (corrected: 4,377 before the R7 names and the W3 rules, 17,533 before the R1 rules, 24,071 before the level rules, 18,551 before the P11 rules, 17,546 before the P18 rules); what is left is small and irregular:
 
 | Unresolved | Hashes | What the entry is |
 |---|---:|---|
-| powerplays | 59 / 32 / 25 | `IRDS` / no magic / `r0108` |
-| resident and seclusion | 392 / 394 / 391 / 387 / 506 / 835 / 452 | `RDHS` / `CXF` / `IRDS` / `r0108` / `SXET` / text / no magic |
-| level archives | 69 / 69 / 69 / 90 / 92 / 278 / 149 | `RDHS` / `CXF` / `IRDS` / `r0108` / `SXET` / text / no magic |
+| powerplays | 48 / 20 / 25 | `IRDS` / no magic / `r0108` (19 text entries not listed) |
+| resident and seclusion | 376 / 379 / 375 / 372 / 502 / 800 / 280 | `RDHS` / `CXF` / `IRDS` / `r0108` / `SXET` / text / no magic |
+| level archives | 57 / 57 / 57 / 39 / 71 / 278 / 149 | `RDHS` / `CXF` / `IRDS` / `r0108` / `SXET` / text / no magic |
+
+> Corrected: before the R7 names and the W3 rules the table read powerplays 59 / 32 / 25, resident 392 / 394 / 391 / 387 / 506 / 835 / 452 and level 69 / 69 / 69 / 90 / 92 / 278 / 149.
 
 > Corrected: before the R1 rules the table read stream 1,585 (no magic), static 3,176 (`r0108`), powerplays 2,646 / 2,601 / 1,615 and resident 786 / 787 / 784 / 780 / 554 / 835 / 452.
 
@@ -318,7 +322,7 @@ All of the following are decoded from the extracted data alone and locked by the
 
 The chapter's inventory has been used since by the Rust asset crates (`ss-assets`, `ss-materials`, `ss-level`, `ss-audio-formats`; docs/23, 33, 34, 28). What they added about the data:
 
-- **Names.** The last merged figure is 22,288 of 26,665 (83.6 %, §5.1). A later round (task R7, `docs/03` addendum, `check_tonic.py`) resolved 211 more hashes, all resident and all grade A, in `analysis/ark-names-r7.tsv`: the 60 `.tonic` / `.tonic2` engine banks and the 118 FMOD projects of `resident.ark`. The file is **not merged**, so the pinned totals did not move; merged, they would read 22,493 of 26,665 with 4,172 anonymous **[obs]** (six of the 211 already carried an older name). The rule it adds: audio banks are addressed as `audio/release/<dir>/<project>.fev`, which answers the audio bullet of "What is not known yet" below.
+- **Names.** The figure of §5.1 is 22,692 of 26,665 (85.1 %). Two rounds moved it from 22,288 (83.6 %). Task R7 (`docs/03` addendum, `check_tonic.py`) resolved 211 hashes, all resident and all grade A, in `analysis/ark-names-r7.tsv`: the 60 `.tonic` / `.tonic2` engine banks and the 118 FMOD projects of `resident.ark` (six of the 211 replaced an older name): 22,493 with 4,172 anonymous. Task W3 (`docs/03` section W3, `check_names_w3.py`) added 199 names by digit and sibling variants and a decoy-controlled vocabulary sweep (`physicsdebris/*.model`, the PhysicsInstances packages, `sectors/<level>.{fxc,shaderinst,shaders,textures}`): 3,973 anonymous **[obs]**. The rule it adds: audio banks are addressed as `audio/release/<dir>/<project>.fev`, which answers the audio bullet of "What is not known yet" below.
 - **The `.sav` file** (`docs/49`). The player's save is a tagged tree behind a position-keyed xor (`byte ^ (i & 0xff) ^ KEY[i & 3]`, `KEY = 2a 91 24 4c`, recovered by known plaintext from `config_ss.cfg`). On the 57,536-byte sample **[obs]** 232 begin and 232 end markers close exactly at the end of the file, all 145 node names resolve from their CRC-32 (table at `0xbc53d8`, seed `ffffffff`, no final xor; not the path hash), and 1,072 typed fields decode; the only opaque bytes are the 45,180-byte controls table.
 - **The HUD pixels** (`docs/43`). `ui/hud/textures/hud.textures` is a doubled bank (116 stub entries and 116 real-size entries; entries *j* and *j*+116 share a hash) and the images sit in the resident entry named like the bank with `.streamtex` in place of `.textures` (2,939,856 bytes: `u32 size | DDS`, repeated, 116 images) **[obs]**. It had been in the extraction as one of the 87 resident DDS `.bin` files.
 - **Anonymous `.bin` entries that are particle data** (`docs/48`). One vehicle file in `resident.ark` (29 classes of 896-byte records) and 70 standard files spread over the 11 level archives (736-byte records) hold 2,606 records in all; the class layout (161 fields with offsets, slider ranges and enums) comes from the executable's own visitors, and 316,486 values fall inside their declared ranges **[obs]**.
@@ -329,7 +333,7 @@ The chapter's inventory has been used since by the Rust asset crates (`ss-assets
 Counts that did not move: 42 archives, 26,665 distinct hashes, the 37,062 non-empty entries of §6.1.
 
 ## What is not known yet
-- **[?]** The paths of **4,377** entries: resident props and front-end models, resident texture sets, settings text entries, level backdrop packages and a few powerplay leftovers (`docs/03`, section "What stays anonymous"). A vocabulary of the artists' file names is missing for them.
+- **[?]** The paths of **3,973** entries: resident props and front-end models, resident texture sets, settings text entries, level backdrop packages and 112 powerplay leftovers (`docs/03`, section "What stays anonymous"). A vocabulary of the artists' file names is missing for them.
 - **[?]** Whether shaders and textures are addressed through a path hash with a prefix other than the plain path (the hit rate of `.shaderinst`, `.shaders`, `.fxc` and `.textures` candidates is 3 to 11 against thousands
   of entries), and how the 5,409 stream entries without a model under the `.stream` rule are named.
 - **[?]** Whether the second table of `0x5710c0` (searched by string) holds override names or something else, and who fills it.
@@ -343,7 +347,7 @@ Counts that did not move: 42 archives, 26,665 distinct hashes, the 37,062 non-em
 ## Checks that lock this chapter
 [`specs/checks/check_chapter2.py`](../../specs/checks/check_chapter2.py): the inventory and the family table; header skeleton, table order, absence of repeated hashes; entry kinds and byte totals; the 26,665 distinct
 hashes, shared hashes and their sizes; the independent LZSS decode of three archives, the ring-fill trap, the decoder constants in `0x5747c0`; the hash functions `0x571080`, `0x5312f0`, `0x5710c0` and the loader
-classes; the 22,288 recovered paths, their grades, stages and families, the unresolved table; the `.stream` rule; the magic table, text kinds and DDS counts. Related: `check_ark_header.py`,
+classes; the 22,692 recovered paths, their grades, stages and families, the unresolved table; the `.stream` rule; the magic table, text kinds and DDS counts. Related: `check_ark_header.py`,
 `check_ark_decode.py`, `check_ark_hash.py`, `check_names.py`, `check_names_p11.py`, `check_irds_format.py`, `check_rdhs_format.py`, `check_r0108_format.py`, `check_formats_links.py`, `check_cxf_links.py`, `check_params_format.py`.
 
 ## Mistakes related to this chapter

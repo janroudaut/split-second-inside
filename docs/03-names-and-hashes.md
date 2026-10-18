@@ -23,15 +23,17 @@ dropped). A hash that appears in several archives is one path.
 
 | group | distinct hashes | resolved |
 |---|---:|---:|
-| powerplays | 8,330 | 8,195 |
-| resident | 6,826 | 3,417 |
+| powerplays | 8,330 | 8,218 |
+| resident | 6,826 | 3,690 |
 | stream | 6,998 | 6,998 |
 | static | 3,182 | 3,182 |
-| level | 1,313 | 496 |
+| level | 1,313 | 604 |
 | seclusion | 16 | 0 |
 
 (Grouping by the first group of each hash; the distinct-hash column counts a hash in every group that holds it, so
-it does not add up exactly, while the resolved column does: 22,288. Full list: `analysis/ark-names.tsv`.)
+it does not add up exactly, while the resolved column does: 22,692. Full list: `analysis/ark-names.tsv`.)
+
+> Corrected: the resolved column read 8,195 / 3,417 / 6,998 / 3,182 / 496 (22,288 in all) before the R7 names and the W3 rules (section "W3") were merged.
 
 > Corrected: the resolved column read 1,437 / 1,796 / 5,413 / 6 / 480 (9,132 in all) before the R1 rules (section "Sector parts, wheels, powerplay packages and props (R1)") were merged.
 
@@ -84,6 +86,8 @@ flowchart LR
 | level rules (`tools/names/levels.py`, merged into the table afterwards; `docs/34`) | 5,520 (5,405 `streamtex`) | A |
 | P11 rules (`tools/names/p11.py`, section below; `analysis/ark-names-p11-stages.tsv`) | 1,134 (1,129 A, 5 B) | A/B |
 | R1 rules (`tools/names/r1.py`, section "R1" below; `analysis/ark-names-r1-stages.tsv`) | 13,156 (all A) | A |
+| R7 names (Tonic engine files and FMOD projects, addendum below) | 205 added, 6 replaced (all A) | A |
+| W3 rules (`tools/names/w3.py`, section "W3" below; `analysis/ark-names-w3-stages.tsv`) | 199 (59 A, 140 B) | A/B |
 
 The format-string stage is the one that scales: the exe holds strings such as `vehicles/bodies/%s/%s.maincoll`,
 `vehicles/bodies/%s/surfacedamage.params`, `vehicles/lights/%s_lights.params`,
@@ -95,11 +99,11 @@ expected chance hits: e.g. `deformationcontrol.params` 44, `surfacedamage.params
 
 ```mermaid
 pie showData title Hashes by status (26,665)
-  "Grade A" : 20318
-  "Grade B" : 1256
+  "Grade A" : 20587
+  "Grade B" : 1396
   "Grade L (first round)" : 528
-  "Grade C (not exported)" : 186
-  "Still anonymous" : 4377
+  "Grade C (not exported)" : 181
+  "Still anonymous" : 3973
 ```
 
 ## Rules from the vehicle database, the light rigs and the sibling families (P11)
@@ -158,18 +162,18 @@ The joint bound is `candidates x (primary / 2^32) x (other members x primary / 2
 Findings. The powerplay material instance is `<stem>.mcl`, not `.shaderinst` (the exe passes the literal `mcl`), which explains why the sibling rule of P11 found no powerplay IRDS: the relation `B = A x 31^2 + 0x56313` of docs/17 section 6.3 is `.mcl` (4 characters) against `.model` (6). The `.model` rows rose from 1,221 to 6,380; every static and stream sector model is now named.
 
 ## What stays anonymous [obs]
-Resolved: **22,288 / 26,665 (83.6 %)**, against 9,132 before the R1 rules, 9,119 before the P18 rules, 8,114 before the P11 rules, 2,594 before the level rules and 594 in the first round. The unresolved bulk is regular:
+Resolved: **22,692 / 26,665 (85.1 %)**, against 22,288 before the R7 names and the W3 rules, 9,132 before the R1 rules, 9,119 before the P18 rules, 8,114 before the P11 rules, 2,594 before the level rules and 594 in the first round. The unresolved bulk is regular:
 
 | unresolved group | entries | content type |
 |---|---:|---|
 | stream, static archives | 0 | every sector part is named |
-| powerplays | 59 / 32 / 25 | `irds` / `bin` / `r0108` |
-| resident and seclusion | 835 / 394 / 392 / 391 / 387 / 506 / 452 | text / `cxf` / `rdhs` / `irds` / `r0108` / `sxet` / `bin` |
-| level archives | 278 / 149 / 92 / 90 / 69 / 69 / 69 | text / `bin` / `sxet` / `r0108` / `cxf` / `irds` / `rdhs` |
+| powerplays | 48 / 20 / 25 / 19 | `irds` / `bin` / `r0108` / text |
+| resident and seclusion | 800 / 379 / 376 / 375 / 372 / 502 / 280 | text / `cxf` / `rdhs` / `irds` / `r0108` / `sxet` / `bin` |
+| level archives | 278 / 149 / 71 / 39 / 57 / 57 / 57 | text / `bin` / `sxet` / `r0108` / `cxf` / `irds` / `rdhs` |
 
-> Corrected: the stream row was ~6,990 before the streamed textures were named (5,405 names, `docs/34`), the powerplays `bin` count was 2,607 before six powerplay files were named, and the earlier powerplays counts were 2,635 / 2,590 / 1,605 and the resident row "~1,200 each"; the sniffed counts of `check_chapter2.py` supersede them (the 2,635 of `docs/17` counts extracted files). The resident row read 1,026 / 930 / 930 / 926 / 923 / 602 / 546 before the P11 rules (the car-model families are now named). Before the R1 rules the table read stream ~1,585, static ~3,176, powerplays 2,646 / 2,601 / 1,615 and resident 835 / 786 / 787 / 784 / 780 / 554 / 452.
+> Corrected: the stream row was ~6,990 before the streamed textures were named (5,405 names, `docs/34`), the powerplays `bin` count was 2,607 before six powerplay files were named, and the earlier powerplays counts were 2,635 / 2,590 / 1,605 and the resident row "~1,200 each"; the sniffed counts of `check_chapter2.py` supersede them (the 2,635 of `docs/17` counts extracted files). The resident row read 1,026 / 930 / 930 / 926 / 923 / 602 / 546 before the P11 rules (the car-model families are now named). Before the R7 names and the W3 rules the table read powerplays 59 / 32 / 25, resident 835 / 394 / 392 / 391 / 387 / 506 / 452 and level 278 / 149 / 92 / 90 / 69 / 69 / 69 (the powerplays text column, 19, was not listed). Before the R1 rules the table read stream ~1,585, static ~3,176, powerplays 2,646 / 2,601 / 1,615 and resident 835 / 786 / 787 / 784 / 780 / 554 / 452.
 
-[inf] What is left is the resident props and front-end models (about 390 packages, `UI/Frontend/Models`, particles, truck parts), 506 resident texture sets whose stems are not those of their models, 835 resident and 278 level text entries (settings trees whose file name is not their `!directory` header), the 149 level `bin` entries (light-rig side files and similar), the backdrop and tile packages of the level archives (69 each), and a few dozen powerplay leftovers. Their stems occur neither in the exe nor in the shipped text; the archive order shows only the neighbouring directory.
+[inf] What is left is the resident props and front-end models (about 390 packages, `UI/Frontend/Models`, particles, truck parts), 502 resident texture sets whose stems are not those of their models, 800 resident and 278 level text entries (settings trees whose file name is not their `!directory` header), the 149 level `bin` entries (light-rig side files and similar), the backdrop and tile packages of the level archives (57 each), and 112 powerplay leftovers. Their stems occur neither in the exe nor in the shipped text; the archive order shows only the neighbouring directory.
 
 ## R7 addendum: the Tonic engine files and the FMOD projects of `resident.ark` [obs]
 The exe builds `Audio/Tonic/_OutputFiles/%s.%s` (`tonic`, `tonic2`), `Audio/Tonic/_StateEngine/%s.xml` and, inside the bundle, `_CarSpecific/<car>_Specific.xml` and `_CarTypeSpecific/<type>_States.xml`
@@ -185,8 +189,36 @@ the directory layout of the disk (`audio/release/<dir>/<project>`), **211 hashes
 | 26 | `audio/release/{tonic,vehicles/generic,global,menu,collision,swooshes,scrapes,surface,particles,debug,genericpowerplays}/...` | the projects the code loads at start (`Tonic/Tonic`, `Vehicles/Generic/Generic`, ...) |
 
 Six of the 211 hashes already carried a name in `ark-names.tsv` (five grade C template guesses such as `x20416af4/test23`, and the grade A `cameras/data/plane_nose_drop/splineid` for `85c51587`); the entries are
-FEV/FSB files, so the new rows say they supersede them. The file is **not yet merged** into `ark-names.tsv` / `ssark/names.tsv`: the totals above (22,288 and the groups) stay as measured before R7; merged they would be
-22,493 of 26,665 and 4,172 anonymous. The note under "Not determined yet" that audio banks are probably not addressed through `audio/<name>.fev` was close: they are addressed as `audio/release/<dir>/<name>.fev`. Check: `specs/checks/check_tonic.py`.
+FEV/FSB files, so the new rows say they supersede them. The file is merged into `ark-names.tsv` / `ssark/names.tsv` (task W3, `tools/names/merge_levels.py`; the template guess of `85c51587`, a grade A row of equal rank, was removed first): 22,493 of 26,665 and 4,172 anonymous
+before the W3 rules below. The note under "Not determined yet" that audio banks are probably not addressed through `audio/<name>.fev` was close: they are addressed as `audio/release/<dir>/<name>.fev`. Check: `specs/checks/check_tonic.py`.
+
+## W3: variants of resolved paths and a controlled vocabulary sweep [obs]
+Signatures of the 4,172 hashes still anonymous after the R7 merge (first bytes of the extracted payload): no `FEV1`, `FSB4`, `RIFF`, `DDS `, `BIK`, `OggS` or `TONIC` remains (the R7 names took the FMOD and Tonic files), 535 begin with `<Root`
+and 2 with `<?xml` (XML), 463 with `!directory` (settings trees), no JSON; 90 more payloads are readable text and 3,031 are binary; 51 hashes have no extracted payload. `tools/names/w3.py` (`analysis/ark-names-w3.tsv`, merged by `merge_levels.py`; check
+`specs/checks/check_names_w3.py`) derives paths only from names already resolved, and accepts a candidate only if its hash is the hash of an entry whose sniffed type fits (`R.ok`):
+
+| rule | hits / candidates | bound | grade |
+|---|---:|---:|---|
+| digit variants: each digit run of a resolved path replaced by 0..39, one occurrence or all occurrences at once (`..._mpr1`, `pp12_cab_trailer_03_a.mcl`, `physicsinstances/rock_overhang_5_custom/rock_overhang_5_custom.*`, `vehicles/bodies/supercar_12/supercar_12.textures`) | 66 / 951,890 | 0.92 | B |
+| sibling extensions: every resolved stem with each extension seen at least 50 times and without digit (`sectors/<level>.{fxc,shaderinst,shaders,textures}` for the 8 levels with a sector table, `pb05_exploding_silo_anim_mpr0..5.tex.crcs`) | 54 / 112,840 | 0.11 | B |
+| vocabulary sweep, shape `<directory>/<stem><ext>` with at least 5 hits in one directory and extension (`physicsdebris/<xx>_deb_<material><nn>.model`, 50 models; `<level>_po.textures`, 9 files at the archive root) | 59 / 113,152,464 | 5e-11 | A |
+| vocabulary sweep, a stem hitting at least 2 extensions and present in the exe strings or in resolved paths (`skydome/skydome`, `ui/frontend/models/{fe_good_clouds,placeholder,supercar_09}`: model, shaderinst, shaders, fxc, textures) | 20 / 113,152,464 | 0.84 | B |
+
+The sweep crosses 43,254 readable stems (tokens of resolved paths, exe strings and every extracted text file) with the 436 directories that hold a resolved package file and the six package extensions. Its control is a decoy run: the same candidates are matched against the real targets
+shifted by `0x9e3779b9`, so every shape has a measured false-hit count. The decoy gave 5 single hits, no stem hitting two extensions and no directory-extension pair with five hits, which is why only those two shapes are accepted; the 3 single hits left over
+(`edge_mask.model.stream`, `lfo_1_amplitude.textures`, `vcmegabowlescontrollerparam.model.stream`) are no better than the decoy's 5 and are not added. The same run found `ubimv` hitting four extensions in `vehicles/frontend/bodies/musclecar_01/`: a stem that is not in the exe or in any resolved path
+collides with the real stem (the hash of a stem fixes the hash of every `stem.ext`), so the pair is not evidence of the spelling and is not added.
+
+Merged: 199 rows (59 A, 140 B), **22,692 of 26,665 (85.1 %)**, 3,973 anonymous, 22,511 exported to `ssark/names.tsv`; grades A 20,587, B 1,396, L 528, C 181. Resident 3,690, level 604, powerplays 8,218.
+
+| anonymous after W3 | entries | by sniffed type |
+|---|---:|---|
+| resident and seclusion | 3,152 | text 800, `sxet` 502, `cxf` 379, `rdhs` 376, `irds` 375, `r0108` 372, `bin` 280, `w57` 46, `gfx` 22 |
+| level archives | 709 | text 278, `bin` 149, `sxet` 71, `cxf` / `irds` / `rdhs` 57 each, `r0108` 39, `w57` 1 |
+| powerplays | 112 | `irds` 48, `r0108` 25, `bin` 20, text 19 |
+
+[inf] The remainder is stems that no source states: the resident props and front-end models, texture sets named after neither model nor level, and settings trees whose file name differs from their header. A package stem found by the sweep is evidence for the whole package (the five members share one stem hash),
+so the readable-stem filter, not the hash, is the weak point: a grade A claim needs a cluster or an exe string behind the stem.
 
 ## Not determined yet
 - [?] Particle, user-interface and truck-part models of the resident archive (387 `r0108`, 391 `irds`): the car, wheel and prop families are named, the rest has no database that lists it.
