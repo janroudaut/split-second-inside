@@ -3,6 +3,7 @@
 use crate::library::{timeline_path, Library};
 use crate::pose::{self, Affine};
 use ss_level::powerplay::{Effect, EffectKind};
+use std::sync::Arc;
 
 pub const STEP: f64 = 1.0 / 60.0;
 
@@ -26,6 +27,7 @@ pub struct Piece {
     pub instance: usize,
     pub timeline: String,
     pub entry: usize,
+    pub event_id: String,
     pub model: String,
     pub system: Option<usize>,
     pub placement: Affine,
@@ -33,6 +35,8 @@ pub struct Piece {
     pub palette: Vec<Affine>,
     /// Seconds into the clip.
     pub clip_time: f32,
+    /// Pre and standard/post visibility of the timeline events: a pre model starts shown, a post model hidden, an animated model shown.
+    pub visible: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -56,16 +60,18 @@ struct Player {
 #[derive(Debug, Clone)]
 struct Instance {
     players: Vec<Player>,
+    /// Visibility set by `Show*/Hide*TimelineModels` events, by the `Effect_EventIDString` of the model entry.
+    shown: std::collections::HashMap<String, bool>,
 }
 
-pub struct Runner<'a> {
-    lib: &'a Library,
+pub struct Runner {
+    lib: Arc<Library>,
     instances: Vec<Instance>,
     pub ticks: u64,
 }
 
-impl<'a> Runner<'a> {
-    pub fn new(lib: &'a Library) -> Runner<'a> {
+impl Runner {
+    pub fn new(lib: Arc<Library>) -> Runner {
         Runner { lib, instances: Vec::new(), ticks: 0 }
     }
 
@@ -87,7 +93,7 @@ impl<'a> Runner<'a> {
             let base = affine_of(&t.transform).after_chain(&affine_of(&d.world));
             players.push(Player { path, base, t0: self.now(), stretch: 1.0, looping: tl.looping, state: vec![State::Idle; tl.effects.len()], cycle: 0 });
         }
-        self.instances.push(Instance { players });
+        self.instances.push(Instance { players, shown: Default::default() });
         Some(self.instances.len() - 1)
     }
 
@@ -101,6 +107,21 @@ impl<'a> Runner<'a> {
             while p < self.instances[i].players.len() {
                 let pl = self.instances[i].players[p].clone();
                 let (new_players, st) = self.step_player(i, &pl, now, &mut events, &mut pieces);
+                for e in &events {
+                    if let Event::Script { instance, name, params } = e {
+                        let on = match name.as_str() {
+                            "ShowStandardTimelineModels" | "ShowPostTimelineModels" => Some(true),
+                            "HideStandardTimelineModels" | "HidePreTimelineModels" => Some(false),
+                            _ => None,
+                        };
+                        if let (Some(on), true) = (on, *instance == i) {
+                            for (k, v) in params.iter().filter(|(k, _)| k.starts_with("Model")) {
+                                let _ = k;
+                                self.instances[i].shown.insert(v.clone(), on);
+                            }
+                        }
+                    }
+                }
                 let slot = &mut self.instances[i].players[p];
                 slot.state = st.0;
                 slot.cycle = st.1;
@@ -108,6 +129,9 @@ impl<'a> Runner<'a> {
                 p += 1;
             }
             self.instances[i].players.retain(|pl| pl.looping || pl.state.iter().any(|s| *s != State::Done) || pl.t0 > now);
+        }
+        for pc in &mut pieces {
+            pc.visible = self.instances[pc.instance].shown.get(&pc.event_id).copied().unwrap_or(!pc.model.contains("/post/"));
         }
         (events, pieces)
     }
@@ -126,11 +150,19 @@ impl<'a> Runner<'a> {
         }
         let mut spawned = Vec::new();
         for (k, e) in tl.effects.iter().enumerate() {
+            if is_event(e) {
+                // Scripted events (`Event` child, built as EventEntry by 0x57e0b0) fire once when the clock passes their start; their end is not a window [inf].
+                if state[k] == State::Idle && e.start <= local {
+                    state[k] = State::Done;
+                    self.activate(inst, pl, k, e, now, events, &mut spawned);
+                }
+                continue;
+            }
             // The exe's entry update (0x589270 and its siblings) tests `start <= t < end` while idle and `end <= t` while active.
             if state[k] == State::Idle && e.start <= local && local < e.end {
                 state[k] = State::Active;
                 self.activate(inst, pl, k, e, now, events, &mut spawned);
-            } else if state[k] == State::Active && e.end <= local {
+            } else if state[k] == State::Active && e.end <= local && !is_post(e) {
                 state[k] = State::Done;
                 events.push(Event::End { instance: inst, timeline: pl.path.clone(), entry: k, kind: e.kind });
             }
@@ -167,8 +199,17 @@ impl<'a> Runner<'a> {
                 Some(pose::palette(sk, &sp.sample(clip_time), &clip.bone_of_track))
             })
             .unwrap_or_default();
-        Piece { instance: inst, timeline: pl.path.clone(), entry: k, model: ss_level::names::model_path(&e.name), system, placement, palette, clip_time }
+        Piece { instance: inst, timeline: pl.path.clone(), entry: k, event_id: e.event_id_string.clone(), visible: true, model: ss_level::names::model_path(&e.name), system, placement, palette, clip_time }
     }
+}
+
+/// A post model stays once shown: the exe's finish call switches the instance to its post model for good (`0x7a7610(handle, 1)`).
+fn is_post(e: &Effect) -> bool {
+    e.kind == 5 && e.name.to_ascii_lowercase().replace('\\', "/").contains("/post/")
+}
+
+fn is_event(e: &Effect) -> bool {
+    e.extra.iter().any(|c| c.name == "Event")
 }
 
 impl Affine {

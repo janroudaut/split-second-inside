@@ -6,6 +6,7 @@ use crate::runner::{Event, Piece, Runner, STEP};
 use crate::trigger::{Fired, Triggers, Vehicle};
 use ss_physics::{BodyId, World};
 use std::collections::HashMap;
+use std::sync::Arc;
 
 #[derive(Default)]
 pub struct Output {
@@ -14,9 +15,9 @@ pub struct Output {
     pub pieces: Vec<Piece>,
 }
 
-pub struct Powerplays<'a> {
-    pub lib: &'a Library,
-    pub runner: Runner<'a>,
+pub struct Powerplays {
+    pub lib: Arc<Library>,
+    pub runner: Runner,
     pub triggers: Triggers,
     links: HashMap<(usize, String, usize), Vec<Link>>,
     areas: HashMap<String, Area>,
@@ -25,17 +26,17 @@ pub struct Powerplays<'a> {
     instance_trigger: HashMap<usize, usize>,
 }
 
-impl<'a> Powerplays<'a> {
-    pub fn new(lib: &'a Library) -> Powerplays<'a> {
+impl Powerplays {
+    pub fn new(lib: Arc<Library>) -> Powerplays {
         let areas = lib.parts.areas.iter().filter_map(|a| Some((a.event_name.split(',').nth(2)?.to_owned(), Area::from_data(a)?))).collect();
-        Powerplays { lib, runner: Runner::new(lib), triggers: Triggers::new(lib), links: HashMap::new(), areas, pending: Vec::new(), instance_trigger: HashMap::new() }
+        Powerplays { runner: Runner::new(lib.clone()), triggers: Triggers::new(&lib), lib, links: HashMap::new(), areas, pending: Vec::new(), instance_trigger: HashMap::new() }
     }
 
     /// One fixed step. `dynamic` are the bodies the areas of effect may push.
     pub fn step(&mut self, world: &mut World, vehicles: &[Vehicle], dynamic: &[BodyId]) -> Output {
         let mut out = Output::default();
         for v in vehicles {
-            for f in self.triggers.evaluate(self.lib, &mut self.runner, v) {
+            for f in self.triggers.evaluate(&self.lib, &mut self.runner, v) {
                 self.instance_trigger.insert(f.instance, f.trigger);
                 out.fired.push(f);
             }
@@ -44,7 +45,7 @@ impl<'a> Powerplays<'a> {
         let now = self.runner.ticks;
         for e in &events {
             match e {
-                Event::Script { instance, .. } => self.triggers.apply(self.lib, e, self.instance_trigger.get(instance).copied()),
+                Event::Script { instance, .. } => self.triggers.apply(&self.lib, e, self.instance_trigger.get(instance).copied()),
                 Event::Start { kind: 9, event_id, .. } => {
                     if let Some(a) = self.areas.get(event_id) {
                         self.pending.push((now + (a.delay / STEP as f32).round() as u64, event_id.clone()));
@@ -67,7 +68,7 @@ impl<'a> Powerplays<'a> {
                     (Some(sk), Some(sp), Some(c)) => pose::palette(sk, &sp.sample(0.0), &c.bone_of_track),
                     _ => continue,
                 };
-                let l = bodies::bind(world, self.lib, si, p.placement, &pose0);
+                let l = bodies::bind(world, &self.lib, si, p.placement, &pose0);
                 self.links.insert(key.clone(), l);
             }
             for l in &self.links[&key] {
