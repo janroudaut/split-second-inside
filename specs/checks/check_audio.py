@@ -374,9 +374,12 @@ cbs = sorted(re.match(r"c(\w+)Callback@AudioStateMachine", n).group(1) for n in 
 check("Engine_States.xml defines the 6 audio states and the AudioStateMachine has exactly 6 cXxxCallback classes with the same names",
       sorted(states) == cbs == ["GearChangeDown", "GearChangeUp", "GearUpWobble", "NormalDriving", "RevLimiter", "Skidding"], str(states))
 cars = [c.strip() for c in open(OUT + "/directory.txt") if re.fullmatch(r"[A-Za-z_0-9]+", c.strip())]
-tonic = [c for c in cars if os.path.exists(f"{OUT}/_unnamed/{hash_path(('audio/tonic/_stateengine/' + c + '.xml').lower()):08x}.txt")]
-check("80 vehicle names in directory.txt; 9 of them (Supercar_04/07-11, Truck_03/06/08) have an Audio/Tonic/_StateEngine/<name>.xml bundle",
-      len(cars) == 80 and tonic == ["Supercar_04", "Supercar_07", "Supercar_08", "Supercar_09", "Supercar_10", "Supercar_11", "Truck_03", "Truck_06", "Truck_08"], f"{len(cars)} {tonic}")
+r7 = [l.split("\t") for l in open(ROOT + "/analysis/ark-names-r7.tsv", encoding="utf-8").read().splitlines()[1:]]
+grains = {ext: {m[1] for p_ in r7 if (m := re.fullmatch(r"audio/tonic/_outputfiles/(\w+)\." + ext, p_[1])) and int(p_[0], 16) == hash_path(p_[1])} for ext in ("tonic", "tonic2")}
+old9 = {"supercar_04", "supercar_07", "supercar_08", "supercar_09", "supercar_10", "supercar_11", "truck_03", "truck_06", "truck_08"}
+check("80 vehicle names in directory.txt; 30 car recordings, each a .tonic and a .tonic2 grain bank (60 banks of Audio/Tonic/_OutputFiles, R7), among them the 9 names first resolved",
+      len(cars) == 80 and len(grains["tonic"]) == len(grains["tonic2"]) == 30 and grains["tonic"] == grains["tonic2"] and old9 <= grains["tonic"],
+      f"{len(cars)} {len(grains['tonic'])} {len(grains['tonic2'])}")
 
 # --- 7. Level audio data ----------------------------------------------------------------------------------------------
 nt = ns = 0
