@@ -287,6 +287,16 @@ copied is the solver's response to the same inputs (chapter 5).
 
 ---
 
+## Port update (2026-10-18): the model is now code
+
+Chapter 6 asked who drives the car and left the model open; chapter 6b (§13) and the crates `ss-vehicle` and `ss-driving` (`docs/36`) have since transcribed it. What changes for this chapter's questions:
+
+- **Who drives the car.** Confirmed by transcription: the 27 steps of the update `0x8c1450` run on the studio's own rigid-body handling, not on Havok's vehicle kit, and there is no gearbox (the engine is a set of speed-to-acceleration curves; the transmission strings of the image are kit reflection data, chapter 6b §13.4). The 71 settings files of tree A feed it through the binder `0x8bd830`.
+- **The collision callback of §4 and the mass rule of §6 are running code.** The chassis callback `0x8c7570` (all event types) with its response `0x8c6e10`, filter `0x8c67f0` and reaction `0x8c6760` are replayed against the original code on the interpreter (900, 1,500 and 2,500 cases) and wired to the `ss-physics` contact hooks by `ss-driving::chassis_feed` (chapter 6b §13.10); the inverse-mass scales of §6 reach the solver rows (`ContactEvent::inv_mass_scale`, chapter 5 update) **[obs]**.
+- **A car on a real level.** `Musclecar_12`, spawned from its `.params` and `.rdata`, dropped on a flat slab settles on its four springs (suspension lengths 412 / 412 / 371 / 371 mm, origin 33 mm above the ground) and freezes after 3 s without input; with the steering at full lock after 4 s of throttle the heading changes by 51.3 degrees in 2 s at 56 mph (`docs/36` §6, `check_driving_crate.py`) **[obs]**. The wheel rays see only layer 9 and the chassis layer 27 and not 28 (the layer table of chapter 5, measured on the data).
+- **The "mode state machine"** `0x8cd730` (crash states) is not a wheel thing; its data file is `Vehicles/CrashState/Generic.params`, and the registrar `0x8d9b50` registers 2,289 settings (chapter 6b §13.6, §13.9).
+- **Still not read, as listed below:** the readers of the Chassis offsets `+0x7c` and `+0x80`, the origin of tree B, the meaning of types 11 to 18, the keyframed trucks' callback. The truck model `0x7d4740` is ported (chapter 6b §13.5), which closes only its arithmetic.
+
 ## What is not known yet
 - **[?]** The model itself — partly answered in [chapter 6b](06b-vehicle-update.md): the readers were found by following the configuration pointers of the binder `0x8bd830`; 18 pieces of the update `0x8c1450` are transcribed (phase B added body roll, low speed, steering with its nudge, drift, wheel rotation and the named truck settings), collision, drive torque and the eight wheel handlers are bounded and inventoried but not transcribed. The "arcade model" `0x7d4740` is the truck's.
 - **[?]** The readers of the Chassis offsets `+0x7c` and `+0x80`, the origin of the thresholds at object offsets `+0x11bc` and `+0x11c0`, and the three unregistered gaps (0x54, 4, 4 bytes).
