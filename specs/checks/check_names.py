@@ -24,7 +24,7 @@ check("every hash is an entry of the archives listed in the row",
       all(set(r["archives"].split(",")) == entries[int(r["hash"], 16)] for r in rows))
 check("no hash appears twice", len({r["hash"] for r in rows}) == len(rows))
 check("no two hashes share a path", len({r["path"] for r in rows}) == len(rows))
-check("9,132 hashes resolved (594 in the first round, 2,594 after the stages, 8,114 with the level rules, 9,119 with the P11 rules, 9,132 with the P18 rules)", len(rows) == 9132, f"{len(rows)}")
+check("22,288 hashes resolved (594 in the first round, 2,594 after the stages, 8,114 with the level rules, 9,119 with the P11 rules, 9,132 with the P18 rules, 22,288 with the R1 rules)", len(rows) == 22288, f"{len(rows)}")
 grades = collections.Counter(r["grade"] for r in rows)
 check("grades A+B+C+L partition the table", sum(grades.values()) == len(rows), dict(grades))
 tsv = [l.split("\t") for l in open(ROOT + "/ssark/names.tsv").read().splitlines()]

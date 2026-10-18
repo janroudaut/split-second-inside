@@ -30,17 +30,17 @@ check("docs/04: 37,113 entries, no 15,466 outside a correction note", "37,113 en
 check("docs/04: ~3,560 and 2,592 gone or corrected", "~3,560" not in d4 and stale_only_corrected("docs/04-resource-contents.md", "2,592"))
 check("docs/04: 10,654 DDS headers as measured", "10,654 DDS headers" in c2 and "10,654" in d4)
 d3 = read("docs/03-names-and-hashes.md")
-check("check_chapter2 pins the unresolved powerplays counts", "powerplays IRDS 2,646, bin 2,601, r0108 1,615" in c2)
-check("docs/03 states 2,646 / 2,601 / 1,615; 2,607 and 2,635 / 2,590 / 1,605 only in the correction", "2,646 / 2,601 / 1,615" in d3 and stale_only_corrected("docs/03-names-and-hashes.md", "2,607|2,635 / 2,590 / 1,605"))
-check("check_chapter2 pins 9,132 of 26,665 names (34.2 %), 17,533 unresolved, stream 5,413", all(t in c2 for t in ("9,132 of 26,665", "34.2 %", "unresolved hashes (17,533)", "stream 5,413")))
-check("docs/03: 9,132 / 26,665 (34.2 %), 17,533 anonymous, stream group 5,413, resident 1,796, level 480; 9,119, 8,114, 2,594 and 24,071 only on a correction or 'before' line",
-      all(t in d3 for t in ("9,132 / 26,665 (34.2 %)", '"Still anonymous" : 17533', "| stream | 6,998 | 5,413 |", "| resident | 6,826 | 1,796 |", "| level | 1,313 | 480 |"))
-      and stale_only_corrected("docs/03-names-and-hashes.md", "24,071|~6,990|9\\.7 %|\\b891 \\|") and "2,594 before the level rules" in d3 and "8,114 before the P11 rules" in d3 and "9,119 before the P18 rules" in d3)
-check("docs/03 resident row follows the sniffed counts", "resident/seclusion text 835, CXF 787, RDHS 786, IRDS 784, r0108 780, SXET 554, bin 452" in c2 and "835 / 786 / 787 / 784 / 780 / 554 / 452" in d3)
+check("check_chapter2 pins the unresolved powerplays counts", "powerplays IRDS 59" in c2)
+check("docs/03 states 59 / 32 / 25; 2,646 / 2,601 / 1,615, 2,607 and 2,635 / 2,590 / 1,605 only in a correction or before line", "59 / 32 / 25" in d3 and stale_only_corrected("docs/03-names-and-hashes.md", "2,607|2,635 / 2,590 / 1,605|2,646 / 2,601 / 1,615"))
+check("check_chapter2 pins 22,288 of 26,665 names (83.6 %), 4,377 unresolved, stream 6,998", all(t in c2 for t in ("22,288 of 26,665", "83.6 %", "unresolved hashes (4,377)", "stream 6,998")))
+check("docs/03: 22,288 / 26,665 (83.6 %), 4,377 anonymous, stream group 6,998, resident 3,417, level 496; 9,132, 9,119, 8,114, 2,594 and 24,071 only on a correction or 'before' line",
+      all(t in d3 for t in ("22,288 / 26,665 (83.6 %)", '"Still anonymous" : 4377', "| stream | 6,998 | 6,998 |", "| resident | 6,826 | 3,417 |", "| level | 1,313 | 496 |"))
+      and stale_only_corrected("docs/03-names-and-hashes.md", "24,071|~6,990|9\\.7 %|\\b891 \\|") and "2,594 before the level rules" in d3 and "8,114 before the P11 rules" in d3 and "9,119 before the P18 rules" in d3 and "9,132 before the R1 rules" in d3)
+check("docs/03 resident row follows the sniffed counts", "resident/seclusion text 835, SXET 506, bin 452, CXF 394, RDHS 392, IRDS 391, r0108 387" in c2 and "835 / 394 / 392 / 391 / 387 / 506 / 452" in d3)
 
 d2 = read("docs/review/02-data-and-archives.md")
-check("review/02: 9,132 of 26,665 (34.2 %), 8,946 exported, 17,533 unresolved, stream 5,413 / level 480 / resident 1,796 / powerplays 1,435; the old totals only on a correction or 'before' line",
-      all(t in d2 for t in ("9,132 of 26,665", "34.2 %", "8,946", "**17,533**", "| 5,413 |", "| 480 |", "| 1,796 |", "| 1,435 |", "| 2,646 / 2,601 / 1,615 |"))
+check("review/02: 22,288 of 26,665 (83.6 %), 22,102 exported, 4,377 unresolved, stream 6,998 / level 496 / resident 3,417 / powerplays 8,193; the old totals only on a correction or 'before' line",
+      all(t in d2 for t in ("22,288 of 26,665", "83.6 %", "22,102", "**4,377**", "| 6,998 |", "| 496 |", "| 3,417 |", "| 8,193 |", "| 59 / 32 / 25 |"))
       and stale_only_corrected("docs/review/02-data-and-archives.md", "9\\.7 %|2,594 \\(|24,071"))
 d34 = read("docs/34-level-crate.md")
 check("docs/34 states the merge (8,114 names, stream 5,413), the P11 table (9,119) and the P18 table (9,132)", "8,114 names, stream group 8 -> 5,413" in d34 and "raised the table to 9,119 names" in d34 and "to 9,132 (13 resident names)" in d34)

@@ -87,7 +87,7 @@ flowchart LR
 - **[obs]** A sector lists 7 to 90 textures (38,163 entries for 1,268 sectors); its six `value` slots are of the order of 1 MB, their meaning (sizes of model stream sets per view?) is **[?]**.
 - **[obs]** The two quads are convex (area above 1 square unit for all 2,536) with 4 points in the (x, z) plane. Quad A has its longest edge within the sector size in 1,116 of 1,268 sectors and lies inside quad B in 742; quad B inside A in 10. Every one of the 8,424 static models of the level archives has its box centre inside a quad. **[inf]** A is the core footprint of the sector, B an enlarged one; which of them the exe feeds to the camera-distance function `0x82d4e0` (four edge planes, distance 0 inside) is **[?]**.
 - **[obs]** The streaming rule of the exe, from `0x7c2750`: a sector farther than `Sectors/Streaming/e; Max Sector Stream Dist` (400) is not requested, and the priority starts at `100000 - distance`. The crate carries both constants (`sectors.rs`).
-- **[inf]** The static models are stored in world space (docs/23 section 7): a placement therefore needs no instance matrix, and the sector of a model is found by position. The name of a static model is unknown (3,182 static hashes, 6 resolved): no rule of the loader names them (`0x7c3d60` formats `%s.%03d` for the streamed textures only).
+- **[inf]** The static models are stored in world space (docs/23 section 7): a placement therefore needs no instance matrix, and the sector of a model is found by position. The name of a static model is `<sector>_rig<k>{l,md}.model` (R1 rules of `docs/03`: all 3,182 static hashes are named, k = 0..5, `l` the low and `md` the mid level of detail), and the sector of a name is its `qNNN` prefix, so the mapping from sectors to models is by name as well as by position.
 
 | Level | Sectors | Streamed textures | Subtracks | Triggers | Placed models | Respot boxes | AI tracks | Track nodes | World triangles | World box (x by z) |
 |---|---:|---:|---|---:|---:|---:|---:|---:|---:|---|
@@ -273,7 +273,7 @@ Design: pure and byte-based (callers hand over archives through `ss_assets::ark:
 
 ## 11. Not decoded or not done
 
-- **Static model names** and the mapping of sectors to models: no loader rule names them; the mapping is positional (section 3.2). **[?]**
+- ~~Static model names~~ named by the R1 rules (`docs/03`): `<sector>_rig<k>{l,md}.model`, with `<sector>_rig<k>md.model.stream` in the stream archives. **[obs]**
 - **Model references** that do not resolve (section 4.8): 305 of 340 placed models, 608 of 1,228 type-5 entries, 228 of 252 moving-asset instances.  **[?]**
 - **`tl.xml` model names** (section 6) and **ambient particle files**.
 - **`.gbx` light rigs** (section 8) and the **positions** of fog and ambient light boxes (the `.params` give colours and fade distances only).
