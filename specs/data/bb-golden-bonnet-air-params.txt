@@ -1,0 +1,279 @@
+!directory: /BonnetCameras/Musclecar_07Bonnet.params
+
+/BonnetCameras/Musclecar_07Bonnet.params/BasicPosition:
+	'000;Distance' = -0.3637832701206207 (-1.0, 10.0);
+	'001;Height' = 0.7482767105102539 (-5.0, 5.0);
+	'002;Min height above ground' = 0.48484212160110474 (0.0, 1.0);
+	'003;Distance when looking back' = -1.9656500816345215 (-10.0, 10.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/Collision/Bump/Car:
+	'000;VelocityMultiplierX' = -2.0078413486480713 (-15.0, 15.0);
+	'001;VelocityMultiplierY' = 0.0 (0.0, 15.0);
+	'002;VelocityMultiplierZ' = 0.8423301577568054 (0.0, 15.0);
+	'003;SpringCriticality' = 1.0059542655944824 (0.0099999, 10.0);
+	'004;SpringStrengthX' = 6.655883312225342 (0.0, 15.0);
+	'005;SpringStrengthY' = 7.165552616119385 (0.0, 15.0);
+	'006;SpringStrengthZ' = 4.981635570526123 (0.0, 15.0);
+	'007;MaximumSpringVelocityX' = 18.034011840820312 (0.0, 30.0);
+	'008;MaximumSpringVelocityY' = 15.906704902648926 (0.0, 30.0);
+	'009;MaximumSpringVelocityZ' = 23.096445083618164 (0.0, 30.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/Collision/Bump/Environment:
+	'000;VelocityMultiplierX' = -2.1934385299682617 (-15.0, 15.0);
+	'001;VelocityMultiplierY' = 0.0 (0.0, 15.0);
+	'002;VelocityMultiplierZ' = 1.2410967350006104 (0.0, 15.0);
+	'003;SpringCriticality' = 1.2323788404464722 (0.0099999, 10.0);
+	'004;SpringStrengthX' = 6.731008052825928 (0.0, 15.0);
+	'005;SpringStrengthY' = 6.611133575439453 (0.0, 15.0);
+	'006;SpringStrengthZ' = 5.17966890335083 (0.0, 15.0);
+	'007;MaximumSpringVelocityX' = 15.150007247924805 (0.0, 30.0);
+	'008;MaximumSpringVelocityY' = 20.2838134765625 (0.0, 30.0);
+	'009;MaximumSpringVelocityZ' = 15.595511436462402 (0.0, 30.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/Collision/Bump/Furniture:
+	'000;VelocityMultiplierX' = -1.6902083158493042 (-15.0, 15.0);
+	'001;VelocityMultiplierY' = 0.0 (0.0, 15.0);
+	'002;VelocityMultiplierZ' = 0.7650412917137146 (0.0, 15.0);
+	'003;SpringCriticality' = 0.9819672107696533 (0.0099999, 10.0);
+	'004;SpringStrengthX' = 6.064159870147705 (0.0, 15.0);
+	'005;SpringStrengthY' = 7.320084571838379 (0.0, 15.0);
+	'006;SpringStrengthZ' = 6.309762954711914 (0.0, 15.0);
+	'007;MaximumSpringVelocityX' = 21.402917861938477 (0.0, 30.0);
+	'008;MaximumSpringVelocityY' = 19.997732162475586 (0.0, 30.0);
+	'009;MaximumSpringVelocityZ' = 21.624494552612305 (0.0, 30.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/Collision/Bump/NemesisTruck:
+	'000;VelocityMultiplierX' = 0.9786649346351624 (-15.0, 15.0);
+	'001;VelocityMultiplierY' = 0.0 (0.0, 15.0);
+	'002;VelocityMultiplierZ' = 0.49953123927116394 (0.0, 15.0);
+	'003;SpringCriticality' = 0.43674591183662415 (0.0099999, 10.0);
+	'004;SpringStrengthX' = 10.530969619750977 (0.0, 15.0);
+	'005;SpringStrengthY' = 9.93514347076416 (0.0, 15.0);
+	'006;SpringStrengthZ' = 8.168747901916504 (0.0, 15.0);
+	'007;MaximumSpringVelocityX' = 12.972494125366211 (0.0, 30.0);
+	'008;MaximumSpringVelocityY' = 13.417799949645996 (0.0, 30.0);
+	'009;MaximumSpringVelocityZ' = 11.776676177978516 (0.0, 30.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/Collision/Bump:
+	'000;Enabled' = false;
+
+/BonnetCameras/Musclecar_07Bonnet.params/Collisions_Car:
+	'000;MinimumImpulse' = 0.0 (0.0, 100.0);
+	'001;MaximumImpulse' = 0.0 (0.0, 100.0);
+	'002;MaximumAngle' = 0.0 (0.0, 20.0);
+	'003;DecayRate' = 14.14885139465332 (0.0, 100.0);
+	'004;NoisePersistence' = 0.6145105957984924 (0.0099999, 1.2);
+	'005;NoiseNumberOfOctaves' = 4 (1, 10);
+	'006;NoiseRate' = 11.73654842376709 (0.0, 100.0);
+	'007;PitchScale' = 0.7502724528312683 (0.0, 3.0);
+	'008;YawScale' = 0.8548586964607239 (0.0, 3.0);
+	'009;RollScale' = 0.0 (0.0, 3.0);
+	'010;Smoothing' = 0.9849936366081238 (0.0, 1.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/Collisions_Collidable:
+	'000;MinimumImpulse' = 0.0 (0.0, 100.0);
+	'001;MaximumImpulse' = 0.0 (0.0, 100.0);
+	'002;MaximumAngle' = 0.0 (0.0, 20.0);
+	'003;DecayRate' = 15.970911979675293 (0.0, 100.0);
+	'004;NoisePersistence' = 0.5696277022361755 (0.0099999, 1.2);
+	'005;NoiseNumberOfOctaves' = 4 (1, 10);
+	'006;NoiseRate' = 8.848877906799316 (0.0, 100.0);
+	'007;PitchScale' = 0.7935721278190613 (0.0, 3.0);
+	'008;YawScale' = 0.9162927865982056 (0.0, 3.0);
+	'009;RollScale' = 0.0 (0.0, 3.0);
+	'010;Smoothing' = 1.0 (0.0, 1.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/Collisions_Environment:
+	'000;MinimumImpulse' = 0.0 (0.0, 100.0);
+	'001;MaximumImpulse' = 0.0 (0.0, 100.0);
+	'002;MaximumAngle' = 0.0 (0.0, 20.0);
+	'003;DecayRate' = 12.479146957397461 (0.0, 100.0);
+	'004;NoisePersistence' = 0.5742554068565369 (0.0099999, 1.2);
+	'005;NoiseNumberOfOctaves' = 4 (1, 10);
+	'006;NoiseRate' = 8.38839054107666 (0.0, 100.0);
+	'007;PitchScale' = 1.0296475887298584 (0.0, 3.0);
+	'008;YawScale' = 0.9737124443054199 (0.0, 3.0);
+	'009;RollScale' = 0.0 (0.0, 3.0);
+	'010;Smoothing' = 1.0 (0.0, 1.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/Collisions_Nemesis_Truck:
+	'000;MinimumImpulse' = 0.0 (0.0, 100.0);
+	'001;MaximumImpulse' = 1.0718575716018677 (0.0, 100.0);
+	'002;MaximumAngle' = 0.0 (0.0, 20.0);
+	'003;DecayRate' = 8.643400192260742 (0.0, 100.0);
+	'004;NoisePersistence' = 0.42821642756462097 (0.0099999, 1.2);
+	'005;NoiseNumberOfOctaves' = 4 (1, 10);
+	'006;NoiseRate' = 8.84897518157959 (0.0, 100.0);
+	'007;PitchScale' = 1.2354645729064941 (0.0, 3.0);
+	'008;YawScale' = 1.1517057418823242 (0.0, 3.0);
+	'009;RollScale' = 0.0 (0.0, 3.0);
+	'010;Smoothing' = 1.0 (0.0, 1.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/CourseFollow:
+	'000;Look Vs Velocity Heading Interpolation (0-align to look, 1-align to velocity)' = 0.0 (0.0, 1.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/FocalPoint/ChangeWithSpeed:
+	'000;MaximumSpeed' = 47.35686492919922 (0.0, 100.0);
+	'001;MaximumChange' = 0.0 (0.0, 10.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/FocalPoint:
+	'000;Distance' = 15.603608131408691 (-5.0, 25.0);
+	'001;Height' = -0.2625545859336853 (-5.0, 5.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/FreeLook:
+	'000;FollowCourseInAir' = true;
+
+/BonnetCameras/Musclecar_07Bonnet.params/HighSpeedShake/Position Change:
+	'000;HeightChange' = 0.0 (-10.0, 10.0);
+	'001;DistanceChange' = 0.0 (-20.0, 20.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/HighSpeedShake/X Random Shake:
+	'000;BaseRandomNoiseMagnitudeX' = 0.0 (0.0, 10.0);
+	'001;BaseRandomNoiseFrequencyX' = 0.0 (0.0, 120.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/HighSpeedShake/X Sin Shake:
+	'000;BaseSinMagnitudeX' = 0.0 (0.0, 10.0);
+	'001;BaseFrequencyX' = 0.0 (0.0, 120.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/HighSpeedShake/Y Random Shake:
+	'000;BaseRandomNoiseMagnitudeY' = 0.0 (0.0, 10.0);
+	'001;BaseRandomNoiseFrequencyY' = 0.0 (0.0, 120.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/HighSpeedShake/Y Sin Shake:
+	'000;BaseSinMagnitudeY' = 0.0 (0.0, 10.0);
+	'001;BaseFrequencyY' = 0.0 (0.0, 120.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/HighSpeedShake:
+	'000;FovIncrease' = 0.0 (0.0, 10.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/InAirCourseFollow:
+	'000;MinimumOffUpAngle' = 5.0 (0.0, 90.0);
+	'001;MinimumTimeToLanding' = 0.0 (0.0, 2.0);
+	'002;InterpolationRate' = 4.0 (0.0, 10.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/Landings:
+	'000;LandingTimeTolerance' = 0.04679260030388832 (0.0, 0.1);
+	'001;MinimumLandingSpeed' = 14.64906120300293 (0.0, 100.0);
+	'002;MaximumLandingSpeed' = 73.77404022216797 (0.0, 100.0);
+	'003;MaximumAngle' = 2.9755868911743164 (0.0, 10.0);
+	'004;DecayRate' = 6.2237138748168945 (0.0, 100.0);
+	'005;NoisePersistance' = 1.183262825012207 (0.0099999, 1.2);
+	'006;NoiseNumberOfOctaves' = 5 (1, 10);
+	'007;NoiseRate' = 16.828277587890625 (0.0, 100.0);
+	'008;PitchScale' = 0.8270676732063293 (0.0, 3.0);
+	'009;YawScale' = 1.2042118310928345 (0.0, 3.0);
+	'010;RollScale' = 0.0 (0.0, 3.0);
+	'011;Smoothing' = 0.8747493028640747 (0.0, 1.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/LookYaw:
+	'000;LookYawVsSideSpeed' = [ 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 ] (0.0, 100.0);
+	'000;LookYawVsSideSpeed_LookYawAngleScale' = 0.8449003100395203 (0.0, 1.0);
+	'000;LookYawVsSideSpeed_SideSpeedMax' = 100.0 (0.0, 100.0);
+	'001;LookYawScaleVsForwardSpeed' = [ 0.0 0.1729999 0.418 0.6819999 1.0 1.0 1.0 1.0 1.0 1.0 1.0 ] (0.0, 1.0);
+	'001;LookYawScaleVsForwardSpeed_ForwardSpeedMax' = 100.0 (0.0, 100.0);
+	'001;LookYawScaleVsForwardSpeed_ScaleScale' = 0.8482949137687683 (0.0, 1.0);
+	'002;LookYawChangeFractionRate' = 3.7854597568511963 (0.0, 60.0);
+	'003;LookYawChangeRateMaximum' = 35.61373519897461 (0.0, 60.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/Nemesis Proximity/Collisions/CameraRoll:
+	'000;mBankInheritanceFactorFromLateralBump' = 0.841413676738739 (0.0, 3.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/Nemesis Proximity/Collisions:
+	'000;Time For Collision Shake To Grow' = 0.0 (0.0, 1.0);
+	'001;Time For Collision Shake To Decay' = 0.32076793909072876 (0.0, 5.0);
+	'002;Collision Shake Magnitude' = 3.077393054962158 (0.0, 50.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/Nemesis Proximity:
+	'000;Min Distance' = 1.231340765953064 (0.0, 32.0);
+	'001;Max Distance' = 2.6076107025146484 (0.0, 32.0);
+	'002;Camera Height Offset' = 0.0 (-16.0, 16.0);
+	'003;Camera Height Damping' = 0.878490686416626 (0.0, 1.0);
+	'004;Camera Distance Offset' = 0.0 (-16.0, 16.0);
+	'005;Camera Distance Damping' = 1.0 (0.0, 1.0);
+	'006;Focal Point Height Offset' = 0.0 (-16.0, 16.0);
+	'007;Focal Point Height Damping' = 0.8377166986465454 (0.0, 1.0);
+	'008;Shake Max Distance' = 16.652650833129883 (0.0099999, 100.0);
+	'009;Shake Roll Max Magnitude' = 0.023531563580036163 (0.0, 0.2);
+	'010;Shake Roll Rate' = 25.925945281982422 (0.0099999, 60.0);
+	'011;Shake Yaw Max Magnitude' = 0.030890392139554024 (0.0, 0.2);
+	'012;Shake Yaw Rate' = 37.75601577758789 (0.0099999, 60.0);
+	'013;Shake Pitch Max Magnitude' = 0.031714439392089844 (0.0, 0.2);
+	'014;Shake Pitch Rate' = 25.608455657958984 (0.0099999, 60.0);
+	'015;Shake NoisePersistance' = 1.2000000476837158 (0.0099999, 1.2);
+	'016;Shake NoiseNumberOfOctaves' = 5 (1, 10);
+
+/BonnetCameras/Musclecar_07Bonnet.params/Pitch:
+	'000;Copy pitch from car factor (0-keep vertical, 1-full copy)' = 0.8519894480705261 (0.0, 1.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/PowerplayAudio:
+	'000;MinPowerplayAudioThreshold' = 0.0 (0.0, 1.0);
+	'001;MaxPowerplayAudioThreshold' = 0.0 (0.0, 1.0);
+	'002;MaximumAngle' = 0.0 (0.0, 20.0);
+	'003;DecayRate' = 7.022049903869629 (0.0, 100.0);
+	'004;NoisePersistence' = 0.4190634489059448 (0.0099999, 1.2);
+	'005;NoiseNumberOfOctaves' = 4 (1, 10);
+	'006;NoiseRate' = 9.343926429748535 (0.0, 100.0);
+	'007;PitchScale' = 1.0360846519470215 (0.0, 3.0);
+	'008;YawScale' = 0.8157892823219299 (0.0, 3.0);
+	'009;RollScale' = 0.0 (0.0, 3.0);
+	'010;Smoothing' = 1.0 (0.0, 1.0);
+	'011;Shake Decay Threshold' = 0.6201233267784119 (0.0, 1.0);
+	'012;Shake Decay Time Min Threshold' = 1.0784660577774048 (0.0, 10.0);
+	'013;Shake Decay Time Max Threshold' = 1.643416166305542 (0.0, 10.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/Roll:
+	'000;RollVsSideSpeed' = [ 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 ] (0.0, 45.0);
+	'000;RollVsSideSpeed_RollScale' = 1.0 (0.0, 1.0);
+	'000;RollVsSideSpeed_SideSpeedMax' = 82.0173568725586 (0.0, 100.0);
+	'001;RollScaleVsForwardSpeed' = [ 0.0 0.1729999 0.418 0.6819999 1.0 1.0 1.0 1.0 1.0 1.0 1.0 ] (0.0, 1.0);
+	'001;RollScaleVsForwardSpeed_ForwardSpeedMax' = 76.7540283203125 (0.0, 100.0);
+	'001;RollScaleVsForwardSpeed_ScaleScale' = 0.7589470744132996 (0.0, 1.0);
+	'002;ChangeFractionRate' = 1.205106258392334 (0.0, 60.0);
+	'003;ChangeRateMaximum' = 44.01940155029297 (0.0, 90.0);
+	'004;FlipDirection' = false;
+
+/BonnetCameras/Musclecar_07Bonnet.params/SpeedDependence:
+	'000;MinimumSpeed' = 100.0 (0.0, 100.0);
+	'001;MaximumSpeed' = 200.0 (0.0, 200.0);
+	'002;MaximumAngle' = 0.0 (0.0, 10.0);
+	'003;AngleFromEngineRPM' = 0.0 (0.0, 10.0);
+	'004;MaximumRate' = 66.9149398803711 (0.0, 100.0);
+	'005;RateFromEngineRPM' = 54.567134857177734 (0.0, 100.0);
+	'006;Persistence' = 0.8122910857200623 (0.0099999, 1.2);
+	'007;NumberOfOctaves' = 5 (1, 10);
+	'008;ShakeVsSpeed' = [ 0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.6999999 0.8 0.8999999 1.0 ] (0.0, 1.0);
+	'008;ShakeVsSpeed_ShakeMax' = 0.7876314520835876 (0.0, 1.0);
+	'008;ShakeVsSpeed_SpeedScale' = 1.0 (0.0, 1.0);
+	'009;PitchScale' = 1.1185027360916138 (0.0, 3.0);
+	'010;YawScale' = 1.200097918510437 (0.0, 3.0);
+	'011;RollScale' = 1.118544101715088 (0.0, 3.0);
+	'012;Smoothing' = 1.0 (0.0, 1.0);
+	'013;ShakeFocalDistance' = 22.932666778564453 (0.0, 40.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/VerticalFov:
+	'000;SpeedToFOVCurve' = [ 0.55 0.56 0.5699999 0.5799999 0.59 0.6 0.61 0.62 0.6299999 0.6399999 ] (0.0, 1.0);
+	'000;SpeedToFOVCurve_FOVScale' = 100.0 (30.0, 100.0);
+	'000;SpeedToFOVCurve_SpeedMPHMax' = 148.146728515625 (0.0, 180.0);
+	'001;VerticalFovChangeFractionRate' = 10.925729751586914 (0.0, 60.0);
+	'002;FreeLookFieldOfView' = 56.41964340209961 (30.0, 90.0);
+	'003;AutoCorrectFov' = false;
+	'004;ApproxDistanceBetweenFocalPointAndCarRear' = 4.742202281951904 (0.0, 10.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/VerticalPositionChangeFractions:
+	'000;UpwardsOnGround' = 60.0 (0.0, 60.0);
+	'001;UpwardsInAir' = 4.581064224243164 (0.0, 60.0);
+	'002;DownwardsOnGround' = 60.0 (0.0, 60.0);
+	'003;DownwardsInAir' = 5.182018756866455 (0.0, 60.0);
+	'004;InterpolationRate' = 10.624802589416504 (0.0, 100.0);
+
+/BonnetCameras/Musclecar_07Bonnet.params/YawChangeRate:
+	'000;YawChangeFractionRateVsAngle' = [ 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 ] (0.0, 1.0);
+	'000;YawChangeFractionRateVsAngle_AngleMax' = 94.1166763305664 (0.0, 200.0);
+	'000;YawChangeFractionRateVsAngle_FractionRateScale' = 20.82678985595703 (0.0, 60.0);
+	'001;YawChangeFractionRateVsAngleDrifting' = [ 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 ] (0.0, 1.0);
+	'001;YawChangeFractionRateVsAngleDrifting_AngleMax' = 105.44334411621094 (0.0, 200.0);
+	'001;YawChangeFractionRateVsAngleDrifting_FractionRateScale' = 15.802020072937012 (0.0, 60.0);
+	'002;RateMaximumVsSpeed' = [ 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 ] (0.0, 540.0);
+	'002;RateMaximumVsSpeed_RateMaximumScale' = 1.0 (0.0, 1.0);
+	'002;RateMaximumVsSpeed_SpeedMax' = 124.66610717773438 (0.0, 200.0);
+	'003;UseForwardSpeed' = false;

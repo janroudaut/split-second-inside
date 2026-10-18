@@ -119,7 +119,15 @@ def scenarios(kind="bumper"):
     fr = build(300, look)
     for k, off, t, v in pokes:
         fr[k][1].setdefault("poke", []).append((off, t, v))
+    fr[0][1]["prepoke"] = [(0x18C, "b", 1)] if kind == "bonnet" else [(0x179, "b", 1)]
     S["look"] = fr
+    if kind == "bonnet":
+        # a subject that knows its time to landing (a vehicle's is always 0) with sane InAirCourseFollow settings: the in-air course blend
+        fr = build(200, jump)
+        for _, f in fr:
+            if f["air_time"] > 0:
+                f["time_to_land"] = 0.3
+        S["air"] = fr
     return S
 
 
@@ -140,6 +148,8 @@ def put(e, f):
 def run(kind, params_text, frames, state=False):
     e = B.BB(kind, params_text)
     put(e, frames[0][1])
+    for off, t, v in frames[0][1].get("prepoke", []):
+        e.wb(B.CAM + off, bytes([v]))
     e.reset()
     keys = STATE_RANGE
     rw = (e.pose(), [e.r32(B.CAM + a) for a in keys])
@@ -181,6 +191,22 @@ def line(dt, f, out, words, keys=STATE_RANGE):
     return "in " + " ".join(ins) + " => " + " ".join(outs)
 
 
+AIR = {"MinimumOffUpAngle": "5.0", "MinimumTimeToLanding": "0.0", "InterpolationRate": "4.0"}
+
+
+def with_air(text):
+    """The perturbed bonnet file with live InAirCourseFollow settings (the shipped ones are the integer -2147483648)."""
+    out, g = [], None
+    for ln in text.splitlines():
+        m = re.match(r"/\w+Cameras/[^/]+\.params/(.*):$", ln)
+        g = m.group(1) if m else g
+        m = re.match(r"(\t'\d+;(\w+)' = )(\S+)( \(\S+, \S+\))?;$", ln)
+        if g == "InAirCourseFollow" and m:
+            ln = "%s%s%s;" % (m.group(1), AIR[m.group(2)], m.group(4) or "")
+        out.append(ln)
+    return "\n".join(out) + "\n"
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "write"
     only = [a.split("=")[1].split(",") for a in sys.argv if a.startswith("--only=")]
@@ -193,12 +219,17 @@ def main():
         real = open(os.path.join(UNN, B.FILES[kind]["real"] + ".txt")).read()
         params = perturbed(open(os.path.join(UNN, PERT_BASE[kind] + ".txt")).read(), 11)
         files[os.path.join(OUT, "bb-golden-%s-params.txt" % kind)] = params
+        if kind == "bonnet":
+            files[os.path.join(OUT, "bb-golden-bonnet-air-params.txt")] = with_air(params)
         for name, frames in scenarios(kind).items():
             if scen and name not in scen[0]:
                 continue
-            for tag, ptxt in (("real", real), ("pert", params)):
+            sets = (("pert", with_air(params)),) if name == "air" else (("real", real), ("pert", params))
+            for tag, ptxt in sets:
                 rows, rw = run(kind, ptxt, frames)
-                txt = "reset " + " ".join("o%d=%s" % (i, hx(v)) for i, v in enumerate(rw[0])) + " " + " ".join("s%x=%s" % (a, hx(w)) for a, w in zip(STATE_RANGE, rw[1]) if w) + "\n"
+                pre = ["q%s%x=%02x" % (t, off, v) for off, t, v in frames[0][1].get("prepoke", [])]
+                outs = ["o%d=%s" % (i, hx(v)) for i, v in enumerate(rw[0])] + ["s%x=%s" % (a, hx(w)) for a, w in zip(STATE_RANGE, rw[1]) if w]
+                txt = " ".join(["reset"] + pre + outs) + "\n"
                 txt += "\n".join(line(*r) for r in rows) + "\n"
                 files[os.path.join(OUT, "bb-golden-%s-%s-%s%s.tsv" % (kind, name, tag, ".state" if state else ""))] = txt
     for path, txt in files.items():

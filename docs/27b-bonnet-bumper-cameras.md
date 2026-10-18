@@ -22,7 +22,7 @@ Marks: **[obs]** measured by [`specs/checks/check_bonnet_bumper.py`](../specs/ch
 | settings the port reads | 50 | 14 |
 | what the reset runs | 30 base updates of 1/3 s | 1 base update of 1/60 s |
 | worst camera deviation from the original | 1.3e-5 (absolute) | 9.6e-6 (absolute) |
-| state words | bit exact in every frame of 14 scenarios | bit exact in every frame of 14 scenarios |
+| state words | bit exact in every frame of 15 runs | bit exact in every frame of 14 runs |
 
 Files: `ss/ss-camera/src/{bonnet,bumper}.rs` (maths), `{bonnet,bumper}_params.rs` (generated), `cam_common.rs` (helpers shared by the
 two), `camera_set.rs` (list and cycle rule); registry and defaults `analysis/{bonnet,bumper}-camera-{registry,defaults}.tsv`; tools
@@ -54,9 +54,11 @@ stateDiagram-v2
   cycled camera `[mgr+0x5a0+[mgr+0x59c]*4]`, 1 = the camera found by the name `"Bumper Cam"` (string `0xc5bad4`), 2 = by `"Bonnet Cam"`
   (`0xc5bae0`); any other value, or a failed lookup, keeps the cycled camera. `camera_set::select` implements it.
 - **[obs]** The origin of `[0xd9a2b8]`: the static initializer `0xb8fd90` registers it with the tweak-variable registrar `0x487a20` as
-  the integer `CameraDirector/Default Player Cam`, range 0..2, default 0 (the only other reference to the address is the read of
-  `0xa99c30`). It is a developer tweak variable like the other `CameraDirector/*` ones; nothing in the shipped data sets it **[?]**: the
-  bonnet is a camera the game can show but the player's button never reaches.
+  the integer `CameraDirector/Default Player Cam`, range 0..2, default 0 (the only two references to the address in the code are this registration and the read of
+  `0xa99c30`; the handle the registrar returns is stored at `[0xd9a2bc]` and never read). It is a developer tweak variable like the other
+  `CameraDirector/*` ones; what writes it, if anything, is unknown **[?]**: the tweak registry can, no shipped data or code was found that
+  does (a separate boolean `CameraDirector/Update Default Player Cam`, `0xd9a5dc`, registered by `0xb91750` and read at `0xab3bf9`, is unexplored).
+  The bonnet is a camera the game can show but the player's button never reaches.
 
 ## 3. Data
 
@@ -108,7 +110,7 @@ reached a setting):
 | `DefaultBumper` | 131 | 119 | `Shake/Landings` (12) |
 | the 5 other bumper files | 119 | 119 | none |
 
-Consequences **[obs]**: for the bonnet the whole `Shake/*` tree (collision, powerplay, speed shake: 68 settings no file carries) always runs
+Consequences **[obs]**: for the bonnet the whole `Shake/*` tree (collision, powerplay, speed shake: 67 settings, plus `ExtraHighSpeedFOV`, that no file carries) always runs
 on constructor defaults; `DefaultBonnet` and `Supercar_07Bonnet` have no live field-of-view curve (the constructor's applies; only `Musclecar_07Bonnet` carries a live
 `SpeedToFOVCurve`), and the two `_07` files set `Pitch/Copy pitch from car factor` to 1.0 where `DefaultBonnet` has 0.0. The bumper files are all current
 (`DefaultBumper` carries a `Shake/Landings` group the registrar never reads).
@@ -213,14 +215,19 @@ car's up vector, so it banks and pitches with the car.
 ## 7. Golden vectors and measured errors
 
 `tools/cameras/bb_golden.py` runs the original reset and update on 7 scenarios (rest 30 frames, accel 240, hill 240, jump 200, slide 300,
-sweep 300, look 300; dt = 1/60) with two parameter sets, and writes `specs/data/bb-golden-<kind>-<scenario>-<real|pert>.tsv` (4.3 MB for the 28
+sweep 300, look 300; dt = 1/60) with two parameter sets, plus the bonnet-only `air` scenario (below), and writes `specs/data/bb-golden-<kind>-<scenario>-<real|pert>.tsv` (about 4.5 MB for the 30
 files): the subject fields that differ from `Subject::default()`, optional pokes of the director's setters (`pb<off>` byte, `pf<off>` float),
 the 14 output values (position, basis rows, vertical FoV and 4:3 value) and the non-zero state words `0x134..0x29c`, as hex bit patterns.
 `real` is the sandbox car's file (`DefaultBonnet`, `MusclecarBumper`); `pert` moves every float of a file by up to +-25 % inside its range
 (seed 11) and is committed as `specs/data/bb-golden-<kind>-params.txt`, so no game text is committed beyond that. For the bumper the
 perturbed file is `MusclecarBumper`; for the bonnet it is `Musclecar_07Bonnet`, because `DefaultBonnet` lacks the live Pitch factor and FoV
 curve the pert set must exercise (a perturbation of 0.0 stays 0.0). The `look` scenario pokes the split-screen, rear-view and stick words of
-the object during the run; the position of the subject is copied per frame (section 9).
+the object during the run, and before the reset (`qb<off>` on the `reset` line: the bonnet reset with the rear-view flag set, which picks
+`Distance when looking back`); the position of the subject is copied per frame (section 9). The bonnet-only `air` scenario is the jump with a
+subject that knows its time to landing (0.3 s while airborne; a vehicle's is always 0) and live `InAirCourseFollow` settings
+(`specs/data/bb-golden-bonnet-air-params.txt`: the perturbed `Musclecar_07Bonnet` with 5 deg, 0 s, 4 /s instead of the shipped
+`-2147483648`), so that the in-air course blend runs (53 frames have a non-zero blend word `0x198`). **[inf]** With a real vehicle subject
+(`time_to_land` = 0) and the shipped values the blend never starts, whatever the settings: the branch is exercised only by this synthetic case.
 
 Results of `cargo test -p ss-camera --test bb_golden` (camera error = |got - want| / max(1, |want|) over the 14 outputs, state error the same
 over the words; "words" = state words compared, all bit exact):
@@ -234,6 +241,7 @@ over the words; "words" = state words compared, all bit exact):
 | slide | 1.7e-6 | 1.5e-6 | 7.3e-7 | 1.0e-6 |
 | sweep | 2.8e-6 | 3.1e-6 | 1.3e-6 | 1.7e-6 |
 | look | 1.4e-6 | 1.2e-6 | 1.2e-6 | 1.2e-6 |
+| air (bonnet only) | | 9.6e-6 | | |
 
 **[obs]** Every state word of every frame is bit exact (0 error, e.g. 4514 of 4514 words for the bonnet slide). The camera output is within
 1.3e-5 (absolute: the largest components are about 1); the worst values are `basis[1][2]` (up.z) in the hills and jumps, where the shake angles
@@ -273,9 +281,10 @@ bonnet jump run). With the golden match this is the evidence for "idle without t
    `BumperCameras/HorizontalSplitScreen/{Distance,FOV} Scale`, `InputThresholdForLookAround`, `AOE Shake Scale`: `+0x179` is the horizontal
    split screen and `+0x18c` the rear view. Found by reading the initializer `0xb8f770` names; the code and the doc use the real meaning.
 4. **The existing chase golden vectors repeat the final subject position in every frame** (`chase_golden.frame_from` stores `sim["pos"]` by
-   reference and `build` mutates the list afterwards). The chase port still matches (the camera depends on the subject's relative motion
-   there) but its position tracking is not exercised. Not edited here (another agent owns the chase files); the bonnet / bumper writer copies
-   the position per frame.
+   reference and `build` mutates the list afterwards). What is known: the oracle and the Rust replay both read the same constant final
+   position, so the chase test is self-consistent, but a camera that mishandled the subject's translation would not be caught by it (the
+   committed `chase-golden-*` lines carry `pos.2=43338000` in every frame). Not edited here (another agent owns the chase files); the
+   bonnet / bumper writer copies the position per frame.
 5. **The base-constructor hook had the arguments in the wrong order** (the stores happened to give the right object); the real signature of
    `0xa52890` is (name, out camera, subject).
 6. **A perturbation of a file that carries 0.0 keeps 0.0.** The first bonnet `pert` set (perturbation of `DefaultBonnet`) never exercised the Pitch factor;

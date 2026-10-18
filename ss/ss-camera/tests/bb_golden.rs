@@ -173,14 +173,20 @@ fn replay(cam: &mut dyn Cam, tsv: &str) -> Worst {
     let mut w = Worst::default();
     let mut out = Camera::default();
     for (k, line) in tsv.lines().enumerate() {
-        if let Some(r) = line.strip_prefix("reset ") {
-            let _ = r;
+        if line.starts_with("reset ") {
             continue;
         }
         let (i, o) = line.strip_prefix("in ").unwrap().split_once(" => ").unwrap();
         let (i, o) = (kv(i), kv(o));
         let s = subject(&i);
         if k == 1 || (k == 0 && !tsv.starts_with("reset ")) {
+            if let Some(r) = tsv.lines().next().and_then(|l| l.strip_prefix("reset ")) {
+                for (key, v) in kv(r) {
+                    if let Some(off) = key.strip_prefix("qb") {
+                        cam.poke(usize::from_str_radix(off, 16).unwrap(), true, v);
+                    }
+                }
+            }
             cam.reset(&s, &mut out);
             if let Some(r) = tsv.lines().next().and_then(|l| l.strip_prefix("reset ")) {
                 compare(&mut w, "reset", &pose(&out), &cam.words(), &kv(r));
@@ -204,7 +210,9 @@ fn data(name: &str) -> Option<String> {
 
 fn run(kind: &str, scen: &str, tag: &str) -> Option<Worst> {
     let tsv = data(&format!("bb-golden-{kind}-{scen}-{tag}.tsv"))?;
-    let params = if tag == "real" {
+    let params = if scen == "air" {
+        data(&format!("bb-golden-{kind}-air-params.txt"))?
+    } else if tag == "real" {
         let h = match kind {
             "bonnet" => "5935e29d",
             _ => "f219ddbb",
@@ -223,7 +231,7 @@ fn run(kind: &str, scen: &str, tag: &str) -> Option<Worst> {
 fn scenarios(kind: &str) {
     let mut ran = 0;
     for tag in ["real", "pert"] {
-        for scen in ["rest", "accel", "hill", "jump", "slide", "sweep", "look"] {
+        for scen in ["rest", "accel", "hill", "jump", "slide", "sweep", "look", "air"] {
             if let Some(w) = run(kind, scen, tag) {
                 println!(
                     "{kind}/{scen}/{tag}: {} frames, camera {:e} ({}), state {:e} ({} of {} words bit exact){}",

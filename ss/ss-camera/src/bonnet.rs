@@ -207,7 +207,7 @@ impl BonnetCamera {
             }
         }
         st.set_f(at::VERTICAL_FRACTION, f);
-        let k = if dt > 0.0 { min1(f * dt) } else { min1(f * 0.033333335) };
+        let k = if dt != 0.0 { min1(f * dt) } else { min1(f * 0.033333335) };
         let y_old = st.f(at::BASE_POS + 4);
         let py = y_old + (py_raw - y_old) * k;
         st.set_f(at::BASE_POS, px);

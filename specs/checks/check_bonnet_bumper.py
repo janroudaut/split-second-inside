@@ -121,7 +121,7 @@ check("fresh golden vectors of the rest scenario (bonnet and bumper, real and pe
 
 cargo = ["cargo", "test", "--manifest-path", ROOT + "/ss/Cargo.toml", "-p", "ss-camera"]
 r = subprocess.run(cargo + ["--test", "bb_golden", "--test", "bonnet_bumper"], capture_output=True, text=True)
-check("ss-camera tests pass: 7 scenarios x 2 parameter sets x 2 cameras against the original, the 9 shipped files parse", r.returncode == 0, r.stdout[-300:] + r.stderr[-300:] if r.returncode else "")
+check("ss-camera tests pass: 7 scenarios x 2 parameter sets x 2 cameras plus the bonnet in-air scenario against the original, the 9 shipped files parse", r.returncode == 0, r.stdout[-300:] + r.stderr[-300:] if r.returncode else "")
 r = subprocess.run(cargo + ["--lib", "camera_set"], capture_output=True, text=True)
 check("camera_set: cycle and select unit tests pass", r.returncode == 0 and "2 passed" in r.stdout, r.stdout[-200:])
 src = ROOT + "/ss/ss-camera/src/"

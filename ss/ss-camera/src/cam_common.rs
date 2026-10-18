@@ -1,5 +1,5 @@
 //! Helpers shared by the bonnet and bumper cameras: the byte image of the camera object, the x87 transcendentals, the matrix helpers
-//! of the executable (0x5768a0, 0x449710, 0x5025c0) and the speed shake (0xaaceb0). Copied from `chase.rs`, which keeps its own private versions.
+//! of the executable (0x5768a0, 0x449710, 0x5025c0), the course and yaw filters and the speed shake (0xaaceb0). `chase.rs` keeps its own private versions.
 
 use crate::chase::{Subject, DEG2RAD, MPH, PI, RAD2DEG, TWO_PI};
 use crate::Curve;
@@ -111,6 +111,7 @@ pub fn wrap_pm_pi(mut x: f32) -> f32 {
     x
 }
 
+/// 0x57a220 with the range [0, 2 pi).
 pub fn wrap_2pi(mut x: f32) -> f32 {
     while 0.0 > x {
         x += TWO_PI;
@@ -324,7 +325,8 @@ pub fn yaw_follow(yaw: &mut f32, dt: f32, target: f32, subj: &Subject, angle: &C
     *yaw = wrap_2pi(*yaw + step);
 }
 
-/// Target of the vertical smoothing rate: faster upward or downward, on the ground or in the air (`VerticalPositionChangeFractions`).
+/// Target of the vertical smoothing rate: faster upward or downward, on the ground or in the air (`VerticalPositionChangeFractions`);
+/// inline in the bonnet's base reset 0xa91c40 (0xa91ee0..0xa91fdc) and update 0xa92520 (0xa92784..0xa92855).
 pub fn vertical_fraction(subj: &Subject, up_ground: f32, up_air: f32, down_ground: f32, down_air: f32) -> f32 {
     let on_ground = subj.air_time <= 0.2;
     if subj.vel[1] > 0.0 {
