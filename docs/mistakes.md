@@ -655,3 +655,13 @@ Chronological. Format: *what happened → cause → fix*.
 534. **`python -I` hid the local module in a loader script (AI lane)**: PYTHONPATH used instead.
 535. **First follower replay mismatched in two places (AI lane)**: the spline loop writes the end of the last segment into the pending slot (not kept) when the index runs past the last segment, and the x87 sum-of-squares ordering differs. Both reproduced exactly.
 536. **Stale `emu.py` toggle briefly changed generator output (AI lane)**: `ROUND_TRANSCENDENTALS` was edited by another agent while a golden was generated. Pinned in the generators.
+537. **`emu.py` fcom always popped and ignored memory operands (x87)**: it was never used before `0x655040`. Pop only on the 'p' forms and read the memory operand.
+538. **The x87 path of the CRT acos assumed (x87)**: `0x757e40` jumps to the SSE2 double-precision routine `0x765200` when `[0xd9b7ec]` (from CPUID) is non-zero and the control words are the defaults; the port returns the binary64 value. The earlier draft-feed golden used the x87 formula.
+539. **The hook at `0x758980` assumed to be acos (x87)**: it is asin: the heading angle `veh+0x1800` is asin(direction.x). Port and golden agreed with each other and not with the exe; asin in both, snapshot golden regenerated (angle changed in 67 of 100 rows).
+540. **Range reduction with an exact pi (x87)**: it disagreed with the hardware near multiples of pi/2; the hardware reduces with a 66-bit pi and the model copies that.
+541. **`0x651390` taken for the contact solver (physics)**: it is the broad-phase AABB refresh. docs/25 section 14 corrected; the contact solver and builder are still to locate.
+542. **`0x575140`, `0x8da530` and `0x8da980` called 'emitters' (vehicle)**: `0x575140` is a matrix inverse. docs/42 and `chassis_filter.rs` corrected.
+543. **Proximity golden hook read its arguments one stack slot off (vehicle)**: caught at once by the replay and fixed.
+544. **Reordering one sum in the solver's unscaled row set-up sank a body in the pile test (physics)**: the original expression is kept for unscaled rows.
+545. **`kill $(pgrep -f ...)` killed the agent's own shell (R3)**: the pattern text was in its own command line. Kill by PID.
+546. **Wiring the filter on the continuous-collision impacts broke the 62 mph wall scenario (vehicle)**: the one-box car's wall rule rejects the nose point. `Car::filter_toi_impacts` stays off by default.
