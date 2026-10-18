@@ -539,3 +539,8 @@ Chronological. Format: *what happened → cause → fix*.
 418. **Noisy re-expansion of the exe format strings (names)**: it produced grade C noise (about 430 hits); dropped and the measurement documented in docs/03.
 419. **Stale phrases (names)**: the 'nine tenths' chapter title of review/02 and the '2,594' of `docs/README.md` were stale since before this task; updated.
 420. **`tools/names.json` wiped to `{}` by a legacy script (names)**: the old `tools/names.py` / `names2.py` rewrite it from their own in-memory result and one of them was run (probably during P11) with an empty set, so `check_ai.py` failed from the full run onward until the file was restored from HEAD. The legacy scripts must not be run; `names.json` is a frozen input of `check_ai.py`, the live table is `analysis/ark-names.tsv`.
+421. **Test file cut by a rewrite (AI)**: `tests/ai.rs` was sliced at the first test and the later probes dropped. Append instead of rewriting; the probe output survived in the task file.
+422. **26 minutes lost to a buffered pipe (AI)**: `cargo test | grep | head` hid all output of an 8-car probe. Redirect to a file in the scratchpad and read it.
+423. **First AI line was the raw node polyline (AI)**: nodes are 22 to 32 m apart, so progress was quantised and the aim point jumped; the car left the road. Catmull-Rom resampling every 3 m.
+424. **Link vec4 assumed to be Bezier handles before measuring (AI)**: they are the bounding box of the link; all 4,084 links contain both end nodes. A test and the docs say so.
+425. **`python -I` on a check script (AI)**: `-I` hides the script directory so `common` was not importable. Checks are run without `-I`.
