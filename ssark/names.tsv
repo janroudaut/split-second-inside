@@ -12,6 +12,7 @@
 001c0f98	powerplays/animations/downtown/post/pp10_pier_explode_mpo3.model
 001c45d3	powerplays/animations/downtown/pa01_collapsing_building/pa01_collapsing_bott04hd.model
 001e75fc	powerplays/timelines/powerplant/pp12_pipes_t.xml
+00388009	powerplays/animations/downtown/pp12_road_explode/pp12_road_explode_p1_a.mcl
 0039a1a6	powerplays/animations/downtown/pa01_collapsing_building/pa01_damagedbuild_bott02.model
 0039f7f0	vehicles/bodies/musclecar_12/musclecar_12_bw_mid.model
 003cde15	powerplays/timelines/powerplant/pp12_pipes_vertical_t.xml
@@ -219,6 +220,7 @@
 03980fc6	powerplays/animations/downtown/pre/pp18_building_explode02_mpr2.tex.crcs
 0399daa1	q138_rig1md.model.stream
 03a10ad4	vehicles/bodies/musclecar_03/musclecar_03_fw_high.model
+03a33e4d	powerplays/animations/powerplant/pre/pb03_planenosedrop_mpr3.mcl
 03a36d65	q042_rig0l.model
 03aada36	powerplays/animations/docks/post/pa10_sideways_ship_launch_mpo4.model
 03b3865f	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_tower03part01_a.model
@@ -1078,6 +1080,7 @@
 07268126	environments/objects/physicsinstances/naval__security_barrier_shut_02/naval__security_barrier_shut_02.model
 0728d756	powerplays/animations/downtown/pre/pa06_building_demo_mpr0.tex.crcs
 072bce79	q182_rig2md.model
+072e8462	nem_warehouse_po.textures
 072ebb6e	powerplays/animations/graveyard/post/pp17_rc3_mpo0.tex.crcs
 072f7230	powerplays/animations/graveyard/generic/post/pg_telescopiccrane_s_mpo1.mcl
 0737ad8e	q139_rig3md.model
@@ -1166,6 +1169,7 @@
 084e59bc	vehicles/bodies/musclecar_10/musclecar_10_fw_high.fxc
 0851ee64	vehicles/bodies/musclecar_09/musclecar_09_bw_low.fxc
 0852cfc7	powerplays/animations/downtown/pre/pp18_timesquare_mpr5.mcl
+085f1f45	physicsdebris/dt_deb_metal03.model
 08639203	q117_rig0md.model.stream
 0863aec2	powerplays/animations/graveyard/pre/pp15_petrolstationa_mpr3.tex.crcs
 0864f34c	powerplays/animations/downtown/generic/post/pg_vanroling_mpo3.model
@@ -1205,6 +1209,7 @@
 08d95834	q100_rig3md.model
 08dd25f8	audio/tonic/_stateengine/truck2_03.xml
 08df5b51	vehicles/bodies/supercar_07/supercar_07_bw_high.shaders
+08e060f1	powerplays/animations/graveyard/post/pp17_rc1_mpo1.mcl
 08e2d123	powerplays/animations/powerplant/pre/pp05_collapsing_ceiling_mpr0.model
 08e6b8aa	q235_rig1l.model
 08e7ab77	audio/release/locales/end/end_streamed.fev
@@ -1239,6 +1244,7 @@
 09553fbc	vehicles/bodies/musclecar_09/musclecar_09_fw_low.shaderinst
 0958f062	vehicles/bodies/supercar_15/supercar_15_bw_mid.fxc
 095f0150	q048_rig2md.model
+09629be2	physicsdebris/missile_01.model
 096b3482	powerplays/animations/graveyard/pp20_rock_blast_set3_z2/pp20_rock_blastbits1_a.tex.crcs
 0971f18c	q105_rig1l.model
 097202a3	powerplays/animations/graveyard/post/pp10_rock_overhang_mpo2.tex.crcs
@@ -1287,6 +1293,7 @@
 0a1c402d	powerplays/animations/powerplant/pre/sc01_stormgate_mpr2.model
 0a21a917	params/ambientlightboxes_twilight.params
 0a298754	q121_rig2md.model
+0a2d3601	physicsdebris/gy_deb_rock03.model
 0a2d90f7	q193_rig0md.model.stream
 0a2f1c0a	subtracks/b/downtown.hkpps
 0a2f21da	subtracks/b/downtown.hkrbs
@@ -1441,6 +1448,7 @@
 0c7df9d4	q262_rig0md.model
 0c80ad85	powerplays/animations/end_sequence/pp01_endsequenze/dozer_shot3_a.tex.crcs
 0c850654	powerplays/animations/downtown/generic/post/pg07_cars_5_mpo5.model
+0c860f22	sectors/nem_downtown.fxc
 0c89d8e9	q219_rig1md.model
 0c8a9872	q077_rig0md.model
 0c91746a	vehicles/frontend/bodies/supercar_14/supercar_14.model.stream
@@ -1592,6 +1600,7 @@
 0eb90714	powerplays/animations/downtown/pre/rc02_bridge_mpr5.mcl
 0eba06b7	cameras/params/screentransitiontimes.params
 0ebdac2b	powerplays/animations/end_sequence/pp77_cars/pp77_premidcar07_a.tex.crcs
+0ec089c1	sectors/docks.fxc
 0ec19276	vehicles/bodies/supercar_04/supercar_04_low.fxc
 0ec885af	vehicles/lights/musclecar_10_lights.textures
 0ec9f281	powerplays/animations/downtown/generic/pre/pg07_cars_1_30m_mpr2.tex.crcs
@@ -1648,10 +1657,12 @@
 0f7901e9	powerplays/animations/docks/generic/pre/pg05_multibus_2_mpr0.mcl
 0f7bb2af	q201_rig0md.model
 0f802831	powerplays/animations/graveyard/generic/aa/aa_hanglider_03.tex.crcs
+0f812d7b	physicsdebris/truckbarrel_physics.model
 0f87196a	powerplays/animations/docks/generic/pre/pg05_multibus_2_mpr1.mcl
 0f88514d	q016_rig0md.model
 0f8a89ab	q337_rig3l.model
 0f8b07db	q332_rig3md.model.stream
+0f8b7676	ui/frontend/models/fe_good_clouds.shaderinst
 0f8fad8c	powerplays/animations/docks/pg12_petrochemical/pg12_petrochemical_05_a.model
 0f918a06	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_etower06part01_a.mcl
 0f9530eb	powerplays/animations/docks/generic/pre/pg05_multibus_2_mpr2.mcl
@@ -1692,6 +1703,8 @@
 10138a2f	q003_rig0md.model
 1015c28d	q207_rig3l.model
 10169e10	powerplays/animations/powerplant/pp05_collapsing_ceiling/pp05_spools_a.model
+10194364	airport_test_03_po.textures
+101c3966	ui/frontend/models/fe_good_clouds.fxc
 101d2cfb	q068_rig3md.model.stream
 10262794	q290_rig1md.model.stream
 1027456d	powerplays/animations/graveyard/pp22_rock_blast_set5_z3/pp22_rockcharge4_a.mcl
@@ -2345,7 +2358,9 @@
 15ae6be1	powerplays/animations/docks/pre/rca1_ship_launch_mpr4.model
 15b3db0b	audio/tonic/_outputfiles/supercar2_09.tonic
 15b8e702	q217_rig2md.model.stream
+15b9444e	physicsdebris/do_deb_wood01.model
 15bce1f2	powerplays/animations/docks/pa10_sideways_ship_launch/pa10_ctrl_room_a.mcl
+15bf4b68	sectors/nem_storm.textures
 15c62e95	vehicles/bodies/musclecar_13/musclecar_13_bw_mid.shaders
 15c8ff32	subtracks/c/tl.hkcoll
 15cbe3d7	q085_rig2md.model.stream
@@ -2435,6 +2450,7 @@
 16ed7f27	powerplays/animations/downtown/pa03_heli_tunnel/pa03_heli_swap5_a.tex.crcs
 16f0034d	ui/ingame/carunlock/musclecar_12/carunlock_musclecar_12.gfx
 16f14013	q078_rig2md.model
+16f1fe45	physicsdebris/ap_deb_concrete04.model
 16f8af67	powerplays/animations/downtown/pre/pp18_building_explode02_mpr0.model
 16ffb8c8	q276_rig0l.model
 1700b4d6	powerplays/animations/downtown/pp08_skyscraper/pp08_sky_debris1_a.mcl
@@ -2651,6 +2667,7 @@
 1a2e4610	q103_rig2md.model
 1a2f268d	powerplays/animations/docks/pre/pa02_chimney_mpr5.model
 1a30794a	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_tower01part01_a.mcl
+1a30cf77	sectors/nem_graveyard.fxc
 1a3ca21d	powerplays/animations/graveyard/generic/aa/aa_hanglider_02.model
 1a3de4a2	powerplays/animations/airport_test_03/rca00_airportterminal/rca00_l_roadwalld_l_a.tex.crcs
 1a3e8576	powerplays/animations/airport_test_03/generic/aa/aa_bell206b_02.mcl
@@ -2702,6 +2719,7 @@
 1acbbc78	powerplays/animations/airport_test_03/generic/pre/pg07_cars_2_mpr1.mcl
 1acc43a5	powerplays/animations/powerplant/post/pp05b_collapsing_ceiling_mpo2.model
 1acf7551	powerplays/animations/graveyard/pre/rc02_dam_stage_mpr0.model
+1ad01524	physicsdebris/ap_deb_metal03.model
 1ad46457	powerplays/animations/end_sequence/pa01_collapsing_building/pa01_unbroken_t01.tex.crcs
 1adf7afa	q144_rig3md.model.stream
 1ae0e4e2	powerplays/animations/airport_test_03/rca00_airportterminal/rca00_l_roadwall02_l_a.tex.crcs
@@ -2734,6 +2752,7 @@
 1b3c5790	q092_rig5md.model.stream
 1b3da84b	powerplays/animations/docks/generic/pre/pg05_multibus_1_mpr1.mcl
 1b3de0fd	powerplays/animations/downtown/pa01_collapsing_building/pa01_collapsing_bott01hd.mcl
+1b3e027f	physicsdebris/dt_deb_brick03.model
 1b3f280e	q038_rig1md.model
 1b42c4ac	q019_rig3l.model
 1b46857e	vehicles/bodies/musclecar_04/musclecar_04.textures
@@ -2745,6 +2764,7 @@
 1b51fab7	q163_rig3md.model.stream
 1b57f89a	powerplays/animations/graveyard/pre/rc02_dam_pylon_mpr0.mcl
 1b59d74d	powerplays/animations/docks/generic/pre/pg05_multibus_1_mpr3.mcl
+1b5c2721	physicsdebris/ap_deb_panel03.model
 1b5cdb79	vehicles/bodies/musclecar_10/musclecar_10_high.shaders
 1b66101b	powerplays/animations/graveyard/pre/rc02_dam_pylon_mpr1.mcl
 1b679dde	q234_rig1md.model.stream
@@ -2866,6 +2886,7 @@
 1d201abc	powerplays/animations/graveyard/pre/pp02_dgrill1_mpr2.model
 1d24bda1	q052_rig3l.model
 1d28a239	q088_rig3md.model.stream
+1d361b45	sectors/nem_graveyard.shaderinst
 1d37fb21	q193_rig1l.model
 1d38d62b	environments/objects/physicsinstances/airport_ext_sign_04/airport_ext_sign_04.shaders
 1d39cea8	powerplays/animations/graveyard/pp16_rockfall_small/pp16_retaining_wall_small_pre_a.tex.crcs
@@ -2932,6 +2953,7 @@
 1e2baa71	powerplays/animations/powerplant/pp01_coolingtower/cooling_tower_debris_trails.model
 1e2e25d1	powerplays/animations/graveyard/post/pp02_dgrill2_mpo2.model
 1e2ec2ab	q248_rig2l.model
+1e30e14e	sectors/nem_warehouse.textures
 1e3101d4	q020_rig0md.model
 1e375c90	powerplays/timelines/scr_spark_hirate_t.xml
 1e41100c	powerplays/timelines/downtown/pp16_reversing_truck_t.xml
@@ -3388,6 +3410,7 @@
 24f23de6	q035_rig3l.model
 24f4573d	powerplays/animations/docks/post/rcb2_cf01_mpo1.tex.crcs
 2502191a	q280_rig2md.model
+2502aee0	physicsdebris/gy_deb_concrete02.model
 25057b66	q176_rig1l.model
 2508ee21	powerplays/animations/downtown/pa03_heli_tunnel/pa03_rotortips_2_a.mcl
 2509f2ed	q305_rig2l.model
@@ -3461,6 +3484,7 @@
 262469f3	q211_rig3md.model
 26252d9b	powerplays/animations/docks/post/rca1_ship_launch_mpo3.tex.crcs
 2629ebdd	q310_rig1md.model.stream
+262dc8c8	sectors/docks.textures
 262de9fb	powerplays/animations/downtown/post/pp10_pier_bld2_mpo0.mcl
 262e3560	vehicles/bodies/musclecar_16/musclecar_16_fw_low.fxc
 263016ac	powerplays/animations/downtown/generic/aa/aa_l_train_02.mcl
@@ -4362,6 +4386,7 @@
 29ad90ff	powerplays/animations/downtown/pre/pa01_collapsing_building_5_mpr5.mcl
 29aea380	powerplays/animations/end_sequence/pp77_cars/pp77_compactcar03_a.model
 29af20dd	q100_rig0md.model.stream
+29b17efd	sectors/airport_test_03.fxc
 29b819ed	environments/objects/physicsinstances/naval__security_barrier_shut_03/naval__security_barrier_shut_03.shaders
 29c197ba	q089_rig3md.model.stream
 29c9fa83	q043_rig3l.model
@@ -4519,6 +4544,7 @@
 2c6654c5	scoring/scoring.params
 2c69923d	powerplays/animations/powerplant/generic/pp14_girderdrop/pp14_girderdrop_a.mcl
 2c6ac7d9	q063_rig0md.model.stream
+2c6b3ec7	physicsdebris/gy_deb_wood01.model
 2c6be48a	q103_rig1l.model
 2c6cfe7c	powerplays/animations/downtown/pre/pp12_road_explode_mpr5.model
 2c6dfb3c	powerplays/animations/powerplant/post/pb03_bridge_decals_mpo1.model
@@ -4547,6 +4573,7 @@
 2cca4ac1	q214_rig0md.model.stream
 2ccdbadb	powerplays/animations/docks/pre/pg12_petrochemical02_mpr2.mcl
 2cce5b41	powerplays/animations/graveyard/post/pp17_rc3_mpo0.model
+2cd28b45	nem_downtown_po.textures
 2cd2fbab	q159_rig1l.model
 2cd3630c	q127_rig0md.model
 2cdbd25c	powerplays/animations/docks/pre/pg12_petrochemical02_mpr3.mcl
@@ -4608,6 +4635,7 @@
 2db24907	environments/objects/physicsinstances/sign_small_08/sign_small_08.shaders
 2db6651c	powerplays/animations/downtown/pre/pa01_c_b_anim_3_mpr3.mcl
 2db74d43	powerplays/animations/graveyard/generic/aa/aa_condor.model
+2dbeb51e	physicsdebris/po_deb_pipe04.model
 2dbed961	environments/objects/physicsinstances/smashable_fence_04/smashable_fence_04.shaders
 2dc47c9d	powerplays/animations/downtown/pre/pa01_c_b_anim_3_mpr4.mcl
 2dcc6a46	q012_rig2l.model
@@ -4696,6 +4724,7 @@
 2ea1b720	q051_rig3l.model
 2eb0691b	q062_rig5md.model
 2eb23869	ui/hud/dialsinfo.gfx
+2eb4dd08	nem_storm_po.textures
 2eb4f4a0	q192_rig1l.model
 2ec79d30	powerplays/animations/downtown/pp18_building_explode_corner/pp18_post_window03_a.model
 2ed1f7c9	q079_rig0l.model
@@ -4906,6 +4935,7 @@
 31b96040	params/pp_drawdists_powerplant_a.params
 31bad11e	environments/objects/physicsinstances/container_location_post/container_location_post.shaderinst
 31bc4aca	vehicles/frontend/bodies/musclecar_drone/musclecar_drone.shaderinst
+31bd53de	sectors/powerplant.textures
 31bd8df5	powerplays/animations/downtown/pa03_heli_tunnel/pa03_car1_a.mcl
 31c4bd6f	powerplays/animations/downtown/pa03_heli_tunnel/pa03_heli_brdgecol_a.mcl
 31c83ebd	q202_rig3md.model.stream
@@ -4983,6 +5013,7 @@
 32b6add9	powerplays/animations/downtown/pp18_building_explode02/pp18_be_window04pre_a.model
 32b76463	q161_rig0l.model
 32bb83f4	powerplays/animations/downtown/generic/pre/pg07_cars_4_mpr1.tex.crcs
+32cc2e7c	powerplays/physicsmaterials/pp_pp10_pier_bld1noswap_mpo_832e32fe/anim_46/isdriveable
 32d29346	powerplays/animations/downtown/pp08_skyscraper/pp08_skyscraper_a.model
 32def99d	powerplays/timelines/nemesis_bluebarrel_explosion_no_aoe_t.xml
 32df8414	q353_rig3md.model
@@ -4996,6 +5027,7 @@
 32f63c78	gamemodehuds/tutorial.params
 32facbc8	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_etower07part02_a.mcl
 32fe5116	q022_rig4md.model
+32fec7d8	sectors/nem_warehouse.shaders
 3300aa1d	powerplays/animations/downtown/generic/post/pg07_cars_6_mpo2.mcl
 330b3e04	q076_rig2l.model
 330ec19e	powerplays/animations/downtown/generic/post/pg07_cars_6_mpo3.mcl
@@ -5434,6 +5466,7 @@
 38e990a6	vehicles/bodies/unique_04/unique_04_fw_mid.model
 38ea4b7d	powerplays/animations/downtown/pp_placeholder/pga17_med_chunks_a.mcl
 38ec1950	powerplays/animations/downtown/generic/post/pg07_cars_5_mpo1.model
+38f171c1	physicsdebris/do_deb_metal04.model
 3900748a	powerplays/timelines/downtown/pp09_crn_girder_drp_event_t.xml
 39031b43	powerplays/animations/airport_test_03/rca00_airportterminal/rca00_l_roadwall01_l_a.tex.crcs
 3903bd5a	q064_rig0md.model.stream
@@ -5565,6 +5598,7 @@
 3a85c6a0	backdrop/powerplant_backdrop3.fxc
 3a921f7d	q333_rig2md.model.stream
 3a962d06	powerplays/animations/airport_test_03/rca00_airportterminal/rca00_l_wall_rem_l_a.model
+3a98146f	ui/frontend/models/supercar_09.fxc
 3a9a2695	gamelogic/gamemodes/nemesismulti.params
 3a9bd7dc	vehicles/bodies/truck_01/truck_01_high.fxc
 3a9e773e	gamelogic/tracks/graveyard/params/racesetupoverlay_b2.params
@@ -5722,6 +5756,7 @@
 3d3fe125	vehicles/bodies/supercar_14/surfacedamage.params
 3d448c24	vehicles/bodies/musclecar_14/musclecar_14_bw_low.fxc
 3d45392f	powerplays/animations/downtown/pre/pp10_pier_explode_mpr0.model
+3d455a86	physicsdebris/dt_deb_metal04.model
 3d4817f4	powerplays/animations/powerplant/generic/aa/aa_train_long.model
 3d4a23a6	powerplays/animations/powerplant/pre/pp03_turbine_hz_mpr2.tex.crcs
 3d4a2742	powerplays/animations/downtown/pre/pa08_const_collapse_mpr5.tex.crcs
@@ -5943,6 +5978,7 @@
 400556f7	q065_rig4md.model
 40087027	powerplays/animations/downtown/pa03_heli_tunnel/pa03_heli_rdcol_3_a.tex.crcs
 40123882	powerplays/animations/downtown/pp18_timesquare/pp18_tsquare_base_post_a.model
+4014ff30	powerplays/animations/downtown/generic/aa/aa_l_train_02.tex.crcs
 4015b2fd	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_building01_a.mcl
 4015b30d	powerplays/animations/docks/pg12_petrochemical/pg12_petrochemical_rdswp3_a.mcl
 40186a80	vehicles/bodies/truck_02/truck_02_fw_high.shaderinst
@@ -6086,6 +6122,7 @@
 4277d6f0	q017_rig4md.model
 427a249e	powerplays/animations/docks/generic/pre/pg05_multibus_1_mpr1.model
 4281d681	powerplays/animations/downtown/post/pp18_building_explode02_mpo1.tex.crcs
+42845451	vehicles/handling/configs/aisupercar_02c.params
 42893b65	q155_rig3l.model
 4289fd98	q294_rig1md.model.stream
 428e42f0	powerplays/animations/airport_test_03/pa11_petrolstation/pa11_petrolstation_05_a.model
@@ -6287,6 +6324,7 @@
 45b0e2b6	powerplays/animations/airport_test_03/pa02_terminalfacade/pa02_tf_flag01_a.model
 45ba967c	powerplays/animations/downtown/pre/pa01_collapsing_building_4_mpr5.tex.crcs
 45c03343	powerplays/animations/docks/pre/rcb2_cf01_mpr4.model
+45c093bb	powerplays/animations/docks/pre/rcb2_truck04_mpr4.tex.crcs
 45c46174	powerplays/animations/downtown/pre/pp10_pier_explode_mpr5.model
 45ccbeb1	powerplays/animations/downtown/post/pp01_exploding_tanks_mpo.model
 45d08cd0	q278_rig1md.model
@@ -6491,6 +6529,8 @@
 48d932c5	q342_rig3l.model
 48df97f6	powerplays/animations/downtown/generic/pg_van/pg_vanprollindv3_b_a.model
 48e0e681	powerplays/animations/downtown/rc02_train_derailment/rc02_cleanlpillar2_a.model
+48e25cb0	ui/frontend/models/placeholder.shaders
+48e451f4	skydome/skydome.model
 48e6591f	powerplays/animations/downtown/pre/pp10_pier_bld1_mpr1.tex.crcs
 48f635ee	q229_rig2l.model
 48fcd600	environments/objects/physicsinstances/plastic_barrel_01/plastic_barrel_01.shaderinst
@@ -6595,6 +6635,8 @@
 4a94a722	powerplays/animations/docks/pre/rca1_ship_launch_mpr5.model
 4a980e62	powerplays/animations/downtown/generic/post/pg07_cars_4_mpo5.mcl
 4a9aa6d7	q053_rig3md.model.stream
+4a9f7f8f	physicsdebris/do_deb_wood02.model
+4aa18cb2	physicsdebris/po_deb_concrete01.model
 4aa1f991	powerplays/animations/docks/pa02_chimney/pipes_pre_damged_a.model
 4aa9adad	q225_rig0md.model
 4aac3e57	powerplays/animations/end_sequence/pa01_collapsing_building/pa01_collapsing_top02_a.tex.crcs
@@ -6671,9 +6713,11 @@
 4bbc2db8	q087_rig5md.model
 4bc569ed	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_pipe01part03_a.mcl
 4bca7ee6	q188_rig2l.model
+4bcb8e11	powerplays/animations/downtown/generic/aa/aa_l_train_01.tex.crcs
 4bccbe0f	q014_rig0md.model
 4bd23b71	powerplays/animations/docks/aa/aa_tugboat2.model
 4bd3fbc0	vehicles/bodies/musclecar_11/musclecar_11_fw_high.shaderinst
+4bd83986	physicsdebris/ap_deb_concrete05.model
 4bdcc500	vehicles/bodies/truck_01/truck_01_low.fxc
 4bdeeaa8	powerplays/animations/downtown/pre/pp18_building_explode02_mpr1.model
 4bdf2939	q242_rig3md.model.stream
@@ -6724,6 +6768,7 @@
 4c8ac81d	powerplays/animations/downtown/pre/pa01_collapsing_building_2_mpr0.mcl
 4c8c8e40	q086_rig5l.model
 4c8d1709	q013_rig0l.model
+4c98df9e	powerplays/animations/downtown/pre/pa01_collapsing_building_2_mpr1.mcl
 4c9f1e00	environments/objects/physicsinstances/wooden_bench_broken/wooden_bench_broken.fxc
 4ca6b72d	powerplays/animations/docks/pre/rcb1_cruise_liner_whs02_mpr4.model
 4ca6f71f	powerplays/animations/downtown/pre/pa01_collapsing_building_2_mpr2.mcl
@@ -6920,6 +6965,7 @@
 4f88b008	powerplays/animations/downtown/pp10_pier_explode/pp10_pr_remains1_a.mcl
 4f8a00ac	powerplays/animations/docks/pre/pa01_ship_to_shore_crane_mpr0.model
 4f8fdb5c	powerplays/animations/end_sequence/pp77_cars/pp77_suvcar03_a.mcl
+4f95757b	powerplays/animations/downtown/pre/pa01_collapsing_building_1_mpr3.tex.crcs
 4f95a27a	powerplays/animations/docks/pb03_explosive_train_car/pb03_bits_caged_a.model
 4fa18fe1	powerplays/timelines/pg07_cars_4_t.xml
 4fae3dfa	q112_rig4md.model.stream
@@ -6966,6 +7012,8 @@
 503660de	q202_rig2md.model.stream
 50373471	q279_rig3md.model
 503b2462	q140_rig2l.model
+503b7783	powerplays/animations/docks/pre/pb05_exploding_silo_anim_mpr5.tex.crcs
+5041f463	sectors/downtown.shaderinst
 50492e11	powerplays/animations/powerplant/generic/aa/aa_car_wagon_02.model
 50495db3	q070_rig2md.model.stream
 504962d5	q133_rig4md.model
@@ -7009,6 +7057,7 @@
 50c65d44	q010_rig2l.model
 50cafd50	powerplays/animations/downtown/pre/pa11_petrolstationa_mpr4.model
 50cdb734	powerplays/animations/docks/rcb2_car_ferry/rcb2_aircraft_carrier3_a.mcl
+50d0ec47	graveyard_po.textures
 50d18097	q160_rig0md.model.stream
 50d3ff57	powerplays/animations/airport_test_03/rca02_controltower/rca02_controltower_firstdep_a.mcl
 50d49bb7	q120_rig4md.model
@@ -7034,6 +7083,7 @@
 51264772	vehicles/bodies/supercar_02/supercar_02_bw_high.shaderinst
 512a3c67	powerplays/animations/docks/generic/pga16_forklift_truck/pga16_forklift_truck_a.mcl
 512abf59	powerplays/animations/graveyard/post/pp20_rock_blast_set3_z2_mpo0.mcl
+512cfb58	physicsdebris/dt_deb_brick_lrg_01.model
 512d7465	q066_rig2l.model
 5138cf8b	vehicles/handling/configs/aitruck_01.params
 5138d6da	powerplays/animations/graveyard/post/pp20_rock_blast_set3_z2_mpo1.mcl
@@ -7634,6 +7684,7 @@
 54eab33d	powerplays/animations/graveyard/pre/pp17_rc1_mpr3.mcl
 54eca38c	powerplays/animations/downtown/pre/pp09_crn_girder_drp_mpr2.mcl
 54eec6ec	powerplays/animations/graveyard/pre/pp23_rock_blast_set3_z4_mpr2.mcl
+54fabb0d	powerplays/animations/downtown/pre/pp09_crn_girder_drp_mpr3.mcl
 54fcde6d	powerplays/animations/graveyard/pre/pp23_rock_blast_set3_z4_mpr3.mcl
 54fe97f0	powerplays/animations/downtown/pre/pa01_collapsing_building_2_mpr0.model
 54ff842a	powerplays/animations/end_sequence/pa01_collapsing_building/pa01_collapsing_bott04_a.model
@@ -7861,6 +7912,7 @@
 589aadb9	vehicles/bodies/musclecar_05/musclecar_05_high.shaders
 58a0beb6	q182_rig1md.model.stream
 58a29631	powerplays/animations/downtown/pre/pp10_pier_bld1noswap_mpr3.tex.crcs
+58a66f76	sectors/downtown.shaders
 58a6a490	vehicles/bodies/musclecar_08/musclecar_08_bw_mid.model
 58a71b09	q134_rig0l.model
 58a9ac50	vehicles/bodies/supercar_03/supercar_03_dynamicparts.params
@@ -7939,6 +7991,7 @@
 59d7379a	vehicles/crashstate/generic.params
 59d747c7	q319_rig0md.model
 59dc467f	q149_rig3md.model.stream
+59e8ea21	physicsdebris/gy_deb_concrete03.model
 59ea35b4	q031_rig0md.model
 59eea920	powerplays/animations/powerplant/generic/aa/aa_car_van_01b.tex.crcs
 59fbf334	powerplays/animations/powerplant/pre/pp05b_collapsing_ceiling_mpr0.mcl
@@ -7970,6 +8023,7 @@
 5a4ec63c	q168_rig3md.model.stream
 5a562c44	q341_rig3l.model
 5a565a3e	powerplays/animations/graveyard/post/pp02_dgrill2_mpo2.mcl
+5a5826a2	physicsdebris/gy_deb_panel01.model
 5a58cb1d	powerplays/animations/downtown/pp_placeholder/pga17_destroyedbuilding_a.mcl
 5a646963	q239_rig1md.model.stream
 5a6471bf	powerplays/animations/graveyard/post/pp02_dgrill2_mpo3.mcl
@@ -8037,6 +8091,7 @@
 5b5c45c8	subtracks/c/downtown.entities
 5b5cdc01	environments/objects/physicsinstances/airport_landing_light_03/airport_landing_light_03.shaders
 5b5d165d	powerplays/animations/graveyard/generic/pge_startfinishline/pge_startfinishline_04_a.tex.crcs
+5b7819bb	sectors/docks.shaderinst
 5b7a30c1	environments/objects/physicsinstances/lamppost_dt_08/lamppost_dt_08.shaders
 5b7b6401	q093_rig0l.model
 5b7be4d6	powerplays/animations/powerplant/pp01_coolingtower/cooling_tower_internal_pre_a.tex.crcs
@@ -8060,6 +8115,7 @@
 5bd3b529	q137_rig3l.model
 5bde8132	powerplays/animations/downtown/post/pa01_c_b_anim_c_1_mpo2.model
 5be6f2a9	q278_rig1l.model
+5bf20664	powerplays/animations/docks/pre/pb05_exploding_silo_anim_mpr4.tex.crcs
 5bfb0331	vehicles/frontend/bodies/musclecar_09/musclecar_09.textures
 5bfd53ba	q033_rig2md.model.stream
 5bfdeb98	powerplays/animations/powerplant/pp16_rolling_silo/pp16_rolling_silo_hd_a.mcl
@@ -8250,6 +8306,7 @@
 5ef89765	powerplays/animations/powerplant/pg12_petrochemical/pg12_petrochemical_pipes2_a.mcl
 5f02da77	q076_rig4md.model.stream
 5f12752c	powerplays/animations/graveyard/generic/pre/pg_telescopiccrane_l_mpr0.tex.crcs
+5f1728c1	sectors/nem_warehouse.shaderinst
 5f187d9e	q147_rig2md.model.stream
 5f1cde04	powerplays/animations/downtown/pre/pp10_pier_bld2nofrags_mpr3.tex.crcs
 5f1f522d	ui/ingame/carunlock/supercar_10/carunlock_supercar_01.gfx
@@ -8270,6 +8327,7 @@
 5f4c7895	vehicles/bodies/truck_02/truck_02_bw_mid.shaders
 5f4c7e58	ui/frontend/flash/fe_options_poster.gfx
 5f6b1dda	q270_rig3md.model
+5f6b5e43	ui/frontend/models/fe_good_clouds.shaders
 5f6f44b4	vehicles/bodies/musclecar_06/musclecar_06_fw_mid.fxc
 5f71fa71	powerplays/animations/graveyard/pp21_rock_blast_set3_z3/pp21_rb_heavy_a.model
 5f7263b0	vehicles/lights/musclecar_11_lights.textures
@@ -8342,6 +8400,7 @@
 6085953a	powerplays/animations/downtown/generic/pre/pg07_cars_4_mpr0.model
 60859ffc	q275_rig0md.model.stream
 608701e2	powerplays/animations/airport_test_03/pa11_petrolstation/pa11_forecourta_a.model
+60882fa1	physicsdebris/dt_deb_rock01.model
 6088c7f9	q002_rig5md.model.stream
 60983446	q004_rig5l.model
 609a0d51	q016_rig4md.model
@@ -8390,6 +8449,7 @@
 6149e828	q156_rig1l.model
 614d8807	powerplays/animations/graveyard/post/pp01_dam_turbine_mpo0.tex.crcs
 6150bd78	powerplays/animations/graveyard/post/pp18_wreckingball_mpo0.mcl
+61517a08	physicsdebris/gy_deb_wood02.model
 61522ee2	environments/objects/physicsinstances/common_bollard_05/common_bollard_05.model
 615264f1	q235_rig3md.model
 6153247a	q093_rig2md.model
@@ -9876,6 +9936,7 @@
 6797699a	powerplays/animations/powerplant/post/pp03_turbine_hz_mpo.tex.crcs
 6799df88	q343_rig1l.model
 67a72f55	powerplays/timelines/downtown/pp12_road_explode_t.xml
+67a89545	powerplays/animations/docks/pre/pb05_exploding_silo_anim_mpr3.tex.crcs
 67af0f88	powerplays/animations/docks/pa02_chimney/pipes_hide07_a.model
 67b200fd	gamelogic/racesetupstatic.params
 67b8f8dc	powerplays/animations/docks/pre/pb02_crane_drop_mpr2.tex.crcs
@@ -9965,6 +10026,7 @@
 68fab9e9	powerplays/animations/downtown/pre/pp10_pier_bld2nofrags_mpr1.model
 68fb81c4	powerplays/animations/downtown/pp18_building_explode_corner/pp18_pre_window03_a.tex.crcs
 6904bd7f	powerplays/animations/downtown/generic/pre/pg07_cars_4_mpr5.model
+690757e6	physicsdebris/dt_deb_rock06.model
 6908c8f8	q053_rig2md.model.stream
 69096bc3	powerplays/animations/docks/pa07_crane_arm/pa07_crane_arm_a_mpo5.tex.crcs
 690b3130	q310_rig0md.model
@@ -10088,6 +10150,7 @@
 6afdd8e9	q301_rig2l.model
 6afe01ec	powerplays/animations/powerplant/pg12_petrochemical/pg12_petrochemical_01_a.model
 6aff5c06	vehicles/bodies/supercar_11/supercar_11_high.model
+6b01000d	skydome/skydome.textures
 6b061222	powerplays/animations/airport_test_03/pa07_monorailcarpark/pa07_mcarpark_pre2_a.model
 6b0a0562	powerplays/animations/downtown/pre/pp09_crn_girder_drp_mpr5.model
 6b0cb5aa	powerplays/animations/downtown/pp18_building_explode_corner/pp18_pre_window02_a.model
@@ -10268,6 +10331,7 @@
 6dd221e1	q260_rig2l.model
 6dd25491	powerplays/animations/downtown/generic/post/pg07_cars_5_mpo2.model
 6dd2805a	q032_rig1md.model.stream
+6dd7ad02	physicsdebris/do_deb_metal05.model
 6ddbe78a	q006_rig3l.model
 6ddcb71e	powerplays/animations/docks/generic/pre/pg09_mac_truck_mpr4.mcl
 6ddd68ba	powerplays/animations/graveyard/pre/pp10_rock_overhang_mpr1.tex.crcs
@@ -10303,6 +10367,7 @@
 6e5bdada	powerplays/animations/downtown/generic/post/pg_vanrolingv3_mpo1.mcl
 6e5d5ac3	q130_rig2l.model
 6e623282	powerplays/animations/powerplant/generic/pge_startfinishline/pge_startfinishline_04_a.mcl
+6e67bada	ui/frontend/models/supercar_09.textures
 6e69cc86	powerplays/animations/graveyard/rc02_dam_rupture/rc02_routeexit_a.model
 6e69f25b	powerplays/animations/downtown/generic/post/pg_vanrolingv3_mpo2.mcl
 6e6b9936	q132_rig4md.model
@@ -11282,6 +11347,7 @@
 71b8806d	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_tower04part03_a.tex.crcs
 71ca95fe	powerplays/animations/docks/post/rcb1_cruise_liner_whs02_mpo3.model
 71cefc7d	vehicles/bodies/musclecar_03/musclecar_03_fw_low.shaders
+71d056d4	sectors/nem_training.shaderinst
 71d188db	powerplays/animations/downtown/pa03_heli_tunnel/pa03_rotortips_2_a.tex.crcs
 71d2a9b8	q184_rig1md.model.stream
 71d6398c	powerplays/animations/graveyard/pre/pp16_rockfall_small_mpr3.tex.crcs
@@ -11382,6 +11448,7 @@
 73521a89	q025_rig1l.model
 7358973a	q110_rig2md.model.stream
 735d7565	powerplays/animations/graveyard/pre/pp14_explodingjets_mpr0.mcl
+735f2426	powerplays/animations/docks/pre/pb05_exploding_silo_anim_mpr2.tex.crcs
 7361d348	powerplays/timelines/nemesis_bluebarrel_trail_t.xml
 7363eabc	environments/objects/physicsinstances/airport_landing_light_03/airport_landing_light_03.model
 736646de	vehicles/frontend/bodies/musclecar_01/musclecar_01.model.stream
@@ -11390,6 +11457,7 @@
 736b8ce6	powerplays/animations/graveyard/pre/pp14_explodingjets_mpr1.mcl
 736f87bd	powerplays/animations/docks/pre/pb02_crane_drop_mpr1.tex.crcs
 7370153f	powerplays/timelines/airport_test_03/rca00_fireexplosionupxs_t.xml
+73747821	sectors/nem_training.textures
 7375ff80	powerplays/animations/docks/pa02_chimney/demolished_chimney_a.mcl
 7377630c	backdrop/downtown_backdrop1.fxc
 7379a467	powerplays/animations/graveyard/pre/pp14_explodingjets_mpr2.mcl
@@ -11525,6 +11593,7 @@
 75c10d71	powerplays/animations/downtown/rc02_train_derailment/rc02_bridge_span3_a.model
 75c90456	powerplays/animations/downtown/pa03_heli_tunnel/pa03_rdcol_3_detail_a.tex.crcs
 75d2e9ef	q267_rig0md.model
+75d4cc72	physicsdebris/po_deb_metal01.model
 75d56efc	vehicles/bodies/musclecar_06/musclecar_06_dynamicparts.params
 75d5c44b	backdrop/pp10_prwall1_swp2_a_8258d09a0_backdrop54.shaders
 75d6065b	powerplays/animations/downtown/pa03_heli_tunnel/pa03_detailc_2_a.tex.crcs
@@ -11678,6 +11747,7 @@
 7834c579	q078_rig4md.model.stream
 783bc13d	powerplays/animations/docks/generic/pre/pp14_girderdrop_mpr5.tex.crcs
 783d24cf	powerplays/animations/end_sequence/pp18_building_explode_corner/pp18_post_window04_a.mcl
+783f4c82	physicsdebris/ap_deb_concrete01.model
 7840e0fa	powerplays/animations/docks/generic/pre/pga02_propaneexplosion_mpr3.mcl
 78418c2d	q303_rig0l.model
 784569e8	q219_rig0md.model
@@ -11822,6 +11892,7 @@
 7a4ac7bf	powerplays/animations/downtown/generic/post/pg_vanrolingv2_mpo5.mcl
 7a4e798b	powerplays/animations/downtown/pa11_petrolstation/pa11_pumpspre04_a.mcl
 7a50e60e	powerplays/animations/graveyard/post/pp03_train_carriage_mpo3.model
+7a52157e	ui/frontend/models/fe_good_clouds.model
 7a578b8e	powerplays/animations/docks/generic/pre/pag02_cexplosive_barrier_mpr5.mcl
 7a642143	q110_rig4l.model
 7a645756	ui/logic/trackfiltration.xml
@@ -11867,6 +11938,7 @@
 7b2469bc	vehicles/bodies/nemesistruck01/nemesistruck01_low.shaderinst
 7b24adbb	powerplays/animations/downtown/pa11_petrolstation/pa11_forecourta_a.tex.crcs
 7b25c9a0	powerplays/animations/downtown/pa11_petrolstation/pa11_petrolstation_03_a.model
+7b26005a	sectors/airport_test_03.shaders
 7b27d559	q132_rig3md.model.stream
 7b3351f5	q089_rig4md.model
 7b338a0e	vehicles/lights/supercar_08_lights.textures
@@ -11888,6 +11960,7 @@
 7b7cf983	skydome/skydome_twilight.shaderinst
 7b7e3e40	environments/objects/physicsinstances/newspaper_stand2_dt/newspaper_stand2_dt.fxc
 7b84b1ef	q080_rig5md.model.stream
+7b857653	ui/frontend/models/placeholder.fxc
 7b985492	skydome/skydome_night.shaders
 7b9a5516	q151_rig3md.model.stream
 7b9a75de	powerplays/animations/downtown/post/pp18_b_ex_crn_mpo.tex.crcs
@@ -11987,6 +12060,7 @@
 7cf80dda	environments/objects/physicsinstances/common_bollard_01/common_bollard_01.model
 7cf8361e	powerplays/animations/downtown/post/pp12_road_explode_mpo1.model
 7cfd1688	vehicles/bodies/supercar_10/supercar_10_dynamicparts.params
+7cfdcf4d	ui/frontend/models/supercar_09.shaderinst
 7cfe7cdb	q057_rig3md.model.stream
 7d0193c3	q041_rig1l.model
 7d021b59	q282_rig3md.model
@@ -11998,6 +12072,7 @@
 7d13190f	cameras/commoncameras/cameragroups.xml
 7d13dd1e	powerplays/animations/docks/pa02_chimney/pa02_chimney_particlebone_a.tex.crcs
 7d142002	q128_rig1md.model.stream
+7d1ddc19	sectors/downtown.fxc
 7d20c157	powerplays/animations/docks/pre/pb01_silorupture03_mpr2.tex.crcs
 7d22664c	powerplays/animations/powerplant/post/pp05b_collapsing_ceiling_mpo0.tex.crcs
 7d238fb4	vehicles/bodies/truck_07/truck_07_high.model
@@ -12690,6 +12765,7 @@
 7f12053e	powerplays/animations/docks/generic/pre/pg05_multibus_2_mpr2.model
 7f135ad9	powerplays/animations/downtown/pre/pp10_pier_bld2nofrags_mpr4.mcl
 7f14089d	powerplays/animations/airport_test_03/rca02_controltower/rca02_controltower_pfirstdeb_a.mcl
+7f15b307	powerplays/animations/docks/pre/pb05_exploding_silo_anim_mpr1.tex.crcs
 7f21725a	powerplays/animations/downtown/pre/pp10_pier_bld2nofrags_mpr5.mcl
 7f26169e	powerplays/animations/docks/pre/pb02_crane_drop_mpr0.tex.crcs
 7f2616cf	powerplays/animations/end_sequence/pp77_cars/pp77_compactcar03_a.tex.crcs
@@ -12708,6 +12784,7 @@
 7f4a2444	vehicles/bodies/musclecar_09/musclecar_09_bw_mid.shaderinst
 7f4b02d1	powerplays/animations/downtown/post/pp18_building_explode02_mpo4.model
 7f554ffc	vehicles/bodies/nemesistruck01/nemesistruck01_high.fxc
+7f571843	ui/frontend/models/fe_good_clouds.textures
 7f58e109	q005_rig3l.model
 7f6969d7	q021_rig4md.model.stream
 7f6bf9cc	gamelogic/gamemodes/endsequence.params
@@ -12719,6 +12796,8 @@
 7f7697e4	vehicles/bodies/musclecar_09/deformationcontrol.params
 7f7bcc79	vehicles/bodies/musclecar_02/musclecar_02_fw_high.shaders
 7f8139f0	q049_rig3md.model
+7f85bad0	physicsdebris/do_deb_wood03.model
+7f87c7f3	physicsdebris/po_deb_concrete02.model
 7f9e16bd	powerplays/animations/downtown/pre/pp10_pier_bld2_mpr4.tex.crcs
 7fa5f2bc	vehicles/bodies/musclecar_07/musclecar_07_fw_high.fxc
 7fa7acfa	q031_rig0md.model.stream
@@ -12893,6 +12972,7 @@
 822849d8	vehicles/bodies/musclecar_07/musclecar_07_low.model
 82326ba4	powerplays/animations/end_sequence/pp77_cars/pp77_premidcar07_a.model
 82332dd2	powerplays/animations/downtown/pre/pa01_collapsing_building_1_mpr1.model
+823483d4	sectors/nem_graveyard.shaders
 823ab3fa	q055_rig2md.model.stream
 823ee22f	powerplays/animations/docks/pa02_chimney/pipes_hide01_a.mcl
 82408aa7	powerplays/animations/downtown/pre/pp10_pier_bld2nofrags_mpr0.tex.crcs
@@ -13098,6 +13178,7 @@
 85403ab7	q098_rig4md.model.stream
 8544b829	powerplays/animations/docks/rca2_listing_ship/rca2_listing_ship_a.mcl
 854bbf1e	powerplays/timelines/powerplant/pg12_petrochemical02_t.xml
+854db27e	sectors/nem_storm.shaders
 8551ff8f	q301_rig1md.model
 8555ddde	q169_rig2md.model.stream
 855e9e2d	q116_rig1md.model
@@ -13284,6 +13365,7 @@
 88469bfc	vehicles/bodies/truck_08/truck_08_high.fxc
 8848edbe	q223_rig1md.model.stream
 884f992e	powerplays/timelines/pg07_cars_3a_30m_t.xml
+88538aa5	sectors/nem_training.shaders
 885543ae	powerplays/animations/downtown/pa03_heli_tunnel/pa03_detail_1_a.model
 8858be44	powerplays/animations/docks/pa02_chimney/pipes_right_a.mcl
 885bea93	q091_rig1md.model.stream
@@ -13438,6 +13520,7 @@
 8abc1ef7	powerplays/animations/downtown/pre/pp01_exploding_tanks_mpr2.model
 8abe0a74	powerplays/animations/docks/pa02_chimney/pipes_hide06_a.mcl
 8aca076f	powerplays/animations/downtown/pa03_heli_tunnel/pa03_heli_tun_remc_a.model
+8acc41e8	powerplays/animations/docks/pre/pb05_exploding_silo_anim_mpr0.tex.crcs
 8ad46ea7	q115_rig5l.model
 8adbf4be	q247_rig3md.model.stream
 8ade3cbc	vehicles/bodies/supercar_12/supercar_12_fw_mid.model
@@ -14318,6 +14401,7 @@
 8b4439e1	powerplays/timelines/graveyard/pp23_rock_blast_set3_z4_t.xml
 8b4ef90c	powerplays/animations/downtown/pre/pp16_reversing_truck_mpr5.mcl
 8b5127a5	powerplays/animations/graveyard/pp22_rock_blast_set5_z3/pp22_rockchargebits2_a.mcl
+8b5215e7	sectors/end_sequence.shaders
 8b543a98	vehicles/bodies/musclecar_ghost/musclecar_ghost_fw_high.shaderinst
 8b54a59e	powerplays/animations/downtown/pre/pp10_pier_bld2_mpr3.tex.crcs
 8b552cd6	powerplays/animations/powerplant/aa/aa_car_wagon_02.tex.crcs
@@ -14554,6 +14638,7 @@
 8ef1dcf4	powerplays/animations/docks/rca1_ship_launch/rca1_cstern_a.tex.crcs
 8ef86279	vehicles/bodies/musclecar_07/musclecar_07_high.shaders
 8f08dbed	powerplays/animations/downtown/post/pp12_road_explode_mpo5.tex.crcs
+8f0c035b	physicsdebris/po_deb_pipe01.model
 8f0e86fc	powerplays/animations/downtown/generic/post/pg07_cars_4_mpo3.tex.crcs
 8f1348a0	powerplays/animations/airport_test_03/generic/pge_startfinishline/pge_startfinishline_02_a.mcl
 8f1d893c	q136_rig4md.model.stream
@@ -15023,6 +15108,7 @@
 95916851	powerplays/animations/docks/rcb2_car_ferry/rcb2_truck02_a.mcl
 9592eb56	environments/objects/physicsinstances/docks_gate_03/docks_gate_03.fxc
 959774fa	powerplays/animations/powerplant/pre/pp06_petro_building_mpr0.tex.crcs
+95997807	sectors/nem_downtown.textures
 95a36994	q042_rig0md.model
 95a3880d	powerplays/animations/downtown/post/rc02_bridge_mpo5.model
 95a409ee	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_barrel_a.tex.crcs
@@ -15087,6 +15173,7 @@
 96a59ce0	vehicles/bodies/supercar_05/supercar_05_bw_mid.fxc
 96a64275	powerplays/animations/end_sequence/pp13_footbridge/pp13_footbridger_a.model
 96a6ed6b	q304_rig0md.model
+96aa677e	powerplays/animations/powerplant/aa/aa_car_pickup_01a.tex.crcs
 96ad0cbb	powerplays/animations/graveyard/post/pp22_rock_blast5_mpo2.tex.crcs
 96ae5835	powerplays/animations/airport_test_03/pre/rca02_controltower_0_mpr1.mcl
 96b15161	powerplays/animations/docks/post/rca1_ship_launch_mpo3.mcl
@@ -15563,6 +15650,7 @@
 9a160b05	powerplays/animations/airport_test_03/pre/pa02_tffront02_mpr1.model
 9a171e09	q037_rig2l.model
 9a191cf6	powerplays/animations/downtown/pp08_skyscraper/pp08_skyglass05_a.mcl
+9a19393d	sectors/graveyard.shaders
 9a1c49b0	powerplays/animations/docks/pre/pg12_petrochemical02_mpr4.model
 9a1e1a5e	q222_rig0md.model.stream
 9a20f443	vehicles/frontend/bodies/truck_05/chassisname.txt
@@ -15576,11 +15664,13 @@
 9a36aeaf	powerplays/animations/airport_test_03/generic/aa/aa_radar_dish_01.mcl
 9a3ab49d	powerplays/animations/powerplant/pre/pp01_coolingtower_base_mpr3.tex.crcs
 9a3ab953	environments/levels/powerplant/cameras/takedownsequences/pp01_coolingtower_1.params
+9a3ebffe	physicsdebris/do_deb_metal01.model
 9a4c4300	vehicles/bodies/musclecar_15/musclecar_15_fw_low.fxc
 9a4df481	q065_rig5l.model
 9a552e04	powerplays/animations/powerplant/post/pp06_pipes_mpo3.model
 9a58d11e	vehicles/bodies/supercar_06/supercar_06_bw_mid.fxc
 9a5eabf0	vehicles/bodies/musclecar_01/musclecar_01_bw_mid.model
+9a649c89	sectors/graveyard.textures
 9a67fa1f	q302_rig2md.model.stream
 9a6a8072	powerplays/animations/downtown/pa03_heli_tunnel/pa03_heli_bridge_a.tex.crcs
 9a6bfa1a	q062_rig4md.model
@@ -15780,6 +15870,7 @@
 9d3ce3cf	powerplays/animations/airport_test_03/generic/aa/aa_truck_01.mcl
 9d3d5511	vehicles/bodies/musclecar_13/musclecar_13_fw_mid.shaders
 9d430be1	powerplays/animations/powerplant/pp12_pipes/pp12_pipes_vertical_a.model
+9d49013c	sectors/graveyard.shaderinst
 9d4ae5f3	q332_rig3md.model
 9d4afb50	powerplays/animations/airport_test_03/generic/aa/aa_truck_02.mcl
 9d4ba57c	q190_rig2md.model
@@ -15819,6 +15910,7 @@
 9dc0a85e	subtracks/b/docks.hkrbs
 9dc35390	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_tower03part01_a.tex.crcs
 9dc3a727	powerplays/animations/powerplant/pre/pp06_pipes_mpr2.model
+9dc57ecd	powerplays/animations/docks/pre/pp00_warehouse_shortcut_mpr0.mcl
 9dd3964e	powerplays/animations/docks/pre/pp00_warehouse_shortcut_mpr1.mcl
 9dd78bf8	q021_rig3md.model.stream
 9ddd5f87	powerplays/animations/downtown/pre/pa03_heli_tunnel_trka_mpr1.model
@@ -15830,6 +15922,7 @@
 9defc550	powerplays/animations/docks/pre/pp00_warehouse_shortcut_mpr3.mcl
 9df0cfea	vehicles/handling/configs/supercar_04.params
 9df343ba	powerplays/animations/docks/rcb2_car_ferry/rcb2_tralior_02_a.tex.crcs
+9dfd44e9	ui/frontend/models/placeholder.shaderinst
 9dfddcd1	powerplays/animations/docks/pre/pp00_warehouse_shortcut_mpr4.mcl
 9e03c41c	vehicles/bodies/musclecar_ghost/musclecar_ghost_fw_high.model
 9e03e8e4	powerplays/animations/downtown/post/rc02_bridge_mpo3.tex.crcs
@@ -15848,6 +15941,7 @@
 9e375cfb	powerplays/animations/downtown/pre/pp10_pier_bld2_mpr0.mcl
 9e3c5d90	powerplays/animations/graveyard/rc02_dam_rupture/rc02_damaged_exit_a.mcl
 9e425154	powerplays/animations/downtown/pre/pp18_building_explode02_mpr0.mcl
+9e42f38e	powerplant_po.textures
 9e45747c	powerplays/animations/downtown/pre/pp10_pier_bld2_mpr1.mcl
 9e4880b4	params/ambientlightboxes_midday_02.params
 9e49eb73	powerplays/animations/downtown/rc02_train_derailment/rc02_bridge_span5_a.model
@@ -15879,6 +15973,7 @@
 9e8006b8	powerplays/animations/downtown/generic/pre/pg05_multibus_2_mpr5.tex.crcs
 9e8586ea	powerplays/animations/airport_test_03/generic/pre/pg07_cars_3_mpr1.model
 9e88c6d9	powerplays/animations/downtown/pre/pp18_building_explode02_mpr5.mcl
+9e92a8c3	physicsdebris/dt_deb_metal01.model
 9e93eb76	q120_rig5md.model.stream
 9e987cca	powerplays/animations/downtown/generic/post/pg_vanroling_mpo1.model
 9e9b0105	q130_rig0l.model
@@ -15887,6 +15982,7 @@
 9ea7b3b1	q168_rig2md.model
 9eafed05	powerplays/animations/docks/generic/pre/pg_telescopiccrane_m_mpr2.model
 9eb3047f	powerplays/animations/powerplant/post/pp06_petro_building_mpo0.model
+9eb4f53a	sectors/nem_downtown.shaderinst
 9eb9e215	q022_rig3md.model
 9ebcba0e	powerplays/animations/downtown/pa06_building_demo/pa_06_collapse_glass2_a.mcl
 9ec2f8f7	vehicles/handling/configs/supercar_03.rdata
@@ -15992,6 +16088,7 @@ a0502f1a	environments/objects/physicsinstances/newspaper_stand1_dt/newspaper_sta
 a05063cf	powerplays/animations/downtown/post/pp18_timesquare_mpo5.tex.crcs
 a05965ba	vehicles/bodies/supercar_04/supercar_04_bw_mid.model
 a05d863b	powerplays/animations/powerplant/post/pp01_coolingtower_base_mpo3.mcl
+a060bf7f	physicsdebris/gy_deb_rock01.model
 a0629de2	q095_rig1l.model
 a0671569	q224_rig2l.model
 a069c150	vehicles/frontend/bodies/musclecar_09/musclecar_09.model
@@ -16096,6 +16193,7 @@ a1b15d36	powerplays/animations/downtown/post/pa11_petrolstationa_mpo4.model
 a1bf399a	vehicles/bodies/supercar_08/supercar_08_bw_mid.fxc
 a1c4b881	q305_rig3md.model.stream
 a1c79b25	q133_rig3l.model
+a1c9ee0e	physicsdebris/dt_deb_brickplaster01.model
 a1ccfc22	powerplays/animations/end_sequence/pp18_building_explode_corner/pp18_debris_02_a.mcl
 a1cdef0f	powerplays/animations/docks/pre/pg12_petrochemical03_mpr4.model
 a1d28b4a	q339_rig1md.model
@@ -16400,6 +16498,7 @@ a6336132	q011_rig0md.model
 a6345146	powerplays/animations/docks/generic/pg_truck/pg_vehicles_truck_a.model
 a63491ca	powerplays/animations/airport_test_03/rca02_controltower/rca02_controltower_bulk_a.mcl
 a63bf59c	powerplays/animations/downtown/post/pa08_const_collapse_mpo5.tex.crcs
+a63de6c8	sectors/nem_training.fxc
 a63ea241	audio/tonic/_outputfiles/supercar_09.tonic2
 a6437890	gamemodehuds/helicoptermulti.params
 a6439ea6	powerplays/animations/downtown/pp12_road_explode/pp12_decals1_a.tex.crcs
@@ -16466,6 +16565,7 @@ a7076ddc	powerplays/animations/downtown/pp12_road_explode/pp12_car01_a.tex.crcs
 a70d8180	powerplays/animations/docks/pre/rcb2_cf01_mpr1.model
 a711afb1	powerplays/animations/downtown/pre/pp10_pier_explode_mpr2.model
 a713ec75	q171_rig2md.model.stream
+a715fcc1	powerplays/animations/docks/generic/pre/pp14_girderdrop_mpr1.tex.crcs
 a71a19d3	powerplays/animations/end_sequence/pp77_cars/pp77_largecar01_a.mcl
 a71e250c	environments/objects/physicsinstances/dt_dumpster_small_havok/dt_dumpster_small_havok.fxc
 a71f3f74	powerplays/animations/graveyard/pre/pp14_explodingjets_mpr3.tex.crcs
@@ -16704,12 +16804,14 @@ aab005f8	q130_rig4md.model
 aab50505	q251_rig0l.model
 aab81b65	powerplays/animations/end_sequence/pp07_cranehitstruck/pp07_trailer_a.mcl
 aaba613a	q102_rig5md.model.stream
+aabb07b3	physicsdebris/po_deb_metal02.model
 aac4eb3a	powerplays/animations/powerplant/pp01_coolingtower/pa02_chimney_particlebone_a.model
 aac67884	powerplays/animations/downtown/pre/pp_placeholder_mpr0.tex.crcs
 aacaaf5c	vehicles/bodies/nemesistruck01/nemesistruck01_fw_high.fxc
 aace7e9e	params/pp_drawdists_graveyard_b.params
 aacf62d9	powerplays/animations/downtown/pre/pp01_exploding_tanks_mpr1.tex.crcs
 aae1c285	powerplays/animations/docks/pa02_chimney/pipes_hide04_a.model
+aae2203c	downtown_po.textures
 aae30136	q041_rig3md.model.stream
 aae9c354	q177_rig3md.model
 aaf5a126	q025_rig4l.model
@@ -16734,6 +16836,7 @@ ab404348	powerplays/animations/docks/rca1_ship_launch/rca1_stern_bo_short_a.tex.
 ab40ad2e	powerplays/animations/end_sequence/pa01_collapsing_building/pa01_collapsing_bott01hd.mcl
 ab41e9c1	powerplays/animations/powerplant/post/pb03_truck_decals_mpo2.model
 ab43bece	environments/objects/physicsinstances/fence_interactive/fence_interactive.fxc
+ab4719b0	physicsdebris/po_deb_panel02.model
 ab47e994	powerplays/animations/airport_test_03/generic/aa/aa_tug_01.tex.crcs
 ab483f76	powerplays/animations/downtown/post/pa01_c_b_anim_5_mpo.model
 ab4b94c4	powerplays/animations/powerplant/pp01_coolingtower/cooling_tower_internal_post_a.model
@@ -16832,6 +16935,7 @@ aca28620	powerplays/animations/airport_test_03/pa11_petrolstation/pa11_shop_post
 aca2cb83	powerplays/animations/docks/rcb2_car_ferry/can_container01_a.tex.crcs
 acafa67c	q320_rig1md.model.stream
 acb009f0	powerplays/animations/graveyard/post/pp02_dgrill1_mpo0.model
+acb3745b	sectors/nem_storm.shaderinst
 acb50fbc	lightrigs/twilight_02/twilight_02.shaderinst
 acb878aa	q300_rig0l.model
 acb9ea18	powerplays/animations/downtown/pa03_heli_tunnel/pa03_heli_swap8_a.mcl
@@ -16862,6 +16966,7 @@ ad114c17	powerplays/animations/docks/pre/rcb1_cruise_liner_whs02_mpr1.mcl
 ad192ba0	q117_rig3md.model.stream
 ad1f6398	powerplays/animations/docks/pre/rcb1_cruise_liner_whs02_mpr2.mcl
 ad24219c	vehicles/bodies/musclecar_11/musclecar_11_bw_low.model
+ad2587c3	physicsdebris/ap_deb_concrete02.model
 ad269e4e	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_tower03part03_a.tex.crcs
 ad26da68	vehicles/bodies/supercar_16/supercar_16_fw_high.shaderinst
 ad27ad56	powerplays/animations/docks/pa10_sideways_ship_launch/pa10_sideways_ship_launch_a.model
@@ -16883,6 +16988,7 @@ ad697151	powerplays/animations/downtown/pa11_petrolstation/pa11_pumpspost01_a.mc
 ad6cb17f	powerplays/animations/airport_test_03/rca00_airportterminal/rca00_at_roadforth_a.mcl
 ad74d321	powerplays/animations/airport_test_03/rca02_controltower/control_tower_clean.mcl
 ad760836	q065_rig5md.model.stream
+ad7e2d70	sectors/downtown.textures
 ad7ffc9d	vehicles/lights/supercar_09_lights.params
 ad80b4b0	params/ambientlightboxes_twilight_02.params
 ad818450	powerplays/animations/end_sequence/pp01_endsequenze/pga17_large_chunks_a.tex.crcs
@@ -17081,6 +17187,7 @@ b04cfcb3	powerplays/animations/powerplant/pp01_coolingtower/road_decal_04_a.mode
 b04e1d13	q111_rig2md.model
 b052ebcc	powerplays/animations/docks/pre/pa12_cranearm_ship_mpr5.mcl
 b05ad45c	vehicles/bodies/musclecar_02/musclecar_02_fw_low.shaderinst
+b05fcb2b	ui/frontend/models/placeholder.model
 b062b00b	powerplays/animations/docks/pre/pa02_chimney_mpr3.model
 b06475aa	powerplays/animations/airport_test_03/pa11_petrolstation/pa11_pumpspre02_a.model
 b069ec1c	powerplays/animations/docks/rca1_ship_launch/rca1_scaf_a.tex.crcs
@@ -17131,6 +17238,7 @@ b0fabb7d	audio/release/vehicles/cpu/truck_08.fsb
 b0fc86f6	powerplays/animations/downtown/generic/pg05_multibus/pg05_bus01_wheels_a.mcl
 b0ff70bc	audio/tonic/_outputfiles/muscle2_24.tonic
 b0ffcd23	powerplays/animations/powerplant/post/pp05b_collapsing_ceiling_mpo0.model
+b1039ea2	physicsdebris/ap_deb_metal01.model
 b1066f3b	powerplays/animations/downtown/generic/aa/aa_construction_crane.mcl
 b10674b3	q330_rig1md.model
 b108d160	audio/release/vehicles/cpu/truck_09.fev
@@ -17153,6 +17261,7 @@ b15eff11	q046_rig1md.model
 b16299c4	vehicles/bodies/musclecar_13/musclecar_13_bw_low.fxc
 b166a35c	environments/objects/physicsinstances/smashable_fence_02/smashable_fence_02.model
 b171229b	powerplays/animations/docks/post/pa12_cranearm_ship_mpo0.mcl
+b1718bfd	physicsdebris/dt_deb_brick01.model
 b178bc19	vehicles/bodies/supercar_13/deformationcontrol.params
 b17d3ac5	powerplays/animations/end_sequence/pp18_building_explode_corner/pp18_pre_window01_a.mcl
 b17db02c	powerplays/animations/graveyard/post/pp20_rock_blast_set3_z2_mpo0.model
@@ -17161,6 +17270,7 @@ b1891d3c	vehicles/bodies/musclecar_08/surfacedamage.params
 b18c1dcf	q278_rig0md.model
 b18cc444	environments/objects/physicsinstances/road_work_barrier_02/road_work_barrier_02.fxc
 b18d519d	powerplays/animations/docks/post/pa12_cranearm_ship_mpo2.mcl
+b18fb09f	physicsdebris/ap_deb_panel01.model
 b1910e16	powerplays/animations/graveyard/pre/pp02_dgrill2_mpr0.tex.crcs
 b19199f2	vehicles/bodies/supercar_06/supercar_06_bw_high.fxc
 b194e38a	powerplays/timelines/graveyard/pp21_rblast_anim_z3_t.xml
@@ -17344,6 +17454,7 @@ b44a842e	environments/objects/physicsinstances/sign_docks_03/sign_docks_03.fxc
 b44e99ae	q328_rig2l.model
 b45c94b9	powerplays/animations/docks/pg12_petrochemical/pg12_petrochemical_05_a.mcl
 b461af4f	powerplays/animations/graveyard/post/pp02_dgrill2_mpo0.model
+b46e0334	physicsdebris/po_deb_concrete03.model
 b46e43e8	q013_rig1l.model
 b47a10f1	vehicles/frontend/bodies/musclecar_14/musclecar_14.textures
 b47b27b1	powerplays/animations/downtown/pre/pp16_reversing_truck_mpr4.tex.crcs
@@ -17441,6 +17552,7 @@ b5ab612a	powerplays/animations/downtown/pre/pp18_building_explode02_mpr3.model
 b5ace70c	q006_rig0md.model
 b5ad4f1a	powerplays/animations/graveyard/post/pp23_rock_blast_set3_z4_mpo0.mcl
 b5af1f6a	q237_rig3l.model
+b5b2a4d2	sectors/nem_graveyard.textures
 b5b66f0b	powerplays/animations/powerplant/pp01_coolingtower/cooling_tower_internal_post_a.tex.crcs
 b5bacf5e	environments/objects/physicsinstances/smashable_fence_double_05/smashable_fence_double_05.fxc
 b5bb669b	powerplays/animations/graveyard/post/pp23_rock_blast_set3_z4_mpo1.mcl
@@ -17459,6 +17571,7 @@ b5e20724	q063_rig0l.model
 b5e30c60	q248_rig2md.model.stream
 b5e6e0cc	powerplays/animations/graveyard/rc02_dam_rupture/rc02_stage2_hide_a.model
 b5ed247a	powerplays/animations/downtown/generic/pre/pg05_multibus_2_mpr3.tex.crcs
+b5f3a133	powerplays/animations/downtown/pp12_road_explode/pp12_cab_trailer_03_a.mcl
 b5f8af87	q319_rig0md.model.stream
 b600af04	environments/objects/physicsinstances/docks_gate_04/docks_gate_04.shaderinst
 b606e3ad	powerplays/animations/docks/pa02_chimney/pipes_rear_right_a.mcl
@@ -17614,6 +17727,7 @@ b84df95c	q212_rig3md.model.stream
 b84e23d0	q117_rig5md.model
 b850e345	powerplays/animations/airport_test_03/pa15_carpark/pa15_car_03_a.mcl
 b8535a10	powerplays/animations/powerplant/generic/pp14_girderdrop/pp14_girderdrop_a.model
+b85a93c0	skydome/skydome.shaderinst
 b860f631	q080_rig3md.model.stream
 b8691b16	powerplays/animations/end_sequence/pa06_building_demo/pa_06_collapse_rubble_a.model
 b86afcb1	powerplays/animations/docks/post/pa12_cranearm_ship_mpo3.model
@@ -17817,6 +17931,7 @@ baee8210	q159_rig3md.model
 baef9a2e	powerplays/animations/powerplant/pre/pp06_chimneyanim_mpr1.mcl
 baefff38	vehicles/frontend/bodies/musclecar_16/musclecar_16.fxc
 baf5e916	powerplays/animations/end_sequence/pp77_cars/pp77_presuvcar05_a.model
+bafdb1af	powerplays/animations/powerplant/pre/pp06_chimneyanim_mpr2.mcl
 bb005c37	vehicles/bodies/musclecar_04/musclecar_04_whls.textures
 bb008ac3	powerplays/animations/graveyard/post/pp22_rock_blast1_mpo0.mcl
 bb00b074	q013_rig4md.model
@@ -17918,10 +18033,12 @@ bc88f04a	powerplays/animations/powerplant/pre/pg12_petrochemical02_mpr2.model
 bc89e90c	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_tower03part05_a.tex.crcs
 bc8f8dda	q101_rig4md.model.stream
 bc902cb6	q120_rig3md.model
+bc92a160	sectors/graveyard.fxc
 bc995869	powerplays/animations/downtown/post/pp12_road_explode_road_mpo.tex.crcs
 bc9c4e9e	environments/objects/physicsinstances/sign_small_02/sign_small_02.fxc
 bca248fc	vehicles/bodies/supercar_03/supercar_03_bw_mid.model
 bca2b2e6	powerplays/animations/docks/aa/aa_tugboat_radar_02.mcl
+bca4ba84	powerplays/animations/downtown/pp08_skyscraper/pp08_sky_entr_flag_a.mcl
 bca53f31	powerplays/animations/graveyard/generic/pre/pg_telescopiccrane_s_mpr2.tex.crcs
 bca61cd9	powerplays/animations/docks/post/pp00_warehouse_shortcut_mpo4.tex.crcs
 bca630ed	powerplays/animations/end_sequence/generic/pga20_firedebri/pga20_firedebri_a.model
@@ -17949,6 +18066,7 @@ bd111107	q035_rig2l.model
 bd12b42c	powerplays/animations/downtown/pp18_building_explode_corner/pp18_debris_01_a.tex.crcs
 bd15d5d2	q068_rig2md.model
 bd204644	powerplays/timelines/end_sequence/pp77_cars_t.xml
+bd235ceb	nem_training_po.textures
 bd244e87	q176_rig0l.model
 bd28c60e	q305_rig1l.model
 bd33afcb	powerplays/timelines/graveyard/rc02_barrier_break_t.xml
@@ -18246,6 +18364,7 @@ c142aa32	powerplays/animations/graveyard/pp15_petrolstation/pa11_petrolstation_0
 c14508de	powerplays/animations/powerplant/pre/pp13_explodingsilo_anim_mpr2.mcl
 c14520bf	powerplays/animations/downtown/pp10_pier_explode/pp10_pierend_dest_a.mcl
 c14a5742	q032_rig4l.model
+c1513751	sectors/powerplant.shaderinst
 c153205f	powerplays/animations/powerplant/pre/pp13_explodingsilo_anim_mpr3.mcl
 c1571f2f	q213_rig1md.model
 c157deb8	q071_rig0md.model
@@ -18354,6 +18473,7 @@ c32cdf0f	powerplays/animations/docks/post/pb01_silorupture03_mpo5.model
 c32eb719	powerplays/animations/downtown/pa03_heli_tunnel/pa03_car09_a.mcl
 c32fecbe	q005_rig3md.model.stream
 c3328731	q221_rig0md.model
+c33bf5ff	sectors/nem_downtown.shaders
 c33c1df8	vehicles/bodies/musclecar_11/musclecar_11_bw_mid.fxc
 c33ca898	environments/objects/physicsinstances/common_bollard_02/common_bollard_02.shaderinst
 c33f25cf	q036_rig0md.model
@@ -18402,6 +18522,7 @@ c3d5bd1f	powerplays/animations/docks/generic/pre/pg08_fueltruck_a_mpr0.mcl
 c3d65b94	vehicles/bodies/musclecar_12/musclecar_12_fw_high.model
 c3d75025	powerplays/animations/downtown/pa03_heli_tunnel/pa03_car07_a.tex.crcs
 c3dca8af	powerplays/animations/graveyard/pre/pp22_rock_blast2_mpr3.mcl
+c3df1b5c	skydome/skydome.fxc
 c3e3d4a0	powerplays/animations/docks/generic/pre/pg08_fueltruck_a_mpr1.mcl
 c3e9abf4	vehicles/bodies/musclecar_15/musclecar_15_fw_mid.fxc
 c3ec4c3c	q104_rig5md.model.stream
@@ -18453,6 +18574,7 @@ c4accba2	powerplays/animations/powerplant/post/pp06_petro_chemical_mpo1.model
 c4b30b3c	powerplays/animations/downtown/pa11_petrolstation/pa11_shop_pre_a.model
 c4b34843	powerplays/animations/powerplant/pb03_planenosedrop/pb03_bridge_debrie_1.model
 c4b99e92	vehicles/bodies/unique_02/unique_02_fw_mid.fxc
+c4bfe776	ui/frontend/models/placeholder.textures
 c4c13f63	powerplays/animations/downtown/pre/pp13_footbridge_pillar_mpr2.tex.crcs
 c4c18e23	q131_rig3l.model
 c4c4598b	powerplays/animations/downtown/pp18_building_explode_corner/pp18_debris_02_a.tex.crcs
@@ -19106,6 +19228,7 @@ cf112fd9	powerplays/animations/docks/pre/pa01_ship_to_shore_crane_mpr0.mcl
 cf1b3472	powerplays/animations/airport_test_03/pa07_monorailcarpark/pa07_monorailcarpark_6_a.mcl
 cf1f475a	powerplays/animations/docks/pre/pa01_ship_to_shore_crane_mpr1.mcl
 cf1fdd04	vehicles/frontend/bodies/truck_demolition/truck_demolition.shaderinst
+cf24fb3f	physicsdebris/do_deb_metal02.model
 cf28afb5	vehicles/bodies/truck_04/truck_04_bw_high.shaders
 cf2a5b36	vehicles/bodies/supercar_06/supercar_06_fw_low.shaderinst
 cf2a9f53	powerplays/animations/downtown/post/pp18_timesquare_mpo1.tex.crcs
@@ -19193,6 +19316,7 @@ d03b61fc	q025_rig3md.model.stream
 d041a8b9	powerplays/timelines/pga02_propaneexplosion_01_t.xml
 d0459166	ui/ingame/demo/demo_loadingscreen.gfx
 d0462bb0	q079_rig0md.model
+d047551f	sectors/end_sequence.textures
 d04c83ae	powerplays/animations/powerplant/post/pp06_petro_building_mpo2.tex.crcs
 d05a1eea	q128_rig4l.model
 d0608c70	powerplays/animations/graveyard/post/sc02_crane_wtower_mpo2.tex.crcs
@@ -19329,6 +19453,7 @@ d2531d42	powerplays/animations/graveyard/pre/pp17_rc2_mpr1.tex.crcs
 d2544c59	powerplays/animations/downtown/pre/pp18_b_ex_cnr_mpr5.mcl
 d2591b08	q048_rig3l.model
 d25e2bfa	vehicles/bodies/supercar_15/supercar_15_bw_mid.shaderinst
+d2605539	skydome/skydome.shaders
 d264e3d8	q252_rig3md.model.stream
 d26a33cc	powerplays/animations/powerplant/pp05_collapsing_ceiling/pp05_loader_a.mcl
 d26a97a8	gamelogic/gamemodes/nemesissplitscreen.params
@@ -19407,6 +19532,7 @@ d365c723	q042_rig2l.model
 d36aa087	powerplays/animations/docks/pa02_chimney/pipes_hide06_a.model
 d36edcc2	powerplays/timelines/docks/pb03_explosive_traincaged01_t.xml
 d36f5981	powerplays/animations/docks/post/rcb2_cf01_mpo3.mcl
+d378e404	physicsdebris/dt_deb_metal02.model
 d37904a3	q183_rig0l.model
 d37d7102	powerplays/animations/docks/post/rcb2_cf01_mpo4.mcl
 d37eb80b	powerplays/animations/downtown/generic/post/pg_vanroling_mpo2.model
@@ -19526,6 +19652,7 @@ d5336c14	powerplays/animations/downtown/pa03_heli_tunnel/pa03_heli_rdcol_2_a.mcl
 d53604ec	powerplays/animations/powerplant/pre/sc01_stormgate_mpr1.model
 d5362dfb	q286_rig1md.model.stream
 d5451907	q277_rig2l.model
+d546fac0	physicsdebris/gy_deb_rock02.model
 d54e52cb	powerplays/animations/powerplant/generic/aa/aa_truck_03.tex.crcs
 d55937df	powerplays/animations/docks/generic/pga02_propaneexplosion/pga01_pedisapper_a.tex.crcs
 d55e640f	powerplays/animations/docks/generic/pre/pga02_propaneexplosion_mpr5.model
@@ -19736,6 +19863,7 @@ d8579a4f	powerplays/animations/graveyard/pp15_petrolstation/pa11_petrolstation_0
 d8604399	powerplays/animations/graveyard/generic/pg08_fueltruck/pg08_fueltruckdebri_a.model
 d8628e32	powerplays/animations/docks/rca1_ship_launch/rca1_dwarehouse_a.tex.crcs
 d8634145	powerplays/animations/downtown/generic/post/pg_vanroling_mpo1.tex.crcs
+d86a091e	sectors/docks.shaders
 d86b89f1	vehicles/handling/configs/musclecar_07.rdata
 d8723bf0	q207_rig0l.model
 d8725ef2	powerplays/animations/docks/generic/post/pp14_girderdrop_mpo3.model
@@ -19921,6 +20049,7 @@ dae80cd4	q030_rig5md.model.stream
 dae8dec6	powerplays/animations/docks/post/rcb2_car_ferry_mpo1.mcl
 daeb60ea	q308_rig3md.model
 daec2073	q166_rig2md.model
+daf0b90c	sectors/airport_test_03.textures
 daf148c3	gamelogic/gamemodes/elimination.params
 daf6f647	powerplays/animations/docks/post/rcb2_car_ferry_mpo2.mcl
 daf86603	ui/frontend/credits/creditlistpc_ru.txt
@@ -20185,12 +20314,14 @@ df2147fc	powerplays/animations/downtown/pp16_reversing_truck/pp16_reversing_truc
 df267955	q192_rig1md.model.stream
 df2fa9bd	vehicles/compositing/stickers.textures
 df34ee2a	audio/tonic/_carspecific/muscle2_05_specific.xml
+df38630a	sectors/end_sequence.fxc
 df3a086e	q126_rig1md.model
 df3c4d80	powerplays/animations/graveyard/pp17_rock_charge/pp17_rc1_main_a.tex.crcs
 df3d087f	vehicles/bodies/supercar_08/deformationcontrol.params
 df3f3ed1	powerplays/animations/downtown/pre/pp18_b_exp_r_mpr0.mcl
 df4d5652	powerplays/animations/downtown/pre/pp18_b_exp_r_mpr1.mcl
 df507072	powerplays/animations/downtown/generic/post/pg07_cars_6_mpo4.model
+df50e9e7	powerplays/animations/downtown/pa01_collapsing_building/pa01_collapsing_bott05_a.mcl
 df51d525	powerplays/animations/end_sequence/pa01_collapsing_building/pa01_unbroken_t01.mcl
 df560186	vehicles/bodies/supercar_15/supercar_15_bw_low.model
 df5b6dd3	powerplays/animations/downtown/pre/pp18_b_exp_r_mpr2.mcl
@@ -20223,6 +20354,7 @@ df9b7c92	powerplays/animations/graveyard/pp11_transformer_explode/pp11_transform
 df9bbaf5	powerplays/animations/docks/rca1_ship_launch/rca1_dstern_a.tex.crcs
 df9cb036	powerplays/animations/airport_test_03/generic/pg08_fueltruck/pg08_fueltruck_a.model
 dfaf9cb0	powerplays/animations/docks/post/rcb1_cruise_liner_whs02_mpo4.tex.crcs
+dfafe321	sectors/nem_storm.fxc
 dfb312ec	q259_rig0md.model
 dfb74085	vehicles/bodies/supercar_10/supercar_10_fw_high.shaders
 dfb95e5c	environments/objects/physicsinstances/reflector_post_02c/reflector_post_02c.model
@@ -20380,6 +20512,7 @@ e205adbf	powerplays/timelines/powerplant/pp05b_collapsing_ceiling_t.xml
 e207df48	vehicles/bodies/musclecar_ghost/musclecar_ghost_high.shaderinst
 e20990b3	powerplays/animations/docks/pre/pa08_chicane_toggle_mpr5.mcl
 e20ad1ef	ui/hud/hud.gfx
+e20bc304	physicsdebris/ap_deb_concrete03.model
 e2108e9c	q024_rig2md.model.stream
 e211371e	environments/objects/physicsinstances/propane_cylinder_custom/propane_cylinder_custom.model
 e21fc802	powerplays/animations/docks/pre/rcb1_cruise_liner_whs02_mpr4.tex.crcs
@@ -20424,6 +20557,7 @@ e2f630d6	powerplays/animations/graveyard/pb03_planenosedrop/pb03_fusalge_debri_a
 e2f63839	powerplays/animations/graveyard/post/pp22_rock_blast3_mpo2.tex.crcs
 e2f70204	q262_rig1l.model
 e300126a	powerplays/animations/graveyard/pp15_petrolstation/pa11_petrolstation_02_a.mcl
+e3008ccc	ui/frontend/models/supercar_09.shaders
 e300c7ad	q008_rig2l.model
 e30b313d	q133_rig0md.model.stream
 e30b5c6a	powerplays/animations/graveyard/post/pp05_rock_overhang_mpo1.tex.crcs
@@ -20603,6 +20737,7 @@ e5510ca0	vehicles/bodies/unique_03/unique_03_dynamicparts.params
 e554587c	q077_rig0md.model.stream
 e555bb26	powerplays/animations/powerplant/post/pp06_collapsing_chimneys_mpo2.mcl
 e55666dc	powerplays/animations/graveyard/generic/aa/aa_hanglider_01.model
+e55fec52	sectors/end_sequence.shaderinst
 e563d2a7	powerplays/animations/powerplant/post/pp06_collapsing_chimneys_mpo3.mcl
 e564f678	q021_rig5md.model
 e5654bb7	environments/levels/powerplant/cameras/powerplaycameras.xml
@@ -20637,6 +20772,7 @@ e5e18872	powerplays/animations/graveyard/post/rc02_entry_building_mpo0.mcl
 e5e4d0ad	vehicles/handling/configs/aimusclecar_03.params
 e5e5abfd	audio/tonic/_outputfiles/muscle2_25.tonic
 e5e60864	powerplays/animations/powerplant/post/pp05b_collapsing_ceiling_mpo1.model
+e5e9d9e3	physicsdebris/ap_deb_metal02.model
 e5ecc5ac	q237_rig1l.model
 e5ef9ff3	powerplays/animations/graveyard/post/rc02_entry_building_mpo1.mcl
 e5f2843f	powerplays/animations/downtown/pp10_pier_explode/pp10_prrf1_swp2_a.tex.crcs
@@ -20666,6 +20802,7 @@ e638cb62	powerplays/animations/docks/pre/rca2_listing_ship_mpr0.tex.crcs
 e64c5218	environments/objects/physicsinstances/cable_spool_05/cable_spool_05.shaderinst
 e64fe5a7	powerplays/animations/downtown/pp08_skyscraper/pp08_skys_frstblast_a.model
 e65683de	q091_rig1l.model
+e657c73e	physicsdebris/dt_deb_brick02.model
 e65a6960	vehicles/bodies/musclecar_10/musclecar_10_fw_high.shaderinst
 e65afb65	q220_rig2l.model
 e6637606	powerplays/animations/end_sequence/pp18_building_explode_corner/pp18_pre_window02_a.mcl
@@ -20675,6 +20812,7 @@ e66681c4	vehicles/frontend/bodies/truck_06/truck_06.shaderinst
 e66939d8	q141_rig4md.model
 e66af1c6	powerplays/animations/downtown/pa03_heli_tunnel/pa03_rdcol_3_detail_a.mcl
 e6725876	powerplays/animations/downtown/generic/pre/pg07_cars_6_mpr1.tex.crcs
+e675ebe0	physicsdebris/ap_deb_panel02.model
 e677fe8e	q107_rig1l.model
 e6797f92	powerplays/animations/docks/post/pa02_chimney_mpo1.tex.crcs
 e67a8aee	powerplays/animations/docks/generic/aa/aa_train.tex.crcs
@@ -20985,6 +21123,7 @@ eb30ebda	q092_rig1md.model
 eb339584	vehicles/bodies/musclecar_06/musclecar_06_bw_high.shaderinst
 eb3a7340	powerplays/animations/downtown/pp18_timesquare/pp18_tsquare_winpre02_a.tex.crcs
 eb3ccaef	q049_rig2md.model
+eb4008ff	sectors/airport_test_03.shaderinst
 eb49722c	powerplays/animations/graveyard/generic/aa/aa_condor.tex.crcs
 eb4c26a6	powerplays/animations/airport_test_03/pre/pa02_tf_pillar_mpr0.model
 eb4cef19	q174_rig1md.model.stream
@@ -21091,6 +21230,7 @@ ec8c00a1	powerplays/animations/downtown/pa03_heli_tunnel/pa03_detailc_2_a.mcl
 ec8e287f	powerplays/animations/docks/pre/pb07_waterway_shortcut_mpr4.mcl
 ec9096ad	q339_rig3l.model
 ec928ddf	powerplays/animations/powerplant/pb03_planenosedrop/pb03_decal5_a.mcl
+ec92aee9	physicsdebris/dt_deb_wood01.model
 ec9652a4	powerplays/animations/graveyard/rc02_dam_rupture/rc02_routeentry_a.model
 ec973134	vehicles/bodies/supercar_05/supercar_05_fw_low.shaderinst
 ec9b9deb	powerplays/animations/graveyard/rc02_dam_rupture/rc02_barrierbroken_a.model
@@ -21310,6 +21450,7 @@ f01404c3	powerplays/animations/airport_test_03/post/pa07_monorailcarpark_mpo1.te
 f016a67b	q153_rig0md.model.stream
 f01a442c	powerplays/animations/airport_test_03/generic/aa/aa_car_van_red.mcl
 f01a5453	powerplays/animations/docks/post/pb07_waterway_shortcut_mpo4.mcl
+f01c739f	physicsdebris/gy_deb_concrete01.model
 f022b2e0	powerplays/animations/downtown/pa03_heli_tunnel/pa03_rotortips_1_a.mcl
 f02777c8	q123_rig1l.model
 f0286bd4	powerplays/animations/docks/post/pb07_waterway_shortcut_mpo5.mcl
@@ -21326,6 +21467,7 @@ f051a938	powerplays/animations/airport_test_03/pa02_terminalfacade/pa02_tf_flag0
 f0530c3e	powerplays/animations/docks/generic/pre/pg_vanroling_mpr2.mcl
 f05a8e53	powerplays/animations/docks/rcb2_car_ferry/rcb2_carrier_mast_a.model
 f05e1faa	powerplays/animations/graveyard/pre/pp20_rock_blast_set3_z2_mpr1.mcl
+f05e94a8	docks_po.textures
 f060863c	q233_rig2md.model.stream
 f06123bf	powerplays/animations/docks/generic/pre/pg_vanroling_mpr3.mcl
 f068d12f	powerplays/animations/airport_test_03/generic/post/pg_truck_mpo1.model
@@ -21631,6 +21773,7 @@ f5395790	vehicles/frontend/bodies/musclecar_03/musclecar_03.model
 f5399861	vehicles/bodies/musclecar_04/musclecar_04_bw_low.shaders
 f53cc86a	environments/objects/physicsinstances/shoping_trolly_02/shoping_trolly_02.shaderinst
 f53d3a73	q080_rig1md.model.stream
+f5435247	ui/frontend/models/supercar_09.model
 f54ba7bb	q192_rig3md.model
 f54d0999	powerplays/animations/downtown/pp12_road_explode/pp12_car07_a.model
 f5530e06	q046_rig3l.model
@@ -21785,6 +21928,7 @@ f78a6550	powerplays/animations/docks/generic/pre/pag02_cexplosive_barrier_mpr3.t
 f78b8b6d	powerplays/animations/docks/pa03_warehouse_shortcut/pa03_warehouse_shortcut_a_mpr5.model
 f798ce00	vehicles/bodies/supercar_16/supercar_16_fw_mid.shaderinst
 f79eeed5	subtracks/b/sectorvisibility.xml
+f7a5d510	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_tower06part02_a.mcl
 f7a8bc0e	powerplays/animations/end_sequence/pp77_cars/pp77_premidcar04_a.tex.crcs
 f7b1c1ba	vehicles/bodies/supercar_02/supercar_02_fw_mid.model
 f7b2807d	powerplays/animations/powerplant/pg12_petrochemical/pg12_petrochemical_rd3_a.mcl
@@ -21846,6 +21990,7 @@ f8cd8cae	powerplays/animations/powerplant/post/pp06_pipes_mpo0.mcl
 f8cf09b2	q079_rig2md.model
 f8d47658	powerplays/animations/graveyard/pre/rc02_barrier_break_mpr2.mcl
 f8d7c424	powerplays/animations/downtown/pa11_petrolstation/pa11_pumpspost01_a.model
+f8d879dd	physicsdebris/po_deb_pipe03.model
 f8d96a7c	vehicles/bodies/musclecar_13/musclecar_13_low.shaderinst
 f8dba42f	powerplays/animations/powerplant/post/pp06_pipes_mpo1.mcl
 f8dc8b84	powerplays/animations/powerplant/pb03_planenosedrop/heli_rope_a.mcl
@@ -21906,6 +22051,7 @@ f9b67a73	powerplays/animations/powerplant/pre/pp06_chimneys_mpr1.model
 f9c081e7	powerplays/animations/downtown/pa06_building_demo/pa_06_collapse_rubble_a.model
 f9c9281b	vehicles/lights/supercar_07_lights.params
 f9cc8ef8	vehicles/bodies/supercar_09/supercar_09_fw_low.model
+f9d1c348	sectors/powerplant.shaders
 f9d34d12	q199_rig1md.model
 f9d40625	ui/frontend/flash/createsave.gfx
 f9d5aab4	vehicles/handling/configs/musclecar_04.params
@@ -21945,6 +22091,7 @@ fa9132f5	powerplays/animations/downtown/post/pa01_c_b_anim_c_1_mpo5.model
 fa91b84e	vehicles/handling/configs/supercar_11.params
 fa9dd316	q272_rig1md.model
 fa9e41a6	powerplays/animations/downtown/pp08_skyscraper/pp08_skyswp3_a.mcl
+fa9fe8eb	sectors/powerplant.fxc
 faa9b22b	q229_rig2md.model
 faaa71b4	q087_rig1md.model
 fab11ca4	vehicles/frontend/bodies/truck_07/truck_07.shaderinst
@@ -22011,6 +22158,7 @@ fba1b995	powerplays/animations/docks/rca1_ship_launch/rca1_firstfloor_a.tex.crcs
 fba27c41	powerplays/animations/powerplant/post/pp06_pipes_mpo0.model
 fba30566	q233_rig3l.model
 fba38a19	vehicles/bodies/musclecar_14/musclecar_14_fw_high.shaders
+fba5b57b	sectors/nem_warehouse.fxc
 fbaa4f40	powerplays/animations/end_sequence/pp01_endsequenze/pga17_small_chunks_a.mcl
 fbab3578	powerplays/animations/graveyard/pp22_rock_blast_set5_z3/pp22_rockchargebits2_a.model
 fbb49367	powerplays/animations/graveyard/rc02_dam_rupture/rc02_lfacesec1_a.tex.crcs
