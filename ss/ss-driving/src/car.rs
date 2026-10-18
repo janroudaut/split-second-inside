@@ -276,6 +276,9 @@ pub struct Car {
     pub contacts: Option<crate::chassis_feed::Queue>,
     /// layer-table types of the impacts synthesised from the continuous collision in the last update (their "removal" comes one update later)
     toi_types: Vec<u32>,
+    /// Run the chassis filter and response on the impacts resolved by continuous collision, as Havok's added-callbacks would. Off: with the car as a single
+    /// box the wall rule rejects the nose-face point and a 62 mph wall hit no longer starts the crash motion (docs/36 section 11).
+    pub filter_toi_impacts: bool,
     /// linear and angular velocity at the end of the previous update: what the callback sees before the solver changes them
     prev_motion: (V3, V3),
     pub spec: CarSpec,
@@ -302,7 +305,7 @@ impl Car {
         let phantom = world.add_phantom(aabb_of(sim.phantom_box), info(LAYER_CARWHEELS, 0), Some(Box::new(RejectBody(body))));
         world.update_phantoms();
         let com_local = spec.com;
-        Car { contacts: None, toi_types: Vec::new(), prev_motion: (V3::ZERO, V3::ZERO), spec, com_local, body, phantom, sim }
+        Car { contacts: None, toi_types: Vec::new(), filter_toi_impacts: false, prev_motion: (V3::ZERO, V3::ZERO), spec, com_local, body, phantom, sim }
     }
 
     pub fn origin(&self, world: &World) -> V3 {
@@ -363,13 +366,18 @@ impl Car {
         self.refresh_listener(world);
     }
 
+    /// The spark records the chassis filter queued since the last call (`0x8da8b0`), for the effects and sound feeds.
+    pub fn take_sparks(&self) -> Vec<ss_vehicle::chassis_filter::SparkRecord> {
+        self.contacts.as_ref().and_then(|q| q.lock().ok().map(|mut s| std::mem::take(&mut s.sparks))).unwrap_or_default()
+    }
+
     /// The callback on every queued contact, newest first in `sim.events` as the original's list. **[inf]** the Havok contact record is rebuilt
     /// from the physics event: the direction points towards body A (`-normal`), `p0` / `p1` are the point velocities of A and B before the solve
     /// (the car's from the previous update), the gate byte is 1 and `+0xa8` stays at its initial -1; the property record the callback edits is dropped.
     fn feed_contacts(&mut self, world: &World, materials: &dyn MaterialMap) {
         use ss_vehicle::chassis_callback::{Body, Contact};
         use ss_vehicle::contact::OtherBody;
-        let Some(q) = &self.contacts else { return };
+        let Some(q) = self.contacts.clone() else { return };
         let (added, mut removed, kicks) = match q.lock() {
             Ok(mut s) => (std::mem::take(&mut s.added), std::mem::take(&mut s.removed), std::mem::take(&mut s.kicks)),
             Err(_) => return,
@@ -384,7 +392,7 @@ impl Car {
         }
         let mut hits: Vec<_> = added;
         // The continuous collision (TOI) resolves the impact without a manifold, so the listener never sees it: synthesise the event from the
-        // sweep. **[inf]** the point is the car's box face towards the other body, the impulse is not known, the filter and the response are not asked.
+        // sweep. **[inf]** the point is the car's box face towards the other body, the impulse is not known.
         let car_tf = world.body(self.body).tf;
         for t in world.toi_events().iter().filter(|t| t.body_a == self.body || t.body_b == self.body) {
             let car_is_a = t.body_a == self.body;
@@ -395,27 +403,39 @@ impl Car {
             let (la, lb) = (ss_physics::filter::layer(world.body(t.body_a).filter_info), ss_physics::filter::layer(world.body(t.body_b).filter_info));
             let ty = ss_physics::tables::COLLISION_TYPE[la as usize][lb as usize];
             self.toi_types.push(ty as u32);
-            hits.push((
-                ss_physics::contact::ContactEvent {
-                    body_a: t.body_a,
-                    body_b: t.body_b,
-                    user_a: 0,
-                    user_b: 0,
-                    layer_a: la,
-                    layer_b: lb,
-                    collision_type: ty,
-                    position: car_tf.pos + to_other * reach,
-                    normal: t.normal,
-                    dist: 0.0,
-                    key_a: 0,
-                    key_b: 0,
-                    friction: 0.0,
-                    restitution: 0.0,
-                    reject: false,
-                    impulse: 0.0,
-                },
-                true,
-            ));
+            let mut ev = ss_physics::contact::ContactEvent {
+                body_a: t.body_a,
+                body_b: t.body_b,
+                user_a: 0,
+                user_b: 0,
+                layer_a: la,
+                layer_b: lb,
+                collision_type: ty,
+                position: car_tf.pos + to_other * reach,
+                normal: t.normal,
+                dist: 0.0,
+                key_a: 0,
+                key_b: 0,
+                friction: 0.0,
+                restitution: 0.0,
+                reject: false,
+                mass: [world.body(t.body_a).mass(), world.body(t.body_b).mass()],
+                motion: [world.body(t.body_a).motion, world.body(t.body_b).motion],
+                inv_mass_scale: [1.0, 1.0],
+                impulse: 0.0,
+            };
+            // Havok reports the impacts of continuous collision through the same added-callbacks; see `filter_toi_impacts`
+            let gate = match q.lock() {
+                Ok(mut s) if self.filter_toi_impacts => {
+                    let g = crate::chassis_feed::judge(&mut s, self.body, &mut ev);
+                    if std::mem::take(&mut s.kicks) > 0 {
+                        self.sim.f.t189c = 0.25;
+                    }
+                    g
+                }
+                _ => true,
+            };
+            hits.push((ev, gate));
         }
         for (e, gate) in hits {
             let car_is_a = e.body_a == self.body;
