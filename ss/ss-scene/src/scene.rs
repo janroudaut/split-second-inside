@@ -371,6 +371,11 @@ impl Scene {
         self.missing.insert(unit, (view, false));
     }
 
+    /// A texture of the caller's for the 2D pixel sampler `unit`, used even when the material has its own (a car's composed `vehicle_diffuseMap`).
+    pub fn set_forced_view(&mut self, unit: u32, view: wgpu::TextureView) {
+        self.missing.insert(unit, (view, true));
+    }
+
     /// Sets an engine constant by its name in the material tables (`sslighting_radiosityTweaks`, ...); registers beyond the values
     /// the shader reads are ignored, missing ones stay zero.
     pub fn set_engine_constant(&mut self, name: &str, values: &[[f32; 4]]) {

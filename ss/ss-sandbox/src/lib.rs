@@ -16,6 +16,7 @@ pub mod input;
 pub mod lane;
 pub mod intro;
 pub mod letterbox;
+pub mod livery;
 pub mod offscreen;
 pub mod png;
 pub mod post;

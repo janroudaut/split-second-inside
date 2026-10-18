@@ -155,6 +155,28 @@ async fn load_car(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, 
     let mut scene = Scene::new(device, queue);
     scene.set_deform_points(device, queue, &points);
     scene.set_missing_texture(device, queue, 10, 0, true);
+    if std::env::var_os("SS_NO_LIVERY").is_none() {
+        let number = std::env::var("SS_NUMBER").ok().and_then(|v| v.parse().ok()).unwrap_or(o.slot as i32);
+        let stages = std::env::var("SS_LIVERY_STAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(0usize);
+        if let Some(img) = crate::livery::compose(a, car, number, &|_| stages) {
+            if let Some(path) = std::env::var_os("SS_LIVERY_DUMP") {
+                let _ = std::fs::write(path, crate::png::encode(img.width as u32, img.height as u32, &img.rgba));
+            }
+            let levels = img.mip_chain();
+            let data: Vec<u8> = levels.iter().flat_map(|l| l.rgba.iter().copied()).collect();
+            let t = wgpu::util::DeviceExt::create_texture_with_data(device, queue, &wgpu::TextureDescriptor {
+                label: Some("vehicle_diffuseMap"),
+                size: wgpu::Extent3d { width: img.width as u32, height: img.height as u32, depth_or_array_layers: 1 },
+                mip_level_count: levels.len() as u32,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            }, wgpu::util::TextureDataOrder::LayerMajor, &data);
+            scene.set_forced_view(10, t.create_view(&Default::default()));
+        }
+    }
     if let Some(r) = rig {
         car_constants(&mut scene, r, rig::palette(a, car, 0));
         let env = wgpu::util::DeviceExt::create_texture_with_data(device, queue, &wgpu::TextureDescriptor {

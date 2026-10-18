@@ -109,3 +109,20 @@ fn the_cage_points_rebuild_the_body_inside_its_node_boxes() {
     println!("FIG car.nodes_checked={checked} car.worst_box_error_m={worst:.4}");
     assert!(checked >= 15 && worst < 0.02, "worst {worst}");
 }
+
+/// `0x88ac50` stores the sun vector from the rig's turns and `0x8944a0` the scattering registers from `Lighting/ATV_LS` (docs/40 section 16).
+#[test]
+fn the_sun_vector_and_the_scattering_registers_follow_the_exe_formulas() {
+    let data = data_or_skip!();
+    let resident = common::resident(&data);
+    let (_, main, statics, stream) = common::levels(&data).into_iter().find(|l| l.0 == "downtown").unwrap();
+    let a = Archives { resident: &resident, main: &main, statics: &statics, stream: &stream };
+    let r = Rig::load(&a, "downtown", 'A').unwrap();
+    let (rot, el) = (-0.3612999f32 * std::f32::consts::TAU, 0.4022999f32 * std::f32::consts::FRAC_PI_2);
+    let want = [rot.sin() * el.cos(), -el.sin(), rot.cos() * el.cos()];
+    assert!(r.light.travel.iter().zip(want).all(|(x, y)| (x - y).abs() < 1e-4), "{:?} vs {want:?}", r.light.travel);
+    let s = r.light.scatter;
+    assert!((s[0][0] - (1.0 - (1.0 - 0.4784313) * 0.096 * 0.001)).abs() < 1e-7 && s[0][3] == 1.0);
+    assert!(s[1].iter().zip([0.0035, 2.33, 0.08, 70.0]).all(|(x, y)| (x - y).abs() < 1e-6), "{:?}", s[1]);
+    assert!((s[2][0] - 0.0944559).abs() < 1e-6 && (s[3][2] - 0.1098039).abs() < 1e-6);
+}
