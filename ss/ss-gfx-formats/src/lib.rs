@@ -3,6 +3,9 @@
 #![forbid(unsafe_code)]
 
 pub mod action;
+pub mod bink;
+mod bink_tables;
+pub mod bink_video;
 mod coverage;
 mod file;
 mod reader;
