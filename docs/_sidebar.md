@@ -40,6 +40,7 @@
 - [38 — Reference captures](38-reference-captures.md)
 - [39 — The first lap](39-first-lap.md)
 - [40 — The lit picture](40-lighting.md)
+- [42 — Audio and the ss-audio crate](42-audio.md)
 - [41 — A race for the sandbox](41-race-state.md)
 - Review
   - [Review plan](review/00-plan.md)

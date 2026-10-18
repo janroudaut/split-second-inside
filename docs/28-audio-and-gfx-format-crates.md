@@ -54,6 +54,7 @@ Consequences:
 - **[obs]** Against ffmpeg on eight samples (mono and stereo at 22050, 32000, 44100 and 48000 Hz; checked by the Python check when ffmpeg is installed): same frame count,
   RMS within 0.2 %, peak within 16 LSB; sample by sample on four of them, the difference after rounding to 16 bits is at most **1 LSB** (on about 25 % of the samples). The
   Rust test locks frames, RMS and peak against the ffmpeg numbers, and an FNV-1a hash of the 16-bit output of each sample (`pcm_hash`) as a regression guard.
+- **[obs]** Frames with scalefactor index 63 (forbidden by the standard) occur in the data (`debug_collision` and others); the decoder first rejected them and failed on those samples, it now reads them with the formula's value as FMOD and ffmpeg do, and all 422 samples decode ([doc 42](42-audio.md) §1.1).
 - The original decoder is FMOD's. Bit-exact equality with it is neither claimed nor needed **[inf]**.
 
 ### 1.3 FEV1 event projects (7 files)

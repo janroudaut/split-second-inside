@@ -15,3 +15,11 @@ ssark.workspace = true
 wgpu = { workspace = true, features = ["vulkan", "gles", "dx12", "metal"] }
 winit = "0.30"
 pollster = "1"
+ss-audio = { path = "../ss-audio", optional = true }
+ss-audio-formats = { path = "../ss-audio-formats", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+cpal = { version = "0.18", optional = true }
+
+[features]
+audio = ["dep:ss-audio", "dep:ss-audio-formats", "dep:cpal"]

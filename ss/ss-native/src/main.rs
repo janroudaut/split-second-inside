@@ -8,6 +8,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg(all(windows, feature = "audio"))]
+mod audio;
 mod sandbox;
 
 use ss_display::{AdapterDesc, Api, Caps, Kind, Pacer, Pacing, Pref, PresentMode, RateSetting};
@@ -40,6 +42,8 @@ struct Game {
     session: ss_sandbox::Session,
     visual: ss_sandbox::visual::Visual,
     view: u32,
+    #[cfg(all(windows, feature = "audio"))]
+    audio: Option<audio::EngineAudio>,
 }
 
 /// The keyboard is a virtual pad with this id.
@@ -72,6 +76,10 @@ impl DisplayHost for Host {
             let b = ss_sandbox::input::buttons(&self.state);
             for _ in 0..ticks {
                 g.session.tick_with(&c, b);
+            }
+            #[cfg(all(windows, feature = "audio"))]
+            if let (Some(a), Some(t)) = (&mut g.audio, &g.session.last) {
+                a.feed(t.report.speed_mph, c.throttle, ticks as f32 / 60.0);
             }
             if let (Some(last), Some(t)) = (&mut self.pad_debug, &g.session.last) {
                 if last.elapsed() >= Duration::from_secs(1) {
@@ -210,7 +218,9 @@ impl ApplicationHandler for App {
                 let options = ss_sandbox::Options { race: true, ..self.sandbox.options() };
                 let session = ss_sandbox::Session::new(&a, &options)?;
                 let visual = pollster::block_on(ss_sandbox::visual::Visual::new(renderer.device(), renderer.queue(), &a, renderer.size(), renderer.format(), &options));
-                Ok(Game { session, visual, view: self.sandbox.view.unwrap_or(0) })
+                #[cfg(all(windows, feature = "audio"))]
+                let audio = self.sandbox.game_dir.clone().or_else(|| std::env::var_os("SS_GAME_DIR").map(Into::into)).and_then(|d| audio::EngineAudio::open(&d, a.resident).map_err(|e| eprintln!("no engine sound: {e}")).ok());
+                Ok(Game { session, visual, view: self.sandbox.view.unwrap_or(0), #[cfg(all(windows, feature = "audio"))] audio })
             });
             match g {
                 Ok(g) => {

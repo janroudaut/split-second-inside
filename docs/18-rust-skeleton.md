@@ -38,6 +38,7 @@ flowchart TD
 | `ss-rewind` | Time rewind rings and state machine, pure. `docs/26`. |
 | `ss-camera` | Camera state, Tripod behaviours, blenders, modes and CameraDirector plan grammar, pure. `docs/27`. |
 | `ss-audio-formats` | Decoders for the audio data (FSB4/FEV1 banks, mixer XML), bytes in, no playback. `docs/28`. |
+| `ss-audio` | Playback core, no I/O and no dependency: mixer (voices, loops, resampling, pan), 3D positioning, event/parameter model with curves, gear-table engine sound, `AudioBackend` trait; the `cpal` backend is in `ss-native` (feature `audio`, Windows). `docs/42`. |
 | `ss-gfx-formats` | Decoder for the Scaleform GFx movies (tags, ActionScript 1/2 bytecode), bytes in, no drawing. `docs/28`. |
 | `ss-gfx-vm` | ActionScript 1/2 virtual machine for the GFx movies on top of `ss-gfx-formats`, no rendering. Documentation chapter pending **[?]**. |
 | `ss-display` | Display plan from a user setting and a capability report; adapter ranking with a hybrid-laptop policy. `docs/32`. |

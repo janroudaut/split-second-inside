@@ -97,6 +97,26 @@ if subprocess.run(["which", "ffmpeg"], capture_output=True).returncode == 0:
 else:
     print("SKIP ffmpeg absent")
 
+
+# --- events (FEV1) -----------------------------------------------------------------------------------------------
+r = cargo("run", "--release", "-q", "-p", "ss-audio", "--example", "list_events")
+check("list_events parses the 7 projects", r.returncode == 0 and r.stdout.strip() == "255 events", r.stdout.strip() + r.stderr[-200:])
+ev = list(csv.DictReader(open(OUT + "/events.tsv"), delimiter="\t"))
+music = [e for e in ev if e["project"] == "Music"]
+tracks = sorted({e["group"] for e in music if e["group"].startswith("/InGame_Track_")})
+check("Music project: 109 events; 14 InGame_Track groups (01-12, 14, 15) of RaceSection01-03 + RaceSectionDash + ResultScreen",
+      len(music) == 109 and len(tracks) == 14 and all(sorted(e["event"] for e in music if e["group"] == t) == ["RaceSection01", "RaceSection02", "RaceSection03", "RaceSectionDash", "ResultScreen"] for t in tracks), str(len(tracks)))
+check("Survival_Track and Airstrike_Track: RaceSection01-07 + SuddenDeath + ResultScreen (9 events each)",
+      all(sorted(e["event"] for e in music if e["group"] == g) == sorted(["RaceSection0%d" % i for i in range(1, 8)] + ["SuddenDeath", "ResultScreen"]) for g in ("/Survival_Track", "/Airstrike_Track")), "")
+params = sorted({(e["project"], e["params"]) for e in ev if e["params"]})
+check("the only event parameters in the shipped .fev files are speed/Speed (particles, tyres) and param00 (2 menu events): no RPM or load parameter in FMOD",
+      params == [("DEBUG_Surface", "Speed"), ("DEBUG_particles", "speed"), ("FrontEndMenu", "param00")], str(params))
+check("only two events mention engine, rpm or motor: StartGrid/EngineBlips and TELESCOPIC_CRANE/ENGINE (the crane power-play, which plays TruckEngine); no car engine event: the car engine is the Tonic engine",
+      sorted(e["group"] + "/" + e["event"] for e in ev if re.search(r"engine|rpm|motor", e["group"] + e["event"], re.I)] == ["/StartGrid/EngineBlips", "/TELESCOPIC_CRANE/ENGINE"], "")
+eng = [m for m in man if re.search(r"engine", m["name"], re.I)]
+check("the banks hold three engine recordings only: TruckEngine (generic power plays), jet engine idle loop (airport), ferry engine loop (docks)",
+      sorted((m["bank"], m["name"]) for m in eng) == [("airport_streamed", "jet engine idle loop.wav"), ("debug_genericpowerplays", "TruckEngine.wav"), ("docks_streamed", "ferry engine loop.wav")], str([(m["bank"], m["name"]) for m in eng]))
+
 # --- engine sweep --------------------------------------------------------------------------------------------------
 import wave
 
