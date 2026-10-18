@@ -505,3 +505,9 @@ Chronological. Format: *what happened → cause → fix*.
 384. **Wrong operand reads in the chassis callback (vehicle)**: a `lea` misread against push depth in a scripted hook, and operand `b.x` read as `b.z` in type 1. The replay caught both.
 385. **Untested golden branches in the chassis callback (vehicle)**: the first golden file never took the type 9 inner branch. A histogram exposed it; the generator now biases object kinds.
 386. **Feed semantics of the chassis callback (vehicle)**: the first feed ran the callback every solver step, leaving counters raised. It runs once per new contact point.
+387. **'The chase camera has no data' (cameras, docs/39 section 6, docs/review/cameras.md)**: absence from the named-entry lookup was taken as proof, but the files are unnamed entries of resident.ark (`vehicles/cameras/chasecameras/<name>.params`, hash h*31+c of the lowercase path). Path rule and hash found, docs corrected.
+388. **Inferred chase constants wrong (cameras)**: 55 degrees, 6 m and 2.2 m were guesses: the FoV runs from 40.2 to about 75 degrees on the speed curve and the offsets are -7.625 and 0.992 (MuscleChaseLowEnd). Data-driven camera now.
+389. **An x/z swap assumed in the exe matrices (cameras)**: a misreading of temporary names, not an exe quirk. Closed-form `pose()`.
+390. **Look-yaw and roll fractions read as `min` (cameras)**: they use `max(1, rate*dt)`. Found via the oracle.
+391. **Registry group labels and ranges wrong for some settings (cameras)**: Elevation ramp group labels wrong; the file ranges are stale for 4 settings (Distance/HeightChangeMaximum, FocalPoint ChangeWithSpeed MaximumChange, Drift UpScaleFactor). The registry uses the code ranges.
+392. **Vehicle database id attribute is lowercase (cameras)**: the first lookup used `ID=` and failed.
