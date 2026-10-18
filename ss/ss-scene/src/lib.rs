@@ -2,6 +2,7 @@
 //! original pass order (docs/37). Pure wgpu, no I/O; the caller hands over parsed models and streams.
 #![forbid(unsafe_code)]
 
+pub mod effects;
 pub mod graph;
 pub mod lighting;
 pub mod particles;

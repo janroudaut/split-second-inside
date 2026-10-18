@@ -59,6 +59,9 @@ pub struct Visual {
     /// Powerplays (docs/46), off unless a caller sets it.
     pub powerplay: Option<crate::powerplay::Layer>,
     particle_pass: ss_scene::particles::ParticlePass,
+    /// Motion blur and depth of field (docs/48 section 6), built when `SS_MB` or `SS_DOF` is set.
+    effects: Option<(ss_scene::effects::Effects, Option<f32>, Option<ss_scene::effects::Dof>)>,
+    prev_cam: RefCell<Option<ss_scene::Camera>>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -360,7 +363,7 @@ impl Visual {
             _ => None,
         };
         let (resolve, resolve_bind, mode) = resolve_pass(device, &targets, format, &lum);
-        Visual { far, prof: crate::prof::Prof::from_env(), sectors: map, shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats, powerplay: None, particle_pass: ss_scene::particles::ParticlePass::new(device, 4096) }
+        Visual { far, prof: crate::prof::Prof::from_env(), sectors: map, shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats, powerplay: None, particle_pass: ss_scene::particles::ParticlePass::new(device, 4096), effects: effects_from_env(device, size), prev_cam: RefCell::new(None) }
     }
 
     pub fn resize(&mut self, device: &wgpu::Device, format: wgpu::TextureFormat, size: (u32, u32)) {
@@ -515,6 +518,13 @@ impl Visual {
             lap("light+forward");
             enc = device.create_command_encoder(&Default::default());
         }
+        if let (true, Some((fx, mb, dof))) = (lit, &self.effects) {
+            queue.submit([enc.finish()]);
+            let prev = self.prev_cam.replace(Some(cam));
+            let mb = mb.zip(prev.as_ref()).map(|(g, p)| ss_scene::effects::MotionBlur::from_cameras(p, &cam, (w, h), g));
+            fx.encode(device, queue, &self.targets, &cam, mb.as_ref(), dof.as_ref());
+            enc = device.create_command_encoder(&Default::default());
+        }
         let posted = lit && self.post.as_ref().is_some_and(|p| p.borrow_mut().encode(&mut enc, &self.targets.hdr, target, self.format).is_ok());
         if lit && !posted {
             self.lum.encode(device, &mut enc, &self.targets);
@@ -535,6 +545,20 @@ impl Visual {
             p.end_frame();
         }
     }
+}
+
+/// `SS_MB=<gain>` (velocity multiplier x blur amount; the data's base file gives 8 x 0.5) and `SS_DOF=1` (the Start Grid state's distances) or
+/// `SS_DOF=near,mid1,mid2,far,blur`.
+fn effects_from_env(device: &wgpu::Device, size: (u32, u32)) -> Option<(ss_scene::effects::Effects, Option<f32>, Option<ss_scene::effects::Dof>)> {
+    let mb = std::env::var("SS_MB").ok().map(|v| v.parse::<f32>().unwrap_or(4.0));
+    let dof = std::env::var("SS_DOF").ok().map(|v| {
+        let n: Vec<f32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+        match n[..] {
+            [a, b, c, d, e] => ss_scene::effects::Dof::from_focus(a, b, c, d, e, 1.0),
+            _ => ss_scene::effects::Dof::from_focus(2.0, 3.0, 5.0, 10000.0, 1.6, 1.0),
+        }
+    });
+    (mb.is_some() || dof.is_some()).then(|| (ss_scene::effects::Effects::new(device, size), mb, dof))
 }
 
 fn resolve_pass(device: &wgpu::Device, t: &Targets, format: wgpu::TextureFormat, lum: &Lum) -> (wgpu::RenderPipeline, wgpu::BindGroup, wgpu::Buffer) {
