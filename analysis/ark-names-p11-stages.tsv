@@ -1,19 +1,106 @@
 stage	grade	new	candidates	chance_hits_bound
-vehicledatabase ChaseCamFile	A	8	9	0.0000
-car models bodies/%s/%s_{high,low}.model	A	96	168	0.0002
+vehicledatabase ChaseCamFile	A	9	9	0.0000
+car models bodies/%s/%s_{high,low}.model	A	96	168	0.0003
 car models frontend/bodies/%s/%s.model	A	47	84	0.0001
 Vehicles/CrashState/Generic.params	A	1	1	0.0000
 skydome/<Filename>.model	A	11	11	0.0000
 lightrigs/<rig>/<rig>.params	A	10	12	0.0000
-lightrigs/<rig>/<rig> variants	A	0	38	0.0002
-template propagation over car id	A	12	3052	0.0189
-template propagation over level	B	6	21417	0.1330
+lightrigs/<rig>/<rig> variants	A	1	38	0.0002
+template propagation over car id	A	9	1090	0.0068
+template propagation over level	B	6	10593	0.0658
 vehicles/handling/configs/<name>.params	A	67	69	0.0000
 vehicles/handling/configs/<name>.rdata	A	39	69	0.0000
 vehicles/bodies/<car>/coronas.params	A	30	109	0.0000
-directory header x known dirs x stems	A	99	84279212	0.0196
-sibling extensions of P11 stems r0	A	604	11550	0.0493
-sibling extensions of P11 stems r1	A	0	11550	0.0477
-template propagation over car id (after siblings)	A	54	5014	0.0311
-template propagation over level (after siblings)	B	0	22396	0.1390
-sibling extensions of P11 stems r2	B	0	13170	0.0542
+directory header x known dirs x stems	A	152	21513152	0.0050
+sibling .params of P11 stems r0	A	0	438	0.0001
+sibling .xml of P11 stems r0	A	0	438	0.0001
+sibling .txt of P11 stems r0	A	0	438	0.0002
+sibling .gfx of P11 stems r0	A	0	438	0.0000
+sibling .powerplays of P11 stems r0	A	0	438	0.0002
+sibling .triggers of P11 stems r0	A	0	438	0.0002
+sibling .entities of P11 stems r0	A	0	438	0.0002
+sibling .data of P11 stems r0	A	0	438	0.0002
+sibling .crcs of P11 stems r0	A	0	438	0.0002
+sibling .gbx of P11 stems r0	A	0	438	0.0002
+sibling .fev of P11 stems r0	A	0	438	0.0000
+sibling .fsb of P11 stems r0	A	0	438	0.0000
+sibling .rdata of P11 stems r0	A	0	438	0.0002
+sibling .maincoll of P11 stems r0	A	0	438	0.0002
+sibling .hkcoll of P11 stems r0	A	0	438	0.0002
+sibling .highlighttags of P11 stems r0	A	0	438	0.0002
+sibling .ark of P11 stems r0	A	0	438	0.0002
+sibling .bik of P11 stems r0	A	0	438	0.0002
+sibling .csv of P11 stems r0	A	0	438	0.0002
+sibling .tex.crcs of P11 stems r0	A	0	438	0.0002
+sibling .texture.crcs of P11 stems r0	A	0	438	0.0002
+sibling .streamtex of P11 stems r0	A	0	438	0.0002
+sibling .hk of P11 stems r0	A	0	438	0.0002
+sibling .stream of P11 stems r0	A	0	438	0.0002
+sibling .model.stream of P11 stems r0	A	47	438	0.0005
+sibling .model of P11 stems r0	A	0	438	0.0007
+sibling .shaderinst of P11 stems r0	A	163	438	0.0004
+sibling .shaders of P11 stems r0	A	163	438	0.0001
+sibling .fxc of P11 stems r0	A	162	438	0.0001
+sibling .textures of P11 stems r0	A	70	438	0.0001
+sibling .params of P11 stems r1	A	0	438	0.0001
+sibling .xml of P11 stems r1	A	0	438	0.0001
+sibling .txt of P11 stems r1	A	0	438	0.0002
+sibling .gfx of P11 stems r1	A	0	438	0.0000
+sibling .powerplays of P11 stems r1	A	0	438	0.0002
+sibling .triggers of P11 stems r1	A	0	438	0.0002
+sibling .entities of P11 stems r1	A	0	438	0.0002
+sibling .data of P11 stems r1	A	0	438	0.0002
+sibling .crcs of P11 stems r1	A	0	438	0.0002
+sibling .gbx of P11 stems r1	A	0	438	0.0002
+sibling .fev of P11 stems r1	A	0	438	0.0000
+sibling .fsb of P11 stems r1	A	0	438	0.0000
+sibling .rdata of P11 stems r1	A	0	438	0.0002
+sibling .maincoll of P11 stems r1	A	0	438	0.0002
+sibling .hkcoll of P11 stems r1	A	0	438	0.0002
+sibling .highlighttags of P11 stems r1	A	0	438	0.0002
+sibling .ark of P11 stems r1	A	0	438	0.0002
+sibling .bik of P11 stems r1	A	0	438	0.0002
+sibling .csv of P11 stems r1	A	0	438	0.0002
+sibling .tex.crcs of P11 stems r1	A	0	438	0.0002
+sibling .texture.crcs of P11 stems r1	A	0	438	0.0002
+sibling .streamtex of P11 stems r1	A	0	438	0.0002
+sibling .hk of P11 stems r1	A	0	438	0.0002
+sibling .stream of P11 stems r1	A	0	438	0.0002
+sibling .model.stream of P11 stems r1	A	0	438	0.0005
+sibling .model of P11 stems r1	A	0	438	0.0007
+sibling .shaderinst of P11 stems r1	A	0	438	0.0004
+sibling .shaders of P11 stems r1	A	0	438	0.0001
+sibling .fxc of P11 stems r1	A	0	438	0.0001
+sibling .textures of P11 stems r1	A	0	438	0.0001
+template propagation over car id (after siblings)	A	52	2943	0.0183
+template propagation over level (after siblings)	B	0	11561	0.0718
+sibling .params of P11 stems r2	A	0	490	0.0001
+sibling .xml of P11 stems r2	A	0	490	0.0001
+sibling .txt of P11 stems r2	A	0	490	0.0002
+sibling .gfx of P11 stems r2	A	0	490	0.0000
+sibling .powerplays of P11 stems r2	A	0	490	0.0002
+sibling .triggers of P11 stems r2	A	0	490	0.0002
+sibling .entities of P11 stems r2	A	0	490	0.0002
+sibling .data of P11 stems r2	A	0	490	0.0002
+sibling .crcs of P11 stems r2	A	0	490	0.0002
+sibling .gbx of P11 stems r2	A	0	490	0.0002
+sibling .fev of P11 stems r2	A	0	490	0.0000
+sibling .fsb of P11 stems r2	A	0	490	0.0000
+sibling .rdata of P11 stems r2	A	0	490	0.0002
+sibling .maincoll of P11 stems r2	A	0	490	0.0002
+sibling .hkcoll of P11 stems r2	A	0	490	0.0002
+sibling .highlighttags of P11 stems r2	A	0	490	0.0002
+sibling .ark of P11 stems r2	A	0	490	0.0002
+sibling .bik of P11 stems r2	A	0	490	0.0002
+sibling .csv of P11 stems r2	A	0	490	0.0002
+sibling .tex.crcs of P11 stems r2	A	0	490	0.0002
+sibling .texture.crcs of P11 stems r2	A	0	490	0.0002
+sibling .streamtex of P11 stems r2	A	0	490	0.0002
+sibling .hk of P11 stems r2	A	0	490	0.0002
+sibling .stream of P11 stems r2	A	0	490	0.0002
+sibling .model.stream of P11 stems r2	A	0	490	0.0005
+sibling .model of P11 stems r2	A	0	490	0.0008
+sibling .shaderinst of P11 stems r2	A	0	490	0.0004
+sibling .shaders of P11 stems r2	A	0	490	0.0001
+sibling .fxc of P11 stems r2	A	0	490	0.0001
+sibling .textures of P11 stems r2	A	0	490	0.0001

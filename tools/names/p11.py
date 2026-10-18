@@ -23,6 +23,9 @@ class R(_R):
             return bool(CLEAN.match(path)) and self.t.get(x, {"bin"}) == {"bin"}
         return super().ok(path, x)
 
+    def add(self, path, method, grade):
+        return super().add(path, "P11 " + method, grade)
+
 ROOT = lib.ROOT
 OUT = ROOT + "/analysis/ark-names-p11.tsv"
 M32 = np.uint64(0xFFFFFFFF)
@@ -64,9 +67,8 @@ def main():
     r = R()
     rows = table()
     for t in rows:
-        if t["grade"] != "C":
+        if (t["grade"] not in ("B", "C") or t["method"].startswith("level rule")) and not t["method"].startswith("P11 "):
             r.found[int(t["hash"], 16)] = (t["path"], t["method"], t["grade"])
-    base_found = set(r.found)
     N = len(r.u)
     db = vdb()
 
@@ -156,21 +158,23 @@ def main():
     # 5. sibling extensions of the stems found by this run
     ext_all = [e for e in resolve.TEXT_EXT + list(resolve.TYPED) if e]
     for rnd in range(2):
-        stems = sorted({p.split(".")[0] for x, (p, m, g) in r.found.items() if x not in base_found and "." in p.rsplit("/", 1)[-1]})
+        stems = sorted({p.split(".")[0] for x, (p, m, g) in r.found.items() if m.startswith("P11 ") and "." in p.rsplit("/", 1)[-1]})
         before = len(r.found)
-        r.cross(f"sibling extensions of P11 stems r{rnd}", "auto", stems, ext_all, targets=len(r.left()))
+        for e in ext_all:
+            r.cross(f"sibling {e} of P11 stems r{rnd}", "auto", stems, [e], targets=r.targets_for(e))
         if len(r.found) == before:
             break
     prop(" (after siblings)")
-    stems = sorted({p.split(".")[0] for x, (p, m, g) in r.found.items() if x not in base_found and "." in p.rsplit("/", 1)[-1]})
-    r.cross("sibling extensions of P11 stems r2", "auto", stems, ext_all, targets=len(r.left()))
+    stems = sorted({p.split(".")[0] for x, (p, m, g) in r.found.items() if m.startswith("P11 ") and "." in p.rsplit("/", 1)[-1]})
+    for e in ext_all:
+        r.cross(f"sibling {e} of P11 stems r2", "auto", stems, [e], targets=r.targets_for(e))
     return r
 
 
-def write(r, base_found):
+def write(r):
     rows = []
     for x, (path, method, grade) in sorted(r.found.items()):
-        if x in base_found:
+        if not method.startswith("P11 "):
             continue
         arks = sorted(r.u[x])
         grp = sorted({lib.group(a) for a in arks})
@@ -182,9 +186,8 @@ def write(r, base_found):
 
 
 if __name__ == "__main__":
-    base = {int(t["hash"], 16) for t in table() if t["grade"] != "C"}
     r = main()
-    rows = write(r, base)
+    rows = write(r)
     with open(ROOT + "/analysis/ark-names-p11-stages.tsv", "w") as f:
         f.write("stage\tgrade\tnew\tcandidates\tchance_hits_bound\n")
         for st in r.stats:

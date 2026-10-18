@@ -2,7 +2,7 @@
 
 Dry run by default: prints what would change. `--apply` writes. The 8 hash-validated names that contradict grade C rows
 of ark-names.tsv are not in the levels table (see tools/names/levels.py stderr); removing those chance hits is a separate
-decision. A row in the levels table that meets a non-C row with another path is never written. After `--apply` rerun
+decision. A row that meets an existing row of an equal or higher grade (L ranks above A) with another path is never written; a lower-grade row (C, or B against A) is replaced. After `--apply` rerun
 `python3 specs/checks/check_names.py` and `check_doc_figures.py`: the counts of docs/03 move (stream group 8 -> 5,413 resolved).
 """
 import collections
@@ -14,6 +14,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
+RANK = {"C": 0, "B": 1, "A": 2}
 GAME = "/mnt/c/Program Files (x86)/Disney Interactive Studios/Split Second"
 
 
@@ -47,10 +48,10 @@ def main():
             if rows[h].split("\t")[1] == r.split("\t")[1]:
                 rows[h] = r if rows[h].split("\t")[5] == r.split("\t")[5] else rows[h]
                 continue
-            if rows[h].split("\t")[5] != "C":
-                print("KEEP (existing row is not grade C):", rows[h].split("\t")[:2], "vs", r.split("\t")[1])
+            if RANK.get(rows[h].split("\t")[5], 9) >= RANK[f[5]]:
+                print("KEEP (existing row is not of a lower grade):", rows[h].split("\t")[:2], "vs", r.split("\t")[1])
                 continue
-            print("REPLACE grade C", rows[h].split("\t")[:2], "->", r.split("\t")[1])
+            print(f"REPLACE grade {rows[h].split(chr(9))[5]}", rows[h].split("\t")[:2], "->", r.split("\t")[1])
             replaced += 1
         else:
             added += 1
