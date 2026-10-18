@@ -241,6 +241,28 @@ one label per platform. **[obs]** The two labels `ATV Net Manager: Update PS3` a
 - **[?]** The stale figure of 931 shaders in `docs/09`, `docs/11`, `docs/15` and `docs/18` against the 1,271 measured here: the older count came from an
   earlier extraction whose scope was not recorded (925 shaders are in `resident` alone).
 
+## 9b. What the port did on each platform (phase 2)
+
+The chapter so far read the traces of three consoles in a PC build. The port itself now runs on three hosts, and each has measurements. Sources: [`docs/32`](../32-display-and-adapter.md), [`docs/38`](../38-reference-captures.md), [`docs/45`](../45-web-build.md), [`docs/47`](../47-frontend-settings.md).
+None of the console presets of §2.2 is a default; all the figures below are for the PC target, and every one was measured on one machine each (a Windows laptop with an Intel Iris Xe, an NVIDIA RTX 3070 Ti and a 240 Hz panel, or software rendering under WSL), so none is a claim about other hardware **[?]**.
+
+| Host | What runs | Measured | Mark |
+|---|---|---|---|
+| Original, Windows | the unmodified game, observed from outside (screenshots, scancodes, file listings; nothing injected, nothing written to the install) | window 3.56 s after start; client area 2560 x 1600 on a screen reporting 2048 x 1280 at 125 % scaling (the game creates its window at the physical size); distinct frames reach the screen at **29.7 to 30.0 per second** in the menu and on the grid, and 29.91 per second while driving (2,500 grabs, median gap 33.3 ms, p90 45.7 ms) | [obs] (run) |
+| `ss-native`, Windows (DX12) | winit loop, `DisplayLoop`, `gilrs` pads, `cpal`/WASAPI sound | mean rate equals the target at 30, 60, 120, 144, 165, 240 Hz and uncapped (30.00, 60.00, 120.01, 144.02, 165.00, 240.02, 479.95 fps over 600 frames), simulation 59.5 to 60.1 ticks per second at every setting | [obs] |
+| `ss-native`, WSL | llvmpipe, offscreen and window | pictures and replay files; the display reported 59.99 Hz under WSLg | [obs] |
+| `ss-web`, Chrome 155 | a module worker over `OffscreenCanvas`, WebGPU through wgpu, the folder picked in the page | 116.8 fps on an Intel Iris Xe at the default canvas after the sector rule (11.5 before), loads in 23.6 s; Firefox and Safari not tried | [obs] / [?] |
+
+What follows from the data:
+
+- **The original's presentation rate is 30 per second, observed [obs].** That agrees with chapter 3 §8.1 (a 1/30 s slice, two 1/60 s ticks) and with the port's default `original` setting (30 fps target, two ticks per frame). It is a rate seen from outside; it does not say what the simulation does, and the
+  `Present` interval option byte is not read by this measurement **[?]**. Display rates above 30 are options, off by default (decision C9): any rate the monitor exposes is accepted, capped by what the adapter and display offer.
+- **Ticks stay at 60 per second whatever the display** [obs]: the replay file of a scripted drive is byte-identical at 30, 60, 144, 240 Hz and uncapped (`docs/39`); with a 240 Hz panel the frame intervals spread from 1.7 to 6.8 ms (the panel quantises at 4.17 ms), which is the panel and not a pacing error; an earlier 6 % overshoot at 144 Hz was a measurement artefact (the start-up time had been estimated).
+- **Adapter choice is a policy, not a guess about the original** [inf]: the original lists no adapters (Direct3D 9); the port ranks by device type, then API, then index, prefers the discrete GPU on a hybrid laptop, and treats `llvmpipe`, `softpipe`, `swiftshader` and the Microsoft Basic Render Driver as CPU. In the browser the three WebGPU power preferences all return the Intel GPU on that laptop, so the web build cannot select the NVIDIA one **[obs]**.
+- **The browser is a first-class target, with limits [obs].** The same `Visual` code runs natively and in the worker; BC textures go to the GPU when the device offers `TEXTURE_COMPRESSION_BC`, otherwise a CPU decoder uploads RGBA (mean difference 0.011 of 255 on 618 of 618 textures); the WebGL2 fallback does not work (the 'depth copy' pass loads from a depth texture, which GLSL does not allow);
+  the archives (1.75 GB for downtown) are never read whole, hence the lazy reads of chapter 12 §9b. Input comes from the keyboard, the Gamepad API through `gilrs` and a touch overlay whose options (mode, scale, opacity, left-handed layout, haptics) are stored in `localStorage`; `left_handed` was driven in Chrome, `scale`, `opacity` and the vibration were not.
+- **Where the console legacy of §2 to §7 shows up in the port.** The default mixer preset stays the original's; the shader constants named `…Tex360` are declared; `r0108` is read high word first. No PS3 or Xbox 360 code path was ported, as §8 item 4 said.
+
 ## 10. Checks that lock this chapter's numbers
 [`specs/checks/check_chapters_0_15_16_17.py`](../../specs/checks/check_chapters_0_15_16_17.py) (platform section): sixteen console strings (bytes, address, reference
 functions), the four `Tex360` slots and `MB_matMotion360`, two profiler labels, the eight Quazal console classes, the 16 shadow names and the
