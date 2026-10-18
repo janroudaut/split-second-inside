@@ -311,10 +311,9 @@ which slice plays.
 
 The per-update mixer `0x8a1740` (debug print `rpm [%.2f] rpm rate-of-change [%.2f] load [%.2f] targetNumSamples [%u]`) works from a normalised `rpm` and a `load`
 (both 0..1, both rate-limited): the `Accel` sweep is mixed at `load`, the `OverRun` sweep at `1 - load`, and the target grain length is
-`(longest - shortest) x (1 - rpm) + shortest` samples, so a higher RPM plays shorter grains of the recording. Each scheduled piece is a `GrainJob` with a fade-in, a fade-out and
+`1 / ((1/longest - 1/shortest) x (1 - rpm) + 1/shortest)` samples (linear in the reciprocal; corrected on 2026-10-18 after the update was run on the executable's bytes), so a higher RPM plays shorter grains of the recording. Each scheduled piece is a `GrainJob` with a fade-in, a fade-out and
 an `isReversed` flag. The two channels then go through the per-aggression-band volumes, low-pass, band-pass and saturation of the settings. **[obs]** code, **[inf]** the constants.
-The port's reading and a rendered sweep are in `docs/42` section 6.5. Still **[?]**: the grain-selection and fade rules of `0x8a2d70` (806 lines), when a reversed grain is
-used, the scheduling of the one-shots and the loops, and the meaning of the one-shot `kind` values (0 to 9, a name table at `0xd47af8` has 8 names).
+The scheduler `0x8a2d70` (grain choice, window of five grains, cross-fades, two looping voices, 32-job cap) is decoded and its transcription equals the executable on 1,056 run steps: `docs/42` sections 6.4 and 6.7 to 6.9. The one-shot `kind` indexes ten trigger slots (0 to 9; the name table at `0xd47af8` has 8 names). Still **[?]**: who raises the triggers (the state machine), the kinds 8 and 9, and the filters after the sum (`docs/42` section 6.10).
 
 The same archive holds the AI cars' side: `audio/release/vehicles/cpu/<car>.fev` (30 files) each define one event `Tonic/<car>` and one 7.4 to 10.1 s mono recording
 (`tonic_source/Supercar_04_MR2_Flat4_v4.wav` and so on, named after the real car the studio recorded) **[obs]**. That AI cars play those events and the player's car the grain banks
@@ -439,7 +438,7 @@ The import-level view of FMOD and Bink (92 of 1,114 and 16 of 71 exports, studio
   recording's source platform.
 - ~~**[?]** The format of `FSB4` *samples* (header mode `0x40`, codecs)~~ — answered: Layer II, 422 of 422 samples on disk and 1,157 in the resident archive decode (`docs/42`). **[?]** remains for the `FEV1` event tails (curves, parameter ranges, envelopes) and for 6 files the parsers do not read (§7.5).
 - **[?]** Mixer curve interpolation, the mapping of the XML DSP tags to classes, case sensitivity, the Patch Bay's game-parameter names.
-- ~~**[?]** The 71 cars without a `Tonic` bundle~~ — the count was 50 vehicle names, not 71 (30 bundles exist, §6). **[?]** Which bundle each of the 80 vehicle names plays, what the 50 others play, and the `Tonic` grain scheduler `0x8a2d70` with its filters.
+- ~~**[?]** The 71 cars without a `Tonic` bundle~~ — the count was 50 vehicle names, not 71 (30 bundles exist, §6). ~~Which bundle each of the 80 vehicle names plays~~ — the `AudioFile` attribute of `vehicledatabase.xml` (84 cars, 27 bundles; `docs/42` section 6.8) — and the `Tonic` grain scheduler `0x8a2d70`, now decoded. **[?]** The filters after the sum and the triggers of the one-shots (`docs/42` section 6.10).
 - **[?]** The slow branch of `cAudioManager::Update` (every 101 passes) and the second `LLAudio2::Update` call in `0x7f1a50`.
 - **[?]** Network sound (`cVoiceChatDOHandler`): outside FMOD according to the imports, channel not studied.
 

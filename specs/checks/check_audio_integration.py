@@ -110,8 +110,10 @@ else:
     g = re.search(r"FIG audio.countdown=\[3, 2, 1\] audio.max_rpm=(\d+) audio.max_skid=([\d.]+) audio.impacts=(\d+) audio.peak=([\d.]+) audio.played=(\{.*?\})", out)
     check("a race start feeds the countdown 3, 2, 1 once each, three beeps and one GO, RPM within 1 % of the gear table's 5950 and never above, tyre slip up to 1, impacts heard",
           bool(g) and 5890 <= int(g[1]) <= 5950 and float(g[2]) == 1.0 and int(g[3]) >= 1 and 0.05 < float(g[4]) <= 1.0 and '"countdown_beep": 3' in g[5] and '"go_beep": 1' in g[5], g and g[0])
-    check("the engine bundle of a car is its Engine_States.xml and its type file (Muscle_States.xml for musclecar_12)",
-          'FIG audio.gear_files=["audio/tonic/_cartypespecific/engine_states.xml", "audio/tonic/_cartypespecific/muscle_states.xml"]' in out, "")
+    check("the engine bundle of a car is the one its AudioFile names (Truck_06 for musclecar_12): Engine_States.xml, the type file and the car file",
+          'FIG audio.gear_files=["audio/tonic/_cartypespecific/engine_states.xml", "audio/tonic/_cartypespecific/truck_states.xml", "audio/tonic/_carspecific/truck_06_specific.xml"]' in out, "")
+    check("every one of the 84 cars of the vehicle database has its Tonic bank in both layouts (27 AudioFile names), and the engine built from the bank of musclecar_12 plays through the director",
+          "FIG tonic.cars=84 audio_files=27 (each with .tonic 44100 and .tonic2 21000)" in out and "FIG tonic.engine_peak=" in out, "")
     p = re.search(r"FIG powerplay_audio.entries=(\d+) distinct_names=(\d+) wave=(\d+) leaf=(\d+) none=(\d+)", out)
     check("powerplay audio entries: 2,251 entries, 439 distinct sound names, 15 resolve to a sound definition, 40 to a sample of the project's bank by name, 384 to nothing",
           bool(p) and tuple(map(int, p.groups())) == (2251, 439, 15, 40, 384), p and p[0])

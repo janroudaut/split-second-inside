@@ -144,7 +144,7 @@ turns into a fall of about 0.2 to 0.4 s.
 
 ## 4. Open items
 
-- **[obs]** The source of the car engine grains is found and decoded (section 6); the `Tonic` and `Vehicles/Generic` FMOD projects are indeed absent. The slice still plays the synthesised stand-in (section 5.1) until the loaders hand a `.tonic` file to `GameAudio::use_grain_engine` (section 6.5).
+- **[obs]** The source of the car engine grains is found and decoded (section 6); the `Tonic` and `Vehicles/Generic` FMOD projects are indeed absent. The loaders now hand the car's `.tonic` file to `GameAudio::use_grain_engine` (section 6.8); the synthesised stand-in (section 5.1) plays only when the archive has no readable bank for the car. The grain scheduler is decoded and verified against the executable (sections 6.4, 6.7, 6.9).
 - **[?]** FEV event tails (layers, parameter ranges, envelopes): `EventDef` is hand-built; `speed` curves of the particle and tyre events are the first candidates.
 - **[?]** 132 samples where ffmpeg disagrees on the frame count; the crate's count equals the FSB length for all 422.
 - **[inf]** radius law, Doppler scale, constant-power pan law, loop cross-fade length.
@@ -174,7 +174,7 @@ flowchart LR
 
 1. A recording from the install wins, found **by name** (`SoundSet::set` with `Origin::Bank`), never by guess: the loader asks for `small1.wav`, `DryTarmac_Skid1.wav`, ..., and checks the name of the sample it decoded.
 2. Where there is none, a deterministic synthesised clip fills in (`ss_audio::synth`) and carries `Origin::StandIn(reason)`. `SoundSet::report` prints one line per sound with the origin, and the native build prints them at start (`STAND-IN (...)`), so a run states what it is playing.
-3. A stand-in is never described as the original sound. The engine, wind and the powerplay blast (below) are stand-ins, and the countdown beeps a port addition, in every build; in the browser everything is a stand-in (the banks are not among the four archives the page receives).
+3. A stand-in is never described as the original sound. Wind and the powerplay blast (below) are stand-ins, and the countdown beeps a port addition, in every build; in the browser everything is a stand-in except the engine (the FMOD banks are not among the four archives the page receives, but `resident.ark` is, and the worker sends it the car's Tonic bank, section 6.8). The engine is a stand-in only where the car has no readable Tonic bank (never, for the 84 cars of the database).
 
 **Why the engine is synthesised and not the crane recording** the earlier `EngineAudio` pitched: `TruckEngine` is a 3.6 s mono 32 kHz recording of another machine, pitched up to 6.5 times; a 60 Hz harmonic stack (24 partials, 1 s, an integer number of periods, so it loops without a seam) follows the RPM over the same range with no resampling of a foreign recording, works in the browser without the bank, and is honest about being synthetic. The gear table, RPM slew and load are the original's data (`Engine_States.xml` + the type file); the grain layers are the missing part, found afterwards (section 6).
 
@@ -182,7 +182,7 @@ flowchart LR
 
 | Sound | Driven by | Plays |
 |---|---|---|
-| engine | RPM and load from the car's gear tables (`Feeder` runs `EngineModel` on the speed and the throttle), through `engine_event` | **STAND-IN** harmonic loop, pitch `rpm / 900` clamped to 0.5..6.5, volume from RPM and load |
+| engine | RPM and load from the car's gear tables (`Feeder` runs `EngineModel` on the speed and the throttle); RPM 1000..6000 is mapped to the grain player's 0..1 | the car's Tonic bank played by `GrainEngine` (section 6.8); **STAND-IN** harmonic loop (pitch `rpm / 900` clamped to 0.5..6.5) only without a bank |
 | tyre skid | sideways speed `sqrt(speed^2 - forward^2)`: 3 mph slips, 23 mph fully slips; threshold 0.2 of `SettingsSkid` on the 0..1 value | bank `debug_surface` `DryTarmac_Skid1.wav` (looped by cross-fade) |
 | surface | one surface only: the three tarmac clips are all the bank has (`Tyre_Left/Right` events have a `Speed` parameter, curve not decoded) | no discrimination between road and grass |
 | wind | speed: silent under 30 mph, full at 130 | **STAND-IN** low-passed noise (level banks hold `wind loop.wav` for docks and airport only; the loader takes it when present, which was not exercised in a run) |
@@ -195,7 +195,7 @@ flowchart LR
 
 ### 5.3 The feed and the director
 
-`ss_audio::feed::Feed` is plain data: `dt`, RPM, load, speed, slip, wheels down, listener (position, right vector), countdown, racing/finished flags, lap, laps, lap progress, place, impacts, powerplay cues. `Feed::pack` / `unpack` turn it into a flat `f32` list (the cue name is an FNV-1a id split in two 16-bit halves, because a NaN payload does not survive a `Float32Array`); the round trip is a unit test and is also asserted on every tick of the race test. `ss_sandbox::audio::Feeder::feed(&Session, throttle, cues)` builds it once per **simulation tick**, so impacts and the countdown edge are seen at 60 Hz whatever the display rate; the engine bundle comes from `_StateEngine/<car>.xml` when it exists, else `Engine_States.xml` + `<Type>_States.xml` (`musclecar_12` takes `muscle`; its bundle file is not in the archive, so the two shared files are used **[obs]**). `GameAudio::update(&Feed)` moves the loop voices, fires the one-shots on edges (a new countdown number, the go, each impact, each cue) and updates the music; it counts what it played (`Stats::played`) for the run report. The mixer clamps its output to -1..1.
+`ss_audio::feed::Feed` is plain data: `dt`, RPM, load, speed, slip, wheels down, listener (position, right vector), countdown, racing/finished flags, lap, laps, lap progress, place, impacts, powerplay cues. `Feed::pack` / `unpack` turn it into a flat `f32` list (the cue name is an FNV-1a id split in two 16-bit halves, because a NaN payload does not survive a `Float32Array`); the round trip is a unit test and is also asserted on every tick of the race test. `ss_sandbox::audio::Feeder::feed(&Session, throttle, cues)` builds it once per **simulation tick**, so impacts and the countdown edge are seen at 60 Hz whatever the display rate; the engine bundle comes from `_StateEngine/<AudioFile>.xml`, where `AudioFile` is the attribute of the car's row in `vehicles/vehicledatabase.xml` (`Musclecar_12` has `AudioFile="Truck_06"`: section 6.8), else `Engine_States.xml` + `<Type>_States.xml` as a fallback. An earlier version guessed the bundle from the car name (`musclecar_12` took `muscle`, found no file and used the two shared files); with the real name the bundle lists three files (`engine_states`, `truck_states`, `truck_06_specific`) and the RPM still peaks at 5949 **[obs]**. `GameAudio::update(&Feed)` moves the loop voices, fires the one-shots on edges (a new countdown number, the go, each impact, each cue) and updates the music; it counts what it played (`Stats::played`) for the run report. The mixer clamps its output to -1..1.
 
 The simulation is unchanged by any of this: the feed only reads the session, and the replay TSVs of `--replay` do not pass through it.
 
@@ -233,7 +233,7 @@ The game's selection code (`0x83d1e0`, strings `Music/%s/RaceSection0%d`, tweaks
 ### 5.8 Not verified, remaining
 
 - **Not verified**: how any of it sounds. Levels between the sounds (the gains 0.55 engine, 0.5 wind, 0.6 skid, 0.35 ambience, the master 0.8) are mine and untuned; the real clips are played at their stored level. No comparison with the original's sound was possible (the original may be run, but this work captured no audio from it).
-- **Remaining**: the loaders that feed `GameAudio::use_grain_engine` (section 6.5); collision events from the chassis callback's filter and response (`0x8c67f0`, `0x8c6e10`) and the effects manager `0x8dbcf0` that consumes the spark records (`Car::take_sparks` collects them; the feed estimates impacts instead); playing the start-grid mixes at the race start; the car-to-bank choice and the original's grain scheduler (section 6.4); surface discrimination and the `Speed` curves of the tyre events; the `DynamicMixer` groups, ducking and DSPs; reverb zones; wind and ambience sources for levels whose banks lack them; music: the original's track picker and section rule, the nemesis-mode sections (`RaceSection04..07`, `SuddenDeath`); speech; the front-end sounds (the `FrontEndMenu` events are not wired to the menu); sounds of the AI cars and of the other cars' engines; an `AudioWorklet` in the browser; bank access in the browser (a file input for the `.fsb` files); audio while rewinding or paused.
+- **Remaining**: the grain engine's inputs that the original's state machine owns (section 6.10); collision events from the chassis callback's filter and response (`0x8c67f0`, `0x8c6e10`) and the effects manager `0x8dbcf0` that consumes the spark records (`Car::take_sparks` collects them; the feed estimates impacts instead); playing the start-grid mixes at the race start; surface discrimination and the `Speed` curves of the tyre events; the `DynamicMixer` groups, ducking and DSPs; reverb zones; wind and ambience sources for levels whose banks lack them; music: the original's track picker and section rule, the nemesis-mode sections (`RaceSection04..07`, `SuddenDeath`); speech; the front-end sounds (the `FrontEndMenu` events are not wired to the menu); sounds of the AI cars and of the other cars' engines; an `AudioWorklet` in the browser; bank access in the browser (a file input for the `.fsb` files); audio while rewinding or paused.
 
 ### 5.9 Mistakes of this task
 
@@ -276,7 +276,7 @@ payload: 32-byte blocks = BE u16 step index | BE i16 predictor | 28 bytes = 56 I
 
 `padded` is read by the loader as a flag that inserts `0x100` bytes before each record; it is 0 in every file. In a grain item the three words are `f32` (values between -0.99 and 1.01 over the 30 files, role not decoded **[?]**); in a one-shot they are
 `(2, rate, kind)` where `kind` takes the values 0, 1, 2, 3, 5, 6, 7, 8, 9 over the 30 `.tonic` files (counts 90, 90, 43, 52, 270, 2, 17, 2, 30; the two loops of every file have kind 0). The exe has a name table
-at `0xd47af8` (`Accel, OverRun, UpGearExit, UpGearEngage, DownGearExit, DownGearEngage, Backfire, Pop`, the sweep types and one-shot types printed by the debug dump) but 9 is outside it, so what `kind` indexes is **[?]**. `.tonic2` is the same structure at 21,000 Hz and about half the size (the file read buffer is `0x5dc000` bytes for `.tonic`, `0x2ee000` for
+at `0xd47af8` (`Accel, OverRun, UpGearExit, UpGearEngage, DownGearExit, DownGearEngage, Backfire, Pop`, the sweep types and one-shot types printed by the debug dump). `kind` indexes the player's ten trigger slots (`0x89f880` gives them the kinds 5, 0, 1, 2, 3, 4, 6, 7, 8, 9) and a table of ten `(first one-shot, count)` pairs built by `0x8a0a50`, so the range 0..9 is real **[obs]**; kinds 8 and 9 have no name in the table **[?]**. `.tonic2` is the same structure at 21,000 Hz and about half the size (the file read buffer is `0x5dc000` bytes for `.tonic`, `0x2ee000` for
 `.tonic2`) **[obs]**; that it serves the split-screen layout is **[inf]**, from the `Audio/Tonic/Force SplitScreen Only` tweak variable.
 
 The codec is IMA ADPCM with the standard 89-entry step table and index table, in `0x8b2c00` (state `{index, predictor}` as two `i16`, table at `0xc336c8`; the decoders `0x8af4b0`, `0x8af5b0`, `0x8af790` unpack the nibbles and
@@ -293,28 +293,28 @@ of the middle ones 125 and 505 Hz, of the last 706 Hz. Each grain has two channe
 
 So the engine of the original is **a granular replay of recorded runs**, not synthesis from parameters: the parameters (RPM, load, gear state) only choose which slices play, at what level and through which filters.
 
-### 6.4 How the original plays them **[obs]** from the code, constants **[inf]**
+### 6.4 How the original plays them **[obs]** from the code
 
-`FUN_008a1740` (the per-update mixer of `cPlaybackEnginePlayer`, with the debug print `rpm [%.2f] rpm rate-of-change [%.2f] load [%.2f] targetNumSamples [%u]`):
+The player (`Audio::Tonic::Grain::Playback::cPlaybackEnginePlayer`; its debug capture prints `Tonic: Playback Debug Capture`) is pulled by a mixer thread: `0x89f270` loops over 4 player slots and calls `0x8a0590`, which hands out samples in chunks of at most 256 frames. When the current
+*block* is used up it runs one update, `0x8a2290` (the smoothers of the trigger slots `0x8a0ef0`, the update proper `0x8a1740`, the filter set-up `0x8a1400` / `0x8a1300`), renders the jobs of the block (`0x8b30f0`) and plays the result. A block is about one grain long and its length,
+`targetNumSamples`, is what the update decides: the player has no fixed frame size and no pitch parameter, **the pitch of the engine is the length of the blocks**. The short version, whose details are in section 6.7:
 
-- `rpm` is a normalised value in 0..1, slewed with a rate limit (`FUN_008a1590`); `load` is a second 0..1 value, also slewed.
-- For each sweep, the mix is the load for `Accel` (type 0) and `1 - load` for `OverRun` (type 1); a sweep whose mix is 0 plays nothing.
-- The target grain length is `(longest - shortest) * (1 - rpm) + shortest` samples (the loader smooths the grain lengths over a window of 30 grains each side, `FUN_008a3d20`), and `targetNumSamples` is the
-  length of the audio to schedule; each scheduled piece is a `GrainJob` with `fadeStart`, `fadeEnd` and an `isReversed` flag (reversed playback of a grain is one of the ways consecutive pieces are joined).
-- The two channels then go through per-aggression-band volumes, low-pass, band-pass and saturation (`Engine_States.xml`, §1.4) before the output.
-
-Not decoded **[?]**: the grain-selection and fade rules in `FUN_008a2d70` (806 lines), when a reversed grain is used, the scheduling of the one-shots and loops, the filters.
+- `rpm` is a normalised input filtered by `0x8a1590` (second order, slew-limited, clamped to 0..1); `load` is slew-limited. The mix of a sweep is `load` for `Accel` (type 0) and `1 - load` for `OverRun` (type 1), floored at 1e-4, so a sweep never stops: it is only very quiet.
+- The target length is **linear in the reciprocal** of the length, not in the length: `f = (1/largest - 1/smallest) * (1 - rpm) + 1/smallest`, `target = min(1/f, largest)`, where `largest` and `smallest` are the raw lengths of the first and last grain of the `Accel` sweeps (3,624 and 754 samples for `supercar_04`).
+  The 61-grain moving average of the lengths (`0x8a3d20`) is what the scheduler compares with the target.
+- Per sweep the scheduler `0x8a2d70` takes the grain whose smoothed length is nearest the target, but stays on the recording: inside a window of 5 grains each side of the successor of the grain just played (the setting `SettingsTonicGrainWindow` **[inf]**; the code's own default is 1) it plays the successor, so a steady climb reads the recorded run forward. It jumps (with a gain
+  cross-fade) when the target leaves the window, or at once when the sweep is almost inaudible. While the same grain keeps being asked it also adds randomised cross-faded neighbours (a pair of jobs picked 1 to 3 grains away) and two "voices" that loop a short stretch of the recording with a cross-fade, which is what keeps a held rpm from sounding like one grain repeated.
+- Every scheduled piece is a job per grain channel (`GrainJob`: `fadeStart`, `fadeEnd`, `isReversed`). The block length is the sum over the sweeps of `mix * length of the chosen grain`, and each job is stretched to that length by linear interpolation under a linear gain ramp. The `isReversed` flag exists in the job and in the debug print but none of the functions read sets it (the job constructor clears it) **[obs]**: no grain is played backwards on this path.
+- The two grain channels are the exhaust (channel 0) and the engine (channel 1) **[inf]**, each with its own volume; everything is summed into one buffer and then goes through low-pass, band-pass and saturation filters and a spread over six speakers (the `Audio/Tonic/MultiChannel/Speaker Gain` tweak variables). The filters and the spread are not ported.
 
 ### 6.5 What the port does
 
 - `ss-audio-formats::TonicBank::parse` and `TonicItem::decode` (module `tonic`; 2 unit tests, 1 real-data test over `supercar_04.tonic` including the block-header check above).
-- `ss-audio::grain::GrainEngine` plays a bank: for each sweep it picks the grain whose smoothed length is nearest the target length of the RPM (the successor of the current grain when it is nearly as good, so a steady
-  climb plays the recording as recorded; otherwise a jump with a 64-sample cross-fade), mixes the two channels to mono, and weights `Accel` by the load and `OverRun` by its complement. The reversed grains, the
-  one-shots, the loops and the filters are not played. Two unit tests.
-- `Mixer::add_source` and `GameAudio::use_grain_engine` replace the stand-in engine loop by the grains (the feed's RPM mapped from 1000 to 6000 onto 0..1). **The loaders do not call it yet**: choosing the bank of the player's car and
-  reading its entry out of `resident.ark` in the native and browser builds is the remaining step, so the slice still reports the engine as a stand-in.
-- Rendered run (`cargo run --release -p ss-audio --example tonic_engine -- out/resident/_unnamed/3eee37cc.bin out/tonic`): 12 s, RPM 0 to 1 at full load in 8 s, then 1 to 0.3 off load. The strongest line per second
-  is 51, 68, 74, 82, 96, 113, 146, 195 Hz while climbing and 189, 140, 114, 90 Hz after, peak 0.965, RMS 0.30 **[obs]**. Whether it sounds like the original was not heard.
+- `ss-audio::grain` transcribes the update and the scheduler: `Lcg` (the generator of `0xd47ae4`), `Tuning` (the fields of the engine state the port needs), `Sweep::schedule` (`0x8a2d70`), `GrainEngine::update` (`0x8a1740`), `GrainEngine::next_block` (one update and its block at the bank rate), `GrainEngine::render`
+  (chains blocks and resamples them to the device rate), `GrainEngine::trigger` (one-shot choice by kind, section 6.7). 12 unit tests, two of them compare 1,056 steps with the executable (section 6.9).
+- `GameAudio::use_grain_engine(engine, label)` replaces the stand-in engine loop (RPM 1000..6000 mapped onto 0..1) and relabels the engine in the run report; the three loaders call it (section 6.8).
+- Examples: `tonic_engine` (a 12 s run and the two sweeps as WAV), `tonic_check` (the 11 steady renders and the run block by block, for `check_grain.py`).
+- Nothing was played on a speaker. The offline renders are analysed numerically in section 6.9; whether the engine sounds like the original is **not known**.
 
 ### 6.6 The FMOD projects inside `resident.ark` **[obs]**
 
@@ -330,5 +330,127 @@ The 30 vehicle projects `audio/release/vehicles/cpu/<car>.fev` each have one eve
 not grain banks; the file names give the real car each studio recording came from. That AI cars play these events and player cars the grain banks is **[inf]** (chapter 9 §6 reads `Vehicles/CPU/%s` and `%s/Tonic/%s` for the AI cars).
 The 7.4 to 10.1 s of these recordings and the 23.4 s + 14.9 s of the sweeps are different takes: the grain banks do not reproduce them **[obs]** (lengths).
 
-So a faithful port has, for each of the 30 cars, both the recorded run the player hears (grains) and a looped recording for the AI cars; the "no car recording" limit stated up to section 5 is lifted. What stays open:
-the choice of bank per vehicle (the 80 vehicle names of `directory.txt` outnumber the 30 bundles) **[?]**, the grain scheduler of `FUN_008a2d70` (section 6.4) and the filters.
+So a faithful port has, for each of the 30 cars, both the recorded run the player hears (grains) and a looped recording for the AI cars; the "no car recording" limit stated up to section 5 is lifted. What was open and is settled since: the choice of bank per vehicle (section 6.8: the `AudioFile` of the vehicle database) and the grain scheduler of `FUN_008a2d70` (section 6.7). What stays open is in section 6.10.
+
+### 6.7 The update and the scheduler in detail **[obs]**, task W1
+
+Sources: `0x8a1740` (1,988 bytes), `0x8a2d70` (2,409), `0x8a29f0` (nearest grain), `0x8a2b50` (job builder), `0x8a3d20` (smoothing at load), `0x8a2980` (sweep player), `0x8a0fe0` (state set-up), `0x8a1590` (rpm filter), `0x576500` / `0x576540` (generator), `0x8b2880` / `0x8b2810` (resampler), `0x8ae2b0` (gain ramp).
+The decompiler mixes integers and floats in these functions; every reading below was settled on the disassembly, and the two functions are then checked by running them (section 6.9).
+
+```mermaid
+flowchart TD
+  IN["rpm, load<br/>from the state machine"] --> F["rpm: second-order filter 0x8a1590<br/>load: slew limit, both clamped to 0..1"]
+  F --> SW{"each sweep:<br/>type 0 Accel, 1 OverRun"}
+  SW --> M["mix, free-jump flag,<br/>target length T(rpm)"]
+  M --> SC["scheduler 0x8a2d70<br/>chosen grain, jobs with gain ramps"]
+  SC --> N["block length N = sum of mix x grain length,<br/>times 2^(-pitch/12)"]
+  F --> ID["rpm below 0.1 on OverRun:<br/>idle fraction, idle loops"]
+  ID --> N
+  N --> R["each job stretched to N samples<br/>(linear interpolation), gain ramp start to end"]
+  SC --> R
+  ID --> R
+  R --> SUM["sum of the jobs and the loops"]
+  SUM --> DSP["filters and six-speaker spread<br/>(not ported)"]
+```
+
+**State used by the update** (the object whose pointer sits at player `+8`; its first `0x260` bytes are the controller's parameter block, defaults from `0x89f880`):
+
+| Offset | Content |
+|---|---|
+| `+0x00`, `+0x04` | rpm input (0..1) and the largest change of the filtered rpm per update (default 0.01) |
+| `+0x08`, `+0x0c`, `+0x10` | exhaust volume, engine volume, master **[inf]** (pairing from the order of `0x8560e0`) |
+| `+0x14`, `+0x18` | load input and the largest change of load per update (default 0.1) |
+| `+0x20`, `+0x24` | pitch input in semitones and its rate (default 0.1); the filter adds the input to its own clamped step, not the previous value, which looks like a slip but is what the code does |
+| `+0x208 .. +0x21c` | `[exhaust, engine]` gains of Accel, OverRun and the idle loops (`SettingAccel/OverRun/IdleExhaust/EngineVolume`, same order in `0x8560e0`) **[inf]** |
+| `+0x220` | the grain window: 1 by default; the setting `SettingsTonicGrainWindow` is 5.0 in `Engine_States.xml` and in no other file **[inf]** (the copy was not traced) |
+| `+0x26c`, `+0x274` | number of sweeps, array of the 100-byte sweep players |
+| `+0x278`, `+0x280` (`+0x27c`, `+0x284`) | largest and smallest grain length in samples, over the `Accel` sweeps (and their reciprocals) |
+| `+0x28c .. +0x298` | rpm filter velocity and value, load value, pitch value |
+
+**Sweep player** (`0x8a2980`, 100 bytes): `[0]`, `[1]` gains used by the last update; `[9]` how many updates in a row asked the same grain; `[10]` grain played last (-1 at start); `[11]` grain asked last (-1); `[13]` fade level `F`; `[14 .. 23]` two voices of five words (position `k`, length `L`, base grain, level, previous level); `[24]` previous mix.
+
+**The update** (`0x8a1740`, per block):
+
+1. The rpm is filtered: `x = ((target - cur) + vel * 2) / 3`, `vel = x`, `new = cur + x`; once `cur >= 0` the step is limited to the rate; clamped to 0..1. The load follows its target with the same limit. A value still negative skips the limit; the start value of the original is not known (section 6.10).
+2. For each sweep of type 0 or 1 (other types get mix 0 and are skipped): Accel `a = load`, free flag `load < 0.1`; OverRun `a = 1 - load`, free flag `load > 0.9`; **below rpm 0.1 on OverRun** the idle fraction `(1 - 10 rpm) * (1 - load)` is set, `largest * (1 - load) * idle` is added to the block, and the mix becomes `10 rpm * (1 - load)`. With a single sweep the mix is 1. The mix is clamped to 0..1; the scheduler gets `start = max(previous mix, 1e-4)`, `end = max(mix, 1e-4)`.
+3. The target length `T` (section 6.4) and the channel gains `[exhaust * master * type gain, engine * master * type gain]` go with them, together with the grain window.
+4. The scheduler adds jobs and returns `trunc(mean(start, end) * length of the chosen grain)` to the block length. The block is then multiplied by `2^(-pitch / 12)`.
+5. The idle layer: gains `idle gain * exhaust (engine) * master * idle fraction` for the two loops; if either exceeds 0.01 the loops play (loop 0 for the exhaust, loop 1 for the engine **[inf]**) at their own rate under a linear ramp from the previous gain, else they are skipped and keep their position.
+
+**The scheduler** (`0x8a2d70`, per sweep; `n` grains, `w` the window, `cur` the grain played last):
+
+1. `cand` = first grain with the least `|smoothed length - T|` (`0x8a29f0`; the smoothed length is the mean of the lengths of the 61 grains around it, the edge grains repeated, times `1/61`: `0x8a3d20` runs the window from -30 to +30).
+2. `P[9]` counts how many updates in a row asked this `cand`; `succ = clamp(cur + 1)`; the window is `succ - w .. succ + w`. **Not free**: a candidate inside the window and different from `cur` becomes `succ` (the recording is read on), the grain faded out is `succ`. **Free**: `cand` is taken as is and nothing is faded out.
+3. `F` falls by 0.1 per update when `cand` changed and rises by 0.1 (to 1) when it was asked again. While `F > 0`: a coin and a number 1..3 from the generator give `tgt = cand -+ (1..3)`; `m = 0.1 + F * u`, `u` uniform in [0, 0.1); two jobs, `tgt` from 0 to `1.5 m * end`, `tgt + 1` from `1.5 m * start` to 0.
+4. Two voices. Each has a level that follows `F` by at most 0.1 per update. With level `l > 0` it adds the grain `base + k` fading out and the grain `base - L + k` fading in over its `L` updates, at weights `(L - k) / L` and `k / L` times `0.75 l`, and `m` grows by `l / 2`. `k` then grows; at `k >= L` the voice restarts with `N0 = 2 + trunc(4 rpm)`, `L = N0 + rand(N0)`, `base = min(max(cand, L), n - L)`.
+5. The weight left for the main grain is `(1 - m0) * (1 - m)`, `m0` being the amount of step 3 and `m` the total of step 3 and of the voices clamped to 0..1 (the factor of step 3 is applied twice, as the code does); if `cand != succ` the grain `succ` ends at 0 and `cand` starts at 0.
+6. `cur = cand`; the channel gains are remembered for the next update.
+
+A job is one grain channel with a gain ramp; its start gain is the channel gain of the last update times the weight, its end gain the new channel gain times the weight; the list holds 32 jobs at most (`0x8a2b50` refuses a full list; the worst case of two sweeps is exactly 32).
+The generator is `s' = (s * 31415821 + 1) mod 2^30`, seeded 123456789 at load, and `rand(n) = ((s >> 15) * n) >> 15`.
+
+**One-shots and loops.** The bank's one-shots are indexed by kind: `0x8a0a50` builds, for the kinds 0..9, the index of the first one-shot of the kind and their number. Ten trigger slots (one per kind, default order 5, 0, 1, 2, 3, 4, 6, 7, 8, 9) each hold a strength, a "random pick" flag, a pick fraction and seven gains;
+a slot with a strength above 0 starts one one-shot of its kind (`0x8a02c0`): `trunc(count * fraction)`, or a random one when the flag is set, at most 16 playing. Seven slots are polled by `0x8a0ef0` (kinds 5, 0, 1, 2, 3, 4, 9); who raises them is the audio state machine (gear changes, backfire, pops: `SettingGearUp...`, `SettingPop...` of the XML files) **[?]**, and the gains
+are six speaker gains plus a level. The two loops are the idle layer above. In the port `GrainEngine::trigger(kind, pick, gain)` makes the same choice and plays the one-shot mono at the bank rate; **nothing calls it yet**.
+
+### 6.8 Which bank a car plays **[obs]**
+
+`vehicles/vehicledatabase.xml` has an `AudioFile` attribute on every car (`Musclecar_12` has `Truck_06`, `Supercar_01` has `Supercar_04`, `Musclecar_02` has `Muscle_25`): the 84 rows name 27 of the 30 bundles. `0x83b540` puts that name in both paths, `Audio/Tonic/_OutputFiles/<name>.tonic` (or `.tonic2`) and
+`Audio/Tonic/_StateEngine/<name>.xml`, so the same name picks the grains and the settings. The `.tonic2` files (21,000 Hz) are loaded instead of the `.tonic` files when the race has two local players (`0x7f30c0` sets a split-screen flag at `+0x13`); the single-player slice takes `.tonic` (44,100 Hz). The AI cars do not use this table: each takes a name from a list of 22
+(`0xd3e428`), plays `Vehicles/CPU/<name>` and the FMOD event `<name>/Tonic/<name>` **[obs]** (section 6.6).
+
+In the port `ss_sandbox::audio::audio_file` reads the attribute, `tonic_file` reads the entry of `resident.ark` through the `ArkSource` of the archives (the same call as every other resident entry), and `Feeder::grain_engine(rate)` builds the engine with a `Tuning` read from the car's bundle (`SettingExhaustVolume`, `SettingEngineVolume`, `SettingMasterVolume`,
+`Setting{Accel,OverRun,Idle}{Exhaust,Engine}Volume`, `SettingsTonicGrainWindow`). The three loaders:
+
+- native: `NativeAudio::open` asks the feeder for the engine and calls `use_grain_engine`; the notes of the run print `engine: Tonic bank <path> (<rate> Hz)` or the reason for the stand-in;
+- web: the worker (`Tx`) sends the page a tuning message (a `Float32Array` starting with -1) and the bank bytes (a `Uint8Array`, 2.4 MB, again every 300 ticks up to 12 times because the page may start its context later); the page (`audio_bank`, `audio_feed`) builds the engine when the context and the bank are both there; `audio_stats` reports `engine: tonic | stand-in`;
+- sandbox: `Feeder` carries the bank and the tuning; the test `every_car_has_its_tonic_bank_and_the_engine_plays_it` checks all 84 cars in both layouts.
+
+If the bank is missing or does not parse, `grain_engine` returns `None` and the synthesised stand-in stays.
+
+### 6.9 Verification **[obs]**
+
+*Against the executable.* `tools/audio/grain_env.py` and `golden_grain.py` run `0x8a2d70` and `0x8a1740` with the instruction interpreter of `tools/vehicle/emu.py` on the bytes of the executable on disk (no process; the helpers that only build job objects are replaced by recorders; the generator is the executable's own code). 24 sequences of 24 scheduler steps
+(12 to 159 grains, random rpm, mixes, free flags, windows 0 to 8, channel gains) and 20 sequences of 24 engine updates (one or two sweeps, random tuning, rpm and load walks, rpm under 0.12 in a part of the steps, pitch) give 1,056 steps in `specs/data/audio-grain-golden.tsv`; in the engine rows 92 have the idle layer on and 72 a non-zero pitch.
+The Rust unit tests `scheduler_matches_the_executable` and `engine_update_matches_the_executable` compare every field bit for bit: block length, each job (sweep, grain, channel, start and end gain), current and asked grain, repeat count, fade level, the two voices, the generator state, the filters, the mixes and the idle ramps. They pass once the two faults of the generator of the vectors were fixed (section 6.11). What the vectors do not cover: the interpolation and ramp loops (read, not run), the smoothing at load (a Python transcription of the same formula builds the vectors' table; the formula and its window are pinned on the disassembly by `check_grain.py`), the one-shot choice (read).
+
+*Offline render of `supercar_04.tonic`* (`tonic_check`, 11 steady settings of 4 s from rpm 0 to 1 at full load, then a 12 s run; analysed by `check_grain.py`; nothing was played):
+
+| rpm | target length | block (median) | blocks / s | fundamental |
+|---|---|---|---|---|
+| 0.0 | 3,624 | 3,624 | 12.2 | 48.7 Hz (4 x) |
+| 0.1 | 2,626 | 2,543 | 17.3 | 69.4 Hz (4 x) |
+| 0.2 | 2,059 | 2,029 | 21.7 | 86.8 Hz (4 x) |
+| 0.3 | 1,693 | 1,676 | 26.3 | 105.3 Hz (4 x) |
+| 0.4 | 1,438 | 1,434 | 30.8 | 30.8 Hz (the 4 x line, 123 Hz, is present: correlation 0.76) |
+| 0.5 | 1,250 | 1,251 | 35.3 | 140.4 Hz (4 x) |
+| 0.6 | 1,105 | 1,104 | 39.9 | 159.8 Hz (4 x) |
+| 0.7 | 990 | 990 | 44.5 | 177.8 Hz (4 x) |
+| 0.8 | 897 | 898 | 49.1 | 196.0 Hz (4 x) |
+| 0.9 | 820 | 819 | 53.8 | 215.1 Hz (4 x) |
+| 1.0 | 755 | 755 | 58.4 | 58.4 Hz (the 4 x line, 233.6 Hz, is present: correlation 0.60) |
+
+- The block length follows the reciprocal-linear target within 3.2 % (the block is the raw length of the grain chosen by its smoothed length), so the block rate rises 4.8 times from rpm 0 to 1.
+- The fundamental, read as the smallest autocorrelation lag at 85 % of the best peak, is **four times the block rate** (within 1 %) at nine settings, and the block rate itself at two where the fourth-harmonic line is slightly weaker. The recording shows the same: its autocorrelation fundamental at the grain matching each setting is 4.0 to 4.2 times `rate / grain length`, i.e. the grains hold four firing events, and the render's fundamental
+  equals the recording's at the matching grain within 3 %. So the engine note rises from about 49 Hz at idle to 215 to 234 Hz at the limiter with the rpm, as the recording does at the same grain length.
+- Continuity: over the 12 s run (rpm rising 0 to 1 then falling to 0.3, load 1 then 0; 450 block boundaries) the jump at a boundary is 0.63 times the local rms of the sample difference at the median, 3.15 at the 99th percentile and 3.93 at most; the largest sample difference of the run is 8.2 times the rms of the differences, against 20.1 for the recording itself. There is no click.
+- Level: with the example's master of 0.4 the run peaks at 0.956 (rms 0.234). The bank's own levels sum two channels, and with the master 1.0 and the other gains 1 the peak was 2.45; the loaders use the car's `Setting*Volume` values (master 0.5 in the files read), and the sandbox test with the stand-ins and the engine measures a peak of 0.79.
+
+### 6.10 What stays open **[?]**
+
+- The inputs the original's audio state machine owns: how rpm 0..1 is derived (the port maps 1000..6000 rpm linearly and filters nothing before the player), the real values of the rpm and load rate limits (`+0x04`, `+0x18`: the defaults 0.01 and 0.1 are only the start values, the port uses 1.0, i.e. no limit), the initial state of the filters (the port primes them with the first input; the executable's start value is not known), and the pitch input.
+- The pairing of the settings with the state fields (exhaust and engine, the three type gains, the grain window) is read from the order of `0x8560e0` and the defaults, not from the code that copies them **[inf]**.
+- The DSP chain after the sum (low-pass, band-pass and saturation per aggression band, the camera-dependent volumes and filter scalers `Setting*_Camera_n`, the six-speaker spread, `SettingMasterVolumePostDSP`) is not ported.
+- Who triggers the one-shots and when (gear changes with their random timers, backfire, pops, the rev limiter, boost), the kinds 8 and 9, and the six speaker gains of a trigger. The port has the choice rule and a mono player (`trigger`) and nothing calls it.
+- The loops: which of the two is exhaust and which engine, and what they are exactly (the idle layer plays them at their own rate and never changes their pitch).
+- Whether it sounds like the original. The original may be run, but no sound was captured from it and none was played here.
+
+### 6.11 Mistakes of this task (W1)
+
+1. **The target grain length was written as linear in the rpm** (section 6.4 of the previous version and the first `GrainEngine`). The state holds the reciprocals (`+0x27c`, `+0x284`) and `0x8a1740` interpolates those, which is a different curve (at rpm 0.1 the target is 2,626 samples, not 3,337). Found by reading the constants; the numeric analysis then shows the block lengths on the reciprocal law.
+2. **A constant typed from memory in the vector generator**: `1/61` as `0x3c8660ea` instead of `0x3c864b8a`. The Rust smoothing and the interpreter disagreed on the nearest grain in sequence 2; the generator now reads the constant from the executable.
+3. **A stack float read as an address in the interpreter hook of `0x8b2b00`**: every ramp of the first vectors had a zero target and a zero length, which looked like a Rust bug until the hook was read again.
+4. **The bundle of a car was guessed from its name** (`musclecar_12` -> `muscle`, no such file, the two shared files used). The vehicle database names it (`Truck_06`); the gear table now comes from three files and a pinned check (`check_audio_integration.py`) was updated with the three paths.
+5. **First thresholds of `check_grain.py` were mine and wrong in two places**: the block length is the raw length of the chosen grain, not the smoothed one (3.2 % off at one setting, not 3 %), and the recording's own fundamental is 4.0 to 4.2 times the grain rate, not 4.00 +-0.1 (a window of eight grains of unequal length). The claims were rewritten with the reason, not loosened to pass.
+6. **The examples clipped** (peak 2.45) because two channels at gain 1 were summed; the examples set the master to 0.4 and the loaders use the car's settings.
+7. **A parallel session's unfinished `ss-ai` change broke the build of `ss-sandbox`** in the shared working tree; the loaders were built and tested in a throwaway worktree of `HEAD` with only the W1 files copied in, then brought back.
