@@ -120,3 +120,105 @@ def spline_eval(r, cps, length, dist):
         r.wf(a + 0x44, seg)
     r.invoke(0xA54F20, SPL, [OUT, dist])
     return {"rows": [r.rdv(OUT + 0x10 * k) for k in range(3)], "pos": r.rdv(OUT + 0x30)}
+
+
+def damping_sequence(r, data, frames, subs):
+    """Damping (0xa5bdf0) over successive frames; `frames` = [(dt, camera)], state lives in the behavior object between calls."""
+    r.w32(BEH + 0x54, DATA)
+    r.w32(DATA + 0x4C, data["subject_id"] & 0xFFFFFFFF)
+    r.wf(DATA + 0x50, data["pos_tau"])
+    r.wb(DATA + 0x54, bytes([data["pos"]]))
+    r.wf(DATA + 0x58, data["orientation_tau"])
+    r.wb(DATA + 0x5C, bytes([data["orientation"]]))
+    r.wf(DATA + 0x60, data["fov_tau"])
+    r.wb(DATA + 0x64, bytes([data["fov"]]))
+    r.wb(DATA + 0x65, bytes([0]))
+    r.wb(BEH + 0x58, bytes([1]))
+    out = []
+    for dt, cam in frames:
+        r.camera(**cam)
+        r.subjects(subs)
+        r.invoke(0xA5BDF0, BEH, [dt, CAM, SUBJS])
+        out.append(r.read_camera())
+    return out
+
+
+FAKE_VT = 0x47000000
+STUB = 0x47000100
+
+
+def camera_vtable(r):
+    """The output camera's slot 1 (called first by both base updates) is a no-op for the golden runs."""
+    r.w32(CAM, FAKE_VT)
+    r.w32(FAKE_VT + 4, STUB)
+    r.hook(STUB, lambda e: None, pops=0)
+
+
+def read_camera_full(r):
+    c = r.read_camera()
+    c.update({"fov43": r.rf(CAM + 0x48), "range": r.rf(CAM + 0x54), "progress": r.rf(CAM + 0x6C), "ttt": r.rf(CAM + 0x70)})
+    return c
+
+
+def fixed_to_world(r, data, set_pos, set_basis, set_fov, cam_in):
+    """cFixedToWorldCamera base update 0xa62e10; `data` keys follow the setter offsets 0x4c..0x7a."""
+    camera_vtable(r)
+    r.camera(**cam_in)
+    r.w32(BEH + 4, CAM)
+    r.w32(BEH + 0x12C, DATA)
+    r.vec(DATA + 0x4C, data["pos"])
+    r.vec(DATA + 0x5C, data["quat"])
+    r.wf(DATA + 0x6C, data["fov169"])
+    r.wf(DATA + 0x70, data["fov43"])
+    r.wf(DATA + 0x74, data["range"])
+    r.wb(DATA + 0x78, bytes([data["init"]]))
+    r.wb(DATA + 0x79, bytes([data["use_pos"]]))
+    r.wb(DATA + 0x7A, bytes([data["use_ori"]]))
+    r.vec(BEH + 0x160, set_pos)
+    for k in range(3):
+        r.vec(BEH + 0x130 + 0x10 * k, set_basis[k])
+    r.wf(BEH + 0x170, set_fov)
+    r.invoke(0xA62E10, BEH, [0.0])
+    return read_camera_full(r)
+
+
+def fixed_to_spline_sequence(r, data, cps, length, dts):
+    """cFixedToSplineCamera base update 0xa630e0 over successive frames (state: clock at +0x174)."""
+    r.hook(0xA52DE0, lambda e: None, pops=4)
+    camera_vtable(r)
+    r.w32(BEH + 4, CAM)
+    r.w32(BEH + 0x12C, DATA)
+    r.w32(BEH + 0x130, SPL)
+    r.wf(BEH + 0x174, 0.0)
+    r.w32(DATA + 0x4C, data["spline_id"] & 0xFFFFFFFF)
+    r.wf(DATA + 0x50, data["fov169"])
+    r.wf(DATA + 0x54, data["fov43"])
+    r.wf(DATA + 0x58, data["range"])
+    r.wb(DATA + 0x5C, bytes([data["use_pos"]]))
+    r.wf(DATA + 0x60, data["pos_on"])
+    r.wb(DATA + 0x64, bytes([data["animate"]]))
+    r.wf(DATA + 0x68, data["ttt"])
+    r.wb(DATA + 0x6C, bytes([0]))
+    r.wb(DATA + 0x88, bytes([0]))
+    r.wb(DATA + 0x89, bytes([data["loop"]]))
+    obj = SPL + 0x100
+    r.w32(SPL, obj)
+    r.wb(SPL + 8, b"\x01")
+    r.w32(obj + 4, len(cps))
+    r.w32(obj + 8, SPL + 0x1000)
+    r.wf(obj + 0x4C, length)
+    for k in range(3):
+        r.vec(obj + 0xC + 0x10 * k, [1.0 if j == k else 0.0 for j in range(3)])
+    r.vec(obj + 0x3C, [0.0, 0.0, 0.0])
+    for i, (pos, rows, seg) in enumerate(cps):
+        a = SPL + 0x1000 + 0x48 * i
+        for k in range(3):
+            r.vec(a + 0x10 * k, rows[k])
+        r.vec(a + 0x30, pos)
+        r.wf(a + 0x44, seg)
+    r.camera([0, 0, 0], [[1, 0, 0], [0, 1, 0], [0, 0, 1]])
+    out = []
+    for dt in dts:
+        r.invoke(0xA630E0, BEH, [dt])
+        out.append(read_camera_full(r))
+    return out

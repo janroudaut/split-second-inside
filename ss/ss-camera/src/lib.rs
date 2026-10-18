@@ -14,7 +14,9 @@ pub mod math;
 pub mod noise;
 pub mod params_gen;
 pub mod params_text;
+pub mod seq;
 pub mod spline;
+pub mod subject;
 
 pub use camera::Camera;
 pub use curve::Curve;

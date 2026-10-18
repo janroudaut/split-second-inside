@@ -460,6 +460,14 @@ class Emu:
             self.fpush(1.0)
         elif mn == "fldz":
             self.fpush(0.0)
+        elif mn == "fldl2e":
+            self.fpush(f32(1.4426950408889634))
+        elif mn == "frndint":
+            self.st[0] = float(round(self.st[0]))
+        elif mn == "f2xm1":
+            self.st[0] = f32(2.0 ** self.st[0] - 1.0)
+        elif mn == "fscale":
+            self.st[0] = f32(self.st[0] * 2.0 ** math.trunc(self.st[1]))
         elif mn == "fild":
             v = self.get(ops[0])
             self.st.insert(0, float(v - (1 << 32) if v >> 31 else v))

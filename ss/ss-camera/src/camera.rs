@@ -14,6 +14,8 @@ pub struct Camera {
     pub fov_4_3: f32,
     /// +0x4c / +0x50: blended like the FoV, meaning unknown.
     pub aux: [f32; 2],
+    /// +0x54: `Range` of the fixed cameras (focus range of the depth-of-field effect) [inf].
+    pub range: f32,
     /// +0x58 / +0x5c: written by the time-warp behavior, consumed by the caller as a camera-time delta factor.
     pub time_scale_set: bool,
     pub time_scale: f32,
@@ -34,6 +36,7 @@ impl Default for Camera {
             fov: 0.0,
             fov_4_3: 0.0,
             aux: [0.0; 2],
+            range: 0.0,
             time_scale_set: false,
             time_scale: 0.0,
             clip_set: false,
@@ -72,6 +75,7 @@ impl Camera {
             fov: f(self.fov, next.fov),
             fov_4_3: f(self.fov_4_3, next.fov_4_3),
             aux: [f(self.aux[0], next.aux[0]), f(self.aux[1], next.aux[1])],
+            range: f(self.range, next.range),
             near: f(self.near, next.near),
             far: f(self.far, next.far),
             spline_progress: f(self.spline_progress, next.spline_progress),

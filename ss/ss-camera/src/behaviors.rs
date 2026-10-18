@@ -11,9 +11,14 @@ use crate::curve::Curve;
 use crate::math::{self, DEG2RAD, Quat, V3};
 use crate::noise;
 use crate::params_gen::*;
+use crate::subject::Subjects;
 
 pub trait Behavior {
     fn update(&mut self, dt: f32, cam: &mut Camera);
+    /// Behaviors that read subjects (`OffsetToSubject`, the look-at family, `Damping`) override this; the stack calls it.
+    fn update_with(&mut self, dt: f32, cam: &mut Camera, _subjects: &Subjects) {
+        self.update(dt, cam);
+    }
 }
 
 /// Ordered behavior stack with the camera it modifies. The order of a real stack is unread `[?]`.
@@ -21,12 +26,13 @@ pub trait Behavior {
 pub struct Tripod {
     pub camera: Camera,
     pub behaviors: Vec<Box<dyn Behavior>>,
+    pub subjects: Subjects,
 }
 
 impl Tripod {
     pub fn update(&mut self, dt: f32) {
         for b in &mut self.behaviors {
-            b.update(dt, &mut self.camera);
+            b.update_with(dt, &mut self.camera, &self.subjects);
         }
     }
 }
@@ -44,19 +50,35 @@ fn rotate_local(cam: &mut Camera, angles: [f32; 3]) {
     }
 }
 
-/// `cFixedToWorldCameraData` applied as a base camera. Meaning of `UseSet*` and the quaternion layout is `[inf]`.
-pub struct FixedToWorld(pub FixedToWorldCameraData);
+/// `cFixedToWorldCamera` base update (0xa62e10). **[obs]** the data position is used when neither `InitFromPreviousCam` (`+0x78`) nor
+/// `UseSetPosition` (`+0x79`) is set, the quaternion (`+0x5c`, order x y z w) when neither it nor `UseSetOrientation` (`+0x7a`) is,
+/// otherwise the values the game set at run time (`+0x160`, `+0x130`); the 16:9 field of view comes from the data unless
+/// `InitFromPreviousCam` (then `+0x170`); the 4:3 value and `Range` (camera `+0x54`) are always copied.
+pub struct FixedToWorld {
+    pub data: FixedToWorldCameraData,
+    pub set_pos: V3,
+    pub set_basis: [V3; 3],
+    pub set_fov: f32,
+}
+
+impl FixedToWorld {
+    pub fn new(data: FixedToWorldCameraData) -> FixedToWorld {
+        FixedToWorld { data, set_pos: [0.0; 3], set_basis: crate::spline::IDENTITY, set_fov: 0.0 }
+    }
+}
+
 impl Behavior for FixedToWorld {
     fn update(&mut self, _dt: f32, cam: &mut Camera) {
-        let d = &self.0;
-        if d.use_set_position {
-            cam.pos = [d.position_x, d.position_y, d.position_z];
-        }
-        if d.use_set_orientation {
-            cam.set_orientation(Quat { x: d.orientation_qx, y: d.orientation_qy, z: d.orientation_qz, w: d.orientation_qs });
-        }
-        cam.fov = d.field_of_view16_to9 * DEG2RAD;
+        let d = &self.data;
+        cam.pos = if !d.use_set_position && !d.init_from_previous_cam { [d.position_x, d.position_y, d.position_z] } else { self.set_pos };
+        cam.basis = if !d.use_set_orientation && !d.init_from_previous_cam {
+            Quat { x: d.orientation_qx, y: d.orientation_qy, z: d.orientation_qz, w: d.orientation_qs }.to_basis()
+        } else {
+            self.set_basis
+        };
+        cam.fov = if d.init_from_previous_cam { self.set_fov } else { d.field_of_view16_to9 * DEG2RAD };
         cam.fov_4_3 = d.field_of_view4_to3 * DEG2RAD;
+        cam.range = d.range;
     }
 }
 
