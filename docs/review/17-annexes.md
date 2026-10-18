@@ -42,19 +42,23 @@ Terms are listed alphabetically. "Where" gives the chapter (or working note) tha
 | Crayon | the studio's rendering engine (namespace `Crayon`, layer `Crayon2`) | ch. 4 |
 | `.cxf` | compiled shader bytecode; 1,271 files, all Direct3D 9 Shader Model 3 | ch. 4, ch. 15 |
 | decision registry | `docs/21`: the answers to the agents' questions, each with its evidence and certainty | ch. 16 |
+| DICT | the string table format of the front-end text: a lookup2 hash table with self-relative offsets, one file per language | ch. 10, `docs/47` |
 | dig | a period sidebar: one measured dated fact plus at most one sentence of context | `digs.md` |
 | DirectInput | the Windows input API through which the original reads pads (DirectInput 8); XInput is used for vibration only | ch. 16, `docs/21` (C6) |
+| doubled bank | a `.textures` container with 1 x 1 stubs in its first half and real sizes in its second, whose pixels are in a `.streamtex` entry next to it | ch. 10, `docs/47` |
 | DynamicMixer | the studio's audio mixer layer driven by `DynamicMixer.xml` (groups, stacks, presets) | ch. 9 |
 | fixed timestep | the 1/60 s step with which the simulation advances, several times per 1/30 s frame | ch. 3 |
 | FMOD | the audio middleware; Ex 4.28.9 plus the Event library, 92 of 1,114 exported functions imported | ch. 9 |
 | FSB / FEV | FMOD sample banks and event projects | ch. 9 |
 | GFx / Scaleform | the Flash-based interface middleware; the movies are `.gfx` files | ch. 10 |
 | Havok | the physics middleware, version 5.5, statically linked | ch. 5, `docs/12` |
+| `.hkpps` | the Havok packfile of a subtrack's powerplays: animated systems, keyframed bodies, trigger boxes, areas of effect | ch. 7, `docs/46` |
 | hkx / packfile | the Havok binary packfile format (`.w57` files); `hkx` is also the Rust reader | `docs/16`, ch. 16 |
 | IAT | import address table: the pointers to the functions of the system DLLs | ch. 9, ch. 12 |
 | `imm32` | a 32-bit immediate operand in code; the raw scan for it finds the code that uses an address | ch. 15 |
 | IRDS / RDHS / SXET / `r0108` | material instances, shader-program schemas, texture containers and mesh files of the data | `docs/17`, ch. 2 |
 | JobStream | the first job system: particles and frustum culling, two streamers and four workers | ch. 12 |
+| `.lip` | the AI lane file of a track: nodes, links and sections with their extras | `docs/44`, ch. 8 |
 | LLAudio2 | the low-level audio layer over FMOD (35 classes) | ch. 9 |
 | LZSS | the compression of the archive entries: a 4,096-byte ring, zero-filled, write position 4,078 | `docs/02`, mistake 4 |
 | MOPP | the bounding-volume tree code of Havok collision shapes, found in the packfiles | `docs/16` |
@@ -63,23 +67,26 @@ Terms are listed alphabetically. "Where" gives the chapter (or working note) tha
 | `.params` | the text format of tweak data: `!directory:` lines, group headers, `'name' = value (min, max);` rows | ch. 13, `docs/19` |
 | path hash | `h = h*31 + c` over the path; the archives carry hashes, not names | `docs/03` |
 | port | the Rust reimplementation built beside the analysis | ch. 16 |
-| powerplay | a scripted event on the track, authored as a timeline in the level data | ch. 7 |
+| powerplay | a scripted event on the track, authored as a timeline in the level data; its animations are Havok spline clips in a `.hkpps` packfile | ch. 7, `docs/46` |
 | PPU / SPU | the PlayStation 3's general-purpose core and its satellite cores, named in some tweak variables and log strings | ch. 15 |
 | Quazal / NetZ / Rendez-Vous | the networking middleware: object replication and matchmaking | ch. 11 |
 | `rel32` | the 32-bit relative operand of `call` and `jmp`; the raw scan over it finds callers the call table misses | ch. 9, ch. 12 |
 | rewind | the game's time rewind: the state of 11 subsystems is recorded in rings and played back | ch. 7 |
 | RTTI | run-time type information of the compiler, the source of class names and hierarchies | `docs/09` |
+| `.sav` | the player's profile: a tagged tree behind a position-keyed xor | ch. 16, `docs/49` |
 | SecuROM | the copy protection that wraps the executable (`.secu` section); not removed by this work | ch. 0, `docs/05` |
 | Slag | the studio's heap, built on one 64 MiB block | ch. 12 |
 | SM3 | Direct3D 9 Shader Model 3, the shader generation shared with the consoles | ch. 15 |
 | spec | one testable sentence stated before the check that measures it | `docs/20` |
+| stand-in | a value, sound or rule of the port that no measurement supports, tagged as such where it is used | `docs/42`, `docs/48` |
+| `.streamtex` | the entry holding the pixels of a doubled texture bank (a size word then a DDS file, repeated) | ch. 10, `docs/47` |
 | substep | one 1/60 s iteration inside a frame; the order of the calls in it is fixed | ch. 3, ch. 5 |
 | supervisor | the steering file and loop (`SUPERVISOR.md`) that merges the work of the agents | ch. 0 |
 | tail jump | a `jmp` used instead of `call` plus `ret`; invisible to a call table | mistake 89 |
 | takedown camera | the camera mode that replays a wrecked rival from several angles | ch. 7 |
 | thunk | a one-instruction function that jumps to another; the `jmp [IAT]` stubs, the state-slot jump `0x413530` | ch. 3 |
 | TOI | time of impact: Havok's continuous collision handling | ch. 5 |
-| Tonic | the studio's engine-sound synthesis (`Tonic::Grain::Playback`) | ch. 9 |
+| Tonic | the studio's engine-sound player (`Tonic::Grain::Playback`): a granular replay of recorded engine runs stored as `.tonic` / `.tonic2` files, not a synthesis | ch. 9, `docs/42` |
 | Tripod | the namespace of the camera code | `cameras.md` |
 | TweakVar | the registry of tuning variables, each with a pointer, a range and a name | ch. 13 |
 | vtable | a class's table of virtual-function pointers; stores of its address mark constructors | ch. 5, ch. 9 |
@@ -160,7 +167,7 @@ cited in three or more of the chapters 3 to 13 and 15 appears here.
 ## 3. The checks and the claims they lock
 
 Every file of `specs/checks/` is listed with the claim it measures. `specs/README.md` carries a shorter table (17 rows when this annex was written); the
-list below is built from the docstrings of the files themselves. `Ch.` is the chapter the check locks, `—` when it serves a working note.
+list below is built from the docstrings of the files themselves and lists the 99 files that existed on 2026-10-18. The `Ch.` column of the rows added in phase 2 gives the chapter whose subject the check serves, not the number of a `docs/` note. `Ch.` is the chapter the check locks, `—` when it serves a working note.
 
 | Check | Claim measured | Ch. |
 |---|---|---|
@@ -268,7 +275,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 
 ## 4. The mistakes index by family
 
-`docs/mistakes.md` had 135 entries when this annex was written, numbered in the order they were logged. Each belongs to **one** family in
+`docs/mistakes.md` had 135 entries when this annex was written (it has 571 by 2026-10-18; entries 136 onward are not classified), numbered in the order they were logged. Each belongs to **one** family in
 [`specs/mistake_families.tsv`](../../specs/mistake_families.tsv); the partition is verified by the check, and the lists below are produced from it by
 `tools/review_annex.py`. The family is a judgement about the *main* cause; many entries touch two.
 
@@ -443,7 +450,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 - **[?]** The glossary is not exhaustive: it holds the terms the chapters use without defining each time, not every class name.
 - **[?]** The address index keeps the addresses cited in three or more chapters plus keystones; a function cited twice may be missing. The complete list is the text
   search of the chapters.
-- **[?]** Entries 136 to 165 (30 entries, logged by the later tasks) are not classified; the family file would need extending.
+- **[?]** Entries 136 to 571 (436 entries, logged by the later tasks) are not classified; the family file would need extending, and the counts of §4 and of chapter 16 describe the first 135 only.
 - **[?]** The family of an entry is a judgement; a different reader might split F3 (the largest) further.
 - **[?]** `specs/README.md` has not been extended to the checks absent from its table; the list in §3 is the complete one.
 
