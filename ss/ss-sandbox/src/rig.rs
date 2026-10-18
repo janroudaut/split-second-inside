@@ -43,11 +43,11 @@ fn colour(p: &Params, group: &str, base: &str) -> [f32; 3] {
     ["r", "g", "b"].map(|c| get(p, group, &format!("{base}_{c}")).unwrap_or(0.0))
 }
 
-/// Direction the light travels for a `rotation` (units of pi radians about the vertical) and an `elevation` (units of pi/2 above the horizon).
-/// The axis convention is an inference (docs/40 section 3).
+/// Direction the light travels for a `rotation` (turns of 2 pi about the vertical) and an `elevation` (units of pi/2 above the horizon):
+/// the exe's `0x88ac50` stores `(sin r cos e, -sin e, cos r cos e)` for the sun, its specular offset and the kicker (docs/40 section 16).
 pub fn travel(rotation: f32, elevation: f32) -> [f32; 3] {
-    let (r, e) = (rotation * std::f32::consts::PI, elevation * std::f32::consts::FRAC_PI_2);
-    [-e.cos() * r.sin(), -e.sin(), -e.cos() * r.cos()]
+    let (r, e) = (rotation * std::f32::consts::TAU, elevation * std::f32::consts::FRAC_PI_2);
+    [e.cos() * r.sin(), -e.sin(), e.cos() * r.cos()]
 }
 
 impl Rig {
@@ -94,6 +94,18 @@ impl Rig {
                 specular: colour(&p, "Lighting/sun", "specular"),
                 diffuse,
                 unlit_scale: f("Lighting/Emissive", "Sky Emissive Scale"),
+                scatter: {
+                    let g = "Lighting/ATV_LS";
+                    let tone = colour(&p, g, "Extinction Tone");
+                    let ext = f(g, "Extinction Rate") * 0.001;
+                    let (to, from) = (colour(&p, g, "Inscattering Colour To"), colour(&p, g, "Inscattering Colour From"));
+                    [
+                        [1.0 - (1.0 - tone[0]) * ext, 1.0 - (1.0 - tone[1]) * ext, 1.0 - (1.0 - tone[2]) * ext, 1.0],
+                        [f(g, "Inscattering Rate") * 0.001, f(g, "Inscattering Intensity"), f(g, "Inscattering Focus"), f(g, "Start Distance")],
+                        [to[0], to[1], to[2], 1.0],
+                        [from[0], from[1], from[2], 1.0],
+                    ]
+                },
             },
             shadow: {
                 let g = "Lighting/sun shadow/single player";
@@ -119,4 +131,19 @@ pub fn palette(a: &Archives, car: &str, index: usize) -> Option<[[f32; 3]; 3]> {
     let p = parse(&entry(a.resident, "vehicles/vehiclecolors.params")?);
     let g = p.entries.iter().map(|e| &e.group).find(|g| g.eq_ignore_ascii_case(&format!("Vehicles/ColorPalettes/{car}/{index:02}")))?.clone();
     Some(["Paint Color", "Lacquer Color", "Flake Color"].map(|b| colour(&p, &g, b)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::travel;
+
+    #[test]
+    fn the_sun_travels_along_the_exe_formula() {
+        let near = |a: [f32; 3], b: [f32; 3]| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-6);
+        assert!(near(travel(0.0, 0.0), [0.0, 0.0, 1.0]));
+        assert!(near(travel(0.25, 0.0), [1.0, 0.0, 0.0]));
+        assert!(near(travel(0.0, 1.0), [0.0, -1.0, 0.0]));
+        let t = travel(-0.3613, 0.4023);
+        assert!((t.iter().map(|x| x * x).sum::<f32>() - 1.0).abs() < 1e-6 && t[1] < 0.0);
+    }
 }

@@ -300,10 +300,20 @@ const LIGHT_BLOCK: &str = "0x6ad80284";
 /// Block `CRC("GlobalLight OutputDepth gl_shadow gl_sun_light gl_sky")`: the sun and sky with the cascaded shadow map.
 const LIGHT_BLOCK_SHADOW: &str = "0xff0e4b65";
 
+/// The same two combinations with `gl_light_scattering` (the exe's `0x8944a0` feeds `lightscattering_*` every frame, docs/40 section 16).
+const LIGHT_BLOCK_SCATTER: &str = "0xf7902e33";
+const LIGHT_BLOCK_SHADOW_SCATTER: &str = "0x83866436";
+
 async fn load_lighting(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, r: &Rig, shadows: bool) -> Result<(LightPass, Rig), String> {
     let e = find(a.resident.entries(), LIGHT_COMBOS).ok_or("no light combinations")?;
     let c = ss_materials::cxf::Cxf::parse(a.resident.read(e).ok_or("light combinations unreadable")?).map_err(|e| e.to_string())?;
-    let wanted = if shadows { LIGHT_BLOCK_SHADOW } else { LIGHT_BLOCK };
+    let scatter = std::env::var_os("SS_NO_LS").is_none();
+    let wanted = match (shadows, scatter) {
+        (true, true) => LIGHT_BLOCK_SHADOW_SCATTER,
+        (true, false) => LIGHT_BLOCK_SHADOW,
+        (false, true) => LIGHT_BLOCK_SCATTER,
+        (false, false) => LIGHT_BLOCK,
+    };
     let b = c.blocks.iter().find(|b| b.name == wanted).ok_or("light block missing")?;
     let mut cache = ss_scene::pipeline::ShaderCache::default();
     let p = LightPass::new(device, queue, &mut cache, c.code(&b.vs), c.code(&b.ps)).await.map_err(|e| format!("light pass: {e}"))?;
