@@ -686,3 +686,7 @@ Chronological. Format: *what happened → cause → fix*.
 565. **One-shot `kind` values taken to index the 8-name table at `0xd47af8` (R7)**: the data has kinds up to 9; replaced by [?] with the measured distribution.
 566. **Wrong size/range figures and name count in the first docs/42 draft (R7)**: recomputed from the data and pinned in `check_tonic.py`.
 567. **R7 names file skipped hashes already named (R7)**: six FEV/FSB entries missed (five grade C guesses and `cameras/data/plane_nose_drop/splineid`, which is the Muscle_22 FSB); included with a 'supersedes' note.
+568. **Physics 'hang' on downtown/airport_test_03 was EPA face explosion, not a loop (R6)**: in `ss-physics/src/gjk.rs`, `epa` on a degenerate hull-vs-wheel-cylinder pair kept an open horizon and the face count multiplied (4 at iteration 0, about 700k at 45). Latent since the crate's first commit, exposed by the R3 integration poses. Fixed with `EPA_MAX_FACES = 1024`; test `rest_ticks_return`.
+569. **Bisect worktree shared the main tree's `CARGO_TARGET_DIR` (R6)**: the main tree then failed on a bogus 'SparkRecord not found'. Fixed by `cargo clean -p ss-vehicle -p ss-driving`; use a separate target dir.
+570. **Replay baseline claimed byte-identical but stale (R4b, R6)**: it was a pre-R3 copy of `out/first-lap` and the replay tests had hung since R3. After R3 the replay TSVs differ from tick 26 (last digit of a quaternion). Baselines to regenerate and promote deliberately.
+571. **Relative path wrote `dbg2.log` in the project root (R6)**: deleted.
