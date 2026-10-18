@@ -1,4 +1,5 @@
 //! The fixed-step part of the slice: collision world of a level, a car on a start slot, per-tick controls.
+use crate::ai::{Ai, AiOptions};
 use crate::archives::{entry, Archives};
 use crate::race::{Hud, Race, Track, DEFAULT_LAPS};
 use crate::rewind::CarRewind;
@@ -21,11 +22,13 @@ pub struct Options {
     /// Countdown, laps and the lap line (docs/41); off keeps the free-drive slice with the controls live from tick 0.
     pub race: bool,
     pub laps: u32,
+    /// AI opponents on the other grid slots (docs/44); implies `race`. `None` keeps the player-only slice bit for bit.
+    pub ai: Option<AiOptions>,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { level: "downtown".into(), subtrack: 'a', car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS }
+        Options { level: "downtown".into(), subtrack: 'a', car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None }
     }
 }
 
@@ -54,6 +57,9 @@ pub struct Sim {
     pub start: (V3, ss_physics::Quat),
     pub track: Option<Track>,
     pub race: Option<Race>,
+    pub ai: Option<Ai>,
+    /// Tick at which the player's race ended.
+    pub finished_at: Option<u64>,
     pub rewind: CarRewind,
     buttons: Buttons,
     last_report: Report,
@@ -81,8 +87,9 @@ impl Sim {
         let q = frame_from_forward_up(v3(r[0][0], r[0][1], r[0][2]), v3(r[1][0], r[1][1], r[1][2]));
         let origin = v3(p[0], p[1], p[2]);
         let car = Car::spawn(&mut level.world, spec, origin, q);
-        let (track, race) = if o.race { (Some(Track::load(a, lv, o.subtrack)?), Some(Race::new(o.laps))) } else { (None, None) };
-        Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, rewind: CarRewind::default(), buttons: Buttons::default(), last_report: Report::default() })
+        let (track, race) = if o.race || o.ai.is_some() { (Some(Track::load(a, lv, o.subtrack)?), Some(Race::new(o.laps))) } else { (None, None) };
+        let ai = o.ai.as_ref().map(|ao| Ai::new(a, ao, lv, o.subtrack, o.laps, o.slot, &car.spec, &mut level.world)).transpose()?;
+        Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, finished_at: None, rewind: CarRewind::default(), buttons: Buttons::default(), last_report: Report::default() })
     }
 
     pub fn tick(&mut self, c: &Controls) -> Tick {
@@ -106,11 +113,27 @@ impl Sim {
         if hand_back {
             self.rewind.hand_back_left -= FIXED_DT;
         }
-        let drive = if busy || hand_back { Controls::default() } else { *c };
+        if let (Some(Ai { player: Some(p), line, .. }), false) = (&mut self.ai, busy) {
+            if let Some((o, q)) = p.unstick(&self.level.world, &self.car, line) {
+                self.car.respawn(&mut self.level.world, o, q);
+                self.rewind.manager.restart();
+                teleported = true;
+            }
+        }
+        let drive = match (&mut self.ai, &self.track) {
+            _ if busy || hand_back => Controls::default(),
+            (Some(Ai { player: Some(p), line, speed_factor, .. }), _) => p.controls(&self.level.world, &self.car, line, *speed_factor),
+            _ => *c,
+        };
+        let go = self.race.as_ref().is_some_and(|r| r.phase == crate::race::Phase::Racing);
+        let tick = self.ticks;
         let step = self.rewind.substep(&mut self.level.world, &mut self.car, |w, car| {
             w.step();
             let r = car.update(w, &drive, &self.level.materials, FIXED_DT);
             self.last_report = r;
+            if let (Some(ai), Some(track)) = (&mut self.ai, &self.track) {
+                ai.update(w, &self.level.materials, track, go, tick);
+            }
         });
         self.ticks += 1;
         teleported |= step.started;
@@ -121,6 +144,9 @@ impl Sim {
             }
             if !step.replaying {
                 race.update(track, [origin.x, origin.y, origin.z]);
+            }
+            if race.phase == crate::race::Phase::Finished && self.finished_at.is_none() {
+                self.finished_at = Some(self.ticks);
             }
         }
         let q = self.level.world.body(self.car.body).tf.rot;
@@ -139,9 +165,11 @@ impl Sim {
         true
     }
 
-    /// HUD data of the race (`None` without one). The other racers are not simulated yet.
+    /// HUD data of the race (`None` without one); the place counts the AI cars when there are any.
     pub fn hud(&self) -> Option<Hud> {
         let (race, track) = (self.race.as_ref()?, self.track.as_ref()?);
-        Some(race.hud(0, race.place(track, &[])))
+        let Some(ai) = &self.ai else { return Some(race.hud(0, race.place(track, &[]))) };
+        let place = ai.standings(track, (self.finished_at, race.distance(track))).iter().position(|s| s.racer == 0)? as u32 + 1;
+        Some(race.hud(ai.cars.len(), place))
     }
 }
