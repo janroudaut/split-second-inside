@@ -590,3 +590,21 @@ Chronological. Format: *what happened → cause → fix*.
 469. **Chrome and `http.server` started with a plain `&` (visibility)**: they died with the tool call and the server collided with an older instance. `run_in_background`.
 470. **`pkill -f` killed the agent's own shell during cleanup (visibility)**: the pattern matched the shell's own command line (same mistake as in docs/45). The project debug Chrome (port 9333, profile in scratchpad) stayed up and was stopped by the supervisor by PID.
 471. **Concurrent edits of shared files (visibility)**: `visual.rs`, `scene.rs` and `lib.rs` were edited by two other agents, with intermittent compile failures in `ss-camera` and `ss-sandbox`. Own paths staged only, tests re-run once the others settled.
+472. **FixedToWorld flags read inverted (cameras)**: the first port inferred the UseSet* meaning. Fixed from `0xa62e10` plus a replay against the interpreter.
+473. **'Grid camera' premise accepted (cameras)**: d6 was compared to a different car and layout. The original's start is a scripted letterboxed sequence (`PowerplaySequenceDirector/startline_p`, 5.0 s); d6 and e0 are the player chase camera at rest. The claim was removed from docs/40.
+474. **One spline evaluator assumed (cameras)**: the rail uses `0xa53760`, not `0xa54f20` (0.49 m off in the golden). Both ported.
+475. **Spline `<Transform>` ignored (cameras)**: only airport samples were looked at; 190 of 973 splines translate. Found by a y offset in a render; parsed and replayed with a random transform.
+476. **Camera set picked by archive order (cameras)**: the rear shot sat 3.8 m too high. The set is chosen by content (`ORIGINAL_SET` in `intro.rs`, 8 resident entries) with a test.
+477. **`Library::sequence` merged shots of several files (cameras)**: fixed with per-file variants.
+478. **Sequence-name lookup lowercased wrongly (cameras)**: it reported 'no startline_p'; caught by the test.
+479. **`pkill -f` killed the agent's own shell, twice (cameras)**: stop by task id or PID.
+480. **Capture walk misclassified the first screens as the briefing (cameras)**: a dedicated walk script was written.
+481. **32-bit hash false positives in the name search (cameras)**: only families where all 5 files of a folder resolve are kept (the `Online/*` sets).
+482. **The interpreter lacked `fldl2e`, `frndint`, `f2xm1` and `fscale` (cameras)**: added to `tools/vehicle/emu.py`.
+483. **`snapshot.sh` with directory paths swept half-written files into the takedown commit `615f0e6` (cameras)**: it included `chase.rs`, `chase_events.rs`, a temp example and a test; HEAD is the final state and the temp file is gone. Pass explicit files.
+484. **The d6 size ratio first measured at slot 8 by eye (cameras)**: redone at slot 1 and labelled by eye.
+485. **Intro test expected the first shot's field of view to be 24.5 (cameras)**: the ZoomLinear start overrides the base value; the test pins 10.7.
+486. **Bumper reset assumed to run 30 updates (cameras)**: it runs 1 update, the bonnet runs 30; the brief was wrong.
+487. **Chase registry group assignment transposed (cameras)**: fixed with the exact group path from the push/pop stack; the bumper flag `+0x179` is the horizontal split screen, not 'look back'.
+488. **Committed chase goldens repeat the final subject position in every frame (cameras)**: `chase_golden.frame_from` aliases `sim['pos']`, so the chase test does not exercise translation. Not fixed yet.
+489. **Chase events: shake size, noise rounding, landing spring, Havok out-struct, key range (cameras)**: the contact shake size is |near_pos - velocity| not `near_dist`; `noise::plain` rounds per x87 operation not once; the landing spring ran during free look; the oracle's Havok out-struct offset was shifted by 4; a key range with low > high compared 0 words and passed.

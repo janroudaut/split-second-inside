@@ -27,6 +27,8 @@
 - [25 — Physics crate](25-physics-crate.md)
 - [26 — Game loop and rewind crates](26-game-loop-and-rewind-crates.md)
 - [27 — The ss-camera crate](27-camera-crate.md)
+- [27b — Bonnet and bumper cameras](27b-bonnet-bumper-cameras.md)
+- [27c — Chase camera events](27c-chase-camera-events.md)
 - [28 — Audio and UI format crates](28-audio-and-gfx-format-crates.md)
 - [29 — Renderer core](29-renderer-core.md)
 - [30 — The ss-ai crate](30-ai-crate.md)
