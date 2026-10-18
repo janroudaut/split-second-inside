@@ -152,6 +152,8 @@ pub struct Race {
     pub laps_done: u32,
     /// Ticks since the go (frozen while a replay runs).
     pub race_ticks: u32,
+    /// Ticks of start cinematic before the countdown (docs/27 section 9); the controls stay locked.
+    pub pre: u32,
     countdown_left: u32,
     lap_start: u32,
     pub lap_ticks: Vec<u32>,
@@ -168,7 +170,7 @@ pub struct Race {
 
 impl Race {
     pub fn new(laps: u32) -> Race {
-        Race { phase: Phase::Countdown, laps, laps_done: 0, race_ticks: 0, countdown_left: COUNTDOWN_TICKS, lap_start: 0, lap_ticks: Vec::new(), last_side: None, crossed_start: false, tracked: false, mid_lap: false, progress: 0.0, checkpoint: 0 }
+        Race { phase: Phase::Countdown, laps, laps_done: 0, race_ticks: 0, pre: 0, countdown_left: COUNTDOWN_TICKS, lap_start: 0, lap_ticks: Vec::new(), last_side: None, crossed_start: false, tracked: false, mid_lap: false, progress: 0.0, checkpoint: 0 }
     }
 
     /// Controls are neutral until the go and after the finish.
@@ -183,7 +185,9 @@ impl Race {
 
     /// One tick with the car origin at `p`.
     pub fn update(&mut self, track: &Track, p: [f32; 3]) {
-        if self.phase == Phase::Countdown {
+        if self.phase == Phase::Countdown && self.pre > 0 {
+            self.pre -= 1;
+        } else if self.phase == Phase::Countdown {
             self.countdown_left -= 1;
             if self.countdown_left == 0 {
                 self.phase = Phase::Racing;
@@ -242,7 +246,7 @@ impl Race {
         let counting = self.phase == Phase::Countdown;
         let lap_time = if counting { 0.0 } else { s(self.race_ticks - self.lap_start) };
         Hud {
-            countdown: counting.then(|| self.countdown_left.div_ceil(60)),
+            countdown: (counting && self.pre == 0).then(|| self.countdown_left.div_ceil(60)),
             go: self.phase == Phase::Racing && self.race_ticks < GO_FLASH_TICKS,
             lap: (self.laps_done + 1).min(self.laps),
             laps: self.laps,

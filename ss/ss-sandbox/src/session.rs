@@ -1,6 +1,7 @@
 //! Simulation, follow camera and the interpolated car pose of the slice, driven by the `DisplayLoop`.
 use crate::archives::Archives;
 use crate::chase::{chase_params, subject, Chase};
+use crate::intro::Intro;
 use crate::sim::{Buttons, Options, Sim, Tick};
 use crate::visual::CarPlacement;
 use ss_driving::car::Controls;
@@ -11,6 +12,8 @@ pub struct Session {
     pub chase: Chase,
     pub pose: StatePair<Transform>,
     pub last: Option<Tick>,
+    /// The start cinematic while it plays; the chase camera is cut in when it ends.
+    pub intro: Option<Intro>,
 }
 
 fn transform(t: &Tick) -> Transform {
@@ -31,11 +34,15 @@ pub fn model_matrix(pos: [f32; 3], q: [f32; 4]) -> [f32; 16] {
 
 impl Session {
     pub fn new(a: &Archives, o: &Options) -> Result<Session, String> {
-        let sim = Sim::new(a, o)?;
+        let mut sim = Sim::new(a, o)?;
+        let intro = if o.intro { Intro::new(a) } else { None };
+        if let (Some(i), Some(r)) = (&intro, sim.race.as_mut()) {
+            r.pre = i.ticks;
+        }
         let (p, q) = sim.start;
         let start = Transform { pos: [p.x, p.y, p.z], rot: Quat([q.x, q.y, q.z, q.w]) };
         let chase = Chase::new(chase_params(a, &o.car)?, &subject(&sim.car, &sim.level.world));
-        Ok(Session { sim, chase, pose: StatePair::new(start), last: None })
+        Ok(Session { sim, chase, pose: StatePair::new(start), last: None, intro })
     }
 
     pub fn tick(&mut self, c: &Controls) -> &Tick {
@@ -54,7 +61,19 @@ impl Session {
             self.chase.tick(ss_game::clock::STEP, &subject);
             self.pose.push(tf);
         }
+        if let Some(i) = &mut self.intro {
+            let subs = Intro::subjects(&self.sim.car, &self.sim.level.world);
+            if !i.tick(ss_game::clock::STEP, &subs, &self.chase.camera) {
+                self.intro = None;
+                self.chase.cut(&subject);
+            }
+        }
         self.last.insert(t)
+    }
+
+    /// Fraction of the frame height covered by each letterbox bar (the start cinematic), 0 otherwise.
+    pub fn letterbox(&self) -> f32 {
+        if self.intro.as_ref().is_some_and(Intro::letterbox) { crate::intro::LETTERBOX } else { 0.0 }
     }
 
     /// Camera and car matrix for the render at `alpha` between the last two ticks (decision C9).
@@ -62,7 +81,7 @@ impl Session {
         let t = self.pose.sample(alpha);
         let h = self.sim.car.spec.half;
         let car = CarPlacement { model: model_matrix(t.pos, t.rot.0), half: [h.x, h.y, h.z], center: [0.0, ss_driving::car::CHASSIS_CLEARANCE + h.y, 0.0], wheels: self.last.as_ref().map(|l| crate::visual::wheel_poses(&self.sim.car, &l.report)) };
-        (self.chase.at(alpha), car)
+        (self.intro.as_ref().map_or_else(|| self.chase.at(alpha), |i| i.at(alpha)), car)
     }
 }
 

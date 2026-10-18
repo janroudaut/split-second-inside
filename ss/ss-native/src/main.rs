@@ -42,6 +42,7 @@ impl Storage for FileStorage {
 struct Game {
     session: ss_sandbox::Session,
     visual: ss_sandbox::visual::Visual,
+    letterbox: ss_sandbox::letterbox::Letterbox,
     view: u32,
     #[cfg(all(windows, feature = "audio"))]
     audio: Option<audio::EngineAudio>,
@@ -150,7 +151,15 @@ impl DisplayHost for Host {
         match &self.game {
             Some(g) => {
                 let (cam, car) = g.session.frame(alpha);
-                self.renderer.render_with(|d, q, view| g.visual.render(d, q, view, &cam, &car, g.view));
+                let (bars, size) = (g.session.letterbox(), self.renderer.size());
+                self.renderer.render_with(|d, q, view| {
+                    g.visual.render(d, q, view, &cam, &car, g.view);
+                    if bars > 0.0 {
+                        let mut enc = d.create_command_encoder(&Default::default());
+                        g.letterbox.draw(&mut enc, view, size, bars);
+                        q.submit([enc.finish()]);
+                    }
+                });
             }
             None => self.renderer.render(),
         }
@@ -194,7 +203,7 @@ fn load_game(sb: &sandbox::Args, renderer: &Renderer, options: &ss_sandbox::Opti
     }
     #[cfg(all(windows, feature = "audio"))]
     let audio = sb.game_dir().ok().and_then(|d| audio::EngineAudio::open(&d, a.resident).map_err(|e| eprintln!("no engine sound: {e}")).ok());
-    Ok(Game { session, visual, view: sb.view.unwrap_or(0), #[cfg(all(windows, feature = "audio"))] audio })
+    Ok(Game { session, visual, letterbox: ss_sandbox::letterbox::Letterbox::new(renderer.device(), renderer.format()), view: sb.view.unwrap_or(0), #[cfg(all(windows, feature = "audio"))] audio })
 }
 
 /// The settings file: `SS_CONFIG` or the user's config folder (`ss_settings::storage`); never the original game's folders.

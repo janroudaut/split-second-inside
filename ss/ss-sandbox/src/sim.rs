@@ -24,11 +24,14 @@ pub struct Options {
     pub laps: u32,
     /// AI opponents on the other grid slots (docs/44); implies `race`. `None` keeps the player-only slice bit for bit.
     pub ai: Option<AiOptions>,
+    /// Plays the level's start cinematic (`startline_p`, docs/27 section 9) before the countdown; needs `race`. Off keeps the replay
+    /// timeline of the slice bit for bit.
+    pub intro: bool,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { level: "downtown".into(), subtrack: 'a', car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None }
+        Options { level: "downtown".into(), subtrack: 'a', car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false }
     }
 }
 

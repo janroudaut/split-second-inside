@@ -50,6 +50,7 @@ struct Host<'a> {
     script: &'a Script,
     cfg: &'a Config,
     hud: Option<crate::hud::HudLayer>,
+    letterbox: crate::letterbox::Letterbox,
     pp_view: Option<crate::powerplay::View>,
     frame: u32,
     prev: Option<Vec<u8>>,
@@ -98,6 +99,12 @@ impl DisplayHost for Host<'_> {
             h.draw(self.queue, &mut enc, &view, self.cfg.size);
             self.queue.submit([enc.finish()]);
         }
+        let bars = self.session.letterbox();
+        if bars > 0.0 {
+            let mut enc = self.device.create_command_encoder(&Default::default());
+            self.letterbox.draw(&mut enc, &view, self.cfg.size, bars);
+            self.queue.submit([enc.finish()]);
+        }
         {
             let rgba = png::read_rgba(self.device, self.queue, &self.target);
             let lit = rgba.chunks_exact(4).filter(|p| p[0] | p[1] | p[2] != 0).count() as f32 / (rgba.len() / 4) as f32;
@@ -132,7 +139,8 @@ pub async fn run_with(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'
     });
     let stats = visual.stats.clone();
     let hud = if cfg.hud { Some(crate::hud::HudLayer::new(device, format, a.resident, ss_hud::feed::Labels::french())?) } else { None };
-    let mut host = Host { device, queue, session, visual, target, script, cfg, hud, pp_view, frame: 0, prev: None, bench: std::env::var_os("SS_BENCH").is_some(), shots: Vec::new() };
+    let letterbox = crate::letterbox::Letterbox::new(device, format);
+    let mut host = Host { device, queue, session, visual, target, script, cfg, hud, letterbox, pp_view, frame: 0, prev: None, bench: std::env::var_os("SS_BENCH").is_some(), shots: Vec::new() };
     let mut lp = DisplayLoop::new(cfg.rate);
     #[cfg(not(target_arch = "wasm32"))]
     let mut started = None;

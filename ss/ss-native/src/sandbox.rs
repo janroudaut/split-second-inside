@@ -109,6 +109,8 @@ pub struct Args {
     pub pad_debug: bool,
     /// Offscreen: race state on and the HUD drawn.
     pub hud: bool,
+    /// Race state on and the level's start cinematic before the countdown (docs/27 section 9).
+    pub intro: bool,
     /// Offscreen: run the first powerplay whose name contains this (docs/46), looked at from `pp_cam`, started at tick `pp_at`.
     pub powerplay: Option<String>,
     pub pp_at: Option<u64>,
@@ -134,6 +136,7 @@ impl Args {
             "--replay" => self.replay = Some(value()?.into()),
             "--pad-debug" => self.pad_debug = true,
             "--hud" => self.hud = true,
+            "--intro" => self.intro = true,
             "--powerplay" => self.powerplay = Some(value()?),
             "--pp-at" => self.pp_at = Some(num(value()?)?),
             "--pp-cam" => {
@@ -168,7 +171,7 @@ impl Args {
 
     pub fn options(&self) -> Options {
         let d = Options::default();
-        Options { level: self.level.clone().unwrap_or(d.level), subtrack: self.subtrack.unwrap_or(d.subtrack), car: self.car.clone().unwrap_or(d.car), slot: self.slot.unwrap_or(d.slot), crop: None, race: self.hud, ..d }
+        Options { level: self.level.clone().unwrap_or(d.level), subtrack: self.subtrack.unwrap_or(d.subtrack), car: self.car.clone().unwrap_or(d.car), slot: self.slot.unwrap_or(d.slot), crop: None, race: self.hud || self.intro, intro: self.intro, ..d }
     }
 
     pub fn files(&self) -> Result<Files, String> {

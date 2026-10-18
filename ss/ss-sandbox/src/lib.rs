@@ -11,6 +11,8 @@ pub mod menu;
 pub mod textures;
 pub mod visual;
 pub mod input;
+pub mod intro;
+pub mod letterbox;
 pub mod offscreen;
 pub mod png;
 pub mod post;
