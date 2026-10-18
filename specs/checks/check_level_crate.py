@@ -453,7 +453,7 @@ import subprocess as sp  # noqa: E402
 
 nm = sp.run([sys.executable, ROOT + "/tools/names/levels.py", "--no-write"], capture_output=True, text=True)
 stats = eval(nm.stderr.strip().splitlines()[-1]) if nm.returncode == 0 else {}
-check("tools/names/levels.py: 5,520 names merged into ark-names.tsv (none new any more), 5,806 already known (286 before the merge), 8 conflicts with grade C rows", stats == {"already_known": 5806, "conflict": 8}, stats or nm.stderr[-200:])
+check("tools/names/levels.py: 5,520 names merged into ark-names.tsv (none new any more), 5,809 already known (286 before the merge, 3 more after the P11 rules replaced their grade C conflicts), 5 conflicts with grade C rows", stats == {"already_known": 5809, "conflict": 5}, stats or nm.stderr[-200:])
 rows = [r.split("\t") for r in open(ROOT + "/analysis/ark-names-levels.tsv").read().splitlines()[1:]]
 bad_rows = [r for r in rows if int(r[0], 16) != hash_path(r[1])]
 check("every row of analysis/ark-names-levels.tsv has hash = hash(path)", len(rows) == 5520 and not bad_rows, len(rows))
@@ -464,7 +464,7 @@ for line in open(ROOT + "/analysis/ark-names.tsv").read().splitlines()[1:]:
 conf = [(r[1], old[r[0]]) for r in rows if r[0] in old]
 check("every row of the levels table is in ark-names.tsv with the same path (merged, none collides)", not [c for c in conf if [c[0]] != [p for p, _ in c[1]]], conf[:2])
 C_BETTER = [x for x in nm.stderr.splitlines() if x.startswith("CONFLICT")]
-check("the 8 conflicts are all against grade C rows (chance hits of the earlier stages)", len(C_BETTER) == 8 and all("(C)" in x and "(A)" not in x and "(B)" not in x and "(L)" not in x for x in C_BETTER), C_BETTER[:2])
+check("the 5 remaining conflicts are all against grade C rows (chance hits of the earlier stages)", len(C_BETTER) == 5 and all("(C)" in x and "(A)" not in x and "(B)" not in x and "(L)" not in x for x in C_BETTER), C_BETTER[:2])
 FIG["streamtex_names_new"] = sum(1 for r in rows if ".streamtex." in r[1])
 check("5,405 of the 5,409 stream texture names are new (4 were known)", FIG["streamtex_names_new"] == 5405, FIG["streamtex_names_new"])
 

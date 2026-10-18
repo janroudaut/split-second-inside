@@ -1,7 +1,7 @@
 """SPEC cam-4: the in-race chase camera is data-driven (docs/27 section 8, docs/39 section 6).
 
   - the 9 chase-camera parameter files named by vehicledatabase.xml exist in resident.ark under
-    vehicles/cameras/chasecameras/<name>.params (lowercase path hash, they are unnamed entries), same groups, entries and ranges
+    vehicles/cameras/chasecameras/<name>.params (lowercase path hash; named in ark-names.tsv since P11), same groups, entries and ranges
   - the registry analysis/chase-camera-registry.tsv equals the extraction of the registrar 0xa824b0 and its sub-registrars, and every
     file entry has a registry row (263 settings) whose range equals the file's range
   - ss-camera/src/chase_params.rs equals the generator output; the crate parses the real files

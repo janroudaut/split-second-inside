@@ -32,18 +32,18 @@ check("docs/04: 10,654 DDS headers as measured", "10,654 DDS headers" in c2 and 
 d3 = read("docs/03-names-and-hashes.md")
 check("check_chapter2 pins the unresolved powerplays counts", "powerplays IRDS 2,646, bin 2,601, r0108 1,615" in c2)
 check("docs/03 states 2,646 / 2,601 / 1,615; 2,607 and 2,635 / 2,590 / 1,605 only in the correction", "2,646 / 2,601 / 1,615" in d3 and stale_only_corrected("docs/03-names-and-hashes.md", "2,607|2,635 / 2,590 / 1,605"))
-check("check_chapter2 pins 8,114 of 26,665 names (30.4 %), 18,551 unresolved, stream 5,413", all(t in c2 for t in ("8,114 of 26,665", "30.4 %", "unresolved hashes (18,551)", "stream 5,413")))
-check("docs/03: 8,114 / 26,665 (30.4 %), 18,551 anonymous, stream group 5,413; 2,594 and 24,071 only on a correction or 'before' line",
-      all(t in d3 for t in ("8,114 / 26,665 (30.4 %)", '"Still anonymous" : 18551', "| stream | 6,998 | 5,413 |"))
-      and stale_only_corrected("docs/03-names-and-hashes.md", "24,071|~6,990|9\\.7 %") and "2,594 before the level rules" in d3)
-check("docs/03 resident row follows the sniffed counts", "resident/seclusion RDHS 930, CXF 930, IRDS 926, r0108 923, SXET 602, text 1,026, bin 546" in c2 and "1,026 / 930 / 930 / 926 / 923 / 602 / 546" in d3)
+check("check_chapter2 pins 9,119 of 26,665 names (34.2 %), 17,546 unresolved, stream 5,413", all(t in c2 for t in ("9,119 of 26,665", "34.2 %", "unresolved hashes (17,546)", "stream 5,413")))
+check("docs/03: 9,119 / 26,665 (34.2 %), 17,546 anonymous, stream group 5,413, resident 1,783, level 480; 8,114, 2,594 and 24,071 only on a correction or 'before' line",
+      all(t in d3 for t in ("9,119 / 26,665 (34.2 %)", '"Still anonymous" : 17546', "| stream | 6,998 | 5,413 |", "| resident | 6,826 | 1,783 |", "| level | 1,313 | 480 |"))
+      and stale_only_corrected("docs/03-names-and-hashes.md", "24,071|~6,990|9\\.7 %|\\b891 \\|") and "2,594 before the level rules" in d3 and "8,114 before the P11 rules" in d3)
+check("docs/03 resident row follows the sniffed counts", "resident/seclusion text 844, CXF 789, RDHS 788, IRDS 784, r0108 780, SXET 554, bin 452" in c2 and "844 / 788 / 789 / 784 / 780 / 554 / 452" in d3)
 
 d2 = read("docs/review/02-data-and-archives.md")
-check("review/02: 8,114 of 26,665 (30.4 %), 7,900 exported, 18,551 unresolved, stream 5,413 / level 367 / powerplays 1,435; the old totals only on a correction or 'before' line",
-      all(t in d2 for t in ("8,114 of 26,665", "30.4 %", "7,900", "**18,551**", "| 5,413 |", "| 367 |", "| 1,435 |", "| 2,646 / 2,601 / 1,615 |"))
+check("review/02: 9,119 of 26,665 (34.2 %), 8,933 exported, 17,546 unresolved, stream 5,413 / level 480 / resident 1,783 / powerplays 1,435; the old totals only on a correction or 'before' line",
+      all(t in d2 for t in ("9,119 of 26,665", "34.2 %", "8,933", "**17,546**", "| 5,413 |", "| 480 |", "| 1,783 |", "| 1,435 |", "| 2,646 / 2,601 / 1,615 |"))
       and stale_only_corrected("docs/review/02-data-and-archives.md", "9\\.7 %|2,594 \\(|24,071"))
 d34 = read("docs/34-level-crate.md")
-check("docs/34 states the merge (8,114 names, stream 5,413)", "8,114 names, stream group 8 -> 5,413" in d34)
+check("docs/34 states the merge (8,114 names, stream 5,413) and the P11 table (9,119)", "8,114 names, stream group 8 -> 5,413" in d34 and "raised the table to 9,119 names" in d34)
 
 # Shaders (docs/09, 11, 15, 18)
 cxf = glob.glob(ROOT + "/out/**/*.cxf", recursive=True)
