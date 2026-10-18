@@ -1,0 +1,123 @@
+"""Golden vectors for the sequence-camera crate code, produced by running the ORIGINAL functions on `seq_oracle.py`.
+
+    seq_golden.py write   -> specs/data/seq-golden-<name>.tsv
+    seq_golden.py check   -> exit 1 when a committed file differs from what the interpreter produces now
+
+Inputs are synthetic (seeded random), no game data is stored. A line lists f32 values as hex bit patterns.
+"""
+import math
+import os
+import random
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+import seq_oracle as S  # noqa: E402
+from emu import bits, f32  # noqa: E402
+
+OUT = os.path.join(ROOT, "specs/data")
+
+
+def hx(*vals):
+    return " ".join("%08x" % (bits(v) if isinstance(v, float) else v & 0xFFFFFFFF) for v in vals)
+
+
+def flat(rows):
+    return [x for r in rows for x in r]
+
+
+def rand_rot(rnd):
+    """Random rotation matrix rows (right, up, forward), orthonormal."""
+    ax = [rnd.gauss(0, 1) for _ in range(3)]
+    n = math.sqrt(sum(a * a for a in ax))
+    ax = [a / n for a in ax]
+    th = rnd.uniform(0, math.pi)
+    c, s = math.cos(th), math.sin(th)
+    x, y, z = ax
+    m = [[c + x * x * (1 - c), x * y * (1 - c) - z * s, x * z * (1 - c) + y * s],
+         [y * x * (1 - c) + z * s, c + y * y * (1 - c), y * z * (1 - c) - x * s],
+         [z * x * (1 - c) - y * s, z * y * (1 - c) + x * s, c + z * z * (1 - c)]]
+    return [[f32(v) for v in r] for r in m]
+
+
+def small_turn(rows, rnd, mag=0.5):
+    """`rows` turned by a random rotation of up to `mag` radians (consecutive control points are similar)."""
+    ax = [rnd.gauss(0, 1) for _ in range(3)]
+    n = math.sqrt(sum(a * a for a in ax))
+    x, y, z = [a / n for a in ax]
+    th = rnd.uniform(-mag, mag)
+    c, s = math.cos(th), math.sin(th)
+    m = [[c + x * x * (1 - c), x * y * (1 - c) - z * s, x * z * (1 - c) + y * s],
+         [y * x * (1 - c) + z * s, c + y * y * (1 - c), y * z * (1 - c) - x * s],
+         [z * x * (1 - c) - y * s, z * y * (1 - c) + x * s, c + z * z * (1 - c)]]
+    out = [[sum(rows[i][k] * m[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    return [[f32(v) for v in r] for r in out]
+
+
+def chord_len(pts, i):
+    n = len(pts)
+    idx = [0, 0, 1, 2 if n > 2 else 1] if i == 0 else ([i - 1, i, i + 1, i + 1] if i == n - 2 else [i - 1, i, i + 1, i + 2])
+    p = [pts[k] for k in idx]
+    def cr(t):
+        t2, t3 = t * t, t * t * t
+        c = [t2 - 0.5 * t3 - 0.5 * t, 1.5 * t3 - 2.5 * t2 + 1, 2 * t2 - 1.5 * t3 + 0.5 * t, 0.5 * t3 - 0.5 * t2]
+        return [sum(c[k] * p[k][a] for k in range(4)) for a in range(3)]
+    prev, acc, t = cr(0.0), 0.0, 0.0
+    while t < 1.0 - 1e-9:
+        t += 0.01
+        q = cr(t)
+        acc += math.dist(q, prev)
+        prev = q
+    return acc
+
+
+def spline_cases():
+    rnd = random.Random(5)
+    lines = []
+    for ci, n in enumerate((2, 2, 3, 4, 6)):
+        pts, rows = [], []
+        p = [rnd.uniform(-20, 20) for _ in range(3)]
+        r = rand_rot(rnd)
+        for _ in range(n):
+            pts.append([f32(v) for v in p])
+            rows.append(r)
+            p = [v + rnd.uniform(-6, 6) for v in p]
+            r = small_turn(r, rnd)
+        segs = [chord_len(pts, i) for i in range(n - 1)] + [0.0]
+        total = sum(segs)
+        cps = [(pts[i], rows[i], f32(segs[i])) for i in range(n)]
+        lines.append("spline %d %s" % (n, hx(f32(total))))
+        for pos, rw, sg in cps:
+            lines.append("cp " + hx(*pos, *flat(rw), sg))
+        rig = S.Rig()
+        for k in range(14):
+            d = f32(total * (k / 12.0) if k < 13 else total * 1.2)
+            if k == 0:
+                d = 0.0
+            r = S.spline_eval(rig, cps, f32(total), d)
+            lines.append("eval " + hx(d) + " => " + hx(*r["pos"], *flat(r["rows"])))
+    return lines
+
+
+FILES = {"spline": spline_cases}
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else "check"
+    bad = 0
+    for name, fn in FILES.items():
+        text = "\n".join(fn()) + "\n"
+        path = os.path.join(OUT, "seq-golden-%s.tsv" % name)
+        if mode == "write":
+            open(path, "w").write(text)
+            print("wrote", path, len(text.splitlines()), "lines")
+        else:
+            same = os.path.exists(path) and open(path).read() == text
+            print(("same " if same else "DIFF ") + path)
+            bad += not same
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

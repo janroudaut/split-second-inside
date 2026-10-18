@@ -1,0 +1,122 @@
+"""Oracle for the sequence-camera behaviors: runs the ORIGINAL update functions on the interpreter `tools/vehicle/emu.py`.
+
+Covered: OffsetToSubject 0xa60d20, LookAt 0xa59280, LookAtThirds 0xa59950, Damping 0xa5bdf0, FixedToWorld base camera 0xa62e10 and
+the spline evaluator 0xa54f20. Data objects are filled at the offsets the setters store at (`setters.py`, specs/checks/check_seq_camera.py).
+Subjects are the executable's own `cVehicleSubject` (vtable 0xc5a15c), so the real getters (position slot 1, rotation slot 2) run.
+"""
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, "tools/vehicle"))
+from emu import Emu, bits, f32  # noqa: E402
+
+BEH = 0x40000000
+CAM = 0x41000000
+DATA = 0x42000000
+SUBJ = 0x43000000
+SUBJS = 0x44000000
+SPL = 0x45000000
+OUT = 0x46000000
+SUBJ_VT = 0xC5A15C
+
+
+class Rig(Emu):
+    def __init__(self):
+        super().__init__()
+        self.hook(0x7D8120, lambda e: None, pops=0)
+        self.hook(0x758980, lambda e: e.fpush(f32(math.asin(max(-1.0, min(1.0, e.fpop()))))), pops=0)
+        self.hook(0x757E40, lambda e: e.fpush(f32(math.acos(max(-1.0, min(1.0, e.fpop()))))), pops=0)
+
+    def vec(self, a, v):
+        for i, x in enumerate(v):
+            self.wf(a + 4 * i, x)
+
+    def rdv(self, a, n=3):
+        return [self.rf(a + 4 * i) for i in range(n)]
+
+    def camera(self, pos, basis, fov=0.0):
+        self.vec(CAM + 4, pos)
+        for r, row in enumerate(basis):
+            self.vec(CAM + 0x14 + 0x10 * r, row)
+        self.wf(CAM + 0x44, fov)
+
+    def read_camera(self):
+        return {"pos": self.rdv(CAM + 4), "basis": [self.rdv(CAM + 0x14 + 0x10 * r) for r in range(3)], "fov": self.rf(CAM + 0x44)}
+
+    def subjects(self, subs):
+        """subs: {id: (pos, rot rows)}; the other slots of the 16-entry array stay null."""
+        for i in range(16):
+            self.w32(SUBJS + 4 * i, 0)
+        for i, (pos, rot) in subs.items():
+            a = SUBJ + 0x200 * i
+            self.w32(a, SUBJ_VT)
+            self.vec(a + 4, pos)
+            for r, row in enumerate(rot):
+                self.vec(a + 0x14 + 0x10 * r, row)
+            self.w32(SUBJS + 4 * i, a)
+
+    def invoke(self, fn, ecx, args):
+        self.regs["esp"] = 0x7FF00000
+        self.call(fn, ecx=ecx, args=args)
+
+
+def offset_to_subject(r, data, cam, subs, dt=0.0):
+    r.w32(BEH + 0x54, DATA)
+    r.w32(DATA + 0x4C, data["subject_id"] & 0xFFFFFFFF)
+    r.wb(DATA + 0x50, bytes([data["ignore_orientation"]]))
+    r.camera(**cam)
+    r.subjects(subs)
+    r.invoke(0xA60D20, BEH, [dt, CAM, SUBJS])
+    return r.read_camera()
+
+
+def look_at(r, data, cam, subs, timer, dt):
+    """One LookAt update (0xa59280); `timer` is the behavior's own clock before the call. Returns (camera, new timer)."""
+    r.w32(BEH + 0x54, DATA)
+    r.wf(BEH + 0x58, timer)
+    r.wf(DATA + 0x4C, data["delay"])
+    r.wf(DATA + 0x50, data["transition"])
+    r.w32(DATA + 0x54, data["subject_id"] & 0xFFFFFFFF)
+    r.wf(DATA + 0x58, data.get("offset", 0.0))
+    r.wb(DATA + 0x5C, bytes([data.get("enable_limits", 0)]))
+    r.wf(DATA + 0x60, data.get("horizontal_limit", 180.0))
+    r.wf(DATA + 0x64, data.get("vertical_limit", 180.0))
+    r.camera(**cam)
+    r.subjects(subs)
+    r.invoke(0xA59280, BEH, [dt, CAM, SUBJS])
+    return r.read_camera(), r.rf(BEH + 0x58)
+
+
+def look_at_thirds(r, data, cam, subs):
+    r.w32(BEH + 0x54, DATA)
+    r.w32(DATA + 0x4C, data["subject_id"] & 0xFFFFFFFF)
+    r.wb(DATA + 0x50, bytes([data.get("enable_limits", 0)]))
+    r.w32(DATA + 0x54, data["third"])
+    r.camera(**cam)
+    r.subjects(subs)
+    r.invoke(0xA59950, BEH, [0.0, CAM, SUBJS])
+    return r.read_camera()
+
+
+def spline_eval(r, cps, length, dist):
+    """0xa54f20: transform (3 rows + position) at `dist` along a spline of control points [(pos, rows, segment_length)]."""
+    obj = SPL + 0x100
+    r.w32(SPL, obj)
+    r.wb(SPL + 8, b"\x01")
+    r.w32(obj + 4, len(cps))
+    r.w32(obj + 8, SPL + 0x1000)
+    r.wf(obj + 0x4C, length)
+    for k in range(3):
+        r.vec(obj + 0xC + 0x10 * k, [1.0 if j == k else 0.0 for j in range(3)])
+    r.vec(obj + 0x3C, [0.0, 0.0, 0.0])
+    for i, (pos, rows, seg) in enumerate(cps):
+        a = SPL + 0x1000 + 0x48 * i
+        for k in range(3):
+            r.vec(a + 0x10 * k, rows[k])
+        r.vec(a + 0x30, pos)
+        r.wf(a + 0x44, seg)
+    r.invoke(0xA54F20, SPL, [OUT, dist])
+    return {"rows": [r.rdv(OUT + 0x10 * k) for k in range(3)], "pos": r.rdv(OUT + 0x30)}
