@@ -11,6 +11,8 @@ ss-game = { path = "../ss-game" }
 ss-pad = { path = "../ss-pad" }
 ss-sandbox = { path = "../ss-sandbox" }
 ss-assets = { path = "../ss-assets" }
+ss-frontend = { path = "../ss-frontend" }
+ss-settings = { path = "../ss-settings" }
 ssark.workspace = true
 wgpu = { workspace = true, features = ["vulkan", "gles", "dx12", "metal"] }
 winit = "0.30"

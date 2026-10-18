@@ -10,6 +10,7 @@ use std::{
 
 #[cfg(all(windows, feature = "audio"))]
 mod audio;
+mod pads;
 mod sandbox;
 
 use ss_display::{AdapterDesc, Api, Caps, Kind, Pacer, Pacing, Pref, PresentMode, RateSetting};
@@ -51,6 +52,12 @@ const KEYBOARD_PAD: u32 = 1000;
 
 struct Host {
     game: Option<Game>,
+    /// Front-end menus (`--menu`) until a race is picked.
+    menu: Option<ss_sandbox::menu::MenuLayer>,
+    router: pads::PadRouter,
+    /// What the settings screen offers; its `pads` follow the router.
+    env: ss_settings::Env,
+    sandbox: sandbox::Args,
     renderer: Renderer,
     gilrs: Option<ss_pad::Gilrs>,
     input: EventInput,
@@ -64,12 +71,49 @@ impl DisplayHost for Host {
 
     fn pump(&mut self) {
         if let Some(g) = &mut self.gilrs {
-            ss_pad::pump(g, &mut self.input);
+            let pumped = self.router.pump(g, &mut self.input);
+            if let Some(m) = &mut self.menu {
+                if self.env.pads != self.router.pads {
+                    self.env.pads = self.router.pads.clone();
+                    m.menu.set_env(self.env.clone());
+                }
+                for e in &pumped.raw {
+                    m.menu.raw(e);
+                }
+                if !m.menu.learning() {
+                    for k in self.router.nav_keys() {
+                        m.menu.key(k);
+                    }
+                }
+            }
+        }
+        if let Some(m) = &self.menu {
+            if m.menu.settings() != &self.router.settings {
+                self.router.settings = m.menu.settings().clone();
+            }
         }
     }
 
     fn update(&mut self, ticks: u32) {
         self.ticks += u64::from(ticks);
+        if let Some(m) = &mut self.menu {
+            m.menu.update(f64::from(ticks) / 60.0);
+            if let Some(sel) = m.menu.selection() {
+                let options = ss_sandbox::Options { level: sel.track, car: sel.car, race: true, ..self.sandbox.options() };
+                match load_game(&self.sandbox, &self.renderer, &options) {
+                    Ok(g) => {
+                        self.game = Some(g);
+                        self.input.push(PadEvent::Connected(KEYBOARD_PAD));
+                        self.menu = None;
+                    }
+                    Err(e) => eprintln!("{e}"),
+                }
+            }
+            if self.menu.as_ref().is_some_and(|m| m.menu.quit()) {
+                std::process::exit(0);
+            }
+        }
+        self.router.synthesize(&mut self.input);
         self.state = self.input.poll();
         if let Some(g) = &mut self.game {
             let c = ss_sandbox::input::controls(&self.state);
@@ -96,6 +140,10 @@ impl DisplayHost for Host {
     }
 
     fn render(&mut self, alpha: f32) {
+        if let Some(m) = &mut self.menu {
+            self.renderer.render_with(|d, q, view| m.draw(d, q, view));
+            return;
+        }
         match &self.game {
             Some(g) => {
                 let (cam, car) = g.session.frame(alpha);
@@ -115,6 +163,7 @@ struct App {
     setting: RateSetting,
     pref: Pref,
     sandbox: sandbox::Args,
+    router: pads::PadRouter,
     pacer: Option<(Pacer, f64)>,
     t0: Instant,
 }
@@ -128,6 +177,33 @@ fn report(stamps: &[(f64, u64)]) {
     let gaps = s.windows(2).map(|w| (w[1].0 - w[0].0) * 1e3);
     let (lo, hi) = gaps.fold((f64::MAX, 0.0f64), |(l, h), g| (l.min(g), h.max(g)));
     println!("{} frames; {:.2} fps, {:.2} ticks/s over {span:.2} s (intervals {lo:.2}..{hi:.2} ms)", stamps.len(), n as f64 / span, (last.1 - first.1) as f64 / span);
+}
+
+/// Builds the game for `options` from the archives of its level.
+fn load_game(sb: &sandbox::Args, renderer: &Renderer, options: &ss_sandbox::Options) -> Result<Game, String> {
+    let files = sandbox::Files::open(&sb.game_dir()?, &options.level)?;
+    let a = files.archives();
+    let session = ss_sandbox::Session::new(&a, options)?;
+    let visual = pollster::block_on(ss_sandbox::visual::Visual::new(renderer.device(), renderer.queue(), &a, renderer.size(), renderer.format(), options));
+    #[cfg(all(windows, feature = "audio"))]
+    let audio = sb.game_dir().ok().and_then(|d| audio::EngineAudio::open(&d, a.resident).map_err(|e| eprintln!("no engine sound: {e}")).ok());
+    Ok(Game { session, visual, view: sb.view.unwrap_or(0), #[cfg(all(windows, feature = "audio"))] audio })
+}
+
+/// The settings file: `SS_CONFIG` or the user's config folder (`ss_settings::storage`); never the original game's folders.
+fn config_storage() -> ss_settings::storage::FileStorage {
+    std::env::var_os("SS_CONFIG")
+        .map(|p| ss_settings::storage::FileStorage(p.into()))
+        .or_else(|| ss_settings::storage::FileStorage::from_env(&|k| std::env::var(k).ok()))
+        .unwrap_or_else(|| ss_settings::storage::FileStorage(PathBuf::from(ss_settings::storage::FILE_NAME)))
+}
+
+/// What the settings screen can offer on this machine (pads are added by the caller).
+fn menu_env(r: &Renderer) -> ss_settings::Env {
+    let size = r.size();
+    let mut resolutions = vec![(1280, 720), (1600, 900), (1920, 1080), (2560, 1440), (3840, 2160)];
+    resolutions.retain(|&(w, h)| w <= size.0.max(1280) * 2 && h <= size.1.max(720) * 2);
+    ss_settings::Env { resolutions, ..Default::default() }
 }
 
 fn desc(a: &wgpu::Adapter, surface_ok: bool) -> AdapterDesc {
@@ -176,7 +252,15 @@ fn to_wgpu(m: PresentMode) -> wgpu::PresentMode {
 
 impl ApplicationHandler for App {
     fn resumed(&mut self, el: &ActiveEventLoop) {
-        let window = Arc::new(el.create_window(Window::default_attributes().with_title("Split/Second")).unwrap());
+        let d = &self.router.settings.display;
+        let mut attrs = Window::default_attributes().with_title("Split/Second");
+        if d.width > 0 && d.height > 0 {
+            attrs = attrs.with_inner_size(winit::dpi::PhysicalSize::new(d.width, d.height));
+        }
+        if d.fullscreen {
+            attrs = attrs.with_fullscreen(Some(winit::window::Fullscreen::Borderless(None)));
+        }
+        let window = Arc::new(el.create_window(attrs).unwrap());
         let instance = wgpu::Instance::default();
         let surface = instance.create_surface(window.clone()).unwrap();
         let size = window.inner_size();
@@ -211,18 +295,26 @@ impl ApplicationHandler for App {
         let game = self.sandbox.active();
         let renderer = pollster::block_on(Renderer::from_adapter_with(adapter, surface, size.width, size.height, Some(to_wgpu(plan.present)), game)).expect("renderer");
         println!("GPU initialisé : {:?}, surface {}x{}", renderer.adapter_info, size.width, size.height);
-        let game = if game {
-            let t0 = Instant::now();
-            let g = self.sandbox.files().and_then(|files| {
-                let a = files.archives();
-                let options = ss_sandbox::Options { race: true, ..self.sandbox.options() };
-                let session = ss_sandbox::Session::new(&a, &options)?;
-                let visual = pollster::block_on(ss_sandbox::visual::Visual::new(renderer.device(), renderer.queue(), &a, renderer.size(), renderer.format(), &options));
-                #[cfg(all(windows, feature = "audio"))]
-                let audio = self.sandbox.game_dir.clone().or_else(|| std::env::var_os("SS_GAME_DIR").map(Into::into)).and_then(|d| audio::EngineAudio::open(&d, a.resident).map_err(|e| eprintln!("no engine sound: {e}")).ok());
-                Ok(Game { session, visual, view: self.sandbox.view.unwrap_or(0), #[cfg(all(windows, feature = "audio"))] audio })
+        let env = ss_settings::Env { caps: caps.clone(), adapters: descs.clone(), pads: Vec::new(), ..menu_env(&renderer) };
+        let mut menu = None;
+        let game = if self.sandbox.menu {
+            let r = self.sandbox.resident().and_then(|resident| {
+                let lang = ss_frontend::screens::Language::from_lang(std::env::var("SS_LANG").ok().and_then(|v| v.parse().ok()).unwrap_or(1));
+                let env = env.clone();
+                let storage: Box<dyn ss_settings::Storage> = Box::new(config_storage());
+                ss_sandbox::menu::MenuLayer::new(renderer.device(), renderer.format(), &resident, lang, self.router.settings.clone(), env, storage)
             });
-            match g {
+            match r {
+                Ok(m) => menu = Some(m),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1)
+                }
+            }
+            None
+        } else if game {
+            let t0 = Instant::now();
+            match load_game(&self.sandbox, &renderer, &ss_sandbox::Options { race: true, ..self.sandbox.options() }) {
                 Ok(g) => {
                     println!("level loaded in {:.1} s: {:?}", t0.elapsed().as_secs_f32(), g.visual.stats);
                     Some(g)
@@ -239,7 +331,8 @@ impl ApplicationHandler for App {
         if game.is_some() {
             input.push(PadEvent::Connected(KEYBOARD_PAD));
         }
-        self.host = Some(Host { game, renderer, gilrs, input, state: InputState::default(), ticks: 0, pad_debug: self.sandbox.pad_debug.then(Instant::now) });
+        let router = std::mem::replace(&mut self.router, pads::PadRouter::new(Default::default()));
+        self.host = Some(Host { game, menu, router, env, sandbox: self.sandbox.clone(), renderer, gilrs, input, state: InputState::default(), ticks: 0, pad_debug: self.sandbox.pad_debug.then(Instant::now) });
         self.t0 = Instant::now();
         window.request_redraw();
         self.window = Some(window);
@@ -258,7 +351,11 @@ impl ApplicationHandler for App {
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 if let (Some(h), PhysicalKey::Code(code)) = (&mut self.host, event.physical_key) {
-                    keyboard(&mut h.input, code, event.state == ElementState::Pressed);
+                    let down = event.state == ElementState::Pressed;
+                    match &mut h.menu {
+                        Some(m) => menu_keyboard(&mut m.menu, code, down),
+                        None => keyboard(&mut h.input, code, down),
+                    }
                 }
             }
             WindowEvent::RedrawRequested => {
@@ -289,6 +386,27 @@ impl ApplicationHandler for App {
     }
 }
 
+/// Menu keys: arrows and WASD move, Enter or Space accepts, Escape goes back. While a rebind runs, the other keys are offered to it as raw keys.
+fn menu_keyboard(menu: &mut ss_frontend::menu::Menu, code: KeyCode, down: bool) {
+    use ss_frontend::flow::Key;
+    let key = match code {
+        KeyCode::ArrowUp | KeyCode::KeyW => Some(Key::Up),
+        KeyCode::ArrowDown | KeyCode::KeyS => Some(Key::Down),
+        KeyCode::ArrowLeft | KeyCode::KeyA => Some(Key::Left),
+        KeyCode::ArrowRight | KeyCode::KeyD => Some(Key::Right),
+        KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space => Some(Key::Accept),
+        KeyCode::Escape => Some(Key::Back),
+        _ => None,
+    };
+    let control = ss_settings::Raw::Key(format!("{code:?}"));
+    if !menu.learning() || key.is_none() {
+        menu.raw(&ss_settings::RawEvent { pad: KEYBOARD_PAD, control, value: f32::from(down) });
+    }
+    if let (Some(k), true) = (key, down) {
+        menu.key(k);
+    }
+}
+
 /// Arrows or WASD steer and drive, Space is the handbrake, R rewinds (pad Y) and T respawns (pad Back). Opposite keys held together cancel.
 fn keyboard(input: &mut EventInput, code: KeyCode, down: bool) {
     let v = if down { 1.0 } else { 0.0 };
@@ -307,7 +425,7 @@ fn keyboard(input: &mut EventInput, code: KeyCode, down: bool) {
 
 /// `--display-rate <v>` and `--adapter <v>` (also `=` form); the first other argument is the archive. The sandbox options
 /// (`--level`, `--game-dir`, `--png`, `--replay`, ... see `sandbox.rs`) start the first-lap slice.
-fn parse_args() -> Result<(Option<PathBuf>, RateSetting, Pref, sandbox::Args), String> {
+fn parse_args() -> Result<(Option<PathBuf>, Option<RateSetting>, Pref, sandbox::Args), String> {
     let (mut ark, mut rate, mut adapter) = (None, None, None);
     let mut sb = sandbox::Args::default();
     let mut args = std::env::args().skip(1);
@@ -330,7 +448,7 @@ fn parse_args() -> Result<(Option<PathBuf>, RateSetting, Pref, sandbox::Args), S
         };
         *slot = Some(inline.or_else(|| args.next()).ok_or(format!("{k} needs a value"))?);
     }
-    let setting = rate.map_or(Ok(RateSetting::Original30), |r| RateSetting::parse(&r))?;
+    let setting = rate.map(|r| RateSetting::parse(&r)).transpose()?;
     Ok((ark, setting, Pref::from_sources(adapter.as_deref(), std::env::var("SS_ADAPTER").ok().as_deref()), sb))
 }
 
@@ -339,6 +457,12 @@ fn main() {
         eprintln!("{e}");
         std::process::exit(2)
     });
+    let (stored, warnings) = ss_settings::screen::load(&config_storage());
+    for w in warnings {
+        eprintln!("settings: {w}");
+    }
+    let setting = setting.unwrap_or(stored.display.rate);
+    let pref = if pref == Pref::Auto { stored.display.adapter.clone() } else { pref };
     if let Some(r) = sandbox::headless(&sandbox, &pref) {
         r.unwrap_or_else(|e| {
             eprintln!("{e}");
@@ -361,5 +485,5 @@ fn main() {
     }
     let max_frames = std::env::var("SS_FRAMES").ok().and_then(|v| v.parse().ok());
     let el = EventLoop::new().unwrap();
-    el.run_app(&mut App { window: None, host: None, dloop: DisplayLoop::default(), stamps: Vec::new(), max_frames, setting, pref, sandbox, pacer: None, t0: Instant::now() }).unwrap();
+    el.run_app(&mut App { window: None, host: None, dloop: DisplayLoop::default(), stamps: Vec::new(), max_frames, setting, pref, sandbox, router: pads::PadRouter::new(stored), pacer: None, t0: Instant::now() }).unwrap();
 }
