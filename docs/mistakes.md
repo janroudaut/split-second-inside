@@ -522,3 +522,8 @@ Chronological. Format: *what happened → cause → fix*.
 401. **Bare `cat` used to read files (audio)**: forbidden by SUPERVISOR; the Read tool exists.
 402. **Check written after the code (audio)**: against the check-first rule requested in the task.
 403. **Doc 42 commit `935e0e8` bundled docs and code (audio)**: commit messages cannot be changed; one concern per commit.
+404. **Node tangent used as the direction of travel (race state)**: the stored `.lip` tangent was assumed reliable; it agrees with the successor-node direction on only 69 % of 3,953 nodes, so the first respawn faced 53 degrees off the road. The direction to the successor node is used, with a test pinning the statistic.
+405. **Race-clock assertion off by one (race state)**: the test counted the first tick after the replay as part of it. Corrected.
+406. **Respawn test read `teleported` on the wrong tick (race state)**: the flag belongs to the tick that carried the press. Corrected.
+407. **Check written after the code (race state)**: against the specs-first rule; every claim had been run as a probe first and none weakened, and the check was run before the final commit.
+408. **First `FIG` key contained parentheses (race state)**: it would have broken the check's FIG parsing. Renamed before the commit.
