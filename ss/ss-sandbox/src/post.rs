@@ -354,6 +354,11 @@ async fn load_cube(device: &wgpu::Device, queue: &wgpu::Queue, container: &[u8])
     Some(ss_scene::texture::upload(device, queue, &dds).await?.view)
 }
 
+/// Sub-steps of 1/60 s for `dt`; bounded whatever `dt` is (an accumulating `while at < dt` loop stalled on float rounding and ran for hours).
+fn substeps(dt: f32) -> u32 {
+    (dt * 60.0).ceil().max(1.0).min(600.0) as u32
+}
+
 impl Post {
     /// `state` names a `PostProcessDatabase` state (`SS_POST_STATE` in the sandbox), `None` the level's own settings.
     pub async fn new(device: &wgpu::Device, queue: &wgpu::Queue, adapter_caps: Caps, a: &Archives<'_>, rig: &Rig, size: (u32, u32), state: Option<&str>) -> Result<Post, String> {
@@ -409,7 +414,7 @@ impl Post {
     /// No-op when a fixed state was chosen with `SS_POST_STATE` or the database is missing.
     pub fn step(&mut self, dt: f32, weights: &PostWeights) {
         let Some(db) = &self.db else { return };
-        let n = (dt * 60.0).ceil().clamp(1.0, 600.0) as u32;
+        let n = substeps(dt);
         let mut factors = [0.0; 36];
         for _ in 0..n {
             factors = self.machine.step(dt / n as f32, weights);
@@ -466,6 +471,22 @@ mod tests {
 
     fn factor(m: &mut StateMachine, slot: usize, dt: f32, w: &PostWeights) -> f32 {
         m.step(dt, w)[slot]
+    }
+
+    #[test]
+    fn the_substep_count_is_bounded_for_any_frame_time() {
+        for dt in [0.0, 1e-30, 1.0 / 60.0, 1.0 / 30.0, 5.0 / 3.0, 100.0, 1e9, f32::MAX, f32::INFINITY, f32::NAN, -1.0] {
+            let n = substeps(dt);
+            assert!((1..=600).contains(&n), "dt {dt}: {n}");
+        }
+        let mut m = StateMachine::new(&db());
+        let on = weights("Start Grid", 1.0);
+        for dt in [100.0 / 60.0, f32::INFINITY, f32::NAN] {
+            let n = substeps(dt);
+            for _ in 0..n {
+                let _ = m.step(dt / n as f32, &on);
+            }
+        }
     }
 
     #[test]
