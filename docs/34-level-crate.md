@@ -122,6 +122,8 @@ flowchart LR
 
 **[obs]** 1,324 rows (one element `qNNN` per sector) and 207,338 attributes `qMMM = off | low | mid` (163,891 off, 39,237 low, 4,210 mid). The direction of the relation and its use by the renderer are **[?]**; the crate keeps the rows in file order.
 
+**[obs]** (P15, docs/37 section 8) Direction and use are read: in the loader `0x7c3b00` the element is the sector the camera is in and each attribute names a target sector (`row[c][s]`, `off` 0, `low` 1, `mid` 2, the enum has a fourth value `detail` = 3 that no file uses and that is the default of every unlisted pair); the renderer takes `min(level by distance, row[c][s])` with `c` the sector whose quad A contains the eye. Quad A is therefore the camera footprint and quad B (extruded over the models' height) the frustum volume; every model centre lies inside quad B of its sector in the 11 levels.
+
 ### 4.4 Powerplay definitions: `<level>.powerplays`
 
 **[obs]** 1,663 `Powerplay` elements in 13 files: flags (`Repeatable`, `AICanTrigger`, `RouteChanging`, `OpenShortcut`, `TotallyUndriveable`), levels (`MasterMaterial`, `PowerLevel`, `RubberneckRestriction`, `CrashIsMessy`), a world matrix, `EventParams` (3,898 events carrying 3,938 typed parameters: type 1 integer, 2 float, 5 and 6 a CRC), `Timeline` references with a transform and an `<Ambient>` scene graph. `Route` parameters (type 5) hold the CRC-32 of a route name of the AI track: 217 of 243 resolve (section 5). The 793 distinct timeline names (per subtrack) resolve to `powerplays/timelines/**` files, except `Powerplays\Timelines\barrel_water_T.xml`, which exists in no archive (a dangling reference in docks and graveyard, 6 definitions).

@@ -95,6 +95,18 @@ Chrome 155, Windows, Intel Iris Xe, 1280 x 720 canvas, window in the foreground 
 - **Console**: no error, no warning of ours; Chrome logs one warning that `powerPreference` is ignored on Windows (docs/32: the web build cannot choose the NVIDIA GPU).
 - **Pictures**: `scratchpad` PNGs from `Page.captureScreenshot` show the start grid with the "SPLIT/SECOND" markings, the red start line, the towers and the car with its wheels; the BC and the CPU runs are the same scene. Not committed (game data).
 
+### 6.1 After P15 (sector rule and constant arena, docs/37 section 8) **[obs]**
+
+The frame rate of the table above was CPU-bound recording of 71,210 entries that were six stacked copies of every sector. The same worker, the same Chrome 155 on the Intel Iris Xe (hardware WebGPU, 172.9 Hz display, vsync locked), downtown, `rate=match`, 20 s of throttle (`specs/data/p15-frame-measurements.tsv`, ids `w1` to `w6`):
+
+| Canvas | fps | CPU mean per frame | Models / draws | Load | Archive bytes read |
+|---|---:|---:|---|---:|---:|
+| default | 116.8 (11.5 before) | 6.34 ms (82.2 before) | 226 / 12,221 (1,348 / 71,210) | 23.6 s (31.6) | 2,005 MB (2,643) |
+| 1280x720 | 127.8 | 5.63 ms | same | - | - |
+| 1920x1080 | 102.4 | 7.55 ms | same | - | - |
+
+The browser target (30 fps on the Iris Xe) is reached with a factor of 3.4 to 4.3; the rate is now limited by the display (the loop plans 2.9 renders per tick). Only one console error remains, a 404 for the favicon. The wasm heap is unchanged (286 MB). No browser-specific change was needed: `Visual` is shared with the native build, which also loads one rig, draws the sector levels and writes the camera constants of 1,293 materials through two arenas. Render bundles were not needed and were not tried.
+
 ## 7. Limits and what is not done
 
 - **WebGL2**: not feasible as it stands. `?backend=gl` makes `lap_start` ask wgpu for the GL backend only: it initialises on the OffscreenCanvas (ANGLE over Direct3D 11, "WebGL 2.0 (OpenGL ES 3.0 Chromium)", integrated GPU), the level loads for 32 s, and the first error is `create_render_pipeline` of the 'depth copy' pass: *WGSL `textureLoad` from depth textures is not supported in GLSL*. wgpu panics on the first validation error, so later blockers were not enumerated **[?]**; likely ones are the 16-sampler and uniform-buffer limits of WebGL2 against the IRDS-derived shaders and the float render targets of the post chain. Fixing the depth read means changing `ss-render` / `ss-scene` shaders, outside this task. The earlier note of section 8.5b of docs/18 (`gl support not compiled in`) was the default instance with no WebGPU adapter; the feature is compiled in.

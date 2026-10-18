@@ -185,11 +185,46 @@ flowchart LR
 - **Textures** are 1 x 1 white placeholders (2D, cube, volume); the sampler states of the records are not applied; the `SXET` containers are not decoded to GPU textures here.
 - **Constants:** only the four names of section 4 are fed; the rest of the engine-fed constants are zero, so lighting-dependent shaders produce meaningless colours.
 - **Not drawn:** the lighting stage, shadow-map and reflection rendering (the phases and pipelines exist, no light or mirror camera is set up), particles, coronas as sprites, the sky object, the stencil blocks, split-screen (one view per submission: constants are written per submission), the post chain wiring (`ss-render::PostChain` takes the `color` target as its `Scene`, not connected here).
-- **Visibility** is a sphere test of each node against the frustum, not the exe's sector rule (`docs/34` section 3).
+- **Visibility** follows the exe's sector rule since P15 (section 8): level per sector from the distance, the visibility row and the frustum, one light rig, node boxes against the frustum.
 - **Placement:** static models only; instance transforms of props and powerplay models are undecoded (`docs/34`).
 - **Image correctness** is not verified: no pixel is read back, no reference image exists. Pipelines were created on llvmpipe; a driver may defer shader compilation to the first draw, so "builds" means validated by wgpu, not compiled by a GPU. Hardware GPUs and browsers were not used.
 - The depth format is `Depth24PlusStencil8` for the original `D24S8`/INTZ; the G-buffer is cleared to 0 each frame (the original does not clear colour).
 - **Open from the exe:** the PC value of the builders' mode word; the effective shadow-map size; packing of normals and motion; `0x794610`. The flag defaults of section 2.6 assume that no code outside the tweak system writes the flags: the tweak system itself can (a `.params` line, the debug menu) and no data sets them.
+
+## 8. Sector visibility, LOD and the light rig (P15)
+
+**[obs]** The draw lists of the scene passes are built per view by `0x78b0c0` -> `0x7c5570` (once per view and frame) and drawn by `0x7c3720` -> `0x7c1b10` -> `0x82eb30` (checks: `specs/checks/check_sector_visibility.py`, 35 statements, data from `cargo test -p ss-sandbox --test sectors`). The rule, with the tweak names behind each global:
+
+```text
+ c   = first sector whose quad A contains the eye (x, z)                       0xae6430 (records built by 0xae6300 from sector+0x28 = quad A), -1 = none
+ d   = distance from (eye x, eye z) to the (x, z) box of the sector's models   0x82cc20 (negative inside)
+ lvl = 3 (high) if d < a; 2 (mid) if d < b; 1 (low) if d < c; else 0           EnvironmentSS/LODs/{a High, b Mid, c Low} LOD Draw Dist; .data 150 / 300 / 600,
+                                                                               split screen 60 / 120 / 300; params/citylod.params of the level overrides
+ lvl = min(lvl, row[c][s])        row = SectorVisibility.xml of the subtrack   0xd82788 'Disable Sector Visibility' = 0; element = c, attribute = s, absent = 3, -1 = 3
+ lvl = 0 if the 8 corners of quad B (extruded over the models' height) are outside one of the 6 frustum planes     0x82d3a0
+ ForceLOD (0xd38ae0, enum OFF LOW MID HIGH 'ONLY HIGH' 'Non-Active LOW' 'Not Forced', default 6): 0..4 forces the level, 5 gives 3 to the camera sector and 1 to the others
+```
+
+Level 1 draws the low model of the sector, 2 the mid part, 3 the mid and the detail parts, 4 the detail part alone (`0x82db70` / `0x82dbf0`). Every visible sector is drawn as type 2: its nodes go through the box test `0x82d7a0` (the corner each plane normal points to), so the nodes outside the frustum are not submitted. The exe's `MaxNumSectorsRendered` of the `.params` files has no string in the exe (no cap implemented); `Sectors/Streaming/e; Max Sector Stream Dist` (400) concerns streaming only. `Detail_FadeIn_nearDistance / fadeRange / Far_nearDistance / Far_fadeRange` (vertex constants read by 13,488 and 20,296 materials of downtown) are written by `0x7c21c0`: (High - HighFade, 0, 0, 1), (HighFade, ...), (Low - LowFade, ...), (LowFade, ...); `ss-scene` feeds them from the level's distances (they were zero before).
+
+**[obs]** The static models of a level are the sector models, named `<sector>_rig<k>l.model` (low, resident) and `<sector>_rig<k>md.model` (mid and detail, external stream): all 1,348 downtown entries and all the static entries of the other 10 levels (8,424 in all) resolve to exactly one (sector, rig, kind) by the hash of that name (the constants of the hash differences between sectors revealed the `rig` digit; the format string is `CityStatic|%s_rig%d`, `0xc19134`). Item flag 0 of the sector info is the presence of the L model, flag 3 the presence of the MD model (`0x82eda0`: `[item+0x98]`, `[item+0x9b]`), flags 1 and 2 gate the MD bounds element 0 (mid) and 1 (detail) (`0x82d810`: `[item+0x99]`, `[item+0x9a]`); the bounds elements 2..7 are empty in every model. `k` is `[[0xd6f860] + 0x5f0]` at the load: one light rig per race. The number of rigs of a level equals its lines in `environments/subtracklightrigs.txt` (downtown 6, docks 6, graveyard 4, powerplant 4, airport 2, the others 1) and `k` is the line index: downtown A = lines 0 (midday) and 3 (sunset_02), B = 1 and 4, C = 2 and 5 (the sectors that exist for one route only occupy slots 1 and 4 for B, and so on). **Everything drawn before P15 was the six rigs stacked** (71,210 entries, z-fighting road markings and the black docks asphalt of earlier notes); the sandbox now loads rig `k` only (`Rig::index_for`, `SS_RIG_INDEX=<k>` to force one, `SS_ALL_MODELS=1` for the old set): downtown A 226 models and 12,221 draw entries.
+
+**[inf]** The sandbox takes `k` as the line index of the first rig whose file exists for the subtrack (A: midday, k = 0). Quad A against quad B: the camera sector uses quad A, the frustum volume quad B; every model centre lies inside quad B of its sector (all 11 levels) and inside quad A for all but 31 of 8,424. The mid and detail parts are the MD model's bounds element 0 and 1 (by flags 1 and 2); that element 0 is the "mid" one and 1 the "detail" one follows the order `+0x20`, `+0x24` of `0x82db70` and the order of the bounds in `0x82d810` (`6k`, `6k+1`) **[inf]**. The shadow cascades select sectors by their own planes (`0x7c5930`): a sector the main view draws keeps its level clamped to `Sectors/Shadows/Max Shadow Lod` (3 in `.data`), the others take the level of their distance and row (`0x7c1bd0`).
+
+**[?]** Far plane. The camera data's clip planes (`cClipPlaneBehaviorData`, 118 sections) have Far 1000 as minimum and median and 2365 as maximum; the chase camera has no such section. The level view now projects with `max(1000, 4/3 x Low LOD distance)` (downtown 2,000 m, `SS_FAR` overrides) so that the rule, not the far plane, decides what is drawn; the original's value is not read. **[?]** whether the route of the original screenshot `race_live.png` is A: route A (rigs 0 and 3) has no tall tower in sector 9 (the Space Needle of the earlier pictures belongs to the geometry of B and C, rigs 1, 2, 4, 5) while that screenshot shows one from the same start; with `SS_RIG_INDEX=1` the picture has the palm, the red arch, the excavator and the tower of the screenshot.
+
+### 8.1 Frame cost (docs/45 for the browser, `specs/data/p15-frame-measurements.tsv`)
+
+| Stage (RTX 3070 Ti, every stage waited) | all rigs, per-material writes | one rig, arena |
+|---|---:|---:|
+| shadow (3 cascades) | 115 to 162 ms | 1.95 ms |
+| camera constants (`place`) | 25 to 34 ms | 1.9 ms |
+| G-buffer | 57 to 77 ms | 3.6 ms |
+| lighting and forward | 3 to 4 ms | 1.7 ms |
+| post | 5 to 11 ms | 3.0 ms |
+| total | 212 to 283 ms | 12.2 ms |
+
+Window, uncapped: 7.0 fps at HEAD, 100 fps now (the 1280x720 and 1920x1080 offscreen runs without read-back give 60 to 98 fps depending on the laptop GPU clock). Two changes carry it: the draw set (one rig of six, levels, box culling: 71,210 -> 12,221 entries, 811 draw calls per frame with the three shadow cascades) and the constant arena: all the materials' constant banks live in one buffer per class (camera passes, shadow passes), the camera constants are patched into a CPU copy through a table built once per call and written with one `write_buffer`, and a shadow cascade rewrites only the 495 KB shadow class (1,293 materials, 9.2 MB for the camera class). The frame is byte-identical to the one before the arena (llvmpipe, `cmp` of frames 30 and 60).
 
 ## 7. Mistakes of this task (for `docs/mistakes.md`)
 

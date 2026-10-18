@@ -1,0 +1,27 @@
+id	platform	adapter	config	metric	before	after	unit	note
+n1	native window	RTX 3070 Ti (DX12)	downtown A, uncapped, 400 frames	fps run 1	7.02	100.85	fps	before = HEAD 43d79eb build (all 6 rigs, per-material constant writes); window size from the saved settings
+n2	native window	RTX 3070 Ti (DX12)	downtown A, uncapped, 400 frames	fps run 2	6.89	100.11	fps	same
+n3	native offscreen bench	RTX 3070 Ti (DX12)	1280x720, SS_BENCH, 280 frames, 3 runs	fps	35.6/35.8	71.6/98.0	fps	before = same build with SS_ALL_MODELS=1 (the 6-rig draw set, new constant arena); after = sector rule; GPU clock varies between runs
+n4	native offscreen bench	RTX 3070 Ti (DX12)	1920x1080, SS_BENCH, 280 frames, 3 runs	fps	36.4/35.4	69.0/60.4	fps	same; worst run 60.4 fps
+p1	native stage profile	RTX 3070 Ti (DX12)	window, SS_PROFILE=60, GPU waited after each stage	total ms per frame	212..283	12.2	ms	before = all rigs and per-material writes (first reports of the session)
+p2	native stage profile	RTX 3070 Ti (DX12)	same	shadow ms per frame	115..162	1.95	ms	3 cascades
+p3	native stage profile	RTX 3070 Ti (DX12)	same	place ms per frame (constants)	24.7..33.5	1.91	ms	arena: one write_buffer per class instead of two per material (1,293 materials, 9.2 MB + 0.5 MB)
+p4	native stage profile	RTX 3070 Ti (DX12)	same	gbuffer ms per frame	57..77	3.62	ms	
+p5	native stage profile	RTX 3070 Ti (DX12)	same	light+forward ms per frame	3.3..4.3	1.70	ms	
+p6	native stage profile	RTX 3070 Ti (DX12)	same	post ms per frame	4.8..11.4	3.00	ms	not touched by this task
+p7	native stage profile	RTX 3070 Ti (DX12)	1280x720 offscreen, SS_PROFILE=50	total ms per frame	-	23.1	ms	gbuffer 10.2, shadow 3.5, place 1.8, light 3.0, post 4.5 (every stage waited, readback excluded)
+p8	native stage profile	RTX 3070 Ti (DX12)	1920x1080 offscreen, SS_PROFILE=50	total ms per frame	-	27.9	ms	gbuffer 11.3, shadow 3.6, place 1.9, light 4.2, post 6.9
+c1	native calls	any	downtown A, one frame (3 shadow cascades + main)	draw / pipeline / bind group / vertex buffer calls	-	811 / 130 / 389 / 635	calls	after culling by sector level and node box; level scene only
+l1	level load	RTX 3070 Ti (DX12)	downtown A	seconds	16.2 / 12.7	9.3 / 8.8	s	6 rigs loaded before, one after
+l2	level load	llvmpipe	downtown A	seconds	72.9	25.9	s	
+s1	scene size	-	downtown A	models	1348	226	models	one rig (rig 0), L and MD per sector
+s2	scene size	-	downtown A	draw entries	71210	12221	entries	
+s3	scene size	-	downtown A	pipelines	184	179	pipelines	
+s4	scene size	-	downtown A	materials (constant banks)	-	1293	materials	arena 9,202 KB camera class + 495 KB shadow class
+g1	llvmpipe stage profile	llvmpipe (CPU)	1280x720 offscreen	total ms per frame	950	189	ms	shadow 207->72, gbuffer 668->62, place 19->12.5, light 26->17, post 25->24
+w1	browser	Intel Iris Xe (Chrome 155, WebGPU)	downtown, bc, rate=match	fps	11.5	116.8	fps	before = web-lap-measurements.tsv bc-match; 172.9 Hz display, vsync locked
+w2	browser	Intel Iris Xe (Chrome 155, WebGPU)	downtown, 1280x720 canvas	fps	-	127.8	fps	
+w3	browser	Intel Iris Xe (Chrome 155, WebGPU)	downtown, 1920x1080 canvas	fps	-	102.4	fps	
+w4	browser	Intel Iris Xe (Chrome 155, WebGPU)	downtown, bc, rate=match	cpu mean ms per frame	82.21	6.34	ms	
+w5	browser	Intel Iris Xe (Chrome 155, WebGPU)	downtown, bc, rate=match	load wall	31.6	23.6	s	
+w6	browser	Intel Iris Xe (Chrome 155, WebGPU)	downtown, bc, rate=match	archive bytes read	2642.9	2004.9	MB	
