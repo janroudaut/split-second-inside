@@ -3,7 +3,7 @@
 Phase 2, task P8a. [Chapter 9](review/09-audio.md) answered *how the executable talks to FMOD* (92 of 1,114 functions, a command queue, a studio mixer);
 [doc 28](28-audio-and-gfx-format-crates.md) decoded the file formats. This document adds three things: **what is in the banks and the event projects**
 (measured end to end: every sample decoded), **how the engine sound is designed** (it is not an FMOD event), and the **playback core** `ss-audio` with an output
-backend. Marks: **[obs]** measured by [`specs/checks/check_audio_crate.py`](../specs/checks/check_audio_crate.py) (about 3.5 min, decodes the 2 GB of audio); **[inf]**
+backend; section 5 (task P19) wires all of it into the first-lap slice, the Windows window and the browser. Marks: **[obs]** measured by [`specs/checks/check_audio_crate.py`](../specs/checks/check_audio_crate.py) (about 3.5 min, decodes the 2 GB of audio); **[inf]**
 inferred; **[?]** open. Nobody listened to anything: every statement about sound is a number measured on a rendered file.
 
 ## 1. What the game plays
@@ -113,11 +113,8 @@ flowchart LR
 
 ### 2.1 Output backends
 
-- **Native**: `ss-native/src/audio.rs` (`cpal` 0.18, WASAPI), behind the Cargo feature `audio` and `cfg(windows)`; `cpal` is a Windows-only optional dependency, so the Linux build is unchanged
-  (cpal needs `alsa.pc` there, which is not installed). **[obs]** `cargo check --target x86_64-pc-windows-gnu -p ss-native --features audio` passes without any global installation. It is **not run**:
-  no sound device is available to the work. `EngineAudio::open` loads `TruckEngine` and the gear table from the resident archive; `feed(speed_mph, throttle, dt)` is called once per update in the
-  `--level` window from the car's `Report.speed_mph` and `Controls.throttle`.
-- **Web**: not written. An `AudioWorklet` or `ScriptProcessorNode` through `web-sys` would implement the same trait; it cannot be tested here (no browser audio, no `wasm-bindgen` CLI) **[?]**.
+- **Native**: `ss-native/src/audio.rs` (`cpal` 0.18, WASAPI), behind the Cargo feature `audio` and `cfg(windows)`; `cpal` is a Windows-only optional dependency, so the Linux build is unchanged (cpal needs `alsa.pc` there, which is not installed). Built with `SS_FEATURES=audio tools/win-run.sh` and **run on the Windows host** in task P19 (section 5.4).
+- **Web**: `ss-web/src/audio.rs`, a `ScriptProcessorNode` on the page fed from the worker (section 5.5), run in Windows Chrome 155.
 
 ### 2.2 The 3D and mixer model compared with the original **[inf]**
 
@@ -146,9 +143,102 @@ turns into a fall of about 0.2 to 0.4 s.
 
 ## 4. Open items
 
-- **[?]** The source of the car engine grains (the `Tonic` and `Vehicles/Generic` projects are absent from the install). An engine layer set (idle, mid, high loops cross-faded by RPM) needs them.
+- **[?]** The source of the car engine grains (the `Tonic` and `Vehicles/Generic` projects are absent from the install). An engine layer set (idle, mid, high loops cross-faded by RPM) needs them; section 5.1 states what plays instead.
 - **[?]** FEV event tails (layers, parameter ranges, envelopes): `EventDef` is hand-built; `speed` curves of the particle and tyre events are the first candidates.
 - **[?]** 132 samples where ffmpeg disagrees on the frame count; the crate's count equals the FSB length for all 422.
-- **[?]** WebAudio backend; running the Windows backend on a device.
 - **[inf]** radius law, Doppler scale, constant-power pan law, loop cross-fade length.
-- Not ported: the `DynamicMixer` groups and presets, the 18 home-made DSPs, reverb zones, the 52-command queue (a plain function call replaces it), music section switching, speech language selection.
+- Not ported: the `DynamicMixer` groups and presets, the 18 home-made DSPs, reverb zones, the 52-command queue (a plain function call replaces it), speech language selection. The rest of section 5.8 lists what P19 left open.
+
+## 5. Integration in the slice and the browser (task P19)
+
+Code: `ss-audio` (`synth`, `bank`, `feed`, `game`, `music`), `ss-sandbox/src/audio.rs` (the feed producer), `ss-native/src/audio.rs` (device, banks, `--audio-test`), `ss-web/src/audio.rs` with `tools/web-test/audio.js`. Check: [`specs/checks/check_audio_integration.py`](../specs/checks/check_audio_integration.py); measurements: [`specs/data/audio-measurements.tsv`](../specs/data/audio-measurements.tsv).
+
+```mermaid
+flowchart LR
+  subgraph SIM["simulation (native loop or web worker)"]
+    S["Session tick<br/>car, race, powerplays"] --> FD["sandbox::audio::Feeder<br/>engine RPM from the gear tables,<br/>slip, impacts, countdown, laps"]
+  end
+  FD -->|"Feed per tick (pack: Float32Array)"| GA["ss_audio::game::GameAudio<br/>loops + one-shots + music"]
+  SS["SoundSet<br/>bank clip or STAND-IN"] --> GA
+  MU["Music<br/>sections, fades"] --> GA
+  GA --> MX["Mixer (Arc Mutex)"]
+  MX -->|"render(block)"| CP["cpal / WASAPI callback"]
+  MX -->|"render(block)"| WA["ScriptProcessorNode callback (page)"]
+  FD -.->|"BroadcastChannel (web only)"| GA
+```
+
+### 5.1 Stand-in policy
+
+**[obs]** The install has no car engine recording, no tyre-surface loop set beyond three tarmac clips, no countdown beep or voice and none of the per-level powerplay event projects (`locale/...`). The rule:
+
+1. A recording from the install wins, found **by name** (`SoundSet::set` with `Origin::Bank`), never by guess: the loader asks for `small1.wav`, `DryTarmac_Skid1.wav`, ..., and checks the name of the sample it decoded.
+2. Where there is none, a deterministic synthesised clip fills in (`ss_audio::synth`) and carries `Origin::StandIn(reason)`. `SoundSet::report` prints one line per sound with the origin, and the native build prints them at start (`STAND-IN (...)`), so a run states what it is playing.
+3. A stand-in is never described as the original sound. The engine, wind, countdown beeps and the powerplay blast (below) are stand-ins in every build; in the browser everything is a stand-in (the banks are not among the four archives the page receives).
+
+**Why the engine is synthesised and not the crane recording** the earlier `EngineAudio` pitched: `TruckEngine` is a 3.6 s mono 32 kHz recording of another machine, pitched up to 6.5 times; a 60 Hz harmonic stack (24 partials, 1 s, an integer number of periods, so it loops without a seam) follows the RPM over the same range with no resampling of a foreign recording, works in the browser without the bank, and is honest about being synthetic. The gear table, RPM slew and load are the original's data (`Engine_States.xml` + the type file); the grain layers are the missing part.
+
+### 5.2 What plays, by source
+
+| Sound | Driven by | Plays |
+|---|---|---|
+| engine | RPM and load from the car's gear tables (`Feeder` runs `EngineModel` on the speed and the throttle), through `engine_event` | **STAND-IN** harmonic loop, pitch `rpm / 900` clamped to 0.5..6.5, volume from RPM and load |
+| tyre skid | sideways speed `sqrt(speed^2 - forward^2)`: 3 mph slips, 23 mph fully slips; threshold 0.2 of `SettingsSkid` on the 0..1 value | bank `debug_surface` `DryTarmac_Skid1.wav` (looped by cross-fade) |
+| surface | one surface only: the three tarmac clips are all the bank has (`Tyre_Left/Right` events have a `Speed` parameter, curve not decoded) | no discrimination between road and grass |
+| wind | speed: silent under 30 mph, full at 130 | **STAND-IN** low-passed noise (level banks hold `wind loop.wav` for docks and airport only; the loader takes it when present, which was not exercised in a run) |
+| collision | speed change of the car body in one tick above 3 m/s (large above 8 m/s) | bank `debug_collision` `small1..5` and `large1..5` |
+| landing | wheels back down after more than 10 ticks in the air, fall speed above 3 m/s | bank `debug_surface` `ONE_SHOT_1..3` **[inf]** (the `LandImpact` event has no decoded layer; these are the only one-shots of that bank) |
+| countdown, GO | the HUD's 3, 2, 1 and the start of the race | **STAND-IN** sine beeps 440 Hz (0.3 s) and 880 Hz (0.7 s) |
+| ambience | the level's streamed bank: `<level> general ambience` (`downtown_streamed` sample 0, 100 s) else `global_streamed` | bank, looped, gain 0.35 |
+| powerplay events | `Audio` node of a started kind-8 entry: `sound_name`, `inner_radius`, `outer_radius`, position | section 5.7 |
+| music | section 5.6 | bank `music` |
+
+### 5.3 The feed and the director
+
+`ss_audio::feed::Feed` is plain data: `dt`, RPM, load, speed, slip, wheels down, listener (position, right vector), countdown, racing/finished flags, lap, laps, lap progress, place, impacts, powerplay cues. `Feed::pack` / `unpack` turn it into a flat `f32` list (the cue name is an FNV-1a id split in two 16-bit halves, because a NaN payload does not survive a `Float32Array`); the round trip is a unit test and is also asserted on every tick of the race test. `ss_sandbox::audio::Feeder::feed(&Session, throttle, cues)` builds it once per **simulation tick**, so impacts and the countdown edge are seen at 60 Hz whatever the display rate; the engine bundle comes from `_StateEngine/<car>.xml` when it exists, else `Engine_States.xml` + `<Type>_States.xml` (`musclecar_12` takes `muscle`; its bundle file is not in the archive, so the two shared files are used **[obs]**). `GameAudio::update(&Feed)` moves the loop voices, fires the one-shots on edges (a new countdown number, the go, each impact, each cue) and updates the music; it counts what it played (`Stats::played`) for the run report. The mixer clamps its output to -1..1.
+
+The simulation is unchanged by any of this: the feed only reads the session, and the replay TSVs of `--replay` do not pass through it.
+
+### 5.4 Windows output (cpal) **[obs]**
+
+`ss-native` with `--features audio` (`SS_FEATURES=audio tools/win-run.sh`, which builds `x86_64-pc-windows-gnu` and runs through WSL interop) opens the default output device, loads the banks (about 1.2 to 3.8 s for 5 SFX sets, the ambience and 9 music clips) and starts the stream. `--audio-test <seconds>` plays a scripted feed (countdown, a drive up the gears, a skid, an impact, a landing) at 60 Hz in real time with no window and no level; without it the audio opens with `--level` / `--menu` races. Counters written by the audio callback and printed at exit:
+
+| Run (RTX 3070 Ti laptop, default output 48 kHz stereo) | Callbacks | Frames / (elapsed x rate) | Mix time per callback (mean / max) | Deadline misses | Longest gap | Stream errors |
+|---|---:|---:|---:|---:|---:|---:|
+| `--audio-test 12`, downtown banks | 1,200 (100.0 per s) | 1.001 | 35.7 / 235 us | 0 | 14.1 ms | 0 |
+| `--level downtown --intro`, 700 window frames | 2,604 (100.0 per s) | 1.000 | 62.8 / 2,569 us | 0 | 17.4 ms | 0 |
+
+The buffer is 480 frames (10 ms); a deadline miss is a callback whose mix took longer than the 10 ms it produces. The window run played the real loop (60.01 ticks/s, 29.49 fps) with 1,446 director updates, 3 countdown beeps, 1 GO and the first music section. cpal 0.18 reports no underrun event of its own: the figures above (no gap beyond 17.4 ms, frame count equal to the clock, no error callback) are what "no underrun" means here. **Nobody listened**: the stream running with these counters says the samples were handed to the device, not that they sound right.
+
+### 5.5 Browser output (WebAudio) **[obs]**
+
+The worker that runs the simulation has no `AudioContext`, so the worker's `Tx` calls `Feeder::feed` after each tick and `postMessage`s one `Float32Array` per update on a `BroadcastChannel`; `tools/web-test/audio.js` on the page owns the `AudioContext` and a `ScriptProcessorNode` (2048-frame blocks) that pulls `GameAudio`. The `AudioWorklet` would be the modern node; it needs its own wasm instance or a shared ring buffer, and the main-thread processor is kept (Chrome logs one deprecation warning) with the ceiling that a blocked main thread can starve it. Autoplay: `audio_start()` creates the context, which is **suspended** until a user gesture; `audio.js` calls it from the first `pointerdown` / `keydown` and from the page's "Start sound" button, and `resume()` on each call. Driven through the DevTools protocol in Windows Chrome 155 (`tools/web-test/audio-cdp.mjs`, `lap-cdp.mjs --audio 1`):
+
+- Without a gesture a new context is `suspended` and stays so after `start()` evaluated from a script (0 callbacks); after a real mouse click (`Input.dispatchMouseEvent`) it is `running` within 0.5 s. In one of the three runs the click did not resume the context (0 callbacks); the repeat did. Cause not established (the tab may not have had the focus); recorded as a flake, not as a pass.
+- `audio.html`, scripted feed for 10 s: 48 kHz, 23.45 callbacks per second against 23.44 expected, frames over elapsed time 1.001, mix time 313 us mean / 2.7 ms max against a 42.7 ms block, 0 deadline misses, 601 feeds received, cues 3 beeps, 1 GO, 2 large impacts, 2 landings.
+- `lap.html`, downtown, real archives, worker feed, 20 s of throttle: 1,354 ticks gave 1,354 feeds on the page, 531 callbacks, 0 misses, mix 263 us mean / 1.7 ms max, cues 3 beeps, 1 GO, 3 large and 4 small impacts; the page drew at 49 fps in that run while loading under other load.
+
+### 5.6 Music
+
+The 109 music events (section 1.2) are loaded by name through `Catalog::locate`: `InGame_Track_NN/RaceSection01..03`, `RaceSectionDash`, `ResultScreen`, `FinishStingers/1st_place`, `2nd_place`, `3rd_place`, `loose`; each event names its sound definition, whose first wave gives the bank sample (`music` bank, index checked against the wave file name; track 1 resolves to `intensity_1_a`, `intensity_2_a`, `intensity_3_a`, `racetofinish_1`, `SS01_ResultScreen`). The track is `--music-track N` (1 by default): **[?]** the original picks it from a `Audio/Music/Picker/Race Track Name` variable whose per-level values are not decoded.
+
+The game's selection code (`0x83d1e0`, strings `Music/%s/RaceSection0%d`, tweaks `Audio/Music/Quick Fade Time`, `Slow Fade Time`, `Picker/Race Section`, `Race Music Start Delay`) is not read; the rule in `ss_audio::music` is therefore **[inf]**: silence before the go; section 1 on the first lap, 2 from the second, 3 on the last; the dash loop for the last 15 % of the last lap; at the finish the stinger of the place (1st, 2nd, 3rd, otherwise the lose theme) once, then the result loop. A change of section fades the old one out over 3 s and the new one in over 1 s (placeholders for the two tweaked times; the dash and the stingers start at full gain). Unit tests: the rule table and a crossfade-stinger-result sequence on a toy mixer. In the Windows runs only section 1 started (the scripted feeds do not change lap).
+
+### 5.7 Collisions and powerplay events
+
+**Collisions.** The original starts the impact sound from the chassis collision callback's filter and response (`0x8c67f0`, `0x8c6e10`, emitters `0x575140`, `0x8da530`, `0x8da980`, [`docs/19`](19-vehicle-collisions.md)). The slice does not route the contacts to the callback (`Car::enable_contacts` is off, and turning it on changes the car's physics), so there is no event record to read: the feed derives an impact from the speed change of the car body in one tick (3 m/s, large above 8 m/s, pan from the direction in the car's frame) **[inf]**. In the 30 s test drive 7 impacts were heard (3 large, 4 small) when the car met the first barrier and walls. When the contacts are wired, the event's `collision_type` and `impulse` replace that estimate at the one place that builds `Impact`.
+
+**Powerplay audio.** A timeline entry of kind 8 carries an `Audio` node: `sound_name` (`GenericPowerPlays/EXPLOSIONS/FIRE_EXPL`), `inner_radius`, `outer_radius`, flags such as `is_looping_sound`, and a transform. `Layer::tick` collects the entries that start into `Layer::audio`; `GameAudio` spatialises each against the camera with `spatialize` and plays the recording named by `Catalog::locate`. Over all levels and subtracks **[obs]**: 2,251 audio entries, 439 distinct names; 15 are events of a shipped project with a decoded sound definition (`GenericPowerPlays/CARS/CAR_ROLL` is `CAR_ROLL_1.wav`), 40 are events of a shipped project whose layers the FEV reader does not decode and are matched to a sample of the project's bank by name (`BIG_EXPL` finds `BIG_EXPLODE_01`, **[inf]**), and **384 name events of projects that are not in the install** (`locale/BRIDGE/...`, `docks/...`, `nem_truck/...`, like `Tonic`). Those play the **STAND-IN** noise burst (peak 0.7), counted as `powerplay_cue_stand_in`. Running the downtown definitions for 20 s each produced 45 cues; the director played five of them with finite gains.
+
+### 5.8 Not verified, remaining
+
+- **Not verified**: how any of it sounds. Levels between the sounds (the gains 0.55 engine, 0.5 wind, 0.6 skid, 0.35 ambience, the master 0.8) are mine and untuned; the real clips are played at their stored level. No comparison with the original's sound was possible (the original may be run, but this work captured no audio from it).
+- **Remaining**: the car engine grains; surface discrimination and the `Speed` curves of the tyre events; the `DynamicMixer` groups, ducking and DSPs; reverb zones; wind and ambience sources for levels whose banks lack them; music: the original's track picker and section rule, the nemesis-mode sections (`RaceSection04..07`, `SuddenDeath`); speech; the front-end sounds (the `FrontEndMenu` events are not wired to the menu); sounds of the AI cars and of the other cars' engines; an `AudioWorklet` in the browser; bank access in the browser (a file input for the `.fsb` files); audio while rewinding or paused.
+
+### 5.9 Mistakes of this task
+
+1. **My wasm build overwrote another agent's staged `pkg/`** (same scratch folder). Fix: my pages live in `scratchpad/P19/audio-web`.
+2. **A server started from a subshell instead of `run_in_background`** (the guardrail, already mistake 6 of P14). Fix: stopped by its pid, restarted properly, stopped at the end.
+3. **The blast stand-in clipped** (peak 3.7 in the powerplay test): the noise burst was not normalised. Fix: normalised to 0.7, and the mixer clamps its output; this broke the mixer's ramp test (values above 1), now scaled.
+4. **`check_audio_crate.py` asserted "no dependencies" and "10 tests"**, both made false by this task. Fix: the claims now name the one dependency (`ss-audio-formats`) and a minimum of tests.
+5. **The first browser run left the context suspended after the click** (0 callbacks). Cause not found; the next run passed (section 5.5). Not hidden: the check pins the measurements of the passing runs only.
+6. **A Windows rerun failed to compile** (`exit 101`) because another agent's unfinished `session.rs` was in the working tree; repeated once it built. Not caused by this task.

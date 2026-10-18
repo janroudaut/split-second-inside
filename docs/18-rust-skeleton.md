@@ -374,7 +374,15 @@ Browser: `tools/web-test/touch.html` loads the release wasm in headless Chromium
 | `--display-rate` | `original`, `match`, `uncapped` or Hz (`144`, `143.9`) | `original` (30 Hz) | display-rate setting, clamped to the monitor rate (decision C9, `docs/32`) |
 | `--adapter` | `auto`, an index, or a name substring | `auto` | adapter override; `SS_ADAPTER` is the environment equivalent, the flag wins (decision C10) |
 
+| `--audio-test` | seconds | off | with `--features audio` on Windows: plays a scripted sound feed through the default output device, prints the callback counters, exits (docs/42 section 5.4) |
+| `--music-track` | `1`..`15` | `1` | which `InGame_Track_NN` music event set the race uses (the original's choice per level is not decoded) |
+
 Environment: `SS_FRAMES=<n>` exits after n frames and prints the rate report, `SS_SPIN_MS=<ms>` overrides the spin tail of the timer pacing. Both flags accept `--flag value` and `--flag=value`. The first other argument is still the `.ark` archive. An unknown `--option` exits with code 2. At start, the adapter list, the choice, the monitor rate, the offered rates and the plan are printed.
+
+### 8.9 Sound and web polish in the platform layers (task P19)
+
+- **Sound.** `ss-native` (feature `audio`, Windows) and `ss-web` implement `ss_audio::backend::AudioBackend`'s role with the same `GameAudio` director fed by `ss_sandbox::audio::Feeder` once per simulation tick: cpal/WASAPI on the native side (device, banks and counters in `ss-native/src/audio.rs`), a `ScriptProcessorNode` on the page in the browser, with the worker broadcasting the packed feed because a worker has no `AudioContext`. Measured: cpal 100 callbacks per second with no deadline miss, WebAudio 23.4 blocks per second with no miss; the browser context starts `suspended` and needs a user gesture ([`docs/42`](42-audio.md) section 5). `tools/win-run.sh` takes `SS_FEATURES=audio`.
+- **Browser polish.** `ss-web` now has a `Storage` for the settings over `localStorage` (page) and `postMessage` (worker, which has none), the settings screen and the menu flow in the worker (`lap.html?menu=1`) with the level list limited to the archives picked, a canvas that follows the window and `devicePixelRatio` (`size=WxH` overrides it), and a touch overlay that reads mode, scale, opacity, left-handed layout and haptics from the stored settings ([`docs/45`](45-web-build.md) section 10, [`docs/47`](47-frontend-settings.md)). This supersedes the remarks of sections 8.5b and 8.7 that the overlay does not read the touch options and that `lap_resize` is not wired; `touch_state()` now reports the last (touch) pad.
 
 ## 9. Errors
 

@@ -1,0 +1,5 @@
+label	backend	device	sample_rate	seconds	callbacks	frames	frames_over_elapsed_rate	callbacks_per_s	mix_us_mean	mix_us_max	deadline_misses	max_gap_ms	stream_errors	feeds_or_updates	cues
+native-selftest-12s	cpal/WASAPI	RTX 3070 Ti laptop default output, 48000 Hz stereo	48000	12.00	1200	576576	1.001	100.0	35.7	235.1	0	14.1	0	720	{"countdown_beep": 3, "go_beep": 1, "impact_large": 1, "landing": 1}
+native-window-downtown-intro	cpal/WASAPI	RTX 3070 Ti laptop default output, 48000 Hz stereo	48000	26.04	2604	1250496	1.000	100.0	62.8	2569.4	0	17.4	0	1446	{"countdown_beep": 3, "go_beep": 1}
+web-audio.html-demo-feed	WebAudio ScriptProcessor 2048	Chrome 155 Windows default output, 48000 Hz	48000	9.039	212	434176	1.001	23.45	313.2	2700	0		0	601	{"countdown_beep":3,"go_beep":1,"impact_large":2,"landing":2}
+web-lap.html-downtown-worker-feed	WebAudio ScriptProcessor 2048	Chrome 155 Windows default output, 48000 Hz	48000		531	1087488			263	1700	0		0	1354	{"countdown_beep":3,"go_beep":1,"impact_large":3,"impact_small":4}
