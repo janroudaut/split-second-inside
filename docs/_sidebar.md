@@ -49,6 +49,7 @@
 - [45 — The first lap in the browser](45-web-build.md)
 - [49 — Career, profiles and the save file](49-career-and-saves.md)
 - [47 — Front-end menus and settings](47-frontend-settings.md)
+- [48 — Effects: particles and post effects](48-effects.md)
 - [44 — AI drivers in the sandbox](44-ai-drivers.md)
 - Review
   - [Review plan](review/00-plan.md)

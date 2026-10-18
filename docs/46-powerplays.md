@@ -88,7 +88,7 @@ The two extra streams of the variant B models (`docs/17` 5.5: bone indices and w
 
 | Type | Factory | Class (vtable) |
 |---|---|---|
-| 0, 1, 3, 14, 15 | `0x57d4a0`, `0x57d6d0`, `0x57d7f0`, `0x57d5c0`, `0x57d910` | particle entries (standard, flare, light, geometry, screen) |
+| 0, 1, 3, 14, 15 | `0x57d4a0`, `0x57d6d0`, `0x57d7f0`, `0x57d5c0`, `0x57d910` | particle entries: 0 standard `cParticleEntry`, 1 light, 3 geometry, 14 flare, 15 screen (corrected by P5h, docs/48 section 2: the constructors `0x589580`, `0x58a430`, `0x58ac80`, `0x58a0e0`, `0x58b4b0` store those vtables) |
 | 4 | `0x57d1f0` | `cTimelinesEntry` `0xbd4f0c`: nested timeline loaded through the manager |
 | 5 | `0x57d350` | `cAnimationEntry` `0xbd4f7c`: `enableModelOffset`, `ModelOffset`, creates the pose instance (`0x7a8e50`) |
 | 7 | `0x57e0b0` | `cMovingAssetEntry` `0xbd4e9c`, or an `EventEntry` when the element has an `<Event>` child (`0x583cc0`) |
@@ -137,7 +137,7 @@ The two extra streams of the variant B models (`docs/17` 5.5: bone indices and w
 
 Sandbox (`ss-sandbox/src/powerplay.rs`, off by default, the replay files are unchanged without it): `ss-native --level downtown --powerplay <name part>` loads the models of the first matching definition (`ss-scene`: one scene per model, the matrix texture rewritten each tick through `Scene::write_deform_points`, no frustum cull because the node boxes are bind-space), runs the system on the physics world of the sim every fixed tick with the player's car as the trigger vehicle, and the key **P** starts the powerplay at once (window mode). Offscreen: `--png N --every K --pp-at <tick> --pp-cam yaw,distance,height` looks at the site.
 
-Frames (downtown A, `PA01_Collapsing_Building`, 960x540, llvmpipe, `--pp-at 30 --pp-cam 150,80,30`): at tick 100 the brick building stands untouched (the level's own static geometry, which the crate cannot hide: its `pre` model is the level mesh, whose archive name is not resolved). From tick 200 on, about thirty pale chunks with the brick texture, some large as a wall section, fly around and above the building, a few black ones (models whose textures are missing or whose post models are not found: 13 of 37 names unresolved); at tick 300 and 400 the chunks have fallen on the roof and the street and lie scattered, a few still airborne at the right edge. The fall of the debris reads as a collapse; the building itself never changes, and no smoke, fire or light appears (particles, lights and audio entries are only counted).
+Frames (downtown A, `PA01_Collapsing_Building`, 960x540, llvmpipe, `--pp-at 30 --pp-cam 150,80,30`): at tick 100 the brick building stands untouched (the level's own static geometry, which the crate cannot hide: its `pre` model is the level mesh, whose archive name is not resolved). From tick 200 on, about thirty pale chunks with the brick texture, some large as a wall section, fly around and above the building, a few black ones (models whose textures are missing or whose post models are not found: 13 of 37 names unresolved); at tick 300 and 400 the chunks have fallen on the roof and the street and lie scattered, a few still airborne at the right edge. The fall of the debris reads as a collapse; the building itself never changes, and no smoke, fire or light appears (particles, lights and audio entries are only counted; since P5h the standard particle entries are drawn as soft billboards behind `SS_FX`, docs/48 section 7: the same frame shows dust puffs around the flying chunks).
 
 ## 9. Verification
 

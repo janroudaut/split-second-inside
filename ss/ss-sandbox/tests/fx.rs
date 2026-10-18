@@ -60,7 +60,7 @@ fn class_files_are_found_by_header_and_fields_fit_their_declared_ranges() {
 }
 
 #[test]
-fn envelope_times_never_decrease() {
+fn envelope_times_are_ordered_except_for_steps() {
     let data_dir = data_or_skip!();
     let (mut n, mut bad) = (0usize, Vec::new());
     let mut check = |nm: &str, e: &Env| {
@@ -178,4 +178,32 @@ fn the_contact_tap_does_not_change_the_replay() {
     let mut tapped = Sim::new(&a, &o).unwrap();
     let _fx = Fx::new(&a, &o, &mut tapped).unwrap();
     assert_eq!(base, run(&mut tapped, &Script::first_lap(), 600, DisplayRate::Hz60, 60.0));
+}
+
+#[test]
+fn timeline_particle_entries_resolve_to_classes_by_name() {
+    use ss_level::description::{LevelArchives, LevelDescription};
+    let data_dir = data_or_skip!();
+    let pp: Vec<common::FileArk> = common::all_arks(&data_dir).into_iter().filter(|a| a.name().ends_with("powerplays.ark")).collect();
+    let res = common::resident(&data_dir);
+    let mut per_kind = std::collections::BTreeMap::<i32, (usize, usize)>::new();
+    for (name, main, _st, stream) in common::levels(&data_dir) {
+        let classes: std::collections::HashSet<String> = class_files(&main).iter().filter_map(|d| data::parse(d)).filter(|f| f.kind == 3).flat_map(|f| f.records.iter().map(|r| data::record_name(f.layout, r).to_ascii_lowercase()).collect::<Vec<_>>()).collect();
+        let a = LevelArchives { name: &name, main: &main, stream: &stream, powerplays: pp.iter().map(|x| x as &dyn ArkSource).collect(), resident: Some(&res) };
+        for st in &LevelDescription::build(&a).subtracks {
+            for (_, tl) in &st.timelines {
+                for e in tl.effects.iter().filter(|e| matches!(e.kind, 0 | 1 | 3 | 14 | 15)) {
+                    let base = e.name.rsplit(['\\', '/']).next().unwrap().trim_end_matches(".cat").to_ascii_lowercase();
+                    let c = per_kind.entry(e.kind).or_default();
+                    c.0 += 1;
+                    c.1 += classes.contains(&base) as usize;
+                }
+            }
+        }
+    }
+    for (k, (n, r)) in &per_kind {
+        println!("FIG particles.entries.type{k}={n} in_standard_classes={r}");
+    }
+    let (n0, r0) = per_kind[&0];
+    assert!(n0 > 5000 && r0 * 100 >= n0 * 85, "standard entries {r0} of {n0}");
 }
