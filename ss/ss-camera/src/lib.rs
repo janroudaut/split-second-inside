@@ -4,6 +4,8 @@
 
 pub mod behaviors;
 pub mod blender;
+pub mod bonnet_params;
+pub mod bumper_params;
 pub mod camera;
 pub mod chase;
 pub mod chase_params;
