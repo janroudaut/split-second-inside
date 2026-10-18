@@ -9,7 +9,8 @@ use crate::textures::Textures;
 use ss_assets::ark::{find, sniff, stream_hash, ArkSource, Kind};
 use ss_assets::model::{Model, StreamLoc};
 use ss_materials::Library;
-use ss_scene::lighting::LightPass;
+use ss_scene::lighting::{LightPass, ShadowFrame};
+use ss_scene::shadow::{self, ShadowTargets};
 use ss_scene::{Scene, Targets, TextureLoader};
 use wgpu::util::DeviceExt;
 
@@ -38,6 +39,7 @@ pub struct Visual {
     /// The sky object (`0x78ba90`): placed at the camera every frame.
     sky: Option<Scene>,
     lighting: Option<(LightPass, Rig)>,
+    shadow: Option<ShadowTargets>,
     pub targets: Targets,
     car_box: CarBox,
     resolve: wgpu::RenderPipeline,
@@ -114,6 +116,7 @@ async fn load_car(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, 
 fn car_constants(scene: &mut Scene, r: &Rig, palette: Option<[[f32; 3]; 3]>) {
     let v4 = |c: [f32; 3]| [c[0], c[1], c[2], 0.0];
     let [amb, sky, ground] = r.ambience_vehicle;
+    scene.set_engine_constant("gbuffer_MotionID", &MOTION_ID);
     scene.set_engine_constant("sslighting_ambient", &[v4(amb)]);
     scene.set_engine_constant("sslighting_sky", &[v4(sky)]);
     scene.set_engine_constant("sslighting_ground", &[v4(ground)]);
@@ -141,6 +144,11 @@ pub struct WheelPose {
     pub steer: f32,
     pub spin: f32,
 }
+
+/// `gbuffer_MotionID.x` of the lit materials: the lighting stage treats a zero flag byte as unlit (docs/40 section 4.2).
+const MOTION_ID: [[f32; 4]; 1] = [[1.0, 0.0, 0.0, 0.0]];
+/// `sslighting_reflectionConstants`: `x` is the `k` of the baked light packing `x / (x + k)`; a zero makes every packed value 1.
+const REFLECTION: [[f32; 4]; 1] = [[1.0, 1.0, 0.0, 0.0]];
 
 /// Wheel poses from the car state: the ray start of the suspension lowered by its length (`0x8bd9e0` geometry, docs/36), the steering
 /// angle on the front pair, the rim travel of each wheel object (`+0x44`, metres: its rate is the rim speed) over the radius.
@@ -187,6 +195,8 @@ async fn load_wheels(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_
         let Ok(m) = Model::parse(&d) else { continue };
         let StreamLoc::Internal(s) = m.stream_loc(&d) else { continue };
         let mut scene = Scene::new(device, queue);
+        scene.set_engine_constant("gbuffer_MotionID", &MOTION_ID);
+        scene.set_engine_constant("sslighting_reflectionConstants", &REFLECTION);
         let r = scene.add_model_textured(device, Some((queue, &scoped)), &m, &d[s..], &[lib], 1).await;
         stats.draws += r.draws;
         scene.finish();
@@ -213,11 +223,14 @@ async fn load_sky(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, 
 /// Block `CRC("GlobalLight OutputDepth gl_sun_light gl_sky")` of the light combinations (docs/40 section 4).
 const LIGHT_COMBOS: u32 = 0x26f0_0709;
 const LIGHT_BLOCK: &str = "0x6ad80284";
+/// Block `CRC("GlobalLight OutputDepth gl_shadow gl_sun_light gl_sky")`: the sun and sky with the cascaded shadow map.
+const LIGHT_BLOCK_SHADOW: &str = "0xff0e4b65";
 
-async fn load_lighting(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, r: &Rig) -> Result<(LightPass, Rig), String> {
+async fn load_lighting(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, r: &Rig, shadows: bool) -> Result<(LightPass, Rig), String> {
     let e = find(a.resident.entries(), LIGHT_COMBOS).ok_or("no light combinations")?;
     let c = ss_materials::cxf::Cxf::parse(a.resident.read(e).ok_or("light combinations unreadable")?).map_err(|e| e.to_string())?;
-    let b = c.blocks.iter().find(|b| b.name == LIGHT_BLOCK).ok_or("light block missing")?;
+    let wanted = if shadows { LIGHT_BLOCK_SHADOW } else { LIGHT_BLOCK };
+    let b = c.blocks.iter().find(|b| b.name == wanted).ok_or("light block missing")?;
     let mut cache = ss_scene::pipeline::ShaderCache::default();
     let p = LightPass::new(device, queue, &mut cache, c.code(&b.vs), c.code(&b.ps)).await.map_err(|e| format!("light pass: {e}"))?;
     p.set_ramp(queue, &r.light);
@@ -230,6 +243,8 @@ impl Visual {
         let mut stats = LoadStats::default();
         let lib = Library::from_ark(a.main);
         let mut level = Scene::new(device, queue);
+        level.set_engine_constant("gbuffer_MotionID", &MOTION_ID);
+        level.set_engine_constant("sslighting_reflectionConstants", &REFLECTION);
         add_all(&mut level, device, queue, &tex, a.statics, a.stream, &[&lib], &mut stats).await;
         level.finish();
         let rig = Rig::load(a, &o.level, o.subtrack.to_ascii_uppercase());
@@ -243,8 +258,9 @@ impl Visual {
             Some(r) => load_sky(device, queue, a, &tex, &lib, r, &mut stats).await,
             None => None,
         };
+        let shadows = std::env::var_os("SS_NO_SHADOW").is_none();
         let lighting = match &rig {
-            Some(r) => load_lighting(device, queue, a, r).await.map_err(|e| stats.first_error.get_or_insert(e)).ok(),
+            Some(r) => load_lighting(device, queue, a, r, shadows).await.map_err(|e| stats.first_error.get_or_insert(e)).ok(),
             None => None,
         };
         stats.pipelines = level.pipeline_count();
@@ -257,7 +273,7 @@ impl Visual {
             _ => None,
         };
         let (resolve, resolve_bind, mode) = resolve_pass(device, &targets, format, &lum);
-        Visual { post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats }
+        Visual { shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats }
     }
 
     pub fn resize(&mut self, device: &wgpu::Device, format: wgpu::TextureFormat, size: (u32, u32)) {
@@ -270,6 +286,35 @@ impl Visual {
         if let Some(p) = &self.post {
             p.borrow_mut().resize(device, size);
         }
+    }
+
+    /// Sets the constants of the scenes that carry the car for `cam`: the level, the body and the four wheels.
+    fn place(&self, queue: &wgpu::Queue, cam: &ss_scene::Camera, car: &CarPlacement) {
+        self.level.set_camera(queue, cam);
+        if let Some(b) = &self.car_body {
+            b.set_camera_model(queue, cam, &car.model);
+        }
+        for (k, w) in self.wheels.iter().enumerate() {
+            let pose = car.wheels.map_or(WheelPose { centre: w.rest, ..Default::default() }, |p| p[k]);
+            w.scene.set_camera_model(queue, cam, &ss_scene::scene::mul(&wheel_matrix(w.right, &pose), &car.model));
+        }
+    }
+
+    /// The three cascades of the sun shadow map, each submitted on its own because the constants of a scene are written per submission.
+    /// Returns the `ShadowMap_*` pixel constants for the lighting pass.
+    fn render_shadow(&self, device: &wgpu::Device, queue: &wgpu::Queue, cam: &ss_scene::Camera, car: &CarPlacement) -> Option<Vec<(usize, [f32; 4])>> {
+        let (st, (_, rig)) = (self.shadow.as_ref()?, self.lighting.as_ref()?);
+        let cascades = shadow::fit(cam, rig.light.travel, &rig.shadow, chase::NEAR);
+        for (k, c) in cascades.iter().enumerate() {
+            self.place(queue, &c.camera, car);
+            let mut scenes = vec![(&self.level, &c.camera)];
+            scenes.extend(self.car_body.iter().map(|b| (b, &c.camera)));
+            scenes.extend(self.wheels.iter().map(|w| (&w.scene, &c.camera)));
+            let mut enc = device.create_command_encoder(&Default::default());
+            st.render(&mut enc, &scenes, k);
+            queue.submit([enc.finish()]);
+        }
+        Some(shadow::constants(cam, &cascades, &rig.shadow))
     }
 
     /// `SS_ORBIT=<yaw degrees>,<distance>,<height>` replaces the camera by one circling the car (inspection of the model from any side).
@@ -298,14 +343,8 @@ impl Visual {
         let (w, h) = self.targets.size;
         let orbit = Self::orbit(car, camera);
         let cam = chase::scene_camera(orbit.as_ref().unwrap_or(camera), w, h);
-        self.level.set_camera(queue, &cam);
-        if let Some(b) = &self.car_body {
-            b.set_camera_model(queue, &cam, &car.model);
-        }
-        for (k, w) in self.wheels.iter().enumerate() {
-            let pose = car.wheels.map_or(WheelPose { centre: w.rest, ..Default::default() }, |p| p[k]);
-            w.scene.set_camera_model(queue, &cam, &ss_scene::scene::mul(&wheel_matrix(w.right, &pose), &car.model));
-        }
+        let shadow_constants = self.render_shadow(device, queue, &cam, car);
+        self.place(queue, &cam, car);
         if let (Some(sky), Some((_, rig))) = (&self.sky, &self.lighting) {
             let (s, c) = rig.sky_rotation.to_radians().sin_cos();
             let spin = [c, 0., -s, 0., 0., 1., 0., 0., s, 0., c, 0., 0., 0., 0., 1.];
@@ -328,7 +367,11 @@ impl Visual {
         }
         match &self.lighting {
             Some((pass, rig)) => {
-                pass.encode(device, queue, &mut enc, &self.targets, &cam, &rig.light);
+                let frame = self.shadow.as_ref().zip(shadow_constants.as_deref()).map(|(st, constants)| {
+                    st.resolve(device, &mut enc);
+                    ShadowFrame { map: &st.map, constants }
+                });
+                pass.encode(device, queue, &mut enc, &self.targets, &cam, &rig.light, frame.as_ref());
                 Scene::render_forward(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0], false);
             }
             None => {

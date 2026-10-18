@@ -217,10 +217,10 @@ fn settled_exposure_follows_key_over_average() {
     let out = texture(&g, wgpu::TextureFormat::Rgba8Unorm, 8, 8);
     let ov = out.create_view(&Default::default());
     let (key, hi) = (0.19, 5.0);
-    let exposure = Exposure { a: key, b: 1.0 };
+    let exposure = Exposure { a: key / hi, b: 1.0 };
     let p = PostParams {
         log: LogLum { taps: [[-0.015, -0.015], [0.015, -0.015], [-0.015, 0.015], [0.015, 0.015]], lo: 0.045, hi },
-        exp: ExpLum { rate: 0.1, mix: 1.0, mul: 1.0, add: 0.0 },
+        exp: ExpLum { rate: 0.1, mix: 1.0, mul: hi.powf(-0.1), add: 0.0 },
         bright: Bright { exposure, threshold: 10.0, tone: [1.0; 3] },
         tone: Tone { exposure, curve: Curve::Reinhard { white: 1e9 }, bloom_curve: None, gamma: false },
         blur_passes: 1,
@@ -231,7 +231,7 @@ fn settled_exposure_follows_key_over_average() {
     submit(&g, |e| post.adapt(e, &rt, &p, 90));
     submit(&g, |e| post.frame(e, &rt, &p, &ov, wgpu::TextureFormat::Rgba8Unorm).unwrap());
     let l = f32s(&read(&g, rt.texture(T::AlOne), 4))[0];
-    let want = 1.0 / 0.8;
+    let want = hi / 0.8;
     assert!((l - want).abs() < 0.05 * want, "luminance texel {l}, expected {want}");
     let got = read(&g, &out, 4)[0] as f32 / 255.0;
     assert!((got - key / (1.0 + key)).abs() < 0.01, "grey 0.8 must come out at the key through the curve: {got}");

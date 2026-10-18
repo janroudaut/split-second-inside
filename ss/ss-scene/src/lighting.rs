@@ -33,6 +33,14 @@ pub struct LightPass {
     linear: wgpu::Sampler,
     vs_bank: wgpu::Buffer,
     ps_bank: wgpu::Buffer,
+    noise: wgpu::TextureView,
+    repeat: wgpu::Sampler,
+}
+
+/// What the shadow combination reads besides the G-buffer: the `R32Float` shadow atlas and the pixel-constant registers of `ShadowMap_*`.
+pub struct ShadowFrame<'a> {
+    pub map: &'a wgpu::Texture,
+    pub constants: &'a [(usize, [f32; 4])],
 }
 
 const COPY: &str = "
@@ -139,12 +147,31 @@ impl LightPass {
                 &vec![0; RAMP as usize * 8],
             );
         let ramp = ramp_texture.create_view(&Default::default());
-        Ok(LightPass { ps, pipeline, depth_copy, quad, ramp_texture, ramp, nearest: sampler(wgpu::FilterMode::Nearest), linear: sampler(wgpu::FilterMode::Linear), vs_bank: bank(device, 256), ps_bank: bank(device, 224) })
+        let noise = device
+            .create_texture_with_data(
+                queue,
+                &wgpu::TextureDescriptor {
+                    label: Some("ShadowMap_texRotate"),
+                    size: wgpu::Extent3d { width: crate::shadow::NOISE, height: crate::shadow::NOISE, depth_or_array_layers: 1 },
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: wgpu::TextureDimension::D2,
+                    format: wgpu::TextureFormat::Rgba8Unorm,
+                    usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                    view_formats: &[],
+                },
+                wgpu::util::TextureDataOrder::LayerMajor,
+                &crate::shadow::noise(),
+            )
+            .create_view(&Default::default());
+        let repeat = device.create_sampler(&wgpu::SamplerDescriptor { address_mode_u: wgpu::AddressMode::Repeat, address_mode_v: wgpu::AddressMode::Repeat, ..Default::default() });
+        Ok(LightPass { ps, pipeline, depth_copy, quad, ramp_texture, ramp, nearest: sampler(wgpu::FilterMode::Nearest), linear: sampler(wgpu::FilterMode::Linear), vs_bank: bank(device, 256), ps_bank: bank(device, 224), noise, repeat })
     }
 
     /// Records the stage: depth copy, then the lighting quad into `color` and the depth.
-    pub fn encode(&self, device: &wgpu::Device, queue: &wgpu::Queue, enc: &mut wgpu::CommandEncoder, t: &Targets, cam: &Camera, rig: &LightRig) {
-        self.write_constants(queue, cam, rig);
+    pub fn encode(&self, device: &wgpu::Device, queue: &wgpu::Queue, enc: &mut wgpu::CommandEncoder, t: &Targets, cam: &Camera, rig: &LightRig, shadow: Option<&ShadowFrame>) {
+        self.write_constants(queue, cam, rig, shadow);
+        let map = shadow.map(|s| s.map.create_view(&Default::default()));
         let depth_view = t.depth.create_view(&wgpu::TextureViewDescriptor { aspect: wgpu::TextureAspect::DepthOnly, ..Default::default() });
         let lin = t.depth_linear.create_view(&Default::default());
         {
@@ -172,6 +199,8 @@ impl LightPass {
                 1 => (&views[1], &self.nearest),
                 2 => (&views[2], &self.nearest),
                 3 => (&lin, &self.nearest),
+                5 => (&self.noise, &self.repeat),
+                6 => (map.as_ref().unwrap_or(&lin), &self.nearest),
                 _ => (&self.ramp, &self.linear),
             };
             tex.push(wgpu::BindGroupEntry { binding: s.texture_binding, resource: wgpu::BindingResource::TextureView(view) });
@@ -199,7 +228,7 @@ impl LightPass {
         rp.draw(0..4, 0..1);
     }
 
-    fn write_constants(&self, queue: &wgpu::Queue, cam: &Camera, rig: &LightRig) {
+    fn write_constants(&self, queue: &wgpu::Queue, cam: &Camera, rig: &LightRig, shadow: Option<&ShadowFrame>) {
         let (v, p) = (&cam.view, &cam.proj);
         let (right, up, fwd) = ([v[0], v[4], v[8]], [v[1], v[5], v[9]], [v[2], v[6], v[10]]);
         let (tx, ty) = (1.0 / p[0], 1.0 / p[5]);
@@ -216,6 +245,9 @@ impl LightPass {
         ps[23] = [rig.travel_spec[0], rig.travel_spec[1], rig.travel_spec[2], 0.0];
         ps[24] = [1.0 / p[14], -p[10] / p[14], 0.0, rig.unlit_scale];
         ps[26] = [1.0, 0.0, 0.0, 0.0];
+        for (r, v) in shadow.map_or(&[][..], |s| s.constants) {
+            ps[*r] = *v;
+        }
         let bytes = |b: &[[f32; 4]]| b.iter().flatten().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>();
         queue.write_buffer(&self.vs_bank, 0, &bytes(&vs));
         queue.write_buffer(&self.ps_bank, 0, &bytes(&ps));

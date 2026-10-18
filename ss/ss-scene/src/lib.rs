@@ -6,6 +6,7 @@ pub mod graph;
 pub mod lighting;
 pub mod pipeline;
 pub mod scene;
+pub mod shadow;
 pub mod state;
 pub mod texture;
 

@@ -27,12 +27,13 @@ pub fn params_of(text: &[u8]) -> Option<PostParams> {
     // Filmic curve: with White Luminance 1 the extended Reinhard curve is the identity [inf]; toe is g, shoulder is w, K maps `white` to 1.
     let (g, w) = (t("j; Filmic Toe").unwrap_or(1.0), t("k; Filmic Shoulder").unwrap_or(1.0));
     let k = (white.powf(g) + w) / white.powf(g);
-    // ExpLuminance feeds its previous texel back as a log luminance: only mul 1 and add 0 keep a fixed point at the average [inf]; the texel is clamped to 1 luminance.
-    let exposure = Exposure { a: key, b: scale };
+    // ExpLuminance feeds its previous texel back as a log luminance, so its fixed point is mul^(1/rate) times the average: mul = Max^-rate maps
+    // the average range [0, Max Average Luminance] onto the [0, 1] clamp and a = key / Max keeps the exposure at key / average [inf].
+    let exposure = Exposure { a: key / hi, b: scale };
     let q = 1.0 / 64.0;
     Some(PostParams {
         log: LogLum { taps: [[-q, -q], [q, -q], [-q, q], [q, q]], lo, hi },
-        exp: ExpLum { rate: speed, mix: 1.0, mul: 1.0, add: 0.0 },
+        exp: ExpLum { rate: speed, mix: 1.0, mul: hi.powf(-speed), add: 0.0 },
         bright: Bright { exposure: Exposure { a: exposure.a, b: b("g; Exposure Scale").unwrap_or(1.0) }, threshold: b("b; Threshold")?, tone: [b("c; Tone_r")?, b("c; Tone_g")?, b("c; Tone_b")?] },
         tone: Tone { exposure, curve: Curve::Filmic { g, w, k }, bloom_curve: Some(b("f; Curve")?), gamma: true },
         blur_passes: b("d; Blur Passes")? as u32,
