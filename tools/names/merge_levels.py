@@ -1,4 +1,4 @@
-"""Merges analysis/ark-names-levels.tsv into analysis/ark-names.tsv and ssark/names.tsv (idempotent, hash order kept).
+"""Merges analysis/ark-names-levels.tsv (or the table given as first argument, e.g. ark-names-p11.tsv) into analysis/ark-names.tsv and ssark/names.tsv (idempotent, hash order kept).
 
 Dry run by default: prints what would change. `--apply` writes. The 8 hash-validated names that contradict grade C rows
 of ark-names.tsv are not in the levels table (see tools/names/levels.py stderr); removing those chance hits is a separate
@@ -32,7 +32,8 @@ def entry_archives():
 def main():
     apply = "--apply" in sys.argv
     arch = entry_archives()
-    main_p, lev_p, ss_p = ROOT + "/analysis/ark-names.tsv", ROOT + "/analysis/ark-names-levels.tsv", ROOT + "/ssark/names.tsv"
+    src = [a for a in sys.argv[1:] if not a.startswith("--")]
+    main_p, lev_p, ss_p = ROOT + "/analysis/ark-names.tsv", src[0] if src else ROOT + "/analysis/ark-names-levels.tsv", ROOT + "/ssark/names.tsv"
     head, *old = open(main_p).read().splitlines()
     rows = {r.split("\t")[0]: r for r in old}
     new = open(lev_p).read().splitlines()[1:]

@@ -1,0 +1,1085 @@
+hash	path	group	type	method	grade	archives
+00f58138	vehicles/bodies/supercar_05/supercar_05_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+010eb732	vehicles/frontend/bodies/supercar_13/supercar_13.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+013b8b0f	vehicles/handling/configs/musclecar_09.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+01f11ca0	lightrigs/sunset/sunset.shaderinst	level	irds	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark,graveyard.ark,nem_graveyard.ark,nem_warehouse.ark,powerplant.ark
+020fba03	environments/levels/powerplant/cameras/takedownsequences/pp03_turbine_hz_1.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+02174a59	lightrigs/twilight/twilight.shaders	level	rdhs	sibling extensions of P11 stems r0	A	docks.ark,nem_graveyard.ark,powerplant.ark
+021be632	environments/levels/powerplant/cameras/takedownsequences/pp01_coolingtower_2.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+02484e94	vehicles/bodies/supercar_07/supercar_07_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+02afc011	lightrigs/midday_02/midday_02.textures	level	sxet	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark,graveyard.ark
+02e7534a	vehicles/handling/configs/musclecar_11.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+035f8ac3	environments/levels/powerplant/cameras/gamemodes/learninghazzards/musclecar_15/truck_03/outro_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+0363ee74	vehicles/bodies/truck_01/truck_01_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+0365a53e	vehicles/bodies/supercar_04/supercar_04_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+03bb2cdc	vehicles/bodies/musclecar_14/musclecar_14_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+03bec212	vehicles/handling/configs/aisupercar_04.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+03c8a3a0	environments/levels/downtown/cameras/takedownsequences/pp08_skyscraper_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+03f20a27	vehicles/bodies/musclecar_02/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+03f2cb66	vehicles/bodies/supercar_04/supercar_04_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+0417ce60	vehicles/bodies/musclecar_02/musclecar_02_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+04258baf	vehicles/cameras/chasecameras/unique_01chase.params	resident	txt	vehicledatabase ChaseCamFile	A	resident.ark
+045ef63c	vehicles/bodies/truck_06/truck_06_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+046d000b	vehicles/frontend/bodies/supercar_15/supercar_15.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+046d65f2	skydome/skydome_midday_02.shaderinst	level	irds	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark,graveyard.ark
+04c1eb70	vehicles/frontend/bodies/supercar_14/supercar_14.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+04d29ced	vehicles/handling/configs/musclecar_03.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+04fc0b3d	vehicles/bodies/musclecar_15/musclecar_15_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+053f1f20	vehicles/bodies/truck_08/truck_08_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+05d1fcc9	vehicles/handling/configs/supercar_05.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+061b2c2c	vehicles/bodies/supercar_10/supercar_10_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+06284245	vehicles/frontend/bodies/supercar_01/supercar_01.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+06a425d6	vehicles/handling/configs/supercar_13.rdata	resident	bin	template propagation over car id (after siblings)	A	resident.ark
+06c3de2e	vehicles/bodies/supercar_11/supercar_11_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+06e297e8	lightrigs/sunrise/sunrise.fxc	level	cxf	sibling extensions of P11 stems r0	A	airport_test_03.ark,docks.ark,downtown.ark,graveyard.ark
+070e1e99	vehicles/bodies/musclecar_02/musclecar_02_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+0718d97c	vehicles/bodies/supercar_05/supercar_05_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+075033ab	vehicles/bodies/truck_06/truck_06.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+080c5aa0	vehicles/bodies/truck_06/truck_06_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+08416c60	vehicles/frontend/bodies/supercar_08/supercar_08.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+08751fae	vehicles/frontend/bodies/supercar_15/supercar_15.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+088f6f79	vehicles/handling/configs/supercar_05.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+09147d9d	vehicles/bodies/musclecar_03/musclecar_03_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+09743223	lightrigs/sunset_02/sunset_02.params	level	txt	lightrigs/<rig>/<rig>.params	A	docks.ark,downtown.ark
+09af2f74	vehicles/frontend/bodies/supercar_07/supercar_07.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+09cc6d2d	lightrigs/midday_v01/midday_v01.textures	level	sxet	sibling extensions of P11 stems r0	A	nem_downtown.ark
+0a1c2c41	vehicles/frontend/bodies/supercar_12/supercar_12.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+0aaed3cd	lightrigs/midday_v02/midday_v02.textures	level	sxet	sibling extensions of P11 stems r0	A	nem_graveyard.ark,nem_storm.ark,nem_training.ark
+0acc0dba	vehicles/bodies/supercar_06/supercar_06_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+0b667b8f	vehicles/handling/configs/musclecar_16.rdata	resident	bin	template propagation over car id (after siblings)	A	resident.ark
+0b85a3c3	skydome/skydome_midday_03.model	level	r0108	skydome/<Filename>.model	A	docks.ark,downtown.ark
+0b94afa4	vehicles/frontend/bodies/musclecar_03/musclecar_03.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+0be0e6b3	vehicles/frontend/bodies/supercar_08/supercar_08.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+0c03c8e0	vehicles/bodies/nemesistruck01/nemesistruck01_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+0c1f0b51	skydome/skydome_midday_03.shaderinst	level	irds	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark
+0c2853ec	vehicles/frontend/bodies/supercar_16/supercar_16.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+0c3cab79	environments/levels/graveyard/cameras/takedownsequences/pp09_exploding_silo_2.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+0c91746a	vehicles/frontend/bodies/supercar_14/supercar_14.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+0d01fc34	vehicles/bodies/supercar_03/supercar_03_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+0d136655	vehicles/frontend/bodies/supercar_09/supercar_09.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+0d253260	vehicles/bodies/supercar_08/surfacedamage.params	resident	txt	template propagation over car id	A	resident.ark
+0d51c532	vehicles/handling/configs/musclecar_08.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+0db58bc0	vehicles/bodies/truck_05/truck_05_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+0db86508	vehicles/bodies/musclecar_ghost/musclecar_ghost_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+0de40a3c	vehicles/bodies/truck_04/truck_04_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+0de8e0b5	vehicles/frontend/bodies/musclecar_06/musclecar_06.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+0e22e145	vehicles/bodies/supercar_03/supercar_03_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+0e7f41f8	vehicles/bodies/supercar_07/supercar_07_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+0e9cef3c	vehicles/bodies/musclecar_15/musclecar_15_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+0ec19276	vehicles/bodies/supercar_04/supercar_04_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+0ed4ec20	vehicles/bodies/musclecar_02/musclecar_02_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+0efbb784	vehicles/frontend/bodies/truck_08/truck_08.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+0f0fc89c	vehicles/bodies/musclecar_07/musclecar_07_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+0f9f479e	vehicles/frontend/bodies/musclecar_14/musclecar_14.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+0fef79a1	gamelogic/catchup.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+107c33d0	vehicles/frontend/bodies/truck_01/truck_01.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+1080f346	vehicles/bodies/unique_04/unique_04_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+10a95391	vehicles/frontend/bodies/truck_02/truck_02.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+10c05af9	skydome/skydome_twilight.fxc	level	cxf	sibling extensions of P11 stems r0	A	docks.ark,nem_graveyard.ark,powerplant.ark
+10f85258	vehicles/bodies/unique_01/unique_01_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+117e08b5	vehicles/handling/configs/aimuscledrone.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+11c16930	vehicles/frontend/bodies/musclecar_04/musclecar_04.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+1201060b	vehicles/bodies/musclecar_07/musclecar_07.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+12327636	vehicles/bodies/supercar_08/supercar_08_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+1283b4cd	vehicles/bodies/supercar_01/supercar_01_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+12ad69ae	vehicles/cameras/chasecameras/truck_02chase.params	resident	txt	vehicledatabase ChaseCamFile	A	resident.ark
+130e8b78	vehicles/bodies/musclecar_08/musclecar_08_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+13873015	vehicles/frontend/bodies/truck_01/truck_01.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+13b4ee04	vehicles/frontend/bodies/musclecar_15/musclecar_15.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+141b4510	vehicles/frontend/bodies/musclecar_10/musclecar_10.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+1470e4b8	vehicles/frontend/bodies/musclecar_01/musclecar_01.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+147dd4c5	vehicles/frontend/bodies/supercar_10/supercar_10.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+149fb19d	vehicles/bodies/musclecar_14/musclecar_14_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+14dd8644	vehicles/bodies/unique_03/unique_03_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+15217859	lightrigs/sunset/sunset.shaders	level	rdhs	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark,graveyard.ark,nem_graveyard.ark,nem_warehouse.ark,powerplant.ark
+15239f1c	vehicles/bodies/musclecar_03/musclecar_03_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+156bec6c	vehicles/bodies/supercar_01/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+15e013cc	skydome/skydome_midday.textures	level	sxet	sibling extensions of P11 stems r0	A	airport_test_03.ark,docks.ark,downtown.ark,end_sequence.ark,graveyard.ark,nem_training.ark
+15e5aa74	vehicles/bodies/supercar_09/supercar_09_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+15ea5095	vehicles/frontend/bodies/unique_01/unique_01.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+162276ef	vehicles/handling/configs/aimusclecar_01.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+162bf860	vehicles/bodies/truck_02/truck_02_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+16428f37	vehicles/frontend/bodies/supercar_06/supercar_06.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+167f651e	vehicles/frontend/bodies/musclecar_07/musclecar_07.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+1680a194	vehicles/bodies/musclecar_08/musclecar_08_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+16c25949	environments/levels/docks/cameras/takedownsequences/pa10_sideways_ship_launch_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+16cf97d5	vehicles/frontend/bodies/musclecar_14/musclecar_14.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+1769c5be	vehicles/frontend/bodies/truck_06/truck_06.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+177a3499	vehicles/bodies/truck_02/truck_02_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+17874eee	vehicles/frontend/bodies/supercar_04/supercar_04.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+17ae8954	vehicles/bodies/truck_02/truck_02_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+17bba340	vehicles/bodies/musclecar_10/musclecar_10_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+17be70d8	vehicles/bodies/musclecar_10/musclecar_10_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+180bb342	vehicles/bodies/musclecar_drone/musclecar_drone_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+1814dc8b	vehicles/bodies/musclecar_03/musclecar_03.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+18613abd	vehicles/bodies/musclecar_13/deformationcontrol.params	resident	txt	template propagation over car id	A	resident.ark
+18789f11	vehicles/frontend/bodies/truck_06/truck_06.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+18b823fd	vehicles/bodies/musclecar_02/musclecar_02_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+190e7730	vehicles/bodies/supercar_01/supercar_01_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+197eb19c	vehicles/bodies/musclecar_16/musclecar_16_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+19b17b01	lightrigs/sunrise/sunrise.textures	level	sxet	sibling extensions of P11 stems r0	A	airport_test_03.ark,docks.ark,downtown.ark,graveyard.ark
+1a148bca	skydome/skydome_sunset.textures	level	sxet	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark,graveyard.ark,nem_graveyard.ark,nem_warehouse.ark,powerplant.ark
+1a4fca51	vehicles/frontend/bodies/truck_demolition/truck_demolition.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+1a69a558	vehicles/frontend/bodies/truck_02/truck_02.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+1a6c7b01	vehicles/bodies/truck_04/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+1a719889	environments/levels/powerplant/cameras/takedownsequences/pp13_explodingsilo_1.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+1a75e699	lightrigs/midday/midday.shaders	level	rdhs	sibling extensions of P11 stems r0	A	airport_test_03.ark,docks.ark,downtown.ark,end_sequence.ark,graveyard.ark,powerplant.ark
+1a93ae78	vehicles/bodies/nemesistruck01/nemesistruck01_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+1a9ae142	vehicles/bodies/unique_03/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+1afcfb55	environments/levels/graveyard/cameras/takedownsequences/pp18_wreckingball.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+1afd6c4c	environments/levels/downtown/cameras/takedownsequences/pp10_pier_explode_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+1b5cdb79	vehicles/bodies/musclecar_10/musclecar_10_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+1bea993d	vehicles/bodies/truck_demolition/truck_demolition_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+1cc2c018	vehicles/bodies/musclecar_01/musclecar_01_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+1d3e09d3	params/postprocessdatabase.params	level	txt	directory header x known dirs x stems	A	docks.ark,nem_downtown.ark,nem_graveyard.ark,nem_storm.ark,nem_training.ark,nem_warehouse.ark
+1d7ff8d1	vehicles/frontend/bodies/musclecar_08/musclecar_08.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+1d87341d	vehicles/handling/configs/unique_01.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+1e0a2375	vehicles/frontend/bodies/truck_04/truck_04.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+1e2a6c5f	vehicles/bodies/unique_02/unique_02_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+1efa0932	vehicles/bodies/musclecar_drone/musclecar_drone_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+1f302578	vehicles/frontend/bodies/musclecar_10/musclecar_10.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+1f5962c4	lightrigs/midday_02/midday_02.shaderinst	level	irds	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark,graveyard.ark
+1f7e5601	skydome/skydome_sunset_02.textures	level	sxet	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark
+1f886d7f	skydome/skydome_sunset.fxc	level	cxf	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark,graveyard.ark,nem_graveyard.ark,nem_warehouse.ark,powerplant.ark
+1fd685d9	vehicles/bodies/truck_08/truck_08_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+1fe1459c	vehicles/bodies/supercar_09/supercar_09_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+2042130e	skydome/skydome_midday_v02.model	level	r0108	skydome/<Filename>.model	A	nem_downtown.ark,nem_graveyard.ark,nem_storm.ark,nem_training.ark,nem_warehouse.ark
+20a437bb	vehicles/frontend/bodies/supercar_04/supercar_04.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+20fb2949	vehicles/handling/configs/aitruck_03.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+214bceab	environments/levels/docks/cameras/pa11_start_glory_movie_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+219784b5	lightrigs/midday_02/midday_02.shaders	level	rdhs	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark,graveyard.ark
+21d4d285	vehicles/frontend/bodies/supercar_12/supercar_12.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+21fadb64	vehicles/bodies/supercar_09/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+221f611c	vehicles/frontend/bodies/musclecar_ghost/musclecar_ghost.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+22336254	lightrigs/sunset_02/sunset_02.fxc	level	cxf	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark
+223cf8f9	vehicles/bodies/musclecar_03/musclecar_03_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+22602c48	vehicles/bodies/musclecar_01/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+228f6d50	environments/levels/airport_test_03/cameras/takedownsequences/pa06_radartower_2_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+22b25864	vehicles/bodies/supercar_16/supercar_16_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+22c2042f	vehicles/handling/configs/truck_05.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+22ec9f40	vehicles/bodies/musclecar_16/musclecar_16_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+22fff57c	vehicles/bodies/musclecar_15/musclecar_15_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+23320292	vehicles/bodies/supercar_06/supercar_06_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+23589464	vehicles/frontend/bodies/musclecar_05/musclecar_05.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+2393cf51	vehicles/frontend/bodies/musclecar_04/musclecar_04.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+23e27780	lightrigs/midday_v02/midday_v02.shaderinst	level	irds	sibling extensions of P11 stems r0	A	nem_graveyard.ark,nem_storm.ark,nem_training.ark
+244357fd	vehicles/bodies/musclecar_13/musclecar_13_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+248a4fa2	vehicles/frontend/bodies/supercar_07/supercar_07.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+24a9e667	cameras/pa12_startfinishline_01__p.params	level	txt	directory header x known dirs x stems	A	airport_test_03.ark
+25345cbc	lightrigs/midday/midday.fxc	level	cxf	sibling extensions of P11 stems r0	A	airport_test_03.ark,docks.ark,downtown.ark,end_sequence.ark,graveyard.ark,powerplant.ark
+255f6e68	vehicles/frontend/bodies/supercar_01/supercar_01.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+259d9aad	lightrigs/midday/midday.textures	level	sxet	sibling extensions of P11 stems r0	A	airport_test_03.ark,docks.ark,downtown.ark,end_sequence.ark,graveyard.ark,powerplant.ark
+25f132eb	vehicles/bodies/musclecar_15/musclecar_15.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+2638ecd6	vehicles/handling/configs/musclecar_13.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+26e536d0	vehicles/bodies/supercar_16/supercar_16_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+26f0cb38	vehicles/frontend/bodies/musclecar_05/musclecar_05.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+26f44cf0	vehicles/frontend/bodies/truck_02/truck_02.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+2709b13b	lightrigs/midday_v01/midday_v01.params	level	txt	lightrigs/<rig>/<rig>.params	A	nem_downtown.ark
+27c3b3bf	skydome/skydome_midday.shaderinst	level	irds	sibling extensions of P11 stems r0	A	airport_test_03.ark,docks.ark,downtown.ark,end_sequence.ark,graveyard.ark,nem_training.ark
+285bca5d	vehicles/bodies/musclecar_01/musclecar_01_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+288d16d5	vehicles/frontend/bodies/truck_07/truck_07.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+289d139d	vehicles/bodies/truck_07/truck_07_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+28b30a55	vehicles/frontend/bodies/musclecar_07/musclecar_07.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+28bb3190	vehicles/handling/configs/truck_02.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+28da57ac	vehicles/frontend/bodies/supercar_13/supercar_13.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+2913cbfc	vehicles/bodies/musclecar_11/musclecar_11_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+299f15c0	vehicles/bodies/musclecar_03/musclecar_03_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+2a1350f6	vehicles/handling/configs/musclecar_02.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+2a65b340	environments/levels/airport_test_03/cameras/takedownsequences/rca00_airportterminal_p2.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+2a6bc487	vehicles/bodies/supercar_02/supercar_02_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+2a6e22b6	vehicles/bodies/supercar_15/supercar_15_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+2a7b38cf	vehicles/frontend/bodies/supercar_06/supercar_06.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+2aabc801	environments/levels/downtown/cameras/takedownsequences/takedownsequences.xml	resident	txt	template propagation over level	B	resident.ark
+2ace21fe	vehicles/frontend/bodies/musclecar_15/musclecar_15.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+2b05e03f	vehicles/frontend/bodies/supercar_02/supercar_02.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+2bf92434	vehicles/bodies/truck_03/truck_03_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+2c05096b	vehicles/bodies/musclecar_11/musclecar_11.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+2c7846ab	vehicles/frontend/bodies/unique_04/unique_04.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+2e3630e6	vehicles/bodies/supercar_15/supercar_15_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+2e497ad0	vehicles/frontend/bodies/musclecar_05/musclecar_05.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+2e85ff2e	vehicles/frontend/bodies/supercar_15/supercar_15.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+2e9da07c	lightrigs/twilight/twilight.fxc	level	cxf	sibling extensions of P11 stems r0	A	docks.ark,nem_graveyard.ark,powerplant.ark
+2ee90260	vehicles/bodies/musclecar_13/musclecar_13_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+2eef1b40	vehicles/bodies/musclecar_09/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+2f10c666	environments/levels/powerplant/cameras/takedownsequences/pg15_wreckingballb.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+2f4c277c	vehicles/bodies/truck_demolition/truck_demolition_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+2f79f6b1	vehicles/bodies/musclecar_ghost/musclecar_ghost_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+2fcbe278	vehicles/bodies/truck_08/truck_08_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+2ffd2090	environments/levels/graveyard/cameras/takedownsequences/pg_telescopiccrane_l_b.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+30a356b0	vehicles/frontend/bodies/musclecar_11/musclecar_11.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+31276e55	vehicles/bodies/supercar_15/supercar_15.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+313a59d5	vehicles/handling/configs/truck_07.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+317025b1	vehicles/frontend/bodies/musclecar_16/musclecar_16.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+31793151	vehicles/handling/configs/musclecar_07.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+318fe628	vehicles/bodies/supercar_03/supercar_03_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+3199c175	vehicles/frontend/bodies/musclecar_15/musclecar_15.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+31acc4d6	vehicles/bodies/unique_04/unique_04_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+31ae3f7e	vehicles/frontend/bodies/musclecar_08/musclecar_08.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+31b00bf8	vehicles/frontend/bodies/musclecar_14/musclecar_14.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+31b96040	params/pp_drawdists_powerplant_a.params	level	txt	template propagation over level	B	powerplant.ark
+31bc4aca	vehicles/frontend/bodies/musclecar_drone/musclecar_drone.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+3228aeed	lightrigs/twilight/twilight.textures	level	sxet	sibling extensions of P11 stems r0	A	docks.ark,nem_graveyard.ark,powerplant.ark
+323d64eb	vehicles/bodies/truck_demolition/truck_demolition.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+3285cce0	vehicles/bodies/musclecar_11/musclecar_11_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+33148900	vehicles/bodies/supercar_09/supercar_09_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+33af5a94	vehicles/bodies/musclecar_11/musclecar_11_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+33bb7315	vehicles/bodies/supercar_16/supercar_16_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+33e6fe5d	vehicles/bodies/musclecar_12/musclecar_12_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+33fc6854	vehicles/handling/configs/aisupercar_02.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+3460f8f0	vehicles/bodies/supercar_10/supercar_10_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+34f68275	vehicles/handling/configs/supercar_01.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+350374fb	lightrigs/sunset/sunset.params	level	txt	lightrigs/<rig>/<rig>.params	A	docks.ark,downtown.ark,graveyard.ark,nem_graveyard.ark,nem_warehouse.ark,powerplant.ark
+356afd5b	vehicles/bodies/supercar_08/supercar_08_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+360fa30b	vehicles/handling/configs/supercar_03.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+368bb5d9	vehicles/bodies/musclecar_11/musclecar_11_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+36bed038	vehicles/bodies/truck_06/truck_06_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+3741e2e0	lightrigs/twilight_02/twilight_02.fxc	level	cxf	sibling extensions of P11 stems r0	A	powerplant.ark
+3783fc31	vehicles/frontend/bodies/musclecar_12/musclecar_12.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+37cd8e8b	vehicles/handling/configs/musclecar_12.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+384bef9c	lightrigs/midday_v02/midday_v02.fxc	level	cxf	sibling extensions of P11 stems r0	A	nem_graveyard.ark,nem_storm.ark,nem_training.ark
+387dc438	vehicles/frontend/bodies/truck_01/truck_01.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+3897d96a	vehicles/bodies/supercar_13/supercar_13_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+38da9d22	vehicles/bodies/truck_03/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+38e30931	environments/levels/graveyard/cameras/takedownsequences/pa06_radar_tower_2.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+39090363	vehicles/bodies/unique_02/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+39648817	vehicles/handling/configs/aimusclecar_02c.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+3970b1b8	vehicles/frontend/bodies/musclecar_09/musclecar_09.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+398af418	vehicles/bodies/musclecar_12/musclecar_12_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+39b8d82e	vehicles/handling/configs/musclecar_04.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+3a5c93dc	vehicles/bodies/supercar_09/supercar_09_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+3a824b09	lightrigs/twilight_02/twilight_02.textures	level	sxet	sibling extensions of P11 stems r0	A	powerplant.ark
+3a9bd7dc	vehicles/bodies/truck_01/truck_01_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+3ae56580	vehicles/bodies/musclecar_10/musclecar_10_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+3aef16b6	environments/levels/docks/cameras/gamemodes/trucksplitscreen/nemesissplitscreen/supercar_01/startline_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+3b1c7924	vehicles/frontend/bodies/musclecar_07/musclecar_07.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+3b1cd75e	vehicles/frontend/bodies/truck_01/truck_01.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+3b8916d9	vehicles/bodies/supercar_13/supercar_13.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+3b8a6117	vehicles/handling/configs/supercar_14.rdata	resident	bin	template propagation over car id (after siblings)	A	resident.ark
+3bb6c2db	vehicles/frontend/bodies/unique_04/unique_04.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+3c343d93	vehicles/lights/musclecar_03_lights.textures	resident	sxet	template propagation over car id	A	resident.ark
+3c5102dc	vehicles/bodies/musclecar_12/musclecar_12_dynamicparts.params	resident	txt	template propagation over car id	A	resident.ark
+3c5e1ea8	vehicles/frontend/bodies/supercar_12/supercar_12.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+3d3eec37	vehicles/handling/configs/aimusclecar_01b.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+3d4dd14b	vehicles/bodies/supercar_09/supercar_09.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+3d6bd359	vehicles/bodies/musclecar_04/musclecar_04_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+3d6c6610	vehicles/frontend/bodies/truck_03/truck_03.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+3d758366	vehicles/handling/configs/supercar_08.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+3d7591c0	vehicles/bodies/musclecar_09/musclecar_09_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+3d75aaba	vehicles/handling/configs/supercar_06.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+3d8d154b	vehicles/bodies/truck_01/truck_01.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+3da08774	environments/levels/downtown/cameras/takedownsequences/pa08_constructioncollapse3.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+3dac6d1f	lightrigs/midday_02/midday_02.params	level	txt	lightrigs/<rig>/<rig>.params	A	docks.ark,downtown.ark,graveyard.ark
+3db1bdf8	vehicles/bodies/truck_04/truck_04_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+3dd58a1a	vehicles/bodies/musclecar_drone/musclecar_drone_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+3e3b0660	lightrigs/midday/midday.shaderinst	level	irds	sibling extensions of P11 stems r0	A	airport_test_03.ark,docks.ark,downtown.ark,end_sequence.ark,graveyard.ark,powerplant.ark
+3e758132	skydome/skydome_sunrise.fxc	level	cxf	sibling extensions of P11 stems r0	A	airport_test_03.ark,docks.ark,downtown.ark,graveyard.ark
+3e8b915d	vehicles/bodies/truck_05/truck_05_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+3e8f4358	vehicles/bodies/musclecar_03/musclecar_03_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+3ea9f031	vehicles/handling/configs/aisupercar_03d.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+3f2a8adc	vehicles/bodies/truck_07/truck_07_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+3fa379fa	environments/levels/docks/cameras/takedownsequences/pb02_crane_drop_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+3fb9ab54	environments/levels/downtown/cameras/takedownsequences/pp12_road_explode_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+3fbd8d92	vehicles/frontend/bodies/unique_02/unique_02.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+402dd178	vehicles/bodies/supercar_16/supercar_16_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+4043bf14	vehicles/bodies/truck_04/truck_04_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+4068fd85	vehicles/bodies/supercar_08/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+40d332e4	vehicles/frontend/bodies/supercar_06/supercar_06.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+41463ee7	vehicles/cameras/chasecameras/supercarhighchase.params	resident	txt	vehicledatabase ChaseCamFile	A	resident.ark
+417def55	environments/levels/docks/cameras/takedownsequences/pb07_waterway_shortcut_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+41f995a0	vehicles/handling/configs/truck_demolition.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+42380073	vehicles/handling/configs/musclecar_09.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+425fb47c	vehicles/bodies/truck_02/truck_02_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+426b235c	vehicles/bodies/truck_05/truck_05_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+42da3cb4	skydome/skydome_sunset_02.shaderinst	level	irds	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark
+42f981ee	vehicles/bodies/supercar_11/supercar_11_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+435300f4	vehicles/bodies/musclecar_01/musclecar_01_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+4379289e	vehicles/frontend/bodies/truck_07/truck_07.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+437d33f5	vehicles/frontend/bodies/musclecar_08/musclecar_08.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+43899779	vehicles/bodies/truck_03/truck_03_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+438aa4bd	vehicles/bodies/musclecar_11/musclecar_11_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+43c46c3d	skydome/skydome_midday.fxc	level	cxf	sibling extensions of P11 stems r0	A	airport_test_03.ark,docks.ark,downtown.ark,end_sequence.ark,graveyard.ark,nem_training.ark
+441bb690	vehicles/bodies/supercar_05/supercar_05_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+44693f60	vehicles/bodies/musclecar_04/musclecar_04_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+44700cdf	environments/levels/powerplant/cameras/takedownsequences/pp05b_collapsingceilings_3.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+44a4abb8	vehicles/bodies/truck_02/truck_02_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+44be3c60	vehicles/bodies/supercar_07/supercar_07_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+45233aee	vehicles/frontend/bodies/supercar_12/supercar_12.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+4526af35	skydome/skydome_night.fxc	level	cxf	sibling extensions of P11 stems r0	A	docks.ark,powerplant.ark
+4538dce8	skydome/skydome_sunset_02.fxc	level	cxf	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark
+455c60cb	vehicles/bodies/truck_05/truck_05.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+458360c7	environments/levels/powerplant/cameras/takedownsequences/pp05_collapsingceilings_1.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+45eabf5d	vehicles/bodies/supercar_11/supercar_11.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+45fcfc5e	vehicles/frontend/bodies/musclecar_16/musclecar_16.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+465eb871	vehicles/handling/configs/aisupercar_01b.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+468524b8	vehicles/frontend/bodies/unique_01/unique_01.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+46b4a7c9	vehicles/bodies/supercar_01/supercar_01_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+46c44015	environments/levels/graveyard/cameras/takedownsequences/pp03_train_carriage.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+472e7e56	skydome/skydome_twilight.shaders	level	rdhs	sibling extensions of P11 stems r0	A	docks.ark,nem_graveyard.ark,powerplant.ark
+47870360	environments/levels/docks/cameras/takedownsequences/pb01_silorupture_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+47af79cf	vehicles/bodies/supercar_07/supercar_07.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+47ceeace	vehicles/bodies/supercar_15/supercar_15_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+47d5f530	vehicles/bodies/supercar_12/supercar_12_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+47e30b49	vehicles/frontend/bodies/supercar_03/supercar_03.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+483168d8	lightrigs/midday_02/midday_02.fxc	level	cxf	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark,graveyard.ark
+48682f16	vehicles/frontend/bodies/musclecar_ghost/musclecar_ghost.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+49010aa0	environments/levels/downtown/cameras/takedownsequences/rc02_train_derailment_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+495237d3	skydome/skydome_midday_v02.shaders	level	rdhs	sibling extensions of P11 stems r0	A	nem_downtown.ark,nem_graveyard.ark,nem_storm.ark,nem_training.ark,nem_warehouse.ark
+4971f4e0	vehicles/bodies/musclecar_06/musclecar_06_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+4a4e0920	environments/levels/docks/cameras/takedownsequences/pb04_train_cargo_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+4ab767cb	cameras/pa11_start_glory_movie_p.params	level	txt	directory header x known dirs x stems	A	docks.ark
+4ac0240f	lightrigs/sunrise/sunrise.params	level	txt	lightrigs/<rig>/<rig>.params	A	airport_test_03.ark,docks.ark,downtown.ark,graveyard.ark
+4ad18c70	vehicles/frontend/bodies/musclecar_06/musclecar_06.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+4addc016	vehicles/frontend/bodies/unique_04/unique_04.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+4b354296	vehicles/cameras/chasecameras/musclechaselowend.params	resident	txt	vehicledatabase ChaseCamFile	A	resident.ark
+4b733f54	vehicles/bodies/musclecar_13/musclecar_13_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+4b804d9a	skydome/skydome_midday.shaders	level	rdhs	sibling extensions of P11 stems r0	A	airport_test_03.ark,docks.ark,downtown.ark,end_sequence.ark,graveyard.ark,nem_training.ark
+4b9c1200	vehicles/frontend/bodies/supercar_01/supercar_01.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+4bdcc500	vehicles/bodies/truck_01/truck_01_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+4c3a4c74	vehicles/bodies/supercar_14/supercar_14_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+4c63eb15	vehicles/frontend/bodies/musclecar_16/musclecar_16.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+4c74b281	vehicles/bodies/supercar_16/supercar_16_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+4cd62cb5	environments/levels/docks/cameras/takedownsequences/pg12_petrochemical_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+4cdd19de	vehicles/frontend/bodies/musclecar_09/musclecar_09.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+4d2b6850	vehicles/frontend/bodies/musclecar_12/musclecar_12.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+4d4ab94d	environments/levels/airport_test_03/cameras/takedownsequences/pa05_fallingwalkways_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+4d4ff680	vehicles/bodies/musclecar_12/musclecar_12_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+4d5d3d61	vehicles/bodies/musclecar_08/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+4d7e605e	vehicles/bodies/supercar_08/supercar_08_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+4d8ad2fc	vehicles/bodies/musclecar_08/musclecar_08_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+4db81058	vehicles/frontend/bodies/unique_04/unique_04.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+4dc5fd8c	vehicles/handling/configs/aimusclecar_04.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+4e2caf02	vehicles/frontend/bodies/supercar_02/supercar_02.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+4e4193d8	vehicles/bodies/unique_03/unique_03_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+4e54cc11	vehicles/bodies/supercar_14/supercar_14_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+4e748ae4	vehicles/frontend/bodies/unique_01/unique_01.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+4eb580b1	vehicles/frontend/bodies/truck_01/truck_01.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+4f1fe4e4	vehicles/bodies/supercar_05/supercar_05_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+4f240e4d	environments/levels/downtown/cameras/takedownsequences/pp09_cranegirderdrop_2.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+4fd1f991	environments/levels/powerplant/cameras/takedownsequences/pp16_rollingsilo.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+50045657	vehicles/bodies/supercar_06/supercar_06_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+504f7326	vehicles/bodies/supercar_15/supercar_15_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+507c106b	vehicles/bodies/musclecar_08/musclecar_08.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+507c5b7a	vehicles/bodies/supercar_06/supercar_06_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+508cff2d	vehicles/frontend/bodies/unique_03/unique_03.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+50900e4b	environments/levels/docks/cameras/takedownsequences/rcb2_car_ferry_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+50bd4c04	vehicles/frontend/bodies/supercar_03/supercar_03.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+50ffe4c0	vehicles/bodies/unique_01/unique_01_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+5138cf8b	vehicles/handling/configs/aitruck_01.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+514ecc20	environments/levels/graveyard/cameras/takedownsequences/pp12_bridge3.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+51ba9039	vehicles/bodies/musclecar_12/musclecar_12_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+52112253	vehicles/bodies/supercar_05/supercar_05.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+526d6f5e	vehicles/handling/configs/unique_02.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+52e05de4	vehicles/frontend/bodies/musclecar_09/musclecar_09.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+52ffaa71	vehicles/handling/configs/truck_03.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+531f33f4	environments/levels/graveyard/cameras/takedownsequences/pb03_planenosequick.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+532e4b1d	vehicles/bodies/musclecar_10/musclecar_10_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+534de906	vehicles/frontend/bodies/supercar_04/supercar_04.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+539d9daf	environments/levels/downtown/cameras/takedownsequences/pa03_heli_tunnel_track_2_a_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+539ea97c	vehicles/bodies/musclecar_04/musclecar_04_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+53e47f30	vehicles/frontend/bodies/truck_04/truck_04.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+53f3a2dc	vehicles/bodies/unique_03/unique_03_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+5441a9fe	vehicles/frontend/bodies/unique_04/unique_04.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+54520aa0	lightrigs/twilight/twilight.shaderinst	level	irds	sibling extensions of P11 stems r0	A	docks.ark,nem_graveyard.ark,powerplant.ark
+54773397	environments/levels/downtown/cameras/takedownsequences/pa03_helitunnel_track_b_1.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+547a0f1d	vehicles/bodies/truck_03/truck_03_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+548e59f4	vehicles/bodies/truck_05/truck_05_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+556e5800	vehicles/bodies/musclecar_03/musclecar_03_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+55de8608	vehicles/frontend/bodies/supercar_05/supercar_05.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+565fb860	vehicles/bodies/truck_04/truck_04_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+56769318	vehicles/handling/configs/musclecar_11.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+5684cc31	vehicles/frontend/bodies/truck_05/truck_05.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+568fe6eb	vehicles/bodies/musclecar_04/musclecar_04.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+56aa85ac	environments/levels/downtown/cameras/takedownsequences/pa06_building_demo_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+56abbe90	params/ambientlightboxes_midday_b.params	level	txt	directory header x known dirs x stems	A	graveyard.ark
+56abfa3c	lightrigs/midday_v01/midday_v01.fxc	level	cxf	sibling extensions of P11 stems r0	A	nem_downtown.ark
+56df0c21	vehicles/bodies/unique_03/unique_03_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+5748bf43	vehicles/bodies/truck_02/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+57772584	vehicles/bodies/unique_01/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+58204bdf	vehicles/cameras/chasecameras/truckchase.params	resident	txt	vehicledatabase ChaseCamFile	A	resident.ark
+5846c770	vehicles/bodies/supercar_12/supercar_12_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+584b3224	vehicles/frontend/bodies/musclecar_10/musclecar_10.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+586f230a	vehicles/frontend/bodies/supercar_06/supercar_06.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+589aadb9	vehicles/bodies/musclecar_05/musclecar_05_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+59775094	vehicles/bodies/musclecar_ghost/musclecar_ghost_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+59818d68	vehicles/bodies/supercar_03/supercar_03_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+59d7379a	vehicles/crashstate/generic.params	resident	txt	Vehicles/CrashState/Generic.params	A	resident.ark
+5a6724f6	vehicles/frontend/bodies/supercar_08/supercar_08.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+5a6a485d	vehicles/frontend/bodies/musclecar_03/chassisname.txt	resident	txt	template propagation over car id	A	resident.ark
+5affc00c	vehicles/frontend/bodies/supercar_07/supercar_07.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+5b16e5b4	vehicles/bodies/musclecar_03/musclecar_03_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+5b4f430e	environments/levels/downtown/cameras/takedownsequences/pa03_heli_tunnel_track_3_a_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+5b577758	vehicles/bodies/musclecar_14/musclecar_14_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+5bfb0331	vehicles/frontend/bodies/musclecar_09/musclecar_09.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+5c72cad7	vehicles/bodies/supercar_03/supercar_03.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+5c953fdb	lightrigs/midday_v02/midday_v02.params	level	txt	lightrigs/<rig>/<rig>.params	A	nem_graveyard.ark,nem_storm.ark,nem_training.ark
+5d1c1626	vehicles/frontend/bodies/supercar_05/supercar_05.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+5d905d0e	vehicles/frontend/bodies/supercar_08/supercar_08.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+5da16cd1	vehicles/handling/configs/truck_03.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+5e22036e	subtracks/a/powerplant.triggers	level	txt	template propagation over level	B	powerplant.ark
+5e475d95	vehicles/frontend/bodies/musclecar_09/musclecar_09.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+5ec3f698	vehicles/frontend/bodies/truck_demolition/truck_demolition.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+5ed71fa6	vehicles/bodies/supercar_07/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+5f2d00ea	vehicles/bodies/supercar_02/supercar_02_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+5f336900	vehicles/bodies/musclecar_05/musclecar_05_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+5f81a757	skydome/skydome_sunset.model	level	r0108	skydome/<Filename>.model	A	docks.ark,downtown.ark,graveyard.ark,nem_graveyard.ark,nem_warehouse.ark,powerplant.ark
+5f952663	vehicles/handling/configs/unique_03.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+6020fa10	vehicles/frontend/bodies/supercar_09/supercar_09.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+6038bce0	vehicles/bodies/truck_06/truck_06_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+605bc698	vehicles/bodies/musclecar_05/musclecar_05_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+60e2abc0	vehicles/bodies/truck_07/truck_07_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+616c1e30	vehicles/frontend/bodies/supercar_11/supercar_11.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+617affdc	vehicles/bodies/musclecar_16/musclecar_16_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+61b6d793	vehicles/handling/configs/musclecar_05.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+620ed9b1	vehicles/frontend/bodies/musclecar_05/musclecar_05.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+6250d198	vehicles/frontend/bodies/musclecar_04/musclecar_04.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+62d1160c	environments/levels/airport_test_03/cameras/takedownsequences/rca02_controltower_2_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+63372414	vehicles/bodies/musclecar_15/musclecar_15_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+638f9b89	vehicles/frontend/bodies/supercar_14/supercar_14.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+63a61675	environments/levels/powerplant/cameras/powerplaycamerasubjects.xml	resident	txt	template propagation over level	B	resident.ark
+63e2c419	lightrigs/midday_v01/midday_v01.shaders	level	rdhs	sibling extensions of P11 stems r0	A	nem_downtown.ark
+63e335ec	vehicles/bodies/supercar_01/supercar_01_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+640716b2	vehicles/bodies/unique_02/unique_02_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+6453426c	vehicles/bodies/supercar_10/supercar_10_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+646c3d4b	vehicles/bodies/musclecar_16/musclecar_16.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+646d8db9	vehicles/bodies/supercar_09/supercar_09_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+649adcaa	vehicles/frontend/bodies/musclecar_drone/musclecar_drone.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+64b8ee95	skydome/skydome_midday.model	level	r0108	skydome/<Filename>.model	A	airport_test_03.ark,docks.ark,downtown.ark,end_sequence.ark,graveyard.ark,nem_training.ark
+64c4c5ae	params/postprocess.params	level	txt	directory header x known dirs x stems	A	airport_test_03.ark,docks.ark,nem_downtown.ark,nem_storm.ark,powerplant.ark
+65056a8e	vehicles/bodies/supercar_04/supercar_04_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+65c7ca39	vehicles/handling/configs/aimusclecar_03b.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+65f0ec18	vehicles/frontend/bodies/truck_08/truck_08.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+66209516	vehicles/handling/configs/truck_08.rdata	resident	bin	template propagation over car id (after siblings)	A	resident.ark
+664d494d	vehicles/handling/configs/supercar_01.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+66d4735b	vehicles/bodies/supercar_01/supercar_01.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+66f252ea	skydome/skydome_night_02.shaderinst	level	irds	sibling extensions of P11 stems r0	A	powerplant.ark
+670487b9	skydome/skydome_afternoon_sw.textures	level	sxet	sibling extensions of P11 stems r0	A	powerplant.ark
+672c3a3e	vehicles/frontend/bodies/truck_02/truck_02.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+6739c9c8	skydome/skydome_afternoon_sw.model	level	r0108	skydome/<Filename>.model	A	powerplant.ark
+674c27c8	vehicles/bodies/supercar_10/supercar_10_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+67599e10	vehicles/frontend/bodies/musclecar_07/musclecar_07.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+678ed65c	vehicles/bodies/musclecar_12/musclecar_12_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+67f17413	vehicles/handling/configs/supercar_10.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+681a2020	vehicles/bodies/musclecar_13/musclecar_13_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+6822b031	vehicles/frontend/bodies/musclecar_01/musclecar_01.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+683f4470	vehicles/frontend/bodies/supercar_05/supercar_05.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+68af2980	vehicles/bodies/truck_03/truck_03_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+68b89ecc	vehicles/bodies/supercar_14/supercar_14_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+68bd95c3	vehicles/bodies/supercar_15/supercar_15_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+68d8f4d4	vehicles/bodies/truck_06/truck_06_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+68ee250d	vehicles/bodies/supercar_12/supercar_12_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+6977c6f8	vehicles/bodies/truck_demolition/truck_demolition_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+69b379f0	vehicles/frontend/bodies/musclecar_13/musclecar_13.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+69dcbdb6	vehicles/handling/configs/supercar_02.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+6a0e5af6	skydome/skydome_midday_v02.fxc	level	cxf	sibling extensions of P11 stems r0	A	nem_downtown.ark,nem_graveyard.ark,nem_storm.ark,nem_training.ark,nem_warehouse.ark
+6a1f7c1d	lightrigs/midday_03/midday_03.params	level	txt	lightrigs/<rig>/<rig>.params	A	docks.ark,downtown.ark
+6a2a5159	vehicles/bodies/truck_demolition/truck_demolition_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+6a5c9850	vehicles/frontend/bodies/truck_05/truck_05.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+6a688cdd	vehicles/bodies/truck_01/truck_01_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+6a8013cb	vehicles/bodies/musclecar_12/musclecar_12.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+6a98f197	vehicles/frontend/bodies/musclecar_drone/musclecar_drone.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+6a9daf53	vehicles/bodies/supercar_04/supercar_04_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+6ad662da	vehicles/bodies/unique_02/unique_02_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+6ae34ae0	vehicles/frontend/bodies/unique_03/unique_03.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+6aff5c06	vehicles/bodies/supercar_11/supercar_11_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+6b9feef1	vehicles/handling/configs/aisupercar_05.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+6ba39373	vehicles/bodies/unique_04/unique_04_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+6bcb5f82	vehicles/bodies/musclecar_07/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+6c155617	lightrigs/twilight_02/twilight_02.params	level	txt	lightrigs/<rig>/<rig>.params	A	powerplant.ark
+6c3601d3	vehicles/frontend/bodies/supercar_08/supercar_08.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+6c5d8135	vehicles/frontend/bodies/truck_02/truck_02.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+6cad3275	vehicles/frontend/bodies/truck_demolition/truck_demolition.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+6cb3c9cc	vehicles/handling/configs/musclecar_13.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+6d101258	vehicles/frontend/bodies/musclecar_13/musclecar_13.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+6d5ac830	environments/levels/docks/cameras/rca2_listing_ship_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+6d8a8e02	params/fogboxes_midday_b.params	level	txt	directory header x known dirs x stems	A	graveyard.ark
+6d9e8696	vehicles/bodies/unique_04/unique_04_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+6db329a8	vehicles/handling/configs/supercar_06.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+6de42df4	vehicles/bodies/supercar_03/supercar_03_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+6e45ae64	environments/levels/docks/cameras/takedownsequences/rca1_ship_launch_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+6e9f136f	vehicles/handling/configs/musclecar_05.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+6eb29044	vehicles/bodies/supercar_12/supercar_12_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+6ee2c8be	vehicles/bodies/supercar_08/supercar_08_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+6ee79673	vehicles/handling/configs/aisupercar_03b.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+6f4a3992	environments/levels/docks/cameras/takedownsequences/rca1_ship_launch_p2.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+6f888b7e	vehicles/frontend/bodies/truck_08/truck_08.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+6f98fa59	vehicles/bodies/truck_04/truck_04_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+6fd8b7da	vehicles/frontend/bodies/unique_03/unique_03.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+700f16e4	vehicles/frontend/bodies/musclecar_12/musclecar_12.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+70709c58	vehicles/handling/configs/supercar_15.rdata	resident	bin	template propagation over car id (after siblings)	A	resident.ark
+708fc405	vehicles/bodies/unique_04/unique_04.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+71f46f48	skydome/skydome_midday_03.shaders	level	rdhs	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark
+725be5fb	vehicles/handling/configs/supercar_07.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+7265c482	vehicles/bodies/supercar_13/supercar_13_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+72902700	vehicles/bodies/unique_01/unique_01_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+72daca74	vehicles/bodies/musclecar_05/musclecar_05_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+736646de	vehicles/frontend/bodies/musclecar_01/musclecar_01.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+73a6351c	vehicles/bodies/truck_05/truck_05_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+73c98819	vehicles/bodies/musclecar_06/musclecar_06_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+74a1b7af	vehicles/frontend/bodies/unique_02/unique_02.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+74d0b818	vehicles/frontend/bodies/musclecar_08/musclecar_08.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+75b6e164	vehicles/bodies/truck_01/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+75ff0691	vehicles/frontend/bodies/musclecar_13/musclecar_13.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+761763ea	vehicles/frontend/bodies/supercar_02/supercar_02.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+7618f8c0	vehicles/bodies/supercar_14/supercar_14_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+76cb72e6	skydome/skydome_midday_v02.shaderinst	level	irds	sibling extensions of P11 stems r0	A	nem_downtown.ark,nem_graveyard.ark,nem_storm.ark,nem_training.ark,nem_warehouse.ark
+76cc5706	vehicles/bodies/unique_04/unique_04_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+76e07495	vehicles/frontend/bodies/truck_05/truck_05.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+7750fcfe	environments/levels/graveyard/cameras/takedownsequences/pp06_3explodingjets.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+77789a4a	skydome/skydome_sunrise.model	level	r0108	skydome/<Filename>.model	A	airport_test_03.ark,docks.ark,downtown.ark,graveyard.ark
+77d92157	vehicles/frontend/bodies/unique_02/unique_02.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+7867f16c	vehicles/bodies/musclecar_ghost/musclecar_ghost_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+78af9e39	environments/levels/docks/cameras/template.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+7964f968	vehicles/frontend/bodies/supercar_04/supercar_04.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+796bfdca	vehicles/handling/configs/musclecar_drone.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+79cc2cfe	vehicles/bodies/supercar_15/supercar_15_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+79e534f7	vehicles/bodies/musclecar_drone/musclecar_drone_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+79fd92a0	vehicles/bodies/musclecar_06/musclecar_06_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+7a89af7b	vehicles/frontend/bodies/supercar_15/supercar_15.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+7aef43ba	vehicles/bodies/supercar_06/supercar_06_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+7b1b7b20	vehicles/bodies/supercar_07/supercar_07_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+7b2469bc	vehicles/bodies/nemesistruck01/nemesistruck01_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+7b7cf983	skydome/skydome_twilight.shaderinst	level	irds	sibling extensions of P11 stems r0	A	docks.ark,nem_graveyard.ark,powerplant.ark
+7b985492	skydome/skydome_night.shaders	level	rdhs	sibling extensions of P11 stems r0	A	docks.ark,powerplant.ark
+7cd821b4	lightrigs/sunrise/sunrise.shaderinst	level	irds	sibling extensions of P11 stems r0	A	airport_test_03.ark,docks.ark,downtown.ark,graveyard.ark
+7d238fb4	vehicles/bodies/truck_07/truck_07_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+7d23fa98	vehicles/bodies/musclecar_16/musclecar_16_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+7d4541c7	vehicles/bodies/supercar_06/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+7d7f613c	vehicles/bodies/supercar_16/supercar_16_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+7db50172	vehicles/frontend/bodies/supercar_10/supercar_10.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+7dec8de8	vehicles/bodies/supercar_14/supercar_14_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+7e03a3ce	vehicles/handling/configs/aimusclecar_02.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+7f3df4b0	vehicles/frontend/bodies/supercar_16/supercar_16.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+7f554ffc	vehicles/bodies/nemesistruck01/nemesistruck01_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+7fb2bd44	vehicles/frontend/bodies/musclecar_02/musclecar_02.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+803f8c00	vehicles/bodies/musclecar_14/musclecar_14_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+806440ed	lightrigs/sunset/sunset.textures	level	sxet	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark,graveyard.ark,nem_graveyard.ark,nem_warehouse.ark,powerplant.ark
+8075d6ae	vehicles/bodies/unique_04/unique_04_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+8077507c	vehicles/bodies/truck_04/truck_04_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+80b670fb	vehicles/bodies/supercar_08/supercar_08_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+80d4b170	vehicles/frontend/bodies/truck_06/truck_06.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+80f17b64	vehicles/frontend/bodies/truck_01/truck_01.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+80f76e03	vehicles/frontend/bodies/supercar_11/supercar_11.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+816367f5	vehicles/frontend/bodies/truck_08/truck_08.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+8191e0a0	vehicles/bodies/musclecar_ghost/musclecar_ghost_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+822849d8	vehicles/bodies/musclecar_07/musclecar_07_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+8252c568	environments/levels/powerplant/cameras/takedownsequences/pp13_explodingsilo_2.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+82e449c0	vehicles/bodies/musclecar_14/musclecar_14_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+833d50b3	vehicles/handling/configs/truck_01.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+83688deb	vehicles/bodies/truck_04/truck_04.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+83865577	lightrigs/midday_03/midday_03.shaders	level	rdhs	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark
+83877e09	vehicles/bodies/supercar_10/supercar_10_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+83e1afb0	vehicles/frontend/bodies/musclecar_08/musclecar_08.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+84050af8	vehicles/frontend/bodies/truck_07/truck_07.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+84794ba1	physics/downtown.hkcoll	level	w57	template propagation over level	B	downtown.ark
+847fede0	physics/downtown.hkrbxs	level	w57	template propagation over level	B	downtown.ark
+84eb57ff	vehicles/frontend/bodies/supercar_13/supercar_13.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+85067905	vehicles/bodies/supercar_14/supercar_14_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+8537084f	vehicles/bodies/supercar_02/supercar_02_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+857089ae	vehicles/bodies/supercar_12/supercar_12.textures	resident	sxet	template propagation over car id	A	resident.ark
+85ef1e8c	vehicles/bodies/supercar_03/supercar_03_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+85fa8d3f	environments/levels/powerplant/cameras/takedownsequences/pp06_collapsingchimney.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+863b8b90	vehicles/frontend/bodies/musclecar_14/musclecar_14.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+86860484	vehicles/bodies/unique_03/unique_03_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+86b01271	vehicles/frontend/bodies/supercar_09/supercar_09.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+86f4fb34	vehicles/frontend/bodies/supercar_01/supercar_01.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+86fbbeb6	vehicles/bodies/supercar_04/supercar_04_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+8720d5a2	environments/levels/airport_test_03/cameras/takedownsequences/pa11_petrolstation_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+8753aa9f	vehicles/handling/configs/unique_03.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+87547a51	vehicles/frontend/bodies/supercar_12/chassisname.txt	resident	txt	template propagation over car id	A	resident.ark
+8762140f	environments/levels/docks/cameras/takedownsequences/pa02_chimney_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+876b31dc	vehicles/bodies/unique_01/unique_01_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+87bbb602	vehicles/bodies/musclecar_drone/musclecar_drone_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+87d2fba4	vehicles/frontend/bodies/musclecar_14/musclecar_14.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+87ef05c8	lightrigs/sunset_02/sunset_02.shaderinst	level	irds	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark
+87f61095	vehicles/frontend/bodies/musclecar_01/musclecar_01.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+8804db1a	vehicles/bodies/musclecar_drone/musclecar_drone_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+881844f9	vehicles/bodies/musclecar_14/musclecar_14_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+88469bfc	vehicles/bodies/truck_08/truck_08_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+88dc5628	vehicles/handling/configs/aitruck_04.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+8990be34	vehicles/bodies/supercar_14/supercar_14_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+899dd44d	vehicles/frontend/bodies/supercar_05/supercar_05.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+89a252ca	vehicles/bodies/supercar_13/supercar_13_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+8a3981a3	vehicles/bodies/musclecar_06/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+8a9eaf34	vehicles/bodies/musclecar_07/musclecar_07_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+8aa3310e	vehicles/handling/configs/truck_06.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+8aa82f72	vehicles/frontend/bodies/supercar_02/supercar_02.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+8aacf371	vehicles/bodies/musclecar_drone/musclecar_drone.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+8b37d96b	vehicles/bodies/truck_08/truck_08.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+8ba7ec43	environments/levels/airport_test_03/cameras/pa12_startfinishline_01__p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+8c05dd5c	vehicles/bodies/musclecar_09/musclecar_09_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+8c3bef20	vehicles/bodies/musclecar_11/musclecar_11_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+8cca1bac	vehicles/bodies/supercar_01/supercar_01_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+8d16142a	vehicles/frontend/bodies/supercar_13/supercar_13.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+8d3ed614	vehicles/bodies/truck_demolition/truck_demolition_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+8dc43af5	vehicles/bodies/unique_03/unique_03_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+8e1a19b5	vehicles/handling/configs/musclecar_14.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+8e5402a1	environments/levels/docks/cameras/takedownsequences/pa12_cranearm_ship_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+8e5b63b0	vehicles/frontend/bodies/supercar_03/supercar_03.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+8e95213e	vehicles/frontend/bodies/musclecar_02/musclecar_02.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+8ef71acb	vehicles/bodies/musclecar_09/musclecar_09.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+8ef86279	vehicles/bodies/musclecar_07/musclecar_07_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+8f4d0083	vehicles/frontend/bodies/supercar_11/supercar_11.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+8f93abe3	vehicles/bodies/unique_04/unique_04_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+8fd2cca5	vehicles/handling/configs/unique_01.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+8ff281b7	skydome/skydome_night_02.textures	level	sxet	sibling extensions of P11 stems r0	A	powerplant.ark
+8ff7fa90	skydome/skydome_twilight.textures	level	sxet	sibling extensions of P11 stems r0	A	docks.ark,nem_graveyard.ark,powerplant.ark
+9045cc01	environments/levels/docks/cameras/takedownsequences/rcc1_bridge_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+9111baf5	vehicles/frontend/bodies/supercar_07/supercar_07.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+911a3a76	environments/levels/graveyard/cameras/takedownsequences/pp20_rock_blast_set3_z2.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+916e2a94	vehicles/bodies/truck_08/truck_08_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+91782c6a	vehicles/bodies/musclecar_10/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+91b33f18	vehicles/bodies/unique_03/unique_03_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+91bf5c1c	vehicles/bodies/musclecar_01/musclecar_01_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+91f47dd5	vehicles/handling/configs/musclecar_03.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+91f95f5c	vehicles/frontend/bodies/unique_02/unique_02.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+920e97ee	vehicles/frontend/bodies/supercar_04/supercar_04.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+9219b3dc	vehicles/bodies/musclecar_05/musclecar_05_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+9287a812	vehicles/handling/configs/truck_04.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+928da3a0	vehicles/bodies/truck_demolition/truck_demolition_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+92b08b6f	vehicles/handling/configs/supercar_10.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+930839b2	vehicles/bodies/supercar_02/supercar_02_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+933b9d1e	vehicles/frontend/bodies/truck_03/truck_03.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+9490f951	vehicles/frontend/bodies/truck_04/truck_04.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+94a47c87	vehicles/bodies/unique_03/unique_03.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+94c7bc40	vehicles/bodies/musclecar_07/musclecar_07_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+950af14b	vehicles/bodies/musclecar_05/musclecar_05.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+953c1644	vehicles/frontend/bodies/truck_02/truck_02.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+95addcaa	vehicles/frontend/bodies/supercar_03/supercar_03.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+95c1cc2c	vehicles/frontend/bodies/supercar_05/supercar_05.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+95e4e8e5	vehicles/bodies/musclecar_ghost/musclecar_ghost_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+96616216	environments/levels/downtown/cameras/takedownsequences/pp10_pierexplode_timesq.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+9696538d	skydome/skydome_night.model	level	r0108	skydome/<Filename>.model	A	docks.ark,powerplant.ark
+97117469	vehicles/frontend/bodies/musclecar_ghost/musclecar_ghost.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+974adf53	vehicles/handling/configs/default.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+974cca90	vehicles/frontend/bodies/truck_07/truck_07.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+9776a204	vehicles/frontend/bodies/musclecar_04/musclecar_04.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+97b39b18	vehicles/frontend/bodies/musclecar_ghost/musclecar_ghost.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+982d8a5c	vehicles/bodies/musclecar_01/musclecar_01_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+98483ebb	lightrigs/midday/midday.params	level	txt	lightrigs/<rig>/<rig>.params	A	airport_test_03.ark,docks.ark,downtown.ark,end_sequence.ark,graveyard.ark,powerplant.ark
+988e783c	vehicles/frontend/bodies/supercar_10/supercar_10.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+98b67031	vehicles/frontend/bodies/unique_01/unique_01.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+995a5e30	vehicles/handling/configs/musclecar_08.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+9975006a	vehicles/frontend/bodies/supercar_06/supercar_06.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+99c2f64f	skydome/skydome_night_02.shaders	level	rdhs	sibling extensions of P11 stems r0	A	powerplant.ark
+9a3ab953	environments/levels/powerplant/cameras/takedownsequences/pp01_coolingtower_1.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+9ac87e80	vehicles/bodies/musclecar_07/musclecar_07_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+9aee33a4	vehicles/frontend/bodies/supercar_10/supercar_10.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+9b06266b	vehicles/handling/configs/musclecar_01.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+9b1ec7cb	vehicles/bodies/musclecar_01/musclecar_01.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+9b1f153e	vehicles/frontend/bodies/supercar_11/supercar_11.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+9b736379	vehicles/frontend/bodies/supercar_05/supercar_05.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+9b765d80	vehicles/frontend/bodies/musclecar_ghost/musclecar_ghost.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+9ba85d39	vehicles/bodies/truck_05/truck_05_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+9bb363e8	vehicles/bodies/supercar_05/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+9bdd9533	vehicles/handling/configs/aisupercar_03.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+9c6044d1	vehicles/frontend/bodies/truck_08/truck_08.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+9ca11e7c	vehicles/bodies/musclecar_02/musclecar_02_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+9cd7af54	vehicles/handling/configs/supercar_11.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+9cff543d	vehicles/bodies/supercar_07/supercar_07_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+9d2834a8	vehicles/frontend/bodies/supercar_07/supercar_07.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+9da5d4bd	vehicles/bodies/truck_08/truck_08_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+9dae7360	vehicles/bodies/musclecar_15/musclecar_15_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+9dafb240	vehicles/frontend/bodies/supercar_12/supercar_12.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+9db0d7f8	vehicles/frontend/bodies/musclecar_03/musclecar_03.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+9df0cfea	vehicles/handling/configs/supercar_04.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+9e140160	vehicles/bodies/truck_demolition/truck_demolition_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+9ec2f8f7	vehicles/handling/configs/supercar_03.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+9ef29ce0	vehicles/bodies/musclecar_ghost/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+9f96e064	vehicles/frontend/bodies/musclecar_16/musclecar_16.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+a0404f42	vehicles/frontend/bodies/supercar_13/supercar_13.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+a069c150	vehicles/frontend/bodies/musclecar_09/musclecar_09.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+a06ea67a	vehicles/frontend/bodies/unique_02/unique_02.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+a089e411	vehicles/frontend/bodies/musclecar_06/musclecar_06.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+a0b3f27d	vehicles/bodies/truck_08/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+a0db68e6	vehicles/frontend/bodies/supercar_08/supercar_08.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+a145b4f6	vehicles/handling/configs/aimusclecar_02d.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+a14f5c47	vehicles/bodies/supercar_13/supercar_13_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+a19a050d	vehicles/handling/configs/musclecar_14.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+a21929d8	vehicles/frontend/bodies/truck_06/truck_06.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+a21aea9a	lightrigs/midday_03/midday_03.fxc	level	cxf	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark
+a26293f4	vehicles/bodies/musclecar_09/musclecar_09_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+a2c03a35	vehicles/frontend/bodies/musclecar_02/musclecar_02.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+a2c39d30	vehicles/frontend/bodies/musclecar_15/musclecar_15.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+a2d0ec44	vehicles/frontend/bodies/supercar_14/supercar_14.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+a2e3de1e	vehicles/frontend/bodies/musclecar_10/musclecar_10.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+a3471f59	vehicles/bodies/musclecar_15/musclecar_15_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+a3854eb0	vehicles/handling/configs/musclecar_06.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+a3f4cd18	vehicles/bodies/musclecar_09/musclecar_09_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+a45b7e9a	environments/levels/graveyard/cameras/takedownsequences/pp09_exploding_silo_1.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+a48e9d24	vehicles/frontend/bodies/supercar_09/supercar_09.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+a4b31620	vehicles/bodies/truck_02/truck_02_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+a4ecb5bc	vehicles/bodies/truck_08/truck_08_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+a5201916	vehicles/handling/configs/aimusclecar_01c.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+a54a648d	vehicles/frontend/bodies/supercar_16/supercar_16.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+a556b045	vehicles/handling/configs/supercar_09.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+a556d799	vehicles/handling/configs/supercar_16.rdata	resident	bin	template propagation over car id (after siblings)	A	resident.ark
+a5618946	vehicles/frontend/bodies/supercar_15/supercar_15.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+a5d50bfd	vehicles/frontend/bodies/supercar_03/supercar_03.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+a609e0bc	vehicles/bodies/musclecar_13/musclecar_13_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+a69dba91	vehicles/frontend/bodies/musclecar_02/musclecar_02.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+a69e5fa3	environments/levels/airport_test_03/cameras/takedownsequences/pa06_radartower_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+a6a670c5	skydome/skydome_sunset_02.shaders	level	rdhs	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark
+a6c4e1a0	vehicles/bodies/musclecar_04/musclecar_04_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+a6d8d28a	vehicles/bodies/supercar_02/supercar_02_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+a6f890ae	vehicles/bodies/supercar_11/supercar_11_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+a705a6c7	vehicles/frontend/bodies/supercar_02/supercar_02.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+a742213c	vehicles/handling/configs/supercar_08.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+a782e0dc	vehicles/bodies/musclecar_03/musclecar_03_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+a78788f3	environments/levels/docks/cameras/takedownsequences/pa01_ship_to_shore_crane_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+a7cd6834	vehicles/bodies/musclecar_10/musclecar_10_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+a7f22648	vehicles/frontend/bodies/supercar_16/supercar_16.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+a81e50dd	vehicles/bodies/supercar_09/supercar_09_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+a821df5c	vehicles/bodies/truck_03/truck_03_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+a8235a40	vehicles/frontend/bodies/truck_02/chassisname.txt	resident	txt	template propagation over car id	A	resident.ark
+a87018b8	vehicles/frontend/bodies/musclecar_12/musclecar_12.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+a8a4b278	vehicles/bodies/musclecar_11/musclecar_11_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+a8a7a3c4	vehicles/bodies/musclecar_05/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+a8b895e2	vehicles/bodies/supercar_06/supercar_06_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+a8fb1e2b	vehicles/bodies/musclecar_13/musclecar_13.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+a9055ca4	vehicles/bodies/supercar_16/supercar_16_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+a97ba13c	vehicles/bodies/truck_demolition/truck_demolition_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+a986b124	vehicles/frontend/bodies/truck_03/truck_03.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+a988408a	skydome/skydome_night_02.model	level	r0108	skydome/<Filename>.model	A	powerplant.ark
+a9c3fb9e	vehicles/frontend/bodies/musclecar_03/musclecar_03.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+aa273cd9	vehicles/bodies/musclecar_08/musclecar_08_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+aa81e55d	vehicles/frontend/bodies/musclecar_ghost/musclecar_ghost.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+aa8c06c8	vehicles/bodies/supercar_12/supercar_12_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+ab1f1a78	vehicles/frontend/bodies/supercar_09/supercar_09.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+ab3e975d	vehicles/bodies/musclecar_09/musclecar_09_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+ab89a8aa	vehicles/bodies/supercar_13/supercar_13_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+aba6f155	vehicles/frontend/bodies/musclecar_10/musclecar_10.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+abdf3001	environments/levels/powerplant/cameras/takedownsequences/pb03_planenosedrop.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+abf69a13	vehicles/bodies/supercar_16/supercar_16.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+acb50fbc	lightrigs/twilight_02/twilight_02.shaderinst	level	irds	sibling extensions of P11 stems r0	A	powerplant.ark
+ad03e00f	skydome/skydome_sunrise.shaders	level	rdhs	sibling extensions of P11 stems r0	A	airport_test_03.ark,docks.ark,downtown.ark,graveyard.ark
+ad90c2c2	lightrigs/midday_03/midday_03.shaderinst	level	irds	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark
+ada901b8	vehicles/bodies/musclecar_02/musclecar_02_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+adc4e3b0	vehicles/frontend/bodies/truck_08/truck_08.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+ae1d46f6	environments/levels/airport_test_03/cameras/takedownsequences/rca00_airportterminal_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+ae3fe550	vehicles/handling/configs/aisupercar_01c.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+af360980	vehicles/bodies/truck_05/truck_05_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+af3a86c4	vehicles/frontend/bodies/musclecar_06/musclecar_06.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+af91e5e0	vehicles/bodies/musclecar_08/musclecar_08_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+af9ef6f8	vehicles/bodies/supercar_05/supercar_05_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+afe4e277	vehicles/bodies/unique_02/unique_02_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+b00c412c	environments/levels/airport_test_03/cameras/takedownsequences/pa02_terminalfacade_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+b030be78	vehicles/frontend/bodies/musclecar_07/musclecar_07.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+b036b481	vehicles/frontend/bodies/supercar_01/supercar_01.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+b0873898	vehicles/handling/configs/musclecar_drone.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+b137280d	skydome/skydome_afternoon_sw.shaders	level	rdhs	sibling extensions of P11 stems r0	A	powerplant.ark
+b1b17759	cameras/template.params	level	txt	directory header x known dirs x stems	A	docks.ark
+b1f6bfec	vehicles/frontend/bodies/supercar_02/supercar_02.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+b264a33c	vehicles/bodies/musclecar_04/musclecar_04_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+b275fa9a	vehicles/bodies/unique_02/unique_02_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+b2bbee00	vehicles/bodies/truck_07/truck_07_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+b2c144c0	vehicles/bodies/musclecar_01/musclecar_01_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+b2eeb582	vehicles/bodies/unique_02/unique_02_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+b3455958	vehicles/bodies/truck_07/truck_07_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+b3670528	vehicles/bodies/supercar_14/supercar_14_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+b394527d	vehicles/bodies/truck_06/truck_06_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+b41a06de	vehicles/frontend/bodies/unique_01/unique_01.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+b43438d4	vehicles/bodies/musclecar_ghost/musclecar_ghost_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+b47a10f1	vehicles/frontend/bodies/musclecar_14/musclecar_14.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+b5a72a6b	vehicles/handling/configs/aimusclecar_05.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+b5c7f79a	vehicles/bodies/unique_02/unique_02_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+b6584297	vehicles/bodies/supercar_14/supercar_14.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+b6faabc5	lightrigs/sunrise/sunrise.shaders	level	rdhs	sibling extensions of P11 stems r0	A	airport_test_03.ark,docks.ark,downtown.ark,graveyard.ark
+b6fddddc	skydome/skydome_sunset.shaders	level	rdhs	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark,graveyard.ark,nem_graveyard.ark,nem_warehouse.ark,powerplant.ark
+b7257643	vehicles/bodies/musclecar_ghost/musclecar_ghost.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+b72b457a	environments/levels/airport_test_03/cameras/takedownsequences/pa01_pedestrianwalkway_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+b73950fe	vehicles/frontend/bodies/truck_demolition/truck_demolition.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+b8789d00	vehicles/bodies/musclecar_16/musclecar_16_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+b87d1844	environments/levels/graveyard/cameras/takedownsequences/pa06_radar_tower.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+b8b93509	vehicles/bodies/unique_02/unique_02.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+b8f739f2	vehicles/frontend/bodies/supercar_06/supercar_06.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+b919fc6a	vehicles/handling/configs/aitruck_02.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+b948377f	vehicles/bodies/supercar_06/supercar_06_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+b9b8fce0	vehicles/bodies/truck_08/truck_08_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+ba218609	vehicles/bodies/supercar_04/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+ba2d7450	vehicles/frontend/bodies/unique_01/unique_01.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+ba384718	vehicles/bodies/truck_05/truck_05_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+ba8de771	vehicles/frontend/bodies/musclecar_10/musclecar_10.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+ba9037cd	environments/levels/downtown/cameras/takedownsequences/pa03_helitunnel_track_b2.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+bae0d750	vehicles/handling/configs/truck_04.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+bae23dbd	vehicles/bodies/musclecar_08/musclecar_08_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+baefff38	vehicles/frontend/bodies/musclecar_16/musclecar_16.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+bb325aa0	vehicles/bodies/truck_04/truck_04_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+bbf836fc	vehicles/bodies/truck_06/truck_06_dynamicparts.params	resident	txt	template propagation over car id	A	resident.ark
+bc293450	vehicles/frontend/bodies/musclecar_01/musclecar_01.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+bc39e5e0	vehicles/handling/configs/unique_04.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+bc586076	environments/levels/downtown/cameras/takedownsequences/pa03_helitunnel_track_b_2.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+bd46659c	vehicles/bodies/musclecar_05/musclecar_05_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+bd8a63d5	vehicles/frontend/bodies/musclecar_03/musclecar_03.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+bd983f89	vehicles/bodies/supercar_12/supercar_12_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+bdc8adac	vehicles/bodies/supercar_12/supercar_12_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+bdd14c04	vehicles/frontend/bodies/truck_04/truck_04.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+bdf027de	skydome/skydome_midday_03.textures	level	sxet	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark
+bdff4e30	vehicles/frontend/bodies/truck_demolition/truck_demolition.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+be12b87e	vehicles/frontend/bodies/musclecar_11/musclecar_11.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+be57bff7	vehicles/handling/configs/musclecar_12.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+be75f9b9	vehicles/bodies/musclecar_16/musclecar_16_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+be837d9c	vehicles/bodies/truck_03/truck_03_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+bf0fa382	environments/levels/downtown/cameras/takedownsequences/pa03_heli_tunnel_track_a_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+bf475405	environments/levels/powerplant/cameras/takedownsequences/pp16_rollingsilo2.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+bf4afffe	vehicles/frontend/bodies/truck_04/truck_04.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+bf4baed0	vehicles/frontend/bodies/musclecar_16/musclecar_16.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+bf8d681e	vehicles/bodies/supercar_08/supercar_08_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+bf914cf4	vehicles/bodies/musclecar_12/musclecar_12_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+c02d48b8	vehicles/frontend/bodies/truck_05/truck_05.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+c04bbabd	lightrigs/twilight_02/twilight_02.shaders	level	rdhs	sibling extensions of P11 stems r0	A	powerplant.ark
+c074e698	vehicles/bodies/supercar_09/supercar_09_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+c0b9eb1b	vehicles/bodies/supercar_12/supercar_12.maincoll	resident	w57	sibling extensions of P11 stems r0	A	resident.ark
+c1081f93	vehicles/bodies/supercar_15/supercar_15_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+c12b34d8	vehicles/bodies/truck_03/truck_03_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+c174bb0b	vehicles/bodies/truck_03/truck_03.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+c19ae06c	skydome/skydome_afternoon_sw.shaderinst	level	irds	sibling extensions of P11 stems r0	A	powerplant.ark
+c2322417	vehicles/handling/configs/musclecar_01.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+c27ea58d	vehicles/bodies/supercar_08/supercar_08.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+c2b23707	vehicles/frontend/bodies/supercar_13/supercar_13.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+c2b7a9d9	vehicles/bodies/supercar_07/supercar_07_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+c3a8c740	vehicles/bodies/truck_01/truck_01_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+c4f2d5fe	vehicles/frontend/bodies/musclecar_04/musclecar_04.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+c51bfb10	cameras/rca2_listing_ship_p.params	level	txt	directory header x known dirs x stems	A	docks.ark
+c533d255	vehicles/frontend/bodies/truck_03/truck_03.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+c54da6d4	vehicles/frontend/bodies/unique_03/unique_03.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+c5561739	vehicles/bodies/musclecar_09/musclecar_09_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+c6340ef6	vehicles/bodies/supercar_15/supercar_15_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+c652c91c	vehicles/bodies/truck_07/truck_07_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+c6711af5	vehicles/frontend/bodies/musclecar_11/musclecar_11.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+c68ba62a	environments/levels/graveyard/cameras/takedownsequences/pp01_dam_turbine.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+c6cf596c	vehicles/frontend/bodies/supercar_03/supercar_03.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+c6fe6b84	vehicles/frontend/bodies/musclecar_08/musclecar_08.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+c715c5e5	vehicles/bodies/musclecar_04/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+c76de353	vehicles/handling/configs/truck_05.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+c7765342	vehicles/handling/configs/unique_04.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+c7b7c019	vehicles/bodies/truck_06/truck_06_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+c7c28688	vehicles/bodies/supercar_01/supercar_01_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+c81bf3b1	environments/levels/graveyard/cameras/takedownsequences/pg_telescopiccrane_l_a.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+c81e2298	vehicles/bodies/truck_01/truck_01_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+c82827fc	vehicles/bodies/musclecar_06/musclecar_06_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+c82a5630	vehicles/bodies/supercar_10/supercar_10_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+c86b39d9	vehicles/bodies/nemesistruck01/nemesistruck01_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+c90b62fb	lightrigs/twilight/twilight.params	level	txt	lightrigs/<rig>/<rig>.params	A	docks.ark,nem_graveyard.ark,powerplant.ark
+c93d01b0	environments/levels/graveyard/cameras/takedownsequences/pp05_rock_overhang_last_right.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+c944068b	vehicles/bodies/truck_07/truck_07.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+c982d03d	vehicles/bodies/truck_04/truck_04_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+c9980472	vehicles/handling/configs/musclecar_06.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+c9a6b6bf	skydome/skydome_midday_02.textures	level	sxet	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark,graveyard.ark
+c9eece7c	lightrigs/sunset/sunset.fxc	level	cxf	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark,graveyard.ark,nem_graveyard.ark,nem_warehouse.ark,powerplant.ark
+c9ef10a2	vehicles/bodies/supercar_06/supercar_06_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+ca5c0f80	vehicles/bodies/musclecar_09/musclecar_09_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+ca688068	environments/levels/docks/cameras/takedownsequences/pb05_exploding_silo_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+ca7135b8	vehicles/bodies/musclecar_13/musclecar_13_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+ca85e41d	vehicles/bodies/musclecar_07/musclecar_07_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+cb187830	skydome/skydome_afternoon_sw.fxc	level	cxf	sibling extensions of P11 stems r0	A	powerplant.ark
+cb1b939f	vehicles/bodies/supercar_10/supercar_10.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+cb4b8738	vehicles/bodies/supercar_16/supercar_16_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+cb589d51	vehicles/frontend/bodies/supercar_07/supercar_07.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+cb75bac6	vehicles/bodies/supercar_11/supercar_11_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+cb832cdf	vehicles/bodies/musclecar_drone/musclecar_drone_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+cc1b3b75	vehicles/handling/configs/aisupercar_01.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+cce04e11	vehicles/bodies/supercar_06/supercar_06.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+cd06c972	vehicles/bodies/supercar_02/supercar_02_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+cd24fbc5	vehicles/cameras/chasecameras/supercarchase.params	resident	txt	vehicledatabase ChaseCamFile	A	resident.ark
+cda8f718	vehicles/handling/configs/aimusclecar_03c.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+ce011809	vehicles/handling/configs/musclecar_10.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+ce1f0401	vehicles/handling/configs/musclecar_ghost.rdata	resident	bin	template propagation over car id (after siblings)	A	resident.ark
+ce2e762c	vehicles/handling/configs/supercar_02.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+ce3fa32e	vehicles/frontend/bodies/supercar_01/supercar_01.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+cea958b7	environments/levels/docks/cameras/takedownsequences/rcb1_cruise_liner_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+cec86031	lightrigs/sunset_02/sunset_02.shaders	level	rdhs	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark
+cf1fdd04	vehicles/frontend/bodies/truck_demolition/truck_demolition.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+cf34f354	vehicles/bodies/musclecar_02/musclecar_02_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+cf7584f8	vehicles/bodies/musclecar_04/musclecar_04_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+cfae9f32	vehicles/cameras/chasecameras/unique_04chase.params	resident	txt	vehicledatabase ChaseCamFile	A	resident.ark
+cfb6c5b5	vehicles/frontend/bodies/truck_06/truck_06.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+cfec61ac	vehicles/handling/configs/musclecar_02.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+d094be3c	vehicles/bodies/musclecar_06/musclecar_06_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+d19615a0	vehicles/bodies/musclecar_15/musclecar_15_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+d1bdea95	vehicles/handling/configs/supercar_12.rdata	resident	bin	template propagation over car id (after siblings)	A	resident.ark
+d1d213c1	environments/levels/powerplant/cameras/takedownsequences/pp03_turbine_hz_3.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+d1ff38e0	lightrigs/midday_v01/midday_v01.shaderinst	level	irds	sibling extensions of P11 stems r0	A	nem_downtown.ark
+d204db92	vehicles/frontend/bodies/musclecar_drone/musclecar_drone.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+d20589f9	vehicles/bodies/unique_01/unique_01_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+d21be6e4	vehicles/frontend/bodies/truck_05/truck_05.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+d24089f2	vehicles/bodies/supercar_13/supercar_13_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+d24b70b3	skydome/skydome_midday_v02.textures	level	sxet	sibling extensions of P11 stems r0	A	nem_downtown.ark,nem_graveyard.ark,nem_storm.ark,nem_training.ark,nem_warehouse.ark
+d29d2671	vehicles/frontend/bodies/truck_03/truck_03.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+d309ea5c	vehicles/bodies/musclecar_07/musclecar_07_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+d385fbab	vehicles/bodies/musclecar_06/musclecar_06.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+d3a93438	vehicles/handling/configs/supercar_04.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+d3ffade6	vehicles/frontend/bodies/supercar_16/supercar_16.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+d450b926	vehicles/bodies/supercar_04/supercar_04_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+d5911ac1	vehicles/bodies/supercar_05/supercar_05_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+d5945687	vehicles/handling/configs/supercar_07.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+d5b71b8d	ui/ingame/carunlock/truck_07/carunlock_truck_07.gfx	resident	gfx	template propagation over car id	A	resident.ark
+d5bf5a95	environments/levels/downtown/cameras/takedownsequences/pa08_constructioncollapse2.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+d5cfb6b4	vehicles/bodies/unique_01/unique_01_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+d655b0a4	vehicles/bodies/supercar_05/supercar_05_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+d680404e	vehicles/handling/configs/musclecar_15.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+d69f6882	skydome/skydome_midday_02.model	level	r0108	skydome/<Filename>.model	A	docks.ark,downtown.ark,graveyard.ark
+d6a894bc	vehicles/bodies/musclecar_02/musclecar_02_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+d6c8c352	vehicles/handling/configs/aisupercar_03c.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+d73ef206	environments/levels/graveyard/cameras/takedownsequences/rc02_dam_rupture.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+d741f695	vehicles/bodies/supercar_04/supercar_04.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+d75531b4	vehicles/bodies/musclecar_14/musclecar_14_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+d834235c	vehicles/bodies/musclecar_10/musclecar_10_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+d8548d75	vehicles/frontend/bodies/musclecar_04/musclecar_04.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+d86b89f1	vehicles/handling/configs/musclecar_07.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+d88fa82a	vehicles/bodies/supercar_03/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+d8b145f0	vehicles/frontend/bodies/musclecar_02/musclecar_02.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+d910de58	vehicles/frontend/bodies/musclecar_02/musclecar_02.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+d926c36c	vehicles/bodies/supercar_12/supercar_12_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+d94192de	vehicles/frontend/bodies/musclecar_12/musclecar_12.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+d9685ffc	vehicles/bodies/truck_06/truck_06_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+d999d22b	vehicles/bodies/musclecar_02/musclecar_02.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+d9c7f219	vehicles/frontend/bodies/unique_03/unique_03.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+d9d66321	vehicles/lights/musclecar_03_lights.params	resident	txt	template propagation over car id	A	resident.ark
+d9dcb01c	vehicles/bodies/unique_01/unique_01_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+d9e122cb	vehicles/bodies/supercar_11/supercar_11_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+da298a7d	vehicles/bodies/musclecar_06/musclecar_06_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+da6c71f1	vehicles/frontend/bodies/truck_07/truck_07.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+da9f0a6f	vehicles/frontend/bodies/musclecar_drone/musclecar_drone.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+daa32772	vehicles/handling/configs/aisupercar_02b.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+dabc883d	vehicles/cameras/chasecameras/musclechase.params	resident	txt	vehicledatabase ChaseCamFile	A	resident.ark
+dad3e080	skydome/skydome_sunset_02.model	level	r0108	skydome/<Filename>.model	A	docks.ark,downtown.ark
+db5c4771	environments/levels/airport_test_03/cameras/takedownsequences/pa09_landingplane_2_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+dba1788f	vehicles/bodies/supercar_13/supercar_13_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+dc285c7d	vehicles/handling/configs/supercar_09.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+dc8ee000	environments/levels/powerplant/cameras/takedownsequences/pp05b_collapsingceilings_2.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+dc9d899c	vehicles/bodies/truck_01/truck_01_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+dcabeae2	vehicles/frontend/bodies/unique_02/unique_02.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+dccded8b	vehicles/bodies/unique_01/unique_01.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+dd02eec3	environments/levels/docks/cameras/takedownsequences/pb03_explosive_train_car_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+dd5102d5	vehicles/bodies/supercar_05/supercar_05_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+dd9036bf	vehicles/bodies/truck_06/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+dd9278c0	vehicles/bodies/musclecar_12/musclecar_12_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+ddb00047	skydome/skydome_midday_02.shaders	level	rdhs	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark,graveyard.ark
+ddce09ac	vehicles/frontend/bodies/supercar_14/supercar_14.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+ddebacbc	vehicles/bodies/musclecar_08/musclecar_08_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+de416798	vehicles/frontend/bodies/truck_04/truck_04.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+de4d04ee	vehicles/bodies/supercar_11/supercar_11_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+de9b078f	lightrigs/midday_03/midday_03.textures	level	sxet	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark
+deb261aa	vehicles/bodies/supercar_02/supercar_02_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+df04ee71	vehicles/frontend/bodies/musclecar_07/musclecar_07.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+df714dfd	vehicles/bodies/truck_02/truck_02_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+dfc90979	lightrigs/midday_v02/midday_v02.shaders	level	rdhs	sibling extensions of P11 stems r0	A	nem_graveyard.ark,nem_storm.ark,nem_training.ark
+e01a0981	vehicles/frontend/bodies/supercar_10/supercar_10.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+e021b05e	vehicles/frontend/bodies/musclecar_05/musclecar_05.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+e135dfc2	vehicles/handling/configs/truck_demolition.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+e137b6bc	environments/levels/docks/cameras/takedownsequences/pa02_chimney_2_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+e13b4495	vehicles/frontend/bodies/musclecar_12/musclecar_12.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+e15e9a96	vehicles/bodies/supercar_08/supercar_08_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+e1a39f19	vehicles/bodies/supercar_02/supercar_02.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+e207df48	vehicles/bodies/musclecar_ghost/musclecar_ghost_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+e2741e51	skydome/skydome_twilight.model	level	r0108	skydome/<Filename>.model	A	docks.ark,nem_graveyard.ark,powerplant.ark
+e315e5bc	vehicles/bodies/musclecar_11/musclecar_11_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+e3d01f18	vehicles/frontend/bodies/musclecar_11/musclecar_11.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+e3d6a9c7	skydome/skydome_night.shaderinst	level	irds	sibling extensions of P11 stems r0	A	docks.ark,powerplant.ark
+e42d2484	vehicles/frontend/bodies/musclecar_11/musclecar_11.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+e4716544	vehicles/frontend/bodies/musclecar_drone/musclecar_drone.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+e484eb1c	vehicles/bodies/musclecar_14/musclecar_14_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+e4cecff7	skydome/skydome_sunrise.textures	level	sxet	sibling extensions of P11 stems r0	A	airport_test_03.ark,docks.ark,downtown.ark,graveyard.ark
+e518c4f1	vehicles/frontend/bodies/musclecar_03/musclecar_03.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+e575cc9d	vehicles/bodies/unique_01/unique_01_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+e583e806	vehicles/bodies/musclecar_03/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+e5e4d0ad	vehicles/handling/configs/aimusclecar_03.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+e66681c4	vehicles/frontend/bodies/truck_06/truck_06.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+e6ea7d6a	skydome/skydome_midday_02.fxc	level	cxf	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark,graveyard.ark
+e6f894eb	skydome/skydome_midday_03.fxc	level	cxf	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark
+e6f8d814	vehicles/bodies/musclecar_04/musclecar_04_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+e742e16e	environments/levels/downtown/cameras/takedownsequences/pp09_cranegirderdrop_1.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+e76b075f	environments/levels/airport_test_03/cameras/takedownsequences/rca02_controltower_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+e776288b	vehicles/bodies/musclecar_14/musclecar_14.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+e8b359b2	vehicles/bodies/supercar_13/supercar_13_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+e8c06fcb	vehicles/frontend/bodies/supercar_04/supercar_04.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+e8c8ebd4	skydome/skydome_night.textures	level	sxet	sibling extensions of P11 stems r0	A	docks.ark,powerplant.ark
+e8cd6f1c	vehicles/bodies/musclecar_09/musclecar_09_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+e8dc8b40	vehicles/bodies/supercar_09/supercar_09_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+e902bd0f	environments/levels/powerplant/cameras/takedownsequences/pp05_colciel1_prt_2.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+e96d9f41	environments/levels/graveyard/cameras/takedownsequences/pp12_bridge2.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+e9cd30dd	vehicles/bodies/musclecar_05/musclecar_05_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+ea33f247	environments/levels/powerplant/cameras/takedownsequences/pp13_explodingsilo_3.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+ea98c19c	vehicles/bodies/musclecar_10/musclecar_10_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+eb1e7d92	vehicles/handling/configs/truck_02.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+eb5a62de	vehicles/frontend/bodies/truck_05/truck_05.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+eb6ad1b9	vehicles/bodies/truck_01/truck_01_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+eb90c4d8	vehicles/frontend/bodies/musclecar_06/musclecar_06.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+eba62926	vehicles/frontend/bodies/supercar_11/supercar_11.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+ebdf4439	vehicles/bodies/musclecar_01/musclecar_01_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+ebf8891e	vehicles/frontend/bodies/supercar_09/supercar_09.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+ec1f0820	vehicles/bodies/musclecar_08/musclecar_08_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+ec3db8f8	vehicles/bodies/musclecar_15/musclecar_15_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+ec5f6ec4	vehicles/bodies/supercar_10/supercar_10_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+ec83ee76	environments/levels/docks/cameras/takedownsequences/rca2_listing_ship_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+ed89ff0b	vehicles/bodies/musclecar_10/musclecar_10.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+edf7a81c	vehicles/bodies/musclecar_12/musclecar_12_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+ee956639	vehicles/handling/configs/musclecar_10.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+ef191674	vehicles/bodies/musclecar_16/musclecar_16_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+f0489128	vehicles/frontend/bodies/supercar_15/supercar_15.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+f0b9b772	skydome/skydome_night_02.fxc	level	cxf	sibling extensions of P11 stems r0	A	powerplant.ark
+f0ba243d	skydome/skydome_sunset.shaderinst	level	irds	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark,graveyard.ark,nem_graveyard.ark,nem_warehouse.ark,powerplant.ark
+f1420838	vehicles/bodies/musclecar_06/musclecar_06_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+f159bffc	vehicles/bodies/supercar_07/supercar_07_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+f15aa9a8	environments/levels/downtown/cameras/takedownsequences/pa03_helitunnel_track_c.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+f1d9fe03	vehicles/bodies/supercar_04/supercar_04_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+f23e76b0	vehicles/bodies/unique_03/unique_03_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+f2845ded	vehicles/handling/configs/truck_07.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+f2f51b51	vehicles/frontend/bodies/musclecar_15/musclecar_15.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+f31eb715	vehicles/frontend/bodies/musclecar_05/musclecar_05.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+f3c722f9	vehicles/bodies/truck_07/truck_07_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+f3d0cae4	vehicles/frontend/bodies/musclecar_01/musclecar_01.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+f3d4f64f	vehicles/handling/configs/truck_01.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+f40ac280	vehicles/bodies/musclecar_01/musclecar_01_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+f4706d3e	vehicles/frontend/bodies/musclecar_13/musclecar_13.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+f4b0a5dd	environments/levels/docks/cameras/takedownsequences/pa07_crane_arm_p.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+f4e9063c	vehicles/bodies/supercar_07/supercar_07_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+f5395790	vehicles/frontend/bodies/musclecar_03/musclecar_03.model	resident	r0108	car models frontend/bodies/%s/%s.model	A	resident.ark
+f55864dd	vehicles/bodies/musclecar_16/musclecar_16_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+f558db39	vehicles/frontend/bodies/supercar_16/supercar_16.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+f5714b1e	vehicles/bodies/unique_04/unique_04_low.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+f5aaa0bd	vehicles/bodies/nemesistruck01/nemesistruck01_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+f5f4112a	skydome/skydome_sunrise.shaderinst	level	irds	sibling extensions of P11 stems r0	A	airport_test_03.ark,docks.ark,downtown.ark,graveyard.ark
+f5fb4694	vehicles/handling/configs/musclecar_15.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+f5fdeb20	vehicles/bodies/nemesistruck01/nemesistruck01_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+f5ffd25a	vehicles/bodies/musclecar_drone/musclecar_drone_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+f62a060d	vehicles/bodies/supercar_10/supercar_10_high.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+f63ad18b	vehicles/bodies/supercar_11/supercar_11_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+f6500598	vehicles/frontend/bodies/musclecar_15/musclecar_15.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+f65756d5	environments/levels/graveyard/cameras/takedownsequences/pp12_bridge.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+f6fdca4b	vehicles/bodies/supercar_02/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+f76d5e1b	cameras/params/takedowncameramode.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+f7b3f984	vehicles/handling/configs/unique_02.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+f7ea5bd1	vehicles/bodies/supercar_03/supercar_03_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+f81b6b40	vehicles/bodies/musclecar_05/musclecar_05_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+f84c0884	vehicles/bodies/supercar_01/supercar_01_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+f8d96a7c	vehicles/bodies/musclecar_13/musclecar_13_low.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+f908f1d1	vehicles/frontend/bodies/musclecar_11/musclecar_11.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
+f91aaade	vehicles/frontend/bodies/unique_04/unique_04.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+f970d73d	vehicles/bodies/musclecar_04/musclecar_04_low.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+f9a84eb6	vehicles/frontend/bodies/supercar_11/supercar_11.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+f9d5aab4	vehicles/handling/configs/musclecar_04.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+fa58283c	vehicles/frontend/bodies/unique_03/unique_03.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+fa91b84e	vehicles/handling/configs/supercar_11.params	resident	txt	vehicles/handling/configs/<name>.params	A	resident.ark
+fab11ca4	vehicles/frontend/bodies/truck_07/truck_07.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+faeccab5	environments/levels/powerplant/cameras/takedownsequences/pp14_girderdrop_1.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+fb508abe	vehicles/frontend/bodies/musclecar_06/musclecar_06.model.stream	resident	bin	sibling extensions of P11 stems r0	A	resident.ark
+fb9a5415	lightrigs/sunset_02/sunset_02.textures	level	sxet	sibling extensions of P11 stems r0	A	docks.ark,downtown.ark
+fbbe045f	vehicles/frontend/bodies/musclecar_05/chassisname.txt	resident	txt	template propagation over car id	A	resident.ark
+fbf10944	vehicles/frontend/bodies/musclecar_13/musclecar_13.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+fbff3cc2	vehicles/bodies/supercar_02/supercar_02_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+fc056e35	vehicles/frontend/bodies/musclecar_13/musclecar_13.shaders	resident	rdhs	sibling extensions of P11 stems r0	A	resident.ark
+fc2cbf21	vehicles/bodies/unique_04/coronas.params	resident	txt	vehicles/bodies/<car>/coronas.params	A	resident.ark
+fc541e94	vehicles/handling/configs/truck_06.rdata	resident	bin	vehicles/handling/configs/<name>.rdata	A	resident.ark
+fc558678	vehicles/frontend/bodies/truck_03/truck_03.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+fc8b15c2	vehicles/bodies/unique_02/unique_02_high.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+fc8faabc	vehicles/bodies/truck_02/truck_02_high.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+fcca32b8	environments/levels/downtown/cameras/takedownsequences/pp10_pierexplode_bridge.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+fd5b82f4	vehicles/frontend/bodies/supercar_12/supercar_12.shaderinst	resident	irds	sibling extensions of P11 stems r0	A	resident.ark
+fd896740	vehicles/bodies/truck_03/truck_03_low.fxc	resident	cxf	sibling extensions of P11 stems r0	A	resident.ark
+fdf6e101	environments/levels/downtown/cameras/takedownsequences/pa08_constructioncollapse.params	resident	txt	directory header x known dirs x stems	A	resident.ark
+febcbcd4	vehicles/bodies/musclecar_06/musclecar_06_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+ff80e82b	vehicles/bodies/truck_02/truck_02.maincoll	resident	w57	template propagation over car id (after siblings)	A	resident.ark
+ff9fde94	vehicles/bodies/nemesistruck01/nemesistruck01_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+ffb27100	vehicles/bodies/supercar_03/supercar_03_high.model	resident	r0108	car models bodies/%s/%s_{high,low}.model	A	resident.ark
+ffba83bd	vehicles/frontend/bodies/supercar_14/supercar_14.textures	resident	sxet	sibling extensions of P11 stems r0	A	resident.ark
