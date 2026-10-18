@@ -24,16 +24,18 @@ dropped). A hash that appears in several archives is one path.
 | group | distinct hashes | resolved |
 |---|---:|---:|
 | powerplays | 8,330 | 1,437 |
-| resident | 6,826 | 891 |
+| resident | 6,826 | 1,783 |
 | stream | 6,998 | 5,413 |
 | static | 3,182 | 6 |
-| level | 1,313 | 367 |
+| level | 1,313 | 480 |
 | seclusion | 16 | 0 |
 
 (Grouping by the first group of each hash; the distinct-hash column counts a hash in every group that holds it, so
-it does not add up exactly, while the resolved column does: 8,114. Full list: `analysis/ark-names.tsv`.)
+it does not add up exactly, while the resolved column does: 9,119. Full list: `analysis/ark-names.tsv`.)
 
 > Corrected: the resolved column read 1,431 / 891 / 8 / 6 / 258 (2,594 in all) before the level rules were merged; the stream group rose from 8 to 5,413 (5,405 streamed textures, `docs/34` section 10).
+
+> Corrected: the resident and level resolved cells read 891 and 367 (8,114 in all) before the P11 rules of the section "Rules from the vehicle database" were merged.
 
 ## Method: candidates, accepted only by hash match
 Nothing is accepted on plausibility; a candidate path is a hit if and only if its hash is the hash of an
@@ -76,6 +78,7 @@ flowchart LR
 | level `dirlist` names x known directories x extensions | 49 | C |
 | sibling extensions of resolved stems | 199 | B |
 | level rules (`tools/names/levels.py`, merged into the table afterwards; `docs/34`) | 5,520 (5,405 `streamtex`) | A |
+| P11 rules (`tools/names/p11.py`, section below; `analysis/ark-names-p11-stages.tsv`) | 1,134 (1,129 A, 5 B) | A/B |
 
 The format-string stage is the one that scales: the exe holds strings such as `vehicles/bodies/%s/%s.maincoll`,
 `vehicles/bodies/%s/surfacedamage.params`, `vehicles/lights/%s_lights.params`,
@@ -87,24 +90,58 @@ expected chance hits: e.g. `deformationcontrol.params` 44, `surfacedamage.params
 
 ```mermaid
 pie showData title Hashes by status (26,665)
-  "Grade A" : 6020
-  "Grade B" : 1352
+  "Grade A" : 7149
+  "Grade B" : 1256
   "Grade L (first round)" : 528
-  "Grade C (not exported)" : 214
-  "Still anonymous" : 18551
+  "Grade C (not exported)" : 186
+  "Still anonymous" : 17546
 ```
 
+## Rules from the vehicle database, the light rigs and the sibling families (P11)
+`tools/names/p11.py` adds rules that need no new vocabulary beyond what the data already states; it writes `analysis/ark-names-p11.tsv`
+and `analysis/ark-names-p11-stages.tsv`, merged by `tools/names/merge_levels.py analysis/ark-names-p11.tsv --apply` (idempotent; a lower-grade
+row is replaced by a higher one, the 33 replaced rows being 28 grade C and 5 grade B chance hits, and 96 grade B rows with the same path
+are upgraded). Check: `specs/checks/check_names_p11.py`. Each rule below is graded by its own chance-hit bound (candidates x targets / 2^32;
+the entry-targeted rules compare a candidate only with the one entry it was derived from).
+
+| Rule | Source of the vocabulary | Hits / candidates | Bound |
+|---|---|---:|---:|
+| `vehicles/cameras/chasecameras/<ChaseCamFile>.params` | `ChaseCamFile` of `vehicledatabase.xml` (9 values) | 9 / 9 | 0 |
+| `vehicles/bodies/<car>/<car>_{high,low}.model` | 84 ids and model files of the database | 96 / 168 | 0.0003 |
+| `vehicles/frontend/bodies/<car>/<car>.model` | same | 47 / 84 | 0.0001 |
+| `vehicles/handling/configs/<name>.params` and `.rdata` | `HumanPhysicsFile`/`AIPhysicsFile` (69 names) | 67 / 69 and 39 / 69 | 0 |
+| `vehicles/bodies/<car>/coronas.params` | ids of the database | 30 / 109 | 0 |
+| `vehicles/crashstate/generic.params` | exe string `%sGeneric.params` | 1 / 1 | 0 |
+| `skydome/<Filename>.model` | `Filename = ...;` of the light-rig params (11 values) | 11 / 11 | 0 |
+| `lightrigs/<rig>/<rig>.params` | `subtracklightrigs.txt` (12 names) | 10 / 12 | 0 |
+| sibling extensions of the stems above (`.model.stream`, `.shaderinst`, `.shaders`, `.fxc`, `.textures`) | resolved stems | 605 / 5 x 438 | 0.0012 |
+| template propagation (car id or level replaced by a slot in a resolved path) | 1,090 + 2,943 + 10,593 candidates | 61 + 5 | 0.09 |
+| directory header x known directories x header stems | the `!directory: /A/B/name` first line of the params entries (472 headed entries remain anonymous) | 152 / 21,513,152 | 0.005 |
+
+The sibling rule is the strongest: a resolved car stem such as `vehicles/frontend/bodies/unique_04/unique_04` names five entries at once
+(model stream, shader instance, shader set, shader code, textures). The directory-header rule works because a params entry states its own
+node path: `/CameraDirector/TakeDownSequences/pp16_rollingsilo` is the file `environments/levels/powerplant/cameras/takedownsequences/pp16_rollingsilo.params`
+once the directory is known from a sibling. The `.rdata` rows are accepted although `bin` is also the type of `.model.stream` (an
+explicit exception in `p11.py`: the exe names them, `%s%s.rdata` and `Vehicles/Handling/Configs/`).
+
+Rules measured and rejected:
+- **Colour palettes** `Vehicles/ColorPalettes/<car>/<nn>` (exe `0x41e810`): 0 of 4,308 paths hash to an entry; they are parameter-tree nodes of `vehicles/vehiclecolors.params`, not files.
+- **Kernel open order** (`tools/ref/open-order.tsv`, 274 paths of the original's start-up): 94 `.bik`, 42 `.ark`, 22 FMOD banks and 4 shader files are loose files read from disk; only `shaders/deform.ops`, `.ovs`, `skin.ops` and `.ovs` are also archive entries, and they were already named. It confirms the archive names, not the entry names: 0 new names.
+- **Format strings re-expanded** with the 146 identifiers of the vehicle database instead of the 50 body directories: about 430 hits, all of grade C (a bound of 1 to 66 chance hits per template, e.g. `vehicles/bodies/musclecar_02/joy_button_8.rdata`), dropped.
+- **Per-car `Handling/<car>` (32) and `SSAI/PerCarInfo/<car>` (44) entries** still anonymous (the `Config/<car>` trees are the `vehicles/handling/configs/<name>.params` files above): 8.4e9 candidates built from the header segments and 15 role words give 5 hits of the form `default/percarinfo/coronas/mods/musclecar_12_percarinfo.txt`, i.e. chance. The files that carry these trees are not named by their header.
+- **Part names of `DynamicParts`** (`BODY`, `DOOR_L`, `DISC_FL`...) as file names under the car directories: 0 hits.
+
 ## What stays anonymous [obs]
-Resolved: **8,114 / 26,665 (30.4 %)**, against 2,594 before the level rules and 594 in the first round. The unresolved bulk is regular:
+Resolved: **9,119 / 26,665 (34.2 %)**, against 8,114 before the P11 rules, 2,594 before the level rules and 594 in the first round. The unresolved bulk is regular:
 
 | unresolved group | entries | content type |
 |---|---:|---|
 | stream archives | ~1,585 | model streams (`bin`) |
 | static archives | ~3,176 | models (`r0108`) |
 | powerplays | 2,646 / 2,601 / 1,615 | `irds` / `bin` / `r0108` |
-| resident and seclusion | 1,026 / 930 / 930 / 926 / 923 / 602 / 546 | text / `rdhs` / `cxf` / `irds` / `r0108` / `sxet` / `bin` |
+| resident and seclusion | 844 / 788 / 789 / 784 / 780 / 554 / 452 | text / `rdhs` / `cxf` / `irds` / `r0108` / `sxet` / `bin` |
 
-> Corrected: the stream row was ~6,990 before the streamed textures were named (5,405 names, `docs/34`), the powerplays `bin` count was 2,607 before six powerplay files were named, and the earlier powerplays counts were 2,635 / 2,590 / 1,605 and the resident row "~1,200 each"; the sniffed counts of `check_chapter2.py` supersede them (the 2,635 of `docs/17` counts extracted files).
+> Corrected: the stream row was ~6,990 before the streamed textures were named (5,405 names, `docs/34`), the powerplays `bin` count was 2,607 before six powerplay files were named, and the earlier powerplays counts were 2,635 / 2,590 / 1,605 and the resident row "~1,200 each"; the sniffed counts of `check_chapter2.py` supersede them (the 2,635 of `docs/17` counts extracted files). The resident row read 1,026 / 930 / 930 / 926 / 923 / 602 / 546 before the P11 rules (the car-model families are now named).
 
 [inf] These are per-level meshes, shader instances and textures whose paths are built from artist file names
 that occur neither in the executable nor in the shipped text: the only exe format strings that reach them
@@ -113,6 +150,7 @@ stored inside its `r0108` payload. Sibling extensions help only when one member 
 (`.model.stream` from `.model`: 2 hits out of 1,064 models, so streams are rarely named like their model).
 
 ## Not determined yet
+- [?] Wheel, particle and user-interface models of the resident archive (780 `r0108`, 784 `irds`): the car-model families are named, the rest has no database that lists it.
 - [?] Paths of the ~1,585 remaining stream and ~3,176 static entries (levels' model geometry). A vocabulary of the
   artists' file names is missing; per-level lists in `resident` (`dirlist` files, 47 names) cover only params.
 - [?] Whether shaders and textures are addressed by a path hash that includes a prefix other than the plain path
