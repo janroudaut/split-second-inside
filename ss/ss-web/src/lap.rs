@@ -42,7 +42,7 @@ pub struct BlobArk {
 }
 
 impl BlobArk {
-    fn open(file: File) -> Result<BlobArk, String> {
+    pub(crate) fn open(file: File) -> Result<BlobArk, String> {
         let reader = FileReaderSync::new().map_err(|e| format!("FileReaderSync: {e:?}"))?;
         let mut a = BlobArk { file, reader, entries: Vec::new(), blocks: RefCell::default(), prefixes: Vec::new(), reads: Cell::default() };
         let name = a.file.name();
@@ -99,7 +99,7 @@ impl BlobArk {
 
     /// One sequential pass in `SCAN_CHUNK` reads that keeps the first `PREFIX` stored bytes of every entry: 17,000 random heads of
     /// `resident.ark` cost 34 s one by one and about 2 s this way. Memory stays at one chunk plus the prefixes.
-    fn scan_prefixes(&mut self) -> Option<()> {
+    pub(crate) fn scan_prefixes(&mut self) -> Option<()> {
         let size = self.file.size() as usize;
         let mut order: Vec<usize> = (0..self.entries.len()).collect();
         order.sort_by_key(|&i| ssark::stored_range(&self.entries[i]).start);
@@ -142,15 +142,15 @@ impl ArkSource for BlobArk {
     }
 }
 
-fn scope() -> DedicatedWorkerGlobalScope {
+pub(crate) fn scope() -> DedicatedWorkerGlobalScope {
     js_sys::global().unchecked_into()
 }
 
-fn now_ms() -> f64 {
+pub(crate) fn now_ms() -> f64 {
     scope().performance().map_or(0.0, |p| p.now())
 }
 
-fn say(kind: &str, text: &str) {
+pub(crate) fn say(kind: &str, text: &str) {
     let m = js_sys::Object::new();
     let _ = js_sys::Reflect::set(&m, &"type".into(), &kind.into());
     let _ = js_sys::Reflect::set(&m, &"text".into(), &text.into());
@@ -171,6 +171,7 @@ struct LapHost {
     /// Milliseconds spent in `DisplayLoop::frame`, newest last (at most `WINDOW` frames).
     cpu_ms: Vec<f64>,
     stamps: Vec<f64>,
+    audio: crate::audio::Tx, // audio
 }
 
 const WINDOW: usize = 600;
@@ -186,7 +187,9 @@ impl DisplayHost for LapHost {
         for _ in 0..ticks {
             let t = self.session.tick_with(&c, b);
             self.peak_mph = self.peak_mph.max(t.report.speed_mph);
+            self.audio.after_tick(&self.session, c.throttle); // audio
         }
+        self.audio.flush(); // audio
     }
 
     fn render(&mut self, alpha: f32) {
@@ -212,23 +215,17 @@ fn archives(files: &Array) -> Result<[BlobArk; 4], String> {
     v.try_into().map_err(|_| "four archives".to_string())
 }
 
-/// Runs in the worker. `files` is `[resident.ark, <level>.ark, <level>.static.ark, <level>.stream.ark]`; `bc` false drops
-/// `TEXTURE_COMPRESSION_BC` so that the CPU decoders run; `setting` is a display-rate setting. Returns a JSON summary and starts the frame loop.
-#[wasm_bindgen]
-pub async fn lap_start(canvas: OffscreenCanvas, files: Array, level: String, bc: bool, setting: String, backend: String) -> Result<String, JsError> {
+pub(crate) fn hook() {
     std::panic::set_hook(Box::new(|i| {
         web_sys::console::error_1(&i.to_string().into());
         say("panic", &i.to_string());
     }));
-    let t0 = now_ms();
-    let fail = |e: String| JsError::new(&e);
-    let [resident, main, statics, stream] = archives(&files).map_err(fail)?;
-    let a = Archives { resident: &resident, main: &main, statics: &statics, stream: &stream };
-    let t_tables = now_ms();
-    say("stage", &format!("tables {:.0} ms", t_tables - t0));
+}
 
+/// The device and surface on the offscreen canvas; `bc` false drops `TEXTURE_COMPRESSION_BC` so that the CPU decoders run.
+pub(crate) async fn gpu(canvas: OffscreenCanvas, bc: bool, backend: &str) -> Result<Renderer, JsError> {
     let (w, h) = (canvas.width(), canvas.height());
-    let backends = match backend.as_str() {
+    let backends = match backend {
         "gl" => wgpu::Backends::GL,
         "webgpu" => wgpu::Backends::BROWSER_WEBGPU,
         _ => wgpu::Backends::all(),
@@ -240,20 +237,41 @@ pub async fn lap_start(canvas: OffscreenCanvas, files: Array, level: String, bc:
         .await
         .map_err(|e| JsError::new(&format!("no GPU adapter: {e}")))?;
     let skip = if bc { wgpu::Features::empty() } else { wgpu::Features::TEXTURE_COMPRESSION_BC };
-    let renderer = Renderer::from_adapter_without(&adapter, surface, w, h, None, true, skip).await.map_err(|e| JsError::new(&e.0))?;
+    Renderer::from_adapter_without(&adapter, surface, w, h, None, true, skip).await.map_err(|e| JsError::new(&e.0))
+}
+
+/// Runs in the worker. `files` is `[resident.ark, <level>.ark, <level>.static.ark, <level>.stream.ark]`; `bc` false drops
+/// `TEXTURE_COMPRESSION_BC` so that the CPU decoders run; `setting` is a display-rate setting. Returns a JSON summary and starts the frame loop.
+#[wasm_bindgen]
+pub async fn lap_start(canvas: OffscreenCanvas, files: Array, level: String, bc: bool, setting: String, backend: String) -> Result<String, JsError> {
+    hook();
+    let t0 = now_ms();
+    let fail = |e: String| JsError::new(&e);
+    let [resident, main, statics, stream] = archives(&files).map_err(fail)?;
+    let t_tables = now_ms();
+    say("stage", &format!("tables {:.0} ms", t_tables - t0));
+    let renderer = gpu(canvas, bc, &backend).await?;
+    let t_gpu = now_ms();
+    say("stage", &format!("gpu {:.0} ms: {:?}", t_gpu - t_tables, renderer.adapter_info));
+    let options = Options { race: true, level, ..Options::default() };
+    launch(renderer, [&resident, &main, &statics, &stream], &options, RateSetting::parse(&setting).map_err(fail)?, [t0, t_tables, t_gpu]).await
+}
+
+/// Loads the level of `options` from the four archives and starts the game loop on `renderer` (`LAP`). `t` holds the start, tables and GPU instants.
+pub(crate) async fn launch(renderer: Renderer, arks: [&BlobArk; 4], options: &Options, rate: RateSetting, t: [f64; 3]) -> Result<String, JsError> {
+    let fail = |e: String| JsError::new(&e);
+    let [t0, t_tables, t_gpu] = t;
+    let [resident, main, statics, stream] = arks;
+    let a = Archives { resident, main, statics, stream };
     let info = format!("{:?}", renderer.adapter_info);
     let has_bc = renderer.device().features().contains(wgpu::Features::TEXTURE_COMPRESSION_BC);
-    let t_gpu = now_ms();
-    say("stage", &format!("gpu {:.0} ms: {info}", t_gpu - t_tables));
-
-    let options = Options { race: true, level, ..Options::default() };
-    let session = Session::new(&a, &options).map_err(fail)?;
+    let session = Session::new(&a, options).map_err(fail)?;
     let t_sim = now_ms();
     say("stage", &format!("simulation {:.0} ms", t_sim - t_gpu));
-    let visual = Visual::new(renderer.device(), renderer.queue(), &a, renderer.size(), renderer.format(), &options).await;
+    let visual = Visual::new(renderer.device(), renderer.queue(), &a, renderer.size(), renderer.format(), options).await;
     let t_visual = now_ms();
     let s = visual.stats.clone();
-    let reads: Vec<(u64, u64, f64)> = [&resident, &main, &statics, &stream].iter().map(|f| f.reads.get()).collect();
+    let reads: Vec<(u64, u64, f64)> = [resident, main, statics, stream].iter().map(|f| f.reads.get()).collect();
     let by_ark = format!("[{}]", reads.iter().map(|r| format!("[{},{:.1},{:.0}]", r.0, r.1 as f64 / 1048576.0, r.2)).collect::<Vec<_>>().join(","));
     let mut stats = format!(
         "{{\"adapter\":{:?},\"bc\":{has_bc},\"tables_ms\":{:.0},\"gpu_ms\":{:.0},\"sim_ms\":{:.0},\"visual_ms\":{:.0},\"models\":{},\"draws\":{},\"pipelines\":{},\"build_errors\":{},\"meshes_skipped\":{},\"textures_requested\":{},\"textures_uploaded\":{},\"first_error\":{:?},\"read_mb\":{:.1},\"reads\":{},\"read_ms\":{:.0},\"by_ark\":{by_ark},\"wasm_mb\":{:.0}}}",
@@ -276,8 +294,7 @@ pub async fn lap_start(canvas: OffscreenCanvas, files: Array, level: String, bc:
         wasm_mb()
     );
     let mhz = measure_refresh_mhz().await;
-    let rate = RateSetting::parse(&setting).map_err(fail)?;
-    let host = LapHost { session, visual, renderer, state: InputState::default(), ticks: 0, peak_mph: 0.0, cpu_ms: Vec::new(), stamps: Vec::new() };
+    let host = LapHost { session, visual, renderer, state: InputState::default(), ticks: 0, peak_mph: 0.0, cpu_ms: Vec::new(), stamps: Vec::new(), audio: crate::audio::Tx::new(&a, &options.car) };
     let mut lp = Loop { caps: web_caps(mhz), dloop: DisplayLoop::default(), pacer: None, due: 0.0, last: None, frames: 0, host };
     let p = lp.apply(rate);
     stats.pop();
@@ -309,6 +326,7 @@ pub async fn lap_start(canvas: OffscreenCanvas, files: Array, level: String, bc:
 /// Pad snapshot from the page: 7 floats per pad (buttons, left x y, right x y, left trigger, right trigger).
 #[wasm_bindgen]
 pub fn lap_input(pads: &[f32]) {
+    super::menu::input(pads);
     LAP.with(|l| {
         if let Some(l) = l.borrow_mut().as_mut() {
             l.host.state.pads = pads.chunks_exact(7).map(|c| Pad { buttons: c[0] as u32, left: [c[1], c[2]], right: [c[3], c[4]], triggers: [c[5], c[6]] }).collect();
@@ -318,6 +336,7 @@ pub fn lap_input(pads: &[f32]) {
 
 #[wasm_bindgen]
 pub fn lap_resize(width: u32, height: u32) {
+    super::menu::resize(width, height);
     LAP.with(|l| {
         if let Some(l) = l.borrow_mut().as_mut() {
             let h = &mut l.host;
@@ -332,7 +351,7 @@ pub fn lap_resize(width: u32, height: u32) {
 pub fn lap_stats() -> String {
     LAP.with(|l| {
         let l = l.borrow();
-        let Some(l) = l.as_ref() else { return "{}".into() };
+        let Some(l) = l.as_ref() else { return super::menu::stats() };
         let h = &l.host;
         let gaps: Vec<f64> = h.stamps.windows(2).map(|w| w[1] - w[0]).collect();
         let span = h.stamps.last().zip(h.stamps.first()).map_or(0.0, |(a, b)| a - b);
@@ -343,7 +362,7 @@ pub fn lap_stats() -> String {
         cpu.sort_by(f64::total_cmp);
         let car = h.session.last.as_ref().map_or(0.0, |t| f64::from(t.report.speed_mph));
         format!(
-            "{{\"frames\":{},\"ticks\":{},\"fps\":{:.1},\"gap_p50_ms\":{:.1},\"gap_p95_ms\":{:.1},\"gap_max_ms\":{:.1},\"cpu_mean_ms\":{:.2},\"cpu_max_ms\":{:.2},\"speed_mph\":{car:.1},\"peak_mph\":{:.1},\"wasm_mb\":{:.0}}}",
+            "{{\"frames\":{},\"ticks\":{},\"fps\":{:.1},\"gap_p50_ms\":{:.1},\"gap_p95_ms\":{:.1},\"gap_max_ms\":{:.1},\"cpu_mean_ms\":{:.2},\"cpu_max_ms\":{:.2},\"speed_mph\":{car:.1},\"peak_mph\":{:.1},\"wasm_mb\":{:.0},\"phase\":\"game\",\"canvas\":[{},{}]}}",
             l.frames,
             h.ticks,
             if span > 0.0 { (h.stamps.len() - 1) as f64 / span * 1e3 } else { 0.0 },
@@ -353,7 +372,9 @@ pub fn lap_stats() -> String {
             h.cpu_ms.iter().sum::<f64>() / h.cpu_ms.len().max(1) as f64,
             cpu.last().copied().unwrap_or(0.0),
             h.peak_mph,
-            wasm_mb()
+            wasm_mb(),
+            h.renderer.size().0,
+            h.renderer.size().1
         )
     })
 }

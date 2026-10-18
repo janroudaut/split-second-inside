@@ -58,6 +58,10 @@ if (state === "running") {
     const [vw, vh] = await evalJs("[innerWidth, innerHeight]"), u = Math.min(vh, vw / (16 / 9));
     await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: vw - 0.1 * u, y: vh - 0.2 * u, id: 1 }] });
   }
+  if (a.audio) { // docs/42 section 5.5: a real click starts the sound; the stats are read at the end
+    const box = await evalJs("(() => { const b = document.getElementById('audio').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()");
+    for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: box[0], y: box[1], button: "left", clickCount: 1 });
+  }
   const key = (type, key, code) => send("Input.dispatchKeyEvent", { type, key, code, windowsVirtualKeyCode: 38 });
   if (keys) await key("rawKeyDown", "ArrowUp", "ArrowUp");
   const samples = [];
@@ -72,6 +76,7 @@ if (state === "running") {
     }
   }
   result.chromeWsMb = +execSync(`powershell.exe -NoProfile -Command "(Get-Process chrome | Measure-Object WorkingSet64 -Sum).Sum / 1MB"`).toString().replace(",", ".");
+  if (a.audio) result.audio = await evalJs("window.ssAudio.stats()");
   result.live = await evalJs("window.lap.live"); result.heap = await evalJs("window.lap.heap"); result.shots = samples;
 }
 result.console = console_;

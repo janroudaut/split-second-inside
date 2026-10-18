@@ -1,10 +1,17 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ss-web lap</title>
+<link rel="icon" href="data:,">
 <style>
   :root { color-scheme: light dark; --bg: #101216; --fg: #e6e6e6; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 14px system-ui, sans-serif; }
   #bar { padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-  canvas#c { display: block; width: 100%; max-width: 1280px; aspect-ratio: 16 / 9; background: #000; }
+  body { display: flex; flex-direction: column; height: 100dvh; }
+  #bar { flex: none; }
+  canvas#c { display: block; flex: 1 1 0; min-height: 0; width: 100%; background: #000; }
+  canvas#c.fixed { flex: none; max-width: 100%; aspect-ratio: 16 / 9; }
+  /* fixed heights: text that wraps differently from one second to the next would resize the canvas in a loop */
+  #stats { flex: none; height: 3.6em; overflow: hidden; }
+  #log { flex: none; height: 6em; overflow: auto; }
   pre { margin: 0; padding: 8px 16px; white-space: pre-wrap; font-size: 12px; }
 </style>
 <div id="bar">
@@ -16,20 +23,55 @@
 <canvas id="c" width="1280" height="720"></canvas>
 <pre id="stats"></pre>
 <pre id="log">Query: ?level=downtown&bc=0|1&rate=original|match|uncapped|&lt;Hz&gt;&size=1280x720&backend=auto|webgpu|gl&touch=1 (force the overlay). Keys: arrows/WASD, Space, R rewind, T respawn.</pre>
+<script type="module" src="audio.js"></script> <!-- audio -->
 <script type="module">
-import init, { lap_key, lap_pads_open, lap_pads_poll, touch_start } from "./pkg/ss_web.js";
+import init, { lap_key, lap_pads_open, lap_pads_poll, touch_start, touch_reload_settings, settings_load, settings_save } from "./pkg/ss_web.js";
 
 const q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const t0 = performance.now();
+let worker;
 const lap = { state: "idle", stats: null, live: null, logs: [], errors: [], heap: 0 };
 window.lap = lap;
 const log = (m) => { const l = `[${((performance.now() - t0) / 1000).toFixed(1)}s] ${m}`; lap.logs.push(l); $("log").textContent += "\n" + l; };
 const fail = (m) => { lap.state = "failed"; log("FAIL " + m); document.title = "FAIL " + m; };
 addEventListener("error", (e) => lap.errors.push(String(e.message)));
 $("level").value = q.get("level") || "downtown";
-const [W, H] = (q.get("size") || "1280x720").split("x").map(Number);
-$("c").width = W; $("c").height = H;
+// Canvas size: the window times devicePixelRatio (ResizeObserver); size=WxH pins it. A transferred canvas is resized through the worker.
+const MAX_SIDE = 4096;
+const fixed = q.get("size") ? q.get("size").split("x").map(Number) : null;
+if (fixed) $("c").classList.add("fixed");
+const fitSize = () => {
+  if (fixed) return fixed;
+  const r = $("c").getBoundingClientRect(), d = devicePixelRatio;
+  return [Math.round(r.width * d), Math.round(r.height * d)];
+};
+const clampSize = ([w, h]) => [Math.max(2, Math.min(MAX_SIDE, w)), Math.max(2, Math.min(MAX_SIDE, h))];
+lap.size = clampSize(fitSize());
+$("c").width = lap.size[0]; $("c").height = lap.size[1];
+let sent = false;
+const reshape = () => {
+  const s = clampSize(fitSize());
+  if (s[0] === lap.size[0] && s[1] === lap.size[1]) return;
+  lap.size = s;
+  if (!sent) { $("c").width = s[0]; $("c").height = s[1]; }
+  $("c").title = `${s[0]}x${s[1]} @${devicePixelRatio}x`;
+  if (sent && worker) worker.postMessage({ type: "resize", w: s[0], h: s[1] });
+};
+if (!fixed) {
+  // The CSS box changes with the window; a zoom or a move to another monitor changes devicePixelRatio, which only the resize event or the
+  // resolution query report, sometimes before the new ratio is readable: measure again on the next frame.
+  const later = () => requestAnimationFrame(() => requestAnimationFrame(reshape));
+  new ResizeObserver(later).observe($("c"));
+  addEventListener("resize", later);
+  const watchDpr = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => { later(); watchDpr(); }, { once: true });
+  watchDpr();
+}
+$("c").title = `${lap.size[0]}x${lap.size[1]} @${devicePixelRatio}x`;
+const useMenu = q.get("menu") === "1";
+const LEVELS = ["downtown", "docks", "airport_test_03", "powerplant", "graveyard"];
+// The level of a multi-file pick: the one whose <level>.static.ark is among the files.
+const levelOf = (files) => { const f = files.find((f) => /\.static\.ark$/.test(f.name)); return f ? f.name.replace(/\.static\.ark$/, "") : null; };
 
 const path = (f) => f.webkitRelativePath || f.name;
 function pick(files, level) {
@@ -46,10 +88,10 @@ async function fromHandle(dir, level) {
 window.lap.pick = pick;
 window.lap.api = { init, lap_key, lap_pads_open, lap_pads_poll, touch_start };
 window.lap.fromHandle = fromHandle;
-let worker;
-async function run(files, level) {
+async function run(files, level, menu = useMenu) {
   if (lap.state !== "idle") return;
-  if (files.some((f) => !f)) return fail(`archives missing for level ${level}`);
+  if (!menu && files.some((f) => !f)) return fail(`archives missing for level ${level}`);
+  if (menu && !files.some((f) => f && f.name === "resident.ark")) return fail("resident.ark missing");
   lap.state = "loading";
   log(`archives: ${files.map((f) => `${f.name} ${(f.size / 1048576).toFixed(0)} MB`).join(", ")}`);
   await init();
@@ -61,29 +103,53 @@ async function run(files, level) {
     if (m.type === "stage") log(m.text);
     else if (m.type === "panic") { lap.errors.push(m.text); log("PANIC " + m.text); }
     else if (m.type === "error") fail(m.text);
+    else if (m.type === "settings") { const e = settings_save(m.text); if (e) log("settings: " + e); touch_reload_settings(); }
+    else if (m.type === "menu" || m.type === "started") worker.postMessage({ type: "resize", w: lap.size[0], h: lap.size[1] });
+    if (m.type === "menu") { lap.state = "menu"; lap.menu = JSON.parse(m.summary); log("menu " + m.summary); document.title = "MENU"; }
     else if (m.type === "started") {
       lap.stats = JSON.parse(m.stats); lap.state = "running"; lap.loadMs = performance.now() - t0;
       log("started " + m.stats); document.title = "DONE";
-      setInterval(() => worker.postMessage({ type: "stats" }), 1000);
     } else if (m.type === "stats") { lap.live = JSON.parse(m.json); lap.heap = m.heap; $("stats").textContent = m.json; }
   };
   const off = $("c").transferControlToOffscreen();
-  worker.postMessage({ type: "start", canvas: off, files, level, bc: q.get("bc") !== "0", rate: q.get("rate") || "original", backend: q.get("backend") || "auto" }, [off]);
+  sent = true;
+  setInterval(() => worker.postMessage({ type: "stats" }), 1000);
+  if (menu) worker.postMessage({ type: "menu_start", canvas: off, files: files.filter(Boolean), bc: q.get("bc") !== "0", rate: q.get("rate") || "", backend: q.get("backend") || "auto", lang: +(q.get("lang") || 1), settings: settings_load() }, [off]);
+  else worker.postMessage({ type: "start", canvas: off, files, level, bc: q.get("bc") !== "0", rate: q.get("rate") || "original", backend: q.get("backend") || "auto" }, [off]);
+  reshape();
   const frame = () => { const pads = lap_pads_poll(); worker.postMessage({ type: "input", pads }, [pads.buffer]); requestAnimationFrame(frame); };
   requestAnimationFrame(frame);
 }
 
 for (const ev of ["keydown", "keyup"]) addEventListener(ev, (e) => {
   if (e.repeat) return;
-  lap_key(e.code, ev === "keydown");
-  if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
+  // In the menu the keys go to the menu only: the keyboard pad would also read as menu moves through the pad snapshot.
+  if (lap.state === "menu") worker.postMessage({ type: "key", code: e.code, down: ev === "keydown" });
+  else lap_key(e.code, ev === "keydown");
+  if (/^(Arrow|Space|Enter)/.test(e.code) && e.target.tagName !== "BUTTON" && e.target.tagName !== "INPUT") e.preventDefault();
 });
-$("files").onchange = (e) => run(pick([...e.target.files], $("level").value), $("level").value);
-$("dir").onchange = (e) => run(pick([...e.target.files], $("level").value), $("level").value);
+// Menu mode takes every archive of the five levels it finds; otherwise the four archives of one level.
+const wanted = new Set(["resident.ark", ...LEVELS.flatMap((l) => [`${l}.ark`, `${l}.static.ark`, `${l}.stream.ark`])]);
+const gameFiles = (files) => files.filter((f) => wanted.has(f.name));
+const fromFiles = (files) => {
+  if (useMenu) return run(gameFiles(files), null);
+  const level = q.get("level") || levelOf(files) || $("level").value;
+  $("level").value = level;
+  return run(pick(files, level), level);
+};
+$("files").onchange = (e) => fromFiles([...e.target.files]);
+$("dir").onchange = (e) => fromFiles([...e.target.files]);
 if (window.showDirectoryPicker) {
   $("pick").hidden = false;
   $("pick").onclick = async () => {
-    try { const d = await showDirectoryPicker({ id: "split-second", mode: "read" }); run(await fromHandle(d, $("level").value), $("level").value); }
+    try {
+      const d = await showDirectoryPicker({ id: "split-second", mode: "read" });
+      if (useMenu) {
+        const got = await Promise.all(LEVELS.map((l) => fromHandle(d, l).catch(() => null)));
+        const files = [...new Map(got.flatMap((g) => g || []).map((f) => [f.name, f])).values()];
+        run(files, null);
+      } else run(await fromHandle(d, $("level").value), $("level").value);
+    }
     catch (e) { log("picker: " + e.name + ": " + e.message); }
   };
 }

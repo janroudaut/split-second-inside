@@ -3,7 +3,10 @@
 
 use std::{cell::RefCell, ops::Range, rc::Rc};
 
+mod audio; // audio
 mod lap;
+mod menu;
+mod settings;
 mod touch;
 
 use ss_display::{Caps, Pacer, Pacing, PresentMode, RateSetting};
