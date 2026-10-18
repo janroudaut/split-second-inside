@@ -694,3 +694,8 @@ Chronological. Format: *what happened → cause → fix*.
 573. **Stale 'a few hundred crash rows changed' in the first review chapter 16 draft (D2)**: the journal was mis-summed; corrected to 29 of 60 `drive` rows and 65 of 420 `crashroll` rows.
 574. **Chapter 15 BC-fallback figures predated the sector rule (D2)**: corrected to 618 and 0.011 before, 602 and 0.014 after. Unsupported claims ('friend and invite Flash', 'crash starts by itself') removed or softened.
 575. **`check_audio.py` still asserts '9 bundles' (found by D2)**: superseded by R7 (60 Tonic banks); to update (code change).
+576. **Review ch.3 browser fps quoted from the first table of docs/45 (D1)**: 11 to 13 fps predates the sector rule; 116.8 fps per docs/45 section 6.1. Corrected before commit.
+577. **Review ch.5 cross-references written from memory (D1)**: '1.75 factors' and 'constants of section 10' corrected to the data values (0.1 to 20) and section 4.1.
+578. **Review ch.4 extrapolated beyond the sources (D1)**: aspect-ratio rule claimed applied by sandbox and web, and invented open items; removed.
+579. **Ten slips in the D1 chapters found by an advisor review (D1)**: 180 clamp attributed to the 62.5 constant, wrong 240 Hz citation, a per-subtrack figure that was a total, merged locator/planner measurements, an undefined `[run]` tag, a sidebar that merged groups the user named separately; all fixed.
+580. **`.sav` node names said to resolve through the path hash's sibling (D1)**: they resolve by plain CRC-32. Fixed in ch.2.
