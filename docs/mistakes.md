@@ -532,3 +532,9 @@ Chronological. Format: *what happened → cause → fix*.
 411. **Dictionary hash search before reading the loader (rendering)**: about 3 CPU-minutes over 11,390 words found nothing while reading `0xac92b0` gave the rule; `x738e52c3_whls` in the name table is a spline file, not the wheel container.
 412. **Unfiltered shader-name list printed (rendering)**: about 60 lines while looking for the colour-cube shader. Count first.
 413. **Test image identical across two settings read as 'the effect is small' (rendering)**: it meant the pass ignored its input. Compare bytes first.
+414. **Search outside the project (names)**: `find /` was run looking for `vehicledatabase.xml`, breaking the search-scope rule; stopped after the timeout, none of its output used. The file was in `out/resident/vehicles`.
+415. **Output depended on table state (names)**: the first `p11.py` seeded its 'already found' set from the current table and differed after each merge. Every P11 row carries a 'P11 ' method prefix and those rows are excluded from the seed.
+416. **A grade A rule masked by a chance hit (names)**: the seed treated grade B rows as final, so `supercarchaselowend` was dropped. B and C rows are no longer seeded and the merge replaces a lower grade with a higher one.
+417. **Grade bound computed from the wrong target count (names)**: the sibling stage computed its bound against all unresolved hashes, so 604 near-certain hits were graded B. The bound is per extension with type-filtered targets.
+418. **Noisy re-expansion of the exe format strings (names)**: it produced grade C noise (about 430 hits); dropped and the measurement documented in docs/03.
+419. **Stale phrases (names)**: the 'nine tenths' chapter title of review/02 and the '2,594' of `docs/README.md` were stale since before this task; updated.
