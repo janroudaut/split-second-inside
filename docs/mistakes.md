@@ -633,3 +633,10 @@ Chronological. Format: *what happened → cause → fix*.
 512. **Test counts guessed before counting (career)**: 17 DLC cars not 14, six game modes not five. Corrected from the data.
 513. **Hash dictionary built too early from `strings.tsv` only (career)**: it missed the `sprintf` formats and the lists built at run time. Decompiled literals, the data lists and the pushes of `0x41c300` (which gave `reminder%d`) were added.
 514. **A grep for `9119` matched the golden data files in `specs/data` (career)**: a lot of wasted output; grep with a path filter.
+515. **Effect type names taken from the docs/46 factory table (effects)**: the table said 1 flare, 3 light, 14 geometry; the entry vtables stored by the constructors give 1 light, 3 geometry, 14 flare, matching the effect directories (`Lights`, `Geometry`, `LensFlare`). Corrected in docs/46 and docs/48, locked by the check.
+516. **First guess of the particle container size word (effects)**: taken as the file size minus a constant; it is `count x stride + 12`. `data::parse` and the check use that.
+517. **Unfiltered dumps again (effects)**: a 14 KB word dump of the controller template and a 144-line block listing. Count first, print filtered.
+518. **Motion blur smeared half the picture in a test render (effects)**: `--every 100` made it compare cameras 100 frames apart. Look at `--every 1` renders; documented as a per-rendered-frame feed.
+519. **A glob `rm -f` refused by the sandbox (effects)**: a fresh output folder per run.
+520. **Another agent's snapshot committed a `powerplay.rs` hunk before `fx.rs` existed (effects)**: that commit did not build. All files committed immediately afterwards; shared files are edited in small hunks and committed promptly.
+521. **Envelope-order test worded as 'never decrease' (effects)**: 67 of 18,335 envelopes are steps. Test renamed `envelope_times_are_ordered_except_for_steps` and the doc states the count.
