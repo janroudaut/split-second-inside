@@ -137,7 +137,7 @@ fn replay(scen: &str, tag: &str, verbose: bool) -> Option<Report> {
         let (i, o) = (kv(i), kv(o));
         let (s, inp) = (subject(&i), inputs(&i));
         if k == 0 {
-            cam.reset_with(&s, &inp, &mut out);
+            cam.reset(&s, &mut out);
         }
         cam.update_with(f(&i, "dt"), &s, &inp, &mut out);
         let got = [
@@ -164,7 +164,7 @@ fn replay(scen: &str, tag: &str, verbose: bool) -> Option<Report> {
     Some(rep)
 }
 
-const SCENARIOS: &[&str] = &["coll_car", "coll_env", "coll_col", "coll_mix", "coll_car_roll", "coll_env_roll", "coll_col_roll", "coll_mix_roll", "coll_drift"];
+const SCENARIOS: &[&str] = &["coll_car", "coll_env", "coll_col", "coll_mix", "coll_car_roll", "coll_env_roll", "coll_col_roll", "coll_mix_roll", "coll_drift", "bump_car", "bump_env", "bump_env_flag", "bump_env_air", "bump_mix", "bump_mix_over", "nem_shake", "nem_collision", "nem_collision_grow", "nem_bump", "pp_ramp", "pp_roll", "lean"];
 
 #[test]
 fn event_scenarios_match_the_original() {

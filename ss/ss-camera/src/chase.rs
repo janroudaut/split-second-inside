@@ -7,7 +7,7 @@
 //! Not ported (documented, `docs/27` section 8.6): the camera collision against the world (0xa87b90, a Havok shape query), the
 //! collision / powerplay / nemesis shakes and bump springs when their events fire, free look, look back, the landing spring.
 
-use crate::chase_events::{shake_params, shake_position, shake_roll, Inputs};
+use crate::chase_events::{bump, car_lean, nemesis_shake, powerplay_roll, powerplay_shake, shake_params, shake_position, shake_roll, Inputs};
 use crate::chase_params::ChaseParams;
 use crate::math::V3;
 use crate::noise;
@@ -558,6 +558,8 @@ fn pose_end(subj: &Subject, i: &PoseIn, mut p: V3, b3: M3, cam: &mut Camera) {
 pub struct ChaseCamera {
     pub params: ChaseParams,
     pub st: State,
+    /// The executable's global at 0xd9a4a4: seconds the powerplay audio shake stayed above its decay threshold.
+    pub powerplay_accum: f32,
 }
 
 /// Target of the vertical smoothing rate: faster upward or downward, on the ground or in the air (`VerticalPositionChangeFractions`).
@@ -642,7 +644,7 @@ fn proximity_ratio(st: &State, p: &crate::chase_params::NemesisProximity) -> f32
 
 impl ChaseCamera {
     pub fn new(params: ChaseParams) -> ChaseCamera {
-        let mut c = ChaseCamera { params, st: State::new() };
+        let mut c = ChaseCamera { params, st: State::new(), powerplay_accum: 0.0 };
         c.st.set_f(0x390, 999.0);
         c
     }
@@ -661,11 +663,7 @@ impl ChaseCamera {
 
     /// Activation (0xa87ad0): the camera snaps behind the car (0xa87040), runs one update of 1/60 s, and clears the roll and the springs.
     pub fn reset(&mut self, subj: &Subject, cam: &mut Camera) {
-        self.reset_with(subj, &Inputs::default(), cam);
-    }
-
-    /// `reset` with the camera-object inputs in place.
-    pub fn reset_with(&mut self, subj: &Subject, inp: &Inputs, cam: &mut Camera) {
+        let inp = Inputs::default();
         self.st = State::new();
         inp.apply(&mut self.st);
         let p = &self.params;
@@ -708,7 +706,7 @@ impl ChaseCamera {
         }
         st.set_w(0x2cc, 5);
         let _ = dir;
-        self.update_with(dt, subj, inp, cam);
+        self.step(dt, subj, cam);
         let st = &mut self.st;
         st.set_f(0x210, 0.0);
         for b in [0x138, 0x15c, 0x180, 0x1b8, 0x1dc] {
@@ -728,9 +726,13 @@ impl ChaseCamera {
 
     /// `update` with the camera-object inputs (`Inputs`) the game writes before each update.
     pub fn update_with(&mut self, dt: f32, subj: &Subject, inp: &Inputs, cam: &mut Camera) {
+        inp.apply(&mut self.st);
+        self.step(dt, subj, cam);
+    }
+
+    fn step(&mut self, dt: f32, subj: &Subject, cam: &mut Camera) {
         let p = &self.params;
         let st = &mut self.st;
-        inp.apply(st);
         // course and yaw (0xaabef0, 0xaaace0, 0xaac3f0)
         let Some((dir, mut ang)) = course_follow(st, dt, subj, p) else { return };
         if subj.drifting {
@@ -871,6 +873,7 @@ impl ChaseCamera {
             }
             shake_position(st, dt, subj, kind, shake_params(p, kind), &mut cpos, &prev_basis, focal);
         }
+        powerplay_shake(st, &mut self.powerplay_accum, dt, p, &mut cpos, &prev_basis, focal);
         let (vx, vy, vz) = (focal[0] - cpos[0], focal[1] - cpos[1], focal[2] - cpos[2]);
 
         // look-ahead yaw into the turn (LookYaw)
@@ -952,7 +955,6 @@ impl ChaseCamera {
             st.set_f(0x2d4, 1.0);
         }
         st.set_f(0x2d0, phase);
-        st.set_f(0x2c8, st.f(0x2c8) + dt);
 
         // bump springs (idle without collision events) and the landing spring (0xa88820)
         spring::config(st, 0x1b8, 1.0, 20.0, 0.1, 3.0, 100.0);
@@ -991,8 +993,11 @@ impl ChaseCamera {
             noise::fbm_plain(phase + 20.0, persistence, sk.number_of_octaves) * amp_rad,
             noise::fbm_plain(phase + 40.0, persistence, sk.number_of_octaves) * amp_rad,
         ];
+        let mut ppos = cpos;
+        let mut roll_add = 0.0f32;
+        bump(st, dt, subj, p, &mut ppos, &mut roll_add);
         let i = PoseIn {
-            pos: cpos,
+            pos: ppos,
             view: [vx, vy, vz],
             look_sin: look_yaw.sin_x(),
             look_cos: look_yaw.cos_x(),
@@ -1004,13 +1009,16 @@ impl ChaseCamera {
             landing: st.f(0x19c),
             landing_pitch: ls.rest_length_to_pitch * st.f(0x19c),
         };
-        let (pp, mut b3) = pose_base(&i);
+        let (mut pp, mut b3) = pose_base(&i);
+        nemesis_shake(st, dt, p, roll_add, &mut b3);
         for kind in 0..3 {
             if kind == 1 && subj.drifting {
                 continue;
             }
             shake_roll(st, kind, &p.shake_collisions_car, &mut b3);
         }
+        powerplay_roll(st, p);
+        car_lean(st, dt, subj, p, &mut pp);
         pose_end(subj, &i, pp, b3, cam);
         let _ = pitch;
     }

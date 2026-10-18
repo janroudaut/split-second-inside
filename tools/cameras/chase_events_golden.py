@@ -123,6 +123,74 @@ def scenarios():
     for name, spec in (("coll_car", car), ("coll_env", env), ("coll_col", col), ("coll_mix", mix)):
         S[name] = Scenario(drive(110, hook=pulses(spec)), ck)
         S[name + "_roll"] = Scenario(drive(110, hook=pulses(spec)), ck, edits=roll)
+    # (a) bump springs (0xaac610, state 0x2a8): a contact at least 2 s after the previous one; criticality 1 (critical), 0.35 (under-damped
+    # nemesis truck); `*_over` forces SpringCriticality 1.6 / 2.5 / 0.7 (over-damped Car, Environment, under-damped Furniture) as coverage
+    bk = list(range(0x2A8, 0x2D8, 4))
+    over = {("Collision/Bump/Car", "SpringCriticality"): 1.6, ("Collision/Bump/Environment", "SpringCriticality"): 2.5,
+            ("Collision/Bump/Furniture", "SpringCriticality"): 0.7}
+    bcar = {(130, 134): (0, 6.0, 3.0), (260, 263): (0, 6.0, 1.5), (300, 303): (0, 6.0, 4.0)}
+    benv = {(130, 134): (1, 6.0, 2.5), (260, 263): (1, 6.0, 4.0)}
+    bmix = {(125, 128): (0, 6.0, 2.5), (255, 258): (1, 6.0, 3.0), (385, 388): (2, 6.0, 3.0), (515, 518): (3, 6.0, 3.0), (645, 648): (3, 6.0, 5.0)}
+
+    def air_flag(k0, flag, air):
+        def inner(k, f, ev):
+            if k >= k0:
+                f["flag_f1"], f["air_time"] = flag, air
+        return inner
+
+    def both(h1, h2):
+        return lambda k, f, ev: (h1(k, f, ev), h2(k, f, ev))
+
+    S["bump_car"] = Scenario(drive(360, hook=pulses(bcar)), bk)
+    S["bump_env"] = Scenario(drive(330, hook=pulses(benv)), bk)
+    S["bump_env_flag"] = Scenario(drive(330, hook=both(pulses(benv), air_flag(100, 1, 0.0))), bk)
+    S["bump_env_air"] = Scenario(drive(330, hook=both(pulses(benv), air_flag(100, 0, 1.6))), bk)
+    S["bump_mix"] = Scenario(drive(720, hook=pulses(bmix)), bk)
+    S["bump_mix_over"] = Scenario(drive(720, hook=pulses(bmix)), bk, edits=over)
+
+    # (a) nemesis proximity shake (0xaada70, state 0x390): distance to the nearest nemesis truck (shake inside ShakeMaxDistance = 15),
+    # time since a collision (0x3c4) in the grow/decay window; `*_grow` forces a 0.3 s grow time; `nem_bump` adds a nemesis-truck bump
+    # (its lateral position feeds the roll through mBankInheritanceFactorFromLateralBump)
+    nk = list(range(0x2A8, 0x3D8, 4))
+
+    def nemesis(dist_at, coll_at=None):
+        def hook(k, f, ev):
+            ev[0x390] = [dist_at(k)]
+            if coll_at:
+                ev[0x3C4] = [coll_at(k), 0.0]
+        return hook
+
+    def dist(k):
+        return 20.0 if k < 10 else 14.0 - 12.0 * min(1.0, (k - 10) / 80.0) if k < 140 else 3.0 + (k - 140) * 0.2
+
+    def coll(k):
+        return 1000.0 if k < 50 else ((k - 50) % 90) / 60.0
+
+    S["nem_shake"] = Scenario(drive(180, hook=nemesis(dist)), nk)
+    S["nem_collision"] = Scenario(drive(220, hook=nemesis(dist, coll)), nk)
+    S["nem_collision_grow"] = Scenario(drive(220, hook=nemesis(dist, coll)), nk, edits={("Nemesis Proximity/Collisions", "Time For Collision Shake To Grow"): 0.3})
+    S["nem_bump"] = Scenario(drive(300, hook=both(nemesis(lambda k: 8.0, lambda k: 1000.0 if k < 130 else (k - 130) / 60.0), pulses({(130, 134): (3, 6.0, 4.0)}))), nk)
+
+    # (a) powerplay audio shake (0xaadef0, 0xaae270, state 0x348, global 0xd9a4a4); `pp_roll` forces RollScale 0.5 and Smoothing 0.6
+    pk = list(range(0x348, 0x368, 4))
+
+    def level(k):
+        return 0.0 if k < 10 else min(1.0, 0.5 + (k - 10) * 0.01) if k < 80 else 1.0 if k < 260 else 0.8 if k < 330 else 0.0
+
+    def audio(k, f, ev):
+        ev[0x364] = [level(k)]
+
+    S["pp_ramp"] = Scenario(drive(400, hook=audio), pk)
+    S["pp_roll"] = Scenario(drive(400, hook=audio), pk, edits={("Shake/PowerplayAudio", "RollScale"): 0.5, ("Shake/PowerplayAudio", "Smoothing"): 0.6})
+
+    # (a) Collision/CarVsVarLean (disabled in the shipped data): forced on, contacts of cars on both sides
+    lk = list(range(0x368, 0x384, 4))
+    lean = {(10, 13): (0, 6.0, 1.0), (40, 43): (0, 6.0, 1.0), (50, 52): (0, 6.0, 1.0), (120, 123): (0, 6.0, 1.0)}
+
+    def side(k, f, ev):
+        f["near_rel"] = (0.7 if k < 45 else -0.7, 0.2, 1.5)
+
+    S["lean"] = Scenario(drive(220, hook=both(pulses(lean), side)), lk, edits={("Collision/CarVsVarLean", "Enabled"): "true"})
     return S
 
 
@@ -178,8 +246,8 @@ def line(dt, f, ev, out, words, keys):
 
 
 def texts(only=None):
+    """Yields (path, text) per scenario file."""
     params = G.perturbed_params()
-    files = {}
     for name, sc in scenarios().items():
         if only and name not in only:
             continue
@@ -191,14 +259,13 @@ def texts(only=None):
             txt += "reset " + " ".join("o%d=%s" % (i, hx(v)) for i, v in enumerate(ro)) + " " + " ".join(
                 "s%x=%s" % (a, hx(w)) for a, w in zip(sc.keys, rw) if w) + "\n"
             txt += "\n".join(line(dt, f, ev, out, w, sc.keys) for dt, f, ev, out, w in rows) + "\n"
-            files[os.path.join(OUT, "chase-ev-%s-%s.tsv" % (name, tag))] = txt
-    return files
+            yield os.path.join(OUT, "chase-ev-%s-%s.tsv" % (name, tag)), txt
 
 
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "write"
     only = [a.split("=")[1].split(",") for a in sys.argv if a.startswith("--only=")]
-    for path, txt in texts(only[0] if only else None).items():
+    for path, txt in texts(only[0] if only else None):
         if mode == "write":
             open(path, "w").write(txt)
         elif not os.path.exists(path) or open(path).read() != txt:
