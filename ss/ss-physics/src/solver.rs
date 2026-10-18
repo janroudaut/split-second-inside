@@ -20,13 +20,15 @@ pub struct Row {
     pub parent: Option<(usize, usize, f32)>,
     /// Relative softness (constraint force mixing): 0 = hard row.
     pub soft: f32,
+    /// Inverse mass and inertia scales of bodies `a` and `b` for this row (`hkpResponseModifier::setInvMassScalingForContact`, exe `0xb0a950`).
+    pub scale: [f32; 2],
     eff: f32,
     gamma: f32,
 }
 
 impl Row {
     pub fn new(a: usize, b: usize, la: V3, aa: V3, lb: V3, ab: V3, target: f32, lo: f32, hi: f32) -> Row {
-        Row { a, b, la, aa, lb, ab, target, lo, hi, acc: 0.0, parent: None, soft: 0.0, eff: 0.0, gamma: 0.0 }
+        Row { a, b, la, aa, lb, ab, target, lo, hi, acc: 0.0, parent: None, soft: 0.0, scale: [1.0, 1.0], eff: 0.0, gamma: 0.0 }
     }
 }
 
@@ -47,11 +49,11 @@ fn jv(r: &Row, bodies: &[Body]) -> f32 {
 
 fn apply(r: &Row, bodies: &mut [Body], iw: &[M3], l: f32) {
     let a = &mut bodies[r.a];
-    a.lin_vel += r.la * (l * a.inv_mass);
-    a.ang_vel += iw[r.a].mul_v(r.aa) * l;
+    a.lin_vel += r.la * (l * (a.inv_mass * r.scale[0]));
+    a.ang_vel += iw[r.a].mul_v(r.aa) * (l * r.scale[0]);
     let b = &mut bodies[r.b];
-    b.lin_vel += r.lb * (l * b.inv_mass);
-    b.ang_vel += iw[r.b].mul_v(r.ab) * l;
+    b.lin_vel += r.lb * (l * (b.inv_mass * r.scale[1]));
+    b.ang_vel += iw[r.b].mul_v(r.ab) * (l * r.scale[1]);
 }
 
 /// Solves `rows` in order, `iterations` times. Rows keep their accumulated impulse (read it back for warm starting next step).
@@ -59,7 +61,11 @@ pub fn solve(bodies: &mut [Body], rows: &mut [Row], iterations: u32, omega: f32)
     let iw: Vec<M3> = bodies.iter().map(inv_inertia_world).collect();
     for r in rows.iter_mut() {
         let (a, b) = (&bodies[r.a], &bodies[r.b]);
-        let k = a.inv_mass * r.la.len2() + r.aa.dot(iw[r.a].mul_v(r.aa)) + b.inv_mass * r.lb.len2() + r.ab.dot(iw[r.b].mul_v(r.ab));
+        let k = if r.scale == [1.0, 1.0] {
+            a.inv_mass * r.la.len2() + r.aa.dot(iw[r.a].mul_v(r.aa)) + b.inv_mass * r.lb.len2() + r.ab.dot(iw[r.b].mul_v(r.ab))
+        } else {
+            r.scale[0] * (a.inv_mass * r.la.len2() + r.aa.dot(iw[r.a].mul_v(r.aa))) + r.scale[1] * (b.inv_mass * r.lb.len2() + r.ab.dot(iw[r.b].mul_v(r.ab)))
+        };
         r.eff = if k > 1e-20 { 1.0 / (k * (1.0 + r.soft)) } else { 0.0 };
         r.gamma = k * r.soft;
     }

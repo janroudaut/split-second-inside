@@ -9,7 +9,8 @@ use crate::config::*;
 use crate::constraint::{Constraint, ConstraintKind};
 use crate::contact::*;
 use crate::filter::{layer, CollisionFilter};
-use crate::math::{Aabb, V3};
+use crate::math::{v3, Aabb, Quat, V3};
+use crate::motion_step::{step as motion_step, Motion, StepInfo, DEFAULT_MAX_SPEED_INDEX};
 use crate::narrow::{collide, ContactPoint};
 use crate::solver::{solve, Row};
 use crate::tables::COLLISION_TYPE;
@@ -255,6 +256,9 @@ impl World {
             friction: p.friction,
             restitution: p.restitution,
             reject: false,
+            mass: [a.mass(), b.mass()],
+            motion: [a.motion, b.motion],
+            inv_mass_scale: [1.0, 1.0],
             impulse: p.lam_n,
         }
     }
@@ -376,6 +380,9 @@ impl World {
             q.friction = e.friction;
             q.restitution = e.restitution;
             q.rejected = e.reject;
+            if e.inv_mass_scale != [1.0, 1.0] {
+                self.manifolds.get_mut(&k).unwrap().inv_mass_scale = Some(e.inv_mass_scale);
+            }
         }
     }
 
@@ -438,6 +445,11 @@ impl World {
             for (q, r) in fr.iter_mut().enumerate() {
                 r.acc = m.lam_t[q];
             }
+            if let Some(sc) = m.inv_mass_scale {
+                for r in normals.iter_mut().chain(fr.iter_mut()) {
+                    r.scale = sc;
+                }
+            }
             groups.push(ManifoldRows { key: k, points: idx, normals, fr, mu, spread, fric_row: 0, first_normal: 0 });
         }
         let base = rows.len();
@@ -498,8 +510,26 @@ impl World {
             }
             let rest = if self.cfg.continuous && self.bodies[i].continuous && self.bodies[i].is_dynamic() { self.continuous_move(i, dt, &snap) } else { dt };
             let b = &mut self.bodies[i];
-            b.tf.pos += b.lin_vel * rest;
-            b.tf.rot = b.tf.rot.integrate(b.ang_vel, dt);
+            let start = b.tf.pos;
+            let mut m = Motion {
+                rotation: [[0.0; 4]; 3],
+                origin: [0.0; 4],
+                prev_pos: [0.0; 4],
+                pos: [start.x, start.y, start.z, 0.0],
+                prev_quat: [0.0; 4],
+                quat: [b.tf.rot.x, b.tf.rot.y, b.tf.rot.z, b.tf.rot.w],
+                com: [0.0; 4],
+                swept: [0.0; 4],
+                max_linear: DEFAULT_MAX_SPEED_INDEX,
+                max_angular: DEFAULT_MAX_SPEED_INDEX,
+                lin: [b.lin_vel.x, b.lin_vel.y, b.lin_vel.z, 0.0],
+                ang: [b.ang_vel.x, b.ang_vel.y, b.ang_vel.z, 0.0],
+            };
+            motion_step(&mut m, &StepInfo { t0: 0.0, t1: dt, dt, inv_dt: 1.0 / dt });
+            b.lin_vel = v3(m.lin[0], m.lin[1], m.lin[2]);
+            b.ang_vel = v3(m.ang[0], m.ang[1], m.ang[2]);
+            b.tf.pos = if rest == dt { v3(m.pos[0], m.pos[1], m.pos[2]) } else { start + b.lin_vel * rest };
+            b.tf.rot = Quat { x: m.quat[0], y: m.quat[1], z: m.quat[2], w: m.quat[3] };
         }
     }
 

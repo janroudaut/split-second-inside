@@ -43,6 +43,8 @@ pub struct Manifold {
     pub points: Vec<Point>,
     /// Accumulated friction impulses of the last solve: two tangents and the twist about the normal.
     pub lam_t: [f32; 3],
+    /// Inverse-mass scales of the pair set by a listener; they live as long as the manifold.
+    pub inv_mass_scale: Option<[f32; 2]>,
     pub(crate) next_id: u32,
 }
 
@@ -150,8 +152,14 @@ pub struct ContactEvent {
     /// Writable in `contact_added`: the mixed material the solver will use.
     pub friction: f32,
     pub restitution: f32,
+    /// Mass (0 for a body that does not move) and motion type of bodies A and B.
+    pub mass: [f32; 2],
+    pub motion: [crate::body::MotionType; 2],
     /// Writable in `contact_added`: drop this point (the chassis filter, slot 5).
     pub reject: bool,
+    /// Writable in `contact_added`: scales of the inverse mass and inertia of bodies A and B for every row of this pair's manifold
+    /// (`setInvMassScalingForContact`, exe `0xb0a950`); `[1, 1]` leaves a previously set scale in place.
+    pub inv_mass_scale: [f32; 2],
     /// Normal impulse applied in the last solve (`confirmed` only).
     pub impulse: f32,
 }

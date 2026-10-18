@@ -327,3 +327,32 @@ fn shipped_world_uses_the_constants_of_the_exe() {
     assert_eq!(w.dt, 1.0 / 60.0);
     assert_eq!(FAMILY_HEAVY.mass, Some(50.0));
 }
+
+struct Scale([f32; 2]);
+
+impl ContactListener for Scale {
+    fn contact_added(&mut self, e: &mut ContactEvent) {
+        e.inv_mass_scale = self.0;
+    }
+}
+
+/// `hkpResponseModifier::setInvMassScalingForContact` (exe `0xb0a950`): scaling A's inverse mass to 0 makes A unmovable for that pair.
+#[test]
+fn listener_inverse_mass_scale_makes_one_side_unmovable() {
+    let run = |scale: Option<[f32; 2]>| {
+        let mut w = World::shipped();
+        if let Some(s) = scale {
+            w.set_listener(Some(Box::new(Scale(s))));
+        }
+        let a = w.add_body(BodyDesc::dynamic(Shape::Sphere { radius: 0.5 }, Tf::at(v3(-0.6, 5.0, 0.0)), 1.0).layer(info(2, 0)));
+        let b = w.add_body(BodyDesc::dynamic(Shape::Sphere { radius: 0.5 }, Tf::at(v3(0.6, 5.0, 0.0)), 1.0).layer(info(2, 0)));
+        w.set_velocity(a, v3(5.0, 0.0, 0.0), V3::ZERO);
+        step_n(&mut w, 12);
+        (w.body(a).lin_vel.x, w.body(b).lin_vel.x)
+    };
+    let (a_plain, b_plain) = run(None);
+    let (a_fixed, b_fixed) = run(Some([0.0, 1.0]));
+    assert!(a_plain < 4.0 && b_plain > 0.8, "plain: {a_plain} {b_plain}");
+    assert!(a_fixed > 4.9, "A keeps its speed when its inverse mass is scaled to 0: {a_fixed}");
+    assert!(b_fixed > b_plain + 0.5, "B takes the whole impulse: {b_fixed} vs {b_plain}");
+}
