@@ -574,3 +574,11 @@ Chronological. Format: *what happened → cause → fix*.
 453. **Wrong figures in docs/47 at first (front-end)**: 71 cars (actually 84) and about 70 banks (actually 80). Fixed.
 454. **Ghidra headless project lock error (front-end)**: a concurrent run hit it once; retried.
 455. **Stray copy under `/tmp` (front-end)**: `sandbox_base.rs` removed; scratch belongs in `scratchpad/`.
+456. **Rotation kind 2 read as one 15-bit field stream (powerplays)**: the 48-bit form is three 16-bit words, spare bits carry the shift and the sign. Fixed.
+457. **Polar32 scattered pieces (powerplays)**: the 10-bit field is the norm of the vector part, not |w|; a zero word is the identity.
+458. **Header check failed on 317 animations (powerplays)**: 30 fps was assumed; frameDuration is 1/30 or 1/24 and a 2-frame clip has frameDuration = duration.
+459. **Skinned pieces drawn but invisible (powerplays)**: node boxes are bind-space, so frustum culling dropped the posed vertices; `no_cull` for these scenes.
+460. **Skinning hypothesis tests misled (powerplays)**: a 'coherence near other pieces' test passed on raw vertices because bone-local pieces overlap near the origin; judged on the assembled shape and the shader instead.
+461. **Scripted events never fired (powerplays)**: the entry window test was applied to EventEntry (End < Start); fire once at Timer_Start.
+462. **`pkill -f dec.sh` killed the agent's own shell (powerplays)**: a self-matching pattern; the first commit of the sandbox hooks was also at risk of mixing with a foreign `scene.rs` rewrite and was avoided by building index blobs from HEAD.
+463. **`0x814200` taken for ModelOffset handling (powerplays)**: it is the draw-distance setter; corrected in the fork's notes and docs/46.
