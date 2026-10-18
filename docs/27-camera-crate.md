@@ -19,6 +19,8 @@ setter offsets, constants) or by a Rust test on the extracted data; **[inf]** de
 | `src/behaviors.rs` | `Behavior` trait, `Tripod` stack, 16 behaviors |
 | `src/blender.rs` | linear, non-linear and orbital blends |
 | `src/layers.rs`, `src/director.rs`, `src/params_text.rs` | modes, styles, plan grammar and the `.params` text reader |
+| `src/spline.rs`, `src/subject.rs`, `src/seq.rs` | splines (Catmull-Rom by arc length, squad rotations), subjects, the subject-relative behaviors and base cameras (section 9) |
+| `src/rig.rs`, `src/takedown.rs` | camera library of a level (xml, data, splines), sequence player, takedown director (sections 9 and 10) |
 
 The generator is `tools/cameras/gen_params.py` (`--check` compares with the committed file). Field types are measured in the
 2,791 sections when the class has data and inferred from the name otherwise ([inf]: 38 classes have no section). Defaults are zero,
@@ -117,9 +119,9 @@ everywhere in the shipped data).
 
 | Item | Question |
 |---|---|
-| Spline geometry | node format and construction (`0xa53440`, `0xa53760`: Catmull-Rom basis, 29 samples per segment, arc-length reparametrisation) read only in outline; the crate takes a `Spline` trait object |
-| Base cameras on subjects, subject managers | `FixedToSubject`, `OffsetToSubject`, `LookAt*`, `Orbit*`, `Damping`, `SpringToIdealPos`, `Human*`, `Bonnet/Bumper` need `cGameCameraSubjectManager` |
-| `FixedToWorld` application | `UseSetPosition/UseSetOrientation` semantics and the quaternion field order are [inf] (implemented as base camera) |
+| ~~Spline geometry~~ | done, section 9.1 |
+| Base cameras on subjects | `FixedToSubject`, `OffsetToSubject`, `LookAt`, `LookAtThirds`, `Damping`, `FixedToSpline`, `FollowSpline`, `FixedToWorld` done (section 9.2); `Orbit*`, `LookAtSubject`, `LookAtPointInFrontOfSubject`, `SpringToIdealPos`, `Human*`, `AutoZoom` not read; the subject ids other than 0 are [?] |
+| ~~`FixedToWorld` application~~ | corrected: the flags were read inverted (section 9.2) |
 | ShakeV2 oscillator | per-axis randomly re-seeded sine pulses (`0xa577b0`, uses the game RNG `0x576540`) |
 | Effects | blur, bloom, DOF, fade, vignette, SS motion blur, tone mapper, colour cube: parameters generated, no behavior (renderer territory) |
 | Stack order, load order | `cCameraDataManager`, which behaviors stack for a style, default parameter values |
@@ -138,3 +140,65 @@ everywhere in the shipped data).
 
 - `specs/checks/check_camera_crate.py`: generated file equals the generator output and `camera-classes.tsv`; 16 update slots and 3 blend slots at the cited addresses; 20 setters (parameter-to-offset mapping); hash multipliers, `2^-30`, `60/0.01/100/20/40`, `0.75`, the 0.2 floor, `0.575`; forbid(unsafe), no I/O, `cargo test`, wasm32 check. When the shared workspace does not load (another crate unfinished), it runs cargo in an isolated one-member workspace.
 - `ss/ss-camera/tests/camera.rs`: 22 tests with analytic expectations (roll quarter turn, dolly, ramp mid-point, near floor, drift cap, time-warp total, rail fractions, spring convergence, noise layer composition, quaternion round trip, blend ends, director grammar, CrashMode figures).
+
+## 9. Scripted cameras and the race sequences
+
+Marks as above. **Replayed** means: the original function ran on the interpreter (`tools/vehicle/emu.py`, oracle `tools/cameras/seq_oracle.py`, vectors `specs/data/seq-golden-*.tsv` made by `tools/cameras/seq_golden.py` from seeded synthetic inputs, so no game text is stored) and `ss-camera/tests/seq_golden.rs` compares the Rust output; [`specs/checks/check_seq_camera.py`](../specs/checks/check_seq_camera.py) regenerates the vectors, checks the addresses, the setter offsets and the data.
+
+### 9.1 Splines (`spline.rs`)
+
+```text
+camerasplines.xml
+<Spline ID="904147234" Length="107.60235">          ID unsigned; the camera data hold it as signed 32 bit (-1 = none)
+  <Transform> Row0..Row2 rotation, Row3 translation </Transform>     applied to every sample (190 of 973 splines translate)
+  <Control_Point ID=".." SegmentLength="58.03">                      length of the segment to the next point
+    <Transform> Row0..Row2 rotation rows, Row3 position </Transform>
+```
+
+- **[obs, replayed]** `Spline::sample(distance)` = `0xa54f20`: segments are skipped by cumulative `SegmentLength`, the curve of segment `i` is the uniform Catmull-Rom of `p[i-1], p[i], p[i+1], p[i+2]` (the ends repeat), walked in steps of `0.01` (`0xbc07ac`) adding chords until the distance is reached, the last step interpolated; past the cumulative length the last control point is returned raw (without the spline transform). Position error `8e-6` (random rotation and translation of the spline included), rotation `6e-7` against the executable.
+- **[obs, replayed]** `Spline::sample_fraction(f)` = `0xa53760`, the evaluator of the rail behavior: the segment comes from the same cumulative lengths, then the fraction is turned into a parameter through a table of 29 chords (`t = k/29`, `0xc52a14`) whose own total length scales the target. It differs from `0xa54f20` (not the same curve parameterisation): error `2e-6`.
+- **[obs]** `SegmentLength` of the data equals the 100-step chord sum on 1,377 of 1,385 segments (the other eight are near-degenerate): the shipped lengths were made by this evaluator.
+- **[inf, replayed]** Rotation = squad of the four control rotations (`0xa531d0`, `0xa52fd0`, `0xa52e60`: hemisphere fix by negation, `s_i = q_i exp(-(log(q_i^-1 q_{i+1}) + log(q_i^-1 q_{i-1}))/4)`, `slerp(slerp(q1,q2,t), slerp(s1,s2,t), 2t(1-t))`): matches the executable to `6e-7`, so the reading is right even though only the structure of the code was followed.
+
+### 9.2 Behaviors and base cameras (`seq.rs`, `behaviors.rs`), all replayed
+
+| class | function | maths | worst error |
+|---|---|---|---|
+| `OffsetToSubject` | `0xa60d20` | position = subject position + camera position in the subject's rotation rows; camera rows times that rotation; slot `SubjectID`, else slot 0, else nothing | 2e-6 |
+| `LookAt` | `0xa59280` | clock += dt; look basis (`0xa59280` via `0x576600`, up = +y) towards the subject; the previous orientation is kept until `Delay`, then slerped to the look over `Transition`; then moves `Offset` along forward. The `EnableLimits` path is not ported (off in every shipped race sequence) | 7e-7 |
+| `LookAtThirds` | `0xa59950` | look basis, then `Rx(fov/6) Ry(hfov/6)` with signs from the jump table `0xa59b00` (third 1: yaw negated, 2: none, 3: both, 4: pitch negated), `hfov = 2 atan(tan(fov/2) 16/9)` | 3e-7 |
+| `Damping` | `0xa5bdf0` | critically damped spring (`0xa58360`, zeta 1, omega 1/PosTau) on the position, per-frame slerp factor `OrientationTau` (not dt based), FoV blend that also uses `OrientationTau` (the executable never reads `FOVTau`) | 4e-7 |
+| `FollowSpline` | `0xa609b0` | **writes the spline rotation too** (the first port set the position only), `0xa53760` | 2e-6 |
+| `FixedToWorld` base | `0xa62e10` | data position/orientation when neither `InitFromPreviousCam` (+0x78) nor `UseSet*` (+0x79, +0x7a) is set, else the values set at run time; FoV from the data unless `InitFromPreviousCam`; copies the 4:3 value and `Range` (camera +0x54). **The first port had the flags inverted** | 0 |
+| `FixedToSpline` base | `0xa630e0` | clock += dt; `0xa54f20` at `length * clock/TimeToTraverse` (animated form: position and rotation from the spline), progress 1.0 at the end, loop restarts | 6e-6 |
+| `FixedToSubject` base | `0xa63a40` | `Offset * OffsetScale` in a rotation chosen by the flags (subject's, identity, heading of the subject, heading of its velocity, look basis of its horizontal forward), the data quaternion as own orientation, `FixToWorldOnInit` freezes the first frame; camera `+0x4c` = distance along the view axis to the horizontal plane of the subject (1000 m ray, `0x448920`) times 1000 | 1e-5 |
+
+Common facts: **[obs]** every subject behavior takes the camera and the 16-slot subject array of the camera object (`+0xac`); a missing id falls back to slot 0; **[obs]** a new camera inherits subject 0 from the camera it replaces (`0xa4fe50` copies `[previous+0xac]`), so subject 0 is the player's car during a race; the ids 1..15 are filled for powerplay sequences from `powerplaycamerasubjects.xml` (animation bones). The ids 15 and 19 of the start cameras are never filled in a race and fall back to slot 0 **[inf]**. **[inf]** the stack runs in file order after the base camera (the data read in `cameras.xml` order give coherent chains: spline offset, subject transform, look-at, damping, zoom, shakes).
+
+### 9.3 Library, sequences and player (`rig.rs`)
+
+A level's cameras are `<Camera Type=.. Data="<n>.params" FriendlyName=..>` nodes with `<Behavior>` children (`Cameras.xml`), their data are `Cameras/Data/<n>.params` groups, their splines `camerasplines.xml`. In the archives these files are hashed entries without readable names, so the sandbox tells them apart by content (`ss-sandbox/src/intro.rs`).
+
+- **[obs]** The exe loads `Cameras/GameModes/%s/%s/Cameras.xml` and four deeper variants (strings `0xc59760..0xc59880`) and `%s/CameraSplines.xml` from the same folder: camera sets exist per game mode, level, vehicle and nemesis truck. The same camera and data names carry **different values per set** (rear shot field of view 24.2, 49.3 or higher; spline y offset +3.8 for tall vehicles, +0.1 for low ones): 23 resident files define `startline_p` with 12 distinct shot lists. The folder names are not recoverable by hash search (only `Cameras/GameModes/Online/{Race,Elimination,NemesisBattle}/...` resolve), so a set cannot be chosen by name.
+- **[obs]** Sequences are `/CameraDirector/PowerplaySequenceDirector/<name>/ShotN` groups: `Enabled`, `Start Time`, `Transition Length`, `Non Linear Transition`, `zb; Use Friendly Name`, `zc; Friendly Name`, plus `Sequence Length` and `Loop Sequence` on the sequence. A shot with `Use Friendly Name` false is **the player's camera**: `startline_p` ends with such a shot (start 3.0 s, transition 1.5 s, non-linear), which blends the picture back to the chase camera (`SequencePlayer`, `blender::non_linear`). Names used by the five race levels: `intro_p` (12 s, looping), `startline_p`, `finishline_p` (5.5 s), `outro_p` (18 s, plus `Intro Camera` fields not modelled).
+- **[obs, check]** over the 5 race levels 1,783 enabled shots, 1,777 cameras and 8,814 data names resolve; the only dangling reference of the shipped data is the outro camera `ListingShipOutroShot3` (6 levels).
+- **[inf]** a shot restarts its camera when it becomes active and stays up until the next enabled shot starts; during a transition the previous camera keeps running.
+- Not ported: `ShakeV2Behavior` oscillator (skipped, listed in `Rig::skipped`), the effect behaviors (vignette, depth of field, blur, fade, motion blur, bloom: kept as `Rig::effects` parameters for the renderer), `LookAt` limits, the `Intro Camera` of `outro_p`.
+
+### 9.4 The race start on the original (observed from outside)
+
+Captured by walking the original to a Saison race on airport_test_03 and taking screenshots (`tools/ref`, measured numbers in `tools/ref/measurements.tsv`): after the logo flash the picture is **letterboxed (bars 12.75 percent of the height each)** and cuts through close, low, wide shots of the player's car on the grid (a long-lens side shot, a wide wheel/bumper shot, a wide rear three-quarter shot), then blends into the chase view and the bars go away at about 4.5 s: this is `startline_p` of the resident set that matches (`FarLookat1`, `BumperShot1`, `RearShot1`, then no camera, 5.0 s). The car then rolls to the start plate and **waits about 49 s with the HUD up and the gantry lights at red crosses** before leaving (the walk sent no key); the 3-2-1 of the port's countdown is not what the original shows in that state **[?]**.
+
+Port (`--intro`, race mode): `Options.intro` plays `startline_p` for its 5.0 s (`Race::pre` = 300 ticks, controls locked, countdown after), the `ORIGINAL_SET` of resident entries picked by content (rear shot 49 degrees, bumper 71, far 24, spline of the 3-file class; chosen because the renders agree with the captured shots: low rear three-quarter view with the wing at the right), subject 0 = the player's car, the letterbox drawn by `ss_sandbox::letterbox` in the offscreen and window paths, the chase camera cut in when the sequence ends (it was running underneath and is the blend target). Rendered with `ss-native --level airport_test_03 --slot 1 --intro --png 330 --every 15`.
+
+### 9.5 The "grid camera" of d6 and e0 does not exist
+
+`scratchpad/ref/d6.png` and `e0.png` (docs/40 section 13) were described as a grid camera higher and wider than the chase camera. Findings: **[obs]** the capture shows the player camera at rest after the car rolled in (same framing as 20 later frames); **[obs]** no data of a grid camera exists (no `StartGrid` camera, no `PreRace` camera in any camera file; `Start Grid` is only a post-processing state). What differs from the port is measured, not a different camera: at 16:10 the car and gantry are **1.19 times (width) and 1.23 times (height) larger** than the port's chase camera for the same slot count; the chase files give at most 1.03 times at rest (`SupercarChase`), so the surplus is the car model (a different, larger car than Musclecar_12), the level layout (a different subtrack: the gantry stands near the grid and the billboards of the port are absent) and possibly the field-of-view rule: a vertical angle taken literally on a 16:10 window instead of the 16:9 reference of decision C4 enlarges everything by 1.11 **[?]**; to settle it capture the same car and subtrack. The sandbox keeps the chase camera at the grid.
+
+## 10. The takedown director (`takedown.rs`)
+
+**[obs]** (structure of the code, docs/review/07 section 5): the player camera mode (`0xab3c40`) returns mode 5 when `0xab2c60` found an active type-4 marker and the trigger flag is up; the sequence comes from a sorted `(crc, entry)` table by CRC-32 of its name (seed all ones, no final inversion, the standard table at `0xbc53d8`: `crc32("123456789") = !0xcbf43926` in the test), first `%s%d` when the count is above one, then the bare name **[inf: a variant per number of wrecked cars]**; `0xab2a20` caps the replay at `min(3.0 s, (350 - age) * dt)`. The library plays the takedown scenarios with the time cut only: 333 active shots of the 108 scenarios, **204 select a camera by name and play now**, the style classes (`Powerplay Detonation` 53, `Scrolling` 2, `Closest Trackside` 1, `Tumble Cam` 7) pick among cameras by geometry **[?]**. On the airport library 99 scenarios load, 28 start with a camera that builds. The rewind frames of a shot are `ss-rewind::rule`; the hand-back timers `ss-rewind::handback`. The loop of `0xab3c40` over candidate cars (`0xab1700`) is still **[?]**.
+
+## 11. Checks added
+
+`specs/checks/check_seq_camera.py` (26 statements: slots, setter offsets, constants, data resolution over 5 levels and 23 resident variants, spline lengths, golden regeneration, `cargo test`, wasm32) and `ss-camera/tests/{seq_golden,sequences,takedown}.rs`.

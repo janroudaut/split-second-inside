@@ -62,6 +62,8 @@ Samplers are bound by the pixel sampler register (`Binding::code_register`, IRDS
 
 **[obs]** The follow camera is the game's own `cChaseCamera` (`ss_camera::chase`, docs/27 section 8), built from the `ChaseCamFile` of the car (MuscleChaseLowEnd for Musclecar_12, read from `resident.ark`) and fed each tick with a `Subject` taken from the simulated car. An earlier version used a `SpringToLocation` stand-in with inferred offsets (6 m / 2.2 m / 55 deg) on the wrong belief that the chase class had no data: the files were unnamed, not absent. The camera is updated once per tick and interpolated between the last two ticks with `Camera::lerp`, the car pose with `StatePair<Transform>` (decision C9).
 
+**[obs]** `--intro` (race mode) plays the level's start cinematic before the countdown (`ss_sandbox::intro`, docs/27 section 9): the scripted cameras of `startline_p` for 5.0 s under a letterbox, then the chase camera (running underneath the whole time) takes over through the sequence's own blend. The sim holds the car (`Race::pre` = 300 ticks), so the replay of a run without `--intro` is untouched. There is **no separate grid camera**: the `d6`/`e0` pictures of docs/40 are the chase camera at rest (docs/27 section 9.5).
+
 **[obs]** The keyboard is a virtual pad (`PadEvent`s on pad 1000) polled with the physical pads through `EventInput`; the first pad drives. `ss_pad::pump` is called each frame as in the platform loops of docs/32.
 
 ### 6a. The pad directions were wrong: the picture was mirrored
