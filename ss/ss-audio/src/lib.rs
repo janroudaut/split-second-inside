@@ -1,10 +1,16 @@
-//! Playback core of the port: mixing, 3D positioning, the event/parameter model and the engine
-//! sound. No I/O; the output device sits behind [`backend::AudioBackend`].
+//! Playback core of the port: mixing, 3D positioning, the event/parameter model, the engine sound and the
+//! game-facing director ([`game::GameAudio`], docs/42 section 5). No device access; the output device sits
+//! behind [`backend::AudioBackend`].
 #![forbid(unsafe_code)]
 
 pub mod backend;
+pub mod bank;
 pub mod engine;
 pub mod event;
+pub mod feed;
+pub mod game;
 pub mod mixer;
+pub mod music;
 pub mod spatial;
+pub mod synth;
 pub mod wav;

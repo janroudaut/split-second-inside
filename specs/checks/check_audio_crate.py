@@ -147,9 +147,10 @@ check("sweep spectrum: dominant peak / playback ratio stays between 33 and 48 Hz
 
 # --- crate hygiene ----------------------------------------------------------------------------------------------------
 src = "".join(open(p).read() for p in glob.glob(SS + "/ss-audio/src/*.rs"))
-check("ss-audio: forbid(unsafe_code), no std::fs/net/thread/time in the library, no dependencies",
+deps = re.search(r"\[dependencies\](.*?)(\n\[|\Z)", open(SS + "/ss-audio/Cargo.toml").read(), re.S).group(1)
+check("ss-audio: forbid(unsafe_code), no std::fs/net/thread/time in the library, the only dependency is ss-audio-formats (bytes in, samples out)",
       "#![forbid(unsafe_code)]" in src and not re.search(r"std::(fs|net|thread|time)|File::|println!", src)
-      and "[dependencies]" not in open(SS + "/ss-audio/Cargo.toml").read().replace("[dev-dependencies]", ""), "")
+      and re.findall(r"^(\S+) =", deps, re.M) == ["ss-audio-formats"], "")
 r = cargo("check", "-q", "-p", "ss-audio", "--target", "wasm32-unknown-unknown")
 check("ss-audio builds for wasm32", r.returncode == 0, r.stderr[-200:])
 if "x86_64-pc-windows-gnu" in subprocess.run(["rustup", "target", "list", "--installed"], capture_output=True, text=True).stdout:
@@ -158,5 +159,5 @@ if "x86_64-pc-windows-gnu" in subprocess.run(["rustup", "target", "list", "--ins
 else:
     print("SKIP windows-gnu target not installed")
 r = cargo("test", "-q", "-p", "ss-audio")
-check("ss-audio unit tests pass", r.returncode == 0 and "10 passed" in r.stdout + r.stderr, (r.stdout + r.stderr)[-200:])
+check("ss-audio unit tests pass (the 10 of the playback core and those of docs/42 section 5)", r.returncode == 0 and int(re.search(r"(\d+) passed", r.stdout + r.stderr).group(1)) >= 10, (r.stdout + r.stderr)[-200:])
 done()

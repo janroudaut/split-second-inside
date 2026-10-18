@@ -3,5 +3,5 @@ name = "ss-audio"
 version.workspace = true
 edition.workspace = true
 
-[dev-dependencies]
+[dependencies]
 ss-audio-formats = { path = "../ss-audio-formats" }

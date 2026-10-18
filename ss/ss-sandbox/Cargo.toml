@@ -22,6 +22,8 @@ ss-ai = { path = "../ss-ai" }
 ss-powerplay = { path = "../ss-powerplay" }
 ss-frontend = { path = "../ss-frontend" }
 ss-settings = { path = "../ss-settings" }
+ss-audio = { path = "../ss-audio" }
+ss-audio-formats = { path = "../ss-audio-formats" }
 
 [dev-dependencies.ss-shader]
 path = "../ss-shader"

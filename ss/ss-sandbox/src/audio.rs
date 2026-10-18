@@ -1,0 +1,156 @@
+//! The sound feed of the slice (docs/42 section 5): turns the car and race state of a tick into an [`ss_audio::feed::Feed`].
+//! The engine RPM is computed here from the car's Tonic gear tables (resident archive), so the player only needs the feed.
+use crate::archives::{entry, Archives};
+use crate::session::Session;
+use ss_audio::engine::{EngineModel, GearTable};
+use ss_audio::feed::{Cue, Feed, Impact, ImpactKind};
+use ss_audio::spatial::Listener;
+use ss_audio_formats::EngineStates;
+
+/// Speed change of the car body in one tick (m/s) above which it counts as an impact. **[inf]**: the original asks the chassis callback
+/// (`0x8c7570`, event records) and starts its sound emitter from the filter (`0x8c67f0`); the slice does not route contacts to the callback.
+pub const IMPACT_DV: f32 = 3.0;
+/// Fall speed (m/s) when the wheels touch down again above which a landing is heard. **[inf]**
+pub const LANDING_VY: f32 = 3.0;
+/// Sideways speed (mph) where the tyres start to slip and where they are fully slipping. **[inf]**
+pub const SLIP_MPH: (f32, f32) = (3.0, 23.0);
+
+pub struct Feeder {
+    model: EngineModel,
+    prev_vel: Option<[f32; 3]>,
+    airborne: u32,
+    /// Which engine files fed the gear table, for the report.
+    pub sources: Vec<String>,
+    last_vy: f32,
+}
+
+/// `Audio/Tonic/_CartypeSpecific/<Type>_States.xml` of a car: the type is the car name up to its number (`musclecar` is `Muscle`).
+pub fn car_type(car: &str) -> &str {
+    match car.split('_').next().unwrap_or("") {
+        "musclecar" | "muscle" | "muscle2" => "muscle",
+        "hypercar" | "hypercar2" => "hypercar",
+        "truck" | "truck2" => "truck",
+        _ => "supercar",
+    }
+}
+
+fn bundle_files(xml: &str) -> Vec<String> {
+    xml.split("Filename=\"").skip(1).filter_map(|s| s.split('"').next()).map(|f| f.trim_start_matches("../").to_ascii_lowercase()).collect()
+}
+
+/// Settings of the car's bundle, later files overriding earlier ones: `_StateEngine/<car>.xml` lists them; without it the shared
+/// `Engine_States.xml` and the type file are used.
+pub fn engine_settings(a: &Archives, car: &str) -> (Vec<(String, f32)>, Vec<String>) {
+    let base = "audio/tonic/";
+    let short = car.replacen("musclecar", "muscle", 1);
+    let listed = entry(a.resident, &format!("{base}_stateengine/{short}.xml")).map(|b| bundle_files(&String::from_utf8_lossy(&b)));
+    let files: Vec<String> = listed.unwrap_or_else(|| vec!["_cartypespecific/engine_states.xml".into(), format!("_cartypespecific/{}_states.xml", car_type(car))]);
+    let mut settings = Vec::new();
+    let mut used = Vec::new();
+    for f in files {
+        let path = format!("{base}{f}");
+        let Some(bytes) = entry(a.resident, &path) else { continue };
+        let text: String = bytes.iter().map(|&c| c as char).collect();
+        if let Ok(es) = EngineStates::parse(&text) {
+            settings.extend(es.states.iter().flat_map(|s| s.float_parameters.iter().map(|p| (p.name.clone(), p.value))));
+            used.push(path);
+        }
+    }
+    (settings, used)
+}
+
+impl Feeder {
+    pub fn new(a: &Archives, car: &str) -> Feeder {
+        let (settings, sources) = engine_settings(a, car);
+        let table = GearTable::from_settings(|n| settings.iter().rev().find(|(k, _)| k == n).map(|x| x.1)).unwrap_or_else(fallback_table);
+        Feeder { model: EngineModel::new(table), prev_vel: None, airborne: 0, sources, last_vy: 0.0 }
+    }
+
+    /// `throttle` is the driver's input of this tick; `cues` are the powerplay audio entries started since the last feed.
+    pub fn feed(&mut self, s: &Session, throttle: f32, cues: Vec<Cue>) -> Option<Feed> {
+        let t = s.last.as_ref()?;
+        let sim = &s.sim;
+        let v = sim.level.world.body(sim.car.body).lin_vel;
+        let vel = [v.x, v.y, v.z];
+        let r = &t.report;
+        let mut impacts = Vec::new();
+        if t.teleported || t.replaying {
+            self.prev_vel = None;
+            self.airborne = 0;
+        } else if let Some(p) = self.prev_vel {
+            let dv = [vel[0] - p[0], vel[1] - p[1], vel[2] - p[2]];
+            let mag = (dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2]).sqrt();
+            let [x, y, z, w] = t.rot;
+            let right = [1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y + z * w), 2.0 * (x * z - y * w)];
+            let pan = if mag > 1e-3 { -(dv[0] * right[0] + dv[1] * right[1] + dv[2] * right[2]) / mag } else { 0.0 };
+            if self.airborne > 10 && r.wheels_on_ground >= 2 && -self.last_vy > LANDING_VY {
+                impacts.push(Impact { kind: ImpactKind::Landing, strength: -self.last_vy, pan: 0.0 });
+            } else if mag > IMPACT_DV {
+                impacts.push(Impact { kind: ImpactKind::Hit, strength: mag, pan: pan.clamp(-1.0, 1.0) });
+            }
+        }
+        self.airborne = if r.wheels_on_ground == 0 { self.airborne + 1 } else { 0 };
+        self.last_vy = vel[1];
+        self.prev_vel = Some(vel);
+        let e = self.model.update(r.speed_mph, throttle, ss_game::clock::STEP);
+        let lateral = (r.speed_mph * r.speed_mph - r.forward_mph * r.forward_mph).max(0.0).sqrt();
+        let cam = &s.chase.camera;
+        let hud = sim.hud();
+        let (countdown, racing, finished, lap, laps, place) = match &hud {
+            Some(h) => (h.countdown.map(|c| c as u8), sim.race.as_ref().is_some_and(|r| r.phase == crate::race::Phase::Racing), h.finished, h.lap as u8, h.laps as u8, h.position as u8),
+            None => (None, false, false, 1, 1, 1),
+        };
+        let lap_progress = match (&sim.race, &sim.track) {
+            (Some(race), Some(track)) if race.crossed_start => (race.progress / track.circuit).clamp(0.0, 1.0),
+            _ => 0.0,
+        };
+        Some(Feed {
+            dt: ss_game::clock::STEP,
+            rpm: e.rpm,
+            load: e.load,
+            speed_mph: r.speed_mph,
+            skid: ((lateral - SLIP_MPH.0) / (SLIP_MPH.1 - SLIP_MPH.0)).clamp(0.0, 1.0),
+            wheels_down: r.wheels_on_ground as u8,
+            listener: Listener { pos: cam.pos, right: cam.basis[0], vel: [0.0; 3] },
+            countdown,
+            racing,
+            finished,
+            lap,
+            laps,
+            lap_progress,
+            place,
+            impacts,
+            cues,
+        })
+    }
+}
+
+/// Every `sound_name` of the audio entries of a powerplay library (the keys of [`ss_audio::game::SoundSet::named`], hashed with `name_id`).
+pub fn powerplay_sound_names(lib: &ss_powerplay::library::Library) -> Vec<String> {
+    let mut v: Vec<String> = lib.timelines.values().flat_map(|t| t.effects.iter().filter(|e| e.kind == 8)).flat_map(|e| e.extra.iter().filter(|n| n.name == "Audio")).filter_map(|n| n.attr("sound_name").map(str::to_owned)).collect();
+    v.sort();
+    v.dedup();
+    v
+}
+
+/// `Supercar_States.xml` numbers (docs/42 section 1.4), used when a car's bundle cannot be read.
+fn fallback_table() -> GearTable {
+    let g = |lo, hi, sl, sh| ss_audio::engine::Gear { rpm_low_entry: lo, rpm_high_exit: hi, speed_low: sl, speed_high: sh };
+    GearTable { gears: vec![g(1000.0, 5950.0, 0.0, 40.0), g(4100.0, 5900.0, 40.0, 80.0), g(4300.0, 5900.0, 80.0, 110.0), g(4700.0, 5900.0, 110.0, 400.0)], idle_rpm: 1000.0, limiter_rpm: 6000.0, slew_rpm_per_s: 6000.0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn car_names_map_to_tonic_types() {
+        assert_eq!((car_type("musclecar_12"), car_type("supercar_04"), car_type("truck_03"), car_type("hypercar2_07")), ("muscle", "supercar", "truck", "hypercar"));
+    }
+
+    #[test]
+    fn bundle_lists_its_files() {
+        let x = r#"<Bundle><File1 Filename="../_CarTypeSpecific/Engine_States.xml"/><File3 Filename="../_CarSpecific/Muscle_14_Specific.xml"/></Bundle>"#;
+        assert_eq!(bundle_files(x), ["_cartypespecific/engine_states.xml", "_carspecific/muscle_14_specific.xml"]);
+    }
+}

@@ -50,6 +50,10 @@ pub struct Layer {
     pub site: [f32; 3],
     pub started: bool,
     pub missing_models: Vec<String>,
+    /// Particle entries of the timelines (docs/48 section 7); on with `SS_FX`.
+    pub fx: Option<crate::fx::PpFx>,
+    /// Audio entries (kind 8) that became active in the last [`Layer::tick`]; drained by the sound feed.
+    pub audio: Vec<ss_audio::feed::Cue>,
 }
 
 fn models_of(lib: &Library, timeline: &str, out: &mut BTreeSet<String>, seen: &mut BTreeSet<String>) {
@@ -66,6 +70,14 @@ fn models_of(lib: &Library, timeline: &str, out: &mut BTreeSet<String>, seen: &m
             _ => {}
         }
     }
+}
+
+/// The `Audio` node of a started audio entry: event path in `sound_name`, radii of the 3D law, position of the entry.
+pub fn audio_cue(lib: &Library, e: &ss_powerplay::runner::Event) -> Option<ss_audio::feed::Cue> {
+    let ss_powerplay::runner::Event::Start { kind: 8, timeline, entry, placement, .. } = e else { return None };
+    let node = lib.timelines.get(timeline)?.effects.get(*entry)?.extra.iter().find(|n| n.name == "Audio")?;
+    let num = |k: &str| node.attr(k).and_then(|v| v.parse::<f32>().ok());
+    Some(ss_audio::feed::Cue { name_id: ss_audio::feed::name_id(node.attr("sound_name")?), pos: placement.t, inner: num("inner_radius")?, outer: num("outer_radius")? })
 }
 
 impl Layer {
@@ -109,7 +121,7 @@ impl Layer {
             draws.insert(path, Draw { scene, bones, model: ss_scene::scene::IDENTITY, visible: false });
         }
         let w = lib.defs[def].world[3];
-        Ok(Layer { pp: Powerplays::new(lib), draws, def, site: w, started: false, missing_models: missing })
+        Ok(Layer { pp: Powerplays::new(lib), draws, def, site: w, started: false, missing_models: missing, audio: Vec::new(), fx: if crate::fx::Fx::from_env() { crate::fx::PpFx::new(a, crate::fx::light_of(a, level, subtrack)) } else { None } })
     }
 
     pub fn draws_len(&self) -> usize {
@@ -127,6 +139,11 @@ impl Layer {
     /// One fixed tick on `world`; the animated models are posed for the render that follows.
     pub fn tick(&mut self, queue: &wgpu::Queue, world: &mut World, vehicles: &[Vehicle], dynamic: &[BodyId]) {
         let out = self.pp.step(world, vehicles, dynamic);
+        if let Some(f) = &mut self.fx {
+            f.events(&out.events);
+            f.step();
+        }
+        self.audio.extend(out.events.iter().filter_map(|e| audio_cue(&self.pp.lib, e)));
         for d in self.draws.values_mut() {
             d.visible = false;
         }

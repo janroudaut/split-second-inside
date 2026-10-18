@@ -163,7 +163,7 @@ impl Mixer {
             }
         }
         for s in out.iter_mut() {
-            *s *= self.master;
+            *s = (*s * self.master).clamp(-1.0, 1.0);
         }
     }
 }
@@ -173,7 +173,7 @@ mod tests {
     use super::*;
 
     fn ramp(n: usize) -> Clip {
-        Clip { data: (0..n).map(|i| i as f32).collect::<Vec<_>>().into(), channels: 1, rate: 100, loop_frames: None }
+        Clip { data: (0..n).map(|i| i as f32 * 0.01).collect::<Vec<_>>().into(), channels: 1, rate: 100, loop_frames: None }
     }
 
     #[test]
@@ -182,7 +182,7 @@ mod tests {
         m.play(ramp(100), VoiceParams { gain: 1.0, pan: -1.0, pitch: 2.0 }, false);
         let mut out = [0.0; 8];
         m.render(&mut out);
-        let left: Vec<f32> = out.iter().step_by(2).map(|x| x.round()).collect();
+        let left: Vec<f32> = out.iter().step_by(2).map(|x| (x * 100.0).round()).collect();
         assert_eq!(left, [0.0, 2.0, 4.0, 6.0]);
         assert!(out[1].abs() < 1e-5, "hard left leaves the right channel silent");
     }

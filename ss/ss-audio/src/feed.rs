@@ -1,0 +1,173 @@
+//! What the simulation tells the sound each tick. Plain data (no engine types), so the producer can live in another thread
+//! or another wasm instance: [`Feed::pack`] / [`Feed::unpack`] turn it into a `Float32Array` for `postMessage`.
+use crate::spatial::Listener;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ImpactKind {
+    /// Car against scenery or another car.
+    Hit,
+    /// Wheels back on the ground after a jump.
+    Landing,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Impact {
+    pub kind: ImpactKind,
+    /// Speed change of the car body in m/s along the impact.
+    pub strength: f32,
+    /// -1 left .. +1 right of the car.
+    pub pan: f32,
+}
+
+/// A one-shot of a powerplay audio entry: the entry's `sound_name` (hashed with [`name_id`]) and where it plays.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Cue {
+    pub name_id: u32,
+    pub pos: [f32; 3],
+    pub inner: f32,
+    pub outer: f32,
+}
+
+/// FNV-1a of the lower-cased name.
+pub fn name_id(name: &str) -> u32 {
+    name.bytes().fold(0x811c_9dc5u32, |h, b| (h ^ b.to_ascii_lowercase() as u32).wrapping_mul(0x0100_0193))
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Feed {
+    pub dt: f32,
+    pub rpm: f32,
+    pub load: f32,
+    pub speed_mph: f32,
+    /// Tyre slip 0..1 (0 in the air).
+    pub skid: f32,
+    pub wheels_down: u8,
+    pub listener: Listener,
+    /// 3, 2, 1 while the countdown runs.
+    pub countdown: Option<u8>,
+    pub racing: bool,
+    pub finished: bool,
+    /// 1-based current lap and the race length.
+    pub lap: u8,
+    pub laps: u8,
+    /// Fraction of the current lap, 0..1.
+    pub lap_progress: f32,
+    pub place: u8,
+    pub impacts: Vec<Impact>,
+    pub cues: Vec<Cue>,
+}
+
+impl Default for Feed {
+    fn default() -> Self {
+        Feed {
+            dt: 1.0 / 60.0,
+            rpm: 0.0,
+            load: 0.0,
+            speed_mph: 0.0,
+            skid: 0.0,
+            wheels_down: 4,
+            listener: Listener { pos: [0.0; 3], right: [1.0, 0.0, 0.0], vel: [0.0; 3] },
+            countdown: None,
+            racing: false,
+            finished: false,
+            lap: 1,
+            laps: 3,
+            lap_progress: 0.0,
+            place: 1,
+            impacts: Vec::new(),
+            cues: Vec::new(),
+        }
+    }
+}
+
+const HEAD: usize = 22;
+
+impl Feed {
+    /// Fixed head of [`HEAD`] floats, then 3 per impact and 8 per cue (the id as two 16-bit halves: NaN payloads do not survive a typed array).
+    pub fn pack(&self) -> Vec<f32> {
+        let mut v = vec![
+            self.dt,
+            self.rpm,
+            self.load,
+            self.speed_mph,
+            self.skid,
+            self.wheels_down as f32,
+            self.listener.pos[0],
+            self.listener.pos[1],
+            self.listener.pos[2],
+            self.listener.right[0],
+            self.listener.right[1],
+            self.listener.right[2],
+            self.listener.vel[0],
+            self.listener.vel[1],
+            self.listener.vel[2],
+            self.countdown.map_or(-1.0, f32::from),
+            self.racing as u8 as f32 + 2.0 * self.finished as u8 as f32,
+            self.lap as f32,
+            self.laps as f32,
+            self.lap_progress,
+            self.place as f32,
+            self.impacts.len() as f32,
+        ];
+        for i in &self.impacts {
+            v.extend([(i.kind == ImpactKind::Landing) as u8 as f32, i.strength, i.pan]);
+        }
+        v.push(self.cues.len() as f32);
+        for c in &self.cues {
+            v.extend([(c.name_id >> 16) as f32, (c.name_id & 0xffff) as f32, c.pos[0], c.pos[1], c.pos[2], c.inner, c.outer, 0.0]);
+        }
+        v
+    }
+
+    pub fn unpack(v: &[f32]) -> Option<Feed> {
+        let h = v.get(..HEAD)?;
+        let n_imp = h[21] as usize;
+        let imp = v.get(HEAD..HEAD + 3 * n_imp)?;
+        let n_cue = *v.get(HEAD + 3 * n_imp)? as usize;
+        let cues = v.get(HEAD + 3 * n_imp + 1..HEAD + 3 * n_imp + 1 + 8 * n_cue)?;
+        let flags = h[16] as u8;
+        Some(Feed {
+            dt: h[0],
+            rpm: h[1],
+            load: h[2],
+            speed_mph: h[3],
+            skid: h[4],
+            wheels_down: h[5] as u8,
+            listener: Listener { pos: [h[6], h[7], h[8]], right: [h[9], h[10], h[11]], vel: [h[12], h[13], h[14]] },
+            countdown: (h[15] >= 0.0).then_some(h[15] as u8),
+            racing: flags & 1 != 0,
+            finished: flags & 2 != 0,
+            lap: h[17] as u8,
+            laps: h[18] as u8,
+            lap_progress: h[19],
+            place: h[20] as u8,
+            impacts: imp.chunks(3).map(|c| Impact { kind: if c[0] > 0.5 { ImpactKind::Landing } else { ImpactKind::Hit }, strength: c[1], pan: c[2] }).collect(),
+            cues: cues.chunks(8).map(|c| Cue { name_id: ((c[0] as u32) << 16) | c[1] as u32, pos: [c[2], c[3], c[4]], inner: c[5], outer: c[6] }).collect(),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pack_round_trips() {
+        let f = Feed {
+            rpm: 4321.0,
+            countdown: Some(2),
+            racing: true,
+            finished: true,
+            impacts: vec![Impact { kind: ImpactKind::Landing, strength: 6.5, pan: -0.25 }],
+            cues: vec![Cue { name_id: name_id("GenericPowerPlays/EXPLOSIONS/FIRE_EXPL"), pos: [1.0, 2.0, 3.0], inner: 10.0, outer: 90.0 }],
+            ..Feed::default()
+        };
+        assert_eq!(Feed::unpack(&f.pack()).unwrap(), f);
+        assert!(Feed::unpack(&f.pack()[..30]).is_none());
+    }
+
+    #[test]
+    fn name_ids_ignore_case() {
+        assert_eq!(name_id("A/b"), name_id("a/B"));
+    }
+}
