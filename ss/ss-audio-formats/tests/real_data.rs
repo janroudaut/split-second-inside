@@ -242,3 +242,14 @@ fn engine_states_xml() {
     assert_eq!(nd.sub_states[2].is_and_state, Some(false));
     assert_eq!(nd.float_parameters.len(), 345);
 }
+
+/// Frames with scalefactor index 63 (forbidden by ISO, tolerated by FMOD and ffmpeg) occur in this bank: all samples must decode to their FSB length.
+#[test]
+fn collision_bank_decodes_fully() {
+    let Some((fsb, path)) = open_fsb("collision/debug_collision.fsb") else { return };
+    for (i, s) in fsb.samples.iter().enumerate() {
+        let r = fsb.sample_range(i).unwrap();
+        let d = decode_mpeg(&read_range(&path, r)).unwrap_or_else(|e| panic!("sample {i} {}: {e:?}", s.name));
+        assert_eq!(d.frames(), s.length_samples as usize, "{}", s.name);
+    }
+}

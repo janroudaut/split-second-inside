@@ -1,6 +1,6 @@
 //! MPEG-1/2 audio Layer II decoder (ISO/IEC 11172-3 and 13818-3), written for the shipped banks.
 //! Unlike strict decoders it accepts the stereo 32 kbps frames that FMOD's encoder produced.
-use crate::bytes::{FormatError, err};
+use crate::bytes::FormatError;
 use crate::mp2_window::SYNTHESIS_WINDOW;
 use crate::mpeg::{ChannelMode, FrameHeader, MpegVersion};
 
@@ -157,9 +157,6 @@ impl Mp2 {
                         [a, c, c]
                     }
                 };
-                if idx.iter().any(|&i| i > 62) {
-                    return err("invalid scalefactor index 63");
-                }
                 for k in 0..3 {
                     s[k] = self.scale[idx[k]];
                 }
