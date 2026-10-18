@@ -1,116 +1,104 @@
 # 44 — AI drivers in the sandbox
 
-Task P13. Code: `ss/ss-ai/src/follow.rs` (aim point and speed, **[inf]**), `ss/ss-sandbox/src/ai.rs` (cars, pilots, standings), the call sites in
-`ss/ss-sandbox/src/sim.rs`, tests `ss/ss-ai/tests/golden.rs` and `ss/ss-sandbox/tests/ai.rs`, golden generator `tools/ai/golden_control.py`
-(data `specs/data/ai-golden-control.tsv`), check `specs/checks/check_ai_race.py`. Marks: **[obs]** measured on the executable bytes, the data or a
-test; **[inf]** chosen or deduced; **[?]** open. The AI is off by default (`Options::ai = None`); with it off the replay TSVs of the player-only path are
-byte for byte what they were (the `replay`, `race-replay` and `native_replay` files compared before and after the change).
+Task P13, rewritten for R4b. Code: `ss/ss-ai/src/{lane,locate,planner,racing,control,skill}.rs` (the transcribed chain), `ss/ss-sandbox/src/ai.rs` (cars, pilots, rubber
+banding, standings), `ss/ss-sandbox/src/lane.rs` (`.lip` to `Lane`), the call sites in `ss/ss-sandbox/src/sim.rs`; tests `ss/ss-ai/tests/golden.rs`,
+`ss/ss-sandbox/tests/lane.rs` (golden vectors) and `ss/ss-sandbox/tests/ai.rs` (races); golden generators `tools/ai/golden_{control,lane,follow,locate,planner}.py` over
+`tools/ai/{lane_emu,planner_emu}.py` (data `specs/data/ai-golden-*.tsv`); checks `specs/checks/check_ai_{lane,planner,race}.py`. Marks: **[obs]** measured on the executable
+bytes, the data or a test; **[inf]** chosen or deduced; **[?]** open. The AI is off by default (`Options::ai = None`); with it off the replay TSVs of the player-only path are
+byte for byte what they were.
 
-## 1. How the executable steers an AI car
+## 1. The chain of the exe, as wired
 
 ```mermaid
 flowchart LR
-    D["difficulty file<br/>001default... (docs/30 s3)"] --> S["skill 0..1<br/>0x5276b0 / 0x527470"]
-    S --> C["speed curve<br/>0x4bee50 -> veh+0x548"]
-    T["AI track .lip / .linkorigins<br/>(docs/34 s5)"] --> N["cSSTrackNavigator<br/>0x527ee0"]
-    N --> F["cFollowCloseRacingLine 0x522510<br/>20-entry predicted path"]
-    S --> F
-    F -->|"aim point, dest speed"| K["control chain 0x524ac0<br/>demand, PI steer, pedals"]
-    K -->|"steer, throttle, brake"| R["input record -> 0x7cd550<br/>same as a local player"]
+    REC["car record 0x4bd900<br/>pos, basis, velocity, speed, skill, limit 100 mph"] --> PL
+    NIS["track.nis flags, route reset 0x49d350<br/>word 0 of the section extra"] --> PL
+    PL["route planner 0x52dcc0<br/>hypotheses, route queue (8 sections)"] --> CP["lane position"]
+    CP --> DES["desired offset 0x528570"]
+    DES --> F
+    CP --> F["follower 0x522510<br/>25 predicted points, aim, speed"]
+    F --> K["control chain 0x524ac0"]
+    K --> V["steer, throttle, brake"]
+    RB["rubber banding 0x5276b0<br/>skill from the player's place"] --> PL
+    RB --> F
 ```
 
-[obs] Everything below the follower is code with no hidden data and is transcribed (docs/30 section 5). What was added in P13:
+The AI runs once per frame, after the fixed steps (docs/review/08 section 3): `ss_sandbox::ai` runs it every second fixed step with dt = 1/30 **[inf]** and holds the controls
+in between. Per car and frame: rubber banding (`ss_ai::skill`, reference human = the player's car, buffer 200 m), first fix of the planner (`Planner::init`, `0xa494a0`),
+desired offset from the previous position, planner update, follower, control chain. The generator of the planner weights is one object shared by all cars (`car+0x58 = 0xd11b64`, **[obs]** `0x4bd900`).
 
-| Piece | Status |
-|---|---|
-| Steering demand `0x5243e0`, pedals `0x524710`, PI steering `0x524870` | transcribed before, now compared **bit for bit** with the interpreter `tools/vehicle/emu.py` run on the exe bytes: 180 random rows (60 per function; the PI rows run three consecutive calls on a 10-entry history). All equal on the first run. The rate limit and the steer-plus-brake cap of `0x524ac0` are not in the vectors (covered by the analytic tests). |
-| Follower `0x522510` and its slots | structure read, addresses in docs/30 section 5b: a 20-entry predicted path (40 bytes: position, delta, speed), aim point = position + skill factor x delta, destination speed = entry speed x skill curve, look-ahead from per-vehicle bounds and skill squared |
-| Builders of the path (`0x520f20`, `0x5214d0`, `0x521b10`, `0x520590`) | **[?]** not read: they walk the navigator over the `.lip` link graph (lane widths, curvature); the link geometry words are undecoded. Measured here: the two vec4 of a link are the bounding box of the link (4,084 of 4,084 links contain both end nodes), not Bezier handles |
-| Values of the three skill curves and of the two index tweaks | **[?]** registered with curve defaults by `0x51f780`; no extracted file sets them |
-| Rubber banding, difficulty, DCB | already in `ss-ai` (docs/30 section 4); the sandbox uses a constant skill because the rules need a human reference car |
-| Powerplay triggers | the AI side is only the cooldown arming and the `TriggerPowerplay` action list (docs/30 section 2); nothing in the driving path |
+## 2. What is transcribed, and how it is checked
 
-So the part of the chain that is code is exact; the aim point and speed target come from a stand-in.
-
-## 2. The stand-in follower **[inf]**
-
-`ss_ai::follow`: the track nodes of the first outgoing link of each node (a closed loop that returns to the node of the lap-line link) are joined by a
-Catmull-Rom curve resampled every 3 m (raw nodes are 22 to 32 m apart; steering at the raw polyline gave a car that quantised its progress and left the road, see
-Mistakes). The aim point is the curve at `progress + 12 + 0.45 v` metres. The destination speed is the least over the next 200 m of the cornering speed `sqrt(9 / curvature)`
-raised by the braking distance (`14 m/s^2`), times the data speed curve of the skill (`DifficultySetting::speed_multiplier_at`, the curve the exe stores at `veh+0x548`, applied here to the
-target because ss-driving has no consumer of `veh+0x114`) and converted to mph, the unit I assume for the control offsets 10 / -10 / -30 (`+0x15f8` is the vehicle speed, its unit **[?]**).
-The constants are calibration knobs (`Params`), tuned on one probe, not data.
-
-The line is the first-out-link chain: its length is within 11.9 % of the circuit on the 18 tracks (the worst is airport: the chain skips a branch). Branches and the
-`.nis` route names (powerplay route changes) are ignored.
-
-## 3. AI cars in the sandbox
-
-`Options::ai = Some(AiOptions { count, file, skill, drive_player })` turns the race on and adds `count` cars (`ss-driving::Car`, the same `CarSpec` as the player) on the grid
-slots other than the player's, in the **same physics world**, stepped in the fixed step after the player's car (`Sim::tick_with`). Each has its own `Race`
-(lap counting through the same lap line), so places come from real positions: `Hud::position` is the rank in `Ai::standings` (finishers by finish tick, the others by laps and
-progress) and `Hud::racers` counts the cars. `drive_player` lets the same pilot drive slot 1 (an AI-only race). The countdown holds every car.
-
-A pilot that stays under 3 mph for 3 s is put 15 m further on the line (`Pilot::unstick`): the exe has a respawn action for AI cars (docs/30 section 2), its trigger is **[?]**.
-
-The sign of the control chain was derived and measured: positive AI steering turns right (`cross` of the heading and the target in `0x524870`), which is the sign of the car's steer input
-(`steer +0.5` gives a negative angular velocity about +y, test `positive_ai_steering_is_a_turn_to_the_right_like_the_cars_input`). The pilot runs every fixed step with `dt = 1/60`; the exe's AI cadence is **[?]**
-(docs/30 section 6), and the steering rate limit uses its own constant 1/30 per call.
-
-## 4. Measured: a race of AI cars alone
-
-Graveyard A (4,244 m circuit), 8 cars on the 8 slots, every car an AI with the same car (`musclecar_12`), skill 0.8 unless noted, laps from the go (the standing start is in
-the first lap). `cargo test --release -p ss-sandbox --test ai -- --ignored` (about two minutes), pinned by `check_ai_race.py`:
-
-| Difficulty file | Skill | Laps | First finisher | Last finisher | Best lap |
-|---|---|---|---|---|---|
-| `001default` | 0.8 | 2 | 285.0 s | 287.1 s | 140.2 s |
-| `002hardestppsc` | 0.8 | 1 | 136.2 s | 138.2 s | 136.2 s |
-| `003hardest` | 0.8 | 1 | 136.2 s | 138.2 s | 136.2 s |
-| `champ` | 0.8 | 1 | 144.8 s | 146.8 s | 144.8 s |
-| `elimination` | 0.8 | 1 | 144.8 s | 146.8 s | 144.8 s |
-| `001default` | 0.55 | 1 | 158.0 s | 160.1 s | 158.0 s |
-| `001default` | 1.0 | 1 | 136.2 s | 138.2 s | 136.2 s |
-
-All eight cars finish in every run, with no stuck respawn, in grid order (no overtaking: same car, same line, same speed rule). The five files give three results because
-they differ in the speed curve only (the flat curves of the two hardest files give 1.0 at any skill, `champ` and `elimination` share the default curve). A lap at skill 0.55 / 0.8 / 1.0 takes
-158.0 / 144.8 / 136.2 s: ratios 1.16 and 1.06 against 1.0, where the inverse of the data curve would give about 1.25 and 1.10 (the acceleration, not the target speed, limits part of the lap). The second lap (140.2 s) is shorter than the first by the standing start.
-
-Other levels, probed once (not pinned) with the player's car driven by the pilot alone for 60 s: airport, graveyard, nem_downtown, nem_graveyard, nem_storm, nem_warehouse and powerplant keep moving along the line;
-docks, downtown, end_sequence and nem_training stop at a point of the road (the node line meets a prop or a wall; the respawn 15 m ahead does not always clear it). With eight cars powerplant stalls between 2.3 and 2.8 km. These are limits of
-the stand-in line, not of the data; graveyard A is the track of the pinned figures because it is the one where eight cars complete the lap.
-
-## 5. What is known of the original, compared
-
-| Fact | Source | Sandbox |
+| Piece | Addresses | Check |
 |---|---|---|
-| 8 racers per event | 8 start slots in each of the 19 grids; 8 place multipliers in the difficulty block; 8 DCB place increments (docs/30) | default 7 AI + the player |
-| Lap count | not in the data found **[?]** | 3 by default (`DEFAULT_LAPS`), 1 or 2 in the figures |
-| Lap time of the AI | not available from the data **[?]**; the only reference would be a run of the original | 136 to 158 s on graveyard (4.2 km: 112 to 97 km/h on average) |
-| AI speed is a function of skill, 0.6 to 1.0 in the default file, flat 1.0 in the hardest | `0x4bee50`, the files | reproduced (the shape of the table above) |
-| Places by progress | docs/41 | reproduced with real cars |
+| Lane geometry and navigator | `0xa1ba70`, `0xa1bd40`, `0xa1bfd0`, `0xa1d180`, `0x4f3430`, `0xa1df40`, `0xa1de40`, `0xa46740` | `golden_lane.py`, 750 rows + 200 advances |
+| Car locator | search `0xa1aab0`, global search `0xa1a1a0`, metric `0xa1cd30`, seed `0xa1ac70` + quad test `0xa1be20`, desired offset `0x528570` | `golden_locate.py`: 300 each of dist, search, global, desired, bit for bit |
+| Route planner | update `0x52dcc0`/`0xa486d0`, hypotheses `0x52e170`/`0x52e370`/`0xa48ba0`, position `0x52dd90`, jump `0xa49300`, post-hook `0xa491b0`, extension `0xa48af0`, fork `0xa489b0`/`0xa48f70`/`0xa485b0`, weight `0x52e5b0`, first fix `0xa494a0`, replan `0x52dc40` | `golden_planner.py`: 15 runs, 7,500 updates on 5 tracks (596 link changes, 37 extensions, 171 dead-reckoning rows, replan every step in the powerplay-flag runs), bit for bit |
+| Follower | `0x522510` and callees; look-ahead `0x5227e0` with the start-lane globals `0x791a10` / `0x791be0` | `golden_follow.py`: 60 rows = 240 updates = 160 rebuilds |
+| Control chain, skill | `0x524ac0`.., `0x5276b0`.. | docs/30 |
 
-## 6. Not done
+Findings that correct earlier readings **[obs]**: the locator of the racers is `0x52dd90` with the search `0xa1aab0` (candidates = links whose box overlaps a 10 m cube,
+near class = within 1.5 m vertically), not `0xa47f10`/`0xa1a860` (the base class's update; `0xa1a860` is used for the positions of other cars by the obstacle code);
+the "race-end check" `0x791a10`/`0x791be0` are the tweak `RaceSetupOverlay/AI/Distance to keep the lane at the start of the race` (0 until set) and `RaceSetup/Game Mode/Type`;
+`car+0x160c` (speed limit) is `HighSpeedEffects/mHighSpeedMPH` = 100 mph; the table of other cars' routes (`car+0x12e0`..) is never filled (`car+0x15f0 = 0`), so the crowd term of the
+weight is the constant 1.6; the weight is `1 + 2.5 (1 - angle/pi) + 1.6 + random * word0` (999 for a script-opened route, 0 for a closed one); the route queue holds 8 sections and is
+extended when shorter than 100 m; node 0 of a `.lip` has an extra like the others.
 
-- The predicted-path builders and the lane geometry (obstacle avoidance, lane changes, the route changer and shortcut from the `.nis` routes); the real aim point and speed would replace `follow.rs`.
-- Rubber banding in the race: the skill rules need a human reference (`SSAI/Skill for AI human players`), the sandbox keeps a constant skill; wiring `ss_ai::skill::Tick` to the player's place is the next step.
-- Powerplays, the drift action, the truck, demolition and boss contexts, the fake results.
-- AI cars are not drawn (`visual.rs` is owned elsewhere): `Sim::ai.cars[i].car.origin(...)` and the body rotation give the pose. They are not part of the rewind history either.
-- Car-versus-car contacts are whatever the physics layer does with a second chassis box; they were not examined.
+Route state **[obs]**: the section extra word 0 is the route's weight/open flag. At the start of a race `0x49d350` sets it from the `.nis` flag of each named route
+(1.0 open, 0.0 closed); powerplay events open and close routes by CRC (`0x49d260`, which also sets byte `+0xe`). `Ai::load_lane` applies the reset.
 
-## 7. Mistakes (also in the P13 report)
+## 3. Sandbox wiring
 
-1. A `python` rewrite of the test file cut the probes that followed the first test: the lost run was recovered from the task output. Cause: slicing the file at the first test. Fix: append instead of rewriting.
-2. A `cargo test ... | grep | head` pipeline held all output until the end: 26 minutes of an eight-car probe with nothing visible. Fix: redirect to a file and read it.
-3. The first line was the raw node polyline: progress was quantised to the node index (22 to 32 m) and the aim point jumped. Fix: Catmull-Rom resampling every 3 m.
-4. The two vec4 of a link were guessed to be curve handles before being measured; they are the bounding box of the link (test `the_two_points_of_a_link_are_a_box_around_its_end_nodes`).
+- `ai.rs`: `Pilot` (planner, follower, driver, rubber banding), `Ai` (cars, shared generator, lane, standings), `AiOptions { count, file, skill, drive_player, rubber_band, close_groundless }`.
+  Per-car turn speeds come from `ssai/percarinfo.params` (the car's name). Cars that finish keep driving; the AI starts when the countdown ends.
+- Respawn **[inf]/[obs]**: the stuck monitor `0x52d3e0` (state 1, test `0x52d1f0`): the car has not moved 2 m (`0xd17f24` = 4 m^2) from its last sample for more than 2.0 s (`0xbc4434`)
+  puts it back on the racing line 15 m further along its route; a car more than 25 m below the lane is also put back **[inf]**. The other states of the monitor (zero-weight section,
+  wrong way) read fields (`car+0x1624/0x1628`) and a parameter object (`0xd6acd8`) that are not modelled.
+- `close_groundless_branches` **[inf]**: sections of an optional branch (the section before it forks) with at least 3 links and 30 % of them without ground in the physics world are closed.
+  The exe closes routes by script; the missing road of those branches (bridges and ramps of the powerplays) belongs to hkPPs bodies whose shapes `ss-driving` does not read (many have no shape).
+  Without it half the cars of graveyard A fall into the gap of sections 19/20.
+- Default off: with `Options::ai = None` the `replay`, `race-replay` and `native_replay` TSVs are byte for byte the baselines compared before and after the change.
 
-## 8. R4: the exe's follower (lane geometry decoded, update transcribed)
+## 4. Not done
 
-**[obs]** The `.lip` is the lane geometry and is fully decoded (docs/34 section 5, `specs/checks/check_ai_lane.py`): nodes with a frame (quaternion), width and a racing-line fraction, links with four edge planes and edge lengths, sections. The "Bezier handles" idea of section 1 and mistake 4 of section 7 were wrong, and the "tangent" of the nodes was the tail of their quaternion.
+- Obstacle avoidance and lane manager: `0x520f20` (collects the other cars into the follower's list at `+0x17e0`, stride 0x58, positions located with `0xa1a860`), `0x520a30`
+  (lane assignment through the 10 x 15 grid `0x528cb0`, **[inf]**), `0x521c50` (post-process of the look-ahead, identity here), lane manager `0x529000`..`0x529530` at follower `+0x10b0`, fed by the
+  neighbour records of the car input (`+0x12e0`..). Read, not transcribed: the cars do not avoid each other.
+- Drift, hold-formation and turn-around actions; powerplay actions; the other states of the stuck monitor; the per-level `AI_<level>.params`.
+- The speed multiplier curve of the skill (`veh+0x114`) has no consumer in `ss-driving`: it scales the destination speed here **[inf]**.
+- Seeds of the shared generator are the constructor defaults **[inf]**.
 
-**[obs]** `ss_ai::lane` (navigator geometry: `0xa1ba70`, `0xa1bd40`, `0xa1bfd0`, `0xa1d180`, `0x4f3430`, `0xa1df40`, `0xa1de40`, `0xa46740` with the section crossing) and `ss_ai::racing` (the follower update `0x522510`: samples every 10 m `0x5214d0`, B-spline segments `0x521b10`, evaluation `0x520590`, times `0x51ffc0`, turn speeds `0x51fca0`/`0x528070`, braking pass `0x520100`/`0x527fe0`, aim `0x51fee0`, speed `0x5204c0`, lateral offset `0x5227e0`) are replayed **bit for bit** against the interpreter running the exe's own code on the object graph of real `.lip` files (`tools/ai/lane_emu.py`, `golden_lane.py`, `golden_follow.py`; 150 x 5 accessor rows, 200 advances of which 46 cross a section, 60 follower rows = 240 updates = 159 rebuilds, 0 mismatches). The static parameters (`0xd726a0`, ctor `0x51f4e0`) are the defaults: DirectionFactorVsSkill 5..40 m, IdealSpeedMultiplierVsSkill 1.5..1.0, brake 15 m/s^2, target index 4, yield 30 m.
+## 5. Measured: AI cars alone, one lap, 8 cars
 
-Facts that change section 1: the predicted path is 25 entries (not 20) evaluated on a B-spline of about 90 m of racing line; the "look-ahead" `this+0x18` is a lateral offset in metres from the racing line; `0x6ace90` returns the AI manager (its difficulty block holds the "max distance to the racing line" fractions), not vehicle bounds; the speed unit of `+0x15f8` is mph (factor 0.446944 in `0x527fe0`).
+Skill 0.8, default difficulty file, rubber banding on, the player's car driven by the same pilot, `cargo test --release -p ss-sandbox --test ai probe -- --ignored` (`AI_LEVEL`, `AI_SUB`):
 
-**[?] Not done in R4**: the stubs of the replay (obstacle collection `0x520f20`, `0x520a30`, avoidance `0x521c50`, the lane manager) and the route planner (the lap route is the first-next chain of sections); the car locator `0xa47f10`/`0xa1a860` (read: box candidates, quad test `0xa1be20` by ray casting toward +x, inside candidates ranked by distance to the centre segment, outside ones by `(lat-0.5)^2+(along-0.5)^2`) is not yet transcribed; `ctx+0x6c` (the desired lateral offset) is taken as 0; wiring the follower into `ss-sandbox/src/ai.rs`, the rubber banding on the player's place, the AI cadence, the respawn rule and the 11-level AI-only races of section 4 are **not done**: the stand-in numbers of sections 3 to 5 still stand.
+| Level (subtrack a) | Circuit | First / last finisher | Best lap | Finishers | Respawns |
+|---|---|---|---|---|---|
+| graveyard | 4,244 m | 108.8 / 114.0 s | 108.8 s | 8 | 0 |
+| docks | 4,344 m | 114.3 / 119.6 s | 114.4 s | 8 | 0 |
+| powerplant | 4,038 m | 121.0 / 128.9 s | 121.0 s | 8 | 44 |
+| nem_downtown | 1,777 m | 51.6 / 53.9 s | 51.6 s | 8 | 0 |
+| nem_graveyard | 1,740 m | 50.5 / 52.8 s | 50.5 s | 8 | 8 |
+| nem_storm | 1,903 m | 53.0 / 55.6 s | 53.0 s | 8 | 0 |
+| nem_training | 1,459 m | 43.1 / 57.8 s | 43.1 s | 8 | 3 |
+| nem_warehouse | 1,693 m | 49.4 / 51.4 s | 49.4 s | 8 | 0 |
+| end_sequence | 1,927 m | none | - | 0 | 868 |
+| downtown, airport | - | not run: the physics step does not return (section 6) | | | |
+
+The earlier stand-in figures (144.8 s on graveyard, powerplant stalling at 2.3 to 2.8 km) are superseded: the real follower holds 85 to 100 mph (target speeds are floored at 60 mph by the turn-speed code, limit 100 mph),
+so laps are 25 % shorter. Powerplant now completes the lap; its 44 respawns come from the ground gaps of its optional branches (sections 22 to 27 of subtrack b, 15, 16, 22 to 25 of a) and
+end_sequence has 60 of 103 links without ground in the physics world, so it cannot be raced. Graveyard A order of arrival 7,1,0,6,5,4,2,3 (grid slots), pinned by `check_ai_race.py` with docks A.
+
+## 6. Open problems found on the way
+
+- `ss-physics`: with a car idle in a race, `World::step` never returns at tick ~238 on downtown and within 20 ticks on airport_test_03 (reproduced without any AI: test `ticks_without_ai`, `AI_SPLIT=1`);
+  this is outside the AI code (the R3 integration commits are the suspects); `positive_ai_steering_is_a_turn_to_the_right_like_the_cars_input` hangs for that reason.
+- The ground diagnostic (`ground_under_the_lane` test): 15 to 60 links per track have no ground in the physics world.
+
+## 7. Mistakes (also in the R4b report)
+
+1. Reading `0xa47f10`/`0xa1a860` as the racers' locator: the vtable scan shows the base class only; the racers use `0x52dd90`/`0xa1aab0`.
+2. Assuming node 0 of a `.lip` has no extra (index 0 read as "none"): the fixup turns -1 into null, index 0 is a real extra; broke `desired` until fixed.
+3. `0x448920` argument order (the parameter is measured from the second argument) and the direction of the `fcompi` against 15.0 in `0xa491b0`: found by the golden rows.
+4. `git checkout <file>` on a shared file reverted my uncommitted edits to it (redone); `pkill -f` with a pattern that matched my own shell.
+5. The reference mover of the first golden generator looped forever when the planner left its section: the reference now follows its own section.

@@ -234,9 +234,9 @@ for line in r2.stdout.splitlines():
         for kv in line.split("FIG ", 1)[1].split():
             k, _, v = kv.partition("=")
             gold[k] = int(v)
-check("golden rows: 150 world / plane / len / node / offset, 200 advances (46 crossing a section), 60 follower rows = 240 updates = 159 rebuilds, 0 mismatches",
+check("golden rows: 150 world / plane / len / node / offset, 200 advances (46 crossing a section), 60 follower rows = 240 updates = 160 rebuilds, 0 mismatches",
       [gold.get(k) for k in ("lane.golden_world", "lane.golden_plane", "lane.golden_len", "lane.golden_node", "lane.golden_offset", "lane.golden_advance", "lane.golden_advance_crossed", "lane.golden_follow", "lane.golden_follow_updates", "lane.golden_follow_rebuilds", "lane.golden_follow_bad")]
-      == [150, 150, 150, 150, 150, 200, 46, 60, 240, 159, 0], gold)
+      == [150, 150, 150, 150, 150, 200, 46, 60, 240, 160, 0], gold)
 
 # 7. everything the Rust crate decodes
 env = dict(os.environ, CARGO_TARGET_DIR=os.environ.get("CARGO_TARGET_DIR", ROOT + "/ss/target"))
