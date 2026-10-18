@@ -1,6 +1,6 @@
 //! Simulation, follow camera and the interpolated car pose of the slice, driven by the `DisplayLoop`.
 use crate::archives::Archives;
-use crate::chase::{bonnet_params, bumper_params, chase_params, subject, Chase};
+use crate::chase::{bonnet_params, bumper_params, chase_params, chassis, subject, Chase, PhysCamera};
 use crate::intro::Intro;
 use crate::sim::{Buttons, Options, Sim, Tick};
 use crate::visual::CarPlacement;
@@ -61,7 +61,9 @@ impl Session {
             self.chase.cut(&subject);
             self.pose.teleport(tf);
         } else {
-            self.chase.tick(ss_game::clock::STEP, &subject);
+            let mut cw = PhysCamera { world: &self.sim.level.world, own: self.sim.car.body };
+            let body = chassis(&self.sim.car, &self.sim.level.world);
+            self.chase.tick_in_world(ss_game::clock::STEP, &subject, body, &mut cw);
             self.pose.push(tf);
         }
         if let Some(i) = &mut self.intro {

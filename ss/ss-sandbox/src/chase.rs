@@ -7,10 +7,13 @@ use ss_camera::bumper::BumperCamera;
 use ss_camera::bumper_params::BumperParams;
 use ss_camera::camera_set::PlayerCameraKind;
 use ss_camera::chase::{ChaseCamera, Subject};
+use ss_camera::chase_events::Inputs;
+use ss_camera::chase_world::{CameraWorld, CastHit, Chassis};
 use ss_camera::chase_params::ChaseParams;
 use ss_camera::Camera;
 use ss_driving::car::Car;
-use ss_physics::{v3, World};
+use ss_physics::filter::info;
+use ss_physics::{v3, BodyId, World};
 
 pub const NEAR: f32 = 0.2;
 pub const FAR: f32 = 1000.0;
@@ -85,7 +88,49 @@ pub fn subject(car: &Car, world: &World) -> Subject {
     }
 }
 
+/// The camera's box sweep (0xa87b90 via the Havok query 0x6305f0, layer 0x16 **[inf]**) as a ray through the box centre against the
+/// physics world, skipping the player's own body: the box half extents are not used (docs/27c section 5).
+pub struct PhysCamera<'a> {
+    pub world: &'a World,
+    pub own: BodyId,
+}
+
+impl CameraWorld for PhysCamera<'_> {
+    fn cast_box(&mut self, from: [f32; 3], to: [f32; 3], _half: [f32; 3], _orientation: &[[f32; 3]; 3]) -> Option<CastHit> {
+        let h = self.world.cast_ray(v3(from[0], from[1], from[2]), v3(to[0], to[1], to[2]), info(0x16, 0), Some(self.own))?;
+        Some(CastHit { fraction: h.fraction, normal: [h.normal.x, h.normal.y, h.normal.z] })
+    }
+}
+
+/// The car body box in the body frame (`Chassis` of the race table, +0xe5c..+0xf3c): the compound child of `Car::spawn`.
+pub fn chassis(car: &Car, world: &World) -> Chassis {
+    let body = world.body(car.body);
+    let q = body.tf.rot;
+    let row = |v: ss_physics::V3| {
+        let r = q.rotate(v);
+        [r.x, r.y, r.z]
+    };
+    let c = v3(0.0, ss_driving::car::CHASSIS_CLEARANCE + car.spec.half.y, 0.0) - car.spec.com;
+    let (lo, hi) = (c - car.spec.half, c + car.spec.half);
+    Chassis {
+        pos: [body.tf.pos.x, body.tf.pos.y, body.tf.pos.z],
+        rot: [row(v3(1.0, 0.0, 0.0)), row(v3(0.0, 1.0, 0.0)), row(v3(0.0, 0.0, 1.0))],
+        local_min: [lo.x, lo.y, lo.z],
+        local_max: [hi.x, hi.y, hi.z],
+    }
+}
+
 impl Chase {
+    /// One tick with the camera collision against `world` and the car body box; the contact, nemesis and split-screen inputs are idle.
+    pub fn tick_in_world(&mut self, dt: f32, subject: &Subject, chassis: Chassis, world: &mut dyn CameraWorld) {
+        if self.kind != PlayerCameraKind::Chase {
+            return self.tick(dt, subject);
+        }
+        self.previous = self.camera.clone();
+        let inputs = Inputs { chassis, ..Inputs::default() };
+        self.camera_model.update_in_world(dt, subject, &inputs, world, &mut self.camera);
+    }
+
     pub fn new(params: ChaseParams, subject: &Subject) -> Chase {
         let mut camera_model = ChaseCamera::new(params);
         let mut camera = Camera { near: NEAR, far: FAR, clip_set: true, ..Camera::default() };
