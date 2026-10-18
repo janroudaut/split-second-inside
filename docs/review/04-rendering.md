@@ -275,6 +275,21 @@ Only the **existence** is measured (RTTI classes and strings); behaviours are **
 
 ---
 
+## Port update (2026-10-18): the renderer that was built from this chapter
+
+The port now draws real levels with the executable's own shaders (`docs/24`, `29`, `33`, `35`, `37`, `40`, `48`). What it settled, against the questions of §5:
+
+- **Shaders.** All 75,262 Direct3D 9 bytecodes of the corpus (37,631 `vs_3_0` and 37,631 `ps_3_0`, 3,992 distinct) parse and translate to WGSL in `ss-shader`, with an interpreter as test oracle (`docs/24`) **[obs]**. 37,815 CXF blocks are bound to materials; 317,389 of 317,767 (pass, material) entries resolve on 12,361 models (`docs/33`) **[obs]**.
+- **Render states** (the "Direct3D 9 render states were not collected" item). They are written by code, never by data. The executable never calls `SetRenderState` per draw: a cache object (`[0xd64b3c]`, 210 states) keeps a shadow table with an undo log and scope push and pop, and `0x405750` flushes the differences before a draw; 20 typed setters wrap it, and the baseline forced at start (`0x50a830`, 39 states) is the default of every pass. 608 state writes in 83 functions were collected (`docs/35`) **[obs]**.
+- **Targets and pass order** (the "order of the passes" item). A render graph built by `0xa06f80` declares the targets; the deferred part is `GBuffer_RT`, three `A8R8G8B8` colour targets (`g_color_0..2`) and a depth target at the render size, lighting goes to an `A16B16G16R16F` target, and the viewports for one to four views were replayed on the interpreter. The frame program of `0x4b7bb0` is documented pass by pass (`docs/37`) **[obs]**. 1,347 pipelines build over the 11 levels with no error on a software adapter (`docs/37`).
+- **Sector visibility and LOD** (the "algorithms of sectors" item, in part). The draw lists are built per view by `0x78b0c0` calling `0x7c5570`: the camera sector is the first whose quad A contains the eye, the distance is taken from the eye's (x, z) to the sector's model box, and the LOD level is 3 under the first tweak distance, 2 under the second, 1 under the third, else 0 (tweaks `EnvironmentSS/LODs`; per-level overrides in `params/citylod.params`, downtown 150 / 300 / 1500). Thirty-five statements are pinned by `check_sector_visibility.py` (`docs/37` §8) **[obs]**. The effect was large: the browser build had been recording 71,210 draw entries (six stacked copies of every sector) and dropped to 12,221 draws on downtown (`docs/45` §6.1).
+- **Lighting.** The lighting stage `0x88c180` runs the executable's own `ss_global_light_pass` shader; its combinations are named by the CRC-32 of the feature string (bits: light scattering, MSAA edge, shadow, sun light, sky, local light). The sun axis is `(sin r cos e, -sin e, cos r cos e)` with `r` in turns of 2 pi (the first reading of it was wrong and is corrected in `docs/40` §16 to 20), the constants are written by `0x88ac50`, the light scattering registers `c27..c30` are fed from `0x8944a0`, the body reflects a paraboloid map of 768 x 384 rendered around the car, and the livery is composited from 47 `<car>_bodypaint` DXT1 images of 1024 x 2048 (`docs/40`) **[obs]**; the diffuse ramp spacing and the tone-curve form stay **[inf]**.
+- **The tone mapper** (the "which tone mapper" item). The filmic form `K Y^g / (Y^g + w)` with `Filmic Toe` and `Filmic Shoulder`, `Exposure Key` 0.19, `White Luminance` 1 and `Min/Max Average Luminance` 0.045 / 5 is **[inf]** (with white 1 the alternative `Y(1 + Y/W)/(1 + Y)` is the identity, so it cannot be the default); the final overlay (tone mapper, then a colour-cube blend and a gradient and vignette) uses 66 cubes of 1024 x 32 (`docs/40` §13, task P5g).
+- **Particles and post effects** (`docs/48`). The 161 particle-class fields are read from the executable's visitors; 2,606 records hold 316,486 values within their declared ranges. `SimpleMotionBlur` (camera only, four taps) and `dof_24bit` are ported from their bytecode, but the feed is a stand-in. Findings that close questions: `TiledLighting_LightConstants` is declared by 144 light pixel shaders and read by none, and the light-shaft shaders have no tweak, constant name or code reference (dead library code) **[obs]**.
+- **FOV.** The vertical field of the player chase camera at rest is 40.2 degrees for `Musclecar_12` (file `MuscleChaseLowEnd`), rising to about 75 with speed (`docs/27`, task P7b) **[obs]**.
+
+Not addressed by the port: the occlusion-zone algorithms and the format of the 16 `.bin` files of `Seclusion.ark` (§5) are not addressed by this update; the diffuse ramp spacing and the tone-curve form stay **[inf]**, and the motion-blur feed is a stand-in.
+
 ## 5. What is not known yet
 - ~~**[?]** What, in the game, chooses between `FieldOfView4To3` and `FieldOfView16To9`~~: nothing at run time in the code read (§1.3): the ratio test is dead
   code at `0x4513e0`, `0xa74960` and `0x4b8dd0`, the 4:3 value is copied to the camera (`+0x48`) and never read. Still unknown **[?]**: what happens at a ratio
@@ -284,10 +299,9 @@ Only the **existence** is measured (RTTI classes and strings); behaviours are **
 - ~~**[?]** The format of the HDR targets (16- or 32-bit floats, or other)~~ — answered in §3.5: `A16B16G16R16F` (half-float RGBA); luminance in `R32F`; the full-resolution scene colour target stays unidentified **[?]**.
 - **[?]** The code that fills `A`, `B`, `W`, `g`, `w`, `K` every frame and the correspondence with `Toe`, `Shoulder`, `Exposure Key`.
   Which tone mapper (Reinhard, "filmic", old `ToneMapper_*`) is used by default.
-- **[?]** The default output conversion (`SRGBWRITEENABLE`, hardware ramp or nothing); the Direct3D 9 render states were not
-  collected.
-- **[?]** The exact order of the passes within the frame: the call order of the scene renderer is measured (§3.6) but not matched to the passes of §3.1; the precise role of the blurs (number of passes and `Blur Passes` setting) is open.
-- **[?]** The algorithms of sectors, occlusion zones and particles; the format of the 16 `.bin` files of `Seclusion.ark`.
+- **[?]** The default output conversion (`SRGBWRITEENABLE`, hardware ramp or nothing). ~~the Direct3D 9 render states were not collected~~ — answered in the Port update (`docs/35`: 210 states, 608 writes).
+- ~~**[?]** The exact order of the passes within the frame~~ — answered in the Port update (`docs/37`: render graph and frame program of `0x4b7bb0`). **[?]** The precise role of the blurs (number of passes and `Blur Passes` setting) is open.
+- ~~**[?]** The algorithms of sectors and particles~~ — answered in part in the Port update (sector visibility and LOD, `docs/37` §8; particle records, `docs/48`). **[?]** The occlusion-zone algorithms and the format of the 16 `.bin` files of `Seclusion.ark`.
 - **[?]** The rendering order (G-buffer, deferred lighting, transparency): the shaders are known, not their sequence.
 
 ## 6. Checks that lock the figures of this chapter
