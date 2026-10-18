@@ -1,0 +1,1070 @@
+rot in fq0=357ec7c7 fq1=3f7ec7c7 fq2=3a720e4c fq3=3dc7a307 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bf7b225e fr1=393ebe65 fr2=be46af8c
+rot in fq0=357ec7c7 fq1=3f7ec7c7 fq2=3a720e4c fq3=3dc7a307 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3e46af8c fr1=3af0e0e0 fr2=bf7b2241
+rot in fq0=00000000 fq1=3f7f644d fq2=3d048fd5 fq3=bcc137be fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bf7ee929 fr1=bac81a9a fr2=3d40c23a
+rot in fq0=00000000 fq1=3f7f644d fq2=3d048fd5 fq3=bcc137be fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bd40c23a fr1=3d843f35 fr2=bf7e5fdf
+rot in fq0=3b3ca11f fq1=bf34a2e6 fq2=80000000 fq3=3f356544 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3b89b500 fr1=bb851951 fr2=3f7ffd42
+rot in fq0=3b3ca11f fq1=bf34a2e6 fq2=80000000 fq3=3f356544 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf7ffd42 fr1=bb85a889 fr2=3b892a00
+rot in fq0=00000000 fq1=bf4003fc fq2=00000000 fq3=3f294f7a fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=be002fc8 fr1=00000000 fr2=3f7dfc7c
+rot in fq0=00000000 fq1=bf4003fc fq2=00000000 fq3=3f294f7a fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf7dfc7c fr1=00000000 fr2=be002fc8
+rot in fq0=bb047bb7 fq1=bf3ffd71 fq2=00000000 fq3=3f295616 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bdffc8fc fr1=3b46b6ed fr2=3f7dfdbe
+rot in fq0=bb047bb7 fq1=bf3ffd71 fq2=00000000 fq3=3f295616 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf7dfdbe fr1=3b2f4472 fr2=bdffcd48
+rot in fq0=bbd416a7 fq1=bf377062 fq2=00000000 fq3=3f328941 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bcdd7ec0 fr1=3c17f94c fr2=3f7fdcfc
+rot in fq0=bbd416a7 fq1=bf377062 fq2=00000000 fq3=3f328941 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf7fdcfc fr1=3c13e976 fr2=bcde2e80
+rot in fq0=b6d513e8 fq1=3f128cb8 fq2=00000000 fq3=3f51e71f fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3eb06cc4 fr1=b6f3f4f5 fr2=bf705262
+rot in fq0=b6d513e8 fq1=3f128cb8 fq2=00000000 fq3=3f51e71f fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f705262 fr1=372eb59f fr2=3eb06cc4
+rot in fq0=3738d6b2 fq1=3f7f6f58 fq2=b772d46c fq3=3d87ff89 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bf7dbe04 fr1=37a84e33 fr2=be07b2b0
+rot in fq0=3738d6b2 fq1=3f7f6f58 fq2=b772d46c fq3=3d87ff89 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3e07b2b0 fr1=b7fe916c fr2=bf7dbe04
+rot in fq0=00000000 fq1=bf2fc39f fq2=80000000 fq3=3f3a2050 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3d6a5ef0 fr1=00000000 fr2=3f7f94a2
+rot in fq0=00000000 fq1=bf2fc39f fq2=80000000 fq3=3f3a2050 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf7f94a2 fr1=00000000 fr2=3d6a5ef0
+rot in fq0=00000000 fq1=3f789d6d fq2=bc0f596e fq3=be738687 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bf62fbdd fr1=3b885d38 fr2=3eec8014
+rot in fq0=00000000 fq1=3f789d6d fq2=bc0f596e fq3=be738687 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=beec8014 fr1=bc8b36c9 fr2=bf62f1d5
+rot in fq0=00000000 fq1=3f774b09 fq2=3c3dd748 fq3=3e83dcc5 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bf5defc1 fr1=3bc391c2 fr2=befec151
+rot in fq0=00000000 fq1=3f774b09 fq2=3c3dd748 fq3=3e83dcc5 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3efec151 fr1=3cb7625b fr2=bf5dde28
+rot in fq0=b8913f7a fq1=be2e413f fq2=36fc4f05 fq3=3f7c4421 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3f712c67 fr1=38210666 fr2=3eabb69a
+rot in fq0=b8913f7a fq1=be2e413f fq2=36fc4f05 fq3=3f7c4421 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=beabb69a fr1=390c722c fr2=3f712c67
+rot in fq0=00000000 fq1=3f7cc355 fq2=ba07eea6 fq3=3e225297 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bf73225f fr1=b92c61bf fr2=bea04527
+rot in fq0=00000000 fq1=3f7cc355 fq2=ba07eea6 fq3=3e225297 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3ea04527 fr1=ba8636a3 fr2=bf732255
+rot in fq0=baa24671 fq1=bf3ff027 fq2=00000000 fq3=3f2965a6 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bdfe8620 fr1=3af35592 fr2=3f7e0380
+rot in fq0=baa24671 fq1=bf3ff027 fq2=00000000 fq3=3f2965a6 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf7e0380 fr1=3ad6c1df fr2=bdfe87bc
+rot in fq0=00000000 fq1=3f662ded fq2=bc7b9684 fq3=bedf882e fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bf1e3a60 fr1=3c5badf2 fr2=3f48fc73
+rot in fq0=00000000 fq1=3f662ded fq2=bc7b9684 fq3=bedf882e fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf48fc73 fr1=bce2365d fr2=bf1e1b78
+rot in fq0=bbc0ffd6 fq1=3f45e184 fq2=00000000 fq3=3f226379 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=be47c228 fr1=bc152ee4 fr2=bf7b0b33
+rot in fq0=bbc0ffd6 fq1=3f45e184 fq2=00000000 fq3=3f226379 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f7b0b33 fr1=3bf4d9c7 fr2=be47d458
+rot in fq0=b7f700e1 fq1=3f7700e2 fq2=2f55cfa3 fq3=be868a67 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bf5ca568 fr1=b86e52cf fr2=3f01d000
+rot in fq0=b7f700e1 fq1=3f7700e2 fq2=2f55cfa3 fq3=be868a67 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf01d000 fr1=b781cf32 fr2=bf5ca568
+rot in fq0=3affc428 fq1=be3a8c5d fq2=80000000 fq3=3f7bb6cf fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3f6f0138 fr1=ba3a60c1 fr2=3eb76cd6
+rot in fq0=3affc428 fq1=be3a8c5d fq2=80000000 fq3=3f7bb6cf fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=beb76cd6 fr1=bb7b7bf7 fr2=3f6f00b8
+rot in fq0=bab92cde fq1=3e106ad7 fq2=00000000 fq3=3f7d70b3 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3f75d08e fr1=b9d0ed0a fr2=be8ef92a
+rot in fq0=bab92cde fq1=3e106ad7 fq2=00000000 fq3=3f7d70b3 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3e8ef92a fr1=3b3752dd fr2=3f75d04c
+rot in fq0=00000000 fq1=3f7b1f2d fq2=3bcdd77e fq3=be4688ec fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bf6cb93b fr1=bb1fa2c4 fr2=3ec2c06d
+rot in fq0=00000000 fq1=3f7b1f2d fq2=3bcdd77e fq3=be4688ec fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bec2c06d fr1=3c49eb5a fr2=bf6cb40f
+rot in fq0=00000000 fq1=3f493277 fq2=00000000 fq3=3f1e4a3a fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=be710250 fr1=00000000 fr2=bf78cef7
+rot in fq0=00000000 fq1=3f493277 fq2=00000000 fq3=3f1e4a3a fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f78cef7 fr1=00000000 fr2=be710250
+rot in fq0=00000000 fq1=3f6309ec fq2=bd416564 fq3=3ee78f54 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bf158fb4 fr1=bd2eeec4 fr2=bf4d5d11
+rot in fq0=00000000 fq1=3f6309ec fq2=bd416564 fq3=3ee78f54 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f4d5d11 fr1=bdab8467 fr2=bf146b80
+rot in fq0=00000000 fq1=3f720963 fq2=3a2b1ec1 fq3=3ea6c86e fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bf49aba4 fr1=39def7d5 fr2=bf1daf96
+rot in fq0=00000000 fq1=3f720963 fq2=3a2b1ec1 fq3=3ea6c86e fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f1daf96 fr1=3aa1c959 fr2=bf49ab96
+rot in fq0=b857f7d5 fq1=bdca7fe1 fq2=80000000 fq3=3f7ebedb fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3f7afe91 fr1=372ad570 fr2=3e4981d9
+rot in fq0=b857f7d5 fq1=bdca7fe1 fq2=80000000 fq3=3f7ebedb fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=be4981d9 fr1=38d6e8e8 fr2=3f7afe91
+rot in fq0=bb38f671 fq1=bf381bd3 fq2=00000000 fq3=3f31ded7 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bd0d1950 fr1=3b85053c fr2=3f7fd6ff
+rot in fq0=bb38f671 fq1=bf381bd3 fq2=00000000 fq3=3f31ded7 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf7fd6ff fr1=3b808365 fr2=bd0d2a08
+rot in fq0=bd3f6f60 fq1=3f3345d2 fq2=00000000 fq3=3f352d02 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3c4f4760 fr1=bd860f16 fr2=bf7dbfc4
+rot in fq0=bd3f6f60 fq1=3f3345d2 fq2=00000000 fq3=3f352d02 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f7dbfc4 fr1=3d877b67 fr2=3c07b3c0
+rot in fq0=3c6ba496 fq1=be1469cc fq2=80000000 fq3=3f7d309c fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3f751604 fr1=bb889c89 fr2=3e92c8bd
+rot in fq0=3c6ba496 fq1=be1469cc fq2=80000000 fq3=3f7d309c fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=be92c8bd fr1=bce90e67 fr2=3f74fae8
+rot in fq0=3c938beb fq1=bed8e5ac fq2=80000000 fq3=3f67b5f3 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3f23de08 fr1=bc7a04db fr2=3f445166
+rot in fq0=3c938beb fq1=bed8e5ac fq2=80000000 fq3=3f67b5f3 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf445166 fr1=bd058c1f fr2=3f23b384
+rot in fq0=bcb7c247 fq1=3f427046 fq2=00000000 fq3=3f26202b fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=be1efe94 fr1=bd0b91d1 fr2=bf7c5a78
+rot in fq0=bcb7c247 fq1=3f427046 fq2=00000000 fq3=3f26202b fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f7c5a78 fr1=3cee7e22 fr2=be200664
+rot in fq0=3c79ef9e fq1=be1d1ae5 fq2=80000000 fq3=3f7cd938 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3f73c4ff fr1=bb996236 fr2=3e9b2bc8
+rot in fq0=3c79ef9e fq1=be1d1ae5 fq2=80000000 fq3=3f7cd938 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=be9b2bc8 fr1=bcf6dbf2 fr2=3f73a67f
+rot in fq0=3cd4c645 fq1=bf14537c fq2=80000000 fq3=3f503a22 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3ea7342f fr1=bcf69006 fr2=3f714b07
+rot in fq0=3cd4c645 fq1=bf14537c fq2=80000000 fq3=3f503a22 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf714b07 fr1=bd2d1169 fr2=3ea68357
+rot in fq0=bc793920 fq1=be1d1551 fq2=80000000 fq3=3f7cd99c fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3f73c61c fr1=3b98ecc9 fr2=3e9b2683
+rot in fq0=bc793920 fq1=be1d1551 fq2=80000000 fq3=3f7cd99c fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=be9b2683 fr1=3cf62815 fr2=3f73a7c8
+rot in fq0=3ce97e09 fq1=3f1106fb fq2=00000000 fq3=3f5273c4 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3eb61cef fr1=3d0446c1 fr2=bf6e729e
+rot in fq0=3ce97e09 fq1=3f1106fb fq2=00000000 fq3=3f5273c4 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f6e729e fr1=bd3ff2fa fr2=3eb547f8
+rot in fq0=3c74bee5 fq1=3f3605a9 fq2=00000000 fq3=3f33d932 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bc40fe00 fr1=3cae0520 fr2=bf7fc0c7
+rot in fq0=3c74bee5 fq1=3f3605a9 fq2=00000000 fq3=3f33d932 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f7fc0c7 fr1=bcabf120 fr2=bc484e00
+rot in fq0=3ca4eaca fq1=be027631 fq2=80000000 fq3=3f7db45d fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3f7760ca fr1=bba816bd fr2=3e814ab9
+rot in fq0=3ca4eaca fq1=be027631 fq2=80000000 fq3=3f7db45d fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=be814ab9 fr1=bd23703b fr2=3f772bac
+rot in fq0=3c82d53b fq1=bec8d368 fq2=80000000 fq3=3f6b57d7 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3f31085a fr1=bc4d4542 fr2=3f389ef9
+rot in fq0=3c82d53b fq1=bec8d368 fq2=80000000 fq3=3f6b57d7 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf389ef9 fr1=bcf08d43 fr2=3f30e6ec
+rot in fq0=bc82a3cf fq1=bdaee6d7 fq2=80000000 fq3=3f7eef1c fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3f7c120c fr1=3b328247 fr2=3e2e2c66
+rot in fq0=bc82a3cf fq1=bdaee6d7 fq2=80000000 fq3=3f7eef1c fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=be2e2c66 fr1=3d02188d fr2=3f7bf0b6
+rot in fq0=bc5292da fq1=bee6a478 fq2=80000000 fq3=3f64759d fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3f17f98d fr1=3c3db739 fr2=3f4dd471
+rot in fq0=bc5292da fq1=bee6a478 fq2=80000000 fq3=3f64759d fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf4dd471 fr1=3cbbeb88 fr2=3f17e3e6
+rot in fq0=3c721b08 fq1=bf0a1061 fq2=80000000 fq3=3f57723f fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3ed5d37d fr1=bc829210 fr2=3f6862bd
+rot in fq0=3c721b08 fq1=bf0a1061 fq2=80000000 fq3=3f57723f fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf6862bd fr1=bccbc0bf fr2=3ed59a40
+rot in fq0=3d1d06b6 fq1=3f4c1e89 fq2=00000000 fq3=3f194067 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=be8d44a3 fr1=3d7a6828 fr2=bf746333
+rot in fq0=3d1d06b6 fq1=3f4c1e89 fq2=00000000 fq3=3f194067 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f746333 fr1=bd3c0107 fr2=be8ec5e7
+rot in fq0=bc6e84e8 fq1=3f44c1eb fq2=00000000 fq3=3f239b25 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=be3a72c2 fr1=bcb7526f fr2=bf7b7d6d
+rot in fq0=bc6e84e8 fq1=3f44c1eb fq2=00000000 fq3=3f239b25 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f7b7d6d fr1=3c986f2d fr2=be3ae1e0
+rot in fq0=bc782276 fq1=3f362ee8 fq2=00000000 fq3=3f33ae40 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bc5ea380 fr1=bcb095f7 fr2=bf7fbd9b
+rot in fq0=bc782276 fq1=3f362ee8 fq2=00000000 fq3=3f33ae40 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f7fbd9b fr1=3cae28fe fr2=bc662780
+rot in fq0=bd3f3ac8 fq1=3f49fbbd fq2=00000000 fq3=3f1b7560 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=be80ce2a fr1=bd96e133 fr2=bf75500e
+rot in fq0=bd3f3ac8 fq1=3f49fbbd fq2=00000000 fq3=3f1b7560 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f75500e fr1=3d684089 fr2=be83098e
+rot in fq0=3c937b9f fq1=bed8e7ce fq2=80000000 fq3=3f67b57d fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3f23dc46 fr1=bc79ebb3 fr2=3f4452f1
+rot in fq0=3c937b9f fq1=bed8e7ce fq2=80000000 fq3=3f67b57d fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf4452f1 fr1=bd057d1b fr2=3f23b1cb
+rot in fq0=bc6eb354 fq1=3f22fd3c fq2=00000000 fq3=3f4544bf fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3e412d3a fr1=bc97f99a fr2=bf7b3148
+rot in fq0=bc6eb354 fq1=3f22fd3c fq2=00000000 fq3=3f4544bf fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f7b3148 fr1=3cb7f019 fr2=3e40bdf2
+rot in fq0=bc2a2bdf fq1=3f235bc7 fq2=00000000 fq3=3f450844 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3e3dbb2a fr1=bc592de2 fr2=bf7b75cd
+rot in fq0=bc2a2bdf fq1=3f235bc7 fq2=00000000 fq3=3f450844 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f7b75cd fr1=3c82f941 fr2=3e3d829a
+rot in fq0=bc45ee0d fq1=bf1145bb fq2=80000000 fq3=3f52b2b5 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3eb6065c fr1=3c60a37e fr2=3f6f2139
+rot in fq0=bc45ee0d fq1=bf1145bb fq2=80000000 fq3=3f52b2b5 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf6f2139 fr1=3ca2e772 fr2=3eb5e019
+rot in fq0=3c91975a fq1=3f2bb025 fq2=00000000 fq3=3f3dacab fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3dcbc28c fr1=3cc3488c fr2=bf7e69b1
+rot in fq0=3c91975a fq1=3f2bb025 fq2=00000000 fq3=3f3dacab fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f7e69b1 fr1=bcd7bde1 fr2=3dca775c
+rot in fq0=bd57e8fb fq1=bee2453d fq2=80000000 fq3=3f640d7d fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3f19de8c fr1=3d3ed613 fr2=3f499196
+rot in fq0=bd57e8fb fq1=bee2453d fq2=80000000 fq3=3f640d7d fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf499196 fr1=3dc056e0 fr2=3f187259
+rot in fq0=3d10d541 fq1=3ef41d39 fq2=00000000 fq3=3f604cb3 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3f0aa653 fr1=3d0a1bca fr2=bf55e2b5
+rot in fq0=3d10d541 fq1=3ef41d39 fq2=00000000 fq3=3f604cb3 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f55e2b5 fr1=bd7dcbfb fr2=3f0a0272
+rot in fq0=bdb00245 fq1=bf38e3a9 fq2=00000000 fq3=3f2b829c fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bd85e20c fr1=3dfe3c50 fr2=3f77bccc
+rot in fq0=bdb00245 fq1=bf38e3a9 fq2=00000000 fq3=3f2b829c fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf77bccc fr1=3debd6a1 fr2=bda422d0
+rot in fq0=00000000 fq1=3f7db133 fq2=3d76af04 fq3=3d703d1d fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bf7b73fb fr1=3be77ef7 fr2=bdee12b0
+rot in fq0=00000000 fq1=3f7db133 fq2=3d76af04 fq3=3d703d1d fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3dee12b0 fr1=3df475b7 fr2=bf799892
+rot in fq0=3d8d2dc6 fq1=3f515a42 fq2=00000000 fq3=3f0f0b72 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=beb41e90 fr1=3de6e84a fr2=bf69f58e
+rot in fq0=3d8d2dc6 fq1=3f515a42 fq2=00000000 fq3=3f0f0b72 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f69f58e fr1=bd9dc5c3 fr2=beb8fc48
+rot in fq0=3dab713c fq1=3f58e7e9 fq2=00000000 fq3=3f0109b9 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bee9e438 fr1=3e1142da fr2=bf5aaa33
+rot in fq0=3dab713c fq1=3f58e7e9 fq2=00000000 fq3=3f0109b9 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f5aaa33 fr1=bdacd524 fr2=bef11140
+rot in fq0=3a19b009 fq1=3d3a0447 fq2=00000000 fq3=3f836020 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3f869378 fr1=385f58f0 fr2=bdbeec12
+rot in fq0=3a19b009 fq1=3d3a0447 fq2=00000000 fq3=3f836020 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3dbeec12 fr1=ba9dbd94 fr2=3f869372
+rot in fq0=00000000 fq1=3f7546ac fq2=bd9a8550 fq3=3e794441 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=bf5d4a0e fr1=bd1674dd fr2=beeed322
+rot in fq0=00000000 fq1=3f7546ac fq2=bd9a8550 fq3=3e794441 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3eeed322 fr1=be140c3e fr2=bf5a5fe9
+rot in fq0=3d703885 fq1=3f24dc16 fq2=00000000 fq3=3f4188d8 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3e24193e fr1=3d9ab2ba fr2=bf794419
+rot in fq0=3d703885 fq1=3f24dc16 fq2=00000000 fq3=3f4188d8 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f794419 fr1=bdb59b05 fr2=3e1d0dee
+rot in fq0=3d72d6b8 fq1=bf497580 fq2=00000000 fq3=3f1b0332 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=be7f1a00 fr1=bdbf1a0c fr2=3f73f950
+rot in fq0=3d72d6b8 fq1=bf497580 fq2=00000000 fq3=3f1b0332 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf73f950 fr1=bd930b09 fr2=be83266b
+rot in fq0=bdb16769 fq1=3f0f9914 fq2=00000000 fq3=3f4f3d90 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3eb247fe fr1=bdc705b1 fr2=bf687e9f
+rot in fq0=bdb16769 fq1=3f0f9914 fq2=00000000 fq3=3f4f3d90 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=3f687e9f fr1=3e0f9d47 fr2=3eaa98fb
+rot in fq0=38f074ea fq1=bedb4928 fq2=b628255a fq3=3f480544 fv0=3f800000 fv1=00000000 fv2=00000000 => fr0=3edaa554 fr1=b8d62ec5 fr2=3f2b55aa
+rot in fq0=38f074ea fq1=bedb4928 fq2=b628255a fq3=3f480544 fv0=00000000 fv1=00000000 fv2=3f800000 => fr0=bf2b55aa fr1=b939a029 fr2=3edaa554
+world nem_training_a in tag=00000000 link=0000001a flat=3f5b1d1f falong=3f4699a5 => fx=c346e3f9 fy=bf4350b6 fz=4274461d
+plane nem_training_a in link=0000001a fpx=c3460b93 fpy=bffe6d0b fpz=426d88c6 => falong=3f3ef5a5 flat=3f6b97be
+len nem_training_a in link=0000001a flat=be116e01 => flen=423f90e4 frest=44a2d864
+node nem_training_a in node=0000002b => fo00=4159e7e1 fo01=bf4025d3 fo02=c2544db8 fo10=c0223a34 fo11=bf40265f fo12=c27c5054 fo20=40b10fbc fo21=bf402619 fo22=c26854b8 ffrac=3f002472
+offset nem_training_a in link=0000001a flat=3f5b1d1f falong=3f4699a5 fblend=3f000000 foff=c029a20c => fom=40e3c8ce fnewlat=3f1c97f5
+world nem_training_a in tag=00000000 link=00000032 flat=3ef4d529 falong=3f2e5016 => fx=437bbd46 fy=bec6dc86 fz=c313d007
+plane nem_training_a in link=00000032 fpx=437a04af fpy=bf8fbb05 fpz=c3125129 => falong=3f17a61c flat=3f09f0ff
+len nem_training_a in link=00000032 flat=bd88562a => flen=4188ecb1 frest=440b2b04
+node nem_training_a in node=00000027 => fo00=40b1bae4 fo01=bf402619 fo02=4112cb52 fo10=c178dd72 fo11=bf402619 fo12=40e477c8 fo20=c0a00000 fo21=bf402619 fo22=4102839b ffrac=3f000000
+offset nem_training_a in link=00000032 flat=3ef4d529 falong=3f2e5016 fblend=3f800000 foff=3f754b23 => fom=c0b9d7b4 fnewlat=3f2d5bc7
+world nem_training_a in tag=00000000 link=00000025 flat=3c485a4e falong=3e06806b => fx=3f9afacc fy=bf403113 fz=41b0ae44
+plane nem_training_a in link=00000025 fpx=3fe8d8cb fpy=3f6eee09 fpz=41ba0ef1 => falong=3d9f9d61 flat=bd2d6bb6
+len nem_training_a in link=00000025 flat=bd875db7 => flen=417b1fc1 frest=446b45ee
+node nem_training_a in node=00000033 => fo00=43865ad6 fo01=bec69b85 fo02=c30c1ce7 fo10=436ab5de fo11=bec723db fo12=c30be31b fo20=4376a4e7 fo21=bec6f400 fo22=c30bf764 ffrac=3f2624dd
+offset nem_training_a in link=00000025 flat=3c485a4e falong=3e06806b fblend=3f000000 foff=40d1f7be => fom=c10fc3bf fnewlat=3ede50f5
+world nem_training_a in tag=00000000 link=00000019 flat=3d16b543 falong=3e128e5b => fx=42fa9a15 fy=becfc998 fz=c34b62ce
+plane nem_training_a in link=00000019 fpx=42f96fe5 fpy=bf88f94e fpz=c34e1844 => falong=3e170015 flat=bdc75fba
+len nem_training_a in link=00000019 flat=3f4cb27a => flen=42f7660b frest=437f4195
+node nem_training_a in node=00000022 => fo00=c2ac514e fo01=bf400083 fo02=4322b883 fo10=c2bae466 fo11=bf3fff7d fo12=431236ff fo20=c2b39ada fo21=bf400000 fo22=431a77c1 ffrac=3f000000
+offset nem_training_a in link=00000019 flat=3d16b543 falong=3e128e5b fblend=3f800000 foff=40bf082e => fom=c1167c9a fnewlat=3f4b71cc
+world nem_training_a in tag=00000000 link=0000000f flat=3f86c664 falong=3e10b825 => fx=c2f92b42 fy=bf090c65 fz=c35b4cfb
+plane nem_training_a in link=0000000f fpx=c2f34989 fpy=bff166bc fpz=c35d63b5 => falong=40939b20 flat=3f77fa7a
+len nem_training_a in link=0000000f flat=bdf36c8d => flen=4093a24b frest=430502bf
+node nem_training_a in node=00000041 => fo00=437f8b36 fo01=bec3109e fo02=c2c20522 fo10=4363b6f2 fo11=bec3d16a fo12=c2e91604 fo20=436e430b fo21=bec38858 fo22=c2da47ae ffrac=3f1ef9db
+offset nem_training_a in link=0000000f flat=3f86c664 falong=3e10b825 fblend=3f000000 foff=40b8831c => fom=414ec592 fnewlat=3f68e7a8
+world nem_training_a in tag=00000000 link=0000003e flat=3f29d927 falong=bd5e72c9 => fx=4342578e fy=bec39d54 fz=c2b2e9fe
+plane nem_training_a in link=0000003e fpx=43402b6b fpy=bff78ca9 fpz=c2b03666 => falong=be896bc1 flat=3f1a1c32
+len nem_training_a in link=0000003e flat=3f452486 => flen=411f20ca frest=440f68de
+node nem_training_a in node=00000003 => fo00=c2fc6c2c fo01=bf08fb5a fo02=c3757f1c fo10=c2f793d4 fo11=bf08ec06 fo12=c35c9d3a fo20=c2f9d359 fo21=bf08f323 fo22=c36828da ffrac=3f09374c
+offset nem_training_a in link=0000003e flat=3f29d927 falong=bd5e72c9 fblend=3f000000 foff=be27dd4a => fom=3f95aeb6 fnewlat=3f2150a2
+world nem_training_a in tag=00000000 link=0000003c flat=3ea309b6 falong=bdb14ed7 => fx=431c6563 fy=be47dfe2 fz=c2acc9f0
+plane nem_training_a in link=0000003c fpx=431b1756 fpy=bf31c61a fpz=c2b0aceb => falong=be0f2bde flat=3ecb021f
+len nem_training_a in link=0000003c flat=be0c2817 => flen=41daaa10 frest=442dfbc0
+node nem_training_a in node=0000000f => fo00=c2d7200b fo01=bf090a48 fo02=c3727842 fo10=c2e1bcbd fo11=bf08d9ac fo12=c35c1716 fo20=c2dc70da fo21=bf08f1ef fo22=c367427b ffrac=3f003b64
+offset nem_training_a in link=0000003c flat=3ea309b6 falong=bdb14ed7 fblend=3e99999a foff=40bafa3c => fom=c070859b fnewlat=3ee6df64
+world nem_training_a in tag=00000000 link=00000006 flat=3f810773 falong=3f76d793 => fx=c330902d fy=bf3d7b16 fz=c32d6a32
+plane nem_training_a in link=00000006 fpx=c32de219 fpy=3ed4c03c fpz=c32b373e => falong=3f892dd7 flat=3f8e3ad7
+len nem_training_a in link=00000006 flat=3f43d945 => flen=419646f0 frest=41655963
+node nem_training_a in node=0000003a => fo00=42f9f476 fo01=3fddc94b fo02=c2a10069 fo10=42f9f57c fo11=3fed87cb fo12=c2c6ff97 fo20=42f9f4f9 fo21=3fe5a9fd fo22=c2b4037e ffrac=3f001786
+offset nem_training_a in link=00000006 flat=3f810773 falong=3f76d793 fblend=3e99999a foff=40479cec => fom=413ef240 fnewlat=3f68ead1
+world nem_training_a in tag=00000000 link=00000040 flat=3ec36b5b falong=3f076294 => fx=436bb3e6 fy=bec36794 fz=c2c1a975
+plane nem_training_a in link=00000040 fpx=436b78d3 fpy=3ef93614 fpz=c2bf0ecf => falong=3efc3734 flat=3eb514c5
+len nem_training_a in link=00000040 flat=3ee84592 => flen=41c53674 frest=440ea931
+node nem_training_a in node=00000011 => fo00=c3624a2b fo01=bf402621 fo02=41411f05 fo10=c3509eb7 fo11=bf402611 fo12=414c1477 fo20=c3597471 fo21=bf402619 fo22=414699be ffrac=3f000000
+offset nem_training_a in link=00000040 flat=3ec36b5b falong=3f076294 fblend=3f000000 foff=c0c0c755 => fom=c0f03753 fnewlat=3ecfc7b6
+world nem_training_a in tag=00000000 link=0000002c flat=3f4b378a falong=3f8401ca => fx=423f24d9 fy=bf4525c1 fz=c2bbacec
+plane nem_training_a in link=0000002c fpx=42410ecb fpy=bc1d36c0 fpz=c2bfae71 => falong=3f8a7eb2 flat=3f62c69f
+len nem_training_a in link=0000002c flat=3f7e8fe9 => flen=419166aa frest=442fc1ef
+node nem_training_a in node=0000000f => fo00=c2d7200b fo01=bf090a48 fo02=c3727842 fo10=c2e1bcbd fo11=bf08d9ac fo12=c35c1716 fo20=c2dc70da fo21=bf08f1ef fo22=c367427b ffrac=3f003b64
+offset nem_training_a in link=0000002c flat=3f4b378a falong=3f8401ca fblend=3e99999a foff=bf99dbe6 => fom=40b39db1 fnewlat=3f2fab7f
+world nem_training_a in tag=00000000 link=00000012 flat=3e47486a falong=3f757f03 => fx=c34a3c27 fy=bf4025c9 fz=c2cb7d0d
+plane nem_training_a in link=00000012 fpx=c347e49c fpy=bff733de fpz=c2cdce0f => falong=3f598fdd flat=3ec6df84
+len nem_training_a in link=00000012 flat=3f1f4953 => flen=415bf211 frest=44ace76e
+node nem_training_a in node=00000022 => fo00=c2ac514e fo01=bf400083 fo02=4322b883 fo10=c2bae466 fo11=bf3fff7d fo12=431236ff fo20=c2b39ada fo21=bf400000 fo22=431a77c1 ffrac=3f000000
+offset nem_training_a in link=00000012 flat=3e47486a falong=3f757f03 fblend=3e99999a foff=40e0e544 => fom=c0574008 fnewlat=3ef4bdc8
+world nem_training_a in tag=00000000 link=00000004 flat=bd77856c falong=3f233d51 => fx=c339be5f fy=bf068a48 fz=c362c5a3
+plane nem_training_a in link=00000004 fpx=c33b30cd fpy=3f872ba3 fpz=c3648f1f => falong=3f220c0b flat=be14465b
+len nem_training_a in link=00000004 flat=3f707dea => flen=417c25e2 frest=42386841
+node nem_training_a in node=0000002e => fo00=424a1268 fo01=bf37e6bc fo02=c29ddd58 fo10=4239bd38 fo11=bf486576 fo12=c2c2f9da fo20=4241ee44 fo21=bf401f95 fo22=c2b05cf0 ffrac=3eff35bd
+offset nem_training_a in link=00000004 flat=bd77856c falong=3f233d51 fblend=3f800000 foff=bfca2c3b => fom=c193fcef fnewlat=3f0b37da
+world nem_training_a in tag=00000000 link=00000038 flat=3eb8d312 falong=3e0d72b9 => fx=42baedd4 fy=be847971 fz=c2aef5ff
+plane nem_training_a in link=00000038 fpx=42b9138c fpy=bfb35a8c fpz=c2ac9625 => falong=3d9cf879 flat=3e97b359
+len nem_training_a in link=00000038 flat=3ea190c3 => flen=4183964d frest=443700f2
+node nem_training_a in node=0000001b => fo00=41a0ccc1 fo01=bf077580 fo02=c349af5b fo10=419d3233 fo11=bf0a0fec fo12=c333b089 fo20=419efcb5 fo21=bf08c4b6 fo22=c33e9f0e ffrac=3f00c49c
+offset nem_training_a in link=00000038 flat=3eb8d312 falong=3e0d72b9 fblend=3f800000 foff=40f02f17 => fom=c021acf8 fnewlat=3f6a0085
+world nem_training_a in tag=00000000 link=0000003d flat=3f774506 falong=3ee27732 => fx=433eadf2 fy=bebb51ba fz=c2c19945
+plane nem_training_a in link=0000003d fpx=433fa104 fpy=3e786860 fpz=c2c295da => falong=3f148594 flat=3f802c8f
+len nem_training_a in link=0000003d flat=bdd68cd9 => flen=412a3cdb frest=442b52cc
+node nem_training_a in node=00000013 => fo00=c34a4a6e fo01=bf401998 fo02=c2e624fd fo10=c33f69da fo11=bf40329a fo12=c2e2de09 fo20=c344db51 fo21=bf402616 fo22=c2e481de ffrac=3effc897
+offset nem_training_a in link=0000003d flat=3f774506 falong=3ee27732 fblend=3f000000 foff=409dcb73 => fom=4103969e fnewlat=3f64c5ac
+world nem_training_a in tag=00000000 link=00000000 flat=3f89ea87 falong=3e6e43b4 => fx=c3312372 fy=bf3d7105 fz=c31a854e
+plane nem_training_a in link=00000000 fpx=c3326ed6 fpy=bfd335c2 fpz=c3182f57 => falong=3ebf4568 flat=3f85fce8
+len nem_training_a in link=00000000 flat=3e13eecc => flen=418bd9a8 frest=44bbfd20
+node nem_training_a in node=00000027 => fo00=40b1bae4 fo01=bf402619 fo02=4112cb52 fo10=c178dd72 fo11=bf402619 fo12=40e477c8 fo20=c0a00000 fo21=bf402619 fo22=4102839b ffrac=3f000000
+offset nem_training_a in link=00000000 flat=3f89ea87 falong=3e6e43b4 fblend=3f000000 foff=40c99a63 => fom=417067d5 fnewlat=3f68fdc6
+world nem_training_a in tag=00000000 link=0000001d flat=3e3f54e6 falong=3d914999 => fx=c340c8e1 fy=bf400041 fz=42fa9459
+plane nem_training_a in link=0000001d fpx=c33f2cbd fpy=be6091fc fpz=42fec722 => falong=3e34b72c flat=3e4cfdb0
+len nem_training_a in link=0000001d flat=3f3d0d7d => flen=41aa7965 frest=448bae1d
+node nem_training_a in node=00000018 => fo00=c359a043 fo01=bf401899 fo02=c1d1bf2f fo10=c34c3d41 fo11=bf403399 fo12=c1bdd7b1 fo20=c352ed36 fo21=bf40261c fo22=c1c7c923 ffrac=3f001d9a
+offset nem_training_a in link=0000001d flat=3e3f54e6 falong=3d914999 fblend=3f800000 foff=c001d74d => fom=c0c86af0 fnewlat=3ecc1048
+world nem_training_a in tag=00000000 link=0000003f flat=3f83c0dd falong=3f354298 => fx=4355168a fy=bec3841c fz=c2cb7110
+plane nem_training_a in link=0000003f fpx=43573cf7 fpy=be9bf08f fpz=c2cdbd06 => falong=3f5f6de7 flat=3f848db8
+len nem_training_a in link=0000003f flat=3eaf7666 => flen=41a1d8d1 frest=44182d1f
+node nem_training_a in node=0000001b => fo00=41a0ccc1 fo01=bf077580 fo02=c349af5b fo10=419d3233 fo11=bf0a0fec fo12=c333b089 fo20=419efcb5 fo21=bf08c4b6 fo22=c33e9f0e ffrac=3f00c49c
+offset nem_training_a in link=0000003f flat=3f83c0dd falong=3f354298 fblend=3e99999a foff=40c5e311 => fom=4121cc9d fnewlat=3f7b6ad5
+world nem_training_a in tag=00000000 link=00000034 flat=bd2c48a4 falong=3f15ae3a => fx=43735b23 fy=bec6f7d0 fz=c3426f91
+plane nem_training_a in link=00000034 fpx=4371cad5 fpy=3fb94ef3 fpz=c34058eb => falong=3f13b481 flat=3d103c13
+len nem_training_a in link=00000034 flat=3ec0636e => flen=41b51058 frest=43f096f9
+node nem_training_a in node=00000029 => fo00=40aadf80 fo01=bf402619 fo02=c1999e90 fo10=c1756fc0 fo11=bf402619 fo12=c1a66170 fo20=c0a066c8 fo21=bf402619 fo22=c1a001fb ffrac=3f0027c3
+offset nem_training_a in link=00000034 flat=bd2c48a4 falong=3f15ae3a fblend=3f000000 foff=40f76678 => fom=c19a8cc8 fnewlat=3eb62297
+world nem_training_a in tag=00000000 link=00000007 flat=3e962fd8 falong=3f467cd5 => fx=c345043d fy=bf3d7064 fz=c323b399
+plane nem_training_a in link=00000007 fpx=c3457371 fpy=3e9a2b54 fpz=c3221b10 => falong=3f630a7b flat=3e9153fd
+len nem_training_a in link=00000007 flat=3e6e3d3d => flen=416a6a7b frest=00000000
+node nem_training_a in node=00000005 => fo00=c32b5411 fo01=bf09089d fo02=c36c5bf1 fo10=c31e1dfb fo11=bf08c649 fo12=c353abff fo20=c323b7fc fo21=bf08e269 fo22=c35e23a7 ffrac=3f1374bb
+offset nem_training_a in link=00000007 flat=3e962fd8 falong=3f467cd5 fblend=3f000000 foff=c08c9b2c => fom=c0bfef7a fnewlat=3ea56544
+world nem_training_a in tag=00000000 link=00000038 flat=3f0e2442 falong=bc034d7d => fx=42b624a4 fy=bf01a22e fz=c2b5fc9f
+plane nem_training_a in link=00000038 fpx=42b5d2c1 fpy=bf084cde fpz=c2b8b9cb => falong=bc942e24 flat=3f21a65a
+len nem_training_a in link=00000038 flat=3f5cb15f => flen=4183a72e frest=4424d3a5
+node nem_training_a in node=00000000 => fo00=c34d43ae fo01=bf3d6ff0 fo02=c3212a09 fo10=c33260ca fo11=bf3d6fe6 fo12=c31eb05f fo20=c33fc672 fo21=bf3d6feb fo22=c31fec1e ffrac=3f00703d
+offset nem_training_a in link=00000038 flat=3f0e2442 falong=bc034d7d fblend=3e99999a foff=40a779fa => fom=3f7cc1a5 fnewlat=3f20446d
+world nem_training_a in tag=00000000 link=0000002b flat=3e3a8cea falong=3f8bbccb => fx=4216722e fy=bf402a41 fz=c29d283d
+plane nem_training_a in link=0000002b fpx=42130f94 fpy=bf63c90a fpz=c297eb94 => falong=3f7aaab4 flat=3dbb0de6
+len nem_training_a in link=0000002b flat=3eb28e41 => flen=419237ba frest=4448549f
+node nem_training_a in node=00000029 => fo00=40aadf80 fo01=bf402619 fo02=c1999e90 fo10=c1756fc0 fo11=bf402619 fo12=c1a66170 fo20=c0a066c8 fo21=bf402619 fo22=c1a001fb ffrac=3f0027c3
+offset nem_training_a in link=0000002b flat=3e3a8cea falong=3f8bbccb fblend=3e99999a foff=bfe3081c => fom=c0c1913d fnewlat=3e7facda
+world nem_training_a in tag=00000000 link=00000035 flat=3e26bdf9 falong=bcf90c00 => fx=43681274 fy=bec6fb81 fz=c344a577
+plane nem_training_a in link=00000035 fpx=4367bfc9 fpy=3f8b784a fpz=c342595d => falong=bd935b58 flat=3e5eb564
+len nem_training_a in link=00000035 flat=3ec10465 => flen=41b6231d frest=43e52c60
+node nem_training_a in node=00000033 => fo00=43865ad6 fo01=bec69b85 fo02=c30c1ce7 fo10=436ab5de fo11=bec723db fo12=c30be31b fo20=4376a4e7 fo21=bec6f400 fo22=c30bf764 ffrac=3f2624dd
+offset nem_training_a in link=00000035 flat=3e26bdf9 falong=bcf90c00 fblend=3f800000 foff=40a218f9 => fom=c143016e fnewlat=3f2a36e0
+world nem_training_a in tag=00000000 link=00000042 flat=3f7df445 falong=3ed3d753 => fx=436ae6fb fy=bec72fef fz=c308b325
+plane nem_training_a in link=00000042 fpx=436c9c5f fpy=be289373 fpz=c308fa70 => falong=3f003f9d flat=3f70fff1
+len nem_training_a in link=00000042 flat=bbffc083 => flen=41789d6c frest=440f726b
+node nem_training_a in node=00000027 => fo00=40b1bae4 fo01=bf402619 fo02=4112cb52 fo10=c178dd72 fo11=bf402619 fo12=40e477c8 fo20=c0a00000 fo21=bf402619 fo22=4102839b ffrac=3f000000
+offset nem_training_a in link=00000042 flat=3f7df445 falong=3ed3d753 fblend=3e99999a foff=40bdb90a => fom=413a98bd fnewlat=3f7100da
+world nem_training_a in tag=00000000 link=00000010 flat=3f2c730d falong=3eec88e4 => fx=c355a23b fy=bf4027a8 fz=41995147
+plane nem_training_a in link=00000010 fpx=c35696e8 fpy=bfd35364 fpz=41ad6f02 => falong=3f1feea3 flat=3f1b66e7
+len nem_training_a in link=00000010 flat=3f627e3c => flen=41563f6e frest=44979759
+node nem_training_a in node=00000022 => fo00=c2ac514e fo01=bf400083 fo02=4322b883 fo10=c2bae466 fo11=bf3fff7d fo12=431236ff fo20=c2b39ada fo21=bf400000 fo22=431a77c1 ffrac=3f000000
+offset nem_training_a in link=00000010 flat=3f2c730d falong=3eec88e4 fblend=3e99999a foff=bf74413a => fom=40506502 fnewlat=3f1b350d
+world nem_training_a in tag=00000000 link=00000035 flat=3e9f43e6 falong=3dfcf863 => fx=4361de4f fy=bec6f620 fz=c3416994
+plane nem_training_a in link=00000035 fpx=43606d91 fpy=bfbdf98a fpz=c33ef99d => falong=3ded766e flat=3ec368f7
+len nem_training_a in link=00000035 flat=3d18680e => flen=41cd21b3 frest=43eccf0c
+node nem_training_a in node=0000000d => fo00=c299bdfc fo01=bf08e5e4 fo02=c3679d87 fo10=c2a95d18 fo11=bf08ebba fo12=c351fb73 fo20=c2a18dbc fo21=bf08e8cf fo22=c35ccc38 ffrac=3f000332
+offset nem_training_a in link=00000035 flat=3e9f43e6 falong=3dfcf863 fblend=3e99999a foff=40926363 => fom=c0d4328f fnewlat=3ed43259
+world nem_training_a in tag=00000000 link=00000022 flat=3f32911d falong=3ee18f38 => fx=c27b6d54 fy=bf403300 fz=42ee06e4
+plane nem_training_a in link=00000022 fpx=c27b3352 fpy=bffb6b1f fpz=42ec0802 => falong=3eeae2dc flat=3f37a0fd
+len nem_training_a in link=00000022 flat=3f87bb50 => flen=4218824b frest=446a12d6
+node nem_training_a in node=0000003e => fo00=434350c1 fo01=bec38553 fo02=c298733f fo10=4342af3d fo11=bec3a819 fo12=c2c06e27 fo20=4342ef09 fo21=bec39a5d fo22=c2b0a35d ffrac=3f1ae148
+offset nem_training_a in link=00000022 flat=3f32911d falong=3ee18f38 fblend=3f000000 foff=c017587d => fom=4077498a fnewlat=3f09cf33
+world nem_training_a in tag=00000000 link=00000037 flat=3ef52649 falong=bcd191a5 => fx=4280b1a6 fy=bf137e9a fz=c2b331c0
+plane nem_training_a in link=00000037 fpx=427cea77 fpy=be3069ea fpz=c2af08d0 => falong=bd92fc86 flat=3ebd6243
+len nem_training_a in link=00000037 flat=3f1190e1 => flen=41d21a02 frest=4432b33f
+node nem_training_a in node=00000029 => fo00=40aadf80 fo01=bf402619 fo02=c1999e90 fo10=c1756fc0 fo11=bf402619 fo12=c1a66170 fo20=c0a066c8 fo21=bf402619 fo22=c1a001fb ffrac=3f0027c3
+offset nem_training_a in link=00000037 flat=3ef52649 falong=bcd191a5 fblend=3f800000 foff=40427bfb => fom=becac5e3 fnewlat=3f28caf1
+world nem_training_a in tag=00000000 link=0000001d flat=3f0fce07 falong=3f1c4a72 => fx=c333b562 fy=bf400452 fz=43049357
+plane nem_training_a in link=0000001d fpx=c3352036 fpy=3ea2e4b4 fpz=4304d857 => falong=3f16de9e flat=3efc72a9
+len nem_training_a in link=0000001d flat=3f66ce33 => flen=419ff1f1 frest=4488bd50
+node nem_training_a in node=00000038 => fo00=42b664a7 fo01=beac6074 fo02=c2a2025b fo10=42b66a89 fo11=bf1fd291 fo12=c2c5fda5 fo20=42b66799 fo21=bef61054 fo22=c2b4034e ffrac=3f001786
+offset nem_training_a in link=0000001d flat=3f0fce07 falong=3f1c4a72 fblend=3e99999a foff=c03a9388 => fom=3f9e0c46 fnewlat=3effbcd0
+world nem_training_a in tag=00000000 link=00000021 flat=3f4c4dcc falong=3f2ce8f1 => fx=c29d1264 fy=bf4003a3 fz=430a8bfa
+plane nem_training_a in link=00000021 fpx=c29ad0eb fpy=c004f14f fpz=43086785 => falong=3f43f163 flat=3f58b903
+len nem_training_a in link=00000021 flat=3f927c5b => flen=41be348a frest=44739afa
+node nem_training_a in node=00000012 => fo00=c361d9d4 fo01=bf401c59 fo02=41f07add fo10=c34e699a fo11=bf402fd9 fo12=41cad449 fo20=c35821b7 fo21=bf402619 fo22=41dda793 ffrac=3f000000
+offset nem_training_a in link=00000021 flat=3f4c4dcc falong=3f2ce8f1 fblend=3f000000 foff=bf3efda4 => fom=40b8b38b fnewlat=3f213876
+world nem_training_a in tag=00000000 link=00000017 flat=3ddaae96 falong=3f03c57b => fx=c35bb5c7 fy=bf4020ed fz=c17953c3
+plane nem_training_a in link=00000017 fpx=c35b33fa fpy=bcad5ae0 fpz=c15c690f => falong=3f187019 flat=3e29ae81
+len nem_training_a in link=00000017 flat=3ef75b3b => flen=41aa522f frest=44a37e28
+node nem_training_a in node=00000019 => fo00=c3613b3e fo01=bf40260e fo02=c0c62627 fo10=c34c8b3a fo11=bf402624 fo12=c02552ca fo20=c356e33c fo21=bf402619 fo22=c08c67c6 ffrac=3f000000
+offset nem_training_a in link=00000017 flat=3ddaae96 falong=3f03c57b fblend=3f000000 foff=c027eb33 => fom=c0db4777 fnewlat=3e69a730
+adv nem_training_a in link=0000003f flat=3f43331d falong=3f387998 fd=41c80000 nroute=00000001 rt0=00000000 => olink=00000040 flat=3f43331d falong=3f7eba8c
+adv nem_training_a in link=00000027 flat=3f3532c6 falong=3f3cecc8 fd=428c0000 nroute=00000001 rt0=00000000 => olink=0000002b flat=3f3532c6 falong=3e4ef60d
+adv nem_training_a in link=0000003f flat=3f5b91f9 falong=3f4959b2 fd=40000000 nroute=00000001 rt0=00000000 => olink=0000003f flat=3f5b91f9 falong=3f69ad13
+adv nem_training_a in link=00000025 flat=3d853bb5 falong=3c9a05ab fd=40000000 nroute=00000001 rt0=00000000 => olink=00000025 flat=3d853bb5 falong=3e1915e5
+adv nem_training_a in link=0000002c flat=3e73a1c4 falong=3ebdb131 fd=41c80000 nroute=00000001 rt0=00000000 => olink=00000037 flat=3e73a1c4 falong=3b77b3d6
+adv nem_training_a in link=00000026 flat=3f768936 falong=3eccd467 fd=40000000 nroute=00000001 rt0=00000000 => olink=00000026 flat=3f768936 falong=3f1159a4
+adv nem_training_a in link=00000008 flat=3e278d17 falong=3e96a869 fd=43960000 nroute=00000001 rt0=00000000 => olink=00000007 flat=3e278d17 falong=3f7754ed
+adv nem_training_a in link=00000004 flat=3f0ae87b falong=3eca76da fd=41200000 nroute=00000001 rt0=00000000 => olink=00000004 flat=3f0ae87b falong=3f6288bb
+adv nem_training_a in link=0000000c flat=3e7f6819 falong=3f5eb060 fd=428c0000 nroute=00000001 rt0=00000000 => olink=00000003 flat=3e7f6819 falong=3f24a6b6
+adv nem_training_a in link=0000003c flat=3eb7d240 falong=3ed37baa fd=43960000 nroute=00000001 rt0=00000000 => olink=00000019 flat=3eb7d240 falong=3e85422c
+adv nem_training_a in link=00000015 flat=3f3610fc falong=3f21babc fd=41200000 nroute=00000001 rt0=00000000 => olink=00000016 flat=3f3610fc falong=3dfa0bd6
+adv nem_training_a in link=0000001b flat=3e18311c falong=3f30f266 fd=43960000 nroute=00000001 rt0=00000000 => olink=00000024 flat=3e18311c falong=3f189051
+adv nem_training_a in link=0000000d flat=3e8fc600 falong=3e40892f fd=41200000 nroute=00000001 rt0=00000000 => olink=0000000d flat=3e8fc600 falong=3f5519f9
+adv nem_training_a in link=0000002c flat=3e93987a falong=3f32f19c fd=41200000 nroute=00000001 rt0=00000000 => olink=0000002d flat=3e93987a falong=3eb292b3
+adv nem_training_a in link=00000023 flat=3f296bdd falong=3f7450d5 fd=41c80000 nroute=00000001 rt0=00000000 => olink=00000024 flat=3f296bdd falong=3ecce765
+adv nem_training_a in link=0000002b flat=3ec0090e falong=3eddede7 fd=428c0000 nroute=00000001 rt0=00000000 => olink=00000038 flat=3ec0090e falong=3e007d21
+adv nem_training_a in link=00000005 flat=3f089a89 falong=3f07a996 fd=428c0000 nroute=00000001 rt0=00000000 => olink=00000007 flat=3f089a89 falong=3f7b17cc
+adv nem_training_a in link=0000003c flat=3f02bcba falong=3f33817a fd=43960000 nroute=00000001 rt0=00000000 => olink=00000019 flat=3f02bcba falong=3ee33361
+adv nem_training_a in link=0000003b flat=3f0666aa falong=3f0d87a1 fd=40000000 nroute=00000001 rt0=00000000 => olink=0000003b flat=3f0666aa falong=3f2c13fd
+adv nem_training_a in link=0000001e flat=3d4fbc3a falong=3ec99828 fd=44bb8000 nroute=00000001 rt0=00000000 => olink=00000007 flat=3d4fbc3a falong=3f7634cf
+adv nem_training_a in link=00000024 flat=3ecb43d9 falong=3db302c7 fd=41200000 nroute=00000001 rt0=00000000 => olink=00000024 flat=3ecb43d9 falong=3e835d39
+adv nem_training_a in link=00000014 flat=3e7a214f falong=3e3f13af fd=41c80000 nroute=00000001 rt0=00000000 => olink=00000015 flat=3e7a214f falong=3ef5357e
+adv nem_training_a in link=0000001d flat=3f284ae0 falong=3f1a03be fd=41200000 nroute=00000001 rt0=00000000 => olink=0000001e flat=3f284ae0 falong=3d2abbb2
+adv nem_training_a in link=0000002b flat=3f7062d5 falong=3f31f537 fd=43960000 nroute=00000001 rt0=00000000 => olink=00000035 flat=3f7062d5 falong=3f6b8204
+adv nem_training_a in link=0000000d flat=3ecadb34 falong=3d2f0d2f fd=43960000 nroute=00000001 rt0=00000000 => olink=00000007 flat=3ecadb34 falong=3f79aece
+adv nem_training_a in link=0000000c flat=3f741c83 falong=3eef4df8 fd=43960000 nroute=00000001 rt0=00000000 => olink=00000007 flat=3f741c83 falong=3f7f80cf
+adv nem_training_a in link=00000031 flat=3f6ed15a falong=3e2e732c fd=41200000 nroute=00000001 rt0=00000000 => olink=00000031 flat=3f6ed15a falong=3f25a0c1
+adv nem_training_a in link=0000002f flat=3f1b2a1d falong=3ebec4ad fd=41200000 nroute=00000001 rt0=00000000 => olink=00000030 flat=3f1b2a1d falong=3dd39a51
+adv nem_training_a in link=0000000f flat=3f11ddae falong=3d8bc1ee fd=41200000 nroute=00000001 rt0=00000000 => olink=00000002 flat=3f11ddae falong=3ed849c8
+adv nem_training_a in link=0000003e flat=3f0c2688 falong=3e5ea9dc fd=40000000 nroute=00000001 rt0=00000000 => olink=0000003e flat=3f0c2688 falong=3ed07174
+adv nem_training_a in link=00000006 flat=3ec35d60 falong=3f5e627f fd=40000000 nroute=00000001 rt0=00000000 => olink=00000006 flat=3ec35d60 falong=3f77ec7b
+adv nem_training_a in link=00000004 flat=3e1d24f8 falong=3df07096 fd=428c0000 nroute=00000001 rt0=00000000 => olink=00000007 flat=3e1d24f8 falong=3ea9bdd6
+adv nem_training_a in link=0000000a flat=3d98076b falong=3e09512a fd=41c80000 nroute=00000001 rt0=00000000 => olink=0000000b flat=3d98076b falong=3f19b31b
+adv nem_training_a in link=00000024 flat=3f524ded falong=3ebd1ca8 fd=428c0000 nroute=00000001 rt0=00000000 => olink=00000027 flat=3f524ded falong=3f2345c0
+adv nem_training_a in link=00000006 flat=3f609c46 falong=3f57ff4f fd=428c0000 nroute=00000001 rt0=00000000 => olink=00000007 flat=3f609c46 falong=3f7eb115
+adv nem_training_a in link=0000003f flat=3ef0fb70 falong=3f2fd486 fd=41200000 nroute=00000001 rt0=00000000 => olink=00000040 flat=3ef0fb70 falong=3e27fda5
+adv nem_training_a in link=00000042 flat=3cc05a6b falong=3d66ac9b fd=428c0000 nroute=00000001 rt0=00000000 => olink=00000034 flat=3cc05a6b falong=3ecc283d
+adv nem_training_a in link=0000002c flat=3f1ae390 falong=3e7f259d fd=41200000 nroute=00000001 rt0=00000000 => olink=0000002c flat=3f1ae390 falong=3f5cd4d0
+adv nem_training_a in link=00000012 flat=3f6b3735 falong=3f124581 fd=428c0000 nroute=00000001 rt0=00000000 => olink=00000016 flat=3f6b3735 falong=3ecb1a79
+adv nem_training_a in link=0000000e flat=3ec8dbd9 falong=3f15ee2a fd=40000000 nroute=00000001 rt0=00000000 => olink=0000000e flat=3ec8dbd9 falong=3f3c6114
+world docks_b in tag=00000000 link=000000c1 flat=3e50e449 falong=3e9fda17 => fx=4398137e fy=c0049ed3 fz=c3e777b7
+plane docks_b in link=000000c1 fpx=43988f79 fpy=bf64c3ea fpz=c3e727f4 => falong=3ebb890c flat=3e42cfac
+len docks_b in link=000000c1 flat=3eb4c8e8 => flen=419f610c frest=43907ca7
+node docks_b in node=0000005a => fo00=43b7cb9e fo01=3e9eb0ab fo02=c23f9204 fo10=43c33058 fo11=3e9eb0ab fo12=c2331398 fo20=43c09754 fo21=3e9eb0ab fo22=c235ecd6 ffrac=3f45a1cb
+offset docks_b in link=000000c1 flat=3e50e449 falong=3e9fda17 fblend=3f800000 foff=bfec4865 => fom=c14e319a fnewlat=3f14d795
+world docks_b in tag=00000000 link=0000000c flat=3da4d278 falong=bdc86c01 => fx=445e3c5d fy=c00b9ac2 fz=c45f38ef
+plane docks_b in link=0000000c fpx=445e9d21 fpy=c064e221 fpz=c45fccab => falong=be696234 flat=3ddd0863
+len docks_b in link=0000000c flat=bc4fb319 => flen=41a0c19a frest=4384e16c
+node docks_b in node=00000033 => fo00=442e1e98 fo01=bfe69d88 fo02=c4700ef8 fo10=442e5b92 fo11=bff1498e fo12=c4728bf6 fo20=442e4e18 fo21=bfeeedc7 fo22=c471ff30 ffrac=3f476c8b
+offset docks_b in link=0000000c flat=3da4d278 falong=bdc86c01 fblend=3e99999a foff=c013405c => fom=c1c552a0 fnewlat=3e68d3df
+world docks_b in tag=00000000 link=00000096 flat=3f5cd853 falong=3f3ead46 => fx=442ad474 fy=bf8418e1 fz=c1f3a20e
+plane docks_b in link=00000096 fpx=442b4fc1 fpy=bfd50cfb fpz=c1ff2afe => falong=3f1f285a flat=3f6182ba
+len docks_b in link=00000096 flat=3e4143cd => flen=41966c8b frest=4416d128
+node docks_b in node=00000061 => fo00=43eb28f8 fo01=c01ddefd fo02=c41fc207 fo10=43dfde38 fo11=c01ddea3 fo12=c422703f fo20=43e56c78 fo21=c01ddecf fo22=c4211ea0 ffrac=3f020c4a
+offset docks_b in link=00000096 flat=3f5cd853 falong=3f3ead46 fblend=3f000000 foff=409eb8ca => fom=410ce1c3 fnewlat=3f443c94
+world docks_b in tag=00000000 link=00000085 flat=3f40fd8c falong=3e1c438c => fx=44639043 fy=c01140c8 fz=c415a9e7
+plane docks_b in link=00000085 fpx=4462f405 fpy=c03fffe0 fpz=c415787d => falong=3e2632b7 flat=3ee134af
+len docks_b in link=00000085 flat=3ec94d1e => flen=427990ee frest=44a0f8d9
+node docks_b in node=00000051 => fo00=4408c333 fo01=bec3684d fo02=c3a6146a fo10=440ce047 fo11=bec17e0b fo12=c39e0b6c fo20=440b4f0e fo21=bec238d5 fo22=c3a11b23 ffrac=3f1e76c8
+offset docks_b in link=00000085 flat=3f40fd8c falong=3e1c438c fblend=3e99999a foff=4011e515 => fom=4002926f fnewlat=3f434f5f
+world docks_b in tag=00000000 link=0000008b flat=3d8fb8dc falong=3f5aed72 => fx=445ca6db fy=40669878 fz=c3b10fd2
+plane docks_b in link=0000008b fpx=445d1cd9 fpy=40a4cebd fpz=c3b0e2c9 => falong=3f5b0ec8 flat=3e2fc3e9
+len docks_b in link=0000008b flat=3f4dd921 => flen=429dffd8 frest=447ce4ce
+node docks_b in node=000000b4 => fo00=433c2be2 fo01=c004a078 fo02=c3bdcfac fo10=432d0d10 fo11=c004a058 fo12=c3c2825e fo20=433240a0 fo21=c004a063 fo22=c3c0e4a4 ffrac=3f27ef9e
+offset docks_b in link=0000008b flat=3d8fb8dc falong=3f5aed72 fblend=3f800000 foff=3eaf2c7d => fom=c0fe4415 fnewlat=3f04bcea
+world docks_b in tag=00000000 link=0000005b flat=3f3d5238 falong=3f04729b => fx=43da5e07 fy=c01dea97 fz=c418f30b
+plane docks_b in link=0000005b fpx=43d99ebf fpy=c0054963 fpz=c4192b44 => falong=3f04ef32 flat=3f4ead5f
+len docks_b in link=0000005b flat=3f01b6d0 => flen=42a1a150 frest=422f259e
+node docks_b in node=00000094 => fo00=44271523 fo01=bf839f45 fo02=c21f0c87 fo10=442a6b95 fo11=bf7c0fe7 fo12=c1c6f866 fo20=44285743 fo21=bf8183aa fo22=c20897e8 ffrac=3ec10624
+offset docks_b in link=0000005b flat=3f3d5238 falong=3f04729b fblend=3e99999a foff=c0fbb578 => fom=40bff3f2 fnewlat=3f13894a
+world docks_b in tag=00000000 link=0000009a flat=3f62ce79 falong=3f138633 => fx=441e3b04 fy=bf551688 fz=c15317c6
+plane docks_b in link=0000009a fpx=441e243d fpy=bffe381d fpz=c14d1365 => falong=3f1b04de flat=3f67e64a
+len docks_b in link=0000009a flat=bdc9be7f => flen=41375361 frest=440af7c0
+node docks_b in node=000000a6 => fo00=42919324 fo01=4070b081 fo02=c37feb22 fo10=427ac9a4 fo11=40754563 fo12=c382a6bd fo20=42877bfb fo21=4072faf2 fo22=c3814e27 ffrac=3f000000
+offset docks_b in link=0000009a flat=3f62ce79 falong=3f138633 fblend=3f000000 foff=40c409d7 => fom=4100b872 fnewlat=3f5686aa
+world docks_b in tag=00000000 link=00000053 flat=3eb15522 falong=3f8547d1 => fx=43bd24dc fy=3e9eb0ab fz=c275f3ff
+plane docks_b in link=00000053 fpx=43bcd2c4 fpy=3f995256 fpz=c2711ef6 => falong=3f8f3561 flat=3eb009af
+len docks_b in link=00000053 flat=be4c6b65 => flen=4193df91 frest=43a53b70
+node docks_b in node=00000015 => fo00=43b4ef4c fo01=bfdd6341 fo02=4283e637 fo10=43bdb372 fo11=bfd9db3d fo12=42a1ac0f fo20=43b867fb fo21=bfdbfd44 fo22=428fb077 ffrac=3ecac084
+offset docks_b in link=00000053 flat=3eb15522 falong=3f8547d1 fblend=3e99999a foff=3faa542f => fom=c1153628 fnewlat=3ef98b5d
+world docks_b in tag=00000000 link=0000004e flat=3e260a51 falong=3ed21b0d => fx=43edb63a fy=3d31bf2a fz=c35ed81a
+plane docks_b in link=0000004e fpx=43ed8473 fpy=3fd7b9f3 fpz=c35feaa0 => falong=3ecd6e38 flat=3df8386d
+len docks_b in link=0000004e flat=3f54ea4d => flen=428cb49d frest=43fe3a8f
+node docks_b in node=0000002d => fo00=43196ea2 fo01=4193c3a8 fo02=c3c2bf61 fo10=430826da fo11=4195182e fo12=c3c7c427 fo20=4310cabe fo21=41946deb fo22=c3c541c4 ffrac=3f000000
+offset docks_b in link=0000004e flat=3e260a51 falong=3ed21b0d fblend=3f800000 foff=3fda47aa => fom=bf4f3029 fnewlat=3e8c03e0
+world docks_b in tag=00000000 link=000000be flat=bd1ebf88 falong=3f24a123 => fx=4381a673 fy=c0049e52 fz=c3e72374
+plane docks_b in link=000000be fpx=43814da7 fpy=bef7d714 fpz=c3e75661 => falong=3f139667 flat=bcb8ce8e
+len docks_b in link=000000be flat=3f05c2c6 => flen=416f59f8 frest=43aadaea
+node docks_b in node=000000b4 => fo00=433c2be2 fo01=c004a078 fo02=c3bdcfac fo10=432d0d10 fo11=c004a058 fo12=c3c2825e fo20=433240a0 fo21=c004a063 fo22=c3c0e4a4 ffrac=3f27ef9e
+offset docks_b in link=000000be flat=bd1ebf88 falong=3f24a123 fblend=3f000000 foff=40360513 => fom=c0e24044 fnewlat=3df7aafe
+world docks_b in tag=00000000 link=00000088 flat=3dd5df1b falong=3f889e8e => fx=44632490 fy=c01073e7 fz=c406e29e
+plane docks_b in link=00000088 fpx=4462c014 fpy=c0048bc0 fpz=c40644d3 => falong=3f8d85a4 flat=be14c753
+len docks_b in link=00000088 flat=3ec56491 => flen=42805eb6 frest=44962058
+node docks_b in node=0000000f => fo00=445c3995 fo01=c00acd95 fo02=c44e29df fo10=4461338d fo11=c00afcb3 fo12=c44dadd9 fo20=445f59a2 fo21=c00aeb2c fo22=c44ddbfc ffrac=3f20c49c
+offset docks_b in link=00000088 flat=3dd5df1b falong=3f889e8e fblend=3e99999a foff=c0606f9e => fom=c03c5d67 fnewlat=3da3de60
+world docks_b in tag=00000000 link=0000002f flat=3f74349d falong=3f475855 => fx=4443e987 fy=bf594fb3 fz=c47053c2
+plane docks_b in link=0000002f fpx=44440738 fpy=3f1ebd4b fpz=c470ee3b => falong=3f48c385 flat=3f995948
+len docks_b in link=0000002f flat=3e8d00e2 => flen=423585c2 frest=43db5d80
+node docks_b in node=0000008e => fo00=4452b5ff fo01=bfbae187 fo02=c3513588 fo10=4455b993 fo11=bfc1afed fo12=c346b10c fo20=44544988 fo21=bfbe70cd fo22=c34bb55d ffrac=3f05e354
+offset docks_b in link=0000002f flat=3f74349d falong=3f475855 fblend=3e99999a foff=40b07d93 => fom=3fe971d6 fnewlat=3f88473e
+world docks_b in tag=00000000 link=00000026 flat=3f2bcb32 falong=3eabce86 => fx=44630b7e fy=c0179a14 fz=c41b8065
+plane docks_b in link=00000026 fpx=4462b8fc fpy=c064d628 fpz=c41c3863 => falong=3e435198 flat=3f12878e
+len docks_b in link=00000026 flat=3f307f49 => flen=41a832d4 frest=00000000
+node docks_b in node=000000a4 => fo00=43b43820 fo01=bf6e55f4 fo02=431eb78c fo10=43b3a678 fo11=bf6f65ec fo12=4330ae54 fo20=43b3ef4c fo21=bf6eddf0 fo22=4327b2f0 ffrac=3f000000
+offset docks_b in link=00000026 flat=3f2bcb32 falong=3eabce86 fblend=3f800000 foff=bf777ae7 => fom=3fedd6c9 fnewlat=3ed0148e
+world docks_b in tag=00000000 link=000000bb flat=3dcc4722 falong=3f722908 => fx=4366ef91 fy=c0049f26 fz=c3e0fb65
+plane docks_b in link=000000bb fpx=4369a839 fpy=c0013ca4 fpz=c3df9a1c => falong=3f6a5451 flat=bdab1b98
+len docks_b in link=000000bb flat=3e4eac36 => flen=41eea89f frest=43c359aa
+node docks_b in node=00000076 => fo00=4400c62d fo01=bfebfd8b fo02=c43e0f13 fo10=43fa3fa8 fo11=bfed9ab9 fo12=c43d32cd fo20=43fde601 fo21=bfeccc22 fo22=c43da0f0 ffrac=3f000000
+offset docks_b in link=000000bb flat=3dcc4722 falong=3f722908 fblend=3f800000 foff=bf19a206 => fom=c0c881eb fnewlat=3ebe53d6
+world docks_b in tag=00000000 link=00000009 flat=3f3b1317 falong=3f033b5f => fx=44636ce4 fy=c0108dee fz=c469352d
+plane docks_b in link=00000009 fpx=4462f2d2 fpy=bf1a916e fpz=c468dbd3 => falong=3f09167a flat=3f25906d
+len docks_b in link=00000009 flat=3f013219 => flen=41b15a21 frest=43a00f7e
+node docks_b in node=0000001a => fo00=438e61a2 fo01=bfc197c8 fo02=42b2b3b2 fo10=438cae04 fo11=bfbe3dac fo12=42dc2588 fo20=438d26ae fo21=bfbf2b5e fo22=42d0aa9b ffrac=3f391687
+offset docks_b in link=00000009 flat=3f3b1317 falong=3f033b5f fblend=3f800000 foff=c0342db2 => fom=c0994577 fnewlat=3f4a00a1
+world docks_b in tag=00000000 link=00000030 flat=3f36d055 falong=3f7ffdc9 => fx=444bddea fy=bf58023d fz=c46f079e
+plane docks_b in link=00000030 fpx=444bad5d fpy=c034ebcd fpz=c46fbba7 => falong=3f7441db flat=3f7ca155
+len docks_b in link=00000030 flat=3f8ac6c9 => flen=41b12282 frest=43e14a26
+node docks_b in node=000000b3 => fo00=432b68f3 fo01=c003d89d fo02=c3b2106e fo10=4320917f fo11=c0056de3 fo12=c3b6a7ca fo20=4323553d fo21=c005068b fo22=c3b57c13 ffrac=3f3eb852
+offset docks_b in link=00000030 flat=3f36d055 falong=3f7ffdc9 fblend=3f000000 foff=c05bb269 => fom=bed15394 fnewlat=3f101b8a
+world docks_b in tag=00000000 link=00000023 flat=3eae49d1 falong=3e35b87f => fx=43a46ae0 fy=bfbb6e44 fz=c42fa3e4
+plane docks_b in link=00000023 fpx=43a2fcaa fpy=bf54e7da fpz=c42fae2d => falong=3e13170a flat=3ef183e3
+len docks_b in link=00000023 flat=3f8ca2e0 => flen=422e8ccd frest=42c19465
+node docks_b in node=0000003e => fo00=43dbcf92 fo01=bffa4969 fo02=c46455c1 fo10=43d8142a fo11=bffa1f17 fo12=c46594d3 fo20=43d9eff5 fo21=bffa342a fo22=c464f5ed ffrac=3f008312
+offset docks_b in link=00000023 flat=3eae49d1 falong=3e35b87f fblend=3e99999a foff=c06db787 => fom=c04c4776 fnewlat=3eaa469c
+world docks_b in tag=00000000 link=000000b7 flat=3f856c31 falong=3e65ec7b => fx=43033d58 fy=bf953643 fz=c3ad5ad7
+plane docks_b in link=000000b7 fpx=43059a19 fpy=3f1e3574 fpz=c3ad5f53 => falong=3e9efddc flat=3f770879
+len docks_b in link=000000b7 flat=bc27fc67 => flen=41b55f90 frest=4403820b
+node docks_b in node=00000088 => fo00=445e9e42 fo01=409a9332 fo02=c3d2ad92 fo10=44633c78 fo11=409b9298 fo12=c3d13442 fo20=4460ed5d fo21=409b12e5 fo22=c3d1f0ea ffrac=3f000000
+offset docks_b in link=000000b7 flat=3f856c31 falong=3e65ec7b fblend=3f000000 foff=40b661d6 => fom=4102b39d fnewlat=3f76138d
+world docks_b in tag=00000000 link=00000031 flat=3e478b2c falong=3f430568 => fx=444f4ad2 fy=bfddb56b fz=c46d43b2
+plane docks_b in link=00000031 fpx=444f71a9 fpy=bf322f06 fpz=c46d9691 => falong=3f489acb flat=3ea24284
+len docks_b in link=00000031 flat=3f88d204 => flen=4197a778 frest=43d7cfae
+node docks_b in node=00000041 => fo00=43f97e40 fo01=bffd2ac3 fo02=c469a2e3 fo10=43f8bb6e fo11=bffd2abd fo12=c46d5def fo20=43f91cd7 fo21=bffd2ac0 fo22=c46b8069 ffrac=3f000000
+offset docks_b in link=00000031 flat=3e478b2c falong=3f430568 fblend=3e99999a foff=40b75a06 => fom=c0ec762a fnewlat=3f0b5926
+world docks_b in tag=00000000 link=00000040 flat=3f09aa3a falong=bd19aca5 => fx=4465448e fy=c03f919b fz=c3a08e26
+plane docks_b in link=00000040 fpx=44649e10 fpy=c079d4ae fpz=c3a17f75 => falong=bdc15fa9 flat=3ec3fb36
+len docks_b in link=00000040 flat=3e98bc4c => flen=41c6a023 frest=44813e37
+node docks_b in node=00000092 => fo00=442e460f fo01=bfa7e0cf fo02=c285561a fo10=44315611 fo11=bfa5d4a3 fo12=c255eb57 fo20=44306560 fo21=bfa6758f fo22=c2661d55 ffrac=3f316872
+offset docks_b in link=00000040 flat=3f09aa3a falong=bd19aca5 fblend=3f000000 foff=409bfc76 => fom=bf469956 fnewlat=3f2db1aa
+world docks_b in tag=00000000 link=0000000c flat=3ee0d0aa falong=bd04373c => fx=446223b1 fy=c00b93b5 fz=c45df909
+plane docks_b in link=0000000c fpx=4461b350 fpy=bf3c901c fpz=c45d3d91 => falong=3e0339e6 flat=3ed7974b
+len docks_b in link=0000000c flat=3f96373a => flen=41a9f72c frest=43815ffc
+node docks_b in node=0000006f => fo00=43be970f fo01=bffacde3 fo02=c4356637 fo10=43b5335b fo11=bffacde3 fo12=c4371e9d fo20=43b94dc6 fo21=bffacde3 fo22=c4365e29 ffrac=3f1020c4
+offset docks_b in link=0000000c flat=3ee0d0aa falong=bd04373c fblend=3f800000 foff=402f22c2 => fom=c102f898 fnewlat=3f2e41ec
+world docks_b in tag=00000000 link=00000060 flat=3de64b6b falong=3ee62f9a => fx=440e5aa3 fy=c01d48e7 fz=c46cbe54
+plane docks_b in link=00000060 fpx=440e0c54 fpy=c05a5e2f fpz=c46cc249 => falong=3eb658e1 flat=3e134ec2
+len docks_b in link=00000060 flat=bbb6e4ef => flen=41255906 frest=4275f332
+node docks_b in node=00000027 => fo00=43a58a41 fo01=bf8b7c83 fo02=c42d248d fo10=439ce55d fo11=bfe9858d fo12=c42f799d fo20=43a137cf fo21=bfba8108 fo22=c42e4f15 ffrac=3f000000
+offset docks_b in link=00000060 flat=3de64b6b falong=3ee62f9a fblend=3e99999a foff=40865bef => fom=c0f94729 fnewlat=3e95a585
+world docks_b in tag=00000000 link=00000098 flat=3f82280a falong=3f8b6860 => fx=4422a61d fy=bf558701 fz=c11e0a02
+plane docks_b in link=00000098 fpx=44224240 fpy=bde95d90 fpz=c121d9ca => falong=3f98239c flat=3f7bea74
+len docks_b in link=00000098 flat=3eb0c69e => flen=413c829e frest=44114b2e
+node docks_b in node=0000008d => fo00=445485cf fo01=bf97c38b fo02=c35d5dc4 fo10=44586559 fo11=bfa07cfd fo12=c3545436 fo20=44568c62 fo21=bf9c53a3 fo22=c358a3c7 ffrac=3f05e354
+offset docks_b in link=00000098 flat=3f82280a falong=3f8b6860 fblend=3f000000 foff=40bfa908 => fom=41572ea7 fnewlat=3f54e65e
+world docks_b in tag=00000000 link=00000088 flat=3f2997f1 falong=3f7f3c01 => fx=44640d0c fy=c0107da2 fz=c4080543
+plane docks_b in link=00000088 fpx=4464110d fpy=c036f8b3 fpz=c408b27b => falong=3f74769f flat=3f30e2f6
+len docks_b in link=00000088 flat=3ee84e56 => flen=42806ead frest=4496716f
+node docks_b in node=00000013 => fo00=433e51f0 fo01=bff493c8 fo02=41fb2bba fo10=4333b898 fo11=bff8915c fo12=423a3c53 fo20=4337918a fo21=bff71e87 fo22=42243838 ffrac=3f23126e
+offset docks_b in link=00000088 flat=3f2997f1 falong=3f7f3c01 fblend=3f000000 foff=407955f9 => fom=3f730ae1 fnewlat=3f5f7464
+world docks_b in tag=00000000 link=0000009f flat=3e870e2d falong=3f6d2f74 => fx=44074c5f fy=bf92f4c8 fz=4157b196
+plane docks_b in link=0000009f fpx=4407fedb fpy=c0019cc9 fpz=417e1f93 => falong=3f6a8fcb flat=3eef84b8
+len docks_b in link=0000009f flat=3f94605b => flen=41d56357 frest=43eda7ed
+node docks_b in node=00000068 => fo00=441473c3 fo01=c01a88da fo02=c46df271 fo10=4413a3fb fo11=c01ebaee fo12=c472e171 fo20=4413ee5e fo21=c01d3a69 fo22=c4711d4a ffrac=3f245a1c
+offset docks_b in link=0000009f flat=3e870e2d falong=3f6d2f74 fblend=3f800000 foff=403e8a22 => fom=c1088878 fnewlat=3f673b89
+world docks_b in tag=00000000 link=000000b4 flat=3f1b8ca9 falong=3e76b8bd => fx=42750850 fy=bfc969c6 fz=c37871ed
+plane docks_b in link=000000b4 fpx=427ff3a7 fpy=beadfe34 fpz=c3791499 => falong=3e896711 flat=3edc7e75
+len docks_b in link=000000b4 flat=be06f3d6 => flen=428f3782 frest=441787f3
+node docks_b in node=0000008a => fo00=44592b15 fo01=3fb87815 fo02=c38945c9 fo10=445d9881 fo11=3fb53413 fo12=c387ac21 fo20=445b99d2 fo21=3fb6acc0 fo22=c38864b5 ffrac=3f0ca7a0
+offset docks_b in link=000000b4 flat=3f1b8ca9 falong=3e76b8bd fblend=3e99999a foff=400fabfa => fom=3fa08ccf fnewlat=3f22139a
+world docks_b in tag=00000000 link=0000005b flat=3f82ab8c falong=3e0f5acc => fx=43d07a84 fy=c01df522 fz=c412da8e
+plane docks_b in link=0000005b fpx=43d03d91 fpy=bf093ef0 fpz=c413539c => falong=3e226e75 flat=3f88e0a0
+len docks_b in link=0000005b flat=3e110353 => flen=42a19aa6 frest=42328a89
+node docks_b in node=00000039 => fo00=43c1946b fo01=bffacde3 fo02=c43a0e07 fo10=43b827bf fo11=bffacde3 fo12=c43bb9fd fo20=43bbc163 fo21=bffacde3 fo22=c43b1682 ffrac=3f1e3540
+offset docks_b in link=0000005b flat=3f82ab8c falong=3e0f5acc fblend=3f800000 foff=c0e92cb9 => fom=41570c39 fnewlat=3e609be6
+world docks_b in tag=00000000 link=00000069 flat=3f661b76 falong=3f4cb4dd => fx=43b17d6d fy=bffed5f5 fz=c4313e08
+plane docks_b in link=00000069 fpx=43b04626 fpy=c050d8e4 fpz=c4316ae9 => falong=3f494afd flat=3f83307b
+len docks_b in link=00000069 flat=3eed03a5 => flen=41bed7f9 frest=429e211c
+node docks_b in node=0000007b => fo00=43f84414 fo01=c0126fd9 fo02=c43970ee fo10=43ea0966 fo11=c01293af fo12=c438ddfc fo20=43f225ba fo21=c0127f42 fo22=c43931be ffrac=3edc28f6
+offset docks_b in link=00000069 flat=3f661b76 falong=3f4cb4dd fblend=3f800000 foff=4047e14d => fom=40c97cff fnewlat=3f3d7cec
+world docks_b in tag=00000000 link=00000094 flat=3f055a22 falong=3e5258e7 => fx=4436fbbe fy=bfb5528a fz=c2abfd3a
+plane docks_b in link=00000094 fpx=4436c0af fpy=bfae29a0 fpz=c2b13e64 => falong=3e3a16b8 flat=3ebe6a00
+len docks_b in link=00000094 flat=3f74e2fb => flen=424346f4 frest=44257583
+node docks_b in node=0000008a => fo00=44592b15 fo01=3fb87815 fo02=c38945c9 fo10=445d9881 fo11=3fb53413 fo12=c387ac21 fo20=445b99d2 fo21=3fb6acc0 fo22=c38864b5 ffrac=3f0ca7a0
+offset docks_b in link=00000094 flat=3f055a22 falong=3e5258e7 fblend=3e99999a foff=40cd1348 => fom=c06e7f57 fnewlat=3f3297a4
+world docks_b in tag=00000000 link=00000085 flat=3ee0b64c falong=3f40466a => fx=446396db fy=c0122bde fz=c40c4e94
+plane docks_b in link=00000085 fpx=44640775 fpy=bfa46e1c fpz=c40c7d2c => falong=3f3daa35 flat=3f2fd4bb
+len docks_b in link=00000085 flat=3ef831ac => flen=4279a706 frest=44a177c9
+node docks_b in node=000000a0 => fo00=43cb373f fo01=bf645ed2 fo02=430efc71 fo10=43d0b343 fo11=bf651bb6 fo12=431bf953 fo20=43cdf541 fo21=bf64bd44 fo22=43157ae2 ffrac=3f000000
+offset docks_b in link=00000085 flat=3ee0b64c falong=3f40466a fblend=3e99999a foff=4065edbb => fom=bf1355e8 fnewlat=3f1c60fc
+adv docks_b in link=00000029 flat=3ea17a15 falong=3f516877 fd=41200000 nroute=00000004 rt0=00000005 rt1=00000007 rt2=0000000a rt3=0000000b => olink=00000029 flat=3ea17a15 falong=3f6115e8
+adv docks_b in link=0000000c flat=3d95db29 falong=3f79675a fd=41200000 nroute=00000007 rt0=00000001 rt1=00000002 rt2=00000000 rt3=00000004 rt4=0000000c rt5=0000000a rt6=0000000b => olink=0000000d flat=3d95db29 falong=3e4ed322
+adv docks_b in link=00000062 flat=3f3b378e falong=3f34f949 fd=41200000 nroute=00000008 rt0=00000009 rt1=0000000b rt2=00000001 rt3=00000002 rt4=00000000 rt5=00000004 rt6=0000000c rt7=0000000a => olink=00000062 flat=3f3b378e falong=3f6f0a68
+adv docks_b in link=0000002f flat=3ec4cfd8 falong=3f340764 fd=43960000 nroute=00000007 rt0=00000001 rt1=00000002 rt2=00000000 rt3=00000004 rt4=0000000c rt5=0000000a rt6=0000000b => olink=0000000f flat=3ec4cfd8 falong=3d48ba06
+adv docks_b in link=0000009c flat=3f09a0f4 falong=3eb33156 fd=40000000 nroute=00000008 rt0=00000003 rt1=00000000 rt2=00000004 rt3=0000000c rt4=0000000a rt5=0000000b rt6=00000001 rt7=00000002 => olink=0000009c flat=3f09a0f4 falong=3f02835a
+adv docks_b in link=00000071 flat=3f3023c2 falong=3ce55eae fd=41200000 nroute=00000005 rt0=0000000c rt1=0000000a rt2=0000000b rt3=00000001 rt4=00000002 => olink=00000071 flat=3f3023c2 falong=3e90a0e4
+adv docks_b in link=000000c2 flat=3f490b0b falong=3f713399 fd=41200000 nroute=0000000a rt0=00000008 rt1=0000000e rt2=00000009 rt3=0000000b rt4=00000001 rt5=00000002 rt6=00000000 rt7=00000004 rt8=0000000c rt9=0000000a => olink=000000c3 flat=3f490b0b falong=3ead1fe2
+adv docks_b in link=000000ba flat=3f42877d falong=3f59d441 fd=41200000 nroute=0000000a rt0=00000008 rt1=0000000e rt2=00000009 rt3=0000000b rt4=00000001 rt5=00000002 rt6=00000000 rt7=00000004 rt8=0000000c rt9=0000000a => olink=000000bb flat=3f42877d falong=3d84906f
+adv docks_b in link=00000068 flat=3d0a9e0c falong=3d257d36 fd=41c80000 nroute=00000007 rt0=00000004 rt1=0000000c rt2=0000000a rt3=0000000b rt4=00000001 rt5=00000002 rt6=00000000 => olink=00000068 flat=3d0a9e0c falong=3f46c0ca
+adv docks_b in link=0000008d flat=3eb38c68 falong=3f6a3a54 fd=44bb8000 nroute=00000008 rt0=00000003 rt1=00000000 rt2=00000004 rt3=0000000c rt4=0000000a rt5=0000000b rt6=00000001 rt7=00000002 => olink=000000ab flat=3eb38c68 falong=3f582f88
+adv docks_b in link=0000000d flat=3ed19f7e falong=3f0cc1eb fd=41200000 nroute=00000007 rt0=00000001 rt1=00000002 rt2=00000000 rt3=00000004 rt4=0000000c rt5=0000000a rt6=0000000b => olink=0000000d flat=3ed19f7e falong=3f44991d
+adv docks_b in link=00000001 flat=3f1773cc falong=3f591aba fd=41200000 nroute=00000007 rt0=00000000 rt1=00000004 rt2=0000000c rt3=0000000a rt4=0000000b rt5=00000001 rt6=00000002 => olink=00000002 flat=3f1773cc falong=3eae1ab4
+adv docks_b in link=0000008c flat=3f7034c8 falong=3f5b8826 fd=41c80000 nroute=00000008 rt0=00000003 rt1=00000000 rt2=00000004 rt3=0000000c rt4=0000000a rt5=0000000b rt6=00000001 rt7=00000002 => olink=0000008d flat=3f7034c8 falong=3f30d30e
+adv docks_b in link=00000049 flat=3ea83e79 falong=3ea602d9 fd=428c0000 nroute=00000007 rt0=00000002 rt1=00000000 rt2=00000004 rt3=0000000c rt4=0000000a rt5=0000000b rt6=00000001 => olink=0000004d flat=3ea83e79 falong=3de7f343
+adv docks_b in link=00000001 flat=3f756a25 falong=3a7441ea fd=428c0000 nroute=00000007 rt0=00000000 rt1=00000004 rt2=0000000c rt3=0000000a rt4=0000000b rt5=00000001 rt6=00000002 => olink=00000004 flat=3f756a25 falong=3e641cd3
+adv docks_b in link=0000004c flat=3f7f779f falong=3f7ee4d9 fd=43960000 nroute=00000007 rt0=00000002 rt1=00000000 rt2=00000004 rt3=0000000c rt4=0000000a rt5=0000000b rt6=00000001 => olink=00000054 flat=3f7f779f falong=3f2caae4
+adv docks_b in link=000000ba flat=3de278d2 falong=3e746931 fd=428c0000 nroute=0000000a rt0=00000008 rt1=0000000e rt2=00000009 rt3=0000000b rt4=00000001 rt5=00000002 rt6=00000000 rt7=00000004 rt8=0000000c rt9=0000000a => olink=000000bb flat=3de278d2 falong=3f77154e
+adv docks_b in link=000000b5 flat=3e6cc26e falong=3e57b710 fd=41c80000 nroute=0000000a rt0=00000008 rt1=0000000e rt2=00000009 rt3=0000000b rt4=00000001 rt5=00000002 rt6=00000000 rt7=00000004 rt8=0000000c rt9=0000000a => olink=000000b5 flat=3e6cc26e falong=3f4957d3
+adv docks_b in link=00000058 flat=3eeaa6b0 falong=3e157d01 fd=44bb8000 nroute=00000005 rt0=00000002 rt1=00000000 rt2=00000004 rt3=0000000c rt4=0000000a => olink=00000070 flat=3eeaa6b0 falong=3f452e81
+adv docks_b in link=00000074 flat=3f7217d1 falong=3f52ab78 fd=41200000 nroute=00000009 rt0=0000000d rt1=00000009 rt2=0000000b rt3=00000001 rt4=00000002 rt5=00000000 rt6=00000004 rt7=0000000c rt8=0000000a => olink=00000075 flat=3f7217d1 falong=3e67bc33
+adv docks_b in link=0000005d flat=3f52b7ce falong=3ca323f9 fd=43960000 nroute=00000003 rt0=00000009 rt1=0000000b rt2=00000001 => olink=0000002e flat=3f52b7ce falong=3f483d2b
+adv docks_b in link=00000047 flat=3c8dde78 falong=3f2799d2 fd=40000000 nroute=00000007 rt0=00000002 rt1=00000000 rt2=00000004 rt3=0000000c rt4=0000000a rt5=0000000b rt6=00000001 => olink=00000047 flat=3c8dde78 falong=3f3b112e
+adv docks_b in link=00000052 flat=3f72dc27 falong=3f01a976 fd=41200000 nroute=00000006 rt0=00000002 rt1=00000000 rt2=00000004 rt3=0000000c rt4=0000000a rt5=0000000b => olink=00000053 flat=3f72dc27 falong=3e907574
+adv docks_b in link=000000a7 flat=3f2129ea falong=3f383ccc fd=44bb8000 nroute=00000008 rt0=00000003 rt1=00000000 rt2=00000004 rt3=0000000c rt4=0000000a rt5=0000000b rt6=00000001 rt7=00000002 => olink=00000063 flat=3f2129ea falong=3c189d44
+adv docks_b in link=00000013 flat=3f081847 falong=3cda3823 fd=41200000 nroute=00000003 rt0=00000002 rt1=00000000 rt2=00000004 => olink=00000013 flat=3f081847 falong=3f1b72a0
+adv docks_b in link=0000007e flat=3f3a81de falong=3e499a35 fd=41200000 nroute=0000000a rt0=0000000f rt1=0000000d rt2=00000009 rt3=0000000b rt4=00000001 rt5=00000002 rt6=00000000 rt7=00000004 rt8=0000000c rt9=0000000a => olink=0000007e flat=3f3a81de falong=3ef5d1ba
+adv docks_b in link=00000073 flat=3f2eab27 falong=3f230cdb fd=41200000 nroute=00000009 rt0=0000000d rt1=00000009 rt2=0000000b rt3=00000001 rt4=00000002 rt5=00000000 rt6=00000004 rt7=0000000c rt8=0000000a => olink=00000074 flat=3f2eab27 falong=3e138a4d
+adv docks_b in link=000000b3 flat=3b4c340d falong=3e1e71d8 fd=44bb8000 nroute=0000000a rt0=00000008 rt1=0000000e rt2=00000009 rt3=0000000b rt4=00000001 rt5=00000002 rt6=00000000 rt7=00000004 rt8=0000000c rt9=0000000a => olink=0000000f flat=3b4c340d falong=3da14d96
+adv docks_b in link=00000000 flat=3e04c93e falong=3ebcd9c6 fd=41200000 nroute=00000007 rt0=00000000 rt1=00000004 rt2=0000000c rt3=0000000a rt4=0000000b rt5=00000001 rt6=00000002 => olink=00000000 flat=3e04c93e falong=3ee0da20
+adv docks_b in link=00000055 flat=3f469f74 falong=3ecc82a4 fd=43960000 nroute=00000007 rt0=00000002 rt1=00000000 rt2=00000004 rt3=0000000c rt4=0000000a rt5=0000000b rt6=00000001 => olink=0000001a flat=3f469f74 falong=3ebc7f10
+adv docks_b in link=0000006d flat=3f40f144 falong=3f0282b6 fd=40000000 nroute=00000005 rt0=0000000c rt1=0000000a rt2=0000000b rt3=00000001 rt4=00000002 => olink=0000006d flat=3f40f144 falong=3f0a3cb7
+adv docks_b in link=00000095 flat=3ecad12c falong=3cde5ea8 fd=41200000 nroute=00000008 rt0=00000003 rt1=00000000 rt2=00000004 rt3=0000000c rt4=0000000a rt5=0000000b rt6=00000001 rt7=00000002 => olink=00000095 flat=3ecad12c falong=3f035caa
+adv docks_b in link=0000005d flat=3f7f3884 falong=3ef67f7e fd=41200000 nroute=00000008 rt0=00000009 rt1=0000000b rt2=00000001 rt3=00000002 rt4=00000000 rt5=00000004 rt6=0000000c rt7=0000000a => olink=0000005d flat=3f7f3884 falong=3f41ce94
+adv docks_b in link=00000022 flat=3e76494d falong=3f271e77 fd=41200000 nroute=00000002 rt0=00000005 rt1=00000007 => olink=00000022 flat=3e76494d falong=3f7b84c0
+adv docks_b in link=00000023 flat=3c733575 falong=3e859b46 fd=41c80000 nroute=00000009 rt0=00000005 rt1=00000007 rt2=0000000a rt3=0000000b rt4=00000001 rt5=00000002 rt6=00000000 rt7=00000004 rt8=0000000c => olink=00000023 flat=3c733575 falong=3f55f605
+adv docks_b in link=0000006d flat=3ea954ae falong=3c20a800 fd=428c0000 nroute=00000007 rt0=0000000c rt1=0000000a rt2=0000000b rt3=00000001 rt4=00000002 rt5=00000000 rt6=00000004 => olink=0000006e flat=3ea954ae falong=3e9b8bc0
+adv docks_b in link=000000ad flat=3da087db falong=3c457f40 fd=41c80000 nroute=00000007 rt0=00000004 rt1=0000000c rt2=0000000a rt3=0000000b rt4=00000001 rt5=00000002 rt6=00000000 => olink=000000ad flat=3da087db falong=3ea6a5a0
+adv docks_b in link=0000003c flat=3edbe7d9 falong=3e017199 fd=41200000 nroute=00000006 rt0=00000007 rt1=0000000a rt2=0000000b rt3=00000001 rt4=00000002 rt5=00000000 => olink=0000003c flat=3edbe7d9 falong=3f0fb733
+adv docks_b in link=0000002a flat=3f4c2641 falong=3f10997d fd=44bb8000 nroute=00000008 rt0=00000006 rt1=00000001 rt2=00000002 rt3=00000000 rt4=00000004 rt5=0000000c rt6=0000000a rt7=0000000b => olink=0000004f flat=3f4c2641 falong=3f38dcfd
+adv docks_b in link=00000054 flat=3d5b033f falong=3f7c33c4 fd=40000000 nroute=00000007 rt0=00000002 rt1=00000000 rt2=00000004 rt3=0000000c rt4=0000000a rt5=0000000b rt6=00000001 => olink=00000055 flat=3d5b033f falong=3e07caed
+world graveyard_a in tag=00000000 link=000000c8 flat=bd884327 falong=3f03dbec => fx=4458815d fy=42c0260c fz=c34608de
+plane graveyard_a in link=000000c8 fpx=4457f7a8 fpy=42be8a18 fpz=c344ccfa => falong=3ecb6407 flat=3de6bc3a
+len graveyard_a in link=000000c8 flat=3f4f42ce => flen=4176a006 frest=437cd49a
+node graveyard_a in node=00000064 => fo00=44491339 fo01=43349b54 fo02=c43d7e0c fo10=4445db8d fo11=43349b54 fo12=c43b90ee fo20=44477763 fo21=43349b54 fo22=c43c877d ffrac=3f000000
+offset graveyard_a in link=000000c8 flat=bd884327 falong=3f03dbec fblend=3f800000 foff=c0f67eb9 => fom=c0b54a7e fnewlat=be8a645c
+world graveyard_a in tag=00000000 link=00000129 flat=3e42a177 falong=3d83c007 => fx=444b80e6 fy=4319a328 fz=c41e0f0a
+plane graveyard_a in link=00000129 fpx=444b7b3e fpy=431b5027 fpz=c41e299a => falong=3da3723b flat=3e26da2f
+len graveyard_a in link=00000129 flat=bbbc5fbd => flen=41cf3cfd frest=42a5fa38
+node graveyard_a in node=00000053 => fo00=43ecb5c1 fo01=4314e66d fo02=c409facf fo10=43f64de7 fo11=4314e29b fo12=c4089207 fo20=43f181d4 fo21=4314e484 fo22=c409466b ffrac=3f000000
+offset graveyard_a in link=00000129 flat=3e42a177 falong=3d83c007 fblend=3f000000 foff=4083d682 => fom=c0465b15 fnewlat=3f0d1063
+world graveyard_a in tag=00000000 link=0000003a flat=3f546dcb falong=3f5492e6 => fx=43af7818 fy=4331b5d8 fz=c3caede1
+plane graveyard_a in link=0000003a fpx=43ae162a fpy=43312054 fpz=c3cc5d87 => falong=3f4fb253 flat=3f106588
+len graveyard_a in link=0000003a flat=3f3bdd4f => flen=41a5b9bd frest=43c0ac4e
+node graveyard_a in node=000000bd => fo00=445396ca fo01=42a8128e fo02=c30e431c fo10=44515606 fo11=42a87d14 fo12=c3126cd6 fo20=44527668 fo21=42a847d1 fo22=c31057f9 ffrac=3f000000
+offset graveyard_a in link=0000003a flat=3f546dcb falong=3f5492e6 fblend=3e99999a foff=bec7bb34 => fom=411d501a fnewlat=3f201768
+world graveyard_a in tag=00000000 link=00000153 flat=3f8211bd falong=3f1639ac => fx=443d7cbd fy=43170507 fz=c422b819
+plane graveyard_a in link=00000153 fpx=443cd84d fpy=4317951a fpz=c4229e1d => falong=3f2da841 flat=3f95317b
+len graveyard_a in link=00000153 flat=be44002e => flen=41c17c7b frest=4213f203
+node graveyard_a in node=00000082 => fo00=447c4a10 fo01=42e8af7c fo02=43d54863 fo10=44794a2a fo11=42e8af7c fo12=43d5619d fo20=447aca1d fo21=42e8af7c fo22=43d55500 ffrac=3f000000
+offset graveyard_a in link=00000153 flat=3f8211bd falong=3f1639ac fblend=3e99999a foff=3f9dfc0d => fom=40a52c58 fnewlat=3f65f9e0
+world graveyard_a in tag=00000000 link=00000143 flat=3f7ef3e5 falong=3dd3a1ad => fx=4416287f fy=432922bb fz=43294da4
+plane graveyard_a in link=00000143 fpx=4416e19f fpy=432ad444 fpz=43298bae => falong=3e0e680d flat=3fca649c
+len graveyard_a in link=00000143 flat=3f57dd17 => flen=4145d8ad frest=42a72a72
+node graveyard_a in node=0000013c => fo00=44137660 fo01=432752c3 fo02=4310d0a7 fo10=441498da fo11=43274a7d fo12=430eb9cb fo20=4414079d fo21=43274ea0 fo22=430fc539 ffrac=3f000000
+offset graveyard_a in link=00000143 flat=3f7ef3e5 falong=3dd3a1ad fblend=3e99999a foff=404a9bcb => fom=401eb0de fnewlat=3f84bf1a
+world graveyard_a in tag=00000000 link=0000011e flat=3ef629e1 falong=3e01520d => fx=445a1cba fy=43178f22 fz=c3ec983d
+plane graveyard_a in link=0000011e fpx=4459da1b fpy=4316e4d7 fpz=c3ec0883 => falong=3d725fc3 flat=3f0e0e60
+len graveyard_a in link=0000011e flat=bc50d44d => flen=4189f938 frest=44a6f6ef
+node graveyard_a in node=000000ee => fo00=447144db fo01=42e6cbca fo02=43a77219 fo10=446f49d9 fo11=42e6e778 fo12=43abf39f fo20=4470475a fo21=42e6d9a1 fo22=43a9b2dc ffrac=3f000000
+offset graveyard_a in link=0000011e flat=3ef629e1 falong=3e01520d fblend=3f000000 foff=40736efe => fom=be938bd1 fnewlat=3f1dffab
+world graveyard_a in tag=00000000 link=000000d8 flat=3df19333 falong=3f111dbf => fx=441bc2c5 fy=4315abd2 fz=c2c27bdf
+plane graveyard_a in link=000000d8 fpx=441ba000 fpy=43165114 fpz=c2c421fb => falong=3f09f11a flat=3d8d6be4
+len graveyard_a in link=000000d8 flat=3f3086ce => flen=41b62ed2 frest=43004d0e
+node graveyard_a in node=000000d7 => fo00=445c2748 fo01=42f7b413 fo02=c39c55e3 fo10=4459ae94 fo11=42f7bd61 fo12=c39c7c1b fo20=445aeaee fo21=42f7b8ba fo22=c39c68ff ffrac=3f000000
+offset graveyard_a in link=000000d8 flat=3df19333 falong=3f111dbf fblend=3f000000 foff=4086997c => fom=c0b76180 fnewlat=3ee5fbb9
+world graveyard_a in tag=00000000 link=0000002a flat=3f7496b0 falong=3f1b94f0 => fx=44105424 fy=4323d74f fz=42af69ea
+plane graveyard_a in link=0000002a fpx=4410a8f2 fpy=432205f6 fpz=42b06654 => falong=3f25beec flat=3f841165
+len graveyard_a in link=0000002a flat=3f10772d => flen=419b0b6b frest=00000000
+node graveyard_a in node=00000052 => fo00=43f1c443 fo01=431592f8 fo02=c41114c3 fo10=43fac37d fo11=4315843a fo12=c40ee667 fo20=43f643e0 fo21=43158b99 fo22=c40ffd95 ffrac=3f000000
+offset graveyard_a in link=0000002a flat=3f7496b0 falong=3f1b94f0 fblend=3f000000 foff=c0624f00 => fom=40da9a8a fnewlat=3f1c1eae
+world graveyard_a in tag=00000000 link=00000082 flat=3efc83c4 falong=3ed12466 => fx=4464e119 fy=42fbc877 fz=442179a7
+plane graveyard_a in link=00000082 fpx=44656698 fpy=42fede3d fpz=44212c27 => falong=3ef191b0 flat=3f25b33e
+len graveyard_a in link=00000082 flat=3f78dfc2 => flen=41c2a7bf frest=43925a88
+node graveyard_a in node=0000014c => fo00=4441d6d1 fo01=4316e6a4 fo02=c4236920 fo10=4440870f fo11=4316e508 fo12=c4214846 fo20=44412ef0 fo21=4316e5d6 fo22=c42258b3 ffrac=3f000000
+offset graveyard_a in link=00000082 flat=3efc83c4 falong=3ed12466 fblend=3e99999a foff=c0a07ded => fom=c01518ee fnewlat=3eda232f
+world graveyard_a in tag=00000000 link=000000cc flat=3f0a2a4a falong=3f128758 => fx=445a7fc4 fy=42e9a296 fz=c38e9df4
+plane graveyard_a in link=000000cc fpx=445add52 fpy=42e7ea0d fpz=c38fc31a => falong=3f2d3d8c flat=3ed1716a
+len graveyard_a in link=000000cc flat=3d1b4d4d => flen=41a10e4d frest=4323d2c2
+node graveyard_a in node=00000059 => fo00=43c533d3 fo01=43264738 fo02=c3f057e8 fo10=43caf9d1 fo11=43267a9a fo12=c3eb922c fo20=43c816d2 fo21=432660e9 fo22=c3edf50a ffrac=3f000000
+offset graveyard_a in link=000000cc flat=3f0a2a4a falong=3f128758 fblend=3f000000 foff=3f431050 => fom=3ecb4dc8 fnewlat=3f0ed5f6
+world graveyard_a in tag=00000000 link=00000063 flat=3f56a1bf falong=3f5c99a6 => fx=442da1b7 fy=4334a0de fz=c43dedaf
+plane graveyard_a in link=00000063 fpx=442d9d23 fpy=43346435 fpz=c43eaa1e => falong=3f439105 flat=3f2d94ee
+len graveyard_a in link=00000063 flat=be373f1b => flen=4194df3b frest=44639b09
+node graveyard_a in node=0000001a => fo00=43a6b6e0 fo01=430227b3 fo02=c36b0908 fo10=43aded04 fo11=430227b3 fo12=c36f27d6 fo20=43aa51f2 fo21=430227b3 fo22=c36d186f ffrac=3f000000
+offset graveyard_a in link=00000063 flat=3f56a1bf falong=3f5c99a6 fblend=3f000000 foff=405f1b1e => fom=40a26f46 fnewlat=3f491039
+world graveyard_a in tag=00000000 link=000000ce flat=3f537d23 falong=3efe99bb => fx=445a244a fy=42fa0821 fz=c39edff3
+plane graveyard_a in link=000000ce fpx=445ab643 fpy=42fa08bf fpz=c39e906a => falong=3ee226a2 flat=3f181c79
+len graveyard_a in link=000000ce flat=3f2d8c1b => flen=41201e85 frest=43050ad7
+node graveyard_a in node=0000013e => fo00=4414ef43 fo01=43290fb7 fo02=43285517 fo10=44162e4d fo11=43290e43 fo12=432802f9 fo20=44158ec8 fo21=43290efd fo22=43282c08 ffrac=3f000000
+offset graveyard_a in link=000000ce flat=3f537d23 falong=3efe99bb fblend=3e99999a foff=3b817e7c => fom=4050b8d8 fnewlat=3f3a78f8
+world graveyard_a in tag=00000000 link=00000040 flat=bc1aca9b falong=3f009a44 => fx=43e43b4d fy=4307a475 fz=c3d5a2b9
+plane graveyard_a in link=00000040 fpx=43e5094d fpy=43096434 fpz=c3d4f122 => falong=3f1096c7 flat=3df36799
+len graveyard_a in link=00000040 flat=3f32043f => flen=414ef7e0 frest=445373b5
+node graveyard_a in node=00000065 => fo00=444646df fo01=43349b54 fo02=c4414e36 fo10=44436e05 fo11=43349b54 fo12=c43edd68 fo20=4444da72 fo21=43349b54 fo22=c44015cf ffrac=3f000000
+offset graveyard_a in link=00000040 flat=bc1aca9b falong=3f009a44 fblend=3e99999a foff=3f372656 => fom=c0f7d4e3 fnewlat=3e2396f9
+world graveyard_a in tag=00000000 link=000000e4 flat=3ef2e823 falong=3f8b9ff2 => fx=44418ed2 fy=42abdeb0 fz=4374aa73
+plane graveyard_a in link=000000e4 fpx=44424a1f fpy=42a8db3f fpz=4376d827 => falong=3f7174c0 flat=3eaf715b
+len graveyard_a in link=000000e4 flat=3f477761 => flen=41aa187f frest=4368a95b
+node graveyard_a in node=00000051 => fo00=43f8f6ca fo01=4316478f fo02=c41697b4 fo10=44008064 fo11=431624df fo12=c4139f38 fo20=43fcfbc9 fo21=43163637 fo22=c4151b76 ffrac=3f000000
+offset graveyard_a in link=000000e4 flat=3ef2e823 falong=3f8b9ff2 fblend=3e99999a foff=bf2ce90a => fom=be9d1e5c fnewlat=3eee3072
+world graveyard_a in tag=00000000 link=00000136 flat=3f5e6a88 falong=bb1d5954 => fx=4416c6ba fy=43279cad fz=430fe24c
+plane graveyard_a in link=00000136 fpx=4416e80e fpy=43274614 fpz=430ee847 => falong=bd8d723f flat=3f74352e
+len graveyard_a in link=00000136 flat=3e394e91 => flen=410acfce frest=42d93f62
+node graveyard_a in node=00000058 => fo00=43a9d336 fo01=43028c18 fo02=c3ae99c2 fo10=43ae2388 fo11=43028d5a fo12=c3a87720 fo20=43ac8c0a fo21=43028ce3 fo22=c3aabab0 ffrac=3f218937
+offset graveyard_a in link=00000136 flat=3f5e6a88 falong=bb1d5954 fblend=3f000000 foff=c01dd4c0 => fom=4093ba5a fnewlat=3f03c23e
+world graveyard_a in tag=00000000 link=00000032 flat=3e1062da falong=3f8961f8 => fx=440170a7 fy=431a0a7c fz=c32ab5c0
+plane graveyard_a in link=00000032 fpx=4400e4d5 fpy=431b8dc9 fpz=c328906b => falong=3f6d1759 flat=3dcf79dd
+len graveyard_a in link=00000032 flat=3f05cf9c => flen=41ab0844 frest=43853760
+node graveyard_a in node=0000014b => fo00=444617a2 fo01=4316fe3e fo02=c4201910 fo10=44447b28 fo11=4316faa2 fo12=c41e2fb8 fo20=44454965 fo21=4316fc70 fo22=c41f2464 ffrac=3f000000
+offset graveyard_a in link=00000032 flat=3e1062da falong=3f8961f8 fblend=3e99999a foff=bfc783ee => fom=c0ac51aa fnewlat=3e5ebf72
+world graveyard_a in tag=00000000 link=000000a0 flat=3e3cc7fb falong=3e1def7a => fx=4400c9f5 fy=4333f0f9 fz=441ec712
+plane graveyard_a in link=000000a0 fpx=4400cd65 fpy=4334953b fpz=441ef442 => falong=3e2609f4 flat=3e00701d
+len graveyard_a in link=000000a0 flat=3f3ef4a0 => flen=41911984 frest=44441f20
+node graveyard_a in node=0000014d => fo00=443c68a6 fo01=43171067 fo02=c42611c7 fo10=443b60ce fo11=43171b65 fo12=c423cab7 fo20=443be4ba fo21=431715e6 fo22=c424ee3f ffrac=3f000000
+offset graveyard_a in link=000000a0 flat=3e3cc7fb falong=3e1def7a fblend=3f000000 foff=40a9cecc => fom=c1027dd5 fnewlat=3f3ecad1
+world graveyard_a in tag=00000000 link=000000d9 flat=3e3e17f2 falong=bda8cfa4 => fx=441b9858 fy=43163f01 fz=c2b3756d
+plane graveyard_a in link=000000d9 fpx=441c3e9a fpy=43154514 fpz=c2af24a6 => falong=bd0ce90d flat=3ecccdc9
+len graveyard_a in link=000000d9 flat=3eab3864 => flen=41c500ac frest=42d1206e
+node graveyard_a in node=000000aa => fo00=440a82e0 fo01=4332c7ad fo02=441dd2dd fo10=44093848 fo11=433330f1 fo12=441b1f35 fo20=4409653e fo21=433322a0 fo22=441b7d46 ffrac=3f5d2f1b
+offset graveyard_a in link=000000d9 flat=3e3e17f2 falong=bda8cfa4 fblend=3f000000 foff=bf95183c => fom=c096e4c7 fnewlat=3e9ba4e4
+world graveyard_a in tag=00000000 link=000000b1 flat=3f028abb falong=3f0b9cd7 => fx=444ab503 fy=4293db26 fz=c2c30f1a
+plane graveyard_a in link=000000b1 fpx=444a6308 fpy=42903939 fpz=c2c3c72a => falong=3efedd88 flat=3f20e8c8
+len graveyard_a in link=000000b1 flat=3f87de1d => flen=4185548c frest=43b7656e
+node graveyard_a in node=0000002c => fo00=44170304 fo01=430c8fe3 fo02=c3469ba0 fo10=4419c146 fo11=430c5a2d fo12=c350cf18 fo20=44186225 fo21=430c7508 fo22=c34bb55c ffrac=3f000000
+offset graveyard_a in link=000000b1 flat=3f028abb falong=3f0b9cd7 fblend=3f800000 foff=bf95e875 => fom=3dcb5a70 fnewlat=3ec4096b
+world graveyard_a in tag=00000000 link=00000060 flat=3f3505e0 falong=3e15f134 => fx=443cc116 fy=43349b93 fz=c44447bc
+plane graveyard_a in link=00000060 fpx=443cb4e2 fpy=43352b82 fpz=c444cdc9 => falong=3e348136 flat=3f111742
+len graveyard_a in link=00000060 flat=3f4c07ca => flen=41971091 frest=446a1fe4
+node graveyard_a in node=000000dc => fo00=440a4caf fo01=4337b07b fo02=43c622ea fo10=440bea57 fo11=4337c501 fo12=43cad0fe fo20=440b1b83 fo21=4337babe fo22=43c879f4 ffrac=3f000000
+offset graveyard_a in link=00000060 flat=3f3505e0 falong=3e15f134 fblend=3f800000 foff=40785285 => fom=4046d608 fnewlat=3f423824
+world graveyard_a in tag=00000000 link=000000b4 flat=3efc6302 falong=bc544380 => fx=44510d3a fy=42a3853e fz=c3051aa8
+plane graveyard_a in link=000000b4 fpx=44513d2d fpy=42a28e4c fpz=c302dc3e => falong=be0fd0b7 flat=3ea52b5f
+len graveyard_a in link=000000b4 flat=3f951143 => flen=4142b2f1 frest=439f206f
+node graveyard_a in node=00000126 => fo00=445187a8 fo01=4318b252 fo02=c4180053 fo10=444f6622 fo11=4318a13e fo12=c416b23d fo20=445076e5 fo21=4318a9c8 fo22=c4175948 ffrac=3f000000
+offset graveyard_a in link=000000b4 flat=3efc6302 falong=bc544380 fblend=3f800000 foff=c0b7254c => fom=bd9087b0 fnewlat=bd9421e8
+world graveyard_a in tag=00000000 link=00000124 flat=3f710a42 falong=3e714dca => fx=44536e5e fy=432a9586 fz=c4148dc3
+plane graveyard_a in link=00000124 fpx=44538463 fpy=432b30d3 fpz=c414de5c => falong=3e931ffe flat=3f63fd64
+len graveyard_a in link=00000124 flat=3ea2eb5a => flen=41b75888 frest=449410ae
+node graveyard_a in node=0000012f => fo00=440831c6 fo01=4319c6af fo02=c42232e0 fo10=4409e0d4 fo11=4319ab11 fo12=c4205a52 fo20=4409094d fo21=4319b8e0 fo22=c4214699 ffrac=3f000000
+offset graveyard_a in link=00000124 flat=3f710a42 falong=3e714dca fblend=3f000000 foff=c03cbb8c => fom=40d3f33c fnewlat=3f1f5b0e
+world graveyard_a in tag=00000000 link=00000144 flat=3f7859fa falong=3efa1a51 => fx=4415a74e fy=432a229d fz=43390838
+plane graveyard_a in link=00000144 fpx=4415696d fpy=4328f314 fpz=433676bf => falong=3e72fc71 flat=3f242504
+len graveyard_a in link=00000144 flat=3f91ef7a => flen=411b9385 frest=429365d6
+node graveyard_a in node=000000c1 => fo00=44421036 fo01=429d17ed fo02=430f254a fo10=443f12fe fo11=429d151d fo12=430efc5a fo20=4440919a fo21=429d1685 fo22=430f10d2 ffrac=3f000000
+offset graveyard_a in link=00000144 flat=3f7859fa falong=3efa1a51 fblend=3f000000 foff=c0c4628d => fom=40167078 fnewlat=3df88ac8
+world graveyard_a in tag=00000000 link=0000013f flat=3e83b247 falong=3f474201 => fx=4412042e fy=43267dcc fz=4303cbef
+plane graveyard_a in link=0000013f fpx=441229be fpy=4327afd2 fpz=430370b7 => falong=3f46d680 flat=3ebcc114
+len graveyard_a in link=0000013f flat=3dbaa2f0 => flen=418d119e frest=4302ee4a
+node graveyard_a in node=000000b9 => fo00=444a4e99 fo01=42908b27 fo02=c2ae8c86 fo10=44485c51 fo11=42911c6d fo12=c2bae870 fo20=44495575 fo21=4290d3ca fo22=c2b4ba7b ffrac=3f000000
+offset graveyard_a in link=0000013f flat=3e83b247 falong=3f474201 fblend=3f800000 foff=c006fdb3 => fom=bfbdd1ba fnewlat=3e1e6738
+world graveyard_a in tag=00000000 link=00000131 flat=3eb8758b falong=3f78c5af => fx=4408f4aa fy=4319c42e fz=c421a4a8
+plane graveyard_a in link=00000131 fpx=4408e4e1 fpy=431aa1ab fpz=c421910d => falong=3f7c28d0 flat=3ebd9f82
+len graveyard_a in link=00000131 flat=3f494cd1 => flen=41d0bb46 frest=420cfcaa
+node graveyard_a in node=00000026 => fo00=441161a4 fo01=43153fd3 fo02=c30e0745 fo10=4414e474 fo11=43154119 fo12=c3134c37 fo20=4413230c fo21=43154076 fo22=c310a9be ffrac=3f000000
+offset graveyard_a in link=00000131 flat=3eb8758b falong=3f78c5af fblend=3f000000 foff=40ba1434 => fom=bfb2da24 fnewlat=3f388bde
+world graveyard_a in tag=00000000 link=000000ec flat=3e792492 falong=3eb48d46 => fx=445e7fbe fy=42d7ba99 fz=4397f598
+plane graveyard_a in link=000000ec fpx=445e6c77 fpy=42da5414 fpz=4396996d => falong=3ec8cca0 flat=3c93f063
+len graveyard_a in link=000000ec flat=3f55178a => flen=419e05bd frest=43b3ed3b
+node graveyard_a in node=000000ae => fo00=4417be05 fo01=432f11f0 fo02=440f3ea3 fo10=44155d83 fo11=432eff46 fo12=440d6a71 fo20=44160881 fo21=432f0485 fo22=440dee01 ffrac=3f381063
+offset graveyard_a in link=000000ec flat=3e792492 falong=3eb48d46 fblend=3e99999a foff=40594764 => fom=c0452492 fnewlat=3ecf74ae
+world graveyard_a in tag=00000000 link=00000008 flat=3f132e58 falong=bda38219 => fx=43bd7bf5 fy=430364d6 fz=c3286297
+plane graveyard_a in link=00000008 fpx=43bc21a0 fpy=43050657 fpz=c3284149 => falong=be8da708 flat=3f1624dd
+len graveyard_a in link=00000008 flat=be199b70 => flen=4184d951 frest=43eca796
+node graveyard_a in node=00000023 => fo00=441119f8 fo01=43182f1a fo02=c28ac6a4 fo10=4414ce98 fo11=431838a2 fo12=c28656c0 fo20=4412f448 fo21=431833de fo22=c2888eb2 ffrac=3f000000
+offset graveyard_a in link=00000008 flat=3f132e58 falong=bda38219 fblend=3e99999a foff=40b7a029 => fom=c01f119a fnewlat=3f3d4960
+world graveyard_a in tag=00000000 link=000000c4 flat=3f2393f4 falong=3df7aca6 => fx=4459f153 fy=43137571 fz=c3de1aad
+plane graveyard_a in link=000000c4 fpx=4459a52a fpy=4312720b fpz=c3dd2f8e => falong=bd6d15a8 flat=3f3a3631
+len graveyard_a in link=000000c4 flat=3e013776 => flen=41284484 frest=00000000
+node graveyard_a in node=0000012b => fo00=441db605 fo01=431a678d fo02=c42bb1f3 fo10=441dcf21 fo11=431aa7bd fo12=c4293345 fo20=441dc293 fo21=431a87a5 fo22=c42a729c ffrac=3f000000
+offset graveyard_a in link=000000c4 flat=3f2393f4 falong=3df7aca6 fblend=3f000000 foff=40b498b5 => fom=40056ad3 fnewlat=3f41f2b3
+world graveyard_a in tag=00000000 link=00000030 flat=3f798c22 falong=3e2dfee6 => fx=43e8ac35 fy=4321f9d2 fz=c312669e
+plane graveyard_a in link=00000030 fpx=43e9cb9a fpy=4323065c fpz=c3134e2f => falong=3e8cf1ff flat=3f6733a6
+len graveyard_a in link=00000030 flat=3f2172e2 => flen=41a0fb84 frest=439b4a3c
+node graveyard_a in node=000000e5 => fo00=44420586 fo01=42a6e48d fo02=4345590d fo10=443f05e6 fo11=42a6e575 fo12=43457fb5 fo20=444085b6 fo21=42a6e501 fo22=43456c61 ffrac=3f000000
+offset graveyard_a in link=00000030 flat=3f798c22 falong=3e2dfee6 fblend=3f000000 foff=bfc5ecf2 => fom=40be10e5 fnewlat=3f2cf3b6
+world graveyard_a in tag=00000000 link=000000fe flat=3e4802e4 falong=3e4f2993 => fx=440927fd fy=431eebce fz=bf7cf68c
+plane graveyard_a in link=000000fe fpx=4408e613 fpy=431e4c3c fpz=c03df4d2 => falong=3dd880b2 flat=3e10fe7b
+len graveyard_a in link=000000fe flat=3de393c9 => flen=41b35c55 frest=4234ca56
+node graveyard_a in node=0000009c => fo00=43ea979e fo01=43345c31 fo02=44155755 fo10=43f0706e fo11=43345de5 fo12=4414ab05 fo20=43eda1f6 fo21=43345d14 fo22=4414fdbb ffrac=3f051eb8
+offset graveyard_a in link=000000fe flat=3e4802e4 falong=3e4f2993 fblend=3f800000 foff=3f834d98 => fom=c042fe32 fnewlat=3f1a42b8
+adv graveyard_a in link=000000a2 flat=3f5ddea0 falong=3e87c6c2 fd=43960000 nroute=0000000d rt0=00000000 rt1=0000000c rt2=00000007 rt3=0000000d rt4=0000000f rt5=00000002 rt6=00000010 rt7=00000006 rt8=0000000a rt9=00000001 rt10=00000009 rt11=00000004 rt12=00000011 => olink=00000098 flat=3f5ddea0 falong=3edf951c
+adv graveyard_a in link=00000095 flat=3f2fccd3 falong=3f5dd122 fd=41c80000 nroute=0000000d rt0=00000001 rt1=00000009 rt2=00000004 rt3=00000011 rt4=00000000 rt5=0000000c rt6=00000007 rt7=0000000d rt8=0000000f rt9=00000002 rt10=00000010 rt11=00000006 rt12=0000000a => olink=000000d5 flat=3f2fccd3 falong=3f16a33f
+adv graveyard_a in link=00000119 flat=3f1cc8c5 falong=3f0b21ab fd=41c80000 nroute=0000000d rt0=0000000d rt1=0000000f rt2=00000002 rt3=00000010 rt4=00000006 rt5=0000000a rt6=00000001 rt7=00000009 rt8=00000004 rt9=00000011 rt10=00000000 rt11=0000000c rt12=00000007 => olink=00000127 flat=3f1cc8c5 falong=3ee01b9d
+adv graveyard_a in link=0000012c flat=3e89dabe falong=3f1b8d7f fd=41200000 nroute=0000000a rt0=0000000f rt1=00000002 rt2=00000010 rt3=00000006 rt4=0000000a rt5=00000001 rt6=00000009 rt7=00000004 rt8=00000011 rt9=00000000 => olink=0000012c flat=3e89dabe falong=3f5dfdec
+adv graveyard_a in link=0000000f flat=3f543775 falong=3f4d11cc fd=41c80000 nroute=00000009 rt0=00000002 rt1=00000010 rt2=00000006 rt3=0000000a rt4=00000001 rt5=00000009 rt6=00000004 rt7=00000011 rt8=00000000 => olink=00000011 flat=3f543775 falong=3e93d5d1
+adv graveyard_a in link=0000014d flat=3e8c626e falong=3ed582c4 fd=428c0000 nroute=00000008 rt0=00000013 rt1=00000006 rt2=0000000a rt3=00000001 rt4=00000009 rt5=00000004 rt6=00000011 rt7=00000000 => olink=00000049 flat=3e8c626e falong=3ecdc4b2
+adv graveyard_a in link=00000081 flat=3e6ccc64 falong=3f0b2967 fd=44bb8000 nroute=0000000d rt0=00000000 rt1=0000000c rt2=00000007 rt3=0000000d rt4=0000000f rt5=00000002 rt6=00000010 rt7=00000006 rt8=0000000a rt9=00000001 rt10=00000009 rt11=00000004 rt12=00000011 => olink=00000128 flat=3e6ccc64 falong=3f4aaddb
+adv graveyard_a in link=0000004f flat=3f5c80ce falong=3f7aecb3 fd=428c0000 nroute=00000008 rt0=00000001 rt1=00000009 rt2=00000004 rt3=00000011 rt4=00000000 rt5=0000000c rt6=00000007 rt7=0000000d => olink=00000014 flat=3f5c80ce falong=3cb10cc5
+adv graveyard_a in link=0000001e flat=3deafc66 falong=3e9a08f3 fd=43960000 nroute=0000000e rt0=00000003 rt1=00000009 rt2=00000004 rt3=00000011 rt4=00000000 rt5=0000000c rt6=00000007 rt7=0000000d rt8=0000000f rt9=00000002 rt10=00000010 rt11=00000006 rt12=0000000a rt13=00000001 => olink=00000139 flat=3deafc66 falong=3f6ae64d
+adv graveyard_a in link=00000014 flat=3e083d6e falong=3f5c0649 fd=44bb8000 nroute=0000000d rt0=00000001 rt1=00000009 rt2=00000004 rt3=00000011 rt4=00000000 rt5=0000000c rt6=00000007 rt7=0000000d rt8=0000000f rt9=00000002 rt10=00000010 rt11=00000006 rt12=0000000a => olink=000000a9 flat=3e083d6e falong=3d1e3d30
+adv graveyard_a in link=0000002e flat=3eef4440 falong=3e8b8a82 fd=44bb8000 nroute=0000000e rt0=00000003 rt1=00000009 rt2=00000004 rt3=00000011 rt4=00000000 rt5=0000000c rt6=00000007 rt7=0000000d rt8=0000000f rt9=00000002 rt10=00000010 rt11=00000006 rt12=0000000a rt13=00000001 => olink=0000007a flat=3eef4440 falong=3f7856dd
+adv graveyard_a in link=000000c4 flat=3f0bdb63 falong=3ec580d0 fd=428c0000 nroute=0000000d rt0=00000007 rt1=0000000d rt2=0000000f rt3=00000002 rt4=00000010 rt5=00000006 rt6=0000000a rt7=00000001 rt8=00000009 rt9=00000004 rt10=00000011 rt11=00000000 rt12=0000000c => olink=00000116 flat=3f0bdb63 falong=3f2b4cf5
+adv graveyard_a in link=000000fb flat=3ed42dea falong=3f5678f8 fd=41200000 nroute=00000003 rt0=0000000b rt1=00000004 rt2=00000011 => olink=000000fc flat=3ed42dea falong=3e9ac851
+adv graveyard_a in link=000000bb flat=3f6dec42 falong=3e9e4bc2 fd=43960000 nroute=0000000e rt0=00000008 rt1=00000007 rt2=0000000d rt3=0000000f rt4=00000002 rt5=00000010 rt6=00000006 rt7=0000000a rt8=00000001 rt9=00000009 rt10=00000004 rt11=00000011 rt12=00000000 rt13=0000000c => olink=000000c7 flat=3f6dec42 falong=3ebce8b2
+adv graveyard_a in link=000000b5 flat=3f68d4a5 falong=3e2f4305 fd=44bb8000 nroute=0000000d rt0=00000007 rt1=0000000d rt2=0000000f rt3=00000002 rt4=00000010 rt5=00000006 rt6=0000000a rt7=00000001 rt8=00000009 rt9=00000004 rt10=00000011 rt11=00000000 rt12=0000000c => olink=00000018 flat=3f68d4a5 falong=3edf8de1
+adv graveyard_a in link=00000153 flat=3f3fb0fe falong=3ef8424a fd=428c0000 nroute=0000000e rt0=00000014 rt1=00000002 rt2=00000010 rt3=00000006 rt4=0000000a rt5=00000001 rt6=00000009 rt7=00000004 rt8=00000011 rt9=00000000 rt10=0000000c rt11=00000007 rt12=0000000d rt13=0000000f => olink=00000010 flat=3f3fb0fe falong=3ec0aa0e
+adv graveyard_a in link=0000003a flat=3ea11def falong=3e4abc9e fd=428c0000 nroute=00000004 rt0=00000005 rt1=00000003 rt2=00000009 rt3=00000004 => olink=0000003e flat=3ea11def falong=3de1275a
+adv graveyard_a in link=0000004d flat=3e6651f2 falong=3f2108f8 fd=428c0000 nroute=00000007 rt0=00000001 rt1=00000009 rt2=00000004 rt3=00000011 rt4=00000000 rt5=0000000c rt6=00000007 => olink=00000050 flat=3e6651f2 falong=3f3b7874
+adv graveyard_a in link=000000f4 flat=3f5e70e2 falong=3f44d925 fd=44bb8000 nroute=0000000e rt0=00000003 rt1=00000009 rt2=00000004 rt3=00000011 rt4=00000000 rt5=0000000c rt6=00000007 rt7=0000000d rt8=0000000f rt9=00000002 rt10=00000010 rt11=00000006 rt12=0000000a rt13=00000001 => olink=00000081 flat=3f5e70e2 falong=3f13b8af
+adv graveyard_a in link=000000b5 flat=3e51b9c0 falong=3ed9e260 fd=428c0000 nroute=0000000d rt0=00000007 rt1=0000000d rt2=0000000f rt3=00000002 rt4=00000010 rt5=00000006 rt6=0000000a rt7=00000001 rt8=00000009 rt9=00000004 rt10=00000011 rt11=00000000 rt12=0000000c => olink=000000af flat=3e51b9c0 falong=3e7ec425
+adv graveyard_a in link=000000aa flat=3f4a0e70 falong=3e94fbe9 fd=40000000 nroute=0000000d rt0=00000000 rt1=0000000c rt2=00000007 rt3=0000000d rt4=0000000f rt5=00000002 rt6=00000010 rt7=00000006 rt8=0000000a rt9=00000001 rt10=00000009 rt11=00000004 rt12=00000011 => olink=000000aa flat=3f4a0e70 falong=3ed38f8a
+adv graveyard_a in link=0000005e flat=3f0d9509 falong=3f52182f fd=43960000 nroute=0000000f rt0=00000005 rt1=00000003 rt2=00000009 rt3=00000004 rt4=00000011 rt5=00000000 rt6=0000000c rt7=00000007 rt8=0000000d rt9=0000000f rt10=00000002 rt11=00000010 rt12=00000006 rt13=0000000a rt14=00000001 => olink=0000006a flat=3f0d9509 falong=3e58c647
+adv graveyard_a in link=0000006b flat=3f015fde falong=3eecdf29 fd=41200000 nroute=0000000f rt0=00000005 rt1=00000003 rt2=00000009 rt3=00000004 rt4=00000011 rt5=00000000 rt6=0000000c rt7=00000007 rt8=0000000d rt9=0000000f rt10=00000002 rt11=00000010 rt12=00000006 rt13=0000000a rt14=00000001 => olink=0000006b flat=3f015fde falong=3f2a631d
+adv graveyard_a in link=000000e4 flat=3effa5c4 falong=3f16206c fd=41200000 nroute=0000000e rt0=00000008 rt1=00000007 rt2=0000000d rt3=0000000f rt4=00000002 rt5=00000010 rt6=00000006 rt7=0000000a rt8=00000001 rt9=00000009 rt10=00000004 rt11=00000011 rt12=00000000 rt13=0000000c => olink=000000e5 flat=3effa5c4 falong=3da2af82
+adv graveyard_a in link=00000024 flat=3f6e3ea5 falong=3dd3c882 fd=41200000 nroute=0000000d rt0=00000001 rt1=00000009 rt2=00000004 rt3=00000011 rt4=00000000 rt5=0000000c rt6=00000007 rt7=0000000d rt8=0000000f rt9=00000002 rt10=00000010 rt11=00000006 rt12=0000000a => olink=00000024 flat=3f6e3ea5 falong=3f2f493a
+adv graveyard_a in link=000000eb flat=3f53d0a0 falong=3caf0b28 fd=40000000 nroute=0000000d rt0=00000008 rt1=00000007 rt2=0000000d rt3=0000000f rt4=00000002 rt5=00000010 rt6=00000006 rt7=0000000a rt8=00000001 rt9=00000009 rt10=00000004 rt11=00000011 rt12=00000000 => olink=000000eb flat=3f53d0a0 falong=3dfd6985
+adv graveyard_a in link=000000b0 flat=3f6e15b6 falong=3ea4c228 fd=428c0000 nroute=0000000a rt0=00000007 rt1=0000000d rt2=0000000f rt3=00000002 rt4=00000010 rt5=00000006 rt6=0000000a rt7=00000001 rt8=00000009 rt9=00000004 => olink=000000b4 flat=3f6e15b6 falong=3e9b9c9d
+adv graveyard_a in link=00000005 flat=3f39334f falong=3f4ca5e8 fd=44bb8000 nroute=0000000d rt0=00000000 rt1=0000000c rt2=00000007 rt3=0000000d rt4=0000000f rt5=00000002 rt6=00000010 rt7=00000006 rt8=0000000a rt9=00000001 rt10=00000009 rt11=00000004 rt12=00000011 => olink=0000010e flat=3f39334f falong=3f3e0005
+adv graveyard_a in link=000000eb flat=3f30d7a3 falong=3e72d30c fd=43960000 nroute=0000000e rt0=00000008 rt1=00000007 rt2=0000000d rt3=0000000f rt4=00000002 rt5=00000010 rt6=00000006 rt7=0000000a rt8=00000001 rt9=00000009 rt10=00000004 rt11=00000011 rt12=00000000 rt13=0000000c => olink=000000ba flat=3f30d7a3 falong=3ea601b7
+adv graveyard_a in link=00000137 flat=3e8a149e falong=3f71c675 fd=428c0000 nroute=00000002 rt0=00000011 rt1=00000000 => olink=0000013c flat=3e8a149e falong=3f363f7a
+adv graveyard_a in link=000000aa flat=3e7a5ae6 falong=3e81f11a fd=41200000 nroute=0000000d rt0=00000000 rt1=0000000c rt2=00000007 rt3=0000000d rt4=0000000f rt5=00000002 rt6=00000010 rt7=00000006 rt8=0000000a rt9=00000001 rt10=00000009 rt11=00000004 rt12=00000011 => olink=000000aa flat=3e7a5ae6 falong=3f714a0a
+adv graveyard_a in link=0000000c flat=3eb1ba1d falong=3e9b63a7 fd=428c0000 nroute=0000000d rt0=00000001 rt1=00000009 rt2=00000004 rt3=00000011 rt4=00000000 rt5=0000000c rt6=00000007 rt7=0000000d rt8=0000000f rt9=00000002 rt10=00000010 rt11=00000006 rt12=0000000a => olink=00000023 flat=3eb1ba1d falong=3eb4f7d3
+adv graveyard_a in link=00000039 flat=3f56fd88 falong=3f79ac5a fd=41c80000 nroute=0000000f rt0=00000005 rt1=00000003 rt2=00000009 rt3=00000004 rt4=00000011 rt5=00000000 rt6=0000000c rt7=00000007 rt8=0000000d rt9=0000000f rt10=00000002 rt11=00000010 rt12=00000006 rt13=0000000a rt14=00000001 => olink=00000036 flat=3f56fd88 falong=3efae654
+adv graveyard_a in link=000000d6 flat=3ecbb09c falong=3f7fc827 fd=41200000 nroute=0000000d rt0=00000001 rt1=00000009 rt2=00000004 rt3=00000011 rt4=00000000 rt5=0000000c rt6=00000007 rt7=0000000d rt8=0000000f rt9=00000002 rt10=00000010 rt11=00000006 rt12=0000000a => olink=000000d7 flat=3ecbb09c falong=3f0178ab
+adv graveyard_a in link=0000000b flat=3f20230b falong=3f793b24 fd=41200000 nroute=0000000d rt0=00000001 rt1=00000009 rt2=00000004 rt3=00000011 rt4=00000000 rt5=0000000c rt6=00000007 rt7=0000000d rt8=0000000f rt9=00000002 rt10=00000010 rt11=00000006 rt12=0000000a => olink=0000000c flat=3f20230b falong=3efc65bf
+adv graveyard_a in link=00000107 flat=3da9a150 falong=3de6fbe0 fd=44bb8000 nroute=0000000a rt0=0000000c rt1=00000007 rt2=0000000d rt3=0000000f rt4=00000002 rt5=00000010 rt6=00000006 rt7=0000000a rt8=00000001 rt9=00000009 => olink=00000070 flat=3da9a150 falong=3f2076e3
+adv graveyard_a in link=00000072 flat=3f26311b falong=3d8a1a7e fd=43960000 nroute=0000000d rt0=00000000 rt1=0000000c rt2=00000007 rt3=0000000d rt4=0000000f rt5=00000002 rt6=00000010 rt7=00000006 rt8=0000000a rt9=00000001 rt10=00000009 rt11=00000004 rt12=00000011 => olink=00000105 flat=3f26311b falong=3e90a388
+adv graveyard_a in link=00000132 flat=3e8a7957 falong=3f0e72b7 fd=41200000 nroute=00000009 rt0=00000010 rt1=00000006 rt2=0000000a rt3=00000001 rt4=00000009 rt5=00000004 rt6=00000011 rt7=00000000 rt8=0000000c => olink=00000132 flat=3e8a7957 falong=3f559b35
+adv graveyard_a in link=000000ee flat=3f661299 falong=3f4ea180 fd=41200000 nroute=0000000e rt0=00000008 rt1=00000007 rt2=0000000d rt3=0000000f rt4=00000002 rt5=00000010 rt6=00000006 rt7=0000000a rt8=00000001 rt9=00000009 rt10=00000004 rt11=00000011 rt12=00000000 rt13=0000000c => olink=000000ef flat=3f661299 falong=3ec29611
+adv graveyard_a in link=00000151 flat=3e822ec3 falong=3e19f3ff fd=41200000 nroute=0000000d rt0=00000014 rt1=00000002 rt2=00000010 rt3=00000006 rt4=0000000a rt5=00000001 rt6=00000009 rt7=00000004 rt8=00000011 rt9=00000000 rt10=0000000c rt11=00000007 rt12=0000000d => olink=00000151 flat=3e822ec3 falong=3f0d93c3
+world powerplant_b in tag=00000000 link=000000d2 flat=3f8a7db5 falong=3eac3e71 => fx=c4b6a954 fy=c040d683 fz=436f6f60
+plane powerplant_b in link=000000d2 fpx=c4b67a80 fpy=c02962ea fpz=436e046d => falong=3ee54847 flat=3f89bf44
+len powerplant_b in link=000000d2 flat=3f9022c5 => flen=419a8bd9 frest=43b340b5
+node powerplant_b in node=00000087 => fo00=c4da0dad fo01=c1841a9b fo02=c2fe187c fo10=c4d926ff fo11=c1841a9d fo12=c2f72846 fo20=c4d99a56 fo21=c1841a9c fo22=c2faa061 ffrac=3f000000
+offset powerplant_b in link=000000d2 flat=3f8a7db5 falong=3eac3e71 fblend=3f800000 foff=c0e04ef8 => fom=40dd1509 fnewlat=be9ea92e
+world powerplant_b in tag=00000000 link=0000005b flat=bc8e585b falong=3f5bd09d => fx=c41368c6 fy=3fd08926 fz=c2e0517a
+plane powerplant_b in link=0000005b fpx=c4132d9c fpy=405b8b2c fpz=c2dd1581 => falong=3f6e5ed6 flat=bda2a00f
+len powerplant_b in link=0000005b flat=3f9156c0 => flen=417b3767 frest=432276b1
+node powerplant_b in node=00000104 => fo00=c4b9c091 fo01=00000000 fo02=c34a1c3f fo10=c4bb568b fo11=00000000 fo12=c33aa637 fo20=c4bb568b fo21=00000000 fo22=c33aa637 ffrac=3f800000
+offset powerplant_b in link=0000005b flat=bc8e585b falong=3f5bd09d fblend=3e99999a foff=c0bc768d => fom=c11b5c1b fnewlat=3cf860ca
+world powerplant_b in tag=00000000 link=00000111 flat=3af1ba1b falong=3f5b43a7 => fx=c4377ae7 fy=c113b3ef fz=c401368c
+plane powerplant_b in link=00000111 fpx=c4371629 fpy=c1027ba3 fpz=c4012840 => falong=3f45e66d flat=bdc46798
+len powerplant_b in link=00000111 flat=3f8f23b8 => flen=41922573 frest=00000000
+node powerplant_b in node=000000fd => fo00=c499d8e9 fo01=4057ea12 fo02=43287ccf fo10=c49a25e7 fo11=4083d555 fo12=4314af37 fo20=c49a25e7 fo21=4083d555 fo22=4314af37 ffrac=3f800000
+offset powerplant_b in link=00000111 flat=3af1ba1b falong=3f5b43a7 fblend=3f800000 foff=beaa0a3e => fom=c0d2a49b fnewlat=3eb4413b
+world powerplant_b in tag=00000000 link=00000195 flat=3f80e92c falong=3f3d60b7 => fx=c4ddb8c8 fy=c15c3342 fz=c2d3b548
+plane powerplant_b in link=00000195 fpx=c4de0c7f fpy=c1665330 fpz=c2d76951 => falong=3f3bb76c flat=3f2f78ed
+len powerplant_b in link=00000195 flat=3f67a729 => flen=41aca826 frest=42670635
+node powerplant_b in node=00000153 => fo00=c4e366fe fo01=c1841a96 fo02=c18f523b fo10=c4e2e00e fo11=c1841aa4 fo12=c173a726 fo20=c4e32386 fo21=c1841a9d fo22=c18492e7 ffrac=3f000000
+offset powerplant_b in link=00000195 flat=3f80e92c falong=3f3d60b7 fblend=3e99999a foff=3f61d3bf => fom=40a246ee fnewlat=3f61a665
+world powerplant_b in tag=00000000 link=0000013a flat=bcb39eca falong=3eea9a79 => fx=c44f9184 fy=c11b433b fz=c4261df9
+plane powerplant_b in link=0000013a fpx=c44f114d fpy=c1364035 fpz=c425f353 => falong=3ed1f8d0 flat=beb5866f
+len powerplant_b in link=0000013a flat=3df76894 => flen=41d8967b frest=42fe80fc
+node powerplant_b in node=000000df => fo00=c4b1c13b fo01=c03f2275 fo02=4313166f fo10=c4b2789b fo11=c03eaf4f fo12=430ae475 fo20=c4b1c65d fo21=c03f1f3c fo22=4312dbb1 ffrac=3ce56040
+offset powerplant_b in link=0000013a flat=bcb39eca falong=3eea9a79 fblend=3f800000 foff=c0dceae4 => fom=c0270434 fnewlat=bf6177d4
+world powerplant_b in tag=00000000 link=000000cb flat=3efb4f99 falong=3f6d190d => fx=c4cc8156 fy=c0e42bc4 fz=43806740
+plane powerplant_b in link=000000cb fpx=c4cc9599 fpy=c0ced8dc fpz=437e1e55 => falong=3f6894af flat=3f4174f1
+len powerplant_b in link=000000cb flat=3f89d371 => flen=41fbd87c frest=4408e0a2
+node powerplant_b in node=0000006f => fo00=c42be004 fo01=40083e9a fo02=c2b8b235 fo10=c42f3a88 fo11=4006cfb6 fo12=c2d65d43 fo20=c42d2640 fo21=4007b32f fo22=c2c3f854 ffrac=3ec28f5c
+offset powerplant_b in link=000000cb flat=3efb4f99 falong=3f6d190d fblend=3e99999a foff=40b2d016 => fom=bdbb9018 fnewlat=3f29461e
+world powerplant_b in tag=00000000 link=00000147 flat=3f87c514 falong=3f3cc8d7 => fx=c43cc697 fy=c11b73e8 fz=c4696981
+plane powerplant_b in link=00000147 fpx=c43cd121 fpy=c1193287 fpz=c4693efb => falong=3f3923bc flat=3f83b624
+len powerplant_b in link=00000147 flat=bca486da => flen=41fa4b52 frest=42e2fd59
+node powerplant_b in node=0000002e => fo00=c3a8e530 fo01=c061ae64 fo02=c3654007 fo10=c3b022b2 fo11=c0640040 fo12=c367ebf1 fo20=c3acf501 fo21=c062fb8c fo22=c366bfb4 ffrac=3f0f9db2
+offset powerplant_b in link=00000147 flat=3f87c514 falong=3f3cc8d7 fblend=3f800000 foff=40d82050 => fom=4102418a fnewlat=3f761074
+world powerplant_b in tag=00000000 link=000000fb flat=3d5f6c97 falong=3e320a54 => fx=c49f7429 fy=c100a796 fz=c3a26cc8
+plane powerplant_b in link=000000fb fpx=c49fcdd6 fpy=c0d717c0 fpz=c3a17316 => falong=3e7cda0b flat=bc775fcf
+len powerplant_b in link=000000fb flat=3eeab11f => flen=42346751 frest=4400e6d3
+node powerplant_b in node=00000134 => fo00=c44e8d18 fo01=c11a6bad fo02=c4232f96 fo10=c44fba86 fo11=c11a676b fo12=c422c42c fo20=c44f23cf fo21=c11a698c fo22=c422f9e1 ffrac=3f000000
+offset powerplant_b in link=000000fb flat=3d5f6c97 falong=3e320a54 fblend=3f000000 foff=408a7a75 => fom=c173103e fnewlat=3f0ae293
+world powerplant_b in tag=00000000 link=0000007e flat=3f10b343 falong=3e96353f => fx=c4dc5067 fy=c1841a9c fz=c2a869a8
+plane powerplant_b in link=0000007e fpx=c4dc64b1 fpy=c16f76b8 fpz=c2a4c3bb => falong=3ec5867d flat=3f23791f
+len powerplant_b in link=0000007e flat=3f81771c => flen=41a40d46 frest=4209439b
+node powerplant_b in node=00000153 => fo00=c4e366fe fo01=c1841a96 fo02=c18f523b fo10=c4e2e00e fo11=c1841aa4 fo12=c173a726 fo20=c4e32386 fo21=c1841a9d fo22=c18492e7 ffrac=3f000000
+offset powerplant_b in link=0000007e flat=3f10b343 falong=3e96353f fblend=3f000000 foff=be8e9664 => fom=3ffcb0de fnewlat=3ed950e8
+world powerplant_b in tag=00000000 link=00000140 flat=3f3caf9a falong=3d5105f6 => fx=c4d39a6a fy=c1841a99 fz=c333be52
+plane powerplant_b in link=00000140 fpx=c4d3cbd7 fpy=c178e1e9 fpz=c3322247 => falong=3e230312 flat=3f190c4f
+len powerplant_b in link=00000140 flat=3f8fcb05 => flen=419ee2fb frest=4317b156
+node powerplant_b in node=00000022 => fo00=c493f421 fo01=bff8c97e fo02=c3cb47dc fo10=c4925a79 fo11=c00fe99d fo12=c3c39ca2 fo20=c493274d fo21=c006272e fo22=c3c7723f ffrac=3f000000
+offset powerplant_b in link=00000140 flat=3f3caf9a falong=3d5105f6 fblend=3e99999a foff=c0524f42 => fom=3f97b701 fnewlat=3ef002ff
+world powerplant_b in tag=00000000 link=0000011e flat=3e32d0b9 falong=3ef82c41 => fx=c3bccc80 fy=41d97415 fz=c39e873c
+plane powerplant_b in link=0000011e fpx=c3bc0dd2 fpy=41cc03c7 fpz=c39f3660 => falong=3ef7ae77 flat=3d94f7e4
+len powerplant_b in link=0000011e flat=bdc556d6 => flen=41f9831f frest=42e0fcca
+node powerplant_b in node=000000aa => fo00=c476515a fo01=c014e4b8 fo02=c402ea0f fo10=c473dafe fo11=c006b144 fo12=c3fd2153 fo20=c475e126 fo21=c0125d9c fo22=c40223e0 ffrac=3e3645a0
+offset powerplant_b in link=0000011e flat=3e32d0b9 falong=3ef82c41 fblend=3e99999a foff=40bb6248 => fom=c1840f63 fnewlat=3f029429
+world powerplant_b in tag=00000000 link=00000002 flat=3f558789 falong=3f6da7f2 => fx=c4e23d84 fy=c182224f fz=435729c6
+plane powerplant_b in link=00000002 fpx=c4e21a7a fpy=c1706a3c fpz=4354333f => falong=3f6f6114 flat=3f8bfa04
+len powerplant_b in link=00000002 flat=be128a41 => flen=421b72ce frest=00000000
+node powerplant_b in node=0000005b => fo00=c44a6254 fo01=c11ff225 fo02=c425434b fo10=c44ccf42 fo11=c12005cb fo12=c424a83f fo20=c44b98cb fo21=c11ffbf8 fo22=c424f5c5 ffrac=3f000000
+offset powerplant_b in link=00000002 flat=3f558789 falong=3f6da7f2 fblend=3e99999a foff=3f99040d => fom=40943788 fnewlat=3f3f896e
+world powerplant_b in tag=00000000 link=000000d1 flat=3f1f9ede falong=3e9aaa29 => fx=c4b82d3a fy=c04149b9 fz=437bfc3d
+plane powerplant_b in link=000000d1 fpx=c4b88ceb fpy=bffbeae3 fpz=437bf4ff => falong=3dfa8a0e flat=3f3df19f
+len powerplant_b in link=000000d1 flat=3df28ca9 => flen=41909995 frest=43bb6b15
+node powerplant_b in node=000000a4 => fo00=c472c1ed fo01=c0991d08 fo02=c472f874 fo10=c46e9789 fo11=c09018d2 fo12=c46ea5d6 fo20=c4704a9f fo21=c093c692 fo22=c4706956 ffrac=3f178d50
+offset powerplant_b in link=000000d1 flat=3f1f9ede falong=3e9aaa29 fblend=3e99999a foff=bfa893e1 => fom=40422360 fnewlat=3efc6b2d
+world powerplant_b in tag=00000000 link=000000a1 flat=3e6393f9 falong=3e3cc0b5 => fx=c4d0811a fy=c18597a0 fz=c361be74
+plane powerplant_b in link=000000a1 fpx=c4d02dc6 fpy=c18baaa7 fpz=c362f329 => falong=3d81d233 flat=3e99752b
+len powerplant_b in link=000000a1 flat=3ed5d4e0 => flen=41aa4338 frest=415be42b
+node powerplant_b in node=00000117 => fo00=c3c57963 fo01=415e2ab4 fo02=c323c894 fo10=c3c891a7 fo11=410bc2c0 fo12=c3344e74 fo20=c3c891a7 fo21=410bc2c0 fo22=c3344e74 ffrac=3f800000
+offset powerplant_b in link=000000a1 flat=3e6393f9 falong=3e3cc0b5 fblend=3f000000 foff=c0aa4977 => fom=c09b1284 fnewlat=3e55a010
+world powerplant_b in tag=00000000 link=000000a5 flat=3f0132e9 falong=3ee922ed => fx=c483734a fy=3f6da143 fz=c3f7e2c2
+plane powerplant_b in link=000000a5 fpx=c483b4d3 fpy=3f3ee7ed fpz=c3f7ec9f => falong=3f0d948a flat=3eef198e
+len powerplant_b in link=000000a5 flat=3f05ff67 => flen=419b141a frest=438358e1
+node powerplant_b in node=00000088 => fo00=c4db2aa6 fo01=c1841aab fo02=c2d90d4d fo10=c4da4712 fo11=c1841a8d fo12=c2d1b96d fo20=c4dad013 fo21=c1841a9f fo22=c2d622b4 ffrac=3ecbc6a8
+offset powerplant_b in link=000000a5 flat=3f0132e9 falong=3ee922ed fblend=3f000000 foff=c0b2476e => fom=c082a604 fnewlat=3eef5874
+world powerplant_b in tag=00000000 link=00000040 flat=3edf1fc2 falong=3c3e58c2 => fx=c48073d4 fy=c146b986 fz=42b173f0
+plane powerplant_b in link=00000040 fpx=c4806470 fpy=c14f875e fpz=42b67504 => falong=bd9442c0 flat=3eba75f4
+len powerplant_b in link=00000040 flat=3e9fc494 => flen=41afe70a frest=442f8b36
+node powerplant_b in node=00000096 => fo00=c47ac66c fo01=c04e947b fo02=c466ee5e fo10=c474e6c0 fo11=c04cf737 fo12=c465abfa fo20=c4770a16 fo21=c04d8da5 fo22=c4662154 ffrac=3f22d0e6
+offset powerplant_b in link=00000040 flat=3edf1fc2 falong=3c3e58c2 fblend=3e99999a foff=c0d675ce => fom=c023a2db fnewlat=3ec4a11e
+world powerplant_b in tag=00000000 link=00000093 flat=3c4ef284 falong=3ea3656d => fx=c4a831a4 fy=c1535924 fz=438310a2
+plane powerplant_b in link=00000093 fpx=c4a7da36 fpy=c1481c4e fpz=4383b830 => falong=3ee9d88a flat=bd7f09d4
+len powerplant_b in link=00000093 flat=3f0a0f11 => flen=41863f67 frest=434caf24
+node powerplant_b in node=00000016 => fo00=c48fe6a4 fo01=c1886038 fo02=430ff55e fo10=c49016ba fo11=c1886028 fo12=42f807ad fo20=c48ffeaf fo21=c1886030 fo22=4305fc9a ffrac=3f000000
+offset powerplant_b in link=00000093 flat=3c4ef284 falong=3ea3656d fblend=3f800000 foff=40cd2ff4 => fom=c17b3200 fnewlat=3f82446e
+world powerplant_b in tag=00000000 link=0000002b flat=bcfd1471 falong=3e9addb9 => fx=c4459df5 fy=c1428efa fz=c484ef39
+plane powerplant_b in link=0000002b fpx=c44551f8 fpy=c13c79f7 fpz=c484d581 => falong=3e7f8f19 flat=bb3a5e19
+len powerplant_b in link=0000002b flat=bd80c073 => flen=41d7dca2 frest=447fa64b
+node powerplant_b in node=0000007e => fo00=c4d57c0a fo01=c1841a9c fo02=c333bb59 fo10=c4d493d4 fo11=c1841a9c fo12=c32cd9f1 fo20=c4d507ef fo21=c1841a9c fo22=c3304aa5 ffrac=3f000000
+offset powerplant_b in link=0000002b flat=bcfd1471 falong=3e9addb9 fblend=3f000000 foff=bf895053 => fom=c14f94df fnewlat=3e63cb0b
+world powerplant_b in tag=00000000 link=00000104 flat=bdbd57ea falong=3e97de39 => fx=c4ce3183 fy=c09252ac fz=c38c2aa2
+plane powerplant_b in link=00000104 fpx=c4cdd8df fpy=c096b652 fpz=c38d4e54 => falong=3e5a1d96 flat=3cbe352a
+len powerplant_b in link=00000104 flat=3f89302b => flen=4237cb94 frest=00000000
+node powerplant_b in node=00000102 => fo00=c4a9c6da fo01=00000000 fo02=c3397fbf fo10=c4a8884a fo11=00000000 fo12=c3282713 fo20=c4a8884a fo21=00000000 fo22=c3282713 ffrac=3f800000
+offset powerplant_b in link=00000104 flat=bdbd57ea falong=3e97de39 fblend=3e99999a foff=406b522e => fom=c18eb6c8 fnewlat=3e75eb30
+world powerplant_b in tag=00000000 link=00000021 flat=3d5fb270 falong=3e55e7a0 => fx=c40397fd fy=c11dca8e fz=c3cd94e8
+plane powerplant_b in link=00000021 fpx=c40421e9 fpy=c135145e fpz=c3cc3d55 => falong=3e7ac1e0 flat=3e313881
+len powerplant_b in link=00000021 flat=3deb4ca3 => flen=41a3b675 frest=420e6a62
+node powerplant_b in node=000000a0 => fo00=c4a6a3c0 fo01=c15ba71e fo02=438261b2 fo10=c4a73a78 fo11=c151562e fo12=436f4e93 fo20=c4a71902 fo21=c153a078 fo22=437411fb ffrac=3f472b01
+offset powerplant_b in link=00000021 flat=3d5fb270 falong=3e55e7a0 fblend=3f800000 foff=3fc4496b => fom=c14b2158 fnewlat=3f0d8e52
+world powerplant_b in tag=00000000 link=00000025 flat=3f2a063f falong=3f4f835a => fx=c3df0f73 fy=c1129aed fz=c3b0b1cc
+plane powerplant_b in link=00000025 fpx=c3dee4e8 fpy=c11a9bb6 fpz=c3af5054 => falong=3f42da6b flat=3f3fc29c
+len powerplant_b in link=00000025 flat=3e8ce096 => flen=41f0d967 frest=41cd5e3c
+node powerplant_b in node=0000010c => fo00=c41cf7cf fo01=c11d5fe4 fo02=c3de86be fo10=c41db1f7 fo11=c11ca55c fo12=c3d9be22 fo20=c41d54e3 fo21=c11d02a0 fo22=c3dc2270 ffrac=3f000000
+offset powerplant_b in link=00000025 flat=3f2a063f falong=3f4f835a fblend=3e99999a foff=40c3b244 => fom=409315dc fnewlat=3f2e30e8
+world powerplant_b in tag=00000000 link=00000087 flat=3f82dcbe falong=3ebc34ea => fx=c46c087a fy=c047db1e fz=c40cf736
+plane powerplant_b in link=00000087 fpx=c46c2fc4 fpy=c0057eca fpz=c40d3b67 => falong=3ea1b4bf flat=3f7ce528
+len powerplant_b in link=00000087 flat=3f1ae35a => flen=41926b54 frest=43c604c6
+node powerplant_b in node=00000110 => fo00=c4334df9 fo01=c11dc0fd fo02=c3f4f6ea fo10=c43415a9 fo11=c11df591 fo12=c3f302d6 fo20=c433b1d1 fo21=c11ddb47 fo22=c3f3fce0 ffrac=3f000000
+offset powerplant_b in link=00000087 flat=3f82dcbe falong=3ebc34ea fblend=3f000000 foff=40b34bb3 => fom=415e4156 fnewlat=3f50ae7e
+world powerplant_b in tag=00000000 link=000000b2 flat=3df43f1d falong=3f3c7535 => fx=c41b3418 fy=c11ff2f0 fz=c3e4019f
+plane powerplant_b in link=000000b2 fpx=c41b0caf fpy=c11195a5 fpz=c3e2d471 => falong=3f30becd flat=3e3e671e
+len powerplant_b in link=000000b2 flat=3f031d43 => flen=4202c64b frest=4301e2d0
+node powerplant_b in node=0000011c => fo00=c3b64dbd fo01=41d8e9e8 fo02=c39a38a6 fo10=c3be6467 fo11=41d98b48 fo12=c39457e8 fo20=c3be6467 fo21=41d98b48 fo22=c39457e8 ffrac=3f800000
+offset powerplant_b in link=000000b2 flat=3df43f1d falong=3f3c7535 fblend=3f000000 foff=4062c00f => fom=c151a9fd fnewlat=3ed25076
+world powerplant_b in tag=00000000 link=0000018e flat=bdbe7893 falong=3f75260b => fx=c4df026b fy=c182aa1d fz=c281b188
+plane powerplant_b in link=0000018e fpx=c4df401a fpy=c1667270 fpz=c27a6491 => falong=3f84569e flat=3bb62928
+len powerplant_b in link=0000018e flat=3f931202 => flen=420f097c frest=4174b6ad
+node powerplant_b in node=0000011c => fo00=c3b64dbd fo01=41d8e9e8 fo02=c39a38a6 fo10=c3be6467 fo11=41d98b48 fo12=c39457e8 fo20=c3be6467 fo21=41d98b48 fo22=c39457e8 ffrac=3f800000
+offset powerplant_b in link=0000018e flat=bdbe7893 falong=3f75260b fblend=3f000000 foff=c0af459e => fom=c0bdc2d6 fnewlat=bd901b12
+world powerplant_b in tag=00000000 link=00000197 flat=3ef66596 falong=3dcb71ab => fx=c4dfc30e fy=c169e3e1 fz=c2a6e1db
+plane powerplant_b in link=00000197 fpx=c4dfbe54 fpy=c17d0d8e fpz=c2ab48e0 => falong=bcf9ca73 flat=3ef0ca47
+len powerplant_b in link=00000197 flat=be2bb461 => flen=4186ba39 frest=41890e08
+node powerplant_b in node=0000008e => fo00=c476dbea fo01=c047ab86 fo02=c421c639 fo10=c472a036 fo11=c047a3d2 fo12=c4246f63 fo20=c47452c7 fo21=c047a6e9 fo22=c4235e3d ffrac=3f195810
+offset powerplant_b in link=00000197 flat=3ef66596 falong=3dcb71ab fblend=3f000000 foff=40be661d => fom=be401048 fnewlat=3f49c23e
+world powerplant_b in tag=00000000 link=00000070 flat=3e2d8f51 falong=3f7aba1a => fx=c4c9c8bf fy=c18315c2 fz=c38c55c8
+plane powerplant_b in link=00000070 fpx=c4c9898f fpy=c172e509 fpz=c38cbc49 => falong=3f5bd998 flat=3df24544
+len powerplant_b in link=00000070 flat=be01d548 => flen=4194f425 frest=425d0f36
+node powerplant_b in node=00000094 => fo00=c47b5820 fo01=c046d6da fo02=c437b0f1 fo10=c475562c fo11=c046d726 fo12=c437af6f fo20=c4785726 fo21=c046d700 fo22=c437b030 ffrac=3f000000
+offset powerplant_b in link=00000070 flat=3e2d8f51 falong=3f7aba1a fblend=3f000000 foff=40569173 => fom=c123c058 fnewlat=3f0c025d
+world powerplant_b in tag=00000000 link=000000e4 flat=3f48a531 falong=3ddfb943 => fx=c4c4eef6 fy=c14de6a7 fz=436826c6
+plane powerplant_b in link=000000e4 fpx=c4c50e51 fpy=c13da504 fpz=43664ad1 => falong=3d370f41 flat=3f6bb113
+len powerplant_b in link=000000e4 flat=3f926527 => flen=41bd7ce6 frest=43d473f0
+node powerplant_b in node=000000d3 => fo00=c4d02fc9 fo01=c12a47c6 fo02=43828f81 fo10=c4d01c6b fo11=c1303aba fo12=437b2b26 fo20=c4d0261a fo21=c12d4140 fo22=4380128a ffrac=3f000000
+offset powerplant_b in link=000000e4 flat=3f48a531 falong=3ddfb943 fblend=3e99999a foff=40e038ee => fom=4084fe35 fnewlat=3f5e8a53
+world powerplant_b in tag=00000000 link=00000176 flat=3f71841e falong=3e9022a1 => fx=c4eb72b0 fy=c14df040 fz=420530bf
+plane powerplant_b in link=00000176 fpx=c4ebce74 fpy=c15256c0 fpz=4208fabe => falong=3eea354a flat=3f3620cb
+len powerplant_b in link=00000176 flat=3f4d2d31 => flen=415784a7 frest=42772ae7
+node powerplant_b in node=000000d0 => fo00=c4ed1d74 fo01=c1841a9c fo02=42a37f92 fo10=c4ec5e02 fo11=c1841a9c fo12=42ae1ed4 fo20=c4ecbdbb fo21=c1841a9c fo22=42a8cf33 ffrac=3f000000
+offset powerplant_b in link=00000176 flat=3f71841e falong=3e9022a1 fblend=3e99999a foff=c06238aa => fom=4063083c fnewlat=3f2d872e
+world powerplant_b in tag=00000000 link=0000018f flat=bdc2526e falong=3ee4b30d => fx=c4dffdaf fy=c183b8ae fz=c26d8024
+plane powerplant_b in link=0000018f fpx=c4e04e7b fpy=c182b104 fpz=c26372fb => falong=3f2577b6 flat=bd22f114
+len powerplant_b in link=0000018f flat=3f13a6ad => flen=41831826 frest=00000000
+node powerplant_b in node=00000092 => fo00=c47103e5 fo01=c047e3b2 fo02=c40ee3de fo10=c46c0465 fo11=c047e3b2 fo12=c40ebffa fo20=c46f34b7 fo21=c047e3b2 fo22=c40ed6e0 ffrac=3eb95810
+offset powerplant_b in link=0000018f flat=bdc2526e falong=3ee4b30d fblend=3f800000 foff=c0c9b4bb => fom=c0be5ce2 fnewlat=be057588
+world powerplant_b in tag=00000000 link=000000c5 flat=3f647a60 falong=3f1edde9 => fx=c4ea3530 fy=c1841a9c fz=4288f8e7
+plane powerplant_b in link=000000c5 fpx=c4ea2a5a fpy=c1807ce3 fpz=4286908c => falong=3f0b1bae flat=3f539db0
+len powerplant_b in link=000000c5 flat=3e7559da => flen=41619514 frest=4217ace1
+node powerplant_b in node=000000bd => fo00=c41cde87 fo01=c11ff11b fo02=c3e756d1 fo10=c41fac2b fo11=c11fef43 fo12=c3da35a5 fo20=c41e81a1 fo21=c11ff007 fo22=c3dfabe4 ffrac=3f158106
+offset powerplant_b in link=000000c5 flat=3f647a60 falong=3f1edde9 fblend=3e99999a foff=40b80c4c => fom=4048f4c0 fnewlat=3f7d8c8d
+adv powerplant_b in link=000000c6 flat=3dfba2e8 falong=3e21679b fd=41200000 nroute=00000011 rt0=00000014 rt1=00000000 rt2=00000016 rt3=00000009 rt4=0000001b rt5=00000006 rt6=0000000f rt7=00000013 rt8=0000001a rt9=0000000c rt10=00000012 rt11=0000001f rt12=00000003 rt13=00000017 rt14=00000011 rt15=0000001e rt16=0000000d => olink=000000c6 flat=3dfba2e8 falong=3f27ff61
+adv powerplant_b in link=000000e0 flat=3e326c2a falong=3f04543f fd=44bb8000 nroute=00000013 rt0=00000002 rt1=00000004 rt2=00000009 rt3=0000001b rt4=00000006 rt5=0000000f rt6=00000013 rt7=0000001a rt8=0000000c rt9=00000012 rt10=0000001f rt11=00000003 rt12=00000017 rt13=00000011 rt14=0000001e rt15=0000000d rt16=00000014 rt17=00000000 rt18=00000016 => olink=00000118 flat=3e326c2a falong=3f44d59c
+adv powerplant_b in link=00000084 flat=3f189b29 falong=3f43e774 fd=41200000 nroute=0000000b rt0=00000003 rt1=00000017 rt2=00000011 rt3=0000001e rt4=0000000d rt5=00000014 rt6=00000000 rt7=00000016 rt8=00000009 rt9=0000001b rt10=00000006 => olink=00000085 flat=3f189b29 falong=3e80050b
+adv powerplant_b in link=0000004e flat=3e80075f falong=3d7eff17 fd=41200000 nroute=00000012 rt0=0000000a rt1=00000011 rt2=0000001e rt3=0000000d rt4=00000014 rt5=00000000 rt6=00000016 rt7=00000009 rt8=0000001b rt9=00000006 rt10=0000000f rt11=00000013 rt12=0000001a rt13=0000000c rt14=00000012 rt15=0000001f rt16=00000003 rt17=00000017 => olink=0000004e flat=3e80075f falong=3f0d25b8
+adv powerplant_b in link=00000145 flat=3f361eec falong=3f72fb8a fd=43960000 nroute=00000011 rt0=0000001e rt1=0000000d rt2=00000014 rt3=00000000 rt4=00000016 rt5=00000009 rt6=0000001b rt7=00000006 rt8=0000000f rt9=00000013 rt10=0000001a rt11=0000000c rt12=00000012 rt13=0000001f rt14=00000003 rt15=00000017 rt16=00000011 => olink=00000000 flat=3f361eec falong=3eacea03
+adv powerplant_b in link=00000023 flat=3f0817c9 falong=3deec3df fd=41200000 nroute=00000012 rt0=00000007 rt1=00000006 rt2=0000000f rt3=00000013 rt4=0000001a rt5=0000000c rt6=00000012 rt7=0000001f rt8=00000003 rt9=00000017 rt10=00000011 rt11=0000001e rt12=0000000d rt13=00000014 rt14=00000000 rt15=00000016 rt16=00000009 rt17=0000001b => olink=00000023 flat=3f0817c9 falong=3efefad5
+adv powerplant_b in link=0000012b flat=3e559c34 falong=3f651b98 fd=41c80000 nroute=0000000f rt0=0000001c rt1=00000006 rt2=0000000f rt3=00000013 rt4=0000001a rt5=0000000c rt6=00000012 rt7=0000001f rt8=00000003 rt9=00000017 rt10=00000011 rt11=0000001e rt12=0000000d rt13=00000014 rt14=00000000 => olink=0000012d flat=3e559c34 falong=3e9db084
+adv powerplant_b in link=00000089 flat=3f2af077 falong=3f4c47df fd=40000000 nroute=00000004 rt0=00000003 rt1=00000017 rt2=00000011 rt3=0000001e => olink=00000089 flat=3f2af077 falong=3f62eab2
+adv powerplant_b in link=000000bf flat=3f2fd446 falong=3f02797f fd=41200000 nroute=00000011 rt0=00000014 rt1=00000000 rt2=00000016 rt3=00000009 rt4=0000001b rt5=00000006 rt6=0000000f rt7=00000013 rt8=0000001a rt9=0000000c rt10=00000012 rt11=0000001f rt12=00000003 rt13=00000017 rt14=00000011 rt15=0000001e rt16=0000000d => olink=000000bf flat=3f2fd446 falong=3f77eeb1
+adv powerplant_b in link=0000001d flat=3ef260a8 falong=3f66f755 fd=44bb8000 nroute=00000011 rt0=00000003 rt1=00000017 rt2=00000011 rt3=0000001e rt4=0000000d rt5=00000014 rt6=00000000 rt7=00000016 rt8=00000009 rt9=0000001b rt10=00000006 rt11=0000000f rt12=00000013 rt13=0000001a rt14=0000000c rt15=00000012 rt16=0000001f => olink=000000f4 flat=3ef260a8 falong=3eedfa43
+adv powerplant_b in link=00000176 flat=3f13d1dd falong=3f119855 fd=40000000 nroute=0000000e rt0=00000023 rt1=00000000 rt2=00000016 rt3=00000009 rt4=0000001b rt5=00000006 rt6=0000000f rt7=00000013 rt8=0000001a rt9=0000000c rt10=00000012 rt11=0000001f rt12=00000003 rt13=00000017 => olink=00000176 flat=3f13d1dd falong=3f371c21
+adv powerplant_b in link=00000010 flat=3f2ac9ab falong=3ea1c4ac fd=40000000 nroute=00000012 rt0=00000004 rt1=00000009 rt2=0000001b rt3=00000006 rt4=0000000f rt5=00000013 rt6=0000001a rt7=0000000c rt8=00000012 rt9=0000001f rt10=00000003 rt11=00000017 rt12=00000011 rt13=0000001e rt14=0000000d rt15=00000014 rt16=00000000 rt17=00000016 => olink=00000010 flat=3f2ac9ab falong=3f063d33
+adv powerplant_b in link=000000d8 flat=3f274880 falong=3f7f0ec3 fd=41200000 nroute=00000013 rt0=0000000e rt1=00000004 rt2=00000009 rt3=0000001b rt4=00000006 rt5=0000000f rt6=00000013 rt7=0000001a rt8=0000000c rt9=00000012 rt10=0000001f rt11=00000003 rt12=00000017 rt13=00000011 rt14=0000001e rt15=0000000d rt16=00000014 rt17=00000000 rt18=00000016 => olink=000000d9 flat=3f274880 falong=3e6cca63
+adv powerplant_b in link=0000006a flat=3db44974 falong=3f200292 fd=44bb8000 nroute=00000010 rt0=0000000f rt1=00000013 rt2=0000001a rt3=0000000c rt4=00000012 rt5=0000001f rt6=00000003 rt7=00000017 rt8=00000011 rt9=0000001e rt10=0000000d rt11=00000014 rt12=00000000 rt13=00000016 rt14=00000009 rt15=0000001b => olink=000000a9 flat=3db44974 falong=3e74f6e3
+adv powerplant_b in link=0000006a flat=3f79a1fb falong=3ef36a1b fd=41200000 nroute=00000011 rt0=0000000f rt1=00000013 rt2=0000001a rt3=0000000c rt4=00000012 rt5=0000001f rt6=00000003 rt7=00000017 rt8=00000011 rt9=0000001e rt10=0000000d rt11=00000014 rt12=00000000 rt13=00000016 rt14=00000009 rt15=0000001b rt16=00000006 => olink=0000006a flat=3f79a1fb falong=3f7ee48f
+adv powerplant_b in link=00000119 flat=3f337cb4 falong=3f384b8c fd=40000000 nroute=00000011 rt0=0000001b rt1=00000006 rt2=0000000f rt3=00000013 rt4=0000001a rt5=0000000c rt6=00000012 rt7=0000001f rt8=00000003 rt9=00000017 rt10=00000011 rt11=0000001e rt12=0000000d rt13=00000014 rt14=00000000 rt15=00000016 rt16=00000009 => olink=00000119 flat=3f337cb4 falong=3f42d96b
+adv powerplant_b in link=0000001f flat=3eb872a0 falong=3e93a451 fd=40000000 nroute=00000011 rt0=00000006 rt1=0000000f rt2=00000013 rt3=0000001a rt4=0000000c rt5=00000012 rt6=0000001f rt7=00000003 rt8=00000017 rt9=00000011 rt10=0000001e rt11=0000000d rt12=00000014 rt13=00000000 rt14=00000016 rt15=00000009 rt16=0000001b => olink=0000001f flat=3eb872a0 falong=3ec8466e
+adv powerplant_b in link=0000016e flat=3f3d9136 falong=3f4b06e8 fd=41200000 nroute=00000012 rt0=00000022 rt1=00000003 rt2=00000017 rt3=00000011 rt4=0000001e rt5=0000000d rt6=00000014 rt7=00000000 rt8=00000016 rt9=00000009 rt10=0000001b rt11=00000006 rt12=0000000f rt13=00000013 rt14=0000001a rt15=0000000c rt16=00000012 rt17=0000001f => olink=0000016f flat=3f3d9136 falong=3f04a46b
+adv powerplant_b in link=0000013e flat=3f1d9ff5 falong=3db6d08a fd=428c0000 nroute=00000006 rt0=0000001d rt1=00000012 rt2=0000001f rt3=00000003 rt4=00000017 rt5=00000011 => olink=000000ae flat=3f1d9ff5 falong=3dafbad5
+adv powerplant_b in link=000000b9 flat=3e9d863e falong=3e39e891 fd=44bb8000 nroute=00000012 rt0=0000000b rt1=0000000c rt2=00000012 rt3=0000001f rt4=00000003 rt5=00000017 rt6=00000011 rt7=0000001e rt8=0000000d rt9=00000014 rt10=00000000 rt11=00000016 rt12=00000009 rt13=0000001b rt14=00000006 rt15=0000000f rt16=00000013 rt17=0000001a => olink=0000000e flat=3e9d863e falong=3e84d2ce
+adv powerplant_b in link=00000170 flat=3f5b18dd falong=3f7297d2 fd=428c0000 nroute=00000012 rt0=00000023 rt1=00000000 rt2=00000016 rt3=00000009 rt4=0000001b rt5=00000006 rt6=0000000f rt7=00000013 rt8=0000001a rt9=0000000c rt10=00000012 rt11=0000001f rt12=00000003 rt13=00000017 rt14=00000011 rt15=0000001e rt16=0000000d rt17=00000014 => olink=00000174 flat=3f5b18dd falong=3ebdda17
+adv powerplant_b in link=0000009e flat=3f52115e falong=3f1edac6 fd=41200000 nroute=00000011 rt0=00000003 rt1=00000017 rt2=00000011 rt3=0000001e rt4=0000000d rt5=00000014 rt6=00000000 rt7=00000016 rt8=00000009 rt9=0000001b rt10=00000006 rt11=0000000f rt12=00000013 rt13=0000001a rt14=0000000c rt15=00000012 rt16=0000001f => olink=0000009f flat=3f52115e falong=3deeda0f
+adv powerplant_b in link=00000143 flat=3f184b2d falong=3f2ebab4 fd=43960000 nroute=00000011 rt0=0000001e rt1=0000000d rt2=00000014 rt3=00000000 rt4=00000016 rt5=00000009 rt6=0000001b rt7=00000006 rt8=0000000f rt9=00000013 rt10=0000001a rt11=0000000c rt12=00000012 rt13=0000001f rt14=00000003 rt15=00000017 rt16=00000011 => olink=00000008 flat=3f184b2d falong=3e2422a4
+adv powerplant_b in link=000000fe flat=3ed4b318 falong=3ebbe93b fd=41200000 nroute=00000011 rt0=00000017 rt1=00000011 rt2=0000001e rt3=0000000d rt4=00000014 rt5=00000000 rt6=00000016 rt7=00000009 rt8=0000001b rt9=00000006 rt10=0000000f rt11=00000013 rt12=0000001a rt13=0000000c rt14=00000012 rt15=0000001f rt16=00000003 => olink=000000fe flat=3ed4b318 falong=3f15517a
+adv powerplant_b in link=0000003c flat=3ea7ea4f falong=3df07529 fd=43960000 nroute=0000000b rt0=00000009 rt1=0000001b rt2=00000006 rt3=0000000f rt4=00000013 rt5=0000001a rt6=0000000c rt7=00000012 rt8=0000001f rt9=00000003 rt10=00000017 => olink=0000005d flat=3ea7ea4f falong=3f3f4636
+adv powerplant_b in link=000000e1 flat=3f77c097 falong=3e764989 fd=41200000 nroute=00000013 rt0=00000002 rt1=00000004 rt2=00000009 rt3=0000001b rt4=00000006 rt5=0000000f rt6=00000013 rt7=0000001a rt8=0000000c rt9=00000012 rt10=0000001f rt11=00000003 rt12=00000017 rt13=00000011 rt14=0000001e rt15=0000000d rt16=00000014 rt17=00000000 rt18=00000016 => olink=000000e1 flat=3f77c097 falong=3eeffee8
+adv powerplant_b in link=00000057 flat=3f10c9b0 falong=3e73849f fd=428c0000 nroute=00000011 rt0=0000000c rt1=00000012 rt2=0000001f rt3=00000003 rt4=00000017 rt5=00000011 rt6=0000001e rt7=0000000d rt8=00000014 rt9=00000000 rt10=00000016 rt11=00000009 rt12=0000001b rt13=00000006 rt14=0000000f rt15=00000013 rt16=0000001a => olink=000000ae flat=3f10c9b0 falong=3f16cc04
+adv powerplant_b in link=000000ab flat=3f3b489d falong=3f0caae1 fd=41c80000 nroute=0000000c rt0=00000003 rt1=00000017 rt2=00000011 rt3=0000001e rt4=0000000d rt5=00000014 rt6=00000000 rt7=00000016 rt8=00000009 rt9=0000001b rt10=00000006 rt11=0000000f => olink=0000008a flat=3f3b489d falong=3f4a1d61
+adv powerplant_b in link=00000096 flat=3f360af2 falong=3f67c0c6 fd=428c0000 nroute=00000003 rt0=00000003 rt1=00000017 rt2=00000011 => olink=000000aa flat=3f360af2 falong=3f24ba90
+adv powerplant_b in link=000000cf flat=3eb13b09 falong=3f28bfc6 fd=44bb8000 nroute=00000013 rt0=0000000e rt1=00000004 rt2=00000009 rt3=0000001b rt4=00000006 rt5=0000000f rt6=00000013 rt7=0000001a rt8=0000000c rt9=00000012 rt10=0000001f rt11=00000003 rt12=00000017 rt13=00000011 rt14=0000001e rt15=0000000d rt16=00000014 rt17=00000000 rt18=00000016 => olink=0000011e flat=3eb13b09 falong=3dfd0051
+adv powerplant_b in link=000000a4 flat=3efadb7e falong=3e7f9e3d fd=41c80000 nroute=00000011 rt0=00000003 rt1=00000017 rt2=00000011 rt3=0000001e rt4=0000000d rt5=00000014 rt6=00000000 rt7=00000016 rt8=00000009 rt9=0000001b rt10=00000006 rt11=0000000f rt12=00000013 rt13=0000001a rt14=0000000c rt15=00000012 rt16=0000001f => olink=000000a5 flat=3efadb7e falong=3ec8f341
+adv powerplant_b in link=00000141 flat=3f1362d5 falong=3d946afc fd=41200000 nroute=00000011 rt0=0000001e rt1=0000000d rt2=00000014 rt3=00000000 rt4=00000016 rt5=00000009 rt6=0000001b rt7=00000006 rt8=0000000f rt9=00000013 rt10=0000001a rt11=0000000c rt12=00000012 rt13=0000001f rt14=00000003 rt15=00000017 rt16=00000011 => olink=00000141 flat=3f1362d5 falong=3f179897
+adv powerplant_b in link=00000122 flat=3d2a1be6 falong=3ee1b597 fd=41200000 nroute=00000003 rt0=0000001c rt1=00000006 rt2=0000000f => olink=00000122 flat=3d2a1be6 falong=3f428b40
+adv powerplant_b in link=00000038 flat=3de93cc1 falong=3e984a3e fd=41200000 nroute=00000011 rt0=00000009 rt1=0000001b rt2=00000006 rt3=0000000f rt4=00000013 rt5=0000001a rt6=0000000c rt7=00000012 rt8=0000001f rt9=00000003 rt10=00000017 rt11=00000011 rt12=0000001e rt13=0000000d rt14=00000014 rt15=00000000 rt16=00000016 => olink=00000038 flat=3de93cc1 falong=3f613a2b
+adv powerplant_b in link=000000ac flat=3e05d12b falong=3ef2cb24 fd=44bb8000 nroute=00000011 rt0=00000012 rt1=0000001f rt2=00000003 rt3=00000017 rt4=00000011 rt5=0000001e rt6=0000000d rt7=00000014 rt8=00000000 rt9=00000016 rt10=00000009 rt11=0000001b rt12=00000006 rt13=0000000f rt14=00000013 rt15=0000001a rt16=0000000c => olink=000000fd flat=3e05d12b falong=3f7ca6ae
+adv powerplant_b in link=00000092 flat=3eb7c872 falong=3f6ac958 fd=41c80000 nroute=00000011 rt0=00000003 rt1=00000017 rt2=00000011 rt3=0000001e rt4=0000000d rt5=00000014 rt6=00000000 rt7=00000016 rt8=00000009 rt9=0000001b rt10=00000006 rt11=0000000f rt12=00000013 rt13=0000001a rt14=0000000c rt15=00000012 rt16=0000001f => olink=00000089 flat=3eb7c872 falong=3d03c9f2
+adv powerplant_b in link=0000015b flat=3f02c39d falong=3ed66c7e fd=44bb8000 nroute=00000012 rt0=00000008 rt1=00000003 rt2=00000017 rt3=00000011 rt4=0000001e rt5=0000000d rt6=00000014 rt7=00000000 rt8=00000016 rt9=00000009 rt10=0000001b rt11=00000006 rt12=0000000f rt13=00000013 rt14=0000001a rt15=0000000c rt16=00000012 rt17=0000001f => olink=00000101 flat=3f02c39d falong=3eb83de7
+adv powerplant_b in link=00000063 flat=3f6dab35 falong=3f12209d fd=41200000 nroute=00000011 rt0=00000009 rt1=0000001b rt2=00000006 rt3=0000000f rt4=00000013 rt5=0000001a rt6=0000000c rt7=00000012 rt8=0000001f rt9=00000003 rt10=00000017 rt11=00000011 rt12=0000001e rt13=0000000d rt14=00000014 rt15=00000000 rt16=00000016 => olink=00000064 flat=3f6dab35 falong=3c7f1eaa
+adv powerplant_b in link=00000103 flat=3f46f9a2 falong=3e4e1bcb fd=428c0000 nroute=00000005 rt0=00000017 rt1=00000011 rt2=0000001e rt3=0000000d rt4=00000014 => olink=00000104 flat=3f46f9a2 falong=3f693fe0
+adv powerplant_b in link=000000c5 flat=3f3a3700 falong=3e3bf6c1 fd=41200000 nroute=00000004 rt0=00000014 rt1=00000000 rt2=00000016 rt3=00000009 => olink=000000c5 flat=3f3a3700 falong=3f5e77d3
+world airport_test_03_a in tag=00000000 link=0000017b flat=3f8871d3 falong=3ee0e8c3 => fx=42c35ad7 fy=4114b96d fz=4285f2b8
+plane airport_test_03_a in link=0000017b fpx=42bfbe64 fpy=4116321f fpz=42846a21 => falong=3ebe4860 flat=3f9617eb
+len airport_test_03_a in link=0000017b flat=3f5dcdeb => flen=41886245 frest=434b99d6
+node airport_test_03_a in node=00000185 => fo00=4360d2d5 fo01=41206319 fo02=c3207e23 fo10=4358df0f fo11=41206319 fo12=c31f9eb7 fo20=435cd8f2 fo21=41206319 fo22=c3200e6d ffrac=3f000000
+offset airport_test_03_a in link=0000017b flat=3f8871d3 falong=3ee0e8c3 fblend=3f800000 foff=c0b9193a => fom=40f28810 fnewlat=3d83607c
+world airport_test_03_a in tag=00000000 link=00000071 flat=3f712a9b falong=3e0550f7 => fx=c42cfdd6 fy=bcfb3179 fz=430c46ad
+plane airport_test_03_a in link=00000071 fpx=c42c7a02 fpy=bed3efb0 fpz=430ca40f => falong=3e41e62e flat=3f7edb85
+len airport_test_03_a in link=00000071 flat=3f71fbc2 => flen=41d84724 frest=430321e0
+node airport_test_03_a in node=0000013e => fo00=c3fd9fff fo01=bc2a918e fo02=43a7ae13 fo10=c3f2235d fo11=3b4cf63f fo12=439a7a47 fo20=c3f5b2f6 fo21=ba8c29a0 fo22=439e9204 ffrac=3f30a3d7
+offset airport_test_03_a in link=00000071 flat=3f712a9b falong=3e0550f7 fblend=3e99999a foff=40236e76 => fom=4150b72c fnewlat=3f55dccc
+world airport_test_03_a in tag=00000000 link=0000014e flat=3f37ac17 falong=3f14f6e3 => fx=c372a5a2 fy=4121aa3c fz=c3cb740d
+plane airport_test_03_a in link=0000014e fpx=c37452ce fpy=411c7824 fpz=c3cbc5b1 => falong=3f1f2b2d flat=3f1a96e6
+len airport_test_03_a in link=0000014e flat=3ef86ba4 => flen=41acfb92 frest=41e7c0e0
+node airport_test_03_a in node=00000096 => fo00=437634db fo01=41206061 fo02=c39797ce fo10=436c463d fo11=41206063 fo12=c39702e4 fo20=43713d8c fo21=41206062 fo22=c3974d59 ffrac=3f000000
+offset airport_test_03_a in link=0000014e flat=3f37ac17 falong=3f14f6e3 fblend=3f000000 foff=4088bd59 => fom=4050c556 fnewlat=3f404cce
+world airport_test_03_a in tag=00000000 link=00000175 flat=3f666f51 falong=3f8aa90b => fx=c441b083 fy=be509182 fz=c370a8c8
+plane airport_test_03_a in link=00000175 fpx=c44245e7 fpy=bf79b198 fpz=c36f0c3f => falong=3f986519 flat=3f5ad433
+len airport_test_03_a in link=00000175 flat=3dd49c27 => flen=41be886a frest=4210591a
+node airport_test_03_a in node=000000eb => fo00=c4571e01 fo01=41975c3d fo02=c11c17c9 fo10=c4522a6f fo11=41976cc9 fo12=c0df526e fo20=c454a438 fo21=41976483 fo22=c105e080 ffrac=3f000000
+offset airport_test_03_a in link=00000175 flat=3f666f51 falong=3f8aa90b fblend=3f800000 foff=40f26c1b => fom=41a095e0 fnewlat=3f26729d
+world airport_test_03_a in tag=00000000 link=00000186 flat=bdc1717a falong=bb9f557b => fx=c40ea8b6 fy=bd6fae00 fz=43b9f9fb
+plane airport_test_03_a in link=00000186 fpx=c40f2334 fpy=bfd359c5 fpz=43b8bdeb => falong=bd810f4e flat=bdf818ab
+len airport_test_03_a in link=00000186 flat=3e1da115 => flen=42340051 frest=4305f437
+node airport_test_03_a in node=000000f4 => fo00=c466d85f fo01=4188ec2d fo02=43b96ef8 fo10=c46478f1 fo11=4188ec2d fo12=43b0a198 fo20=c465a8a8 fo21=4188ec2d fo22=43b50848 ffrac=3f000000
+offset airport_test_03_a in link=00000186 flat=bdc1717a falong=bb9f557b fblend=3f000000 foff=c0e59126 => fom=c1d84909 fnewlat=3e012368
+world airport_test_03_a in tag=00000000 link=00000110 flat=3ef44bc4 falong=3e7523e6 => fx=c4527f21 fy=3c920746 fz=c360857b
+plane airport_test_03_a in link=00000110 fpx=c452ced0 fpy=3f5dd78d fpz=c3600cb0 => falong=3e93fba3 flat=3ec739bb
+len airport_test_03_a in link=00000110 flat=3f67932e => flen=41823d80 frest=41b2b49b
+node airport_test_03_a in node=00000035 => fo00=c391b50e fo01=4120bb42 fo02=c3c55649 fo10=c390ac84 fo11=41207196 fo12=c3bde89b fo20=c3914f79 fo21=41209ef8 fo22=c3c27c0a ffrac=3ec49ba6
+offset airport_test_03_a in link=00000110 flat=3ef44bc4 falong=3e7523e6 fblend=3f800000 foff=40bdba9a => fom=be8c72d0 fnewlat=3f7e7c66
+world airport_test_03_a in tag=00000000 link=000001d0 flat=3f38aa51 falong=3f68f077 => fx=c43cd9f2 fy=00000000 fz=c2f1d2c6
+plane airport_test_03_a in link=000001d0 fpx=c43d4461 fpy=3fca4d90 fpz=c2f08d0b => falong=3f6a4b04 flat=3f21f187
+len airport_test_03_a in link=000001d0 flat=3f883796 => flen=41e12678 frest=4383b114
+node airport_test_03_a in node=00000078 => fo00=c3e5cee7 fo01=be550143 fo02=441ddb54 fo10=c3daad85 fo11=be48cb4f fo12=441b0328 fo20=c3e03e36 fo21=be4ee649 fo22=441c6f3e ffrac=3f000000
+offset airport_test_03_a in link=000001d0 flat=3f38aa51 falong=3f68f077 fblend=3f000000 foff=c0b96dbe => fom=408da9ca fnewlat=3eee7e6c
+world airport_test_03_a in tag=00000000 link=000001c7 flat=3f8bd87a falong=3eb83ba0 => fx=c42f7acb fy=bd00eb09 fz=4253f02d
+plane airport_test_03_a in link=000001c7 fpx=c42f9afd fpy=3e7ff01a fpz=424f85fe => falong=3ea69802 flat=3f8aa1b5
+len airport_test_03_a in link=000001c7 flat=bdc46795 => flen=420e386c frest=4292d446
+node airport_test_03_a in node=00000133 => fo00=c45dccb7 fo01=41064c07 fo02=43bf0c44 fo10=c45a9281 fo11=41082135 fo12=43bb3d0a fo20=c45c2f9c fo21=4107369e fo22=43bd24a7 ffrac=3f000000
+offset airport_test_03_a in link=000001c7 flat=3f8bd87a falong=3eb83ba0 fblend=3e99999a foff=c0777d21 => fom=420d037b fnewlat=3f65312c
+world airport_test_03_a in tag=00000000 link=000000b1 flat=3d5cf050 falong=3e6eebb0 => fx=42f22e53 fy=bfbd43e8 fz=c38f31ac
+plane airport_test_03_a in link=000000b1 fpx=42f304f2 fpy=c054a60e fpz=c390ac2c => falong=3eb581fe flat=3dbe0652
+len airport_test_03_a in link=000000b1 flat=bc072903 => flen=41c88bfc frest=4322481b
+node airport_test_03_a in node=00000112 => fo00=c4538cb2 fo01=3c920b57 fo02=c3665619 fo10=c450bad0 fo11=3c9202e9 fo12=c3623d91 fo20=c45223c1 fo21=3c920720 fo22=c36449d5 ffrac=3f000000
+offset airport_test_03_a in link=000000b1 flat=3d5cf050 falong=3e6eebb0 fblend=3f800000 foff=c019879f => fom=c072da1e fnewlat=3e5f3c42
+world airport_test_03_a in tag=00000000 link=00000031 flat=3e949a53 falong=3e8c5082 => fx=c399afce fy=412023de fz=c3c232d6
+plane airport_test_03_a in link=00000031 fpx=c39b0e74 fpy=413602ed fpz=c3c21fe3 => falong=3eec9add flat=3e92b3c8
+len airport_test_03_a in link=00000031 flat=3f626378 => flen=4173f765 frest=425cd7a0
+node airport_test_03_a in node=00000071 => fo00=c25973ff fo01=41070a1a fo02=43ca4c74 fo10=c28a20cb fo11=41070774 fo12=43c8cede fo20=c276daca fo21=410708c7 fo22=43c98da9 ffrac=3f000000
+offset airport_test_03_a in link=00000031 flat=3e949a53 falong=3e8c5082 fblend=3e99999a foff=408484c0 => fom=bebd31f2 fnewlat=3ec2caec
+world airport_test_03_a in tag=00000000 link=00000174 flat=3cc8e918 falong=3f464827 => fx=c44af430 fy=be4f4667 fz=c387b781
+plane airport_test_03_a in link=00000174 fpx=c44a6c4d fpy=bfc0150b fpz=c3875826 => falong=3f4b3da6 flat=3d98a659
+len airport_test_03_a in link=00000174 flat=3ee03287 => flen=41e5d146 frest=425d8c94
+node airport_test_03_a in node=00000158 => fo00=43109126 fo01=4121ee4c fo02=c419dea6 fo10=430a93a8 fo11=411ec740 fo12=c414940c fo20=430c0229 fo21=411f8822 fo22=c415d7cc ffrac=3f42d0e6
+offset airport_test_03_a in link=00000174 flat=3cc8e918 falong=3f464827 fblend=3e99999a foff=3cea46b5 => fom=c1ad21ad fnewlat=3e2f2baa
+world airport_test_03_a in tag=00000000 link=0000011e flat=3f24e5e4 falong=3f658f37 => fx=c4542221 fy=41285df6 fz=42c45445
+plane airport_test_03_a in link=0000011e fpx=c454c8f6 fpy=4125fd8b fpz=42ca5224 => falong=3f785740 flat=3ee4360c
+len airport_test_03_a in link=0000011e flat=3f948cad => flen=41c0c58f frest=44087b06
+node airport_test_03_a in node=00000098 => fo00=43706635 fo01=412060eb fo02=c3ab6ea9 fo10=436673c3 fo11=412060e7 fo12=c3aaeb21 fo20=436b6cfc fo21=412060e9 fo22=c3ab2ce5 ffrac=3f000000
+offset airport_test_03_a in link=0000011e flat=3f24e5e4 falong=3f658f37 fblend=3f800000 foff=40fa84fe => fom=40260a82 fnewlat=3f6f578e
+world airport_test_03_a in tag=00000000 link=00000056 flat=3f5e5f0a falong=3f8c8d49 => fx=c3e28748 fy=3e8dba29 fz=c39c06b3
+plane airport_test_03_a in link=00000056 fpx=c3e25abe fpy=4001f5b4 fpz=c39b4edd => falong=3f8a7005 flat=3f76f91d
+len airport_test_03_a in link=00000056 flat=3f7f9a75 => flen=41a2717b frest=43a22080
+node airport_test_03_a in node=0000001f => fo00=c42b1cfc fo01=c1190aec fo02=4419fb8a fo10=c4295700 fo11=c118ed60 fo12=4416adac fo20=c42a39fe fo21=c118fc26 fo22=4418549b ffrac=3f000000
+offset airport_test_03_a in link=00000056 flat=3f5e5f0a falong=3f8c8d49 fblend=3f000000 foff=bf9a5d10 => fom=40b0f233 fnewlat=3f24e50c
+world airport_test_03_a in tag=00000000 link=00000130 flat=3e533c8b falong=bd4bf008 => fx=c46af19b fy=412b3f18 fz=43a73b15
+plane airport_test_03_a in link=00000130 fpx=c46b8e7e fpy=411f83e2 fpz=43a72b26 => falong=be1d0677 flat=3e27ebf7
+len airport_test_03_a in link=00000130 flat=3f522458 => flen=41cc1fe5 frest=43013e1f
+node airport_test_03_a in node=000000c5 => fo00=4239f2cc fo01=bfbb96cb fo02=c325b8d7 fo10=4212bd9a fo11=bfbcf2f3 fo12=c327b2ad fo20=42265833 fo21=bfbc44df fo22=c326b5c2 ffrac=3f000000
+offset airport_test_03_a in link=00000130 flat=3e533c8b falong=bd4bf008 fblend=3f000000 foff=bff89bdc => fom=c07dd435 fnewlat=3e89ffd7
+world airport_test_03_a in tag=00000000 link=00000001 flat=3f854772 falong=bd396918 => fx=c453d7a5 fy=40ad35fa fz=c3205ac0
+plane airport_test_03_a in link=00000001 fpx=c4540889 fpy=40a9b7f0 fpz=c31f2083 => falong=bbe9e77a flat=3f7e3f8c
+len airport_test_03_a in link=00000001 flat=be1c693b => flen=42093f8b frest=41e4b5da
+node airport_test_03_a in node=000001af => fo00=c44d7a15 fo01=bcca3fa4 fo02=c32e234b fo10=c43c56a3 fo11=bd1cbdac fo12=c33c4add fo20=c444e85c fo21=bd00eebf fo22=c3353714 ffrac=3f000000
+offset airport_test_03_a in link=00000001 flat=3f854772 falong=bd396918 fblend=3f000000 foff=c082b129 => fom=40d167be fnewlat=3f1a0a91
+world airport_test_03_a in tag=00000000 link=000000e9 flat=3f1a0b5f falong=3f374d2b => fx=c465403d fy=41a9eba8 fz=4320f15e
+plane airport_test_03_a in link=000000e9 fpx=c465a5b1 fpy=41b644c6 fpz=431e60fe => falong=3f34ce86 flat=3ee60bd1
+len airport_test_03_a in link=000000e9 flat=3f78bdc7 => flen=4219f747 frest=43e0c3de
+node airport_test_03_a in node=000001c3 => fo00=c43c5b36 fo01=00000000 fo02=c2547a61 fo10=c437769c fo11=00000000 fo12=c264f12f fo20=c439e8e9 fo21=00000000 fo22=c25cb5c8 ffrac=3f000000
+offset airport_test_03_a in link=000000e9 flat=3f1a0b5f falong=3f374d2b fblend=3f800000 foff=c0a5902d => fom=400238db fnewlat=3e771952
+world airport_test_03_a in tag=00000000 link=00000075 flat=3e90a1db falong=3f8a3baa => fx=c418874c fy=bb8edd36 fz=436dd524
+plane airport_test_03_a in link=00000075 fpx=c4187afc fpy=bfe02dc0 fpz=4370a6d8 => falong=3f9b8a5b flat=3e57ffab
+len airport_test_03_a in link=00000075 flat=3d2a3961 => flen=415d4101 frest=41ebe556
+node airport_test_03_a in node=0000014f => fo00=43648f0e fo01=412411f2 fo02=c3e6fc5e fo10=435658ca fo11=41240b4e fo12=c3e4963e fo20=435d73ec fo21=41240ea0 fo22=c3e5c94e ffrac=3f000000
+offset airport_test_03_a in link=00000075 flat=3e90a1db falong=3f8a3baa fblend=3f000000 foff=3f092482 => fom=c0d0d085 fnewlat=3ecce336
+world airport_test_03_a in tag=00000000 link=00000027 flat=3f76e6fc falong=3f81448b => fx=c38f89fc fy=bf079e5c fz=44331daf
+plane airport_test_03_a in link=00000027 fpx=c38f3089 fpy=3f379522 fpz=44331d76 => falong=3f83a4b4 flat=3f73adad
+len airport_test_03_a in link=00000027 flat=3f580908 => flen=420f00ec frest=00000000
+node airport_test_03_a in node=00000011 => fo00=c433c1ae fo01=3e8e2ff6 fo02=c3a7b530 fo10=c43364b0 fo11=3e8d321c fo12=c3a0bede fo20=c433932f fo21=3e8db109 fo22=c3a43a07 ffrac=3f000000
+offset airport_test_03_a in link=00000027 flat=3f76e6fc falong=3f81448b fblend=3f800000 foff=c0b6baa5 => fom=40def118 fnewlat=3df45b1c
+world airport_test_03_a in tag=00000000 link=0000019c flat=3d4aab15 falong=3ea411d3 => fx=c20f5e0d fy=410611c8 fz=4390d363
+plane airport_test_03_a in link=0000019c fpx=c2148828 fpy=412269ab fpz=438f9de0 => falong=3ebd5473 flat=3e2794fd
+len airport_test_03_a in link=0000019c flat=3efe6685 => flen=42302e52 frest=439d95f8
+node airport_test_03_a in node=000000d2 => fo00=4264c5bd fo01=bfbe18b6 fo02=c3c2d061 fo10=42511537 fo11=bfbe0e6e fo12=c3be7631 fo20=425aed7a fo21=bfbe1392 fo22=c3c0a349 ffrac=3f000000
+offset airport_test_03_a in link=0000019c flat=3d4aab15 falong=3ea411d3 fblend=3f000000 foff=beff12b5 => fom=c0d3a148 fnewlat=3e83fa8e
+world airport_test_03_a in tag=00000000 link=00000036 flat=3e6551ab falong=3e5682bf => fx=c2a56b2f fy=41209773 fz=c3fd7fcd
+plane airport_test_03_a in link=00000036 fpx=c2a897e9 fpy=4111f99b fpz=c3fec9ae => falong=3e8e0ecd flat=3c61c841
+len airport_test_03_a in link=00000036 flat=3efee748 => flen=41ad1593 frest=42d02f9c
+node airport_test_03_a in node=00000066 => fo00=c2d8d3ca fo01=3e8dc1d5 fo02=c1e81c84 fo10=c2f12376 fo11=3e8dc261 fo12=c1b08bfc fo20=c2e4fba0 fo21=3e8dc21b fo22=c1cc5440 ffrac=3f000000
+offset airport_test_03_a in link=00000036 flat=3e6551ab falong=3e5682bf fblend=3e99999a foff=bfe395e7 => fom=c0cb5058 fnewlat=3eaba744
+world airport_test_03_a in tag=00000000 link=000000b8 flat=3f694276 falong=3f829218 => fx=41fb3490 fy=becfb6a8 fz=c2965ea6
+plane airport_test_03_a in link=000000b8 fpx=42021250 fpy=bffd2bf9 fpz=c2920abc => falong=3f6e4d95 flat=3f5297f7
+len airport_test_03_a in link=000000b8 flat=3eb195e2 => flen=41efd5d5 frest=43b218eb
+node airport_test_03_a in node=000000b9 => fo00=42dd7a0d fo01=bfbcd87b fo02=c36a0189 fo10=42cb3217 fo11=bfbcd26d fo12=c36c01c9 fo20=42d45612 fo21=bfbcd574 fo22=c36b01a9 ffrac=3f000000
+offset airport_test_03_a in link=000000b8 flat=3f694276 falong=3f829218 fblend=3f000000 foff=bf857fbc => fom=40839314 fnewlat=3f2747a8
+world airport_test_03_a in tag=00000000 link=000000c0 flat=3f00bbfd falong=bd1ac9a6 => fx=426227ca fy=bfbcdbb7 fz=c36df918
+plane airport_test_03_a in link=000000c0 fpx=4265b646 fpy=bff90eea fpz=c36e3d88 => falong=bc9a1693 flat=3ed82c42
+len airport_test_03_a in link=000000c0 flat=3e3102d3 => flen=41c4e60d frest=4328e723
+node airport_test_03_a in node=000000be => fo00=c4089efb fo01=4172b644 fo02=c3b93ec5 fo10=c408a06f fo11=4171be5c fo12=c3b47213 fo20=c4089fb5 fo21=41723a50 fo22=c3b6d86c ffrac=3f000000
+offset airport_test_03_a in link=000000c0 flat=3f00bbfd falong=bd1ac9a6 fblend=3e99999a foff=40995311 => fom=3ceafc40 fnewlat=3f254fd9
+world airport_test_03_a in tag=00000000 link=00000142 flat=3f640cb4 falong=3f2392e2 => fx=c3d7c4c5 fy=bd6fae00 fz=43b4a1f6
+plane airport_test_03_a in link=00000142 fpx=c3d7c72c fpy=bfa8c622 fpz=43b57e89 => falong=3f30bcce flat=3f5ab0c3
+len airport_test_03_a in link=00000142 flat=3e9431b9 => flen=41b2ac56 frest=4345542e
+node airport_test_03_a in node=00000060 => fo00=c3f6f058 fo01=3e8df95f fo02=c3a28e75 fo10=c3f70136 fo11=3e8d849b fo12=c39b0e87 fo20=c3f6f8c7 fo21=3e8dbefd fo22=c39ece7e ffrac=3f000000
+offset airport_test_03_a in link=00000142 flat=3f640cb4 falong=3f2392e2 fblend=3e99999a foff=408e8daf => fom=414b42eb fnewlat=3f51f2e9
+world airport_test_03_a in tag=00000000 link=00000178 flat=3f79bcd0 falong=3f3ae1d5 => fx=426425e3 fy=410c8a12 fz=42b6b32a
+plane airport_test_03_a in link=00000178 fpx=4261dbbb fpy=411862b2 fpz=42bb9f57 => falong=3f23babb flat=3f5ab6f3
+len airport_test_03_a in link=00000178 flat=3ed27dee => flen=419983cd frest=438358c2
+node airport_test_03_a in node=000000df => fo00=c4242c3e fo01=410b8768 fo02=c3c2bf36 fo10=c4232caa fo11=410b9b04 fo12=c3b8f2c4 fo20=c423ac74 fo21=410b9136 fo22=c3bdd8fd ffrac=3f000000
+offset airport_test_03_a in link=00000178 flat=3f79bcd0 falong=3f3ae1d5 fblend=3f000000 foff=3ecad939 => fom=40f0c5ae fnewlat=3f3ce996
+world airport_test_03_a in tag=00000000 link=0000005f flat=bcf9a6e8 falong=3ec913c6 => fx=42fed015 fy=bfbd78c4 fz=c39bf89e
+plane airport_test_03_a in link=0000005f fpx=4300c981 fpy=c053503c fpz=c39c88b9 => falong=3eeb2018 flat=be11650b
+len airport_test_03_a in link=0000005f flat=3f5c4e15 => flen=41851207 frest=43039425
+node airport_test_03_a in node=0000011b => fo00=c45b9929 fo01=410d3283 fo02=c196e76a fo10=c457da5f fo11=410d363b fo12=c190e2d0 fo20=c459b9c4 fo21=410d345f fo22=c193e51d ffrac=3f000000
+offset airport_test_03_a in link=0000005f flat=bcf9a6e8 falong=3ec913c6 fblend=3e99999a foff=be8a9b15 => fom=c0c81ee3 fnewlat=3df966fa
+world airport_test_03_a in tag=00000000 link=00000178 flat=3ed46d92 falong=3f2d117c => fx=4271abd7 fy=410be893 fz=42c64005
+plane airport_test_03_a in link=00000178 fpx=427190b2 fpy=411c0b46 fpz=42c07cbe => falong=3f406c56 flat=3f14bb8b
+len airport_test_03_a in link=00000178 flat=3c8a78c4 => flen=41998c18 frest=43867cf6
+node airport_test_03_a in node=000001c6 => fo00=c4381cf2 fo01=00000000 fo02=4227d6e4 fo10=c4332c60 fo11=00000000 fo12=421b7456 fo20=c435a4a9 fo21=00000000 fo22=4221a59d ffrac=3f000000
+offset airport_test_03_a in link=00000178 flat=3ed46d92 falong=3f2d117c fblend=3e99999a foff=bffea425 => fom=bf654b04 fnewlat=3ec93a7a
+world airport_test_03_a in tag=00000000 link=0000006e flat=3f380972 falong=3f5f1b78 => fx=c3de4a9f fy=be4c2bcc fz=441b4845
+plane airport_test_03_a in link=0000006e fpx=c3dfc29f fpy=3f0bcf7d fpz=441ab4cd => falong=3f2fbc38 flat=3f267fd1
+len airport_test_03_a in link=0000006e flat=3e87ece8 => flen=4196b08d frest=4354fcc5
+node airport_test_03_a in node=00000162 => fo00=4228078b fo01=4106a04b fo02=42ea4808 fo10=4209a9bb fo11=4107786d fo12=42d068a6 fo20=4218d8a3 fo21=41070c5c fo22=42dd5857 ffrac=3f000000
+offset airport_test_03_a in link=0000006e flat=3f380972 falong=3f5f1b78 fblend=3e99999a foff=bf842fd1 => fom=40af1d84 fnewlat=3f240da8
+world airport_test_03_a in tag=00000000 link=0000019a flat=3f3297e0 falong=3f4fa8ac => fx=436aa82f fy=411b7feb fz=c393eeb2
+plane airport_test_03_a in link=0000019a fpx=436c58fd fpy=412048c2 fpz=c39495d2 => falong=3f54462a flat=3f1d3050
+len airport_test_03_a in link=0000019a flat=3f3f81e7 => flen=428bcb10 frest=42ae602e
+node airport_test_03_a in node=0000002f => fo00=c436444e fo01=40c3a731 fo02=c3b67c46 fo10=c434d1e6 fo11=40b6da3f fo12=c3af9552 fo20=c4358b1a fo21=40bd40b8 fo22=c3b308cc ffrac=3f000000
+offset airport_test_03_a in link=0000019a flat=3f3297e0 falong=3f4fa8ac fblend=3f800000 foff=3ed01848 => fom=407cf760 fnewlat=3f0533cf
+world airport_test_03_a in tag=00000000 link=0000003d flat=3ebedb7c falong=3f5922f9 => fx=4337e1c2 fy=41195b66 fz=413e06a9
+plane airport_test_03_a in link=0000003d fpx=4336c598 fpy=410af04d fpz=410e4536 => falong=3f6c58b1 flat=3f100780
+len airport_test_03_a in link=0000003d flat=3f83b38d => flen=419d8435 frest=42d6b125
+node airport_test_03_a in node=000000e6 => fo00=c3727ce8 fo01=3e8db173 fo02=c37f2d4d fo10=c377fc8c fo11=3e8db167 fo12=c3795dbd fo20=c3753cba fo21=3e8db16d fo22=c37c4585 ffrac=3f000000
+offset airport_test_03_a in link=0000003d flat=3ebedb7c falong=3f5922f9 fblend=3f800000 foff=bf11c71a => fom=c040e546 fnewlat=3f092624
+world airport_test_03_a in tag=00000000 link=000001cc flat=3eeddc0d falong=3f59b8ab => fx=437081b2 fy=4121e1cf fz=c33233ac
+plane airport_test_03_a in link=000001cc fpx=4373124d fpy=41331410 fpz=c33263f8 => falong=3f5f3705 flat=3e17b14b
+len airport_test_03_a in link=000001cc flat=bd8fcc25 => flen=41a34c7e frest=4358affc
+node airport_test_03_a in node=000001c8 => fo00=c4357149 fo01=b97e4b1b fo02=42d7672d fo10=c4309233 fo11=397e4b1b fo12=42ce63ef fo20=c43301be fo21=00000000 fo22=42d2e58e ffrac=3f000000
+offset airport_test_03_a in link=000001cc flat=3eeddc0d falong=3f59b8ab fblend=3e99999a foff=3e799504 => fom=be911f98 fnewlat=3ef7fb3a
+adv airport_test_03_a in link=000001a5 flat=3f22c8c4 falong=3e5b2a2f fd=44bb8000 nroute=00000007 rt0=00000023 rt1=0000000a rt2=00000001 rt3=00000006 rt4=00000005 rt5=00000010 rt6=00000004 => olink=0000005c flat=3f22c8c4 falong=3f7b2f42
+adv airport_test_03_a in link=0000001d flat=3f33ad3c falong=3eabff7b fd=41200000 nroute=0000000c rt0=00000003 rt1=0000000b rt2=00000023 rt3=0000000a rt4=00000001 rt5=00000006 rt6=00000005 rt7=00000010 rt8=00000004 rt9=00000017 rt10=00000000 rt11=00000014 => olink=0000001d flat=3f33ad3c falong=3f15a86a
+adv airport_test_03_a in link=0000019c flat=3f560991 falong=3ded5a17 fd=41200000 nroute=0000000c rt0=00000023 rt1=0000000a rt2=00000001 rt3=00000006 rt4=00000005 rt5=00000010 rt6=00000004 rt7=00000017 rt8=00000000 rt9=00000014 rt10=00000003 rt11=0000000b => olink=0000019c flat=3f560991 falong=3eaf70fb
+adv airport_test_03_a in link=000001bb flat=3e227ebf falong=3f5585dc fd=41200000 nroute=0000000f rt0=00000009 rt1=00000013 rt2=00000002 rt3=0000001a rt4=00000000 rt5=00000014 rt6=00000003 rt7=0000000b rt8=00000023 rt9=0000000a rt10=00000001 rt11=00000006 rt12=00000005 rt13=00000010 rt14=00000004 => olink=0000005d flat=3e227ebf falong=3eb6a1dd
+adv airport_test_03_a in link=000001c2 flat=3f0fea2b falong=3f76f45a fd=41200000 nroute=00000002 rt0=00000025 rt1=0000000d => olink=000001c3 flat=3f0fea2b falong=3f4b05fc
+adv airport_test_03_a in link=0000014d flat=3b7553f0 falong=3ec53271 fd=44bb8000 nroute=0000000d rt0=0000001c rt1=00000006 rt2=00000005 rt3=00000010 rt4=00000004 rt5=00000017 rt6=00000000 rt7=00000014 rt8=00000003 rt9=0000000b rt10=00000023 rt11=0000000a rt12=00000001 => olink=000000ef flat=3b7553f0 falong=3e0aa12a
+adv airport_test_03_a in link=000001c0 flat=3d1a98f6 falong=3eb5a4b9 fd=41200000 nroute=00000010 rt0=00000025 rt1=0000000d rt2=0000001b rt3=0000000c rt4=0000000b rt5=00000023 rt6=0000000a rt7=00000001 rt8=00000006 rt9=00000005 rt10=00000010 rt11=00000004 rt12=00000017 rt13=00000000 rt14=00000014 rt15=00000003 => olink=000001c0 flat=3d1a98f6 falong=3f17ccf9
+adv airport_test_03_a in link=00000101 flat=3f4e2f3a falong=3f008a86 fd=40000000 nroute=0000000d rt0=00000016 rt1=00000010 rt2=00000004 rt3=00000017 rt4=00000000 rt5=00000014 rt6=00000003 rt7=0000000b rt8=00000023 rt9=0000000a rt10=00000001 rt11=00000006 rt12=00000005 => olink=00000101 flat=3f4e2f3a falong=3f0baf99
+adv airport_test_03_a in link=00000060 flat=3ef6b357 falong=3f2d5678 fd=43960000 nroute=00000007 rt0=0000000a rt1=00000001 rt2=00000006 rt3=00000005 rt4=00000010 rt5=00000004 rt6=00000017 => olink=00000006 flat=3ef6b357 falong=3f5251f3
+adv airport_test_03_a in link=00000066 flat=3f525425 falong=3f10398f fd=41200000 nroute=00000009 rt0=0000000a rt1=00000001 rt2=00000006 rt3=00000005 rt4=00000010 rt5=00000004 rt6=00000017 rt7=00000000 rt8=00000014 => olink=00000067 flat=3f525425 falong=3d43b44f
+adv airport_test_03_a in link=0000000e flat=3dd156b4 falong=3ed6c879 fd=44bb8000 nroute=0000000e rt0=00000002 rt1=0000001a rt2=00000000 rt3=00000014 rt4=00000003 rt5=0000000b rt6=00000023 rt7=0000000a rt8=00000001 rt9=00000006 rt10=00000005 rt11=00000010 rt12=00000004 rt13=00000017 => olink=00000021 flat=3dd156b4 falong=3e184cd1
+adv airport_test_03_a in link=00000186 flat=3f0343cf falong=3ecefaca fd=41200000 nroute=0000000e rt0=00000020 rt1=0000000c rt2=0000000b rt3=00000023 rt4=0000000a rt5=00000001 rt6=00000006 rt7=00000005 rt8=00000010 rt9=00000004 rt10=00000017 rt11=00000000 rt12=00000014 rt13=00000003 => olink=00000186 flat=3f0343cf falong=3f2266cd
+adv airport_test_03_a in link=00000188 flat=3ecc84c6 falong=3f16b7e8 fd=40000000 nroute=00000002 rt0=00000020 rt1=0000000c => olink=00000188 flat=3ecc84c6 falong=3f26dc6f
+adv airport_test_03_a in link=000001a7 flat=3f474d18 falong=3e2833ed fd=43960000 nroute=00000010 rt0=00000024 rt1=0000001d rt2=0000000f rt3=00000016 rt4=00000010 rt5=00000004 rt6=00000017 rt7=00000000 rt8=00000014 rt9=00000003 rt10=0000000b rt11=00000023 rt12=0000000a rt13=00000001 rt14=00000006 rt15=00000005 => olink=00000168 flat=3f474d18 falong=3f583b9a
+adv airport_test_03_a in link=00000123 flat=3f1435ce falong=3d9298c0 fd=40000000 nroute=0000000d rt0=00000019 rt1=00000003 rt2=0000000b rt3=00000023 rt4=0000000a rt5=00000001 rt6=00000006 rt7=00000005 rt8=00000010 rt9=00000004 rt10=00000017 rt11=00000000 rt12=00000014 => olink=00000123 flat=3f1435ce falong=3e25c5b9
+adv airport_test_03_a in link=0000002e flat=3ef2071f falong=3f0326c1 fd=41200000 nroute=0000000c rt0=00000005 rt1=00000010 rt2=00000004 rt3=00000017 rt4=00000000 rt5=00000014 rt6=00000003 rt7=0000000b rt8=00000023 rt9=0000000a rt10=00000001 rt11=00000006 => olink=0000002e flat=3ef2071f falong=3f53b536
+adv airport_test_03_a in link=000000e8 flat=3ec18dbd falong=3e3a0526 fd=41c80000 nroute=0000000c rt0=00000014 rt1=00000003 rt2=0000000b rt3=00000023 rt4=0000000a rt5=00000001 rt6=00000006 rt7=00000005 rt8=00000010 rt9=00000004 rt10=00000017 rt11=00000000 => olink=000000e8 flat=3ec18dbd falong=3f528156
+adv airport_test_03_a in link=0000014e flat=3f3c66b3 falong=3ef69bb8 fd=41200000 nroute=0000000d rt0=0000001c rt1=00000006 rt2=00000005 rt3=00000010 rt4=00000004 rt5=00000017 rt6=00000000 rt7=00000014 rt8=00000003 rt9=0000000b rt10=00000023 rt11=0000000a rt12=00000001 => olink=0000014e flat=3f3c66b3 falong=3f6be722
+adv airport_test_03_a in link=0000007b flat=3f50bcd4 falong=3f4abcc0 fd=44bb8000 nroute=0000000c rt0=0000000b rt1=00000023 rt2=0000000a rt3=00000001 rt4=00000006 rt5=00000005 rt6=00000010 rt7=00000004 rt8=00000017 rt9=00000000 rt10=00000014 rt11=00000003 => olink=000000b2 flat=3f50bcd4 falong=3ef9a3f3
+adv airport_test_03_a in link=000001b1 flat=3eb1286c falong=3e94acbd fd=44bb8000 nroute=00000010 rt0=00000009 rt1=00000013 rt2=00000002 rt3=0000001a rt4=00000000 rt5=00000014 rt6=00000003 rt7=0000000b rt8=00000023 rt9=0000000a rt10=00000001 rt11=00000006 rt12=00000005 rt13=00000010 rt14=00000004 rt15=00000017 => olink=000000e7 flat=3eb1286c falong=3c680697
+adv airport_test_03_a in link=000000ec flat=3e8de38c falong=3f0e0321 fd=40000000 nroute=0000000c rt0=00000014 rt1=00000003 rt2=0000000b rt3=00000023 rt4=0000000a rt5=00000001 rt6=00000006 rt7=00000005 rt8=00000010 rt9=00000004 rt10=00000017 rt11=00000000 => olink=000000ec flat=3e8de38c falong=3f15ca83
+adv airport_test_03_a in link=00000151 flat=3f3b607a falong=3edc54b8 fd=41c80000 nroute=0000000e rt0=00000007 rt1=00000018 rt2=00000005 rt3=00000010 rt4=00000004 rt5=00000017 rt6=00000000 rt7=00000014 rt8=00000003 rt9=0000000b rt10=00000023 rt11=0000000a rt12=00000001 rt13=00000006 => olink=00000152 flat=3f3b607a falong=3f086fcf
+adv airport_test_03_a in link=00000124 flat=3eb5abeb falong=3ebdc458 fd=41200000 nroute=0000000d rt0=00000019 rt1=00000003 rt2=0000000b rt3=00000023 rt4=0000000a rt5=00000001 rt6=00000006 rt7=00000005 rt8=00000010 rt9=00000004 rt10=00000017 rt11=00000000 rt12=00000014 => olink=00000124 flat=3eb5abeb falong=3f4fd4e8
+adv airport_test_03_a in link=0000002f flat=3f0cab6d falong=3e4dcaa1 fd=41200000 nroute=0000000c rt0=00000006 rt1=00000005 rt2=00000010 rt3=00000004 rt4=00000017 rt5=00000000 rt6=00000014 rt7=00000003 rt8=0000000b rt9=00000023 rt10=0000000a rt11=00000001 => olink=0000002f flat=3f0cab6d falong=3f6e12fa
+adv airport_test_03_a in link=00000063 flat=3e996ad5 falong=3eb3fb09 fd=43960000 nroute=0000000c rt0=0000000a rt1=00000001 rt2=00000006 rt3=00000005 rt4=00000010 rt5=00000004 rt6=00000017 rt7=00000000 rt8=00000014 rt9=00000003 rt10=0000000b rt11=00000023 => olink=00000008 flat=3e996ad5 falong=3f018101
+adv airport_test_03_a in link=00000172 flat=3f21e60b falong=3f402e2e fd=428c0000 nroute=0000000f rt0=0000001d rt1=0000000f rt2=00000016 rt3=00000010 rt4=00000004 rt5=00000017 rt6=00000000 rt7=00000014 rt8=00000003 rt9=0000000b rt10=00000023 rt11=0000000a rt12=00000001 rt13=00000006 rt14=00000005 => olink=0000018c flat=3f21e60b falong=3f6fa61a
+adv airport_test_03_a in link=0000009d flat=3f2f962b falong=3f06cbba fd=41c80000 nroute=0000000e rt0=0000000f rt1=00000016 rt2=00000010 rt3=00000004 rt4=00000017 rt5=00000000 rt6=00000014 rt7=00000003 rt8=0000000b rt9=00000023 rt10=0000000a rt11=00000001 rt12=00000006 rt13=00000005 => olink=0000009e flat=3f2f962b falong=3ef90236
+adv airport_test_03_a in link=00000170 flat=3eada58d falong=3eaa0f87 fd=40000000 nroute=0000000c rt0=0000001d rt1=0000000f rt2=00000016 rt3=00000010 rt4=00000004 rt5=00000017 rt6=00000000 rt7=00000014 rt8=00000003 rt9=0000000b rt10=00000023 rt11=0000000a => olink=00000170 flat=3eada58d falong=3ed7a1db
+adv airport_test_03_a in link=000001b2 flat=3f300e54 falong=3f1a30f1 fd=43960000 nroute=00000010 rt0=00000009 rt1=00000013 rt2=00000002 rt3=0000001a rt4=00000000 rt5=00000014 rt6=00000003 rt7=0000000b rt8=00000023 rt9=0000000a rt10=00000001 rt11=00000006 rt12=00000005 rt13=00000010 rt14=00000004 rt15=00000017 => olink=00000098 flat=3f300e54 falong=3e8bb97b
+adv airport_test_03_a in link=00000188 flat=3f0623e1 falong=3f54a44f fd=44bb8000 nroute=0000000e rt0=00000020 rt1=0000000c rt2=0000000b rt3=00000023 rt4=0000000a rt5=00000001 rt6=00000006 rt7=00000005 rt8=00000010 rt9=00000004 rt10=00000017 rt11=00000000 rt12=00000014 rt13=00000003 => olink=000000b0 flat=3f0623e1 falong=3f513b70
+adv airport_test_03_a in link=000000a5 flat=3ecfa169 falong=3b092ff6 fd=41c80000 nroute=0000000e rt0=0000000f rt1=00000016 rt2=00000010 rt3=00000004 rt4=00000017 rt5=00000000 rt6=00000014 rt7=00000003 rt8=0000000b rt9=00000023 rt10=0000000a rt11=00000001 rt12=00000006 rt13=00000005 => olink=000000a6 flat=3ecfa169 falong=3e621a98
+adv airport_test_03_a in link=00000125 flat=3f3ae1eb falong=3ef27b46 fd=43960000 nroute=0000000d rt0=00000019 rt1=00000003 rt2=0000000b rt3=00000023 rt4=0000000a rt5=00000001 rt6=00000006 rt7=00000005 rt8=00000010 rt9=00000004 rt10=00000017 rt11=00000000 rt12=00000014 => olink=00000132 flat=3f3ae1eb falong=3f24419b
+adv airport_test_03_a in link=00000178 flat=3e3f61f0 falong=3e4ca244 fd=428c0000 nroute=0000000f rt0=00000008 rt1=0000000f rt2=00000016 rt3=00000010 rt4=00000004 rt5=00000017 rt6=00000000 rt7=00000014 rt8=00000003 rt9=0000000b rt10=00000023 rt11=0000000a rt12=00000001 rt13=00000006 rt14=00000005 => olink=00000039 flat=3e3f61f0 falong=3e1d6946
+adv airport_test_03_a in link=00000043 flat=3eb06b1e falong=3d740964 fd=43960000 nroute=00000003 rt0=00000008 rt1=0000000f rt2=00000016 => olink=000000a6 flat=3eb06b1e falong=3e39a0c8
+adv airport_test_03_a in link=00000029 flat=3eefc9c3 falong=3d7fdef2 fd=428c0000 nroute=0000000c rt0=00000004 rt1=00000017 rt2=00000000 rt3=00000014 rt4=00000003 rt5=0000000b rt6=00000023 rt7=0000000a rt8=00000001 rt9=00000006 rt10=00000005 rt11=00000010 => olink=0000005b flat=3eefc9c3 falong=3f437db1
+adv airport_test_03_a in link=00000156 flat=3e5069bf falong=3f128f77 fd=41c80000 nroute=0000000e rt0=00000007 rt1=00000018 rt2=00000005 rt3=00000010 rt4=00000004 rt5=00000017 rt6=00000000 rt7=00000014 rt8=00000003 rt9=0000000b rt10=00000023 rt11=0000000a rt12=00000001 rt13=00000006 => olink=00000158 flat=3e5069bf falong=3e966c42
+adv airport_test_03_a in link=000000a6 flat=3f14db76 falong=3f76f2fb fd=41c80000 nroute=0000000e rt0=0000000f rt1=00000016 rt2=00000010 rt3=00000004 rt4=00000017 rt5=00000000 rt6=00000014 rt7=00000003 rt8=0000000b rt9=00000023 rt10=0000000a rt11=00000001 rt12=00000006 rt13=00000005 => olink=000000fe flat=3f14db76 falong=3ef99f42
+adv airport_test_03_a in link=0000017b flat=3f332127 falong=3f2ca370 fd=41c80000 nroute=0000000f rt0=00000008 rt1=0000000f rt2=00000016 rt3=00000010 rt4=00000004 rt5=00000017 rt6=00000000 rt7=00000014 rt8=00000003 rt9=0000000b rt10=00000023 rt11=0000000a rt12=00000001 rt13=00000006 rt14=00000005 => olink=0000003a flat=3f332127 falong=3e04b90e
+adv airport_test_03_a in link=0000001b flat=3f4583e5 falong=3f184f48 fd=44bb8000 nroute=00000005 rt0=00000003 rt1=0000000b rt2=00000023 rt3=0000000a rt4=00000001 => olink=000000ae flat=3f4583e5 falong=3daceddf
+adv airport_test_03_a in link=000001a3 flat=3df75a78 falong=3f762237 fd=428c0000 nroute=00000009 rt0=00000023 rt1=0000000a rt2=00000001 rt3=00000006 rt4=00000005 rt5=00000010 rt6=00000004 rt7=00000017 rt8=00000000 => olink=000000a7 flat=3df75a78 falong=3e9ecd03

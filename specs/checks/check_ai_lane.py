@@ -44,9 +44,13 @@ SUBS_OF = {"airport_test_03": "a", "docks": "abc", "downtown": "abc", "end_seque
 
 
 def rot(q, v):
+    """q v conj(q) with the Hamilton product and no normalisation, as 0x5010f0 (verified on the emulator, section "rotation" below)."""
     x, y, z, w = q
-    tx, ty, tz = 2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])
-    return (v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx))
+    u = (x, y, z)
+    ud = dot(u, v)
+    c = (y * v[2] - z * v[1], z * v[0] - x * v[2], x * v[1] - y * v[0])
+    a = w * w - dot(u, u)
+    return tuple(a * v[i] + 2 * ud * u[i] + 2 * w * c[i] for i in range(3))
 
 
 def parse(d):
@@ -153,8 +157,10 @@ for lv, s, p, dump in tracks:
 check("3. link: end lists, own index, counts, previous/next lists equal the node lists, zero words, w = 1.0 (4,084)",
       c3["ends"] == c3["own"] == c3["counts"] == c3["prev"] == c3["next"] == c3["zero"] == c3["w1"] == c3["sec"] == 4084, dict(c3))
 check("links: copy of the four planes at +0x80: y and w words +-0, unit (x, z) within 0.03 of the normalised (x, z) of the original (re-derived in 2-D for the sloped links) in 4,058 of 4,084 links", c3["copy"] == 4058, c3["copy"])
-check("links: edge lengths +0xc0/+0xc4/+0xc8 = 3-D lengths of the left edge, right edge and centre line (< 0.05 m) for most links", c3["lengths"] > 4000, c3["lengths"])
-check("links: the four planes are unit vectors (< 0.01) in most links", c3["unit_planes"] > 3900, c3["unit_planes"])
+check("links: edge lengths +0xc0/+0xc4/+0xc8 = 3-D lengths of the left edge, right edge and centre line (< 0.05 m) in all 4,084 links", c3["lengths"] == 4084, c3["lengths"])
+check("links: the four plane normals are unit vectors (< 0.01) in 3,978 of 4,084 links; the other 106 are [?]", c3["unit_planes"] == 3978, c3["unit_planes"])
+check("links: the start / end plane is the forward / backward of the start / end node frame (< 0.01) in 2,500 / 2,501 links; the others take the slope of the link in y [?]", (c3["start_plane"], c3["end_plane"]) == (2500, 2501), (c3["start_plane"], c3["end_plane"]))
+check("links: the box holds the four edge corners in 4,035 links; the 49 others [?]", c3["box"] == 4035, c3["box"])
 for k in ("box", "lengths", "start_plane", "end_plane", "unit_planes"):
     FIG["lane.link_" + k] = c3[k]
 
@@ -180,8 +186,17 @@ for lv, s, p, dump in tracks:
         c4["prev"] += sorted({p["links"][x][51] for x in rf[52:52 + (rf[60] & 255)]}) == sorted(sc[4:4 + nprev])
         c4["next"] += sorted({p["links"][x][51] for x in rl[56:56 + (rl[60] >> 8 & 255)]}) == sorted(sc[8:8 + nnext])
         c4["n"] += 1
+        c4["first_distance_0"] += f32(rf[61]) == 0.0
+        for a, b in zip(seen, seen[1:]):
+            ra, rb = p["links"][a], p["links"][b]
+            step = f32(rb[61]) - f32(ra[61])
+            c4["steps"] += 1
+            c4["step_in_range"] += min(f32(ra[48]), f32(ra[49])) - 0.05 <= step <= max(f32(ra[48]), f32(ra[49])) + 0.05
 check("4. every section: extra index = rank; the links chain first -> last and are exactly the links naming the section; previous/next section lists (344)",
       c4["extra"] == c4["chain"] == c4["prev"] == c4["next"] == c4["n"] == 344, dict(c4))
+
+check("4b. link +0xf4 = distance of the link start from the start of its section: 0 for the first link of the 344 sections, and the step to the next link lies between the left and right edge lengths in all 3,740 steps",
+      (c4["first_distance_0"], c4["steps"], c4["step_in_range"]) == (344, 3740, 3740), dict(c4))
 
 # 5. node extras against the text dumps
 c5 = collections.Counter()
@@ -204,7 +219,26 @@ check("word 3 of the extras is a fraction in [0, 1], 0.5 in 2,124 nodes", c5["ra
 FIG["lane.drop_zone_nodes"] = sum(1 for lv, s, p, d in tracks for x in p["nx"] if x[10] >> 24)
 FIG["lane.respot_speed_nodes"] = sum(1 for lv, s, p, d in tracks for x in p["nx"] if f32(x[9]) > 0)
 
-# 6. everything the Rust crate decodes
+# 6. the rotation of 0x5010f0 against the interpreter
+g = subprocess.run([sys.executable, os.path.join(ROOT, "tools/ai/golden_lane.py"), "check"], capture_output=True, text=True)
+check("tools/ai/golden_lane.py check: the interpreter run on the executable bytes reproduces specs/data/ai-golden-lane.tsv", g.returncode == 0, (g.stdout + g.stderr)[-200:])
+
+g = subprocess.run([sys.executable, os.path.join(ROOT, "tools/ai/golden_follow.py"), "check"], capture_output=True, text=True)
+check("tools/ai/golden_follow.py check: the follower update 0x522510 run in the interpreter reproduces specs/data/ai-golden-follow.tsv", g.returncode == 0, (g.stdout + g.stderr)[-200:])
+env2 = dict(os.environ, CARGO_TARGET_DIR=os.environ.get("CARGO_TARGET_DIR", ROOT + "/ss/target"))
+r2 = subprocess.run(["cargo", "test", "--release", "-p", "ss-sandbox", "--test", "lane", "--", "--nocapture", "--test-threads=1"], cwd=ROOT + "/ss", env=env2, capture_output=True, text=True)
+check("cargo test --release -p ss-sandbox --test lane passes (rotation, accessors, advance, follower update bit for bit against the interpreter)", r2.returncode == 0, (r2.stdout[-300:] + r2.stderr[-300:]).replace("\n", " | "))
+gold = {}
+for line in r2.stdout.splitlines():
+    if "FIG " in line:
+        for kv in line.split("FIG ", 1)[1].split():
+            k, _, v = kv.partition("=")
+            gold[k] = int(v)
+check("golden rows: 150 world / plane / len / node / offset, 200 advances (46 crossing a section), 60 follower rows = 240 updates = 159 rebuilds, 0 mismatches",
+      [gold.get(k) for k in ("lane.golden_world", "lane.golden_plane", "lane.golden_len", "lane.golden_node", "lane.golden_offset", "lane.golden_advance", "lane.golden_advance_crossed", "lane.golden_follow", "lane.golden_follow_updates", "lane.golden_follow_rebuilds", "lane.golden_follow_bad")]
+      == [150, 150, 150, 150, 150, 200, 46, 60, 240, 159, 0], gold)
+
+# 7. everything the Rust crate decodes
 env = dict(os.environ, CARGO_TARGET_DIR=os.environ.get("CARGO_TARGET_DIR", ROOT + "/ss/target"))
 r = subprocess.run(["cargo", "test", "--release", "-p", "ss-level", "--test", "lane", "--", "--nocapture", "--test-threads=1"], cwd=ROOT + "/ss", env=env, capture_output=True, text=True)
 check("cargo test --release -p ss-level --test lane passes", r.returncode == 0, (r.stdout[-300:] + r.stderr[-300:]).replace("\n", " | "))

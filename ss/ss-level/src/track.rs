@@ -20,7 +20,7 @@
 //!                   +0x40 vec3 start plane  +0x50 vec3 end plane  +0x60 vec3 left plane  +0x70 vec3 right plane   (each in a vec4, w = 0)
 //!                   +0x80..+0xbc the same four vec4 with y = +-0       +0xc0 f32 left length  +0xc4 right length  +0xc8 centre length
 //!                   +0xcc section  +0xd0 u32 x4 previous links  +0xe0 u32 x4 next links  +0xf0 u8 n_prev, u8 n_next
-//!                   +0xf4 f32 distance  +0xf8 own index (= link extra index)  +0xfc 0
+//!                   +0xf4 f32 start distance in section  +0xf8 own index (= link extra index)  +0xfc 0
 //!  section (0x34)   +0x00 first link  +0x04 last link  +0x08 f32 length  +0x0c u8 n_prev, u8 n_next, u16 link count
 //!                   +0x10 u32 x4 previous sections  +0x20 u32 x4 next sections  +0x30 own index (= section extra index)
 //!  node extra (0x30) 12 words: [3] racing fraction, [9] respot speed, [10] bytes can-respot / ? / crash zone / drop zone, [1] [2] [4] [5] [7] [8] [11] undecoded
@@ -198,15 +198,23 @@ pub struct Node {
     pub extra: NodeExtra,
 }
 
-/// `v` rotated by `q` exactly as `0x5010f0` does (`q * v * conj(q)` without normalising).
-pub fn rotate(q: [f32; 4], v: [f32; 3]) -> [f32; 3] {
-    let [x, y, z, w] = q;
-    let t = [2.0 * (y * v[2] - z * v[1]), 2.0 * (z * v[0] - x * v[2]), 2.0 * (x * v[1] - y * v[0])];
+/// Hamilton product `a * b` as `0x500f90` computes it (x, y, z, w), operation by operation.
+fn qmul(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
+    let c = [b[2] * a[1] - b[1] * a[2], b[0] * a[2] - a[0] * b[2], a[0] * b[1] - b[0] * a[1]];
     [
-        v[0] + w * t[0] + (y * t[2] - z * t[1]),
-        v[1] + w * t[1] + (z * t[0] - x * t[2]),
-        v[2] + w * t[2] + (x * t[1] - y * t[0]),
+        b[0] * a[3] + a[0] * b[3] + c[0],
+        b[1] * a[3] + a[1] * b[3] + c[1],
+        b[2] * a[3] + a[2] * b[3] + c[2],
+        a[3] * b[3] - (a[0] * b[0] + a[2] * b[2] + b[1] * a[1]),
     ]
+}
+
+/// `q v conj(q)` as `0x5010f0` computes it: two Hamilton products, no normalisation (equal to the rotation for a unit `q`; bit for bit
+/// against the interpreter in `ss-ai/tests/lane_golden.rs`).
+pub fn rotate(q: [f32; 4], v: [f32; 3]) -> [f32; 3] {
+    let t = qmul(q, [v[0], v[1], v[2], 0.0]);
+    let r = qmul(t, [-q[0], -q[1], -q[2], q[3]]);
+    [r[0], r[1], r[2]]
 }
 
 impl Node {
@@ -249,7 +257,7 @@ pub struct Link {
     pub section: u32,
     pub prev_links: Vec<u32>,
     pub next_links: Vec<u32>,
-    /// Distance field at +0xf4 (cumulative along the lap, 0 for the first link of the file).
+    /// Distance of the link start from the start of its section along the line (0 for the first link of a section), +0xf4.
     pub distance: f32,
     pub index: u32,
     /// The two floats of the link extra (cumulative distance from the lap origin, remaining distance).

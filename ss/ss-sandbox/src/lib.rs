@@ -13,6 +13,7 @@ pub mod menu;
 pub mod textures;
 pub mod visual;
 pub mod input;
+pub mod lane;
 pub mod intro;
 pub mod letterbox;
 pub mod offscreen;

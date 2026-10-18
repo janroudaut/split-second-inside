@@ -10,12 +10,14 @@ pub mod difficulty;
 pub mod difficulty_gen;
 pub mod drivers;
 pub mod follow;
+pub mod lane;
 pub mod manager;
 pub mod params;
 pub mod percar;
 pub mod percar_gen;
 pub mod player;
 pub mod queue;
+pub mod racing;
 pub mod skill;
 pub mod tweaks_gen;
 
