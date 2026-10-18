@@ -137,8 +137,10 @@ Together **54 of the 58** hash-only files now have a path; 4 stay unresolved (3 
 | Common | `ui/commonui` | 6 | loading screen, safe frame, prompt bar, credits, system background |
 | Fonts | `ui/fonts` | 2 (+`Fonts_EN`, `gfxfontlib` unnamed) | `Fonts_PL` 1.05 MB and `Fonts_RU` 0.64 MB: the languages with their own glyph sets |
 
-Where the 1,466 `.tga` images end up is **[?]**: the texture banks (`UI/InGame/Textures` with `InGame1-3`, `UI/HUD/Textures`,
-`UI/Frontend/Flash/Textures/Flash`) are created in `0x79aa70` and `0x462100`, but the bank format was not read.
+Where the 1,466 `.tga` images end up was **[?]** when this chapter was written: the texture banks (`UI/InGame/Textures` with `InGame1-3`, `UI/HUD/Textures`,
+`UI/Frontend/Flash/Textures/Flash`) are created in `0x79aa70` and `0x462100`, but the bank format was not read. It is answered in §11 (phase 2): the stem rule resolves 425 of the 525 external
+images of the front-end movies, and the full-size pixels of the "doubled" banks are in a `.streamtex` entry next to the bank.
+The font library marked "unnamed" in the table above is `ui/fonts/gfxfontlib.gfx` (hash `48533c4e`): it **is** shipped, contrary to the earlier reading.
 
 ---
 
@@ -408,7 +410,7 @@ is the largest consumer of typed commands: 203 of 324.
 1. **Where movies are advanced and displayed**: no static call edge leads from the frame (`0x4b1980`, `0x454c70`) to `AppGfx`; the layer objects are
    reached by virtual slots. The identity of the slots `0x48` and `0x4c` of the movie object (`Invoke`, `SetVariable`) is by signature only.
 2. **The meaning of `0x4d60f0`'s three input actions** (`0x1d`, `0x22`, `0x24`) and the table of input actions.
-3. **The bank format of the 1,466 `.tga` images** and where they are stored in the archives.
+3. ~~**The bank format of the 1,466 `.tga` images** and where they are stored in the archives.~~ — answered in §11: SXET banks addressed by the image stem, plus the `.streamtex` pixel entry for doubled banks; 100 external images (60 distinct names) are in no resident bank **[?]**.
 4. **38 command names** not read through the constructor pattern (all of `Frontend`, 8 `cHudTargetIcon2D`, 6 `cPowerBarElement`, `cQAHelpMenu`, `cCommonUI`, two more),
    and the 4 names absent from the movies.
 5. **The 4 hash-only movies** without a path, and the use of `TEST_floor`, `FE_BU_Middleware`, the weekly-challenge movies.
@@ -417,14 +419,74 @@ is the largest consumer of typed commands: 203 of 324.
    of the front-end menus (button handlers are ActionScript, not C++).
 8. ~~**A tighter linked-vs-reached figure** for Scaleform (needs data references; `docs/22`).~~ — answered in [chapter 14](14-middleware.md) §4 (refined zone, three nested bounds); the 66 versus 70 % gap remains unexplained.
 9. **The role of `AppGfx::cCommandManager`** (name hashing, handler dispatch) relative to the members of section 4: no link was found.
-10. **Localisation of the UI text**: the dictionary (`Resident|Dictionary`) and the `TEXT_*` ids are not covered here.
+10. ~~**Localisation of the UI text**~~ — answered in §11: seven `DICT` files, one per language, with a lookup2 key hash and a self-relative offset rule.
+
+## 11. What the port added (phase 2)
+
+Marks as above; the sources are [`docs/31`](../31-gfx-vm-crate.md), [`docs/43`](../43-hud.md) and [`docs/47`](../47-frontend-settings.md). The question of this section: once the movies, the 324 names and the
+frame position are known, what does it take to show the HUD and the menus without Scaleform?
+
+### 11.1 A host for the movies: `ss-gfx-vm` and `ss-hud`
+
+**[obs]** `ss-gfx-vm` is an ActionScript 1/2 interpreter written for the 136 movies. All 49 opcodes the movies use have a match arm and a unit test; 46 of them are reached when the 136 movies are run for 300 ticks;
+no run ends in a VM failure, and 252 typed-command paths resolve over the movies (`check_gfx_vm.py`). It answers the engine's calls by function name (`Invoke`-style) and reports what leaves the movie
+(`FSCommand`, `PlaySound`, `getURL`, `trace`) through a `Host` trait. Nothing in it draws.
+**[obs]** `ss-hud` is a CPU rasteriser on top of it: exact signed-area coverage for shapes, solid, linear and radial gradients, `DefineEditText` laid out with the font advances, glow, drop-shadow and blur filters, bitmap
+fills, and three blend layers (the 15 blend rows of the exe's table map onto `over`, `add` and `mul`, with Screen, Difference, Invert, Overlay and HardLight drawn as Normal exactly as the exe's table does).
+The result is blended over the colour target by a two-triangle overlay pass in `ss-render`. The ceiling is a full-canvas CPU pass per frame (5 to 12 ms at 1280 x 720 in release); a dirty rectangle is the upgrade **[inf]**.
+The host also had to answer `textWidth`, `_width` and `_height`, because the movies lay out their own backers with them.
+
+### 11.2 The HUD is five movies and the exe's own calls
+
+**[obs]** The in-race HUD is `ui/hud/dialsinfo.gfx` (infobar: position, lap, action, timers), `dialspower.gfx` (the power ring), `hud.gfx` (2D messages), `timeroverlay.gfx` and `powerplayicons.gfx`, with the font library
+`ui/fonts/gfxfontlib.gfx` (`$HudFontB` PositecBold-Italic, `$HudFontA` Positec-Italic). The element constructors and updaters are located (position `0x560c60`, lap `0x56b080`, action `0x55f300`, power bar `0x566370`, message `0x570570`;
+updaters `0x560ea0`, `0x560f80`, `0x56b230`, `0x56b1e0`, `0x565e40`) and `ss-hud::feed` makes the same calls (`SetPosition`, `SetNumRacers`, `SetLap`, `SetNumLaps`, `SetActionText`, `SetPowerLevel1..3`).
+**There is no numeric speedometer**: none of the 324 commands carries a speed, and the original screenshots show position, lap and an energy gauge. The label keys are `TEXT_POSITION_%d_SUFFIX`, `TEXT_DRAFT`, `TEXT_DRIFT`,
+`TEXT_JUMP`, `TEXT_EVADE`. The infobar is a 3D component in the original (`3d_hud.params`, `Chase/Infobar`: mode 2, distance 0.5273, scale 2.32); the port **does not** project it but places the movie by a fit on one 2560 x 1600
+screenshot (bright cores of the position block within 5 px in x and 1 px in y), which is a fit, not an independent check **[inf]**.
+
+The HUD pixels were missing at first and the way they were found is the instructive part. `ui/hud/textures/hud.textures` is a **doubled bank**: 232 entries, of which 116 are 1 x 1 stubs and 116 carry the real sizes, entry `j` and `j + 116`
+sharing a hash. The pixels are in a different entry whose path is the bank path with `.textures` replaced by `.streamtex` (`1481c1cc`, 2,939,856 bytes: `u32 size | DDS`, repeated). The exe opens it from the bank constructor
+`0xb1c4b0` through `0xb1c190`, which formats `%s(noassert)|%s/%s.streamtex`. The file had been extracted all along as one of 87 resident DDS `bin` entries and was discarded by a size search; all 87 doubled containers pair with a
+`.streamtex` entry (889 images, 191,020,524 bytes), checked on the 47 whose path is known. With it 86 bitmaps are bound in the three movies (mistake: "the HUD pixels are in no archive entry", corrected in `docs/47` section 10).
+
+### 11.3 Localisation: the `DICT` files
+
+**[obs]** Strings live in seven `DICT` files of `resident.ark`, one per language (French is `9ffa88c5`). The language comes from `ssversion.ini` `[LOCALISATION] LANG` (`0x78a500`; 2 in the install, French). The key hash is Bob Jenkins' `lookup2` over the
+lower-cased key with a seed read from the header (`0xa15bb0`, `0xa180b0`); 444 of the 488 `TEXT_…` keys of the exe have an entry. The table has 2,145 slots, 1,787 occupied in French, and the offset field is self-relative
+(value position = `0x19 + 12 x slot + offset`): all 1,787 French strings resolve. This answers item 10 above and corrects an early "2,144 entries" count.
+
+### 11.4 The front-end as a state machine
+
+**[obs]** The 22 screens of §6.2 are driven by one controller (`cController@Frontend`, vtable `0xbaafc0`, built at `0x454150`) with a double-buffered queue of 0x540-byte records drained at the start of the frame by `0x454460`
+(12 commands: show, refresh, back, unwind to an id, enable and disable input, deferred call). `0x451cd0(id, camera)` pushes a screen, `0x451b60` pops one. Every screen receives a **10-byte input record** (accept, back, two options, left,
+right, up, down) which `0x4dca10` turns into Flash key codes (Enter `0x0d`, Space `0x20`, Shift, Ctrl, arrows `0x25` to `0x28`) sent as `{type 5, key}` events, so the movies handle navigation themselves **[inf]**. The main-menu handler is `0x47edd0`
+(10 targets, `MAIN_MENU_TARGETS`: season, quick play, online, profile, split screen, options, controls, more, quit). The 22 ids, classes and constructors are locked by `check_frontend.py` against the constructor code.
+In the original captures the flow is: boot (logo, Bink videos), autosave notice, loading screen with a tip, title, main menu, then the season path (episode, event, vehicle) or the quick path (mode, circuit, vehicle).
+Not traced **[?]**: the producer of the 10-byte record (DirectInput actions to bytes), the order of the main-menu card list, the original options and controls screens.
+
+### 11.5 Bitmaps and videos
+
+**[obs]** A movie's `ExternalImage` names `<stem>.tga`; the bank holds `<stem>_DXT5`, `_DXT1` or `_RAW`. Stripping the suffix and comparing in lower case resolves **425 of the 525** external images of the 33 front-end movies and
+the boot and in-game movies (388 in embedded banks, 37 in doubled ones); 100 (60 distinct names) are in no resident bank, cause **[inf]**. The install has **94 Bink 1 videos** (revision `i`, 2.44 GB, 57,446 frames), of which 62
+are 256 to 640 pixel texture sources for the **menu cards** rather than cut-scenes; `Blink::cMovie` (`0x57b720`) registers the engine's own frame buffers (`BinkRegisterFrameBuffers`), so the YUV planes are textures and the colour
+conversion is a shader **[inf]**. `ss-gfx-formats` decodes the video (YUV 4:2:0, equal to FFmpeg on all 94 files) but not the Bink audio, and the 3D card the video is mapped on is not drawn.
+
+### 11.6 What was drawn, and what was not
+
+Compared with original screenshots: the title line, the main-menu title, the help line and the two prompt-bar buttons carry the original strings in the five languages and sit where the original puts them. Not reproduced **[obs]**: the 3D layer behind
+the menus (logo, glass shards, podium, projected cards), the camera moves between screens, the original options and controls screens (the port uses a native settings screen, `split-second-port.ini`, rows for rate, adapter, resolution, touch and
+per-pad rebinding with a learn mode, written as data; the original `config_ss.cfg`, 65 bytes, and the `.sav` profiles are never written by it). The `hud.gfx` 2D messages measure their text through `textWidth`, which the host now answers; whether they render correctly in the sandbox was not re-verified **[?]**. The power-play prompts,
+timers and split-screen sections are not fed. The countdown is not in the HUD movies: the red and green lights are in the level.
 
 ## Checks that lock this chapter
 [`specs/checks/check_interface.py`](../../specs/checks/check_interface.py), 66 assertions: container and exporter of the 136 files, path
 rules, the 324 command classes (vtables, bases, constructor sites, names, match in the movies), the Scaleform census and absent classes,
 `cRenderer`/`cLoader` set-up, the linked-versus-reached bounds, the dead flag `0xd186fe`, the order of the UI calls in `0x4b4f90`, the
 `Render` slots, the 22 layers ↔ 22 screen classes, `0x462100`/`0x79aa70` strings, the HUD parameter files.
+Section 11 is locked by [`check_gfx_vm.py`](../../specs/checks/check_gfx_vm.py), [`check_hud.py`](../../specs/checks/check_hud.py), [`check_frontend.py`](../../specs/checks/check_frontend.py),
+[`check_texture_banks.py`](../../specs/checks/check_texture_banks.py) and [`check_bink.py`](../../specs/checks/check_bink.py).
 
 ## Mistakes related to this chapter
 To be logged by the supervisor (see the report of task T17): the `0x537d00` misreading in chapter 3, and the early assumption that the `Gfx…_T`
-classes were message objects.
+classes were message objects. Phase 2 added: "`gfxfontlib` not shipped" and "the HUD pixels are in no archive entry" (both false: the font is `ui/fonts/gfxfontlib.gfx`, the pixels are in `hud.streamtex`; `docs/43` section 8 and `docs/47` section 10), an overlay compared on a screenshot that already contained the HUD, and a position fitted on glow pixels instead of the bright core.
