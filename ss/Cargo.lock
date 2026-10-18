@@ -1712,6 +1712,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ss-audio"
+version = "0.1.0"
+dependencies = [
+ "ss-audio-formats",
+]
+
+[[package]]
 name = "ss-audio-formats"
 version = "0.1.0"
 dependencies = [
@@ -1839,6 +1846,7 @@ dependencies = [
  "ss-level",
  "ss-materials",
  "ss-physics",
+ "ss-rewind",
  "ss-scene",
  "ss-shader",
  "ssark",
