@@ -702,3 +702,9 @@ Chronological. Format: *what happened → cause → fix*.
 581. **Self-matching `until ! pgrep -f` wait loops never ended (F1)**: the pattern matched the loop's own command line; killed by PID.
 582. **Slow golden scripts blamed on emu.py alone (F1)**: `golden.py` and `golden_callback.py` also re-read the 5 MB exe from /mnt/c for every vector (about 900); all three now use `load_cached` (`check_vehicle_callback` 28 s instead of over 10 min).
 583. **Check rules too narrow after wave 13 (F1)**: 'no I/O' flagged opt-in PNG dumps (`SS_ENV_DUMP`, `SS_LIVERY_DUMP`) and `#[cfg(test)]` modules of `motion_step.rs`; the rules now target reads and the core without test modules. `check_audio_integration` RPM peak now 5890..5950 (was exactly 5950; sim output shifted slightly after integrations). Stale '20-entry' follower path in the doc 44 index and a check label: the code is 25.
+584. **Grain target length written as linear in rpm (R7 text, then W1's first `GrainEngine`)**: it is linear in the reciprocal of the length (state holds `1/largest`, `1/smallest`; at rpm 0.1 the target is 2,626 samples, not 3,337). docs/42 and review ch.9 corrected.
+585. **`1/61` typed from memory in the grain vector generator (W1)**: `0x3c8660ea` instead of `0x3c864b8a`; the generator now reads it from the exe. Found by a Rust/interpreter disagreement.
+586. **Stack floats read as addresses in the `0x8b2b00` hook (W1)**: every ramp came out zero; fixed.
+587. **Audio bundle name guessed from the car name (W1)**: the real name is the `AudioFile` attribute of `vehicles/vehicledatabase.xml` (`Musclecar_12` plays `Truck_06`; 84 cars resolve to 27 banks). Pinned check updated.
+588. **First `check_grain` thresholds wrong in two places (W1)**: block = raw length of the chosen grain; the recording's fundamental is 4.0 to 4.2 x its grain rate. Claims rewritten with reasons.
+589. **Grain examples clipped (peak 2.45) (W1)**: two channels summed at gain 1; master set to 0.4.
