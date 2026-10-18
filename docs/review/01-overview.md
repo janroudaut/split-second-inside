@@ -182,6 +182,29 @@ interface is a set of Flash movies drawn by the studio's renderer (chapter 10).
 Suggested path for a first reading: this chapter, then 3 (the thread that ties the others), 5 and 7 (the simulation), 4 (what is drawn), 9 to 12
 (the services around the loop), then 14 for the middleware picture and 17 for reference.
 
+## Port update (2026-10-18): the layers as crates
+
+Section 4 groups the studio's namespaces into four layers. The port has since rebuilt most of them as Rust crates under `ss/` (29 workspace directories **[obs]**, a directory listing), each one documented in the logbook. The correspondence below is the author's mapping **[inf]**; the crates themselves and their checks are **[obs]** in the document named in the last column.
+
+| Layer of section 4 | Studio code (RTTI namespaces) | Rust crates | Logbook |
+|---|---|---|---|
+| Foundations | `Ark*`, `CachedLoader`, `TweakVar`, `.params` | `ssark`, `ss-assets` | docs/02, 23 |
+| Engine, rendering | `Crayon`, `Crayon2` | `ss-render`, `ss-shader`, `ss-materials`, `ss-scene`, `ss-particles` | docs/24, 29, 33, 35, 37, 40, 48 |
+| Engine, physics | `Physics`, `HavokExtensions` | `ss-physics`, `ss-vehicle`, `ss-driving` | docs/25, 36 |
+| Engine, audio | `Audio`, `LLAudio2`, `DynamicMixer` | `ss-audio-formats`, `ss-audio` | docs/28, 42 |
+| Engine, cameras and levels | `Tripod`, `Cameras`, `EnvironmentSS` | `ss-camera`, `ss-level` | docs/27, 27b, 27c, 34 |
+| Game | `SSAI`, `SplitSecondNemesis`, `SplitSecondTimeline`, game states, rewind | `ss-ai`, `ss-powerplay`, `ss-game`, `ss-rewind`, `ss-career` | docs/26, 30, 44, 46, 49 |
+| Interface | `Hud`, `Frontend`, `AppGfx` over Scaleform | `ss-gfx-formats`, `ss-gfx-vm`, `ss-hud`, `ss-frontend`, `ss-settings` | docs/28, 31, 43, 47 |
+| Platform (new) | Direct3D 9, DirectInput, Win32 | `ss-native`, `ss-web`, `ss-display`, `ss-pad`, `ss-sandbox` (integration) | docs/18, 32, 39, 45 |
+
+Two layers have no crate: the **network** stack (Quazal; chapter 11) is not ported, and the studio's **memory and job** layer (chapter 12) is replaced by the host's allocator and, in the browser, by a Web Worker (docs/45).
+
+What the port added to the picture of this chapter:
+
+- **The third-party share is reproduced by replacement, not by linking.** Havok's used subset (chapter 5) is replaced by `ss-physics`, FMOD playback by `ss-audio` over the decoded banks, Scaleform by an ActionScript 1/2 virtual machine (`ss-gfx-vm`, 49 opcodes) and a CPU renderer for the HUD (docs/31, 43). The Rust crates keep `#![forbid(unsafe_code)]` at each root **[obs]** (`check_no_unsafe.py`).
+- **Resident data is larger than the first inventory suggested.** The HUD textures sit in a doubled bank whose pixels live in a separate `.streamtex` entry of `resident.ark` (docs/43); the 30 cars' engine sounds are 60 `.tonic` / `.tonic2` banks in `resident.ark`, not FMOD events (docs/42 section 6; chapter 9 is updated by another pass).
+- **One first reading is corrected.** The overview's "frame in one sentence" holds; the port runs the 1/60 s simulation under a display loop whose rate is configurable (30 by default, decision C9; docs/26, 32).
+
 ## 6. What is not known yet
 
 - **[?]** What the protection does at run time to code or data; the shipped file cannot tell (foreword, §2.2).

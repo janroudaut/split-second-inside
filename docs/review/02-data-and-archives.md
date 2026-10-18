@@ -314,6 +314,20 @@ All of the following are decoded from the extracted data alone and locked by the
 
 ---
 
+## Port update (2026-10-18): what the port decoded in these archives
+
+The chapter's inventory has been used since by the Rust asset crates (`ss-assets`, `ss-materials`, `ss-level`, `ss-audio-formats`; docs/23, 33, 34, 28). What they added about the data:
+
+- **Names.** The last merged figure is 22,288 of 26,665 (83.6 %, §5.1). A later round (task R7, `docs/03` addendum, `check_tonic.py`) resolved 211 more hashes, all resident and all grade A, in `analysis/ark-names-r7.tsv`: the 60 `.tonic` / `.tonic2` engine banks and the 118 FMOD projects of `resident.ark`. The file is **not merged**, so the pinned totals did not move; merged, they would read 22,493 of 26,665 with 4,172 anonymous **[obs]** (six of the 211 already carried an older name). The rule it adds: audio banks are addressed as `audio/release/<dir>/<project>.fev`, which answers the audio bullet of "What is not known yet" below.
+- **The `.sav` file** (`docs/49`). The player's save is a tagged tree behind a position-keyed xor (`byte ^ (i & 0xff) ^ KEY[i & 3]`, `KEY = 2a 91 24 4c`, recovered by known plaintext from `config_ss.cfg`). On the 57,536-byte sample **[obs]** 232 begin and 232 end markers close exactly at the end of the file, all 145 node names resolve from their CRC-32 (table at `0xbc53d8`, seed `ffffffff`, no final xor; not the path hash), and 1,072 typed fields decode; the only opaque bytes are the 45,180-byte controls table.
+- **The HUD pixels** (`docs/43`). `ui/hud/textures/hud.textures` is a doubled bank (116 stub entries and 116 real-size entries; entries *j* and *j*+116 share a hash) and the images sit in the resident entry named like the bank with `.streamtex` in place of `.textures` (2,939,856 bytes: `u32 size | DDS`, repeated, 116 images) **[obs]**. It had been in the extraction as one of the 87 resident DDS `.bin` files.
+- **Anonymous `.bin` entries that are particle data** (`docs/48`). One vehicle file in `resident.ark` (29 classes of 896-byte records) and 70 standard files spread over the 11 level archives (736-byte records) hold 2,606 records in all; the class layout (161 fields with offsets, slider ranges and enums) comes from the executable's own visitors, and 316,486 values fall inside their declared ranges **[obs]**.
+- **Materials are not keyed by hash** (`docs/33`). The IRDS and material keys are export-time identifiers, not path hashes; 317,389 of 317,767 (pass, material) entries resolve on the 12,361 models, through 37,815 CXF shader blocks **[obs]**.
+- **The AI track.** The `.lip` lane geometry is decoded (`docs/34` section 5, task R4): 4,084 links and 3,954 node positions across 18 tracks, each track paired with one of the text dumps stored in the same archives; all 4,084 link boxes contain both end nodes **[obs]**.
+- **Power plays.** The 19 `.hkpps` packfiles hold in all 2,742 animated systems, 2,721 clips and 2,570 keyframed bodies (`docs/46`, chapter 7 update).
+
+Counts that did not move: 42 archives, 26,665 distinct hashes, the 37,062 non-empty entries of §6.1.
+
 ## What is not known yet
 - **[?]** The paths of **4,377** entries: resident props and front-end models, resident texture sets, settings text entries, level backdrop packages and a few powerplay leftovers (`docs/03`, section "What stays anonymous"). A vocabulary of the artists' file names is missing for them.
 - **[?]** Whether shaders and textures are addressed through a path hash with a prefix other than the plain path (the hit rate of `.shaderinst`, `.shaders`, `.fxc` and `.textures` candidates is 3 to 11 against thousands
@@ -323,7 +337,7 @@ All of the following are decoded from the extracted data alone and locked by the
 - **[?]** Why the studio chose LZSS although zlib is linked (§3). [Chapter 14](14-middleware.md) §5 refines the premise: that zlib sits inside Quazal and is entered only from the network compression path, so it was never available to the archive loader as a game service **[obs]**; the reason for LZSS stays unknown.
 - **[?]** Why the sniffed counts (12,361 `r0108`, 3,918 `IRDS`, 1,280 `RDHS`, 1,280 `CXF`, 195 packfiles) exceed the extracted-file counts of `docs/17` and `docs/16` (12,346, 3,899, 1,274, 1,271, 193). The
   extraction predates the latest names and counts files by extension, so renamed files may account for the gap; this is not reconciled.
-- **[?]** Audio: no `.fev` or `.fsb` candidate from 272,583 FMOD identifiers gave a hit, so audio banks are probably not addressed through `audio/<name>.fev` in the archives (`docs/03`).
+- ~~**[?]** Audio: no `.fev` or `.fsb` candidate from 272,583 FMOD identifiers gave a hit~~ — answered by the R7 round (port update above): the banks are `audio/release/<dir>/<project>.fev`, a directory the identifiers did not carry.
 - **[?]** Whether two different paths collide inside one archive family: the bound (0.083 expected pairs) is small but no measurement can exclude it without the paths.
 
 ## Checks that lock this chapter
