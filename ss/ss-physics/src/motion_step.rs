@@ -31,12 +31,12 @@ pub struct StepInfo {
     pub inv_dt: f32,
 }
 
-const SANE: f32 = 1_000_000.0; // 0xd2cd70
-const MAX_ROT: f32 = 0.9; // 0xba1c50
-const C0: f32 = 0.4052847; // 0xbf25a4
-const C1: f32 = 0.82294796; // 0xbf25a0
-const C2: f32 = 0.130529; // 0xbf259c
-const C3: f32 = 0.044408; // 0xbf2598
+pub(crate) const SANE: f32 = 1_000_000.0; // 0xd2cd70
+pub(crate) const MAX_ROT: f32 = 0.9; // 0xba1c50
+pub(crate) const C0: f32 = 0.4052847; // 0xbf25a4
+pub(crate) const C1: f32 = 0.82294796; // 0xbf25a0
+pub(crate) const C2: f32 = 0.130529; // 0xbf259c
+pub(crate) const C3: f32 = 0.044408; // 0xbf2598
 
 /// `0x61f960`: the quaternion product `a * b` in the operand order of the code.
 pub fn quat_mul(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {

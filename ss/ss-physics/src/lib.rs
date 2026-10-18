@@ -18,6 +18,7 @@ pub mod narrow;
 pub mod poly;
 pub mod query;
 pub mod shape;
+pub mod single_step;
 pub mod solver;
 pub mod tables;
 pub mod toi;
