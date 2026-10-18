@@ -26,7 +26,7 @@ fn the_feed_follows_a_race_start_and_a_drive() {
     let o = Options { race: true, ..Options::default() };
     let (mut s, mut feeder) = session_or_skip!(o);
     println!("FIG audio.gear_files={:?}", feeder.sources);
-    assert_eq!(feeder.sources.len(), 2, "engine states and the type file: {:?}", feeder.sources);
+    assert_eq!(feeder.sources.len(), 3, "engine states, the type file and the car file of its AudioFile bundle: {:?}", feeder.sources);
     let mut audio = GameAudio::new(44100, SoundSet::stand_ins(44100), Music::default());
     let mut out = vec![0.0f32; 2 * 735];
     let (mut peak, mut max_rpm, mut max_skid, mut impacts, mut countdowns, mut racing_seen) = (0.0f32, 0.0f32, 0.0f32, 0, Vec::new(), false);
@@ -128,4 +128,45 @@ fn a_running_powerplay_emits_audio_cues_that_the_director_plays() {
     }
     println!("FIG powerplay_cues.n={} first_inner={} first_outer={} played={:?} peak={peak:.3}", cues.len(), cues[0].inner, cues[0].outer, g.stats.played);
     assert!(g.stats.played.get("powerplay_cue_stand_in").copied().unwrap_or(0) + g.stats.played.get("powerplay_cue").copied().unwrap_or(0) == 5 && peak > 0.01);
+}
+
+#[test]
+fn every_car_has_its_tonic_bank_and_the_engine_plays_it() {
+    use ss_audio_formats::TonicBank;
+    let Some(data) = common::game_data() else { return eprintln!("game data absent: skipped") };
+    let resident = common::resident(&data);
+    let (_, main, statics, stream) = common::levels(&data).into_iter().find(|l| l.0 == "downtown").unwrap();
+    let a = Archives { resident: &resident as &dyn ArkSource, main: &main, statics: &statics, stream: &stream };
+    let db = String::from_utf8_lossy(&ss_sandbox::archives::entry(a.resident, "vehicles/vehicledatabase.xml").unwrap()).into_owned();
+    let cars: Vec<&str> = db.split("<Car ID=\"").skip(1).filter_map(|r| r.split('"').next()).collect();
+    let mut names = std::collections::BTreeSet::new();
+    for car in &cars {
+        let name = ss_sandbox::audio::audio_file(&a, car).unwrap_or_else(|| panic!("{car} has no AudioFile"));
+        for (split, rate) in [(false, 44100), (true, 21000)] {
+            let f = ss_sandbox::audio::tonic_file(&a, car, split).unwrap_or_else(|| panic!("{car}: no bank {name} (split {split})"));
+            assert_eq!(TonicBank::parse(&f.bytes).unwrap().sample_rate, rate, "{}", f.path);
+        }
+        names.insert(name);
+    }
+    println!("FIG tonic.cars={} audio_files={} (each with .tonic 44100 and .tonic2 21000)", cars.len(), names.len());
+    let f = Feeder::new(&a, "musclecar_12");
+    assert_eq!(f.tonic.as_ref().map(|t| t.path.as_str()), Some("audio/tonic/_outputfiles/truck_06.tonic"));
+    let split = Feeder::with_layout(&a, "musclecar_12", true);
+    assert_eq!(split.tonic.as_ref().map(|t| t.path.as_str()), Some("audio/tonic/_outputfiles/truck_06.tonic2"));
+    let mut e = f.grain_engine(44100).expect("the bank builds an engine");
+    let mut out = vec![0.0f32; 44100];
+    e.render(0.5, 1.0, &mut out);
+    assert!(out.iter().all(|x| x.is_finite()) && out.iter().any(|x| x.abs() > 0.01));
+    let mut g = GameAudio::new(44100, SoundSet::stand_ins(44100), Music::default());
+    g.use_grain_engine(f.grain_engine(44100).unwrap(), &f.tonic.as_ref().unwrap().path);
+    assert!(g.sounds.report().iter().any(|l| l.contains("Engine: audio/tonic/_outputfiles/truck_06.tonic/granular engine")));
+    let mut mix = vec![0.0f32; 2 * 735];
+    let mut peak = 0.0f32;
+    for k in 0..120 {
+        g.update(&Feed { rpm: 1000.0 + 5000.0 * (k as f32 / 120.0), load: 1.0, ..Feed::default() });
+        g.mixer.lock().unwrap().render(&mut mix);
+        peak = mix.iter().fold(peak, |a, x| a.max(x.abs()));
+    }
+    println!("FIG tonic.engine_peak={peak:.3}");
+    assert!(peak > 0.02 && peak <= 1.0);
 }

@@ -271,7 +271,17 @@ impl NativeAudio {
     pub fn open(game_dir: &Path, level: &str, track: u32, feeder: Option<Feeder>, pp_names: &[String]) -> Result<Self, String> {
         let mut backend = CpalBackend::new()?;
         let l = load(game_dir, level, backend.sample_rate(), track, pp_names);
-        let game = GameAudio::new(backend.sample_rate(), l.sounds, l.music);
+        let mut game = GameAudio::new(backend.sample_rate(), l.sounds, l.music);
+        let engine_note = match feeder.as_ref().map(|f| (f.tonic.as_ref(), f.grain_engine(backend.sample_rate()))) {
+            Some((Some(t), Some(e))) => {
+                let note = format!("engine: Tonic bank {} ({} Hz)", t.path, e.bank_rate());
+                game.use_grain_engine(e, &t.path);
+                note
+            }
+            Some((Some(t), None)) => format!("engine: {} cannot be read, stand-in", t.path),
+            Some((None, _)) => "engine: no Tonic bank for the car in resident.ark, stand-in".to_owned(),
+            None => "engine: no feeder, stand-in".to_owned(),
+        };
         let mixer = game.mixer.clone();
         backend.start(Box::new(move |out| match mixer.lock() {
             Ok(mut m) => m.render(out),
@@ -279,6 +289,7 @@ impl NativeAudio {
         }))?;
         let mut notes = l.notes;
         notes.insert(0, format!("loaded in {} ms; device {}", l.load_ms, backend.describe()));
+        notes.insert(1, engine_note);
         notes.extend(game.sounds.report().into_iter().map(|s| format!("sound {s}")));
         Ok(NativeAudio { game, feeder, backend, started: Instant::now(), notes })
     }

@@ -1,9 +1,9 @@
 // Page side of the sound (docs/42 section 5.5): owns the AudioContext, receives the feeds the worker broadcasts, starts on a user gesture.
-import init, { audio_start, audio_feed, audio_stats, audio_demo_feed } from "./pkg/ss_web.js";
+import init, { audio_start, audio_feed, audio_bank, audio_stats, audio_demo_feed } from "./pkg/ss_web.js";
 
 await init();
 const ch = new BroadcastChannel("ss-audio");
-ch.onmessage = (e) => audio_feed(e.data);
+ch.onmessage = (e) => (e.data instanceof Uint8Array ? audio_bank(e.data) : audio_feed(e.data));
 const start = () => { try { return audio_start(); } catch (e) { return String(e); } };
 for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, start, { once: true, capture: true });
 let timer = 0;

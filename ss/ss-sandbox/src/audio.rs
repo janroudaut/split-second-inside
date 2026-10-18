@@ -4,6 +4,7 @@ use crate::archives::{entry, Archives};
 use crate::session::Session;
 use ss_audio::engine::{EngineModel, GearTable};
 use ss_audio::feed::{Cue, Feed, Impact, ImpactKind};
+use ss_audio::grain::{GrainEngine, Tuning};
 use ss_audio::spatial::Listener;
 use ss_audio_formats::EngineStates;
 
@@ -15,8 +16,18 @@ pub const LANDING_VY: f32 = 3.0;
 /// Sideways speed (mph) where the tyres start to slip and where they are fully slipping. **[inf]**
 pub const SLIP_MPH: (f32, f32) = (3.0, 23.0);
 
+/// The Tonic bank of a car, as bytes of `Audio/Tonic/_OutputFiles/<AudioFile>.tonic` (44.1 kHz) or `.tonic2` (21 kHz, split screen).
+#[derive(Clone)]
+pub struct TonicFile {
+    pub path: String,
+    pub bytes: Vec<u8>,
+}
+
 pub struct Feeder {
     model: EngineModel,
+    /// `None` when the archive has no bank for the car: the stand-in engine stays.
+    pub tonic: Option<TonicFile>,
+    pub tuning: Tuning,
     prev_vel: Option<[f32; 3]>,
     airborne: u32,
     /// Which engine files fed the gear table, for the report.
@@ -38,11 +49,28 @@ fn bundle_files(xml: &str) -> Vec<String> {
     xml.split("Filename=\"").skip(1).filter_map(|s| s.split('"').next()).map(|f| f.trim_start_matches("../").to_ascii_lowercase()).collect()
 }
 
-/// Settings of the car's bundle, later files overriding earlier ones: `_StateEngine/<car>.xml` lists them; without it the shared
+/// `AudioFile` of `car` in `vehicles/vehicledatabase.xml` (`Truck_06` for `Musclecar_12`): the name `0x83b540` puts in both
+/// `_OutputFiles/%s.tonic` and `_StateEngine/%s.xml`. Case-insensitive, lower case.
+pub fn audio_file(a: &Archives, car: &str) -> Option<String> {
+    let db = entry(a.resident, "vehicles/vehicledatabase.xml")?;
+    let db = String::from_utf8_lossy(&db);
+    let tag = format!("id=\"{}\"", car.to_ascii_lowercase());
+    let row = db.lines().find(|l| l.to_ascii_lowercase().contains(&tag))?;
+    row.split("AudioFile=\"").nth(1)?.split('"').next().map(str::to_ascii_lowercase)
+}
+
+/// The car's bank: `.tonic` or, for the split-screen layout, `.tonic2`.
+pub fn tonic_file(a: &Archives, car: &str, split_screen: bool) -> Option<TonicFile> {
+    let name = audio_file(a, car)?;
+    let path = format!("audio/tonic/_outputfiles/{name}.{}", if split_screen { "tonic2" } else { "tonic" });
+    entry(a.resident, &path).map(|bytes| TonicFile { path, bytes })
+}
+
+/// Settings of the car's bundle, later files overriding earlier ones: `_StateEngine/<AudioFile>.xml` lists them; without it the shared
 /// `Engine_States.xml` and the type file are used.
 pub fn engine_settings(a: &Archives, car: &str) -> (Vec<(String, f32)>, Vec<String>) {
     let base = "audio/tonic/";
-    let short = car.replacen("musclecar", "muscle", 1);
+    let short = audio_file(a, car).unwrap_or_else(|| car.replacen("musclecar", "muscle", 1).to_ascii_lowercase());
     let listed = entry(a.resident, &format!("{base}_stateengine/{short}.xml")).map(|b| bundle_files(&String::from_utf8_lossy(&b)));
     let files: Vec<String> = listed.unwrap_or_else(|| vec!["_cartypespecific/engine_states.xml".into(), format!("_cartypespecific/{}_states.xml", car_type(car))]);
     let mut settings = Vec::new();
@@ -61,9 +89,24 @@ pub fn engine_settings(a: &Archives, car: &str) -> (Vec<(String, f32)>, Vec<Stri
 
 impl Feeder {
     pub fn new(a: &Archives, car: &str) -> Feeder {
+        Feeder::with_layout(a, car, false)
+    }
+
+    /// `split_screen` selects the 21 kHz banks the original loads when two players share the screen.
+    pub fn with_layout(a: &Archives, car: &str, split_screen: bool) -> Feeder {
         let (settings, sources) = engine_settings(a, car);
-        let table = GearTable::from_settings(|n| settings.iter().rev().find(|(k, _)| k == n).map(|x| x.1)).unwrap_or_else(fallback_table);
-        Feeder { model: EngineModel::new(table), prev_vel: None, airborne: 0, sources, last_vy: 0.0 }
+        let get = |n: &str| settings.iter().rev().find(|(k, _)| k == n).map(|x| x.1);
+        let table = GearTable::from_settings(get).unwrap_or_else(fallback_table);
+        let tuning = Tuning::from_settings(get);
+        Feeder { model: EngineModel::new(table), tonic: tonic_file(a, car, split_screen), tuning, prev_vel: None, airborne: 0, sources, last_vy: 0.0 }
+    }
+
+    /// The granular engine of the car at `out_rate`, or `None` (no bank, unreadable bank) so that the caller keeps the stand-in.
+    pub fn grain_engine(&self, out_rate: u32) -> Option<GrainEngine> {
+        let f = self.tonic.as_ref()?;
+        let mut e = GrainEngine::from_tonic_bytes(&f.bytes, out_rate)?;
+        e.tuning = self.tuning.clone();
+        Some(e)
     }
 
     /// `throttle` is the driver's input of this tick; `cues` are the powerplay audio entries started since the last feed.

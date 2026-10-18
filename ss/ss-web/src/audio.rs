@@ -1,12 +1,14 @@
 //! Sound in the browser (docs/42 section 5.5). The simulation runs in a worker, which has no `AudioContext`, so the worker side ([`Tx`])
 //! turns each tick into an `ss_audio::feed::Feed` and broadcasts it, and the page side (`audio_*` exports) owns the context: a
-//! `ScriptProcessorNode` pulls blocks from `ss_audio::game::GameAudio`. Only synthesised stand-ins play (the banks are not in the
-//! four archives the page receives).
+//! `ScriptProcessorNode` pulls blocks from `ss_audio::game::GameAudio`. The FMOD banks are not in the four archives the page receives,
+//! so the sounds are synthesised stand-ins, except the engine: the worker also sends the car's Tonic bank (`Uint8Array`, preceded by
+//! a tuning message whose first float is -1) and the page plays the granular engine from it (docs/42 section 6.5).
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::Arc;
 use ss_audio::feed::Feed;
 use ss_audio::game::{GameAudio, SoundSet};
+use ss_audio::grain::{GrainEngine, Tuning};
 use ss_audio::music::Music;
 use ss_sandbox::audio::Feeder;
 use ss_sandbox::{Archives, Session};
@@ -16,6 +18,9 @@ use web_sys::{AudioContext, AudioProcessingEvent, BroadcastChannel, ScriptProces
 
 pub const CHANNEL: &str = "ss-audio";
 const BLOCK: u32 = 2048;
+/// The page may open its context after the worker started, so the bank is sent again every 300 ticks, 12 times at most.
+const BANK_EVERY: u32 = 300;
+const BANK_SENDS: u32 = 12;
 
 /// Worker side: one feed per tick, sent as one `Float32Array` per update: `[n, len_0, feed_0..., len_1, feed_1...]`.
 pub(crate) struct Tx {
@@ -23,11 +28,13 @@ pub(crate) struct Tx {
     chan: Option<BroadcastChannel>,
     batch: Vec<f32>,
     n: u32,
+    ticks: u32,
+    sent: u32,
 }
 
 impl Tx {
     pub(crate) fn new(a: &Archives, car: &str) -> Tx {
-        Tx { feeder: Feeder::new(a, car), chan: BroadcastChannel::new(CHANNEL).ok(), batch: vec![0.0], n: 0 }
+        Tx { feeder: Feeder::new(a, car), chan: BroadcastChannel::new(CHANNEL).ok(), batch: vec![0.0], n: 0, ticks: 0, sent: 0 }
     }
 
     pub(crate) fn after_tick(&mut self, s: &Session, throttle: f32) {
@@ -40,6 +47,16 @@ impl Tx {
     }
 
     pub(crate) fn flush(&mut self) {
+        if let (Some(t), Some(c)) = (&self.feeder.tonic, &self.chan) {
+            if self.sent < BANK_SENDS && self.ticks % BANK_EVERY == 0 {
+                let mut m = vec![-1.0];
+                m.extend(self.feeder.tuning.to_floats());
+                let _ = c.post_message(&js_sys::Float32Array::from(&m[..]));
+                let _ = c.post_message(&js_sys::Uint8Array::from(&t.bytes[..]));
+                self.sent += 1;
+            }
+        }
+        self.ticks += 1;
         if self.n > 0 {
             self.batch[0] = self.n as f32;
             if let Some(c) = &self.chan {
@@ -69,8 +86,52 @@ struct Page {
     counters: Arc<Counters>,
 }
 
+/// What the worker sent for the engine, kept until the context exists.
+#[derive(Default)]
+struct Pending {
+    bank: Option<Vec<u8>>,
+    tuning: Option<Tuning>,
+    installed: bool,
+}
+
 thread_local! {
     static PAGE: RefCell<Option<Page>> = const { RefCell::new(None) };
+    static PENDING: RefCell<Pending> = RefCell::new(Pending::default());
+}
+
+/// Builds the granular engine once both the context and the bank are there; an unreadable bank leaves the stand-in.
+fn install_engine() {
+    let Some((bytes, tuning)) = PENDING.with(|p| {
+        let p = p.borrow();
+        (!p.installed).then(|| p.bank.clone().map(|b| (b, p.tuning.clone().unwrap_or_default()))).flatten()
+    }) else {
+        return;
+    };
+    let done = PAGE.with(|p| {
+        let mut p = p.borrow_mut();
+        let Some(p) = p.as_mut() else { return false };
+        let rate = p.ctx.sample_rate() as u32;
+        if let Some(mut e) = GrainEngine::from_tonic_bytes(&bytes, rate) {
+            e.tuning = tuning;
+            p.game.use_grain_engine(e, "tonic");
+        }
+        true
+    });
+    if done {
+        PENDING.with(|p| p.borrow_mut().installed = true);
+    }
+}
+
+/// The car's Tonic bank (`Audio/Tonic/_OutputFiles/<car>.tonic`) from the worker; later copies are ignored.
+#[wasm_bindgen]
+pub fn audio_bank(bytes: &[u8]) {
+    PENDING.with(|p| {
+        let mut p = p.borrow_mut();
+        if !p.installed {
+            p.bank = Some(bytes.to_vec());
+        }
+    });
+    install_engine();
 }
 
 fn now_ms() -> f64 {
@@ -124,12 +185,17 @@ pub fn audio_start() -> Result<String, JsError> {
     let _ = ctx.resume();
     let state = format!("{:?}", ctx.state());
     PAGE.with(|p| *p.borrow_mut() = Some(Page { ctx, _node: node, _cb: cb, game, counters }));
+    install_engine();
     Ok(format!("started, {rate} Hz, block {BLOCK}, state {state}"))
 }
 
 /// A batch from [`Tx::flush`]; ignored until [`audio_start`] has run.
 #[wasm_bindgen]
 pub fn audio_feed(batch: &[f32]) {
+    if batch.first().is_some_and(|&n| n < 0.0) {
+        PENDING.with(|p| p.borrow_mut().tuning = Tuning::from_floats(&batch[1..]));
+        return;
+    }
     PAGE.with(|p| {
         let mut p = p.borrow_mut();
         let Some(p) = p.as_mut() else { return };
@@ -175,7 +241,7 @@ pub fn audio_stats() -> String {
             let c = &p.counters;
             let cb = c.callbacks.load(Relaxed);
             format!(
-                "{{\"started\":true,\"state\":\"{:?}\",\"sample_rate\":{},\"block\":{BLOCK},\"callbacks\":{cb},\"frames\":{},\"mix_us_mean\":{:.1},\"mix_us_max\":{},\"deadline_misses\":{},\"feeds\":{},\"updates\":{},\"cues\":{:?}}}",
+                "{{\"started\":true,\"state\":\"{:?}\",\"sample_rate\":{},\"block\":{BLOCK},\"callbacks\":{cb},\"frames\":{},\"mix_us_mean\":{:.1},\"mix_us_max\":{},\"deadline_misses\":{},\"feeds\":{},\"updates\":{},\"cues\":{:?},\"engine\":\"{}\"}}",
                 p.ctx.state(),
                 p.ctx.sample_rate(),
                 c.frames.load(Relaxed),
@@ -184,7 +250,8 @@ pub fn audio_stats() -> String {
                 c.misses.load(Relaxed),
                 c.feeds.load(Relaxed),
                 p.game.stats.updates,
-                p.game.stats.played
+                p.game.stats.played,
+                if PENDING.with(|q| q.borrow().installed) { "tonic" } else { "stand-in" }
             )
         }
     })
