@@ -515,6 +515,19 @@ impl Car {
         self.sim.f.grip_scale = 1.0;
     }
 
+    /// Puts the stopped car with its origin at `origin` and the frame `rot`: velocities cleared, rays re-placed, mode machine reset (`reset_mode`).
+    pub fn respawn(&mut self, world: &mut World, origin: V3, rot: Quat) {
+        let (id, com) = (self.body, self.spec.com);
+        self.com_local = com;
+        world.set_transform(id, Tf { pos: origin + rot.rotate(com), rot });
+        world.set_velocity(id, V3::ZERO, V3::ZERO);
+        self.sim.place(&BodyAdapter { world, id, com_local: com }, self.spec.hubs);
+        self.prev_motion = (V3::ZERO, V3::ZERO);
+        self.toi_types.clear();
+        self.reset_mode();
+        world.set_phantom_aabb(self.phantom, aabb_of(self.sim.phantom_box));
+    }
+
     /// [`Car::update`] with the mode state machine running (needs [`Car::enable_crash`]); `rng` is the generator at `0xd48974`.
     pub fn update_with_crash(&mut self, world: &mut World, controls: &Controls, materials: &dyn MaterialMap, dt: f32, rng: &mut Lcg) -> Report {
         self.run(world, controls, materials, dt, Some(rng))
