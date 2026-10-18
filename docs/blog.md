@@ -7,10 +7,11 @@
 Split/Second (2010) is a racing game in which the track itself is a weapon: pull a trigger and a tower falls on the car behind. The game
 was loved, and its online servers are gone (outside knowledge, not something the analysis measured). The project started from a wish to play it again
 with a recent controller, any resolution and a level editor, and grew into something slower and more interesting: a documented reading of the
-shipped Windows executable, without the source code and **without ever starting the game**.
+shipped Windows executable, without the source code and **without starting the game for the analysis itself**.
 
 That last point matters. Everything below comes from reading files on disk: the 14 MB `SplitSecond.exe`, the 42 archives next to it, and tables
-exported from a disassembler. Nothing was run, dumped or unprotected. A statement about what the game *does* is therefore a reading of what the code
+exported from a disassembler. Nothing was dumped, patched or unprotected. Since 2026-10-18 the unmodified original may also be observed from outside
+(window captures, synthetic key presses, file listings; chapter-level facts tagged as observed), never with a debugger or an injection. A statement about what the game *does* is therefore a reading of what the code
 *says*, and each one in the review carries a tag: measured by a check, inferred, or unknown.
 
 ## How an AI-assisted analysis stays honest

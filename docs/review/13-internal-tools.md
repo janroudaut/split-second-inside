@@ -7,7 +7,7 @@ options? In other words: what is **live** and what is **dead code**?
 
 **Tags.** **[obs]** = measured by [`specs/checks/check_tools.py`](../../specs/checks/check_tools.py) (67 assertions, about 7 s, all
 pass) and by [`specs/checks/check_params_parser.py`](../../specs/checks/check_params_parser.py) (34 assertions: parser, lexer, run-time names, write path); **[inf]** = deduced from the disassembly or from names, not locked by a check; **[?]** = unknown. Addresses are those
-of the executable on disk; the game was never run (static analysis only). The names `Tweak…`, `NServer::…`,
+of the executable on disk; the analysis is static (since 2026-10-18 the original may be observed from outside, without debugger or injection; nothing in this chapter depends on it). The names `Tweak…`, `NServer::…`,
 `Oats::…`, `Catnip` come from the type information (RTTI) and the strings of the exe, not from an original source.
 
 ---
