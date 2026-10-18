@@ -1,0 +1,79 @@
+# 43 — The in-race HUD (task P12)
+
+Code: `ss/ss-hud` (new crate), `ss/ss-gfx-vm/src/render.rs` (display-list snapshot), `ss/ss-render/src/overlay.rs` (overlay pass), `ss/ss-sandbox/src/hud.rs` (feed from the sandbox `Hud`). Tools: `ss/ss-hud/examples/{render_hud,race_frame}.rs`, `tools/ref/hud_fit.py`. Check: `specs/checks/check_hud.py`. Marks: **[obs]** measured, **[inf]** inferred, **[?]** not verified.
+
+## 1. Result in one paragraph
+
+**[obs]** The in-race HUD is five GFx movies of `resident.ark`, executed by `ss-gfx-vm` and drawn by a CPU rasteriser (`ss-hud`) into a layered canvas that `ss-render::overlay` blends over the colour target. With the feed of section 3 the infobar shows `8E /8` and `TR 1/3` with the red and cyan glows of the original; on one original screenshot (2560 x 1600) the bright core of the position block has the bounding box x 973..1029, y 1236..1283 and the render x 968..1029, y 1236..1284 after fitting the placement on that same frame (a fit, not an independent check). **Not** shown: every bitmap (brackets, backers, the whole power ring art): the pixels of `ui/hud/textures/hud.textures` were not found (section 4). The 2D message (`À 25.7s DE LA 7E PLACE`) does not render (section 7).
+
+## 2. Assets
+
+| Item | Archive path (hash h*31) | Content |
+|---|---|---|
+| `ui/hud/dialsinfo.gfx` | `2eb23869` | infobar: position, lap, action, timers, scores (stage 1024 x 512 px, 30 fps) |
+| `ui/hud/dialspower.gfx` | `9332dae0` | power-play gauge: three levels, ring of segments (768 x 384 px) |
+| `ui/hud/hud.gfx` | `e20ad1ef` | 2D messages, wrong way, tutorial subtitle, debug (1280 x 720 px) |
+| `ui/hud/timeroverlay.gfx`, `powerplayicons.gfx`, `hud_playername*.gfx`, `chopperbattleicons.gfx`, `debughud.gfx` | resident | other elements, not driven here |
+| `ui/fonts/gfxfontlib.gfx` | `48533c4e` | **[obs]** the shared font library the movies import as `../Fonts/gfxfontlib.swf`: 20 `DefineFont3`, 243 glyphs each; `$HudFontB` = `PositecBold-Italic` (id 17), `$HudFontA` = `Positec-Italic` (id 20) |
+| `ui/hud/textures/hud.textures` | `0fd414f3` | SXET of 116 `_DXT5` / `_RAW` names with 1 x 1 stubs; 116 more entries carry the real sizes |
+| `ui/hud/params/3d_hud.params`, `gamemodehuds/*.params` | resident | placement data (section 5) |
+
+**[obs]** Both names are new: `ui/hud/textures/hud.textures` and `ui/fonts/gfxfontlib.gfx` hash into `resident.ark` (they were found with the `%s.textures` rule of the exe strings `Resident|UI/Bootup/Textures/Bootup`, `UI/HUD/Textures`). This corrects docs/28 §2.1, docs/31 §8 and review/10 §3.1 ("gfxfontlib not shipped"): it is shipped, under `ui/fonts/`.
+
+## 3. The feed from the exe
+
+**[obs]** A command is a typed handle `Gfx..._T` (docs/review/10 §4) invoked by name on the movie; element constructors and update functions (Ghidra, `0x467c80` / `0x467dc0` / `0x45ab30` = push argument / invoke):
+
+| Element | Constructor | Updater | What it does |
+|---|---|---|---|
+| position (`cPositionElement`) | `0x560c60` | `0x560ea0` (set position), `0x560f80` (set number of racers), `0x561050` (resend) | fields `+0x184` position, `+0x188` racers; formats the number with `%d` and the suffix key `TEXT_POSITION_%d_SUFFIX` (`0x4dd5e0`: the suffix is looked up by `0xa15bf0`); suffix cleared for language 7; calls `SetPosition(number, suffix)`, `SetNumRacers(n)`, `PositionShow` |
+| lap (`cLapElement`) | `0x56b080` | `0x56b230` (current lap, field `+0x124`), `0x56b1e0` (laps total, `+0x98`) | `SetLap(n)`, `SetNumLaps(n)`, `LapShow`; the label is the movie's own `TEXT_LAP` placeholder, translated by the localiser |
+| action (`cActionElement`) | `0x55f300` | `0x55fbf0` (per frame state machine over four sub-actions) | `SetActionText(str)`, `SetActionScore`, `ActionIn/Out/RePulse/Show/Hide`; keys `TEXT_DRAFT`, `TEXT_DRIFT`, `TEXT_JUMP`, `TEXT_EVADE` |
+| power bar (`cPowerBarElement`) | `0x566370` | `0x565e40` (drains a ring of queued events at `+0x808/+0x80c`, a switch over event codes 1..0x1b, each one an invoke) | `SetPowerLevel1..3(0..100)`, `PowerBarShow`, `ChaseCamPowerBarShow`, `PowerUsedLevelN`, ... |
+| infobar (`cInfoBarComponent`) | `0x568330`, `0x565090` | | `InfoBarShow`, `SetMode(0..4)` (`INFORBAR_MODE_NORMAL`..`FREESTYLE`), `SwitchOnDials` |
+| message (`cMessageElement`) | `0x570570` | `0x5702e0`, `0x570900` | `Set2DMessageText`, `SetIsPositiveMessage`, `Show2DMessage`, `ShowNewMessage(text, mode)` |
+
+`ss-hud::feed::HudMovies` reproduces the calls: start-up `SetMode 0`, `SwitchOnDials`, the hide calls of the elements the mode does not use (`GameModeHUDs/quickrace.params` `Enable ... Element`), the three `...PositionOverride(x, y)` of the Chase section (`Position 0.1375/0.5`, `Lap 0.6914/0.5`, `Action 0.25/0.5336`; the movie maps them to `_x = -256 + 512 x`, `_y = -128 + 256 y`), then per change `SetNumRacers`, `SetPosition`, `SetNumLaps`, `SetLap`, `SetActionText`, `SetPowerLevelN`. **[inf]** The set of hide calls and their order is not read from the exe. There is no numeric speedometer: none of the 324 commands carries a speed.
+
+**[obs]** The local language comes from `ssversion.ini` `[LOCALISATION] LANG` (`0x78a500`, default 1; 2 in this install, French). Strings live in seven `DICT` files of `resident.ark` (`out/resident/_unnamed/{9ffa88c5,69b0ab81,0bbc887d,1c505fd5,332da382,5bc9e3ea,879ad671}.txt`, one per language): header `'DICT'`, 8192 (hash table size), seed `0xf5e9b889`, ..., 2,144 entries of 12 bytes, then the string pool. **[obs]** The key hash is Bob Jenkins' `lookup2` (golden ratio `0x9e3779b9`) over the lower-cased key with that seed (`0xa15bb0`, `0xa180b0`): 444 of the 488 `TEXT_...` keys of the exe have an entry. **[?]** The meaning of the entry's offset field is not solved (the offsets do not index the pool linearly), so the strings are not read from the files: `Labels::french()` holds `TR`, `E`, `DÉRAPAGE` taken from the original's screenshots, `Labels::english()` is a guess.
+
+## 4. The renderer
+
+```mermaid
+flowchart LR
+  vm["ss-gfx-vm<br/>Vm::render_nodes"] --> n["Node: kind, world matrix, colour transform,<br/>blend, masks, filters"]
+  n --> r["ss-hud Movie::render<br/>coverage accumulation, fills, strokes, glyphs,<br/>masks, glow / shadow / blur"]
+  r --> c["Canvas: over (premultiplied), add, mul"]
+  c --> o["ss-render overlay pass<br/>ONE / INVSRCALPHA, then ONE / ONE"]
+```
+
+- **VM side [obs]**: `Clip` now keeps the raw matrix (skew: 2,622 skewed placements in `dialspower`), the colour transform, blend mode, mask range (`clip_depth`) and filters of its placement (`PlaceState`); `dump_tree` and the golden traces are unchanged.
+- **Shapes**: edges regrouped per fill style (fill1 forward, fill0 reversed), exact signed-area coverage (`raster.rs`, tests), nonzero winding approximated by `min(|sum|, 1)`. Solid, linear and radial gradients are drawn; strokes are quads of at least one pixel.
+- **Text**: `DefineEditText` laid out with `DefineFont3` advances (em 20480 units), alignment, wrap, gutter 2 px; HTML tags are stripped by the VM.
+- **Filters**: glow, drop shadow and blur (box blur, passes) on a private canvas; a filtered ancestor applies to each of its leaves **[inf]**. Glow `0xff0c00` blur 10 strength 2 passes 2 is what makes the red `8`.
+- **Blend modes [obs]**: the shipped HUD movies use Normal (1) and Add (8) and one Screen (4); the 15 rows of docs/35 §9 map to three layers: Multiply to `mul`, Add / Subtract to `add`, the rest to `over`, with Screen, Difference, Invert, Overlay and HardLight drawn as Normal exactly as the exe's table does. Lighten, Darken, Alpha and Erase are approximated as Normal **[inf]** (no shipped movie uses them).
+- **Bitmaps [?]**: `hud.textures` holds 1 x 1 stubs; its second half of entries has the real sizes (256 x 128 DXT5 ...) but the pixel data is in no extracted `.bin` (the 87 resident DDS files and the 3,025 `.bin` files were searched by size and by name hashes; the entry hash is not `h*31` of any name tried). `Options::bitmap_placeholder` draws a flat tint for layout checks; by default bitmap fills are left undrawn. 56 bitmap fills are skipped in the infobar frame, 50 in the power ring.
+- **Overlay pass**: `ss-render/overlay.rs` uploads the two layers as RGBA8 textures and draws two fullscreen triangles; blend states follow the exe's Normal and Add rows. The canvas is rasterised on the CPU at the target size every frame (ceiling: at 2560 x 1600 this is a full-canvas pass; a dirty rectangle is the upgrade).
+
+## 5. Placement
+
+**[obs]** The infobar is a 3D component (`3d_hud.params`, section `Chase/Infobar`: position mode 2, distance 0.5273, fixed scale 2.32, Y offset 0.6): in the original it is a textured quad behind the car, so it is projected. **[inf]** The sandbox does not project it: `hud.rs` places the 1024 x 512 movie with its centre at (0.5, 0.7753) of the frame and 1.76 / 1600 of the frame height per movie pixel, fitted on `scratchpad/ref/f_001.png` (a 2560 x 1600 chase view on the grid). Fit result **[obs]**: bright cores of the position block agree within 5 px in x and 1 px in y; the lap block is not compared (its Add-blend text is dimmer on a flat background). Perspective (Dial TiltOffset, Perspective Fake) is not modelled.
+
+## 6. Front-end menus
+
+The menus use the same format (`ui/frontend/flash/*.gfx`, 33 movies, plus the typed `as...` commands of review/10 §4); they need the pieces of this crate plus: the missing movie features of docs/31 §8 (`textWidth`, `_width`, `loadMovie`, several movies), the bitmaps of `FE_*` texture banks (`8ffc02ac`, `b51ef6db`: the latter holds `_RAW` images with pixels), keyboard focus and the `FSCommand` handlers. Navigation is a later task.
+
+## 7. Open **[?]**
+
+- Bitmap pixels of `hud.textures` (section 4); the `DICT` offset semantics (section 3).
+- `hud.gfx` messages: `ShowNewMessage` measures text through `textWidth` / `_width` (return 0 in the VM), so the backers draw and the text does not.
+- The countdown is not in the HUD movies (no countdown function in any of them); the red/green lights are in the level.
+- Power-play prompts (`powerplayicons.gfx`, `Hud2DPPHighlight`), timers and the split-screen sections are not fed.
+- The window path of `ss-native` does not draw the HUD (offscreen `--png N --hud` does): the call is in `ss-sandbox/src/offscreen.rs`.
+- Original screenshots with the `DÉRAPAGE` label were not found among the captured frames; the label is rendered but not compared.
+
+## 8. Mistakes
+
+1. **"gfxfontlib.swf not shipped"** (docs/28, docs/31, review/10): the file is `ui/fonts/gfxfontlib.gfx` in `resident.ark`; found only when the `%s.textures` naming rule was applied to `UI/HUD/Textures`.
+2. **Overlay compared on a screenshot that already contained the HUD**: the first fit picture double-drew; the comparison now uses the HUD on a flat background.
+3. **Position fitted from red glow pixels**: the thresholded glow bbox is not the glyph; the bright core (min channel > 235) is used instead (`tools/ref/hud_fit.py`).

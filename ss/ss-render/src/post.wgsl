@@ -123,3 +123,40 @@ fn fs_tonemap(in: VsOut) -> @location(0) vec4<f32> {
     }
     return vec4<f32>(c, v.a);
 }
+
+@fragment
+fn fs_cube_blend(in: VsOut) -> @location(0) vec4<f32> {
+    let a = tap(tex_a, in.uv).rgb;
+    let b = tap(tex_b, in.uv).rgb;
+    return vec4<f32>(a + u.c[0].x * (b - a), 1.0);
+}
+
+fn smooth_ramp(t: f32) -> f32 {
+    return (3.0 - 2.0 * t) * t * t;
+}
+
+@fragment
+fn fs_grade(in: VsOut) -> @location(0) vec4<f32> {
+    let s0 = tap(tex_a, in.uv);
+    let src = clamp(s0.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
+    let slice_tc = u.c[0].z;
+    let sc = u.c[1].x;
+    let bs = src.b * sc;
+    let f = fract(bs / slice_tc);
+    let k = bs - f * slice_tc;
+    let uc = src.r * sc * slice_tc + k + u.c[0].w;
+    let v = src.g * sc;
+    let lo = tap(tex_b, vec2<f32>(uc, v)).rgb;
+    let hi = tap(tex_b, vec2<f32>(uc + slice_tc, v)).rgb;
+    let cubed = src + u.c[0].x * (mix(lo, hi, f) - src);
+    let tinted = mix(cubed, u.c[2].rgb, u.c[2].w);
+    var s = 1.0;
+    if u.c[3].x > 0.0 {
+        let t = clamp((in.uv.y - u.c[6].y) / u.c[6].w / u.c[3].x, 0.0, 1.0);
+        s = pow(smooth_ramp(t), u.c[3].y);
+    }
+    let graded = mix(tinted, cubed, s);
+    let p = ((in.uv - u.c[6].xy) / u.c[6].zw - vec2<f32>(0.5)) * u.c[5].xy;
+    let w = smooth_ramp(clamp((length(p) - u.c[5].z) / (u.c[5].w - u.c[5].z), 0.0, 1.0));
+    return vec4<f32>(mix(graded, u.c[4].rgb, w), 1.0);
+}

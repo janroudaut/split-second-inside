@@ -41,6 +41,7 @@ flowchart TD
 | `ss-audio` | Playback core, no I/O and no dependency: mixer (voices, loops, resampling, pan), 3D positioning, event/parameter model with curves, gear-table engine sound, `AudioBackend` trait; the `cpal` backend is in `ss-native` (feature `audio`, Windows). `docs/42`. |
 | `ss-gfx-formats` | Decoder for the Scaleform GFx movies (tags, ActionScript 1/2 bytecode), bytes in, no drawing. `docs/28`. |
 | `ss-gfx-vm` | ActionScript 1/2 virtual machine for the GFx movies on top of `ss-gfx-formats`, no rendering. Documentation chapter pending **[?]**. |
+| `ss-hud` | In-race HUD: executes the GFx movies with `ss-gfx-vm` and draws the display list on a CPU canvas (coverage accumulation, glyphs of `gfxfontlib`, gradients, masks, glow / shadow / blur filters, the blend layers of docs/35); `feed.rs` makes the calls the exe makes (position, laps, action, power levels). `docs/43`. |
 | `ss-display` | Display plan from a user setting and a capability report; adapter ranking with a hybrid-laptop policy. `docs/32`. |
 | `ss-ai` | AI as pure logic: manager update order, drivers, difficulty data, rubber banding, control output. `docs/30` (pending **[?]**). |
 | `ss-materials` | Material data from bytes: `IRDS` records, `RDHS` schemas, `CXF` shader libraries, the link from a model's material key to a vertex+pixel bytecode pair with bindings by name; the render states the exe sets per pass, the vertex-declaration maps and the matching of a declaration to a vertex shader (`render_state`). `docs/33`, `docs/35`. |

@@ -134,6 +134,7 @@ fn params(tone: Tone) -> PostParams {
         exp: ExpLum { rate: 0.5, mix: 0.7, mul: 1.1, add: 0.05 },
         bright: Bright { exposure: e, threshold: 0.1, tone: [0.8, 0.9, 1.0] },
         tone,
+        grade: None,
         blur_passes: 1,
         blur_sigma: 2.0,
     }
@@ -223,6 +224,7 @@ fn settled_exposure_follows_key_over_average() {
         exp: ExpLum { rate: 0.1, mix: 1.0, mul: hi.powf(-0.1), add: 0.0 },
         bright: Bright { exposure, threshold: 10.0, tone: [1.0; 3] },
         tone: Tone { exposure, curve: Curve::Reinhard { white: 1e9 }, bloom_curve: None, gamma: false },
+        grade: None,
         blur_passes: 1,
         blur_sigma: 1.0,
     };
@@ -235,4 +237,27 @@ fn settled_exposure_follows_key_over_average() {
     assert!((l - want).abs() < 0.05 * want, "luminance texel {l}, expected {want}");
     let got = read(&g, &out, 4)[0] as f32 / 255.0;
     assert!((got - key / (1.0 + key)).abs() < 0.01, "grey 0.8 must come out at the key through the curve: {got}");
+}
+
+fn grade(blend: f32) -> ss_render::post::Grade {
+    ss_render::post::Grade { input_blend: blend, gradient: [0.0; 4], gradient_band: [0.0, 1.0], vignette_colour: [0.0; 3], vignette: [0.0, 0.0, 10.0, 10.0], cube_blend: 0.0 }
+}
+
+#[test]
+fn grade_pass_cube_lookup_and_passthrough() {
+    let Some(g) = gpu() else { return };
+    let src = texture(&g, wgpu::TextureFormat::Rgba8Unorm, 8, 8);
+    clear(&g, &src.create_view(&Default::default()), [0.25, 0.5, 0.75, 1.0]);
+    let cube = texture(&g, wgpu::TextureFormat::Rgba8Unorm, 1024, 32);
+    clear(&g, &cube.create_view(&Default::default()), [0.2, 0.4, 0.6, 1.0]);
+    let out = texture(&g, wgpu::TextureFormat::Rgba8Unorm, 8, 8);
+    let mut post = PostChain::new(&g.device);
+    for (blend, want) in [(0.0, [0.25, 0.5, 0.75]), (1.0, [0.2, 0.4, 0.6])] {
+        let inp = Inputs { a: Some(&src.create_view(&Default::default())), b: Some(&cube.create_view(&Default::default())), ..Default::default() };
+        submit(&g, |e| post.draw(e, Pass::Grade, &grade(blend).pack(), &inp, &out.create_view(&Default::default()), wgpu::TextureFormat::Rgba8Unorm));
+        let px = read(&g, &out, 4);
+        for k in 0..3 {
+            assert!((px[k] as f32 / 255.0 - want[k]).abs() < 0.01, "blend {blend}: {:?}", &px[..4]);
+        }
+    }
 }

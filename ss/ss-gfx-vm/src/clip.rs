@@ -2,7 +2,7 @@
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use ss_gfx_formats::{ColorTransform, GfxFile, Matrix, Place};
+use ss_gfx_formats::{ColorTransform, Filter, GfxFile, Matrix, Place};
 
 use crate::def::{Char, Code, MovieDef, Op, Timeline, alpha_percent, decompose};
 use crate::host::{Arg, Host};
@@ -41,6 +41,20 @@ pub struct Clip {
     pub removed: bool,
     /// Drawing API calls in order: (method, arguments).
     pub draw: Vec<(String, Vec<f64>)>,
+    pub pl: PlaceState,
+}
+
+/// What the display list placed on the clip and the clip properties cannot hold: the full matrix (skew), the colour
+/// transform, the blend mode and the mask range of the `PlaceObject2/3`.
+#[derive(Clone, Default)]
+pub struct PlaceState {
+    pub matrix: Option<Matrix>,
+    pub cx: Option<ColorTransform>,
+    pub blend: u8,
+    pub clip_depth: Option<u16>,
+    pub filters: Vec<Filter>,
+    /// (xscale, yscale, rotation) decomposed from `matrix`; a script write that changes them recomposes the matrix.
+    pub dec: (f64, f64, f64),
 }
 
 /// Placement attributes that may or may not be present in a `PlaceObject2`.
@@ -48,6 +62,9 @@ pub struct Clip {
 pub struct Xf {
     pub matrix: Option<Matrix>,
     pub cx: Option<ColorTransform>,
+    pub blend: Option<u8>,
+    pub clip_depth: Option<u16>,
+    pub filters: Vec<Filter>,
 }
 
 #[derive(Clone)]
@@ -165,6 +182,20 @@ impl<H: Host> Vm<H> {
         let cl = self.clip_mut(c);
         if let Some(m) = &xf.matrix {
             (cl.x, cl.y, cl.xscale, cl.yscale, cl.rotation) = decompose(m);
+            cl.pl.matrix = Some(*m);
+            cl.pl.dec = (cl.xscale, cl.yscale, cl.rotation);
+        }
+        if xf.cx.is_some() {
+            cl.pl.cx = xf.cx;
+        }
+        if let Some(b) = xf.blend {
+            cl.pl.blend = b;
+        }
+        if xf.clip_depth.is_some() {
+            cl.pl.clip_depth = xf.clip_depth;
+        }
+        if !xf.filters.is_empty() {
+            cl.pl.filters = xf.filters.clone();
         }
         if let Some(a) = xf.cx.as_ref().and_then(alpha_percent) {
             cl.alpha = a;
@@ -227,6 +258,7 @@ impl<H: Host> Vm<H> {
             from_timeline,
             removed: false,
             draw: Vec::new(),
+            pl: PlaceState::default(),
         });
         self.apply_xf(id, xf);
         if let Some(p) = parent {
@@ -265,7 +297,7 @@ impl<H: Host> Vm<H> {
     }
 
     fn place_xf(p: &Place) -> Xf {
-        Xf { matrix: p.matrix, cx: p.color_transform }
+        Xf { matrix: p.matrix, cx: p.color_transform, blend: p.blend_mode, clip_depth: p.clip_depth, filters: p.filters.clone() }
     }
 
     fn run_frame_ops(&mut self, c: ClipId, frame: u32, actions: bool) {
@@ -332,6 +364,11 @@ impl<H: Host> Vm<H> {
                             if let Some(o) = old {
                                 s.xf.matrix = s.xf.matrix.or(o.xf.matrix);
                                 s.xf.cx = s.xf.cx.or(o.xf.cx);
+                                s.xf.blend = s.xf.blend.or(o.xf.blend);
+                                s.xf.clip_depth = s.xf.clip_depth.or(o.xf.clip_depth);
+                                if s.xf.filters.is_empty() {
+                                    s.xf.filters = o.xf.filters;
+                                }
                                 s.name = s.name.or(o.name);
                             }
                             st.insert(p.depth, s);
@@ -488,6 +525,7 @@ impl<H: Host> Vm<H> {
             from_timeline: false,
             removed: false,
             draw: Vec::new(),
+            pl: PlaceState::default(),
         });
         ClipId(self.clips.len() as u32 - 1)
     }

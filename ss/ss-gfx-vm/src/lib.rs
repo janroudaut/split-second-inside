@@ -9,6 +9,7 @@ mod clip;
 mod def;
 mod host;
 mod interp;
+mod render;
 mod runner;
 #[cfg(test)]
 mod tests;
@@ -16,6 +17,7 @@ mod value;
 mod vm;
 
 pub use clip::Kind;
+pub use render::{Node, NodeKind};
 pub use host::{Arg, Event, Host, Recorder};
 pub use runner::{Run, run, scenario};
 pub use value::{ClipId, ObjId, Value, num_to_string, str_to_num};

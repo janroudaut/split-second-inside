@@ -16,11 +16,13 @@ pub struct Config {
     pub view: ViewMode,
     pub rate: DisplayRate,
     pub hz: f32,
+    /// Draws the race HUD (`Options::race` must be on).
+    pub hud: bool,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Config { size: (1280, 720), frames: 120, every: 60, view: 0, rate: DisplayRate::Hz60, hz: 60.0 }
+        Config { size: (1280, 720), frames: 120, every: 60, view: 0, rate: DisplayRate::Hz60, hz: 60.0, hud: false }
     }
 }
 
@@ -47,6 +49,7 @@ struct Host<'a> {
     target: wgpu::Texture,
     script: &'a Script,
     cfg: &'a Config,
+    hud: Option<crate::hud::HudLayer>,
     frame: u32,
     prev: Option<Vec<u8>>,
     shots: Vec<Shot>,
@@ -63,12 +66,20 @@ impl DisplayHost for Host<'_> {
     }
     fn render(&mut self, alpha: f32) {
         self.frame += 1;
+        if let (Some(h), Some(d)) = (&mut self.hud, self.session.sim.hud()) {
+            h.update(&d, 1.0 / f64::from(self.cfg.hz));
+        }
         if self.frame % self.cfg.every.max(1) != 0 && self.frame != self.cfg.frames {
             return;
         }
         let (cam, car) = self.session.frame(alpha);
         let view = self.target.create_view(&Default::default());
         self.visual.render(self.device, self.queue, &view, &cam, &car, self.cfg.view);
+        if let Some(h) = &mut self.hud {
+            let mut enc = self.device.create_command_encoder(&Default::default());
+            h.draw(self.queue, &mut enc, &view, self.cfg.size);
+            self.queue.submit([enc.finish()]);
+        }
         {
             let rgba = png::read_rgba(self.device, self.queue, &self.target);
             let lit = rgba.chunks_exact(4).filter(|p| p[0] | p[1] | p[2] != 0).count() as f32 / (rgba.len() / 4) as f32;
@@ -95,7 +106,8 @@ pub async fn run(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, o
         view_formats: &[],
     });
     let stats = visual.stats.clone();
-    let mut host = Host { device, queue, session, visual, target, script, cfg, frame: 0, prev: None, shots: Vec::new() };
+    let hud = if cfg.hud { Some(crate::hud::HudLayer::new(device, format, a.resident, ss_hud::feed::Labels::french())?) } else { None };
+    let mut host = Host { device, queue, session, visual, target, script, cfg, hud, frame: 0, prev: None, shots: Vec::new() };
     let mut lp = DisplayLoop::new(cfg.rate);
     while host.frame < cfg.frames {
         lp.frame(1.0 / cfg.hz, TICK_RATE_MAX, &mut host);

@@ -3,6 +3,7 @@ pub use wgpu;
 
 pub mod frame;
 pub mod graph;
+pub mod overlay;
 pub mod post;
 pub mod targets;
 

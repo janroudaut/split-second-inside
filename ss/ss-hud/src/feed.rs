@@ -1,0 +1,269 @@
+//! The engine side of the HUD: race data in, movie function calls out, the way the exe drives `DialsInfo`,
+//! `DialsPower` and `Hud` (docs/43 section 3).
+use ss_gfx_formats::GfxFile;
+use ss_gfx_vm::Arg;
+
+use crate::movie::{FontLib, Movie, Options, Stats};
+use crate::raster::{Canvas, Mat};
+
+/// What the game tells the HUD each frame.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct RaceHud {
+    pub position: u32,
+    pub racers: u32,
+    pub lap: u32,
+    pub laps: u32,
+    /// Charge of the three power levels, 0 to 100.
+    pub power: [f32; 3],
+    /// Action label (drift, near miss ...); `None` hides the element.
+    pub action: Option<String>,
+    /// 2D message text (`hud.gfx` `theMessage`).
+    pub message: Option<String>,
+}
+
+/// Localised strings the movies leave to the engine or to the translator (docs/43 section 6).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Labels {
+    pub lap: String,
+    /// Ordinal suffix of the position: first, second, third, other.
+    pub ordinal: [String; 4],
+}
+
+impl Labels {
+    pub fn english() -> Labels {
+        Labels {
+            lap: "LAP".into(),
+            ordinal: ["ST", "ND", "RD", "TH"].map(String::from),
+        }
+    }
+
+    /// Strings read off the original's French screenshots (`TR 1/3`, `8E`).
+    pub fn french() -> Labels {
+        Labels {
+            lap: "TR".into(),
+            ordinal: ["ER", "E", "E", "E"].map(String::from),
+        }
+    }
+
+    fn suffix(&self, n: u32) -> &str {
+        &self.ordinal[match n {
+            1 => 0,
+            2 => 1,
+            3 => 2,
+            _ => 3,
+        }]
+    }
+}
+
+/// Infobar functions that hide an element the race mode does not use (`Enable ... Element` = false in `GameModeHUDs`).
+const INFO_HIDE: &[&str] = &[
+    "ComboHide",
+    "ScoreHide",
+    "SecondaryScoreHide",
+    "TimerHide",
+    "TimerTargetHide",
+    "TargetBarrelHide",
+    "TargetPlayerNameHide",
+    "LivesHide",
+    "ElimTimerHide",
+    "ElimPosHide",
+    "DemoPosHide",
+    "DemoTimerHide",
+    "DistanceTravelledHide",
+    "DistanceTravelledTargetHide",
+    "NemesisMultiplierHide",
+    "LargeTimerHide",
+    "LargeScoreHide",
+    "ActionHide",
+];
+
+/// `hud.gfx` start-up calls: warm-up, then the debug, profile, tutorial, wrong-way and camera elements hidden.
+const MSG_INIT: &[&str] = &[
+    "WarmUp",
+    "PostWarmUp",
+    "DebugHide",
+    "ProfileHide",
+    "HideTutorialSubtitle",
+    "InstantHideWrongWay",
+    "CameraIconInstantHide",
+    "ConfigureTextFields",
+];
+
+/// Element positions of `GameModeHUDs/quickrace.params`, camera section Chase: fractions of the 512 x 256 infobar.
+pub const CHASE_QUICKRACE: Layout = Layout {
+    position: (0.1375, 0.5),
+    lap: (0.6914063, 0.5),
+    action: (0.25, 0.533594),
+};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Layout {
+    pub position: (f64, f64),
+    pub lap: (f64, f64),
+    pub action: (f64, f64),
+}
+
+pub struct HudMovies {
+    pub info: Movie,
+    pub power: Movie,
+    pub message: Movie,
+    labels: Labels,
+    last: RaceHud,
+    started: bool,
+}
+
+fn call(m: &mut Movie, name: &str, args: &[Arg]) {
+    let _ = m.vm.invoke(name, args);
+}
+
+impl HudMovies {
+    pub fn new(
+        info: &GfxFile,
+        power: &GfxFile,
+        message: &GfxFile,
+        lib: &FontLib,
+        labels: Labels,
+        layout: Layout,
+    ) -> HudMovies {
+        let mut h = HudMovies {
+            info: Movie::new(info, lib),
+            power: Movie::new(power, lib),
+            message: Movie::new(message, lib),
+            labels,
+            last: RaceHud::default(),
+            started: false,
+        };
+        h.start(layout);
+        h
+    }
+
+    fn start(&mut self, l: Layout) {
+        let (i, p) = (&mut self.info, &mut self.power);
+        call(i, "SetMode", &[Arg::Num(0.0)]);
+        call(p, "SetMode", &[Arg::Num(0.0)]);
+        call(i, "SwitchOnDials", &[]);
+        call(p, "SwitchOnDials", &[]);
+        for f in INFO_HIDE {
+            call(i, f, &[]);
+        }
+        call(
+            i,
+            "SetPositionPositionOverride",
+            &[Arg::Num(l.position.0), Arg::Num(l.position.1)],
+        );
+        call(
+            i,
+            "SetLapPositionOverride",
+            &[Arg::Num(l.lap.0), Arg::Num(l.lap.1)],
+        );
+        call(
+            i,
+            "SetActionPositionOverride",
+            &[Arg::Num(l.action.0), Arg::Num(l.action.1)],
+        );
+        call(i, "InfoBarShow", &[]);
+        call(i, "PositionShow", &[]);
+        call(i, "LapShow", &[]);
+        call(p, "PowerBarShow", &[]);
+        for f in MSG_INIT {
+            call(&mut self.message, f, &[]);
+        }
+        self.message
+            .vm
+            .set_path("theMessage._visible", &Arg::Bool(false));
+        call(p, "ChaseCamPowerBarShow", &[]);
+        let lap = self.labels.lap.clone();
+        i.vm.set_path(
+            "Dials_Info.lapcounter.laps_txt.laps_divider_txt.text",
+            &Arg::Str(lap),
+        );
+    }
+
+    /// Pushes the changes since the last call into the movies, then advances them by `dt` seconds.
+    pub fn update(&mut self, d: &RaceHud, dt: f64) {
+        let first = !self.started;
+        self.started = true;
+        let l = &self.last;
+        let i = &mut self.info;
+        if first || d.racers != l.racers {
+            call(i, "SetNumRacers", &[Arg::Num(d.racers as f64)]);
+        }
+        if first || d.position != l.position {
+            call(
+                i,
+                "SetPosition",
+                &[
+                    Arg::Num(d.position as f64),
+                    Arg::Str(self.labels.suffix(d.position).into()),
+                ],
+            );
+        }
+        if first || d.laps != l.laps {
+            call(i, "SetNumLaps", &[Arg::Num(d.laps as f64)]);
+        }
+        if first || d.lap != l.lap {
+            call(i, "SetLap", &[Arg::Num(d.lap as f64)]);
+        }
+        if first || d.action != l.action {
+            match &d.action {
+                Some(t) => {
+                    call(i, "SetActionText", &[Arg::Str(t.clone())]);
+                    call(i, "SetActionScore", &[Arg::Str(String::new())]);
+                    call(i, "ActionShow", &[]);
+                    call(i, "ActionIn", &[]);
+                    for c in ["action_score", "mc_nemesisScore", "total_score"] {
+                        i.vm.set_path(
+                            &format!("Dials_Info.action_msg_score.{c}._visible"),
+                            &Arg::Bool(false),
+                        );
+                    }
+                }
+                None => call(i, "ActionHide", &[]),
+            }
+        }
+        for (k, name) in ["SetPowerLevel1", "SetPowerLevel2", "SetPowerLevel3"]
+            .into_iter()
+            .enumerate()
+        {
+            if first || d.power[k] != l.power[k] {
+                call(&mut self.power, name, &[Arg::Num(d.power[k] as f64)]);
+            }
+        }
+        if d.message != l.message {
+            let m = &mut self.message;
+            match &d.message {
+                Some(t) => {
+                    call(m, "Set2DMessageText", &[Arg::Str(t.clone())]);
+                    call(m, "SetIsPositiveMessage", &[Arg::Bool(false)]);
+                    call(m, "Show2DMessage", &[]);
+                }
+                None => call(m, "Hide2DMessage", &[]),
+            }
+        }
+        self.last = d.clone();
+        self.info.advance(dt);
+        self.power.advance(dt);
+        self.message.advance(dt);
+    }
+
+    /// Draws the three movies. `info_view` maps infobar movie pixels to canvas pixels, `power_view` the power bar's, `message_view` the 2D messages'.
+    pub fn render(
+        &self,
+        canvas: &mut Canvas,
+        info_view: &Mat,
+        power_view: &Mat,
+        message_view: &Mat,
+        opt: &Options,
+    ) -> Stats {
+        let mut s = self.info.render(canvas, info_view, opt);
+        for st in [
+            self.power.render(canvas, power_view, opt),
+            self.message.render(canvas, message_view, opt),
+        ] {
+            s.bitmap_fills += st.bitmap_fills;
+            s.missing_glyphs += st.missing_glyphs;
+            s.nodes += st.nodes;
+        }
+        s
+    }
+}

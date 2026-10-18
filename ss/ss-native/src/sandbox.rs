@@ -96,6 +96,8 @@ pub struct Args {
     pub replay: Option<PathBuf>,
     pub ticks: Option<u64>,
     pub pad_debug: bool,
+    /// Offscreen: race state on and the HUD drawn.
+    pub hud: bool,
 }
 
 impl Args {
@@ -114,6 +116,7 @@ impl Args {
             "--view" => self.view = Some(num(value()?)? as u32),
             "--replay" => self.replay = Some(value()?.into()),
             "--pad-debug" => self.pad_debug = true,
+            "--hud" => self.hud = true,
             "--ticks" => self.ticks = Some(num(value()?)?),
             "--size" => {
                 let v = value()?;
@@ -131,7 +134,7 @@ impl Args {
 
     pub fn options(&self) -> Options {
         let d = Options::default();
-        Options { level: self.level.clone().unwrap_or(d.level), subtrack: self.subtrack.unwrap_or(d.subtrack), car: self.car.clone().unwrap_or(d.car), slot: self.slot.unwrap_or(d.slot), crop: None, ..d }
+        Options { level: self.level.clone().unwrap_or(d.level), subtrack: self.subtrack.unwrap_or(d.subtrack), car: self.car.clone().unwrap_or(d.car), slot: self.slot.unwrap_or(d.slot), crop: None, race: self.hud, ..d }
     }
 
     pub fn files(&self) -> Result<Files, String> {
@@ -175,7 +178,7 @@ fn offscreen_png(args: &Args, frames: u32, pref: &Pref) -> Result<(), String> {
         ..Default::default()
     }))
     .map_err(|e| format!("GPU device refused: {e}"))?;
-    let cfg = Config { size: args.size.unwrap_or((1280, 720)), frames, every: args.every.unwrap_or(frames.max(1)), view: args.view.unwrap_or(0), ..Config::default() };
+    let cfg = Config { size: args.size.unwrap_or((1280, 720)), frames, every: args.every.unwrap_or(frames.max(1)), view: args.view.unwrap_or(0), hud: args.hud, ..Config::default() };
     let t0 = std::time::Instant::now();
     let out = pollster::block_on(offscreen::run(&device, &queue, &files.archives(), &args.options(), &Script::first_lap(), &cfg))?;
     let s = &out.stats;

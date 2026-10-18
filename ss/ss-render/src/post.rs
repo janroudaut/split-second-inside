@@ -69,6 +69,47 @@ pub struct Bright {
     pub tone: [f32; 3],
 }
 
+/// Final overlay `color_cube + ss_gradient_and_vignette` (shader `0x...` of `global_shader_combos.fxc`, registers c101..c110): the cube lookup, a tint
+/// at one screen edge and a vignette. Field order follows the registers named in the data.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Grade {
+    /// `color_cube_blending` (c101): weight of the graded colour against the source.
+    pub input_blend: f32,
+    /// `gradColour` (c106): rgb and alpha.
+    pub gradient: [f32; 4],
+    /// `gradParams` (c107): height of the tinted band and the power of its falloff.
+    pub gradient_band: [f32; 2],
+    /// `vigColour` (c108).
+    pub vignette_colour: [f32; 3],
+    /// `vigParams` (c109): u scale, v scale, inner and outer distance.
+    pub vignette: [f32; 4],
+    /// `color_cube_blending_color_cubes_blending` (c100 of the blend shader): weight of the second cube.
+    pub cube_blend: f32,
+}
+
+impl Grade {
+    pub const CUBE_W: f32 = 1024.0;
+    pub const SLICES: f32 = 32.0;
+
+    pub fn pack(&self) -> Uniforms {
+        let mut u = Uniforms::default();
+        u.0[0] = [self.input_blend, Self::SLICES, 1.0 / Self::SLICES, 0.5 / Self::CUBE_W];
+        u.0[1] = [(Self::SLICES - 1.0) / Self::SLICES, 0.0, 0.0, 0.0];
+        u.0[2] = self.gradient;
+        u.0[3] = [self.gradient_band[0], self.gradient_band[1], 0.0, 0.0];
+        u.0[4] = [self.vignette_colour[0], self.vignette_colour[1], self.vignette_colour[2], 0.0];
+        u.0[5] = self.vignette;
+        u.0[6] = [0.0, 0.0, 1.0, 1.0];
+        u
+    }
+
+    pub fn pack_blend(&self) -> Uniforms {
+        let mut u = Uniforms::default();
+        u.0[0][0] = self.cube_blend;
+        u
+    }
+}
+
 impl LogLum {
     pub fn pack(&self) -> Uniforms {
         let t = self.taps;
@@ -204,6 +245,8 @@ pub enum Pass {
     ExpLum,
     Bright,
     Tonemap(Tone),
+    CubeBlend,
+    Grade,
 }
 
 impl Pass {
@@ -216,6 +259,8 @@ impl Pass {
             Pass::ExpLum => "fs_exp_lum",
             Pass::Bright => "fs_bright",
             Pass::Tonemap(_) => "fs_tonemap",
+            Pass::CubeBlend => "fs_cube_blend",
+            Pass::Grade => "fs_grade",
         }
     }
 
@@ -245,6 +290,7 @@ pub struct PostChain {
     sampler: wgpu::Sampler,
     dummy_f: wgpu::TextureView,
     dummy_l: wgpu::TextureView,
+    cubes: Option<(wgpu::TextureView, wgpu::TextureView)>,
     cache: HashMap<(&'static str, wgpu::TextureFormat, Variant), wgpu::RenderPipeline>,
 }
 
@@ -310,8 +356,18 @@ impl PostChain {
             sampler,
             dummy_f: dummy(wgpu::TextureFormat::Rgba16Float),
             dummy_l: dummy(wgpu::TextureFormat::R32Float),
+            cubes: None,
             cache: HashMap::new(),
         }
+    }
+
+    /// The two colour-cube strips (1024 x 32) blended by `Grade::cube_blend` before the final overlay; `None` leaves the lookup on the placeholder.
+    pub fn set_cubes(&mut self, cubes: Option<(wgpu::TextureView, wgpu::TextureView)>) {
+        self.cubes = cubes;
+    }
+
+    pub(crate) fn cubes(&self) -> Option<&(wgpu::TextureView, wgpu::TextureView)> {
+        self.cubes.as_ref()
     }
 
     fn pipeline(&mut self, pass: &Pass, format: wgpu::TextureFormat) -> &wgpu::RenderPipeline {

@@ -98,8 +98,21 @@ async fn load_car(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, 
     let points = ss_assets::deform::points(&crate::archives::entry(a.resident, &format!("vehicles/bodies/{car}/{car}.deform"))?).ok()?;
     let mut scene = Scene::new(device, queue);
     scene.set_deform_points(device, queue, &points);
+    scene.set_missing_texture(device, queue, 10, 0, true);
     if let Some(r) = rig {
         car_constants(&mut scene, r, rig::palette(a, car, 0));
+        let env = wgpu::util::DeviceExt::create_texture_with_data(device, queue, &wgpu::TextureDescriptor {
+            label: Some("paraboloid env"),
+            size: wgpu::Extent3d { width: crate::envmap::WIDTH, height: crate::envmap::HEIGHT, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        }, wgpu::util::TextureDataOrder::LayerMajor, &crate::envmap::build(r));
+        scene.set_missing_view(12, env.create_view(&Default::default()));
+        scene.set_engine_constant("ParaboloidEnvMap_paraboloidBasis", &crate::envmap::BASIS);
     }
     let scoped = tex.scoped(&format!("vehicles/bodies/{car}/{car}.textures"));
     let r = scene.add_model_textured(device, Some((queue, &scoped)), &m, &d[s..], &[lib], 1).await;
@@ -122,8 +135,13 @@ fn car_constants(scene: &mut Scene, r: &Rig, palette: Option<[[f32; 3]; 3]>) {
     scene.set_engine_constant("sslighting_ground", &[v4(ground)]);
     scene.set_engine_constant("sslighting_diffuse2", &[v4(r.kicker.0)]);
     scene.set_engine_constant("sslighting_light_dir2", &[v4(r.kicker.1)]);
-    scene.set_engine_constant("sslighting_reflectionConstants", &[[1.0, 1.0, 0.0, 0.0]]);
+    scene.set_engine_constant("sslighting_reflectionConstants", &[[1.0, 1.0, 1.0, 0.0]]);
     scene.set_engine_constant("ss_deferred_gbuffer_globalFace", &[[1.0, 0.0, 0.0, 0.0]]);
+    let debug: Option<Vec<f32>> = std::env::var("SS_PAINT").ok().map(|v| v.split(',').filter_map(|x| x.parse().ok()).collect());
+    let palette = match debug.as_deref() {
+        Some([a, b, c, d, e, f, g, h, i]) => Some([[*a, *b, *c], [*d, *e, *f], [*g, *h, *i]]),
+        _ => palette,
+    };
     if let Some([paint, lacquer, flake]) = palette {
         scene.set_engine_constant("VehiclePaintAndDamage_paintColour", &[v4(paint)]);
         scene.set_engine_constant("VehiclePaintAndDamage_lacquerColour", &[v4(lacquer)]);
@@ -268,8 +286,9 @@ impl Visual {
         let targets = Targets::new(device, size.0, size.1);
         let lum = Lum::new(device);
         let caps = ss_render::targets::Caps { rgba16f: true, r32f: true, depth: None };
+        let state = std::env::var("SS_POST_STATE").ok().filter(|s| !s.is_empty());
         let post = match &rig {
-            Some(r) if !format.is_srgb() && std::env::var_os("SS_NO_POST").is_none() => Post::new(device, caps, a, r, size).map_err(|e| stats.first_error.get_or_insert(e)).ok().map(RefCell::new),
+            Some(r) if !format.is_srgb() && std::env::var_os("SS_NO_POST").is_none() => Post::new(device, queue, caps, a, r, size, state.as_deref()).await.map_err(|e| stats.first_error.get_or_insert(e)).ok().map(RefCell::new),
             _ => None,
         };
         let (resolve, resolve_bind, mode) = resolve_pass(device, &targets, format, &lum);

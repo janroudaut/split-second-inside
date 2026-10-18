@@ -51,13 +51,16 @@ pub fn travel(rotation: f32, elevation: f32) -> [f32; 3] {
 }
 
 impl Rig {
-    /// The rig named for (`level`, `subtrack`) in `subtracklightrigs.txt` (`level:A:rig`, first match).
+    /// The first rig named for (`level`, `subtrack`) in `subtracklightrigs.txt` (`level:A:rig`, several lines per subtrack are time-of-day variants)
+    /// whose file is in the level archive; `SS_RIG=<name>` picks one of them.
     pub fn name_for(a: &Archives, level: &str, subtrack: char) -> Option<String> {
         let t = entry(a.resident, "environments/subtracklightrigs.txt")?;
         String::from_utf8_lossy(&t).lines().find_map(|l| {
             let mut it = l.trim().split(':');
             let (lv, sub, rig) = (it.next()?, it.next()?, it.next()?);
-            (lv.eq_ignore_ascii_case(level) && sub.eq_ignore_ascii_case(&subtrack.to_string())).then(|| rig.to_owned())
+            let wanted = lv.eq_ignore_ascii_case(level) && sub.eq_ignore_ascii_case(&subtrack.to_string());
+            let chosen = std::env::var("SS_RIG").map_or(true, |r| r.eq_ignore_ascii_case(rig));
+            (wanted && chosen && entry(a.main, &format!("lightrigs/{rig}/{rig}.params")).is_some()).then(|| rig.to_owned())
         })
     }
 

@@ -1,6 +1,6 @@
 //! Pass list of the post-processing chain. Order is the data-dependency order of the shader inputs [inf]:
 //! chapter 3 section 6.1 shows that the update never draws, so the exe's own draw order is not established.
-use crate::post::{Bright, ExpLum, Inputs, LogLum, Pass, PostChain, Tone, gaussian};
+use crate::post::{Grade, Bright, ExpLum, Inputs, LogLum, Pass, PostChain, Tone, gaussian};
 use crate::targets::{RenderTargets, TargetId as T};
 use crate::{RenderError, post};
 
@@ -78,6 +78,8 @@ pub struct PostParams {
     pub exp: ExpLum,
     pub bright: Bright,
     pub tone: Tone,
+    /// Colour cube, gradient and vignette after the tone mapper; `None` writes the tone mapper straight to the output.
+    pub grade: Option<Grade>,
     /// Horizontal+vertical Gaussian pairs ("Blur Passes" in the data, default unknown [?]).
     pub blur_passes: u32,
     pub blur_sigma: f32,
@@ -142,7 +144,21 @@ impl PostChain {
                 PassId::ToneMap => {
                     let (out, out_format) = out.expect("guarded above");
                     let inp = Inputs { a: v(T::Scene), b: v(T::EightHdr), lum_a: v(T::AlOne), ..Default::default() };
-                    self.draw(enc, Pass::Tonemap(p.tone), &p.tone.pack(), &inp, out, out_format);
+                    let Some(g) = p.grade else {
+                        self.draw(enc, Pass::Tonemap(p.tone), &p.tone.pack(), &inp, out, out_format);
+                        continue;
+                    };
+                    self.draw(enc, Pass::Tonemap(p.tone), &p.tone.pack(), &inp, rt.view(T::FullScreenPingPong), rt.format(T::FullScreenPingPong));
+                    let cube = match self.cubes().cloned() {
+                        Some((one, two)) => {
+                            let inp = Inputs { a: Some(&one), b: Some(&two), ..Default::default() };
+                            self.draw(enc, Pass::CubeBlend, &g.pack_blend(), &inp, rt.view(T::ColorCube), rt.format(T::ColorCube));
+                            Some(rt.view(T::ColorCube))
+                        }
+                        None => None,
+                    };
+                    let inp = Inputs { a: v(T::FullScreenPingPong), b: cube, ..Default::default() };
+                    self.draw(enc, Pass::Grade, &g.pack(), &inp, out, out_format);
                 }
             }
         }

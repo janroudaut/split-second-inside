@@ -145,6 +145,8 @@ pub struct Scene {
     models: Vec<ModelGpu>,
     draws: Vec<Draw>,
     placeholders: Placeholders,
+    /// 2D pixel-stage textures standing in, per sampler unit, for a texture that is missing (instead of the white placeholder).
+    missing: HashMap<u32, (wgpu::TextureView, bool)>,
     tweaks: Tweaks,
     model: Cell<[f32; 16]>,
     textures: HashMap<u32, Option<Rc<GpuTexture>>>,
@@ -253,6 +255,7 @@ impl Scene {
             models: Vec::new(),
             draws: Vec::new(),
             placeholders,
+            missing: HashMap::new(),
             tweaks,
             model: Cell::new(IDENTITY),
             textures: HashMap::new(),
@@ -282,6 +285,17 @@ impl Scene {
             &data,
         );
         self.deform = Some((t.create_view(&Default::default()), points.len() as u32));
+    }
+
+    /// A 1x1 texture of `value` in all four channels for the 2D pixel sampler `unit` whenever a material's texture is missing; call before adding models.
+    /// With `force` the stand-in is used even when the material's texture exists.
+    pub fn set_missing_texture(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, unit: u32, value: u8, force: bool) {
+        self.missing.insert(unit, (placeholder_value(device, queue, wgpu::TextureDimension::D2, 1, wgpu::TextureViewDimension::D2, value), force));
+    }
+
+    /// [`Scene::set_missing_texture`] with a texture of the caller's (the paraboloid environment map of a car).
+    pub fn set_missing_view(&mut self, unit: u32, view: wgpu::TextureView) {
+        self.missing.insert(unit, (view, false));
     }
 
     /// Sets an engine constant by its name in the material tables (`sslighting_radiosityTweaks`, ...); registers beyond the values
@@ -486,12 +500,13 @@ impl Scene {
         let mut tex = Vec::new();
         for (pixel, s) in vi.samplers.iter().map(|s| (false, s)).chain(pi.samplers.iter().map(|s| (true, s))) {
             let own = if pixel { m.samplers.iter().find(|x| x.0 == s.unit) } else { None };
-            let gpu = own.and_then(|x| self.textures.get(&x.1)).and_then(|t| t.as_ref()).filter(|t| t.kind == s.kind);
+            let forced = pixel && s.kind == ss_shader::SamplerKind::Dim2 && self.missing.get(&s.unit).is_some_and(|m| m.1);
+            let gpu = own.and_then(|x| self.textures.get(&x.1)).and_then(|t| t.as_ref()).filter(|t| t.kind == s.kind && !forced);
             let view = match gpu {
                 Some(t) => &t.view,
                 None => match s.kind {
                     ss_shader::SamplerKind::Dim2 if !pixel => self.deform.as_ref().map_or(&self.placeholders.vertex_d2, |d| &d.0),
-                    ss_shader::SamplerKind::Dim2 => &self.placeholders.d2,
+                    ss_shader::SamplerKind::Dim2 => self.missing.get(&s.unit).map_or(&self.placeholders.d2, |m| &m.0),
                     ss_shader::SamplerKind::Cube => &self.placeholders.cube,
                     ss_shader::SamplerKind::Volume => &self.placeholders.d3,
                 },

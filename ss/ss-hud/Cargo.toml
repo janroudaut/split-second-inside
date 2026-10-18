@@ -1,0 +1,8 @@
+[package]
+name = "ss-hud"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ss-gfx-formats = { path = "../ss-gfx-formats" }
+ss-gfx-vm = { path = "../ss-gfx-vm" }
