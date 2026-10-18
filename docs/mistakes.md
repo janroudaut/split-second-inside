@@ -665,3 +665,7 @@ Chronological. Format: *what happened → cause → fix*.
 544. **Reordering one sum in the solver's unscaled row set-up sank a body in the pile test (physics)**: the original expression is kept for unscaled rows.
 545. **`kill $(pgrep -f ...)` killed the agent's own shell (R3)**: the pattern text was in its own command line. Kill by PID.
 546. **Wiring the filter on the continuous-collision impacts broke the 62 mph wall scenario (vehicle)**: the one-box car's wall rule rejects the nose point. `Car::filter_toi_impacts` stays off by default.
+547. **`pkill -f "python3 t13.py"` used a self-matching pattern (names R1)**: the pattern was part of the agent's own command line; it killed its own shell (exit 144). No more pkill afterwards.
+548. **First draft of `r1.py` `stem_stage` (names R1)**: dead code (`or True`) and `known` hashes that would shrink the output on re-runs. Rewritten; `known` excludes R1 rows so the output is reproducible after the merge.
+549. **Part digits 0..9 chosen before seeing the data (names R1)**: the data showed 0..5. Disclosed in docs/03.
+550. **The `.lights` rule first returned 0 hits (names R1)**: `resolve.R.ok` rejects `bin` for unknown extensions; added to `TYPED`.
