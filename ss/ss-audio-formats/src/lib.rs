@@ -1,5 +1,5 @@
 //! Parsers for the audio data formats of Split/Second: FMOD `.fsb` (FSB4) sample banks,
-//! `.fev` (FEV1) event projects, `DynamicMixer.xml` and `Engine_States.xml`.
+//! `.fev` (FEV1) event projects, `DynamicMixer.xml`, `Engine_States.xml` and the Tonic engine banks (`.tonic`, `.tonic2`).
 //! No I/O and no playback: every entry point takes bytes.
 #![forbid(unsafe_code)]
 
@@ -12,6 +12,7 @@ mod mixer;
 mod mp2;
 mod mp2_window;
 mod mpeg;
+mod tonic;
 
 pub use bytes::FormatError;
 pub use decode::{Decoded, decode_ima_adpcm_xbox, decode_mpeg, decode_pcm16, decode_pcm8};
@@ -20,6 +21,7 @@ pub use fev::*;
 pub use fsb::*;
 pub use mixer::*;
 pub use mpeg::{FrameHeader, MpegVersion, frames};
+pub use tonic::{Sweep, TonicBank, TonicItem};
 
 /// FNV-1a over the i16 quantisation of `samples`; the golden-hash tests use it.
 pub fn pcm_hash(samples: &[f32]) -> u64 {

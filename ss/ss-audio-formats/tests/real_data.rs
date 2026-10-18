@@ -253,3 +253,28 @@ fn collision_bank_decodes_fully() {
         assert_eq!(d.frames(), s.length_samples as usize, "{}", s.name);
     }
 }
+
+/// `supercar_04.tonic`: structure parses to the last byte, and the decoder's running state meets the encoder's block headers.
+#[test]
+fn tonic_bank_supercar_04() {
+    let p = Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize().unwrap().join("../../out/resident/_unnamed/3eee37cc.bin");
+    let Ok(d) = std::fs::read(p) else { return };
+    let b = TonicBank::parse(&d).unwrap();
+    assert_eq!((b.sample_rate, b.sweeps.len(), b.one_shots.len(), b.loops.len()), (44100, 2, 19, 2));
+    assert_eq!((b.sweeps[0].kind, b.sweeps[0].grains.len(), b.sweeps[1].kind, b.sweeps[1].grains.len()), (0, 824, 1, 504));
+    let first = b.sweeps[0].grains[0][0];
+    assert_eq!((first.samples, &first.decode()[..3]), (3624, &[12340, 12351, 12381][..]));
+    let mut blocks = 0;
+    for s in &b.sweeps {
+        for it in s.grains.iter().flatten().chain(&b.one_shots).chain(&b.loops) {
+            let pcm = it.decode();
+            assert_eq!(pcm.len(), it.samples as usize);
+            for (k, blk) in it.data.chunks_exact(32).enumerate().skip(1) {
+                let (head, last) = (i16::from_be_bytes([blk[2], blk[3]]), pcm[k * 56 - 1]);
+                assert_eq!(head, last);
+                blocks += 1;
+            }
+        }
+    }
+    assert!(blocks > 40_000, "{blocks}");
+}
