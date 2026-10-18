@@ -43,7 +43,7 @@
 - [41 — A race for the sandbox](41-race-state.md)
 - [42 — Audio and the ss-audio crate](42-audio.md)
 - [43 — The in-race HUD](43-hud.md)
-- [43 — The in-race HUD](43-hud.md)
+- [45 — The first lap in the browser](45-web-build.md)
 - [44 — AI drivers in the sandbox](44-ai-drivers.md)
 - Review
   - [Review plan](review/00-plan.md)

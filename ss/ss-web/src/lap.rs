@@ -1,6 +1,8 @@
 //! The first lap (docs/45): a worker owns the level, the simulation and the GPU; the page owns the pickers, the keyboard, the pads and the touch overlay.
 //! The worker reads the four archives with `FileReaderSync` (ranged `Blob.slice`, never a whole file); the page posts one pad snapshot per frame.
 use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, VecDeque};
+use std::rc::Rc;
 
 use js_sys::{Array, Uint8Array};
 use ss_assets::ark::{ArkSource, Entry, decode_head, head_stored_len};
@@ -14,11 +16,27 @@ use web_sys::{DedicatedWorkerGlobalScope, File, FileReaderSync, OffscreenCanvas}
 
 use super::{Loop, measure_refresh_mhz, raf, web_caps};
 
+/// A read of any size costs about 2 ms in `FileReaderSync` (measured, docs/45), a 1 MB read 4 ms: small reads are served from aligned blocks.
+const BLOCK: usize = 256 << 10;
+const CACHED_BLOCKS: usize = 64;
+/// Stored bytes kept per entry by `scan_prefixes`: enough for the sniff of `Textures::new`, which heads every entry of `resident.ark`.
+const PREFIX: usize = 1024;
+const SCAN_CHUNK: usize = 8 << 20;
+
+#[derive(Default)]
+struct Blocks {
+    map: HashMap<usize, Rc<Vec<u8>>>,
+    order: VecDeque<usize>,
+}
+
 /// One `.ark` over a `File`: the table once, then the stored range of each entry on demand.
 pub struct BlobArk {
     file: File,
     reader: FileReaderSync,
     entries: Vec<Entry>,
+    blocks: RefCell<Blocks>,
+    /// Stored prefix of each entry (same order as `entries`), empty until `scan_prefixes`.
+    prefixes: Vec<Vec<u8>>,
     /// (reads, bytes, milliseconds spent in `FileReaderSync`).
     reads: Cell<(u64, u64, f64)>,
 }
@@ -26,28 +44,81 @@ pub struct BlobArk {
 impl BlobArk {
     fn open(file: File) -> Result<BlobArk, String> {
         let reader = FileReaderSync::new().map_err(|e| format!("FileReaderSync: {e:?}"))?;
-        let mut a = BlobArk { file, reader, entries: Vec::new(), reads: Cell::default() };
+        let mut a = BlobArk { file, reader, entries: Vec::new(), blocks: RefCell::default(), prefixes: Vec::new(), reads: Cell::default() };
         let name = a.file.name();
-        let head = a.bytes(0, ssark::TABLE_START).ok_or_else(|| format!("{name}: no header"))?;
-        let n = u32::from_le_bytes(head[8..12].try_into().map_err(|_| format!("{name}: short header"))?) as usize;
-        let table = a.bytes(0, ssark::TABLE_START + n * ssark::ENTRY_SIZE).ok_or_else(|| format!("{name}: no table"))?;
+        let head = a.raw(0, ssark::TABLE_START).ok_or_else(|| format!("{name}: no header"))?;
+        let n = u32::from_le_bytes(head.get(8..12).ok_or_else(|| format!("{name}: short header"))?.try_into().unwrap()) as usize;
+        let table = a.raw(0, ssark::TABLE_START + n * ssark::ENTRY_SIZE).ok_or_else(|| format!("{name}: no table"))?;
         a.entries = ssark::parse_table(&table).ok_or_else(|| format!("{name}: bad table"))?;
         Ok(a)
     }
 
-    fn bytes(&self, start: usize, len: usize) -> Option<Vec<u8>> {
+    fn raw(&self, start: usize, len: usize) -> Option<Vec<u8>> {
         let t = now_ms();
         let part = self.file.slice_with_f64_and_f64(start as f64, (start + len) as f64).ok()?;
         let buf = self.reader.read_as_array_buffer(&part).ok()?;
         let out = Uint8Array::new(&buf).to_vec();
         let (n, b, ms) = self.reads.get();
-        self.reads.set((n + 1, b + len as u64, ms + now_ms() - t));
+        self.reads.set((n + 1, b + out.len() as u64, ms + now_ms() - t));
+        Some(out)
+    }
+
+    fn block(&self, b: usize) -> Option<Rc<Vec<u8>>> {
+        if let Some(x) = self.blocks.borrow().map.get(&b) {
+            return Some(x.clone());
+        }
+        let start = b * BLOCK;
+        let x = Rc::new(self.raw(start, BLOCK.min((self.file.size() as usize).saturating_sub(start)))?);
+        let mut c = self.blocks.borrow_mut();
+        c.map.insert(b, x.clone());
+        c.order.push_back(b);
+        if c.order.len() > CACHED_BLOCKS {
+            let old = c.order.pop_front().unwrap();
+            c.map.remove(&old);
+        }
+        Some(x)
+    }
+
+    fn bytes(&self, start: usize, len: usize) -> Option<Vec<u8>> {
+        if len >= BLOCK || len == 0 {
+            return self.raw(start, len);
+        }
+        let mut out = Vec::with_capacity(len);
+        for b in start / BLOCK..=(start + len - 1) / BLOCK {
+            let x = self.block(b)?;
+            let (lo, hi) = (start.max(b * BLOCK) - b * BLOCK, (start + len).min((b + 1) * BLOCK) - b * BLOCK);
+            out.extend_from_slice(x.get(lo..hi.min(x.len()))?);
+        }
         Some(out)
     }
 
     fn stored(&self, e: &Entry, max: usize) -> Option<Vec<u8>> {
         let r = ssark::stored_range(e);
         self.bytes(r.start, (r.end - r.start).min(max))
+    }
+
+    /// One sequential pass in `SCAN_CHUNK` reads that keeps the first `PREFIX` stored bytes of every entry: 17,000 random heads of
+    /// `resident.ark` cost 34 s one by one and about 2 s this way. Memory stays at one chunk plus the prefixes.
+    fn scan_prefixes(&mut self) -> Option<()> {
+        let size = self.file.size() as usize;
+        let mut order: Vec<usize> = (0..self.entries.len()).collect();
+        order.sort_by_key(|&i| ssark::stored_range(&self.entries[i]).start);
+        let mut prefixes = vec![Vec::new(); self.entries.len()];
+        let (mut buf, mut at) = (Vec::new(), 0usize);
+        for i in order {
+            let r = ssark::stored_range(&self.entries[i]);
+            let want = r.start..r.start + PREFIX.min(r.end - r.start);
+            if want.is_empty() {
+                continue;
+            }
+            if want.start < at || want.end > at + buf.len() {
+                buf = self.raw(want.start, SCAN_CHUNK.min(size.saturating_sub(want.start)))?;
+                at = want.start;
+            }
+            prefixes[i] = buf.get(want.start - at..want.end - at)?.to_vec();
+        }
+        self.prefixes = prefixes;
+        Some(())
     }
 }
 
@@ -61,7 +132,13 @@ impl ArkSource for BlobArk {
     }
 
     fn head(&self, e: &Entry, n: usize) -> Option<Vec<u8>> {
-        decode_head(e, &self.stored(e, head_stored_len(n))?, n)
+        let need = head_stored_len(n).min(ssark::stored_range(e).len());
+        if let Some(p) = self.entries.binary_search_by_key(&e.hash, |x| x.hash).ok().and_then(|i| self.prefixes.get(i)) {
+            if p.len() >= need {
+                return decode_head(e, &p[..need], n);
+            }
+        }
+        decode_head(e, &self.stored(e, need)?, n)
     }
 }
 
@@ -90,7 +167,8 @@ struct LapHost {
     renderer: Renderer,
     state: InputState,
     ticks: u64,
-    /// Seconds spent in `DisplayLoop::frame`, newest last (at most `WINDOW` frames).
+    peak_mph: f32,
+    /// Milliseconds spent in `DisplayLoop::frame`, newest last (at most `WINDOW` frames).
     cpu_ms: Vec<f64>,
     stamps: Vec<f64>,
 }
@@ -106,7 +184,8 @@ impl DisplayHost for LapHost {
         self.ticks += u64::from(ticks);
         let (c, b) = (ss_sandbox::input::controls(&self.state), ss_sandbox::input::buttons(&self.state));
         for _ in 0..ticks {
-            self.session.tick_with(&c, b);
+            let t = self.session.tick_with(&c, b);
+            self.peak_mph = self.peak_mph.max(t.report.speed_mph);
         }
     }
 
@@ -124,7 +203,11 @@ thread_local! {
 fn archives(files: &Array) -> Result<[BlobArk; 4], String> {
     let mut v = Vec::new();
     for i in 0..4 {
-        v.push(BlobArk::open(files.get(i).dyn_into::<File>().map_err(|_| format!("file {i} is not a File"))?)?);
+        let mut a = BlobArk::open(files.get(i).dyn_into::<File>().map_err(|_| format!("file {i} is not a File"))?)?;
+        if i == 0 {
+            a.scan_prefixes().ok_or("resident.ark: prefix scan failed")?;
+        }
+        v.push(a);
     }
     v.try_into().map_err(|_| "four archives".to_string())
 }
@@ -171,8 +254,9 @@ pub async fn lap_start(canvas: OffscreenCanvas, files: Array, level: String, bc:
     let t_visual = now_ms();
     let s = visual.stats.clone();
     let reads: Vec<(u64, u64, f64)> = [&resident, &main, &statics, &stream].iter().map(|f| f.reads.get()).collect();
+    let by_ark = format!("[{}]", reads.iter().map(|r| format!("[{},{:.1},{:.0}]", r.0, r.1 as f64 / 1048576.0, r.2)).collect::<Vec<_>>().join(","));
     let mut stats = format!(
-        "{{\"adapter\":{:?},\"bc\":{has_bc},\"tables_ms\":{:.0},\"gpu_ms\":{:.0},\"sim_ms\":{:.0},\"visual_ms\":{:.0},\"models\":{},\"draws\":{},\"pipelines\":{},\"build_errors\":{},\"meshes_skipped\":{},\"textures_requested\":{},\"textures_uploaded\":{},\"first_error\":{:?},\"read_mb\":{:.1},\"reads\":{},\"read_ms\":{:.0},\"wasm_mb\":{:.0}}}",
+        "{{\"adapter\":{:?},\"bc\":{has_bc},\"tables_ms\":{:.0},\"gpu_ms\":{:.0},\"sim_ms\":{:.0},\"visual_ms\":{:.0},\"models\":{},\"draws\":{},\"pipelines\":{},\"build_errors\":{},\"meshes_skipped\":{},\"textures_requested\":{},\"textures_uploaded\":{},\"first_error\":{:?},\"read_mb\":{:.1},\"reads\":{},\"read_ms\":{:.0},\"by_ark\":{by_ark},\"wasm_mb\":{:.0}}}",
         info,
         t_tables - t0,
         t_gpu - t_tables,
@@ -193,13 +277,13 @@ pub async fn lap_start(canvas: OffscreenCanvas, files: Array, level: String, bc:
     );
     let mhz = measure_refresh_mhz().await;
     let rate = RateSetting::parse(&setting).map_err(fail)?;
-    let host = LapHost { session, visual, renderer, state: InputState::default(), ticks: 0, cpu_ms: Vec::new(), stamps: Vec::new() };
+    let host = LapHost { session, visual, renderer, state: InputState::default(), ticks: 0, peak_mph: 0.0, cpu_ms: Vec::new(), stamps: Vec::new() };
     let mut lp = Loop { caps: web_caps(mhz), dloop: DisplayLoop::default(), pacer: None, due: 0.0, last: None, frames: 0, host };
     let p = lp.apply(rate);
     stats.pop();
     stats.push_str(&format!(",\"refresh_mhz\":{mhz},\"plan\":{p:?}}}"));
     LAP.with(|l| *l.borrow_mut() = Some(lp));
-    let slot: std::rc::Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>> = Default::default();
+    let slot: Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>> = Default::default();
     let again = slot.clone();
     *slot.borrow_mut() = Some(Closure::new(move |t_ms: f64| {
         LAP.with(|l| {
@@ -259,7 +343,7 @@ pub fn lap_stats() -> String {
         cpu.sort_by(f64::total_cmp);
         let car = h.session.last.as_ref().map_or(0.0, |t| f64::from(t.report.speed_mph));
         format!(
-            "{{\"frames\":{},\"ticks\":{},\"fps\":{:.1},\"gap_p50_ms\":{:.1},\"gap_p95_ms\":{:.1},\"gap_max_ms\":{:.1},\"cpu_mean_ms\":{:.2},\"cpu_max_ms\":{:.2},\"speed_mph\":{car:.1},\"wasm_mb\":{:.0}}}",
+            "{{\"frames\":{},\"ticks\":{},\"fps\":{:.1},\"gap_p50_ms\":{:.1},\"gap_p95_ms\":{:.1},\"gap_max_ms\":{:.1},\"cpu_mean_ms\":{:.2},\"cpu_max_ms\":{:.2},\"speed_mph\":{car:.1},\"peak_mph\":{:.1},\"wasm_mb\":{:.0}}}",
             l.frames,
             h.ticks,
             if span > 0.0 { (h.stamps.len() - 1) as f64 / span * 1e3 } else { 0.0 },
@@ -268,6 +352,7 @@ pub fn lap_stats() -> String {
             sorted.last().copied().unwrap_or(0.0),
             h.cpu_ms.iter().sum::<f64>() / h.cpu_ms.len().max(1) as f64,
             cpu.last().copied().unwrap_or(0.0),
+            h.peak_mph,
             wasm_mb()
         )
     })
@@ -316,6 +401,9 @@ pub fn lap_pads_poll() -> Vec<f32> {
                 ss_pad::pump(g, i);
             }
         });
-        i.poll().pads.iter().flat_map(|p| [p.buttons as f32, p.left[0], p.left[1], p.right[0], p.right[1], p.triggers[0], p.triggers[1]]).collect()
+        let mut pads = i.poll().pads;
+        // The sandbox drives from the first pad, and the keyboard (1000) would sort before the touch pad (65536): the pad in use goes first.
+        pads.sort_by_key(|p| *p == Pad::default());
+        pads.iter().flat_map(|p| [p.buttons as f32, p.left[0], p.left[1], p.right[0], p.right[1], p.triggers[0], p.triggers[1]]).collect()
     })
 }

@@ -5,6 +5,8 @@ Task T8 (skeleton), task T9 (gamepads and resolutions, section 8) and the shader
 ## 1. Result in one sentence
 **[obs]** The workspace compiles natively and for `wasm32-unknown-unknown`; a WGSL triangle is displayed in a `winit` window under WSLg (software GPU `llvmpipe`, Vulkan). **[?]** Nothing was run in a browser: `ss-web` is verified at compile time only.
 
+> **Update (docs/45):** `ss-web` has since run in Windows Chrome (WebGPU): the loop (docs/32), the touch overlay, and the first lap of downtown in a Web Worker over the real archives (section 8.5b below, `tools/web-test/lap.html`).
+
 ## 2. Structure
 
 **[obs]** The workspace members are those of `ss/Cargo.toml`; `specs/checks/check_workspace_crates.py` fails when a member has no row in the table below (it reads the member list, no count is hard-coded).
@@ -29,7 +31,7 @@ flowchart TD
 | `ss-pad` | `gilrs` adapter: `translate`, `pump`, `open` (section 8.4). Not yet used by `ss-native` / `ss-web`. |
 | `ss-render` | `Renderer::new(&Instance, Surface, w, h)`, `resize` (reconfigures the surface and recreates the depth target, size clamped to the adapter limit), `size`, `render`. The triangle and the background are drawn by `triangle.wgsl` (hard-coded vertices, `vertex_index`). Does not create the surface: the caller supplies it (window on native, canvas on the web). |
 | `ss-native` | `FileStorage` (`std::fs`, seek + read_exact), `winit` 0.30 loop (`ApplicationHandler`), argument = `.ark` archive whose table is listed. `SS_FRAMES=N` quits after N frames (test). |
-| `ss-web` | `#![cfg(target_arch = "wasm32")]`; `start(canvas)`, `resize(w, h)` exported by `wasm-bindgen`; `BlobStorage` (`File.slice` + `arrayBuffer`). |
+| `ss-web` | `#![cfg(target_arch = "wasm32")]`; `start(canvas)`, `resize(w, h)`, the `start_loop` family and the touch overlay exported by `wasm-bindgen`; `BlobStorage` (`File.slice` + `arrayBuffer`). `lap.rs`: the first lap in a worker (`BlobArk` over `FileReaderSync`, `lap_start`, pad snapshots from the page), docs/45. |
 | `ss-assets` | Asset crate: archive entry kinds, `r0108` models, `SXET` containers, streamed DDS textures, `.params` files and level manifests, from bytes. `docs/23`. |
 | `ss-shader` | Direct3D 9 SM3 bytecode parser, typed IR, WGSL translator and test interpreter. `docs/24`. |
 | `ss-physics` | Rigid-body world replacing the subset of Havok 5.5 the game uses. `docs/25`. |
@@ -41,7 +43,6 @@ flowchart TD
 | `ss-audio` | Playback core, no I/O and no dependency: mixer (voices, loops, resampling, pan), 3D positioning, event/parameter model with curves, gear-table engine sound, `AudioBackend` trait; the `cpal` backend is in `ss-native` (feature `audio`, Windows). `docs/42`. |
 | `ss-gfx-formats` | Decoder for the Scaleform GFx movies (tags, ActionScript 1/2 bytecode), bytes in, no drawing. `docs/28`. |
 | `ss-gfx-vm` | ActionScript 1/2 virtual machine for the GFx movies on top of `ss-gfx-formats`, no rendering. Documentation chapter pending **[?]**. |
-| `ss-hud` | In-race HUD: executes the GFx movies with `ss-gfx-vm` and draws the display list on a CPU canvas (coverage accumulation, glyphs of `gfxfontlib`, gradients, masks, glow / shadow / blur filters, the blend layers of docs/35); `feed.rs` makes the calls the exe makes (position, laps, action, power levels). `docs/43`. |
 | `ss-hud` | In-race HUD: executes the GFx movies with `ss-gfx-vm` and draws the display list on a CPU canvas (coverage accumulation, glyphs of `gfxfontlib`, gradients, masks, glow / shadow / blur filters, the blend layers of docs/35); `feed.rs` makes the calls the exe makes (position, laps, action, power levels). `docs/43`. |
 | `ss-display` | Display plan from a user setting and a capability report; adapter ranking with a hybrid-laptop policy. `docs/32`. |
 | `ss-ai` | AI as pure logic: manager update order, drivers, difficulty data, rubber banding, control output. `docs/30` (pending **[?]**). |
@@ -304,6 +305,8 @@ Harness: `tools/web-test/` (page, Chromium wrapper, README). Release `ss_web.was
 
 **[?]** Whether the triangle appears in a real browser (WebGPU hardware or WebGL2). The test needs a visible Chrome: open `http://127.0.0.1:8765/index.html` after following `tools/web-test/README.md`.
 
+**Update ([docs/45](45-web-build.md)).** The visible-browser check was done in Chrome 155 on Windows (hardware WebGPU, Intel Iris Xe): `start` draws the triangle, and the whole first lap of downtown (1,348 models, 71,210 draws, 184 pipelines, no build error) renders from a `Worker` onto an `OffscreenCanvas`. The WebGL2 question is answered there too: with `backend=gl` the GL backend initialises (ANGLE over Direct3D 11, WebGL 2.0) and the scene stops at the first pipeline that needs `textureLoad` on a depth texture, which GLSL cannot express (docs/45 section 7).
+
 ### 8.6 Not determined yet
 - The mapping between the control screen's 12 actions and the row ids; the exact action ids of power plays, camera switch and rewind.
 - The classes 2..13 (wheels) beyond their tables, and the keyboard layer.
@@ -383,8 +386,8 @@ Environment: `SS_FRAMES=<n>` exits after n frames and prints the rate report, `S
 | `gilrs` added to the `Cargo.toml` of `ss-native` without being used | anticipation | removed (YAGNI); it was added back as the `ss-pad` crate, see section 8.4 |
 
 ## 10. Questions
-- **Q1** The browser: is async `Storage` enough, or is a synchronous path via Worker (`FileReaderSync`) also wanted to simplify archive loading?
-- **Q2** ~~Who verifies `ss-web` in a browser~~ Partly answered in section 8.5b (headless run: loads, starts with a software adapter, clean error without one); a visible-browser check of the triangle and the WebGL2 fallback remain.
+- **Q1** The browser: is async `Storage` enough, or is a synchronous path via Worker (`FileReaderSync`) also wanted to simplify archive loading? Answered by docs/45 section 2: the async `Storage` cannot feed the synchronous `ArkSource` of the sandbox, the worker path is the one that runs.
+- **Q2** ~~Who verifies `ss-web` in a browser~~ Answered in section 8.5b and docs/45 (headless run, then Windows Chrome with a hardware adapter, the touch overlay and the first lap). Original text: a visible-browser check of the triangle and the WebGL2 fallback remain.
 - **Q3** Which color chain to reproduce (sRGB/gamma, HDR + tone mapping, `cSSColourCube`)? The skeleton writes in linear without conversion.
 - **Q4** ~~Constant vertical or horizontal FOV on ultra-wide?~~ Answered by decision C4 (`docs/21`, chapter 4 of the review): width fixed for 16:9, "Hor+" is an option, off by default. Implemented in `ss-engine/src/view.rs`.
 - **Q5** Keep the `ss-render` → `ssark` link mentioned in `docs/11` or let it disappear (current state)?

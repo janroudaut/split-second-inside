@@ -15,7 +15,7 @@
 </div>
 <canvas id="c" width="1280" height="720"></canvas>
 <pre id="stats"></pre>
-<pre id="log">Query: ?level=downtown&bc=0|1&rate=original|match|uncapped|&lt;Hz&gt;&size=1280x720&backend=auto|webgpu|gl. Keys: arrows/WASD, Space, R rewind, T respawn.</pre>
+<pre id="log">Query: ?level=downtown&bc=0|1&rate=original|match|uncapped|&lt;Hz&gt;&size=1280x720&backend=auto|webgpu|gl&touch=1 (force the overlay). Keys: arrows/WASD, Space, R rewind, T respawn.</pre>
 <script type="module">
 import init, { lap_key, lap_pads_open, lap_pads_poll, touch_start } from "./pkg/ss_web.js";
 
@@ -43,6 +43,9 @@ async function fromHandle(dir, level) {
   return Promise.all(["data/resident.ark", `data/environments/levels/${level}.ark`, `data/environments/levels/${level}/sectors/${level}.static.ark`, `data/environments/levels/${level}/sectors/${level}.stream.ark`].map(get));
 }
 
+window.lap.pick = pick;
+window.lap.api = { init, lap_key, lap_pads_open, lap_pads_poll, touch_start };
+window.lap.fromHandle = fromHandle;
 let worker;
 async function run(files, level) {
   if (lap.state !== "idle") return;
@@ -51,7 +54,7 @@ async function run(files, level) {
   log(`archives: ${files.map((f) => `${f.name} ${(f.size / 1048576).toFixed(0)} MB`).join(", ")}`);
   await init();
   lap_pads_open();
-  touch_start(false);
+  touch_start(q.get("touch") === "1");
   worker = new Worker("./lap-worker.js", { type: "module" });
   worker.onerror = (e) => fail("worker: " + e.message);
   worker.onmessage = ({ data: m }) => {
