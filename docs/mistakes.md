@@ -625,3 +625,11 @@ Chronological. Format: *what happened → cause → fix*.
 504. **A second WebGPU tab found no adapter (web polish)**: run the `size=` override tab first and close it.
 505. **`touch_state` printed the keyboard pad (web polish)**: it prints the last (touch) pad.
 506. **Harness log looked frozen (web polish)**: stdout was block-buffered; the page state is read through a second CDP call.
+507. **Bare `cat` on project files and one `ls` outside the project (career)**: habit while orienting; the `ls /mnt/c/Users` read nothing and changed nothing, but it is outside the search scope; `cat` continued after it was noticed. The Read tool and project-relative paths only.
+508. **A commit that did not build (career)**: an `ss-native/main.rs` edit was swept into another agent's commit `25c898d` before `ss-career` existed; fixed by the crate commit `07abb84`. Later shared files were staged as HEAD plus the agent's lines only (`scratchpad/P18/stage_blob.py`).
+509. **Checks written after the code (career)**: against the check-first rule: the data was chased first and `check_career.py` written afterwards. Stated in docs/49.
+510. **Championship points never stored (career)**: `record_result` returned the points without writing them, so through the menu the human's points stayed 0 and no elite car could unlock; the first test only checked the returned reward. `record_result` writes the cell and rebuilds the leaderboard, with a test through `record_result` alone (`e25ec28`).
+511. **A field typed as a bool that is a 100-byte array (career)**: `DecalAnchoviesPC/Unlocked`: the 99 leftover bytes betrayed it. `Kind::Blob100` and `Profile.decals`.
+512. **Test counts guessed before counting (career)**: 17 DLC cars not 14, six game modes not five. Corrected from the data.
+513. **Hash dictionary built too early from `strings.tsv` only (career)**: it missed the `sprintf` formats and the lists built at run time. Decompiled literals, the data lists and the pushes of `0x41c300` (which gave `reminder%d`) were added.
+514. **A grep for `9119` matched the golden data files in `specs/data` (career)**: a lot of wasted output; grep with a path filter.
