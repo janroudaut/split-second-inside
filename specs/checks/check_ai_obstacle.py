@@ -62,7 +62,7 @@ if disasm.exe_present():
     check("0x4bd900 stores the chassis box of the vehicle at car+0x1660.. (from +0xf2c, +0xf3c) and calls 0x4bd680",
           all(x in fill for x in ("fld dword ptr [ebp + 0xf2c]\nfstp dword ptr [esi + 0x1660]", "fld dword ptr [ebp + 0xf3c]\nfstp dword ptr [esi + 0x1670]", "call 0x4bd680")))
     rec = text(0x529530, 0x529800)
-    check("0x529530 asks each body's shape (vtable slot 0x1c, identity transform 0xd7a6d0, tolerance 0) for its local box, copies the transform with 0x7d7cc0 and builds 0x54-byte records (`imul 0x54`, id at +0x50)",
+    check("0x529530 asks each body's shape (vtable slot 0x1c, the static transform 0xd7a6d0 taken as the identity, tolerance 0) for its local box, copies the transform with 0x7d7cc0 and builds 0x54-byte records (`imul 0x54`, id at +0x50)",
           "push 0xd7a6d0" in rec and "dword ptr [edx + 0x1c]" in rec and "call 0x7d7cc0" in rec and "imul edx, edx, 0x54" in rec and "dword ptr [esi + 0x50], ecx" in rec and "call 0x5791b0" in rec)
     # ------------------------------------------------------------------ 3. constants
     grid = text(0x529000, 0x5292E0)

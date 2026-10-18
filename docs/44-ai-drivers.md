@@ -82,7 +82,7 @@ flowchart TB
 - `0x520f20` runs at each rebuild of the predicted path, before it. It first drops the list entries (`+0x17e0`, stride 0x58) whose body is no longer a neighbour, sets the
   obstacle offset `+0x17d0` to -1000, and returns, after `0x528c80` (clear the grid unless its last pass was full), when the car has no neighbour or is a human's. Otherwise
   the margin is half the diagonal of the own box in x and z (`car+0x1660..0x1678`, the chassis box `veh+0xf2c/0xf3c`), the records are built (`0x529530`: the shape's
-  `getAabb` with the identity transform `0xd7a6d0`, grown by the margin; the centre is the body origin plus the **unrotated** centre of the local box, the axes are the rotation columns),
+  `getAabb` called with the static transform `0xd7a6d0` (BSS; taken as the identity **[inf]**), grown by the margin; the centre is the body origin plus the **unrotated** centre of the local box, the axes are the rotation columns),
   the grid is rebuilt, and the free columns computed. With no free column, or all fifteen, nothing else changes (list kept). Otherwise the free column nearest to the car's lateral
   coordinate gives the obstacle offset `0.5 * width * (lane - 0.5)` (the exe applies the factor 0.5 to the full lane width of the link at the car) and the list is rebuilt with, for each
   box, `high = lane > lateral of the box's centre` (the link under the centre is `0xa1a860` called with the point, 0, 1: boxes of the link holding the point, quad test `0xa1be20`).
@@ -141,10 +141,11 @@ summed over the eight cars:
 
 All eight cars finish on every circuit in every configuration (end_sequence cannot be raced: 60 of 103 links have no ground).
 
-Effect **[obs]**: the first car is little slower (graveyard +1.3 s, docks +2.6 s, nem_training +2.1 s), the last car loses 8 to 19 s (a lap of 114 s becomes 122 s on graveyard, 133 s on docks) and the
-arrival orders change (graveyard A: 0,1,7,3,6,5,4,2 instead of 7,1,0,6,5,4,2,3; docks A: 1,5,7,6,4,3,2,0). The pack no longer drives in parallel lines; on graveyard and downtown cars that never
-needed the stuck monitor now do (3 and 4 respawns). The powerplant first finisher is 13 s faster with the keep-lane rule, with 50 respawns instead of 44: **[inf]** a respawn puts a car 15 m further along its route, which can skip
-the ground gaps of the optional branches, so this time says nothing about the pace.
+Effect **[obs]**: with the keep-lane rule the first finisher stays within 3 s of its time before W2 on eight circuits (-0.3 to +2.6 s), is 7.6 s slower on airport_test_03 and 12.8 s faster on powerplant
+(see below); the last finisher loses 3.0 to 13.5 s (graveyard 114.0 to 121.7 s, docks 119.6 to 133.1 s, downtown 135.2 to 145.7 s). Without it the last finisher loses 2.4 to 44.1 s (downtown 179.3 s).
+The arrival orders change (graveyard A: 0,1,7,3,6,5,4,2 instead of 7,1,0,6,5,4,2,3; docks A: 1,5,7,6,4,3,2,0). The pack no longer drives in parallel lines; on graveyard and downtown cars that never
+needed the stuck monitor now do (3 and 4 respawns). The powerplant first finisher is 12.8 s faster with the keep-lane rule, with 50 respawns instead of 44: **[inf]** a respawn puts a car 15 m further along
+its route, which can skip the ground gaps of the optional branches, so this time says nothing about the pace.
 
 Cause of the new respawns: **[obs]** switching off only the sample move of `0x520a30` (a test build; the obstacle offset, the list and the yield stay) gives, on graveyard A, 0 respawns and
 109.4 / 114.8 s with the order 7,1,0,6,5,4,3,2 (before W2: 7,1,0,6,5,4,2,3). With it on, three cars of the grid (the trace shows them at lateral 0.14 with steering at the stop) hit the wall at the start (8 s) and are put back by the monitor. **[inf]** The mechanism: they
