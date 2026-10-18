@@ -9,7 +9,7 @@ documented TODO in the source.
 | Crate | Modules | Real-data tests |
 |---|---|---|
 | `ss-audio-formats` | `fsb` (FSB4), `mpeg` + `mp2` (Layer II frame headers and decoder), `decode` (Layer II, PCM, Xbox IMA ADPCM), `fev` (FEV1), `mixer` (`DynamicMixer.xml`), `engine_states` (`Engine_States.xml`) | 6 (+4 unit) |
-| `ss-gfx-formats` | `file` (container), `tags` (typed tags), `shape`, `action` (AS1/2 disassembler), `coverage` | 4 (+4 unit) |
+| `ss-gfx-formats` | `file` (container), `tags` (typed tags), `shape`, `action` (AS1/2 disassembler), `coverage`, `bink` (Bink 1 container), `bink_video` (Bink 1 video decoder, revisions `h` and `i`) | 4 + 2 Bink (+6 unit) |
 
 Dependencies: `roxmltree` (audio only, pure Rust). The decoder is written in the crate; see §1.2 for why no codec crate is used.
 
@@ -187,11 +187,32 @@ chapter 10 §2.1: the movies do call out, and the `FSCommand:` string of the exe
 `Menu/Menu` and `Collision/CollisionEffects` are two of the 8 projects the code loads and the install lacks (chapter 9 §7.2); only the *group/event* tails `Menu/Misc1` and `Menu/Unlock_generic` exist in
 `FrontEndMenu`. The UI sounds are therefore driven by the (absent) `Menu` project, not by the one on disk **[inf]**.
 
+### 2.7 Bink 1 videos (`bink`, `bink_video`) **[obs]**
+
+The 94 `.bik` files of `data/movies` (docs/47 section 5.4) are one variant: signature `BIKi`, video flags 0, 256 x 256 to 1280 x 720, 29.97 or 30 fps, 0 to 7 audio tracks. `binkw32.dll` is not used or run: the container is read from the files and the video decoder is written from the public description of the format.
+
+```text
+ +0x00  "BIK" rev | u32 file size - 8 | u32 frames | u32 largest frame | u32 frames again
+ +0x14  u32 width | u32 height | u32 fps num | u32 fps den | u32 video flags | u32 audio tracks n
+        n x u32 unused | n x (u16 sample rate, u16 flags) | n x u32 track id
+        (frames + 1) x u32 offsets, bit 0 = keyframe, the last = file size
+ frame  per audio track: u32 length + data | video packet to the next offset
+ video  u32 (offset of the second plane in the packet) | plane Y | plane V | plane U, each ends on a 32-bit boundary
+ plane  9 bundles of Huffman trees (colours: 16 more) | per block row: a batch of each bundle (u<len> count, then values) | 8 x 8 blocks
+        block types 0 skip, 1 scaled 16 x 16, 2 motion, 3 run, 4 residue, 5 intra DCT, 6 fill, 7 inter DCT, 8 pattern, 9 raw
+```
+
+- **Container figures** (`check_bink.py`, `tests/bink_real.rs`): 94 files, 57,446 frames, 2,443,824,372 bytes; sizes 256 x 256 x19, 320 x 256 x15, 640 x 352 x27, 640 x 360 x1, 1280 x 720 x32; audio tracks 0 x62, 2 x7, 5 x21, 6 x1, 7 x3 (flags `0x7000` = 16-bit stereo DCT, `0x5000` mono); the frame table ends on the file size in all 94; keyframes: 1 (69 files), 3 (21), 4 (4).
+- **Decoder**: bit order LSB first; 16 shipped Huffman trees (`TREE_LENS`, `TREE_BITS`, LSB-first prefix codes, Kraft sum 1), 16 run patterns, the zig-zag scan and the two 16 x 64 quantiser matrices are the constants of the public FFmpeg Bink decoder, extracted as data from an FFmpeg shared library by `tools/formats/bink_tables.py` into `bink_tables.rs` (not from `binkw32.dll`). The run lengths of the block-type bundle are `4, 8, 12, 32` (first guess `2, 3, 4, 8` failed: row 0 of `fe_mm_static` came out with a fill where the reference has intra blocks), the DCT is the 8 x 8 integer transform with the constants 2896, 2217, 3784, -5352 and `(x + 127) >> 8` on rows, sums are stored into 8-bit samples **without saturation** (wrap-around: two single-pixel differences of 220+ in `fe_placeholder` and `fe_qp_track1` showed it).
+- **Verified**: the YUV 4:2:0 output equals FFmpeg's byte for byte on all 94 videos (62 whole, the 32 of 1280 x 720 for their first 60 frames; 150 frames on five of them separately); 720p decodes at about 85 frames/s in one release thread. `Frame::to_rgba` is BT.601 limited range (not compared with the engine's shader **[?]**).
+- **Not done**: Bink audio (DCT and RDFT), alpha planes, revisions `b`, `f`, `g`. Tools: `ss-gfx-formats/examples/bink_yuv` (raw YUV), `ss-hud/examples/bink_frames` (PNG frames, written outside git).
+
 ## 3. Checks, tests and gaps
 
 - `specs/checks/check_audio_gfx_formats.py` (42 assertions): FSB4 layout, codec census, ffmpeg references (skipped when ffmpeg is absent), FEV1 structure and cross-links, XML shapes, GFX tags,
   GFx extension layouts, action decoding and histograms, the 324-command cross-reference, `FSCommand`. It skips cleanly when the game data or `out/` is absent.
 - `ss-audio-formats/tests/real_data.rs`, `ss-gfx-formats/tests/real_data.rs`: the same numbers asserted on the Rust parsers; they skip when the data is absent. `cargo check --target wasm32-unknown-unknown`
   passes for both crates.
+- `specs/checks/check_bink.py` (Bink: 94 files, the exe imports, the decoder against FFmpeg on all of them, wasm32, no `unsafe`; about 2.5 minutes) and `tests/bink_real.rs`.
 - **Gap**: `specs/run.sh` runs the Python checks (this one included) but not the cargo tests of these two crates; run `cargo test -p ss-audio-formats -p ss-gfx-formats` from `ss/`.
 - The `.fev` complex-event tails, the 64-byte records, `DefineMorphShape` bodies, sound-tag bodies and the per-type engine-state files are the open parsing work (§1.3, §1.4, §2.1).

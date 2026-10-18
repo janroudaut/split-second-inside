@@ -4,7 +4,7 @@ Code: `ss/ss-hud` (new crate), `ss/ss-gfx-vm/src/render.rs` (display-list snapsh
 
 ## 1. Result in one paragraph
 
-**[obs]** The in-race HUD is five GFx movies of `resident.ark`, executed by `ss-gfx-vm` and drawn by a CPU rasteriser (`ss-hud`) into a layered canvas that `ss-render::overlay` blends over the colour target. With the feed of section 3 the infobar shows `8E /8` and `TR 1/3` with the red and cyan glows of the original; on one original screenshot (2560 x 1600) the bright core of the position block has the bounding box x 973..1029, y 1236..1283 and the render x 968..1029, y 1236..1284 after fitting the placement on that same frame (a fit, not an independent check). **Not** shown: every bitmap (brackets, backers, the whole power ring art): the pixels of `ui/hud/textures/hud.textures` were not found (section 4). The 2D message (`À 25.7s DE LA 7E PLACE`) does not render (section 7).
+**[obs]** The in-race HUD is five GFx movies of `resident.ark`, executed by `ss-gfx-vm` and drawn by a CPU rasteriser (`ss-hud`) into a layered canvas that `ss-render::overlay` blends over the colour target. With the feed of section 3 the infobar shows `8E /8` and `TR 1/3` with the red and cyan glows of the original; on one original screenshot (2560 x 1600) the bright core of the position block has the bounding box x 973..1029, y 1236..1283 and the render x 968..1029, y 1236..1284 after fitting the placement on that same frame (a fit, not an independent check). The bitmaps (brackets, backers, the power ring art) were first missing: the pixels of `ui/hud/textures/hud.textures` are in `ui/hud/textures/hud.streamtex` (update after section 4, and docs/47 section 5.1); with them the brackets and the ring segments are drawn. The 2D message (`À 25.7s DE LA 7E PLACE`) does not render (section 7).
 
 ## 2. Assets
 
@@ -15,7 +15,7 @@ Code: `ss/ss-hud` (new crate), `ss/ss-gfx-vm/src/render.rs` (display-list snapsh
 | `ui/hud/hud.gfx` | `e20ad1ef` | 2D messages, wrong way, tutorial subtitle, debug (1280 x 720 px) |
 | `ui/hud/timeroverlay.gfx`, `powerplayicons.gfx`, `hud_playername*.gfx`, `chopperbattleicons.gfx`, `debughud.gfx` | resident | other elements, not driven here |
 | `ui/fonts/gfxfontlib.gfx` | `48533c4e` | **[obs]** the shared font library the movies import as `../Fonts/gfxfontlib.swf`: 20 `DefineFont3`, 243 glyphs each; `$HudFontB` = `PositecBold-Italic` (id 17), `$HudFontA` = `Positec-Italic` (id 20) |
-| `ui/hud/textures/hud.textures` | `0fd414f3` | SXET of 116 `_DXT5` / `_RAW` names with 1 x 1 stubs; 116 more entries carry the real sizes |
+| `ui/hud/textures/hud.textures` | `0fd414f3` | SXET of 116 `_DXT5` / `_RAW` names with 1 x 1 stubs; 116 more entries carry the real sizes, whose pixels are the 116 images of `ui/hud/textures/hud.streamtex` (`1481c1cc`, 2,939,856 bytes) |
 | `ui/hud/params/3d_hud.params`, `gamemodehuds/*.params` | resident | placement data (section 5) |
 
 **[obs]** Both names are new: `ui/hud/textures/hud.textures` and `ui/fonts/gfxfontlib.gfx` hash into `resident.ark` (they were found with the `%s.textures` rule of the exe strings `Resident|UI/Bootup/Textures/Bootup`, `UI/HUD/Textures`). This corrects docs/28 §2.1, docs/31 §8 and review/10 §3.1 ("gfxfontlib not shipped"): it is shipped, under `ui/fonts/`.
@@ -52,7 +52,7 @@ flowchart LR
 - **Text**: `DefineEditText` laid out with `DefineFont3` advances (em 20480 units), alignment, wrap, gutter 2 px; HTML tags are stripped by the VM.
 - **Filters**: glow, drop shadow and blur (box blur, passes) on a private canvas; a filtered ancestor applies to each of its leaves **[inf]**. Glow `0xff0c00` blur 10 strength 2 passes 2 is what makes the red `8`.
 - **Blend modes [obs]**: the shipped HUD movies use Normal (1) and Add (8) and one Screen (4); the 15 rows of docs/35 §9 map to three layers: Multiply to `mul`, Add / Subtract to `add`, the rest to `over`, with Screen, Difference, Invert, Overlay and HardLight drawn as Normal exactly as the exe's table does. Lighten, Darken, Alpha and Erase are approximated as Normal **[inf]** (no shipped movie uses them).
-- **Bitmaps [?]**: `hud.textures` holds 1 x 1 stubs; its second half of entries has the real sizes (256 x 128 DXT5 ...) but the pixel data is in no extracted `.bin` (the 87 resident DDS files and the 3,025 `.bin` files were searched by size and by name hashes; the entry hash is not `h*31` of any name tried). `Options::bitmap_placeholder` draws a flat tint for layout checks; by default bitmap fills are left undrawn. 56 bitmap fills are skipped in the infobar frame, 50 in the power ring.
+- **Bitmaps [obs, corrected]**: see the update below; the first finding read: `hud.textures` holds 1 x 1 stubs; its second half of entries has the real sizes (256 x 128 DXT5 ...) but the pixel data is in no extracted `.bin` (the 87 resident DDS files and the 3,025 `.bin` files were searched by size and by name hashes; the entry hash is not `h*31` of any name tried). `Options::bitmap_placeholder` draws a flat tint for layout checks; by default bitmap fills are left undrawn. 56 bitmap fills are skipped in the infobar frame, 50 in the power ring.
 - **Overlay pass**: `ss-render/overlay.rs` uploads the two layers as RGBA8 textures and draws two fullscreen triangles; blend states follow the exe's Normal and Add rows. The canvas is rasterised on the CPU at the target size every frame (ceiling: at 2560 x 1600 this is a full-canvas pass; a dirty rectangle is the upgrade).
 
 ## 5. Placement
@@ -65,14 +65,16 @@ The menus use the same format (`ui/frontend/flash/*.gfx`, 33 movies, plus the ty
 
 ## 7. Open **[?]**
 
-- Bitmap pixels of `hud.textures` (section 4); the `DICT` offset semantics (section 3).
+- Power ring initial state and placement (update above); the `DICT` offset semantics (solved, docs/47 section 4).
 - `hud.gfx` messages: `ShowNewMessage` measures text through `textWidth` / `_width` (return 0 in the VM), so the backers draw and the text does not.
 - The countdown is not in the HUD movies (no countdown function in any of them); the red/green lights are in the level.
 - Power-play prompts (`powerplayicons.gfx`, `Hud2DPPHighlight`), timers and the split-screen sections are not fed.
 - The window path of `ss-native` does not draw the HUD (offscreen `--png N --hud` does): the call is in `ss-sandbox/src/offscreen.rs`.
 - Original screenshots with the `DÉRAPAGE` label were not found among the captured frames; the label is rendered but not compared.
 
-> **Update (P17, `docs/47`):** the `DICT` offset is self-relative and the strings are now read from the files (section 4 of docs/47); `textWidth`, `_width` and bitmap fills exist for the `FE_*` banks; the HUD's own bitmap pixels are still not found (docs/47 section 5).
+> **Update (P17, `docs/47`):** the `DICT` offset is self-relative and the strings are now read from the files (section 4 of docs/47); `textWidth`, `_width` and bitmap fills exist for the `FE_*` banks.
+>
+> **Update (R2, `docs/47` section 5.1): the HUD bitmaps are found.** The 116 real-size images are the `u32 size | DDS` entries of `ui/hud/textures/hud.streamtex`: the exe (`0xb1c190`) opens `<dir>/<name>.streamtex` next to every doubled bank (`UI/HUD/Textures` + `Hud`). `ss_frontend::screens::load_bank([path::HUD])` decodes them (116 images), `HudMovies::attach_bitmaps` binds 86 bitmaps in the three movies, and `ss-sandbox` `HudLayer` does it at start-up. On the 2560 x 1600 offscreen render (`ss-frontend/examples/race_hud`, CPU) against `scratchpad/ref/f_001.png`: the position and lap blocks gain their brackets and backer, the figures, glows and placement are unchanged; the power ring now has its real art but at power 0 every lit segment still draws (the original shows only faint arcs there), so the ring's initial state and its own placement are open **[?]**. 56 bitmap fills are now drawn in the infobar frame. One of the 56 references of `hud.gfx` (`HUD_message_interlacing`) is in no bank.
 
 ## 8. Mistakes
 
