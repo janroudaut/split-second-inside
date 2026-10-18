@@ -680,3 +680,9 @@ Chronological. Format: *what happened → cause → fix*.
 559. **`pkill -f` with a self-matching pattern again (R4b)**, and **a debug file written to /tmp (R4b)**.
 560. **Golden reference mover looped forever when the planner left its section (R4b)**: the mover now follows its own section; golden regenerated.
 561. **Orphan test process left at 100 % CPU for about 3 h (R4b, `ai` test hanging in `ss-physics World::step`)**: killed by PID by the supervisor.
+562. **'Engine grain recordings absent from the install' (docs/42, review chapter 9)**: wrong. They are 60 `.tonic`/`.tonic2` anonymous `bin` entries of `resident.ark`, found by hashing `Audio/Tonic/_OutputFiles/%s.%s` (built by `0x83b540`) with the 30 car names. The FMOD projects (63 FEV, 55 FSB4) were also called absent and are addressed as `audio/release/<dir>/<project>.fev|fsb`. docs/42 and docs/03 corrected; docs/review/09-audio.md still to correct.
+563. **`check_audio_crate` counted the example's WAV output under `out/audio/tonic/` (R7)**: output moved to `out/tonic/`.
+564. **First IMA step computed as 12 instead of 11 in a `tonic.rs` unit test (R7)**: test rewritten.
+565. **One-shot `kind` values taken to index the 8-name table at `0xd47af8` (R7)**: the data has kinds up to 9; replaced by [?] with the measured distribution.
+566. **Wrong size/range figures and name count in the first docs/42 draft (R7)**: recomputed from the data and pinned in `check_tonic.py`.
+567. **R7 names file skipped hashes already named (R7)**: six FEV/FSB entries missed (five grade C guesses and `cameras/data/plane_nose_drop/splineid`, which is the Muscle_22 FSB); included with a 'supersedes' note.
