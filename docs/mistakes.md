@@ -719,3 +719,7 @@ Chronological. Format: *what happened → cause → fix*.
 598. **Check label with the wrong register (W2)**: `mov ecx, 0x96` instead of `edx`; corrected.
 599. **docs/44 section 5 and review/16 summary figures did not match the table (W2)**: written before the keep-lane table was complete ('8 to 19 s', '114 s to 133 s', 'first car little slower'); recounted.
 600. **'Identity transform 0xd7a6d0' written as observed (W2)**: only `push 0xd7a6d0` is asserted, the address is BSS; marked [inf] in docs and check label.
+601. **ss-career model stored points in the championship table cells (earlier phase)**: a cell is a finishing position (`FUN_00775fc0` stores `[this + (player*12 + episode)*4 + 0x20]`); points come from a points array (default 8..1, `FUN_00775a60`) summed by `FUN_00775fe0`. Model and `total_points`/`driver_points`/`rebuild_leaderboard` fixed by X3; meaning of `champ_table` cells in the port's profile text changed from points to positions.
+602. **`finish_event` anchored on an already replaced doc comment (X3)**: the function was missing and tests did not compile; reinserted at the right anchor.
+603. **First draft of `check_career_result.py` had garbled byte expectations and a truncated read window (X3)**: rewritten from dumped bytes; 0x779550 read widened to 0x17 bytes.
+604. **Temporary files written into the shared scratchpad root (X3)**: none of other sessions' files touched; use a per-agent subfolder.
