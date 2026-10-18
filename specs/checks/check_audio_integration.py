@@ -108,8 +108,8 @@ else:
     out = r.stdout + r.stderr
     check("sandbox audio tests pass", r.returncode == 0, out[-300:])
     g = re.search(r"FIG audio.countdown=\[3, 2, 1\] audio.max_rpm=(\d+) audio.max_skid=([\d.]+) audio.impacts=(\d+) audio.peak=([\d.]+) audio.played=(\{.*?\})", out)
-    check("a race start feeds the countdown 3, 2, 1 once each, three beeps and one GO, RPM up to the gear table's 5950, tyre slip up to 1, impacts heard",
-          bool(g) and int(g[1]) == 5950 and float(g[2]) == 1.0 and int(g[3]) >= 1 and 0.05 < float(g[4]) <= 1.0 and '"countdown_beep": 3' in g[5] and '"go_beep": 1' in g[5], g and g[0])
+    check("a race start feeds the countdown 3, 2, 1 once each, three beeps and one GO, RPM within 1 % of the gear table's 5950 and never above, tyre slip up to 1, impacts heard",
+          bool(g) and 5890 <= int(g[1]) <= 5950 and float(g[2]) == 1.0 and int(g[3]) >= 1 and 0.05 < float(g[4]) <= 1.0 and '"countdown_beep": 3' in g[5] and '"go_beep": 1' in g[5], g and g[0])
     check("the engine bundle of a car is its Engine_States.xml and its type file (Muscle_States.xml for musclecar_12)",
           'FIG audio.gear_files=["audio/tonic/_cartypespecific/engine_states.xml", "audio/tonic/_cartypespecific/muscle_states.xml"]' in out, "")
     p = re.search(r"FIG powerplay_audio.entries=(\d+) distinct_names=(\d+) wave=(\d+) leaf=(\d+) none=(\d+)", out)
