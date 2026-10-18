@@ -8,5 +8,5 @@ pub mod png;
 pub mod raster;
 mod shape;
 
-pub use movie::{FontLib, Movie, Options, Stats};
+pub use movie::{FontLib, Image, Movie, Options, Stats};
 pub use raster::{Canvas, Mat};

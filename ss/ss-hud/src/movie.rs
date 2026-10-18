@@ -74,8 +74,44 @@ pub struct Stats {
     pub nodes: usize,
 }
 
+/// Straight-alpha RGBA8 bitmap for movie bitmap fills.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Image {
+    pub w: usize,
+    pub h: usize,
+    pub rgba: Vec<u8>,
+}
+
+impl Image {
+    fn texel(&self, x: i64, y: i64, repeat: bool) -> [f32; 4] {
+        let (w, h) = (self.w as i64, self.h as i64);
+        let (x, y) = if repeat { (x.rem_euclid(w), y.rem_euclid(h)) } else { (x.clamp(0, w - 1), y.clamp(0, h - 1)) };
+        let i = (y as usize * self.w + x as usize) * 4;
+        [0, 1, 2, 3].map(|k| self.rgba[i + k] as f32 / 255.0)
+    }
+
+    /// Samples at bitmap-pixel coordinates (pixel centres at half integers).
+    fn sample(&self, u: f32, v: f32, repeat: bool, smooth: bool) -> [f32; 4] {
+        if !smooth {
+            return self.texel(u.floor() as i64, v.floor() as i64, repeat);
+        }
+        let (u, v) = (u - 0.5, v - 0.5);
+        let (x0, y0) = (u.floor(), v.floor());
+        let (fx, fy) = (u - x0, v - y0);
+        let (x0, y0) = (x0 as i64, y0 as i64);
+        let t = [self.texel(x0, y0, repeat), self.texel(x0 + 1, y0, repeat), self.texel(x0, y0 + 1, repeat), self.texel(x0 + 1, y0 + 1, repeat)];
+        [0, 1, 2, 3].map(|k| (t[0][k] * (1.0 - fx) + t[1][k] * fx) * (1.0 - fy) + (t[2][k] * (1.0 - fx) + t[3][k] * fx) * fy)
+    }
+}
+
 enum Paint {
     Solid([f32; 4]),
+    Bitmap {
+        inv: Mat,
+        img: Rc<Image>,
+        repeat: bool,
+        smooth: bool,
+    },
     Gradient {
         inv: Mat,
         radial: bool,
@@ -90,8 +126,16 @@ pub struct Movie {
     bounds: HashMap<u16, [f32; 4]>,
     fonts: HashMap<u16, Rc<FontData>>,
     pub stage: (f32, f32),
+    ext: Vec<(u16, String, u16, u16)>,
+    localizer: Option<Rc<dyn Fn(&str) -> Option<String>>>,
+    bitmaps: HashMap<u16, Rc<Image>>,
     fps: f64,
     accum: f64,
+}
+
+fn stem(file: &str) -> String {
+    let f = file.rsplit(['/', '\\']).next().unwrap_or(file);
+    f.rsplit_once('.').map_or(f, |(s, _)| s).to_string()
 }
 
 fn mat(m: &Matrix) -> Mat {
@@ -144,6 +188,14 @@ impl Movie {
             }
         }
         let mut vm = Vm::new(Recorder::default());
+        let measure: HashMap<u16, Rc<FontData>> = fonts.clone();
+        vm.host.metrics = ss_gfx_vm::Metrics(Some(Rc::new(move |font, size, text| {
+            let Some(f) = measure.get(&font) else { return (0.0, 0.0) };
+            let k = size as f32 / EM;
+            let lines: Vec<&str> = text.split(['\r', '\n']).collect();
+            let w = lines.iter().map(|l| l.chars().map(|c| f.advance(c) * k).sum::<f32>()).fold(0.0, f32::max);
+            (w as f64, (lines.len() as f32 * (f.ascent + f.descent) * k) as f64)
+        })));
         vm.load(file);
         let r = file.frame_size;
         Movie {
@@ -158,7 +210,30 @@ impl Movie {
             ),
             fps: file.frame_rate as f64,
             accum: 0.0,
+            ext: file.external_images().map(|e| (e.id, e.file_name.clone(), e.width, e.height)).collect(),
+            bitmaps: HashMap::new(),
+            localizer: None,
         }
+    }
+
+    /// Replaces any text that is a `TEXT_...` key at draw time (the engine's translator does the same on static text).
+    pub fn set_localizer(&mut self, f: impl Fn(&str) -> Option<String> + 'static) {
+        self.localizer = Some(Rc::new(f));
+    }
+
+    /// Names (file stems, without `.tga`) of the movie's external images.
+    pub fn external_stems(&self) -> Vec<String> {
+        self.ext.iter().map(|e| stem(&e.1)).collect()
+    }
+
+    /// Resolves the external images through `lookup(stem)`; returns how many were found.
+    pub fn attach_bitmaps(&mut self, mut lookup: impl FnMut(&str) -> Option<Image>) -> usize {
+        for (id, file, _, _) in &self.ext {
+            if let Some(img) = lookup(&stem(file)) {
+                self.bitmaps.insert(*id, Rc::new(img));
+            }
+        }
+        self.bitmaps.len()
     }
 
     /// Advances the movie by `dt` seconds at its own frame rate; returns the ticks run.
@@ -351,11 +426,14 @@ impl Movie {
                         None => continue,
                     }
                 }
-                FillStyle::Bitmap { .. } => {
+                FillStyle::Bitmap { bitmap_id, matrix, repeating, smoothed } => {
                     stats.bitmap_fills += 1;
-                    match opt.bitmap_placeholder {
-                        Some(c) => Paint::Solid(c),
-                        None => continue,
+                    match (self.bitmaps.get(bitmap_id), invert(&mul(&tw, &mat(matrix)))) {
+                        (Some(img), Some(inv)) => Paint::Bitmap { inv, img: img.clone(), repeat: *repeating, smooth: *smoothed },
+                        _ => match opt.bitmap_placeholder {
+                            Some(c) => Paint::Solid(c),
+                            None => continue,
+                        },
                     }
                 }
             };
@@ -388,6 +466,14 @@ impl Movie {
         stats: &mut Stats,
     ) {
         let Some(t) = self.texts.get(&id) else { return };
+        let localized;
+        let text = match &self.localizer {
+            Some(f) if text.trim_start().get(..5).is_some_and(|p| p.eq_ignore_ascii_case("text_")) => {
+                localized = f(text.trim()).unwrap_or_else(|| text.to_string());
+                localized.as_str()
+            }
+            _ => text,
+        };
         let Some(font) = t.font_id.and_then(|f| self.fonts.get(&f)) else {
             if !text.is_empty() {
                 stats.missing_glyphs += text.chars().count();
@@ -506,6 +592,10 @@ fn cover(canvas: &Canvas, lines: &[(P, P)]) -> Option<(i32, i32, usize, usize, V
 fn paint_at(p: &Paint, x: f32, y: f32) -> [f32; 4] {
     match p {
         Paint::Solid(c) => *c,
+        Paint::Bitmap { inv, img, repeat, smooth } => {
+            let p = apply(inv, (x + 0.5, y + 0.5));
+            img.sample(p.0, p.1, *repeat, *smooth)
+        }
         Paint::Gradient { inv, radial, stops } => {
             let g = apply(inv, (x + 0.5, y + 0.5));
             let t = if *radial {

@@ -31,6 +31,20 @@ pub trait Host {
     fn call_external(&mut self, _name: &str, _args: &[Arg]) -> Option<Arg> {
         None
     }
+    /// Size in pixels of `text` set in font character `font_id` at `size_px` (`TextField.textWidth` / `textHeight`).
+    fn text_metrics(&self, _font_id: u16, _size_px: f64, _text: &str) -> Option<(f64, f64)> {
+        None
+    }
+}
+
+/// Text measuring callback of [`Recorder`]: `(font_id, size_px, text)` to `(width, height)`.
+#[derive(Clone, Default)]
+pub struct Metrics(pub Option<std::rc::Rc<dyn Fn(u16, f64, &str) -> (f64, f64)>>);
+
+impl std::fmt::Debug for Metrics {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if self.0.is_some() { "Metrics(set)" } else { "Metrics(none)" })
+    }
 }
 
 /// One host call, in the order made.
@@ -69,9 +83,13 @@ impl Event {
 pub struct Recorder {
     pub frame: u32,
     pub events: Vec<(u32, Event)>,
+    pub metrics: Metrics,
 }
 
 impl Host for Recorder {
+    fn text_metrics(&self, font_id: u16, size_px: f64, text: &str) -> Option<(f64, f64)> {
+        self.metrics.0.as_ref().map(|f| f(font_id, size_px, text))
+    }
     fn begin_frame(&mut self, n: u32) {
         self.frame = n;
     }

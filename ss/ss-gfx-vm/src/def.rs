@@ -95,20 +95,26 @@ pub struct MovieDef {
     /// Bitmap symbols by name: (width, height) of the external image.
     pub images: HashMap<String, (u16, u16)>,
     pub frame_rate: f32,
+    /// Bounds in pixels `[xmin, ymin, xmax, ymax]` of shapes and edit texts, for `_width` / `_height`.
+    pub bounds: HashMap<u16, [f64; 4]>,
 }
 
 impl MovieDef {
     pub fn new(f: &GfxFile) -> MovieDef {
         let mut chars = HashMap::new();
         let mut init = Vec::new();
+        let mut bounds = HashMap::new();
+        let px = |r: &ss_gfx_formats::Rect| [r.xmin as f64 / 20.0, r.ymin as f64 / 20.0, r.xmax as f64 / 20.0, r.ymax as f64 / 20.0];
         f.walk(&mut |t| match t {
             Tag::DefineSprite(s) => {
                 chars.insert(s.id, Char::Sprite(Rc::new(Timeline::build(&s.tags))));
             }
             Tag::DefineEditText(e) => {
+                bounds.insert(e.id, px(&e.bounds));
                 chars.insert(e.id, Char::Text(Rc::new(e.clone())));
             }
             Tag::DefineShape(s) => {
+                bounds.insert(s.id, px(&s.bounds));
                 chars.insert(s.id, Char::Static);
             }
             Tag::DefineButton2(b) => {
@@ -132,6 +138,7 @@ impl MovieDef {
             },
             init,
             frame_rate: f.frame_rate,
+            bounds,
         }
     }
 }
@@ -146,6 +153,7 @@ pub fn decompose(m: &Matrix) -> (f64, f64, f64, f64, f64) {
     (m.translate.0 as f64 / 20.0, m.translate.1 as f64 / 20.0, xs, ys, rot)
 }
 
+/// A colour transform without multiply terms multiplies by 256 (SWF `HasMultTerms` = 0), so the alpha returns to 100.
 pub fn alpha_percent(c: &ColorTransform) -> Option<f64> {
-    c.mul.map(|m| m[3] as f64 / 256.0 * 100.0)
+    Some(c.mul.map_or(100.0, |m| m[3] as f64 / 256.0 * 100.0))
 }

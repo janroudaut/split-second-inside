@@ -132,14 +132,55 @@ impl<H: Host> Vm<H> {
             "_ymouse" => return num(self.mouse.1),
             "_root" | "_level0" => return self.root.map(|r| (Value::Clip(r), None)),
             "_parent" => return cl.parent.map(|p| (Value::Clip(p), None)),
-            // TODO: needs shape bounds and text metrics; 0 until the renderer exists.
-            "_width" | "_height" => return num(0.0),
+            "_width" | "_height" => {
+                let b = self.clip_bounds(c, 0);
+                let (w, h) = b.map_or((0.0, 0.0), |b| (b[2] - b[0], b[3] - b[1]));
+                return num(if name == "_width" { w * cl.xscale.abs() / 100.0 } else { h * cl.yscale.abs() / 100.0 });
+            }
+            "textWidth" | "textHeight" if cl.kind == Kind::Text => {
+                let m = self.text_size(c)?;
+                return num(if name == "textWidth" { m.0 } else { m.1 });
+            }
             _ => {}
         }
         if let Some(&k) = cl.children.values().find(|&&k| &*self.clip(k).name == name && !self.clip(k).removed) {
             return Some((Value::Clip(k), None));
         }
         self.lookup(cl.obj, name)
+    }
+
+    /// Bounds of a clip in its own coordinates: its character's, or the union of its visible children's (translated and scaled).
+    fn clip_bounds(&self, c: ClipId, depth: u8) -> Option<[f64; 4]> {
+        let cl = self.clip(c);
+        if cl.removed || depth > 16 {
+            return None;
+        }
+        if let Some(b) = self.def.as_ref().and_then(|d| d.bounds.get(&cl.char_id)) {
+            if cl.kind != Kind::Sprite {
+                return Some(*b);
+            }
+        }
+        let mut out: Option<[f64; 4]> = None;
+        for &k in cl.children.values() {
+            let ch = self.clip(k);
+            if !ch.visible {
+                continue;
+            }
+            let Some(b) = self.clip_bounds(k, depth + 1) else { continue };
+            let (sx, sy) = (ch.xscale / 100.0, ch.yscale / 100.0);
+            let (x0, x1) = (b[0] * sx + ch.x, b[2] * sx + ch.x);
+            let (y0, y1) = (b[1] * sy + ch.y, b[3] * sy + ch.y);
+            let r = [x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1)];
+            out = Some(out.map_or(r, |o| [o[0].min(r[0]), o[1].min(r[1]), o[2].max(r[2]), o[3].max(r[3])]));
+        }
+        out
+    }
+
+    fn text_size(&self, c: ClipId) -> Option<(f64, f64)> {
+        let cl = self.clip(c);
+        let Some(Char::Text(t)) = self.def.as_ref().and_then(|d| d.chars.get(&cl.char_id)) else { return None };
+        let text = self.lookup(cl.obj, "text").map(|(v, _)| self.to_str(&v)).unwrap_or_else(|| "".into());
+        self.host.text_metrics(t.font_id?, t.font_height.unwrap_or(240) as f64 / 20.0, &text)
     }
 
     pub(crate) fn clip_set(&mut self, c: ClipId, name: &str, v: Value) {
