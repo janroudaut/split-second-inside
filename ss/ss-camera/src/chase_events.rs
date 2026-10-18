@@ -468,3 +468,233 @@ pub(crate) fn car_lean(st: &mut State, dt: f32, subj: &Subject, p: &ChaseParams,
         pos[k] += add[k];
     }
 }
+
+/// 0xaaea90 (InterestPoint): turns the camera toward the interest point `target` by a yaw about the subject's up axis and a pitch about
+/// the subject's right axis; each angle is the angle to the point scaled by the weight (`(cos - 1) * w + 1`) and limited to
+/// MaxRotationYawChange / MaxRotationPitchChange. The orbit limits of the group are only used by a debug draw (0x7d8120, a bare `ret`).
+pub(crate) fn interest_point(subj: &Subject, w: f32, target: V3, cam_pos: V3, m: &mut [V3; 3], p: &ChaseParams) {
+    use crate::chase::{clamp_unit, X87, DEG2RAD};
+    let ip = &p.interest_point;
+    let (dx, dy, dz) = (target[0] - cam_pos[0], target[1] - cam_pos[1], target[2] - cam_pos[2]);
+    let lx = (dx * m[0][0] + dz * m[0][2]) + dy * m[0][1];
+    let lz = (m[2][0] * dx + m[2][2] * dz) + m[2][1] * dy;
+    let ly = (m[1][0] * dx + m[1][2] * dz) + m[1][1] * dy;
+    let len = ((lx * lx + lz * lz) + ly * ly).sqrt();
+    let inv = if len != 0.0 { 1.0 / len } else { 0.0 };
+    let (nx, nz, ny) = (inv * lx, lz * inv, ly * inv);
+    let nz2 = nz * nz;
+    let h = (nx * nx + nz2).sqrt();
+    let hs = if h != 0.0 { 1.0 / h } else { 1.0 };
+    let q = (nz2 + ny * ny).sqrt();
+    let qs = if q != 0.0 { 1.0 / q } else { 1.0 };
+    let angle = |c: f32, limit_deg: f32, sign: f32| {
+        let mut v = (c - 1.0) * w + 1.0;
+        let lim = (limit_deg * DEG2RAD).cos_x();
+        if lim > v {
+            v = lim;
+        }
+        sign * clamp_unit(v).acos_x()
+    };
+    let yaw = angle(nz * hs, ip.max_rotation_yaw_change, if 0.0 < hs * nx { 1.0 } else { -1.0 });
+    let pitch = angle(nz * qs, ip.max_rotation_pitch_change, if ny * qs < 0.0 { 1.0 } else { -1.0 });
+    let rp = axis_angle(subj.rot[0], pitch);
+    let ry = axis_angle(subj.rot[1], yaw);
+    for row in m.iter_mut() {
+        *row = vm_rev(vm_rev(*row, &rp), &ry);
+    }
+}
+
+/// End of 0xa89240: the adjustment offset (`Inputs::adjust_pos`) moves the camera along its own axes.
+pub(crate) fn adjust_position(inp: &Inputs, m: &[V3; 3], pos: &mut V3) {
+    for k in 0..3 {
+        pos[k] += (m[0][k] * inp.adjust_pos[0] + m[1][k] * inp.adjust_pos[1]) + m[2][k] * inp.adjust_pos[2];
+    }
+}
+
+type Q = [f32; 4];
+
+/// 0x579a40: orientation quaternion (x, y, z, w) of a matrix with rows right, up, forward.
+fn quat_from_matrix(m: &[V3; 3]) -> Q {
+    let tr = (m[0][0] + m[1][1]) + m[2][2];
+    if tr > 0.0 {
+        let root = (tr + 1.0).sqrt();
+        let k = 0.5 / root;
+        return [(m[1][2] - m[2][1]) * k, (m[2][0] - m[0][2]) * k, (m[0][1] - m[1][0]) * k, root * 0.5];
+    }
+    let mut i = 0;
+    if m[1][1] > m[0][0] {
+        i = 1;
+    }
+    if m[2][2] > m[i][i] {
+        i = 2;
+    }
+    let next = [1, 2, 0];
+    let (j, k) = (next[i], next[next[i]]);
+    let s = ((m[i][i] - (m[k][k] + m[j][j])) + 1.0).sqrt();
+    let inv = if s != 0.0 { 0.5 / s } else { s };
+    let mut q = [0.0; 4];
+    q[i] = s * 0.5;
+    q[3] = (m[j][k] - m[k][j]) * inv;
+    q[j] = (m[j][i] + m[i][j]) * inv;
+    q[k] = (m[k][i] + m[i][k]) * inv;
+    q
+}
+
+/// 0x579f70: spherical interpolation from `a` to `q` (the shorter way), a plain lerp when the angle is under 1e-5.
+fn quat_slerp(a: Q, mut q: Q, t: f32) -> Q {
+    use crate::chase::{clamp_unit, X87};
+    let mut dot = ((a[1] * q[1] + a[2] * q[2]) + a[0] * q[0]) + a[3] * q[3];
+    if 0.0 > dot {
+        dot = -0.0 - dot;
+        q = q.map(|v| -0.0 - v);
+    }
+    let theta = clamp_unit(dot).acos_x();
+    let sin_t = theta.sin_x();
+    if 1.0e-5 <= sin_t {
+        let inv = 1.0 / sin_t;
+        let (k_q, k_a) = (inv * (theta * t).sin_x(), (((1.0 - t) * theta).sin_x()) * inv);
+        std::array::from_fn(|i| a[i] * k_a + q[i] * k_q)
+    } else {
+        std::array::from_fn(|i| a[i] + (q[i] - a[i]) * t)
+    }
+}
+
+/// 0xa869d0: the vector `v` rotated by the quaternion `q` (`q v q*`).
+fn quat_rotate(q: Q, v: V3) -> V3 {
+    let (qx, qy, qz, qw) = (q[0], q[1], q[2], q[3]);
+    let t1 = qw * 0.0 - (((qx * v[0]) + (qz * v[2])) + (v[1] * qy));
+    let t4 = ((v[0] * qw) + qx * 0.0) + (v[2] * qy - v[1] * qz);
+    let t7 = ((v[1] * qw) + qy * 0.0) + (v[0] * qz - qx * v[2]);
+    let t9 = ((v[2] * qw) + qz * 0.0) + (qx * v[1] - v[0] * qy);
+    let (t0, t6, t8) = (-0.0 - qx, -0.0 - qz, -0.0 - qy);
+    let t10 = t6 * t7 - t8 * t9;
+    let t12 = t0 * t9 - t4 * t6;
+    let t14 = t4 * t8 - t0 * t7;
+    [((t0 * t1) + t4 * qw) + t10, ((t8 * t1) + t7 * qw) + t12, ((t6 * t1) + t9 * qw) + t14]
+}
+
+/// State of the free look (`this+0x27c`): `+0` active, `+4` blend time, `+8`/`+0xc` last stick, `+0x10` world-up quaternion, `+0x20` looking
+/// straight back.
+const FL: usize = 0x27c;
+
+/// 0xaae330. The stick (`this+0x264`, `+0x268`) pointing away from the left/right dead zone for more than 0.67 starts the free look:
+/// the camera yaw (`0x1b0`) turns toward the course angle plus the stick direction; otherwise it follows `yaw` plus the adjustment
+/// (`0x22c`). Also updates the world-up quaternion. Returns the blend weight toward the free-look camera (1 while looking back).
+pub(crate) fn free_look(st: &mut State, dt: f32, p: &ChaseParams, subj: &Subject, course: f32, yaw: f32) -> f32 {
+    use crate::chase::{clamp_unit, min1, sign, wrap_2pi, wrap_pm_pi, EPS, PI, TWO_PI, X87};
+    let d = &p.free_look;
+    let (mut x, mut y) = (st.f(0x264), st.f(0x268));
+    if d.use_last_input && 0.67 > x.abs() && 0.67 > y.abs() {
+        x = st.f(FL + 8);
+        y = st.f(FL + 0xc);
+        st.set_f(0x264, x);
+        st.set_f(0x268, y);
+    }
+    st.set_f(FL + 8, x);
+    st.set_f(FL + 0xc, y);
+    let len = (y * y + x * x).sqrt();
+    let disabled = x > 0.0 && y.abs() < d.disable_at_less_than_left_right_input;
+    let mut was_back = false;
+    let mut target;
+    if len > 0.67 && !disabled {
+        st.set_b(FL, true);
+        let xn = x / len;
+        let xn = if -1.0 > xn { -1.0 } else if xn > 1.0 { 1.0 } else { xn };
+        st.set_f(0x264, xn);
+        let theta = clamp_unit(xn).acos_x();
+        let theta = if 0.0 > st.f(0x268) { TWO_PI - theta } else { theta };
+        target = (course + theta) + st.f(0x2a0);
+        if target > TWO_PI {
+            target -= TWO_PI;
+        }
+        st.set_b(FL + 0x20, theta > 2.7488937 && 3.5342917 > theta);
+    } else {
+        was_back = st.b(FL + 0x20);
+        st.set_b(FL, false);
+        target = yaw;
+        st.set_b(FL + 0x20, false);
+    }
+    let active = st.b(FL);
+    let it = d.interpolation_time;
+    let mut t = st.f(FL + 4);
+    if active {
+        if it > t {
+            t += dt;
+            st.set_f(FL + 4, t);
+            if t > it {
+                st.set_f(FL + 4, it);
+            }
+        }
+    } else if t > 0.0 {
+        t -= dt;
+        st.set_f(FL + 4, t);
+        if 0.0 > t {
+            st.set_f(FL + 4, 0.0);
+        }
+    }
+    let t = st.f(FL + 4);
+    let mut blend = 0.0;
+    if t > 0.0 || (active && it == 0.0) {
+        let w = if it > 0.0 { t / it } else { 1.0 };
+        blend = 1.0 - (((w * PI) as f64).cos() as f32 + 1.0) * 0.5;
+    }
+    target += st.f(0x22c);
+    let mut diff = target - st.f(0x1b0);
+    diff = wrap_pm_pi(diff);
+    let mut cur = st.f(0x1b0);
+    if st.b(FL + 0x20) || was_back {
+        cur = target;
+    } else {
+        let step = min1(d.yaw_change_fraction_rate * dt) * diff;
+        let max_step = d.yaw_change_rate_maximum * dt * crate::chase::DEG2RAD;
+        let step = if d.use_maximum_rate && step.abs() > max_step { sign(step) * max_step } else { step };
+        cur += step;
+    }
+    st.set_f(0x1b0, wrap_2pi(cur));
+
+    let in_air = subj.air_time > d.world_up_minimum_in_air_time;
+    let n = if in_air { [0.0, 1.0, 0.0] } else { subj.frame[1] };
+    let up_scale = if in_air { d.up_interpolation_rate_in_air_scale } else { 1.0 };
+    let dd = ((n[1] + n[0]) * 0.0) + n[2];
+    let w = [-(n[0] * dd), -(n[1] * dd), 1.0 - n[2] * dd];
+    let l = (w[2] * w[2] + w[1] * w[1] + w[0] * w[0]).sqrt();
+    let mut q: Q = [0.0, 0.0, 0.0, 1.0];
+    if l > EPS {
+        let il = 1.0 / l;
+        let w = [w[0] * il, w[1] * il, w[2] * il];
+        let r = [n[1] * w[2] - n[2] * w[1], n[2] * w[0] - n[0] * w[2], n[0] * w[1] - n[1] * w[0]];
+        q = quat_from_matrix(&[r, n, w]);
+        if active {
+            let prev = [st.f(0x28c), st.f(0x290), st.f(0x294), st.f(0x298)];
+            q = quat_slerp(prev, q, min1(d.up_interpolation_rate * dt) * up_scale);
+        }
+    }
+    for (i, v) in q.iter().enumerate() {
+        st.set_f(0x28c + 4 * i, *v);
+    }
+    if st.b(FL + 0x20) {
+        1.0
+    } else {
+        blend
+    }
+}
+
+/// 0xa89949: while the free look blends in (`blend > 0`) the camera position moves toward `subject + (0, PositionHeight,
+/// PositionDistance)` turned by the camera heading (`-yaw`) and the world-up quaternion.
+pub(crate) fn free_look_position(st: &State, p: &ChaseParams, subj: &Subject, yaw1: f32, blend: f32, pos: &mut V3) {
+    use crate::chase::X87;
+    let d = &p.free_look;
+    let (sa, ca) = ((-yaw1).sin_x(), (-yaw1).cos_x());
+    let (h, dist) = (d.position_height, d.position_distance);
+    let m = [[ca, 0.0, -sa], [0.0, 1.0, 0.0], [sa, 0.0, ca]];
+    let v = [
+        (dist * m[2][0] + h * m[1][0]) + m[0][0] * 0.0,
+        (h * m[1][1] + dist * m[2][1]) + m[0][1] * 0.0,
+        (h * m[1][2] + dist * m[2][2]) + m[0][2] * 0.0,
+    ];
+    let q = [st.f(0x28c), st.f(0x290), st.f(0x294), st.f(0x298)];
+    let v = quat_rotate(q, v);
+    for k in 0..3 {
+        pos[k] = ((v[k] + subj.pos[k]) - pos[k]) * blend + pos[k];
+    }
+}

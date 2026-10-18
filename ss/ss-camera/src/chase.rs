@@ -7,7 +7,7 @@
 //! Not ported (documented, `docs/27` section 8.6): the camera collision against the world (0xa87b90, a Havok shape query), the
 //! collision / powerplay / nemesis shakes and bump springs when their events fire, free look, look back, the landing spring.
 
-use crate::chase_events::{bump, car_lean, nemesis_shake, powerplay_roll, powerplay_shake, shake_params, shake_position, shake_roll, Inputs};
+use crate::chase_events::{adjust_position, free_look, free_look_position, interest_point, bump, car_lean, nemesis_shake, powerplay_roll, powerplay_shake, shake_params, shake_position, shake_roll, Inputs};
 use crate::chase_params::ChaseParams;
 use crate::math::V3;
 use crate::noise;
@@ -516,6 +516,7 @@ struct PoseIn {
     bump: [f32; 2],
     landing: f32,
     landing_pitch: f32,
+    landing_on: bool,
 }
 
 /// The pose of the camera from the view vector up to and including the speed shake (0xa89240 after the vertical smoothing,
@@ -546,8 +547,11 @@ fn pose_base(i: &PoseIn) -> (V3, M3) {
 
 /// The landing spring (0xa88820: the camera drops with the car's air time, pitched by `landing_pitch`) and the bump springs.
 fn pose_end(subj: &Subject, i: &PoseIn, mut p: V3, b3: M3, cam: &mut Camera) {
-    p[1] += i.landing;
-    let b4 = mm(&rot_x(i.landing_pitch), &b3);
+    let mut b4 = b3;
+    if i.landing_on {
+        p[1] += i.landing;
+        b4 = mm(&rot_x(i.landing_pitch), &b3);
+    }
     for k in 0..3 {
         p[k] += subj.rot[1][k] * i.bump[0] + subj.rot[2][k] * i.bump[1];
     }
@@ -706,7 +710,7 @@ impl ChaseCamera {
         }
         st.set_w(0x2cc, 5);
         let _ = dir;
-        self.step(dt, subj, cam);
+        self.step(dt, subj, &inp, cam);
         let st = &mut self.st;
         st.set_f(0x210, 0.0);
         for b in [0x138, 0x15c, 0x180, 0x1b8, 0x1dc] {
@@ -727,10 +731,10 @@ impl ChaseCamera {
     /// `update` with the camera-object inputs (`Inputs`) the game writes before each update.
     pub fn update_with(&mut self, dt: f32, subj: &Subject, inp: &Inputs, cam: &mut Camera) {
         inp.apply(&mut self.st);
-        self.step(dt, subj, cam);
+        self.step(dt, subj, inp, cam);
     }
 
-    fn step(&mut self, dt: f32, subj: &Subject, cam: &mut Camera) {
+    fn step(&mut self, dt: f32, subj: &Subject, inp: &Inputs, cam: &mut Camera) {
         let p = &self.params;
         let st = &mut self.st;
         // course and yaw (0xaabef0, 0xaaace0, 0xaac3f0)
@@ -741,51 +745,13 @@ impl ChaseCamera {
         let mut yaw = st.f(0x278);
         yaw_follow(&mut yaw, dt, ang, subj, &p.yaw_change_rate);
         st.set_f(0x278, yaw);
-        // free look, idle stick (0xaae330): the camera yaw follows the course yaw
-        let fl = &p.free_look;
-        let diff = wrap_pm_pi((yaw + st.f(0x22c)) - st.f(0x1b0));
-        let yaw1 = wrap_2pi(st.f(0x1b0) + min1(fl.yaw_change_fraction_rate * dt) * diff);
-        st.set_f(0x284, st.f(0x264));
-        st.set_f(0x288, st.f(0x268));
-        st.set_f(0x1b0, yaw1);
-        // world-up quaternion (0xaae330): the frame whose up is the ground normal (the world up after `WorldUpMinimumInAirTime` in the
-        // air) and whose forward is +z; it replaces the stored one, or is slerped toward while free looking
-        let in_air = subj.air_time > fl.world_up_minimum_in_air_time;
-        let n = if in_air { [0.0, 1.0, 0.0] } else { subj.frame[1] };
-        let up_scale = if in_air { fl.up_interpolation_rate_in_air_scale } else { 1.0 };
-        let d = ((n[1] + n[0]) * 0.0) + n[2];
-        let w = [-(n[0] * d), -(n[1] * d), 1.0 - n[2] * d];
-        let l = (w[2] * w[2] + w[1] * w[1] + w[0] * w[0]).sqrt();
-        let q = if l > EPS {
-            let il = 1.0 / l;
-            let w = [w[0] * il, w[1] * il, w[2] * il];
-            let r = [n[1] * w[2] - n[2] * w[1], n[2] * w[0] - n[0] * w[2], n[0] * w[1] - n[1] * w[0]];
-            let trace = r[0] + n[1] + w[2];
-            if trace > 0.0 {
-                let root = (trace + 1.0).sqrt();
-                let k = 0.5 / root;
-                crate::math::Quat {
-                    x: (n[2] - w[1]) * k,
-                    y: (w[0] - (w[1] * n[0] - w[0] * n[1])) * k,
-                    z: ((w[0] * n[2] - w[2] * n[0]) - n[0]) * k,
-                    w: root * 0.5,
-                }
-            } else {
-                crate::math::Quat::from_basis(&[r, n, w])
-            }
-        } else {
-            crate::math::Quat::IDENTITY
-        };
-        let q = if st.b(0x27c) {
-            let prev = crate::math::Quat { x: st.f(0x28c), y: st.f(0x290), z: st.f(0x294), w: st.f(0x298) };
-            prev.slerp(q, min1(fl.up_interpolation_rate * dt) * up_scale)
-        } else {
-            q
-        };
-        st.set_f(0x28c, q.x);
-        st.set_f(0x290, q.y);
-        st.set_f(0x294, q.z);
-        st.set_f(0x298, q.w);
+        // free look (0xaae330): the camera yaw, the world-up quaternion and the blend toward the free-look camera
+        if st.b(0x274) {
+            st.set_f(0x264, -1.0);
+            st.set_f(0x268, 0.0);
+        }
+        let blend = free_look(st, dt, p, subj, ang, yaw);
+        let yaw1 = st.f(0x1b0);
         // offset of the camera from the car in the course frame (0xaae980, 0xaaa9b0, 0xaabb90)
         let np = &p.nemesis_proximity;
         let ratio = proximity_ratio(st, np);
@@ -860,12 +826,20 @@ impl ChaseCamera {
         let prox_f = ((np.focal_point_height_offset * ratio - st.f(0x39c)) * np.focal_point_height_damping) + st.f(0x39c);
         st.set_f(0x39c, prox_f);
         let fp = &p.focal_point;
+        let (mut fdist, mut fheight) = (fp.distance, fp.height + extra);
+        if blend > 0.0 {
+            fheight = (p.free_look.focal_point_height - fheight) * blend + fheight;
+            fdist = (p.free_look.focal_point_distance - fdist) * blend + fdist;
+        }
         let focal = [
-            (subj.rot[0][0] * 0.0 + dir[0] * fp.distance) + subj.pos[0],
-            subj.pos[1] + ((fp.height + extra) + prox_f),
-            subj.pos[2] + (subj.rot[0][2] * 0.0 + dir[2] * fp.distance),
+            (subj.rot[0][0] * 0.0 + dir[0] * fdist) + subj.pos[0],
+            subj.pos[1] + (fheight + prox_f),
+            subj.pos[2] + (subj.rot[0][2] * 0.0 + dir[2] * fdist),
         ];
         let mut cpos = [pos[0], y, pos[2]];
+        if blend > 0.0 {
+            free_look_position(st, p, subj, yaw1, blend, &mut cpos);
+        }
         let prev_basis = cam.basis;
         for kind in 0..3 {
             if kind == 1 && subj.drifting {
@@ -962,30 +936,32 @@ impl ChaseCamera {
         spring::step(st, 0x1b8, dt);
         spring::step(st, 0x1dc, dt);
         let ls = &p.landing_spring;
-        if subj.air_time.abs() > EPS {
-            st.set_f(0x1a4, 0.0);
-        } else {
-            st.set_f(0x1a4, dt + st.f(0x1a4));
-        }
-        if st.f(0x1a4) > 2.0 {
-            st.set_f(0x194, 0.0);
-            spring::relax(st, 0x180, 1.0, dt);
-        } else {
-            let mut rest = subj.air_time * ls.time_in_air_to_rest_length;
-            if rest > ls.max_rest_length {
-                rest = ls.max_rest_length;
+        if !flagged {
+            if subj.air_time.abs() > EPS {
+                st.set_f(0x1a4, 0.0);
+            } else {
+                st.set_f(0x1a4, dt + st.f(0x1a4));
             }
-            spring::config(
-                st,
-                0x180,
-                1.0,
-                ls.spring_strength,
-                ls.spring_dampening,
-                ls.spring_max_displacement * 0.95,
-                ls.spring_max_velocity,
-            );
-            st.set_f(0x194, rest);
-            spring::step(st, 0x180, dt);
+            if st.f(0x1a4) > 2.0 {
+                st.set_f(0x194, 0.0);
+                spring::relax(st, 0x180, 1.0, dt);
+            } else {
+                let mut rest = subj.air_time * ls.time_in_air_to_rest_length;
+                if rest > ls.max_rest_length {
+                    rest = ls.max_rest_length;
+                }
+                spring::config(
+                    st,
+                    0x180,
+                    1.0,
+                    ls.spring_strength,
+                    ls.spring_dampening,
+                    ls.spring_max_displacement * 0.95,
+                    ls.spring_max_velocity,
+                );
+                st.set_f(0x194, rest);
+                spring::step(st, 0x180, dt);
+            }
         }
         let amp_rad = amp * DEG2RAD;
         let shake = [
@@ -1008,6 +984,7 @@ impl ChaseCamera {
             bump: [st.f(0x1d4), st.f(0x1f8)],
             landing: st.f(0x19c),
             landing_pitch: ls.rest_length_to_pitch * st.f(0x19c),
+            landing_on: !flagged,
         };
         let (mut pp, mut b3) = pose_base(&i);
         nemesis_shake(st, dt, p, roll_add, &mut b3);
@@ -1019,6 +996,10 @@ impl ChaseCamera {
         }
         powerplay_roll(st, p);
         car_lean(st, dt, subj, p, &mut pp);
+        if inp.interest_weight != 0.0 {
+            interest_point(subj, inp.interest_weight, inp.interest_point, pp, &mut b3, p);
+        }
+        adjust_position(inp, &b3, &mut pp);
         pose_end(subj, &i, pp, b3, cam);
         let _ = pitch;
     }

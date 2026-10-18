@@ -190,6 +190,57 @@ def scenarios():
     def side(k, f, ev):
         f["near_rel"] = (0.7 if k < 45 else -0.7, 0.2, 1.5)
 
+    # (b) interest point (0xaaea90): a point to the side and ahead of the car, weight ramping 0 -> 1 -> 0.4; `interest_wide` forces the
+    # rotation limits to 60 degrees (the shipped 25 / 10 clamp most of the sweep)
+    ik = list(range(0x134, 0x1B8, 4))
+
+    def interest(k, f, ev):
+        w = 0.0 if k < 15 else min(1.0, (k - 15) / 40.0) if k < 120 else 0.4
+        px, py, pz = f["pos"]
+        side = 12.0 if k < 90 else -9.0
+        ev[0x238] = [px + side, py + (3.0 if k < 60 else 0.5), pz + 14.0]
+        ev[0x248] = [w]
+
+    S["interest"] = Scenario(drive(180, hook=interest), ik)
+    S["interest_wide"] = Scenario(drive(180, hook=interest), ik, edits={("InterestPoint", "Max Rotation Pitch Change"): 60.0, ("InterestPoint", "Max Rotation Yaw Change"): 60.0})
+
+    # (b) camera adjustment (0xa86a60): offset along the camera axes (0x218) and yaw / roll added (0x22c, 0x230)
+    def adjust(k, f, ev):
+        a = min(1.0, k / 30.0)
+        ev[0x218] = [0.5 * a, 0.3 * a, -0.4 * a]
+        ev[0x228] = [0.0, 0.2 * a, 0.1 * a]
+
+    S["adjust"] = Scenario(drive(120, hook=adjust), ik)
+    # (b) free look (0xaae330, state 0x27c): stick deflections, the look-back button, a stick straight back, the last-input memory
+    # (`UseLastInput`) and the capped rate (`UseMaximumRate`); the road is tilted so that the world-up quaternion is not the identity
+    fk = list(range(0x1B0, 0x2A8, 4))
+
+    def stick(segs, look_back=None):
+        def hook(k, f, ev):
+            x = y = 0.0
+            for (a, b), (sx, sy) in segs.items():
+                if a <= k < b:
+                    x, y = sx, sy
+            ev[0x264] = [x, y, 0.3, 0.8]
+            ev[0x274] = [1 if look_back and look_back[0] <= k < look_back[1] else 0]
+            f["frame1"] = (0.15, 0.9887, 0.0)
+            f["frame2"] = (0.0, 0.0, 1.0)
+        return hook
+
+    segs = {(20, 70): (-0.9, 0.3), (70, 120): (-1.0, -0.4), (120, 160): (0.1, 0.9), (160, 175): (0.5, 0.3), (175, 230): (-0.3, -0.2)}
+    S["fl_stick"] = Scenario(drive(260, hook=stick(segs)), fk)
+    S["fl_last"] = Scenario(drive(260, hook=stick(segs)), fk, edits={("FreeLook", "UseLastInput"): "true"})
+    S["fl_rate"] = Scenario(drive(260, hook=stick(segs)), fk, edits={("FreeLook", "UseMaximumRate"): "true", ("FreeLook", "YawChangeRateMaximum"): 90.0})
+    S["fl_back"] = Scenario(drive(200, hook=stick({}, look_back=(30, 110))), fk)
+    S["fl_back_stick"] = Scenario(drive(200, hook=stick({(30, 110): (-1.0, 0.05), (110, 130): (-0.9, 0.4)})), fk)
+    S["fl_instant"] = Scenario(drive(200, hook=stick(segs)), fk, edits={("FreeLook", "InterpolationTime"): 0.0})
+
+    def air(k, f, ev):
+        stick(segs)(k, f, ev)
+        if 90 <= k < 150:
+            f["air_time"] = (k - 90) / 60.0
+
+    S["fl_air"] = Scenario(drive(220, hook=air), fk)
     S["lean"] = Scenario(drive(220, hook=both(pulses(lean), side)), lk, edits={("Collision/CarVsVarLean", "Enabled"): "true"})
     return S
 

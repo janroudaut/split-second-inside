@@ -145,7 +145,11 @@ fn replay(scen: &str, tag: &str, verbose: bool) -> Option<Report> {
             out.basis[1][2], out.basis[2][0], out.basis[2][1], out.basis[2][2], out.fov, out.fov_4_3,
         ];
         for (j, g) in got.iter().enumerate() {
-            rep.camera = rep.camera.max(rel(*g, f(&o, &format!("o{j}"))));
+            let e = rel(*g, f(&o, &format!("o{j}")));
+            if verbose && e > 1e-3 {
+                println!("frame {k} o{j}: want {} got {g}", f(&o, &format!("o{j}")));
+            }
+            rep.camera = rep.camera.max(e);
         }
         let words: HashMap<usize, u32> = cam.state_words().into_iter().collect();
         for key in range.clone().step_by(4) {
@@ -164,7 +168,7 @@ fn replay(scen: &str, tag: &str, verbose: bool) -> Option<Report> {
     Some(rep)
 }
 
-const SCENARIOS: &[&str] = &["coll_car", "coll_env", "coll_col", "coll_mix", "coll_car_roll", "coll_env_roll", "coll_col_roll", "coll_mix_roll", "coll_drift", "bump_car", "bump_env", "bump_env_flag", "bump_env_air", "bump_mix", "bump_mix_over", "nem_shake", "nem_collision", "nem_collision_grow", "nem_bump", "pp_ramp", "pp_roll", "lean"];
+const SCENARIOS: &[&str] = &["coll_car", "coll_env", "coll_col", "coll_mix", "coll_car_roll", "coll_env_roll", "coll_col_roll", "coll_mix_roll", "coll_drift", "bump_car", "bump_env", "bump_env_flag", "bump_env_air", "bump_mix", "bump_mix_over", "nem_shake", "nem_collision", "nem_collision_grow", "nem_bump", "pp_ramp", "pp_roll", "lean", "interest", "interest_wide", "adjust", "fl_stick", "fl_last", "fl_rate", "fl_back", "fl_back_stick", "fl_instant", "fl_air"];
 
 #[test]
 fn event_scenarios_match_the_original() {

@@ -124,6 +124,44 @@ consts = {0xBA0D24: 60.0, 0xBC07AC: 0.01, 0xBC3C84: 100.0, 0xBA0D54: -1.0, 0xBA6
 bad = {hex(a): D.f32(exe, a) for a, v in consts.items() if abs(D.f32(exe, a) - v) > 1e-6 * max(1.0, abs(v)) and abs(D.f32(exe, a) - v) > 1e-9 * abs(v)}
 check("constants of the contact shakes and the unseeded noise (60, 0.01, 100, -1, 20, 40, pi/180, 0.5, 2^-30, 0.25, pi)", not bad, str(bad))
 
+# ---- field layout of the groups the ports index by base + displacement
+ROWS = [ln.split("\t") for ln in open(ROOT + "/analysis/chase-camera-registry.tsv").read().splitlines()[1:]]
+OFF = {(r[0], r[2]): int(r[3], 16) for r in ROWS}
+
+
+def rel(group, base, leaves):
+    return [OFF[(group, l)] - base for l in leaves]
+
+
+check("Nemesis Proximity fields at 0x620 + 0x20 ShakeMax, 0x24/0x28 roll max/rate, 0x2c/0x30 yaw, 0x34/0x38 pitch, 0x3c persistence, 0x40 octaves; Collisions 0x44 grow, 0x48 decay, 0x4c magnitude; CameraRoll 0x50",
+      rel("Nemesis Proximity", 0x620, ["Shake Max Distance", "Shake Roll Max Magnitude", "Shake Roll Rate", "Shake Yaw Max Magnitude", "Shake Yaw Rate",
+                                       "Shake Pitch Max Magnitude", "Shake Pitch Rate", "Shake NoisePersistance", "Shake NoiseNumberOfOctaves"]) == [0x20, 0x24, 0x28, 0x2C, 0x30, 0x34, 0x38, 0x3C, 0x40]
+      and rel("Nemesis Proximity/Collisions", 0x620, ["Time For Collision Shake To Grow", "Time For Collision Shake To Decay", "Collision Shake Magnitude"]) == [0x44, 0x48, 0x4C]
+      and OFF[("Nemesis Proximity/Collisions/CameraRoll", "mBankInheritanceFactorFromLateralBump")] - 0x620 == 0x50)
+check("Collision/Bump: VelocityMultiplier at 0x538 + 0x34 + 12 kind + 4 axis, SpringStrength 0x4 + 12 kind + 4 axis, SpringCriticality 0x64 + 4 kind, MaximumSpringVelocity 0x74 + 12 kind + 4 axis (kinds Car, Environment, Furniture, NemesisTruck)",
+      all(OFF[(("Collision/Bump/" + kn), ln)] - 0x538 == off + 12 * k + 4 * a
+          for k, kn in enumerate(["Car", "Environment", "Furniture", "NemesisTruck"]) for a, ax in enumerate("XYZ")
+          for ln, off in (("VelocityMultiplier" + ax, 0x34), ("SpringStrength" + ax, 0x4), ("MaximumSpringVelocity" + ax, 0x74)))
+      and all(OFF[("Collision/Bump/" + kn, "SpringCriticality")] - 0x538 == 0x64 + 4 * k for k, kn in enumerate(["Car", "Environment", "Furniture", "NemesisTruck"])))
+check("PowerplayAudio: min 0, max 4, MaximumAngle 8, Decay 0xc, persistence 0x10, octaves 0x14, rate 0x18, pitch 0x1c, yaw 0x20, roll 0x24, smoothing 0x28, DecayThreshold 0x2c, MaxTime 0x34",
+      rel("Shake/PowerplayAudio", 0x500, ["MinPowerplayAudioThreshold", "MaxPowerplayAudioThreshold", "MaximumAngle", "DecayRate", "NoisePersistence", "NoiseNumberOfOctaves", "NoiseRate",
+                                          "PitchScale", "YawScale", "RollScale", "Smoothing", "Shake Decay Threshold", "Shake Decay Time Max Threshold"])
+      == [0, 4, 8, 0xC, 0x10, 0x14, 0x18, 0x1C, 0x20, 0x24, 0x28, 0x2C, 0x34])
+check("FreeLook fields from 0x20c: threshold 0, YawChangeFractionRate 4, UseMaximumRate 8, YawChangeRateMaximum 0xc, UpInterpolationRate 0x10, InAirScale 0x14, WorldUpMinimumInAirTime 0x18, DisableAtLessThanLeftRightInput 0x1c, InterpolationTime 0x20, UseLastInput 0x38",
+      rel("FreeLook", 0x20C, ["InputThreshold", "YawChangeFractionRate", "UseMaximumRate", "YawChangeRateMaximum", "UpInterpolationRate", "UpInterpolationRateInAirScale",
+                              "WorldUpMinimumInAirTime", "DisableAtLessThanLeftRightInput", "InterpolationTime", "UseLastInput"]) == [0, 4, 8, 0xC, 0x10, 0x14, 0x18, 0x1C, 0x20, 0x38])
+check("CarVsVarLean: enabled 0, MinLeanTime 4, MaxLeanTime 8, MaxTimeBetweenCollisions 0xc, LeanDecay 0x10, LeanOffset 0x14..0x1c",
+      rel("Collision/CarVsVarLean", 0x5DC, ["Enabled", "MinLeanTime", "MaxLeanTime", "MaxTimeBetweenCollisions", "LeanDecay", "LeanOffset.x", "LeanOffset.y", "LeanOffset.z"]) == [0, 4, 8, 0xC, 0x10, 0x14, 0x18, 0x1C])
+consts2 = {0xD5B93C: 0.67, 0xC5DF28: 2.7488937, 0xC5DF24: 3.5342917, 0xC5DEE8: 3.1415927, 0xD5B944: 2.0, 0xBD342C: 1e-5, 0xBA0D5C: 0.1}
+bad = {hex(a): D.f32(exe, a) for a, v in consts2.items() if abs(D.f32(exe, a) - v) > 1e-6 * max(1.0, abs(v))}
+check("constants of the free look (0.67 stick threshold, 157.5 / 202.5 degree back cone, pi), the bump (2 s), the slerp (1e-5) and the nemesis shake (0.1)", not bad, str(bad))
+store0x44 = D.u32(exe, 0xC5A15C + 0x44) == 0xA81A60
+check("the subject slot 0x44 that gates the Environment shake while drifting is the drifting byte (0xa81a60)", store0x44)
+check("0xa87ad0 (activation) clears 0x218..0x220, 0x228..0x230 and the roll 0x210 but not the nemesis clock 0x3a0 (cleared by the initialiser 0xa87040)",
+      {0x210, 0x218, 0x21C, 0x220, 0x228, 0x22C, 0x230} <= stores(0xA87AD0, 0xA87B8F) and 0x3A0 not in stores(0xA87AD0, 0xA87B8F))
+check("0xaada70 is reached with the roll pointer non-null (0xa89240 passes the address of a local): the collision branch behind its null test is dead",
+      len(call_sites(0xAADA70)) == 1)
+
 # ---- hidden defaults of the data constructor
 import chase_oracle as C  # noqa: E402
 from emu import Emu  # noqa: E402
