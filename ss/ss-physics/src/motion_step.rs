@@ -63,7 +63,8 @@ pub fn quat_to_matrix(q: [f32; 4]) -> [[f32; 4]; 3] {
     ]
 }
 
-/// Index of the default maximum speed of `hkpRigidBodyCinfo` (200 m/s and rad/s) in the quantised table.
+/// Index of the default maximum speeds in the quantised table: the construction info holds 200.0 (`0xba62c0`) at `+0xa4` and `+0xa8` and the body
+/// constructor quantises them with `0x665a10` (first entry at or above the value) into the bytes `+0xb4`, `+0xb5` that `0x6314e0` copies to `+0xbc`, `+0xbd`.
 pub const DEFAULT_MAX_SPEED_INDEX: u8 = 127;
 
 /// One step. The quantised limit of the table is `FRICTION_DECODE[index]` (the same table serves friction and speed limits).
