@@ -93,6 +93,37 @@ db = sqlite3.connect(os.path.join(ROOT, "analysis/analysis.sqlite"))
 users = {r[0] for r in db.execute("select f.addr from xrefs x join functions f on f.addr=(select max(addr) from functions where addr<=x.src) where x.dst=0xbb3a84")}
 check("xrefs of the 'FlareKicker' string: the single function 0x4957a0", users == {0x4957A0}, users)
 
+check("none of the five functions of the flare render tree (0x499fb0, 0x499220, 0x498130, 0x4981d0, 0x499560) reads [this+0x354] (FlareEnvironment) or [this+0x33c] / [this+0x340] as models",
+      not any("+ 0x354]" in l for va, n in ((0x499FB0, 324), (0x499220, 827), (0x498130, 151), (0x4981D0, 154), (0x499560, 337)) for l in dis(va, n)))
+
+
+def first_store_after(va, n, string_va):
+    seen = False
+    for i in md.disasm(X.rd(va, n), va):
+        if i.mnemonic == "push" and i.op_str == hex(string_va):
+            seen = True
+        m = re.match(r"dword ptr \[esi \+ (0x[0-9a-f]+)\], ecx$", i.op_str)
+        if seen and i.mnemonic == "mov" and m:
+            return int(m.group(1), 16)
+
+
+check("the particle flare's handles sit 0x18 below the lens flare's: the threshold-mask handle is stored at +0x2c by 0x4957f0 and +0x44 by 0x4987f0",
+      first_store_after(0x4957F0, 2600, 0xBB3EBC) == 0x2C and first_store_after(0x4987F0, 2600, 0xBB3EBC) == 0x44)
+dbtext = la.Ark(GAME + "/data/resident.ark").get("postprocessdatabase/postprocessdatabase.params").decode("latin1")
+flags = set(re.findall(r"Overwrite ([A-Za-z ]+) Configuration", dbtext))
+check("the PostProcessDatabase has eight overwrite flags (tone mapping, tone mapping saturation, bloom, colour cube, depth of field, gradient, vignette, motion blur) and none for the lens flare",
+      flags == {"Tone Mapping", "Tone Mapping Saturation", "Bloom", "Color Cube", "DOF", "Gradient", "Vignette", "Motion Blur"} and "Lens" not in " ".join(flags), sorted(flags))
+exposures = {}
+for lv in ("docks", "airport_test_03", "nem_downtown"):
+    a = la.level_arks(lv)["main"]
+    for h, ent in a.entries.items():
+        raw = a.read(h) if ent[2] < 400000 else b""
+        if raw.startswith(b"!directory: /PostProcess"):
+            for m in re.finditer(rb"f_Exposure' = ([0-9.]+)", raw):
+                exposures.setdefault(lv, set()).add(round(float(m.group(1)), 4))
+check("f_Exposure differs per rig: 0.3956 on docks, 0.705 on the airport, 2.4 on nem_downtown",
+      0.3956 in exposures.get("docks", ()) and 0.705 in exposures.get("airport_test_03", ()) and 2.4 in exposures.get("nem_downtown", ()), exposures)
+
 # ------------------------------------------------------------------ the render function
 body = dis(0x499FB0, 324)
 c = calls(0x499FB0, 324)
