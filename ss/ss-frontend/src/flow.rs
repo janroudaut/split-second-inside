@@ -182,7 +182,7 @@ impl Flow {
         if let Some(i) = track.and_then(|t| self.tracks.iter().position(|x| x == t)) {
             self.track = i;
         }
-        if let Some(i) = car.and_then(|c| self.cars.iter().position(|x| x == c)) {
+        if let Some(i) = car.and_then(|c| self.cars.iter().position(|x| x == c)).filter(|&i| self.car_open.get(i).copied().unwrap_or(true)) {
             self.car = i;
         }
     }

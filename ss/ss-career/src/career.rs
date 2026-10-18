@@ -161,6 +161,11 @@ impl Career {
             *d += s;
         }
         let points = if self.event(ep, ev).map(|e| e.kind) == Some(EventKind::Championship) { self.season.point_rewards.get(position.max(0) as usize).copied().unwrap_or(0) } else { 0 };
+        if self.event(ep, ev).map(|e| e.kind) == Some(EventKind::Championship) {
+            let cell = &mut self.profile.champ_table[0][ep];
+            *cell = (*cell).max(points as i16);
+            self.rebuild_leaderboard();
+        }
         self.assign_play_order();
         Reward { credits: self.total_credits() - before, points }
     }
@@ -175,6 +180,11 @@ impl Career {
                 self.profile.champ_table[driver][ep] = self.season.point_rewards.get(pos).copied().unwrap_or(0) as i16;
             }
         }
+        self.rebuild_leaderboard();
+    }
+
+    /// The standings of `FUN_00776160`: per driver the sum of the earned cells, best first, the previous table dropped.
+    fn rebuild_leaderboard(&mut self) {
         let mut board: Vec<(i32, i32)> = (0..PLAYERS).map(|d| (d as i32, self.profile.champ_table[d].iter().map(|&p| p.max(0) as i32).sum())).collect();
         board.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
         self.profile.leaderboard = board;
@@ -246,6 +256,21 @@ mod tests {
         assert_eq!(c.finished_episodes(), 1);
         assert!(c.episode_open(1));
         assert_eq!(c.profile.episodes[1].play_order, 1);
+    }
+
+    #[test]
+    fn a_championship_result_alone_stores_the_points_and_opens_the_elite_car() {
+        let mut p = Profile::named("x");
+        p.episodes[0].events[5].position = -1;
+        let mut c = Career::new(season(), p);
+        for ev in 0..4 {
+            c.record_result(0, ev, 0, 0, 0.0, [0; 7]);
+        }
+        assert_eq!(c.record_result(0, 5, 0, 0, 0.0, [0; 7]).points, 8);
+        assert_eq!((c.total_points(), c.profile.leaderboard[0]), (8, (0, 8)));
+        assert!(c.unlocked_cars().contains(&"e".to_string()), "8 points and one finished episode");
+        c.record_result(0, 5, 1, 0, 0.0, [0; 7]);
+        assert_eq!(c.total_points(), 8, "a worse run never lowers the points");
     }
 
     #[test]
