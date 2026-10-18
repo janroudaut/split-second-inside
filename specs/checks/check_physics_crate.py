@@ -17,6 +17,7 @@ sys.path.insert(0, ROOT + "/tools/physics")
 CRATE = ROOT + "/ss/ss-physics"
 SRC = {os.path.basename(p): open(os.path.join(CRATE, "src", p)).read() for p in os.listdir(CRATE + "/src") if p.endswith(".rs")} if os.path.isdir(CRATE + "/src") else {}
 ALL = "\n".join(SRC.values())
+CORE = {k: v.split("\n#[cfg(test)]")[0] for k, v in SRC.items()}
 HAVE_GAME = os.path.exists(GAME + "/SplitSecond.exe")
 
 check("the crate exists and is a member of the ss workspace", os.path.isfile(CRATE + "/Cargo.toml") and '"ss-physics"' in open(ROOT + "/ss/Cargo.toml").read())
@@ -113,8 +114,8 @@ if HAVE_GAME:
 
 # ---------------------------------------------------------------- D. rules and tests
 check("every source file is covered by #![forbid(unsafe_code)] at the crate root and no 'unsafe' keyword is used", "#![forbid(unsafe_code)]" in SRC.get("lib.rs", "") and not re.search(r"\bunsafe\b(?! _code)", ALL.replace("forbid(unsafe_code)", "")))
-STEP = "\n".join(v if k != "constraint.rs" else v[v.index("fn build_rows"):] for k, v in SRC.items())
-check("no I/O, threads, clocks, env or hash maps in the core", not re.search(r"std::(fs|net|thread|time|io|env|process)|\bHashMap\b|\bHashSet\b|println!|eprintln!", ALL))
+STEP = "\n".join(v if k != "constraint.rs" else v[v.index("fn build_rows"):] for k, v in CORE.items())
+check("no I/O, threads, clocks, env or hash maps in the core (in-file #[cfg(test)] modules excluded)", not re.search(r"std::(fs|net|thread|time|io|env|process)|\bHashMap\b|\bHashSet\b|println!|eprintln!", "\n".join(CORE.values())))
 check("no trigonometry or transcendental function on the step path (setup only: sin_cos in math.rs Quat::from_axis_angle, sin/cos in ConeTwist::new)",
       not re.search(r"\.(sin|cos|tan|acos|asin|atan2?|powf|powi|exp|ln|log10|sinh|cosh|tanh)\(", STEP) and ALL.count("sin_cos") == 1 and "sin_cos" in SRC.get("math.rs", ""))
 toml = open(CRATE + "/Cargo.toml").read() if os.path.exists(CRATE + "/Cargo.toml") else ""
