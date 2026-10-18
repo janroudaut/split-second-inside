@@ -5,7 +5,6 @@ pub mod anim;
 pub mod pose;
 pub mod library;
 pub mod runner;
-pub mod skin;
 pub mod trigger;
 pub mod bodies;
 pub mod effects;

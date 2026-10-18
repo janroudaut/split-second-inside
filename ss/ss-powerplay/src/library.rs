@@ -63,6 +63,12 @@ impl Library {
         Ok(lib)
     }
 
+    /// Animated system of a model archive path (`powerplays/animations/.../x.model`).
+    pub fn system_for_model(&self, path: &str) -> Option<usize> {
+        let key = path.strip_suffix(".model").unwrap_or(path);
+        self.pack.systems.iter().position(|s| s.key() == key && !s.clips.is_empty())
+    }
+
     /// Animated system of a timeline entry name (`Powerplays\Animations\...`): the first one of the file with that key.
     pub fn system_for(&self, entry_name: &str) -> Option<usize> {
         let key = names::normalize(entry_name);

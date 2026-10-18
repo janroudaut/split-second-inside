@@ -60,6 +60,8 @@ pub struct Files {
     main: FileArk,
     statics: FileArk,
     stream: FileArk,
+    /// The `powerplays|` mount: every `*powerplays.ark` of the data folder.
+    powerplays: Vec<FileArk>,
 }
 
 impl Files {
@@ -72,7 +74,16 @@ impl Files {
             main: FileArk::open(&lv.join(format!("{level}.ark")))?,
             statics: FileArk::open(&sectors.join(format!("{level}.static.ark")))?,
             stream: FileArk::open(&sectors.join(format!("{level}.stream.ark")))?,
+            powerplays: {
+                let mut v: Vec<PathBuf> = std::fs::read_dir(&data).map_err(|e| format!("{}: {e}", data.display()))?.filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().ends_with("powerplays.ark"))).collect();
+                v.sort();
+                v.iter().map(|p| FileArk::open(p)).collect::<Result<_, _>>()?
+            },
         })
+    }
+
+    pub fn powerplay_archives(&self) -> Vec<&dyn ArkSource> {
+        self.powerplays.iter().map(|a| a as &dyn ArkSource).collect()
     }
 
     pub fn archives(&self) -> Archives<'_> {
@@ -98,6 +109,10 @@ pub struct Args {
     pub pad_debug: bool,
     /// Offscreen: race state on and the HUD drawn.
     pub hud: bool,
+    /// Offscreen: run the first powerplay whose name contains this (docs/46), looked at from `pp_cam`, started at tick `pp_at`.
+    pub powerplay: Option<String>,
+    pub pp_at: Option<u64>,
+    pub pp_cam: Option<(f32, f32, f32)>,
     /// Front-end menus before the race (docs/47): title, main menu, quick play, settings.
     pub menu: bool,
 }
@@ -119,6 +134,14 @@ impl Args {
             "--replay" => self.replay = Some(value()?.into()),
             "--pad-debug" => self.pad_debug = true,
             "--hud" => self.hud = true,
+            "--powerplay" => self.powerplay = Some(value()?),
+            "--pp-at" => self.pp_at = Some(num(value()?)?),
+            "--pp-cam" => {
+                let v = value()?;
+                let p: Vec<f32> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+                let [yaw, dist, height] = p[..] else { return Err("--pp-cam yaw,distance,height".into()) };
+                self.pp_cam = Some((yaw, dist, height));
+            }
             "--menu" => self.menu = true,
             "--ticks" => self.ticks = Some(num(value()?)?),
             "--size" => {
@@ -190,7 +213,18 @@ fn offscreen_png(args: &Args, frames: u32, pref: &Pref) -> Result<(), String> {
     .map_err(|e| format!("GPU device refused: {e}"))?;
     let cfg = Config { size: args.size.unwrap_or((1280, 720)), frames, every: args.every.unwrap_or(frames.max(1)), view: args.view.unwrap_or(0), hud: args.hud, ..Config::default() };
     let t0 = std::time::Instant::now();
-    let out = pollster::block_on(offscreen::run(&device, &queue, &files.archives(), &args.options(), &Script::first_lap(), &cfg))?;
+    let a = files.archives();
+    let layer = match &args.powerplay {
+        Some(name) => {
+            let o = args.options();
+            let l = pollster::block_on(ss_sandbox::powerplay::Layer::load(&device, &queue, &a, &files.powerplay_archives(), &o.level, o.subtrack, name))?;
+            println!("powerplay {} at {:?}: {} models drawable, {} not found", l.pp.lib.defs[l.def].name, l.site, l.draws_len(), l.missing_models.len());
+            let (yaw, dist, height) = args.pp_cam.unwrap_or((30.0, 60.0, 20.0));
+            Some((l, ss_sandbox::powerplay::View { at_tick: args.pp_at.unwrap_or(30), yaw, dist, height }))
+        }
+        None => None,
+    };
+    let out = pollster::block_on(offscreen::run_with(&device, &queue, &a, &args.options(), &Script::first_lap(), &cfg, layer))?;
     let s = &out.stats;
     println!("loaded {} models, {} draws, {} pipelines, {} build errors, {} meshes skipped; {:.1} s in all", s.models, s.draws, s.pipelines, s.build_errors, s.meshes_skipped, t0.elapsed().as_secs_f32());
     let dir = args.out.clone().unwrap_or_else(|| PathBuf::from("out/first-lap"));

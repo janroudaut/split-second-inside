@@ -43,6 +43,7 @@
 - [41 — A race for the sandbox](41-race-state.md)
 - [42 — Audio and the ss-audio crate](42-audio.md)
 - [43 — The in-race HUD](43-hud.md)
+- [46 — Powerplays](46-powerplays.md)
 - [45 — The first lap in the browser](45-web-build.md)
 - [47 — Front-end menus and settings](47-frontend-settings.md)
 - [44 — AI drivers in the sandbox](44-ai-drivers.md)

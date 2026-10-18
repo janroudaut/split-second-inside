@@ -410,32 +410,23 @@ fn area_links() {
 }
 
 #[test]
-fn dump_skin() {
+fn dump_vs() {
     let Some(dir) = std::env::var_os("DUMP") else { return };
     let data = data_or_skip!();
     let pp = common::powerplays(&data);
-    let res = common::resident(&data);
-    let key = std::env::var("KEY").unwrap();
-    let sub = std::env::var("SUB").unwrap().chars().next().unwrap();
-    for (name, main, _st, stream) in common::levels(&data).iter().filter(|l| l.0 == "downtown") {
-        let a = LevelArchives { name, main, stream, powerplays: pp.iter().map(|x| x as &dyn ArkSource).collect(), resident: Some(&res) };
-        let pack = anim::read(&a.file(&LevelFile::PowerplayBodies(sub)).unwrap()).unwrap();
-        let s = pack.systems.iter().find(|s| s.key().ends_with(&key) && !s.clips.is_empty()).unwrap();
-        let d = load_model(&pp, &format!("{}.model", s.key())).unwrap();
-        let m = ss_assets::model::Model::parse(&d).unwrap();
-        let bufs = ss_powerplay::skin::prepare(&m, &d);
-        let sk = s.skeleton.as_ref().unwrap();
-        let spl = s.clips[0].decode().unwrap();
-        let dur = s.clips[0].raw.duration;
-        for (li, frac) in [0.0f32, 0.15, 0.3, 0.6, 1.0].iter().enumerate() {
-            let tr = spl.sample(dur * frac);
-            let bt = &s.clips[0].bone_of_track;
-            let pal = ss_powerplay::pose::palette(sk, &tr, bt);
-            let world_now = ss_powerplay::pose::world(sk, &ss_powerplay::pose::locals(sk, &tr, bt));
-            for (mode, p) in [("h1", &pal), ("h2", &world_now)] {
-                let mut out = String::new();
-                for b in &bufs { for (i, v) in ss_powerplay::skin::skin(b, p).iter().enumerate().step_by(3) { out += &format!("{} {} {} {}\n", v[0], v[1], v[2], b.bones[i][0]); } }
-                std::fs::write(std::path::Path::new(&dir).join(format!("{key}_{mode}_{li}.txt")), out).unwrap();
+    let a = pp.iter().find(|a| a.name().starts_with("downtown")).unwrap();
+    let lib = ss_materials::Library::from_ark(a);
+    let path = std::env::var("MODEL").unwrap();
+    let d = load_model(&pp, &path).unwrap();
+    let m = ss_assets::model::Model::parse(&d).unwrap();
+    let mm = ss_materials::materials::model_materials(&m, &[&lib], 1);
+    let mut seen = std::collections::BTreeSet::new();
+    for e in &mm.entries {
+        if let Ok(mat) = &e.material {
+            if seen.insert(mat.shader.vs_code().to_vec()) {
+                let f = std::path::Path::new(&dir).join(format!("vs_{}.bin", seen.len()));
+                std::fs::write(&f, mat.shader.vs_code()).unwrap();
+                println!("pass {:x} wrote {}", e.pass_key, f.display());
             }
         }
     }

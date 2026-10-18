@@ -120,6 +120,9 @@ impl DisplayHost for Host {
             let b = ss_sandbox::input::buttons(&self.state);
             for _ in 0..ticks {
                 g.session.tick_with(&c, b);
+                if let (Some(l), Some(t)) = (g.visual.powerplay.as_mut(), g.session.last.as_ref()) {
+                    l.tick(self.renderer.queue(), &mut g.session.sim.level.world, &[ss_sandbox::powerplay::Layer::player_vehicle(t)], &[]);
+                }
             }
             #[cfg(all(windows, feature = "audio"))]
             if let (Some(a), Some(t)) = (&mut g.audio, &g.session.last) {
@@ -184,7 +187,11 @@ fn load_game(sb: &sandbox::Args, renderer: &Renderer, options: &ss_sandbox::Opti
     let files = sandbox::Files::open(&sb.game_dir()?, &options.level)?;
     let a = files.archives();
     let session = ss_sandbox::Session::new(&a, options)?;
-    let visual = pollster::block_on(ss_sandbox::visual::Visual::new(renderer.device(), renderer.queue(), &a, renderer.size(), renderer.format(), options));
+    let mut visual = pollster::block_on(ss_sandbox::visual::Visual::new(renderer.device(), renderer.queue(), &a, renderer.size(), renderer.format(), options));
+    if let Some(name) = &sb.powerplay {
+        let layer = pollster::block_on(ss_sandbox::powerplay::Layer::load(renderer.device(), renderer.queue(), &a, &files.powerplay_archives(), &options.level, options.subtrack, name))?;
+        visual.powerplay = Some(layer);
+    }
     #[cfg(all(windows, feature = "audio"))]
     let audio = sb.game_dir().ok().and_then(|d| audio::EngineAudio::open(&d, a.resident).map_err(|e| eprintln!("no engine sound: {e}")).ok());
     Ok(Game { session, visual, view: sb.view.unwrap_or(0), #[cfg(all(windows, feature = "audio"))] audio })
@@ -352,6 +359,9 @@ impl ApplicationHandler for App {
             WindowEvent::KeyboardInput { event, .. } => {
                 if let (Some(h), PhysicalKey::Code(code)) = (&mut self.host, event.physical_key) {
                     let down = event.state == ElementState::Pressed;
+                    if let (KeyCode::KeyP, true, Some(l)) = (code, down, h.game.as_mut().and_then(|g| g.visual.powerplay.as_mut())) {
+                        l.trigger();
+                    }
                     match &mut h.menu {
                         Some(m) => menu_keyboard(&mut m.menu, code, down),
                         None => keyboard(&mut h.input, code, down),

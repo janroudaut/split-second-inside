@@ -49,6 +49,8 @@ pub struct Visual {
     post: Option<RefCell<Post>>,
     format: wgpu::TextureFormat,
     pub stats: LoadStats,
+    /// Powerplays (docs/46), off unless a caller sets it.
+    pub powerplay: Option<crate::powerplay::Layer>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -292,7 +294,7 @@ impl Visual {
             _ => None,
         };
         let (resolve, resolve_bind, mode) = resolve_pass(device, &targets, format, &lum);
-        Visual { shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats }
+        Visual { shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats, powerplay: None }
     }
 
     pub fn resize(&mut self, device: &wgpu::Device, format: wgpu::TextureFormat, size: (u32, u32)) {
@@ -310,6 +312,9 @@ impl Visual {
     /// Sets the constants of the scenes that carry the car for `cam`: the level, the body and the four wheels.
     fn place(&self, queue: &wgpu::Queue, cam: &ss_scene::Camera, car: &CarPlacement) {
         self.level.set_camera(queue, cam);
+        if let Some(l) = &self.powerplay {
+            l.place(queue, cam);
+        }
         if let Some(b) = &self.car_body {
             b.set_camera_model(queue, cam, &car.model);
         }
@@ -329,6 +334,7 @@ impl Visual {
             let mut scenes = vec![(&self.level, &c.camera)];
             scenes.extend(self.car_body.iter().map(|b| (b, &c.camera)));
             scenes.extend(self.wheels.iter().map(|w| (&w.scene, &c.camera)));
+            scenes.extend(self.powerplay.iter().flat_map(|l| l.scenes(&c.camera)));
             let mut enc = device.create_command_encoder(&Default::default());
             st.render(&mut enc, &scenes, k);
             queue.submit([enc.finish()]);
@@ -380,6 +386,7 @@ impl Visual {
         scenes.extend(self.car_body.iter().map(|b| (b, &cam)));
         scenes.extend(self.wheels.iter().map(|w| (&w.scene, &cam)));
         scenes.extend(self.sky.iter().map(|b| (b, &cam)));
+        scenes.extend(self.powerplay.iter().flat_map(|l| l.scenes(&cam)));
         Scene::render_gbuffer(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0]);
         if self.car_body.is_none() && self.wheels.is_empty() {
             self.car_box.draw(&mut enc, &self.targets);

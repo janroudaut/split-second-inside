@@ -153,8 +153,11 @@ pub struct Scene {
     sampler_cache: HashMap<[u32; 8], Rc<wgpu::Sampler>>,
     /// Vertex-stage deformation texture (cage points) and its width.
     deform: Option<(wgpu::TextureView, u32)>,
+    deform_tex: Option<wgpu::Texture>,
     /// Engine constants fed by the caller (lighting, radiosity tweaks, ...), by name; the camera ones stay computed.
     extra: HashMap<String, Vec<[f32; 4]>>,
+    /// Skip the frustum test (models whose vertices are moved by the caller leave their node boxes).
+    pub no_cull: bool,
 }
 
 struct Placeholders {
@@ -261,7 +264,9 @@ impl Scene {
             textures: HashMap::new(),
             sampler_cache: HashMap::new(),
             deform: None,
+            deform_tex: None,
             extra: HashMap::new(),
+            no_cull: false,
         }
     }
 
@@ -285,6 +290,20 @@ impl Scene {
             &data,
         );
         self.deform = Some((t.create_view(&Default::default()), points.len() as u32));
+        self.deform_tex = Some(t);
+    }
+
+    /// Rewrites the texels of the deformation texture (same count as given to [`Scene::set_deform_points`]): bone matrices of a skinned model, three texels per bone.
+    pub fn write_deform_points(&self, queue: &wgpu::Queue, points: &[[f32; 4]]) {
+        let (Some(t), Some((_, w))) = (&self.deform_tex, &self.deform) else { return };
+        let n = points.len().min(*w as usize);
+        let data: Vec<u8> = points[..n].iter().flatten().flat_map(|&x| f16_bits(x).to_le_bytes()).collect();
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo { texture: t, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+            &data,
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: None, rows_per_image: None },
+            wgpu::Extent3d { width: n as u32, height: 1, depth_or_array_layers: 1 },
+        );
     }
 
     /// A 1x1 texture of `value` in all four channels for the 2D pixel sampler `unit` whenever a material's texture is missing; call before adding models.
@@ -532,6 +551,17 @@ impl Scene {
             for (pixel, offset, name, count) in &m.live {
                 let v = match (&self.deform, name.as_str()) {
                     (Some((_, w)), "DeformVertexPosition_DeformTextureProperties") => Some(vec![[1.0 / *w as f32, 0.5 / *w as f32, 0.0, 0.0]]),
+                    // Vertex-texture skinning: three texels (matrix rows) per bone; the fade terms are set to fully shown.
+                    (Some((_, w)), "vertexTextureSkinning_packedData") => {
+                        let w = *w as f32;
+                        let mut v = vec![[0.0; 4]; *count];
+                        v[0] = [3.0 / w, 0.5 / w, 1.0 / w, 0.0];
+                        if *count >= 7 {
+                            v[5][0] = -1.0e30;
+                            v[6] = [0.0, 1.0, 0.0, 0.0];
+                        }
+                        Some(v)
+                    }
                     _ => engine_constant_model(name, *count, cam, model).or_else(|| {
                         self.extra.get(name).map(|v| (0..*count).map(|i| v.get(i).copied().unwrap_or([0.0; 4])).collect())
                     }),
@@ -560,7 +590,7 @@ impl Scene {
             let model = self.model.get();
             let world = |s: [f32; 4]| [s[0] * model[0] + s[1] * model[4] + s[2] * model[8] + model[12], s[0] * model[1] + s[1] * model[5] + s[2] * model[9] + model[13], s[0] * model[2] + s[1] * model[6] + s[2] * model[10] + model[14], s[3]];
             let mut last: Option<(usize, usize, usize, usize)> = None;
-            for d in self.draws.iter().filter(|d| d.pass == pass && sees(&planes, world(d.sphere))) {
+            for d in self.draws.iter().filter(|d| d.pass == pass && (self.no_cull || sees(&planes, world(d.sphere)))) {
                 let m = &self.models[d.model];
                 if last.map(|l| l.0) != Some(d.pipeline) {
                     rp.set_pipeline(&self.pipelines[d.pipeline]);

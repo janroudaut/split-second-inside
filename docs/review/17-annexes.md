@@ -225,6 +225,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_params_parser.py` | the `.params` parser `0xabc460` and its lexer, the no-op `!directory` slot, run-time registered names, the null export sink | 13 |
 | `check_physics_rest.py` | the physics layer around Havok: bring-up, world configuration, collision filter, callbacks, triggers, break-off, activation, time of impact, pools, substep order | 5 |
 | `check_r0108_format.py` | `r0108` variant A (11,385 files): `.stream` naming rule, nodes, geometry inside the boxes; 64-bit values read as two words, high word first | — |
+| `check_powerplays.py` | powerplays (docs/46): the entry-class vtable slots and the tick constant in the exe, the downtown A figures recomputed from the XML, the header relations of the 1,334 spline animations, the `ss-powerplay` figures (decoded clips, three powerplays evaluated, determinism over display rates) | 48 |
 | `check_rdhs_format.py` | 1,274 `RDHS` files parse byte for byte; 36,987 blocks | — |
 | `check_render_chain.py` | projection construction, `.fxc` containers, the 16 tone-mapper shaders, luminance, rendering RTTI | 4 |
 | `check_renderer_core.py` | render-target table with sizes and the 16x16 R32F luminance chain, the bright-pass, Gaussian and down-sample shaders, the `ss-render` core against them (targets, WGSL constants, pass list, tests, wasm) | 4 |

@@ -11,4 +11,6 @@ ss-physics = { path = "../ss-physics" }
 ss-driving = { path = "../ss-driving" }
 
 [dev-dependencies]
+ss-game = { path = "../ss-game" }
+ss-materials = { path = "../ss-materials" }
 ssark.workspace = true

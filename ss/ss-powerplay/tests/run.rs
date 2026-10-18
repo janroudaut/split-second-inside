@@ -117,3 +117,17 @@ fn script_events() {
         }
     }
 }
+
+#[test]
+fn list_defs() {
+    let data = data_or_skip!();
+    let pp = common::powerplays(&data);
+    let res = common::resident(&data);
+    for (name, main, _st, stream) in common::levels(&data).iter().filter(|l| l.0 == "downtown") {
+        let a = LevelArchives { name, main, stream, powerplays: pp.iter().map(|x| x as &dyn ArkSource).collect(), resident: Some(&res) };
+        for sub in ['a', 'b', 'c'] {
+            let lib = Library::build(&a, sub).unwrap();
+            for d in &lib.defs { if d.timelines.len() > 0 && d.name.contains("Powerplays\\Powerplays\\P") { println!("{sub} {} L{} world {:?} timelines {}", d.name.rsplit('\\').next().unwrap(), d.power_level, d.world[3], d.timelines.len()); } }
+        }
+    }
+}

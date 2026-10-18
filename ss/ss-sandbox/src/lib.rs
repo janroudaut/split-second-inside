@@ -14,6 +14,7 @@ pub mod input;
 pub mod offscreen;
 pub mod png;
 pub mod post;
+pub mod powerplay;
 pub mod rig;
 pub mod replay;
 pub mod race;

@@ -50,6 +50,7 @@ struct Host<'a> {
     script: &'a Script,
     cfg: &'a Config,
     hud: Option<crate::hud::HudLayer>,
+    pp_view: Option<crate::powerplay::View>,
     frame: u32,
     prev: Option<Vec<u8>>,
     shots: Vec<Shot>,
@@ -62,6 +63,12 @@ impl DisplayHost for Host<'_> {
         for _ in 0..ticks {
             let c = self.script.at(self.session.sim.ticks);
             self.session.tick(&c);
+            if let (Some(l), Some(v)) = (self.visual.powerplay.as_mut(), self.pp_view) {
+                if self.session.sim.ticks == v.at_tick {
+                    l.trigger();
+                }
+                l.tick(self.queue, &mut self.session.sim.level.world, &[], &[]);
+            }
         }
     }
     fn render(&mut self, alpha: f32) {
@@ -72,7 +79,10 @@ impl DisplayHost for Host<'_> {
         if self.frame % self.cfg.every.max(1) != 0 && self.frame != self.cfg.frames {
             return;
         }
-        let (cam, car) = self.session.frame(alpha);
+        let (mut cam, car) = self.session.frame(alpha);
+        if let (Some(l), Some(v)) = (&self.visual.powerplay, self.pp_view) {
+            cam = l.camera(&cam, v.yaw, v.dist, v.height);
+        }
         let view = self.target.create_view(&Default::default());
         self.visual.render(self.device, self.queue, &view, &cam, &car, self.cfg.view);
         if let Some(h) = &mut self.hud {
@@ -92,9 +102,16 @@ impl DisplayHost for Host<'_> {
 }
 
 pub async fn run(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, o: &Options, script: &Script, cfg: &Config) -> Result<Output, String> {
+    run_with(device, queue, a, o, script, cfg, None).await
+}
+
+/// [`run`] with a powerplay layer (docs/46): the camera looks at its site and the powerplay starts at `View::at_tick`.
+pub async fn run_with(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, o: &Options, script: &Script, cfg: &Config, powerplay: Option<(crate::powerplay::Layer, crate::powerplay::View)>) -> Result<Output, String> {
     let format = wgpu::TextureFormat::Rgba8Unorm;
     let session = Session::new(a, o)?;
-    let visual = Visual::new(device, queue, a, cfg.size, format, o).await;
+    let mut visual = Visual::new(device, queue, a, cfg.size, format, o).await;
+    let pp_view = powerplay.as_ref().map(|p| p.1);
+    visual.powerplay = powerplay.map(|p| p.0);
     let target = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("offscreen"),
         size: wgpu::Extent3d { width: cfg.size.0, height: cfg.size.1, depth_or_array_layers: 1 },
@@ -107,7 +124,7 @@ pub async fn run(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, o
     });
     let stats = visual.stats.clone();
     let hud = if cfg.hud { Some(crate::hud::HudLayer::new(device, format, a.resident, ss_hud::feed::Labels::french())?) } else { None };
-    let mut host = Host { device, queue, session, visual, target, script, cfg, hud, frame: 0, prev: None, shots: Vec::new() };
+    let mut host = Host { device, queue, session, visual, target, script, cfg, hud, pp_view, frame: 0, prev: None, shots: Vec::new() };
     let mut lp = DisplayLoop::new(cfg.rate);
     while host.frame < cfg.frames {
         lp.frame(1.0 / cfg.hz, TICK_RATE_MAX, &mut host);

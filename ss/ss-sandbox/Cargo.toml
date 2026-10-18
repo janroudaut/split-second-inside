@@ -19,6 +19,7 @@ ss-rewind = { path = "../ss-rewind" }
 ss-hud = { path = "../ss-hud" }
 ss-gfx-formats = { path = "../ss-gfx-formats" }
 ss-ai = { path = "../ss-ai" }
+ss-powerplay = { path = "../ss-powerplay" }
 ss-frontend = { path = "../ss-frontend" }
 ss-settings = { path = "../ss-settings" }
 
