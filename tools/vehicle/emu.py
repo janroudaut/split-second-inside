@@ -24,6 +24,15 @@ STACK_TOP = 0x7F000000
 TEB = 0x7E000000
 
 
+# False (default): leave the binary64 value of a transcendental on the stack for the next operation, as the hardware leaves 64 bits; True:
+# round it to binary32 at once (the camera oracles set it: their Rust ports round every libm call, docs/review/06b section 4.1).
+ROUND_TRANSCENDENTALS = False
+
+
+def tr(x):
+    return f32(x) if ROUND_TRANSCENDENTALS else x
+
+
 def f32(x):
     try:
         return struct.unpack("<f", struct.pack("<f", x))[0]
@@ -462,11 +471,11 @@ class Emu:
         elif mn == "fldz":
             self.fpush(0.0)
         elif mn == "fldl2e":
-            self.fpush(1.4426950408889634)
+            self.fpush(tr(1.4426950408889634))
         elif mn == "frndint":
             self.st[0] = float(round(self.st[0]))
         elif mn == "f2xm1":
-            self.st[0] = math.expm1(self.st[0] * math.log(2.0))
+            self.st[0] = tr(math.expm1(self.st[0] * math.log(2.0)))
         elif mn == "fscale":
             self.st[0] = f32(self.st[0] * 2.0 ** math.trunc(self.st[1]))
         elif mn == "fild":
@@ -495,14 +504,14 @@ class Emu:
         elif mn == "fsqrt":
             self.st[0] = f32(math.sqrt(self.st[0])) if self.st[0] >= 0 else math.nan
         elif mn == "fsin":
-            self.st[0] = math.sin(self.st[0])
+            self.st[0] = tr(math.sin(self.st[0]))
         elif mn == "fcos":
-            self.st[0] = math.cos(self.st[0])
+            self.st[0] = tr(math.cos(self.st[0]))
         elif mn == "fptan":
-            self.st[0] = math.tan(self.st[0])
+            self.st[0] = tr(math.tan(self.st[0]))
             self.fpush(1.0)
         elif mn == "fpatan":
-            r = math.atan2(self.st[1], self.st[0])
+            r = tr(math.atan2(self.st[1], self.st[0]))
             self.fpop()
             self.st[0] = r
         elif mn in ("fcom", "fcomp", "fucom", "fucomp", "fcompp", "fucompp"):

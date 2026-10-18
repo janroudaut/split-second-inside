@@ -133,7 +133,7 @@ impl Snapshot {
             self.direction[0] = 1.0;
         }
         let s = self.speed;
-        self.angle = if MIN_SQUARED_SPEED_FOR_ANGLE > s * s { 0.0 } else { crate::x87::acos(self.direction[0]).to_f32() };
+        self.angle = if MIN_SQUARED_SPEED_FOR_ANGLE > s * s { 0.0 } else { crate::x87::asin(self.direction[0]).to_f32() };
         ground.step_state(air, self.speed);
         let _ = MPH_PER_MPS;
     }

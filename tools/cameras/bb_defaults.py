@@ -13,7 +13,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "tools/vehicle"))
+import emu as _emu  # noqa: E402
 from emu import Emu  # noqa: E402
+
+_emu.ROUND_TRANSCENDENTALS = True  # the camera crates round every libm call to f32 (docs/review/06b section 4.1)
 
 CLASSES = {"bonnet": (0xA90D40, 0x580 + 0x10), "bumper": (0xA8C860, 0x2B0 + 0x10)}
 D = 0x42000000

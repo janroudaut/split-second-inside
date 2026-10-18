@@ -293,6 +293,14 @@ pub fn acos(x: f32) -> X80 {
     X80(Dd::of(a.0.hi + a.0.lo))
 }
 
+/// CRT `asin` (`0x758980`, SSE2 routine `0x766500`): the same shape as [`acos`] without the `fxch`, `fpatan(x, sqrt((1 + x)(1 - x)))`.
+pub fn asin(x: f32) -> X80 {
+    let xd = x as f64;
+    let sq = two_prod(1.0 + xd, 1.0 - xd).sqrt();
+    let a = X80::from_f32(x).atan2(X80(sq));
+    X80(Dd::of(a.0.hi + a.0.lo))
+}
+
 /// `acos(x) * 57.295776` (`fmul` by the constant at `0xbb8da0`, rounded to 24 bits): the angle the callers keep.
 pub fn acos_deg(x: f32) -> f32 {
     acos(x).mul(X80::from_f32(57.295776)).to_f32()
@@ -409,6 +417,17 @@ mod tests {
         for i in 0..20000 {
             let x = (i as f32 / 10000.0) - 1.0;
             let (got, want) = (acos(x).to_f64(), (x as f64).acos());
+            worst = worst.max(got.to_bits().abs_diff(want.to_bits()));
+        }
+        assert!(worst <= 1, "{worst} ulp");
+    }
+
+    #[test]
+    fn asin_is_the_binary64_value() {
+        let mut worst = 0u64;
+        for i in 0..20000 {
+            let x = (i as f32 / 10000.0) - 1.0;
+            let (got, want) = (asin(x).to_f64(), (x as f64).asin());
             worst = worst.max(got.to_bits().abs_diff(want.to_bits()));
         }
         assert!(worst <= 1, "{worst} ulp");
