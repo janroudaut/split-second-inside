@@ -97,7 +97,7 @@ Logbook kept as the work progresses (successes **and** mistakes). The summary po
 | File | Contents |
 |---|---|
 | [30 — The ss-ai crate](30-ai-crate.md) | AI manager update order, driver construction for 5 kinds, difficulty and rubber banding from the exe, PI steering chain, generated parameter structs |
-| [44 — AI drivers in the sandbox](44-ai-drivers.md) | The follower of the exe read (20-entry predicted path, slots, addresses), the control chain compared bit for bit with the interpreter on 180 rows, AI cars on the other grid slots of the same physics world with real places in the HUD, a pinned race of eight AI cars on graveyard (lap times for the five difficulty files), the stand-in aim point marked as inferred |
+| [44 — AI drivers in the sandbox](44-ai-drivers.md) | The follower of the exe read (25-entry predicted path, slots, addresses), the control chain compared bit for bit with the interpreter on 180 rows, AI cars on the other grid slots of the same physics world with real places in the HUD, a pinned race of eight AI cars on graveyard (lap times for the five difficulty files), the stand-in aim point marked as inferred |
 
 ## Powerplays and effects
 

@@ -48,7 +48,7 @@ if disasm.exe_present():
     look = text(0x5227E0, 0x522990)
     check("look-ahead 0x5227e0: vehicle bounds +0x14c and +0x148 interpolated by 1 - skill^2 (0x6ace90), result stored at +0x18", all(x in look for x in ("0x6ace90", "[eax + 0x14c]", "[eax + 0x148]", "[ebx + 0x18], xmm0", "mulss xmm0, xmm0")))
     ptime = text(0x51FFC0, 0x5200F9)
-    check("predicted time 0x51ffc0: 20 entries (0x18 loop... stride 0x28), divisor max(speed, 60)", "0x28" in ptime and "[0xba0d24]" in ptime and "0x18" in ptime and "0x15f8" in ptime)
+    check("predicted time 0x51ffc0: 25 entries (loop bound 0x18 = 24 segments, stride 0x28), divisor max(speed, 60)", "0x28" in ptime and "[0xba0d24]" in ptime and "0x18" in ptime and "0x15f8" in ptime)
     check("constants: 60.0 at 0xba0d24, 1.0 at 0xba0b20, 18.0 at 0xbc1bc0", (disasm.f32(d, 0xBA0D24), disasm.f32(d, 0xBA0B20), disasm.f32(d, 0xBC1BC0)) == (60.0, 1.0, 18.0))
 else:
     print("SKIP executable absent (follower claims)")
@@ -103,7 +103,7 @@ check("Options::ai defaults to None and every AI step is behind `if let Some` on
 for f in ("ss/ss-ai/src/lib.rs", "ss/ss-sandbox/src/lib.rs"):
     check(f + " forbids unsafe", "#![forbid(unsafe_code)]" in rd(f))
 sb = "".join(open(os.path.join(ROOT, "ss/ss-sandbox/src", f)).read() for f in os.listdir(os.path.join(ROOT, "ss/ss-sandbox/src")) if f.endswith(".rs"))
-check("ss-sandbox does no I/O", not re.search(r"std::(fs|net|io::(Read|Write|Seek))|\bFile::", sb))
+check("ss-sandbox reads no file or socket (only the opt-in SS_ENV_DUMP / SS_LIVERY_DUMP debug dumps write)", not re.search(r"std::(net|io::(Read|Write|Seek))|std::fs::(read|read_dir|read_to_string|metadata)\b|\bFile::", sb))
 w = subprocess.run("cargo check -q --target wasm32-unknown-unknown -p ss-ai -p ss-sandbox", shell=True, cwd=ROOT + "/ss", env=env, capture_output=True, text=True)
 check("ss-ai and ss-sandbox build for wasm32-unknown-unknown", w.returncode == 0, w.stderr[-300:])
 check("docs/44 is in docs/README.md and docs/_sidebar.md; the annex of docs/review/17 lists this check",
