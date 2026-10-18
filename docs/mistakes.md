@@ -713,3 +713,9 @@ Chronological. Format: *what happened → cause → fix*.
 592. **Stage grade not applied to the already-added rows (W3)**: sweep stems showed B in the stage table and A in the rows; name tables reverted, re-run and re-merged, nothing bad committed.
 593. **Digit-variant rule too narrow (W3)**: one digit run at a time could not map `supercar_13/supercar_13.textures` to `supercar_12/...`; replacing all occurrences of a run took the hits from 15 to 66.
 594. **R1 joint bound treats two files of one package as independent (`stem_stage`, `tools/names/r1.py`)**: they share one stem hash, a single 32-bit event. Left unchanged (small vocabulary); to review.
+595. **Disassembly scans came back empty (W2)**: capstone `skipdata` was off, the scan stopped at the first bad byte; enabled.
+596. **`pick_rivals` stopped at the own index and at a missing player (W2)**: `je 0x520c44` is a continue, not a loop exit; the golden test caught it.
+597. **Leaf emulator for `0x520b50` lacked constants `0xd72810`/`0xd72814` and several hooks (W2)**: `xchg esp, eax` in the alloca probe `0x756f90`, a fake registry vtable for the weak-reference release at `+0x20`; written/hooked.
+598. **Check label with the wrong register (W2)**: `mov ecx, 0x96` instead of `edx`; corrected.
+599. **docs/44 section 5 and review/16 summary figures did not match the table (W2)**: written before the keep-lane table was complete ('8 to 19 s', '114 s to 133 s', 'first car little slower'); recounted.
+600. **'Identity transform 0xd7a6d0' written as observed (W2)**: only `push 0xd7a6d0` is asserted, the address is BSS; marked [inf] in docs and check label.
