@@ -202,3 +202,11 @@ Port (`--intro`, race mode): `Options.intro` plays `startline_p` for its 5.0 s (
 ## 11. Checks added
 
 `specs/checks/check_seq_camera.py` (26 statements: slots, setter offsets, constants, data resolution over 5 levels and 23 resident variants, spline lengths, golden regeneration, `cargo test`, wasm32) and `ss-camera/tests/{seq_golden,sequences,takedown}.rs`.
+
+## 12. The player's cameras and how they are picked
+
+Details and golden figures: [`27b-bonnet-bumper-cameras.md`](27b-bonnet-bumper-cameras.md) (bonnet and bumper cameras), [`27c-chase-camera-events.md`](27c-chase-camera-events.md) (chase camera events).
+
+- **[obs]** The player's camera list is `[chase, bumper, bonnet]` (cameraManager `+0x5a0/+0x5a4/+0x5a8`, built by `0xa97c20`), each file named by the car's `ChaseCamFile`, `BumperCamFile`, `BonnetCamFile` in `vehicledatabase.xml` (fallbacks `DefaultBumper`, `DefaultBonnet`, `MuscleChase`). There is **no "far chase" mode**: the chase variants are the 9 `ChaseCamFile`s chosen per car (MuscleChaseLowEnd 32 cars, MuscleChase 6, SupercarChase 10, SupercarChaseLowEnd 9, SupercarHighChase 2, TruckChase 8, Truck_02Chase 3, Unique_01Chase 5, Unique_04Chase 5).
+- **[obs]** The button handler of the director update (`0xa99d70`, rising edge of input byte `+0x35`, latch `+0x635`) toggles **chase and bumper only**; the bonnet camera is reached through the static `[0xd9a2b8]` = tweak `CameraDirector/Default Player Cam` (0 cycled, 1 bumper, 2 bonnet; `ss_camera::camera_set::select`), whose writer is **[?]**. The physical binding of the button is **[?]**: the sandbox uses the right bumper and the key C.
+- **[inf]** Only the active camera runs; switching restarts the new camera from the car (a cut). The sandbox does the same (`Chase::set_kind`, `--camera chase|bumper|bonnet`, `Session::camera_button`).
