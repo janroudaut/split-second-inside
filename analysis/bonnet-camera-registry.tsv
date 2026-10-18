@@ -1,0 +1,168 @@
+group	idx	leaf	offset	kind	min	max
+BasicPosition	000	Distance	0x4c	float	-10	0
+BasicPosition	003	Distance when looking back	0x50	float	-10	10
+BasicPosition	001	Height	0x54	float	-5	5
+BasicPosition	002	Min height above ground	0x58	float	0	1
+VerticalFov	000	SpeedToFOVCurve	0x5c	curve	None	None
+VerticalFov	001	VerticalFovChangeFractionRate	0xa4	float	0	60
+VerticalFov	002	FreeLookFieldOfView	0xa8	float	30	90
+VerticalFov	003	AutoCorrectFov	0xac	bool	None	None
+VerticalFov	004	ApproxDistanceBetweenFocalPointAndCarRear	0xb0	float	0	10
+VerticalFov	-	ExtraHighSpeedFOV	0xb4	float	0	10
+FocalPoint	000	Distance	0xb8	float	-5	5
+FocalPoint	001	Height	0xbc	float	-5	5
+FocalPoint/ChangeWithSpeed	000	MaximumSpeed	0xc4	float	0	100
+FocalPoint/ChangeWithSpeed	001	MaximumChange	0xc8	float	0	10
+LookYaw	000	LookYawVsSideSpeed	0xcc	curve	None	None
+LookYaw	001	LookYawScaleVsForwardSpeed	0x118	curve	None	None
+LookYaw	002	LookYawChangeFractionRate	0x164	float	0	60
+LookYaw	003	LookYawChangeRateMaximum	0x168	float	0	60
+Roll	000	RollVsSideSpeed	0x16c	curve	None	None
+Roll	001	RollScaleVsForwardSpeed	0x1b8	curve	None	None
+Roll	002	ChangeFractionRate	0x204	float	0	60
+Roll	003	ChangeRateMaximum	0x208	float	0	90
+Roll	004	FlipDirection	0x20c	bool	None	None
+Pitch	000	Copy pitch from car factor (0-keep vertical, 1-full copy)	0x210	float	0	1
+Shake/SpeedShake	-	SpeedToRotationalAmplitudeCurve	0x214	curve	None	None
+Shake/SpeedShake	-	HighSpeedAmplitude	0x25c	float	0	10
+Shake/SpeedShake	-	LowRevPersistence	0x260	float	0	1
+Shake/SpeedShake	-	HighRevPersistence	0x264	float	0	1
+Shake/SpeedShake	-	NumberOfOctaves	0x268	int	0	10
+Shake/SpeedShake	-	Frequency	0x26c	float	0	10
+Shake/SpeedShake	-	ShakeOriginDistance	0x270	float	0	100
+Shake/SpeedShake	-	InAirAmplitude	0x274	float	0	10
+Shake/SpeedShake	-	MaxTotalAmplitude	0x278	float	0	10
+YawChangeRate	000	YawChangeFractionRateVsAngle	0x27c	curve	None	None
+YawChangeRate	001	YawChangeFractionRateVsAngleDrifting	0x2c8	curve	None	None
+YawChangeRate	002	RateMaximumVsSpeed	0x314	curve	None	None
+YawChangeRate	003	UseForwardSpeed	0x360	bool	None	None
+FreeLook	000	FollowCourseInAir	0x364	bool	None	None
+InAirCourseFollow	001	MinimumTimeToLanding	0x368	float	0	2
+InAirCourseFollow	002	InterpolationRate	0x36c	float	0	10
+InAirCourseFollow	000	MinimumOffUpAngle	0x370	float	0	90
+CourseFollow	000	Look Vs Velocity Heading Interpolation (0-align to look, 1-align to velocity)	0x374	float	0	1
+VerticalPositionChangeFractions	000	UpwardsOnGround	0x378	float	0	60
+VerticalPositionChangeFractions	001	UpwardsInAir	0x37c	float	0	60
+VerticalPositionChangeFractions	002	DownwardsOnGround	0x380	float	0	60
+VerticalPositionChangeFractions	003	DownwardsInAir	0x384	float	0	60
+VerticalPositionChangeFractions	004	InterpolationRate	0x388	float	0	100
+Collision/Bump	000	Enabled	0x38c	bool	None	None
+Collision/Bump/Car	004	SpringStrengthX	0x390	float	0	15
+Collision/Bump/Car	005	SpringStrengthY	0x394	float	0	15
+Collision/Bump/Car	006	SpringStrengthZ	0x398	float	0	15
+Collision/Bump/Environment	004	SpringStrengthX	0x39c	float	0	15
+Collision/Bump/Environment	005	SpringStrengthY	0x3a0	float	0	15
+Collision/Bump/Environment	006	SpringStrengthZ	0x3a4	float	0	15
+Collision/Bump/Furniture	004	SpringStrengthX	0x3a8	float	0	15
+Collision/Bump/Furniture	005	SpringStrengthY	0x3ac	float	0	15
+Collision/Bump/Furniture	006	SpringStrengthZ	0x3b0	float	0	15
+Collision/Bump/NemesisTruck	004	SpringStrengthX	0x3b4	float	0	15
+Collision/Bump/NemesisTruck	005	SpringStrengthY	0x3b8	float	0	15
+Collision/Bump/NemesisTruck	006	SpringStrengthZ	0x3bc	float	0	15
+Collision/Bump/Car	000	VelocityMultiplierX	0x3c0	float	-15	15
+Collision/Bump/Car	001	VelocityMultiplierY	0x3c4	float	0	15
+Collision/Bump/Car	002	VelocityMultiplierZ	0x3c8	float	0	15
+Collision/Bump/Environment	000	VelocityMultiplierX	0x3cc	float	-15	15
+Collision/Bump/Environment	001	VelocityMultiplierY	0x3d0	float	0	15
+Collision/Bump/Environment	002	VelocityMultiplierZ	0x3d4	float	0	15
+Collision/Bump/Furniture	000	VelocityMultiplierX	0x3d8	float	-15	15
+Collision/Bump/Furniture	001	VelocityMultiplierY	0x3dc	float	0	15
+Collision/Bump/Furniture	002	VelocityMultiplierZ	0x3e0	float	0	15
+Collision/Bump/NemesisTruck	000	VelocityMultiplierX	0x3e4	float	-15	15
+Collision/Bump/NemesisTruck	001	VelocityMultiplierY	0x3e8	float	0	15
+Collision/Bump/NemesisTruck	002	VelocityMultiplierZ	0x3ec	float	0	15
+Collision/Bump/Car	003	SpringCriticality	0x3f0	float	0.01	10
+Collision/Bump/Environment	003	SpringCriticality	0x3f4	float	0.01	10
+Collision/Bump/Furniture	003	SpringCriticality	0x3f8	float	0.01	10
+Collision/Bump/NemesisTruck	003	SpringCriticality	0x3fc	float	0.01	10
+Collision/Bump/Car	007	MaximumSpringVelocityX	0x400	float	0	30
+Collision/Bump/Car	008	MaximumSpringVelocityY	0x404	float	0	30
+Collision/Bump/Car	009	MaximumSpringVelocityZ	0x408	float	0	30
+Collision/Bump/Environment	007	MaximumSpringVelocityX	0x40c	float	0	30
+Collision/Bump/Environment	008	MaximumSpringVelocityY	0x410	float	0	30
+Collision/Bump/Environment	009	MaximumSpringVelocityZ	0x414	float	0	30
+Collision/Bump/Furniture	007	MaximumSpringVelocityX	0x418	float	0	30
+Collision/Bump/Furniture	008	MaximumSpringVelocityY	0x41c	float	0	30
+Collision/Bump/Furniture	009	MaximumSpringVelocityZ	0x420	float	0	30
+Collision/Bump/NemesisTruck	007	MaximumSpringVelocityX	0x424	float	0	30
+Collision/Bump/NemesisTruck	008	MaximumSpringVelocityY	0x428	float	0	30
+Collision/Bump/NemesisTruck	009	MaximumSpringVelocityZ	0x42c	float	0	30
+Shake/Collisions_Car	-	MinimumImpulse	0x430	float	0	100
+Shake/Collisions_Car	-	MaximumImpulse	0x434	float	0	100
+Shake/Collisions_Car	-	MaximumAngle	0x438	float	0	20
+Shake/Collisions_Car	-	DecayRate	0x43c	float	0	100
+Shake/Collisions_Car	-	NoisePersistence	0x440	float	0.01	1.2
+Shake/Collisions_Car	-	NoiseNumberOfOctaves	0x444	int	1	10
+Shake/Collisions_Car	-	NoiseRate	0x448	float	0	100
+Shake/Collisions_Car	-	PitchScale	0x44c	float	0	3
+Shake/Collisions_Car	-	YawScale	0x450	float	0	3
+Shake/Collisions_Car	-	RollScale	0x454	float	0	3
+Shake/Collisions_Car	-	Smoothing	0x458	float	0	1
+Shake/Collisions_Environment	-	MinimumImpulse	0x45c	float	0	100
+Shake/Collisions_Environment	-	MaximumImpulse	0x460	float	0	100
+Shake/Collisions_Environment	-	MaximumAngle	0x464	float	0	20
+Shake/Collisions_Environment	-	DecayRate	0x468	float	0	100
+Shake/Collisions_Environment	-	NoisePersistence	0x46c	float	0.01	1.2
+Shake/Collisions_Environment	-	NoiseNumberOfOctaves	0x470	int	1	10
+Shake/Collisions_Environment	-	NoiseRate	0x474	float	0	100
+Shake/Collisions_Environment	-	PitchScale	0x478	float	0	3
+Shake/Collisions_Environment	-	YawScale	0x47c	float	0	3
+Shake/Collisions_Environment	-	RollScale	0x480	float	0	3
+Shake/Collisions_Environment	-	Smoothing	0x484	float	0	1
+Shake/Collisions_Collidable	-	MinimumImpulse	0x488	float	0	100
+Shake/Collisions_Collidable	-	MaximumImpulse	0x48c	float	0	100
+Shake/Collisions_Collidable	-	MaximumAngle	0x490	float	0	20
+Shake/Collisions_Collidable	-	DecayRate	0x494	float	0	100
+Shake/Collisions_Collidable	-	NoisePersistence	0x498	float	0.01	1.2
+Shake/Collisions_Collidable	-	NoiseNumberOfOctaves	0x49c	int	1	10
+Shake/Collisions_Collidable	-	NoiseRate	0x4a0	float	0	100
+Shake/Collisions_Collidable	-	PitchScale	0x4a4	float	0	3
+Shake/Collisions_Collidable	-	YawScale	0x4a8	float	0	3
+Shake/Collisions_Collidable	-	RollScale	0x4ac	float	0	3
+Shake/Collisions_Collidable	-	Smoothing	0x4b0	float	0	1
+Shake/Collisions_Nemesis_Truck	-	MinimumImpulse	0x4b4	float	0	100
+Shake/Collisions_Nemesis_Truck	-	MaximumImpulse	0x4b8	float	0	100
+Shake/Collisions_Nemesis_Truck	-	MaximumAngle	0x4bc	float	0	20
+Shake/Collisions_Nemesis_Truck	-	DecayRate	0x4c0	float	0	100
+Shake/Collisions_Nemesis_Truck	-	NoisePersistence	0x4c4	float	0.01	1.2
+Shake/Collisions_Nemesis_Truck	-	NoiseNumberOfOctaves	0x4c8	int	1	10
+Shake/Collisions_Nemesis_Truck	-	NoiseRate	0x4cc	float	0	100
+Shake/Collisions_Nemesis_Truck	-	PitchScale	0x4d0	float	0	3
+Shake/Collisions_Nemesis_Truck	-	YawScale	0x4d4	float	0	3
+Shake/Collisions_Nemesis_Truck	-	RollScale	0x4d8	float	0	3
+Shake/Collisions_Nemesis_Truck	-	Smoothing	0x4dc	float	0	1
+Shake/PowerplayAudio	-	MinPowerplayAudioThreshold	0x4e0	float	0	1
+Shake/PowerplayAudio	-	MaxPowerplayAudioThreshold	0x4e4	float	0	1
+Shake/PowerplayAudio	-	MaximumAngle	0x4e8	float	0	20
+Shake/PowerplayAudio	-	DecayRate	0x4ec	float	0	100
+Shake/PowerplayAudio	-	NoisePersistence	0x4f0	float	0.01	1.2
+Shake/PowerplayAudio	-	NoiseNumberOfOctaves	0x4f4	int	1	10
+Shake/PowerplayAudio	-	NoiseRate	0x4f8	float	0	100
+Shake/PowerplayAudio	-	PitchScale	0x4fc	float	0	3
+Shake/PowerplayAudio	-	YawScale	0x500	float	0	3
+Shake/PowerplayAudio	-	RollScale	0x504	float	0	3
+Shake/PowerplayAudio	-	Smoothing	0x508	float	0	1
+Shake/PowerplayAudio	-	Shake Decay Threshold	0x50c	float	0	1
+Shake/PowerplayAudio	-	Shake Decay Time Min Threshold	0x510	float	0	10
+Shake/PowerplayAudio	-	Shake Decay Time Max Threshold	0x514	float	0	10
+Nemesis Proximity	000	Min Distance	0x518	float	0	32
+Nemesis Proximity	001	Max Distance	0x51c	float	0	32
+Nemesis Proximity	002	Camera Height Offset	0x520	float	-16	16
+Nemesis Proximity	003	Camera Height Damping	0x524	float	0	1
+Nemesis Proximity	004	Camera Distance Offset	0x528	float	-16	16
+Nemesis Proximity	005	Camera Distance Damping	0x52c	float	0	1
+Nemesis Proximity	006	Focal Point Height Offset	0x530	float	-16	16
+Nemesis Proximity	007	Focal Point Height Damping	0x534	float	0	1
+Nemesis Proximity	008	Shake Max Distance	0x538	float	0.01	100
+Nemesis Proximity	009	Shake Roll Max Magnitude	0x53c	float	0	0.2
+Nemesis Proximity	010	Shake Roll Rate	0x540	float	0.01	60
+Nemesis Proximity	011	Shake Yaw Max Magnitude	0x544	float	0	0.2
+Nemesis Proximity	012	Shake Yaw Rate	0x548	float	0.01	60
+Nemesis Proximity	013	Shake Pitch Max Magnitude	0x54c	float	0	0.2
+Nemesis Proximity	014	Shake Pitch Rate	0x550	float	0.01	60
+Nemesis Proximity	015	Shake NoisePersistance	0x554	float	0.01	1.2
+Nemesis Proximity	016	Shake NoiseNumberOfOctaves	0x558	int	1	10
+Nemesis Proximity/Collisions	000	Time For Collision Shake To Grow	0x55c	float	0	1
+Nemesis Proximity/Collisions	001	Time For Collision Shake To Decay	0x560	float	0	5
+Nemesis Proximity/Collisions	002	Collision Shake Magnitude	0x564	float	0	50
+Nemesis Proximity/Collisions/CameraRoll	000	mBankInheritanceFactorFromLateralBump	0x568	float	0	3
