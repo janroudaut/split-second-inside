@@ -468,7 +468,7 @@ def truck(seed=3, n=120):
 
 
 def u32_(va):
-    from disasm import load, u32
+    from disasm import load_cached as load, u32
     return u32(load(), va)
 
 

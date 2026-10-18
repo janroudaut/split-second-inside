@@ -406,7 +406,7 @@ def filter_case(r):
     # tweaks: the data-section values, sometimes replaced
     tw = {"dir_y": 0.7071, "t14": 1, "f80": 0.3, "ymin": 0.75, "side": 1, "spd": 5.0, "ylo": 0.03, "yhi": 0.97,
           "p0": [0.0, 0.36, 2.35], "p1": [1.59, 0.36, 0.23], "p2": [-1.59, 0.36, 0.23], "dbg": 0}
-    from disasm import f32 as dataf32, load
+    from disasm import f32 as dataf32, load_cached as load
     data = load()
     for k in ("dir_y", "f80", "ymin", "spd", "ylo", "yhi"):
         tw[k] = dataf32(data, TW_ADDR[k])

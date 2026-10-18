@@ -17,7 +17,7 @@ import capstone
 from capstone import x86_const as X
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from disasm import BASE, EXE, load  # noqa: E402
+from disasm import BASE, EXE, load_cached  # noqa: E402
 
 SENTINEL = 0xDEAD0000
 STACK_TOP = 0x7F000000
@@ -54,7 +54,7 @@ class Halt(Exception):
 
 class Emu:
     def __init__(self):
-        self.exe = load()
+        self.exe = load_cached()
         self.md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
         self.md.detail = True
         self.pages = {}
