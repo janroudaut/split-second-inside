@@ -43,7 +43,7 @@ Legend: every chapter is **written** (state after the editorial pass of task T10
 
 | No. | Chapter | Target content | Existing material | Task | Status |
 |---|---|---|---|---|---|
-| 0 | Foreword | method (static analysis, checks), limits (protection, no launching), conventions | `docs/05`, `docs/20`, `specs/` | — | written |
+| 0 | Foreword | method (static analysis, checks), limits (protection, no launching during the analysis; observation of the original from outside allowed since 2026-10-18), conventions | `docs/05`, `docs/20`, `specs/` | — | written |
 | 1 | Overview | the executable, the middlewares, the platforms, the layers | `docs/15`, `docs/21`, `docs/22` | T12 | written |
 | 2 | Data and archives | the 42 archives, LZSS, path hash, names, content formats | `docs/02`, `03`, `04`, `17` | T7 | written |
 | 3 | Startup and main loop | entry point, initialisations, fixed timestep at 60 Hz, substeps, update order | `docs/13` (simulation loop) | **T13** | written |
@@ -61,6 +61,25 @@ Legend: every chapter is **written** (state after the editorial pass of task T10
 | 15 | Platforms and console legacy | per-platform data, big-endian fields, SM3 | `docs/21` | — | written |
 | 16 | What the port showed | Rust without `unsafe`, wasm, specs before code | `docs/11`, `18`, `20`, `21` | T8, T9 | written |
 | 17 | Appendices | mistakes log, checks, glossary, address index | `docs/mistakes.md`, `specs/README.md` | — | written |
+
+## Update of 2026-10-18: the review follows the port
+
+The plan above was written before the implementation phase. The port (`docs/23` to `docs/49`) has since turned several chapters into code and produced new measurements, so the chapters are kept current by a dated **Port update** section (task D1 for chapters 0 to 8; chapters 9 to 17 are handled by a separate pass). The main thread of each chapter is not rewritten; an update lists what was measured or transcribed since, with the certainty tags kept, and strikes, in the chapter-3 style, the open questions it answers.
+
+| Chapter | Port documents it now points to | Main additions |
+|---|---|---|
+| 0 Foreword | `docs/38`, `docs/README.md` | observation of the original from outside (guardrail 1 relaxed, 1b), the `[run]` tag, section 6.1 on the port |
+| 1 Overview | `docs/23` to `docs/49` | layers mapped to crates; what has no crate (network, memory layer) |
+| 2 Data and archives | `docs/03`, `43`, `48`, `49`, `34`, `33` | names 83.6 % then +211 (R7, unmerged), `.sav` format, HUD `.streamtex`, particle `.bin` entries, `.lip` geometry |
+| 3 Main loop | `docs/26`, `32`, `38`, `39`, `41`, `45` | the loop as `ss-game`, 30 Hz confirmed on the original, configurable display rate, browser frame rate |
+| 4 Rendering | `docs/24`, `29`, `33`, `35`, `37`, `40`, `48` | shaders, render states, targets, sector visibility, lighting, tone mapper, effects |
+| 5 Physics | `docs/25` | `ss-physics`, x87 block, integration step, EPA cap |
+| 6 Driving | `docs/36` | callback and mass rule as code, car on a real level |
+| 6b Vehicle update | `docs/36` | x87 measurements, state machine closed, status of the open questions |
+| 7 Powerplays and rewind | `docs/27`, `27c`, `41`, `46` | timelines played, rewind wired, takedown director, race-start sequence |
+| 8 AI | `docs/30`, `44` | `.lip` decoded, locator, planner and follower transcribed, eight-car races |
+
+Other pages of the review set that the table above did not list: [`digs.md`](digs.md) (rules and raw material of the period sidebars), [`cameras.md`](cameras.md) and [`camera-style-guide.md`](camera-style-guide.md) (the camera dataset and the style guide drawn from it), and [`17-annexes.md`](17-annexes.md), whose check index is updated with every new check.
 
 ## Order of work (historical: the order in which the chapters were produced)
 1. **T13 (main loop)** first: it is the thread that ties everything else together, and the simulation loop has already been glimpsed

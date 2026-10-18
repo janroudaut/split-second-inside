@@ -1,6 +1,6 @@
 # Chapter 0 — Foreword: how this review was made, and how far it can be trusted
 
-**The question.** A 2010 game engine is read from the inside, without its source code and without ever starting it. What does such a reading
+**The question.** A 2010 game engine is read from the inside, without its source code and, for the analysis proper, without starting it. What does such a reading
 consist of, what does it prove, what can it not prove, and how does a reader tell the two apart on every page that follows?
 
 This chapter answers before the other chapters rely on the answer: the method (§1), the limits and the rules the work kept to (§2), the certainty
@@ -14,7 +14,7 @@ is an inference; **[?]** an unknown; **[ctx]** is general historical knowledge, 
 | Question | Answer | Mark |
 |---|---|---|
 | What was analysed? | one Windows executable (`SplitSecond.exe`, 14,004,224 bytes, linked 2010-05-05) and the data files of the same installation | [obs] |
-| How? | by reading the file on disk: tables exported from a disassembler, a byte-level scan of the code, parsers for the data formats; the game was **never started** | provenance |
+| How? | by reading the file on disk: tables exported from a disassembler, a byte-level scan of the code, parsers for the data formats; the analysis never started the game; since 2026-10-18 the unmodified original may also be observed from outside (§2.1) | provenance |
 | Is the code readable as shipped? | yes: `.text` has an entropy of about 6.6 bits per byte, ordinary x86 code; the protection wraps the entry point but does not encrypt the code section | [obs] |
 | What makes a statement `[obs]`? | a check in `specs/checks/` that measures it on the whole corpus and passes | rule |
 | What is the text *not*? | not the original source, not a record of run-time behaviour, not a statement about what the studio intended | rule |
@@ -53,8 +53,8 @@ check that fails is information; it corrects the hypothesis. Weakening a check t
 
 ## 2. Limits, and the rules the work kept to
 
-### 2.1 Static analysis only
-The game was never launched during this work, and no process of the game was inspected, dumped or debugged. Everything stated about run-time
+### 2.1 Static analysis first, observation from outside since 2026-10-18
+Every chapter's analysis is static: the game was never launched while the executable and the data were being read, and no process of the game was inspected, dumped or debugged. On 2026-10-18 the human relaxed one guardrail: the unmodified original may be run and observed **from outside** (screenshots, timing, synthetic key presses, the files it reads or writes), to obtain reference behaviour for the port. Removing or patching the protection, dumping memory or unpacked code, attaching a debugger and injecting code stay forbidden without a new explicit go. The tooling is `tools/ref/` (`docs/38`); its few measurements carry the extra tag **[run]** (observed by running the original) and are pinned by `check_reference_tooling.py` without running the game. A second guardrail (1b) keeps the machine free: no game run and no windowed run while the human may be using the computer. As of this writing the run-derived facts are few: the original presents about 30 distinct frames per second in the menu, on the grid and while driving (29.7 to 30.0 per second; 29.91 over 2,500 grabs while driving), and the HUD shows position, lap and an energy gauge but no numeric speedometer. Chapter 7's description of the race-start sequence (letterbox bars of 12.75 % of the height) also rests on screenshots of the original; nothing else in the chapters rests on a run. Everything stated about run-time
 behaviour is therefore an inference from code and data. Typical consequences, all visible in the chapters: a value read from a heap object at run time
 is **[?]**; a function that appears never to be called is "not reached by a direct call" and nothing stronger (chapters 9 and 12 each found a function
 reached only through a tail jump or a callback); a data file that the code never names may still be loaded under a name built at run time.
@@ -85,6 +85,7 @@ does X", it means "the shipped code, read as written, does X", and the sentence 
 | **[obs]** | measured | a check in `specs/checks/` that passes and measures the claim on all the relevant data |
 | **[inf]** | inferred | an argument from observations, stated, with the observations cited |
 | **[?]** | unknown | listed again in the chapter's "What is not known yet" |
+| **[run]** | observed | the unmodified original was run and observed from outside (§2.1); pinned by `check_reference_tooling.py` without running the game; used only for the few reference measurements of `docs/38` |
 | **[ctx]** | context | general historical knowledge, never measured here; **[ctx?]** when uncertain; used only in period sidebars |
 
 Two practices keep the tags honest. First, a chapter's check is named in its "Checks that lock this chapter's numbers" section, and the last
@@ -142,11 +143,20 @@ Two consequences follow for a reader.
 | 16 | [What the port learned](16-what-the-port-learned.md) | written |
 | 17 | [Annexes](17-annexes.md) | written |
 
-All eighteen chapters are written. An editorial pass over the whole set (chapters 0 to 17) reconciled the figures that two chapters measured differently (the Scaleform and Quazal zones of chapters 10 and 11 now point to chapter 14, which holds the disjoint zones), closed the open questions of chapter 3 that later chapters answered, and added `check_review_links.py` for the links and the chapter map.
+All eighteen chapters are written. A second pass on 2026-10-18 (task D1) brought chapters 0 to 8 up to date with the implementation work of `docs/23` to `docs/49`: each of them now carries a dated "Port update" section that lists what the port measured or transcribed since the chapter was written, with the tags kept. Chapters 9 to 17 are updated separately. An editorial pass over the whole set (chapters 0 to 17) reconciled the figures that two chapters measured differently (the Scaleform and Quazal zones of chapters 10 and 11 now point to chapter 14, which holds the disjoint zones), closed the open questions of chapter 3 that later chapters answered, and added `check_review_links.py` for the links and the chapter map.
 
 Suggested order: chapter 3 first (the thread that ties the others together), then 5 and 7 (the simulation), 4 (what is drawn), 9, 10, 11 and 12
 (the services around the loop), 13 (the tuning data), 15 (what the platforms left behind) and 16 (what the work taught). Chapter 17 is for
 reference.
+
+### 6.1 The port since the chapters were written
+
+The chapters were written from static analysis; the port then turned much of that reading into code, and the code into new measurements (replays of the original bytes run through an interpreter, bit-for-bit comparisons, offscreen frames). What changed for the reader of the review:
+
+- **A second body of documents.** `docs/23` to `docs/49` (plus `27b` and `27c`) describe the Rust crates under `ss/` (29 workspace directories, from `ss-assets` to `ss-sandbox`) and the measurements behind them. The logbook index groups them by theme (`docs/README.md`).
+- **Where the review and the port disagree, the later measurement wins** and the chapter carries a "Port update" note (chapters 1 to 8, including 6b, do; chapter 2's pinned name counts follow the latest merge).
+- **Nothing in the port changes the tags.** A statement stays **[obs]** only if a check pins it; the transcriptions compared bit for bit with the original code run through `tools/vehicle/emu.py` are **[obs]** for the function replayed and **[inf]** for the plumbing around it.
+- **Names.** The share of recovered archive paths went from 2,594 of 26,665 (9.7 %) to 22,288 of 26,665 (83.6 %); a later round found 211 more (not yet merged into the pinned figure, chapter 2 §5.1).
 
 ## 7. What is not known yet
 - **[?]** Whether the protection alters the code or the data at run time; the work cannot tell from the file.
