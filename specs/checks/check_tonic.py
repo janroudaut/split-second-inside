@@ -50,10 +50,9 @@ files = [f"audio/tonic/_outputfiles/{c}.{e}" for c in cars for e in ("tonic", "t
 check("60 `_OutputFiles/<car>.tonic|.tonic2` paths all hash to an entry of resident.ark", all(hash_path(p) in tab for p in files))
 names = [l.split("\t") for l in open(ROOT + "/analysis/ark-names-r7.tsv").read().split("\n")[1:] if l]
 old = {l.split("\t")[0]: l.split("\t") for l in open(ROOT + "/analysis/ark-names.tsv")}
-sup = [r for r in names if r[0] in old]
-check("analysis/ark-names-r7.tsv: 211 rows, each hashes to a distinct resident entry; only 6 hashes were already in ark-names.tsv (5 grade C template guesses, 1 grade A) and those rows say they supersede them",
+check("analysis/ark-names-r7.tsv: 211 rows, each hashes to a distinct resident entry; all 211 are merged into ark-names.tsv (W3) with the same path and grade A, 6 of them (the rows saying they supersede an older guess) having replaced 5 grade C rows and 1 grade A row",
       len(names) == 211 and all(hash_path(r[1]) == int(r[0], 16) and hash_path(r[1]) in tab for r in names) and len({r[0] for r in names}) == 211
-      and len(sup) == 6 and all("supersedes" in r[4] for r in sup) and sorted(old[r[0]][5] for r in sup) == ["A", "C", "C", "C", "C", "C"],
+      and all(r[0] in old and old[r[0]][1] == r[1] and old[r[0]][5] == "A" for r in names) and sum("supersedes" in r[4] for r in names) == 6,
       len(names))
 kinds = {k: sum(r[1].startswith(k) for r in names) for k in ("audio/tonic/_outputfiles/", "audio/tonic/_carspecific/", "audio/tonic/_cartypespecific/", "audio/release/vehicles/cpu/", "audio/release/locales/")}
 check("211 = 60 outputs + 28 car-specific XML + 5 type XML + 60 vehicles/cpu banks + 32 locale banks + 26 other audio/release banks",

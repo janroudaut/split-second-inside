@@ -3,7 +3,7 @@
   A. inventory: families, sizes, entry kinds (empty / stored / compressed), compression ratio, table order, shared hashes
   B. LZSS: independent decode of the small archives, the ring-fill trap, the decoder in the exe (0x5747c0)
   C. the path hash: h = h*31 + c in the archives, h = h*31 + tolower(c) in the exe (0x571080), the lookup (0x5710c0)
-  D. names: the 22,288 recovered paths, grades, stages, what stays anonymous
+  D. names: the 22,641 recovered paths, grades, stages, what stays anonymous
   E. content: magics per family, text kinds, textures inside SXET containers
 """
 import bisect
@@ -236,8 +236,8 @@ check("RTTI: ArkFactory vtable 0xba0338, ArkLoader 0xba03a4, ArkFileFinder 0xba0
 n_h = 26665
 check("birthday bound: 26,665 hashes of 32 bits give n(n-1)/2 / 2^32 = 0.083 expected colliding pairs", round(n_h * (n_h - 1) / 2 / 2**32, 3) == 0.083, n_h * (n_h - 1) / 2 / 2**32)
 rows = list(csv.DictReader(open(ROOT + "/analysis/ark-names.tsv"), delimiter="\t"))
-check("all 22,288 recovered paths are lower case with '/' separators and hash to their entry (the exe lower-cases before hashing, so only the lower-case form can match)",
-      len(rows) == 22288 and all(r["path"] == r["path"].lower() and "\\" not in r["path"] and hash_path(r["path"]) == int(r["hash"], 16) for r in rows))
+check("all 22,641 recovered paths are lower case with '/' separators and hash to their entry (the exe lower-cases before hashing, so only the lower-case form can match)",
+      len(rows) == 22641 and all(r["path"] == r["path"].lower() and "\\" not in r["path"] and hash_path(r["path"]) == int(r["hash"], 16) for r in rows))
 upper = [r for r in rows if r["path"].upper() != r["path"]][:200]
 check("the hash is case-sensitive without the lower-casing step: upper-casing a recovered path changes its hash (200 samples)", all(hash_path(r["path"].upper()) != int(r["hash"], 16) for r in upper))
 arkref = {r[1]: set(r[2].split(",")) for r in STR}
@@ -252,24 +252,27 @@ check("the exe builds archive names from %s.Static.ark, %s.Stream.ark, %sPowerpl
 # --- D. names ----------------------------------------------------------------------------------------------------------
 grades = collections.Counter(r["grade"] for r in rows)
 p11 = [r for r in rows if r["method"].startswith("P11 ")]
-base = [r for r in rows if not r["method"].startswith(("level rule", "P11 ", "P18 ", "R1 "))]
+base = [r for r in rows if not r["method"].startswith(("level rule", "P11 ", "P18 ", "R1 ", "R7 ", "W3 "))]
+r7 = [r for r in rows if r["method"].startswith("R7 ")]
+w3 = [r for r in rows if r["method"].startswith("W3 ")]
 base_grades = collections.Counter(r["grade"] for r in base)
 p11_grades = collections.Counter(r["grade"] for r in p11)
 p18 = [r for r in rows if r["method"].startswith("P18 ")]
-check("22,288 of 26,665 hashes recovered (83.6 %): grade A 20,318, B 1,256, L 528, C 186; 5,520 of them from the level rules (grade A), 1,134 from the P11 rules (A 1,129, B 5), 13 from the P18 rules (A 13), 13,156 from the R1 rules (A 13,156), the other 2,465 from the first stages; ssark/names.tsv keeps the 22,102 non-C rows",
-      (len(rows), dict(grades)) == (22288, {"A": 20318, "B": 1256, "L": 528, "C": 186}) and round(100 * len(rows) / len(hashes), 1) == 83.6
-      and (len(base), dict(base_grades)) == (2465, {"A": 500, "B": 1251, "L": 528, "C": 186})
+check("22,641 of 26,665 hashes recovered (84.9 %): grade A 20,587, B 1,345, L 528, C 181; 5,520 of them from the level rules (grade A), 1,134 from the P11 rules (A 1,129, B 5), 13 from the P18 rules (A 13), 13,156 from the R1 rules (A 13,156), 211 from the R7 names (A 211), 148 from the W3 rules (A 59, B 89), the other 2,459 from the first stages; ssark/names.tsv keeps the 22,460 non-C rows",
+      (len(rows), dict(grades)) == (22641, {"A": 20587, "B": 1345, "L": 528, "C": 181}) and round(100 * len(rows) / len(hashes), 1) == 84.9
+      and (len(base), dict(base_grades)) == (2459, {"A": 499, "B": 1251, "L": 528, "C": 181})
       and (len(p11), dict(p11_grades)) == (1134, {"A": 1129, "B": 5})
       and len(p18) == 13 and {r["grade"] for r in p18} == {"A"}
-      and len(open(ROOT + "/ssark/names.tsv").read().splitlines()) == 22102)
+      and (len(r7), {r["grade"] for r in r7}) == (211, {"A"}) and (len(w3), dict(collections.Counter(r["grade"] for r in w3))) == (148, {"A": 59, "B": 89})
+      and len(open(ROOT + "/ssark/names.tsv").read().splitlines()) == 22460)
 stages = list(csv.DictReader(open(ROOT + "/analysis/ark-names-stages.tsv"), delimiter="\t"))
 new_by_grade = collections.Counter()
 exp_by_grade = collections.Counter()
 for s in stages:
     new_by_grade[s["grade"]] += int(s["new"])
     exp_by_grade[s["grade"]] += float(s["chance_hits_bound"])
-superseded = {"B": 101, "C": 28}
-check("the stage table accounts for every first-stage row (2,594 as run; 129 left the set: 28 grade C and 5 grade B chance hits superseded by P11 rules, 96 grade B rows re-found with the same path by a grade A P11 rule and upgraded; the 2,465 left equal their grade counts); its summed chance-hit bound is 27.74 for the 1,852 grade A and B hits as run (1.5 %) and 99.79 for the 214 grade C hits (47 %)",
+superseded = {"B": 101, "C": 33, "A": 1}
+check("the stage table accounts for every first-stage row (2,594 as run; 135 left the set: 33 grade C and 5 grade B chance hits superseded by P11 and R7 rules, 96 grade B rows re-found with the same path by a grade A P11 rule and upgraded, 1 grade A template guess replaced by an R7 row; the 2,459 left equal their grade counts); its summed chance-hit bound is 27.74 for the 1,852 grade A and B hits as run (1.5 %) and 99.79 for the 214 grade C hits (47 %)",
       all(new_by_grade[g] - superseded.get(g, 0) == base_grades[g] for g in new_by_grade) and round(exp_by_grade["A"] + exp_by_grade["B"], 2) == 27.74 and round(exp_by_grade["C"], 2) == 99.79,
       (dict(new_by_grade), {k: round(v, 2) for k, v in exp_by_grade.items()}))
 st_by = {x["stage"]: x for x in stages}
@@ -280,19 +283,19 @@ for r in rows:
     grp[r["group"]] += 1
 fam_of = {h: tuple(sorted({v[3] for v in a.values()})) for h, a in hashes.items()}
 res = collections.Counter(fam_of[int(r["hash"], 16)] for r in rows)
-check("resolved per family: powerplays 8,193, resident 3,417, level 496, stream 6,998, static 3,182, seclusion 0, powerplays+resident 2",
-      (res[("powerplays",)], res[("global",)], res[("level",)], res[("stream",)], res[("static",)], res[("global", "powerplays")]) == (8193, 3417, 496, 6998, 3182, 2)
+check("resolved per family: powerplays 8,216, resident 3,639, level 604, stream 6,998, static 3,182, seclusion 0, powerplays+resident 2",
+      (res[("powerplays",)], res[("global",)], res[("level",)], res[("stream",)], res[("static",)], res[("global", "powerplays")]) == (8216, 3639, 604, 6998, 3182, 2)
       and len(rows) - sum(res.values()) == 0, dict(res))
 rs = {int(r["hash"], 16) for r in rows}
 anon = collections.Counter((fam_of[h][0] if len(fam_of[h]) == 1 else "+".join(fam_of[h]), first_magic[h]) for h in hashes if h not in rs)
 big = {k: v for k, v in anon.items() if v > 50}
-check("unresolved hashes (4,377) by family and sniffed type (above 50): resident/seclusion text 835, SXET 506, bin 452, CXF 394, RDHS 392, IRDS 391, r0108 387; level text 278, bin 149, SXET 92, r0108 90, CXF/IRDS/RDHS 69 each; powerplays IRDS 59",
-      sum(anon.values()) == 4377 and big == {("global", "text"): 835, ("global", "SXET"): 506, ("global", "bin"): 452, ("global", "CXF"): 394, ("global", "RDHS"): 392, ("global", "IRDS"): 391,
-                                              ("global", "r0108"): 387, ("level", "text"): 278, ("level", "bin"): 149, ("level", "SXET"): 92, ("level", "r0108"): 90, ("level", "CXF"): 69,
-                                              ("level", "IRDS"): 69, ("level", "RDHS"): 69, ("powerplays", "IRDS"): 59}, (sum(anon.values()), big))
+check("unresolved hashes (4,024) by family and sniffed type (above 50): resident/seclusion text 800, SXET 503, CXF 391, RDHS 389, IRDS 388, r0108 384, bin 280; level text 278, bin 149, SXET 71, CXF/IRDS/RDHS 57 each",
+      sum(anon.values()) == 4024 and big == {("global", "text"): 800, ("global", "SXET"): 503, ("global", "bin"): 280, ("global", "CXF"): 391, ("global", "RDHS"): 389, ("global", "IRDS"): 388,
+                                              ("global", "r0108"): 384, ("level", "text"): 278, ("level", "bin"): 149, ("level", "SXET"): 71, ("level", "CXF"): 57,
+                                              ("level", "IRDS"): 57, ("level", "RDHS"): 57}, (sum(anon.values()), big))
 mod = [r for r in rows if r["path"].endswith(".model")]
-check("6,380 recovered paths end in .model and every one names an r0108 entry",
-      len(mod) == 6380 and all(first_magic[int(r["hash"], 16)] == "r0108" for r in mod)
+check("6,434 recovered paths end in .model and every one names an r0108 entry",
+      len(mod) == 6434 and all(first_magic[int(r["hash"], 16)] == "r0108" for r in mod)
       )
 
 # --- the .stream naming rule ----------------------------------------------------------------------------------------------
