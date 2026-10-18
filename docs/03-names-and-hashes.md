@@ -171,6 +171,12 @@ Resolved: **22,288 / 26,665 (83.6 %)**, against 9,132 before the R1 rules, 9,119
 
 [inf] What is left is the resident props and front-end models (about 390 packages, `UI/Frontend/Models`, particles, truck parts), 506 resident texture sets whose stems are not those of their models, 835 resident and 278 level text entries (settings trees whose file name is not their `!directory` header), the 149 level `bin` entries (light-rig side files and similar), the backdrop and tile packages of the level archives (69 each), and a few dozen powerplay leftovers. Their stems occur neither in the exe nor in the shipped text; the archive order shows only the neighbouring directory.
 
+## R7 addendum: the Tonic engine files [obs]
+The exe builds `Audio/Tonic/_OutputFiles/%s.%s` (`tonic`, `tonic2`), `Audio/Tonic/_StateEngine/%s.xml` and, inside the bundle, `_CarSpecific/<car>_Specific.xml` and `_CarTypeSpecific/<type>_States.xml`
+([docs/42](42-audio.md) section 6). With the 30 car names of `_StateEngine/` and the 5 type names, **93 more hashes resolve** (grade A, all resident): 60 `.tonic` / `.tonic2` (type `bin`), 28 car-specific XML and 5 type XML
+(type `text`), including `engine_states.xml` (`6c69a975`). They are in `analysis/ark-names-r7.tsv` and are **not yet merged** into `ark-names.tsv` / `ssark/names.tsv`: the totals above (22,288 and the groups) stay as measured
+before R7; merged, they would be 22,381 of 26,665 and 4,284 anonymous. Check: `specs/checks/check_tonic.py`.
+
 ## Not determined yet
 - [?] Particle, user-interface and truck-part models of the resident archive (387 `r0108`, 391 `irds`): the car, wheel and prop families are named, the rest has no database that lists it.
 - [?] The level backdrop packages (`backdrop/<name>_backdrop<N>`, 69 each): the prefix is not always a level name (`rcb2_truck02_a_backdrop37`).

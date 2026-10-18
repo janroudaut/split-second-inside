@@ -3,7 +3,7 @@
 Phase 2, task P8a. [Chapter 9](review/09-audio.md) answered *how the executable talks to FMOD* (92 of 1,114 functions, a command queue, a studio mixer);
 [doc 28](28-audio-and-gfx-format-crates.md) decoded the file formats. This document adds three things: **what is in the banks and the event projects**
 (measured end to end: every sample decoded), **how the engine sound is designed** (it is not an FMOD event), and the **playback core** `ss-audio` with an output
-backend; section 5 (task P19) wires all of it into the first-lap slice, the Windows window and the browser. Marks: **[obs]** measured by [`specs/checks/check_audio_crate.py`](../specs/checks/check_audio_crate.py) (about 3.5 min, decodes the 2 GB of audio); **[inf]**
+backend; section 6 (task R7) finds and decodes the engine recordings the first four sections could not locate; section 5 (task P19) wires all of it into the first-lap slice, the Windows window and the browser. Marks: **[obs]** measured by [`specs/checks/check_audio_crate.py`](../specs/checks/check_audio_crate.py) (about 3.5 min, decodes the 2 GB of audio); **[inf]**
 inferred; **[?]** open. Nobody listened to anything: every statement about sound is a number measured on a rendered file.
 
 ## 1. What the game plays
@@ -75,7 +75,8 @@ through gears with randomised timers and picks the next gear by "closest speed" 
 
 What the banks do **not** contain **[obs]**: the grain recordings of the cars. `Tonic/Tonic` and `Vehicles/Generic/Generic` are two of the eight projects the code loads that do not exist
 in this install ([chapter 9](review/09-audio.md) §7.2), and the three samples whose name says engine are `TruckEngine` (crane, 3.6 s, mono 32 kHz, `debug_genericpowerplays`), `jet engine idle loop`
-(airport, 4.3 s) and `ferry engine loop` (docks, 6.0 s). Where the game sources the car loops is therefore **[?]**: the fidelity limit of this work (§4).
+(airport, 4.3 s) and `ferry engine loop` (docks, 6.0 s). The recordings are not in the FMOD banks at all: they sit in `resident.ark`, as the 60 `Audio/Tonic/_OutputFiles/<car>.tonic` and `.tonic2` files
+of section 6 (earlier versions of this document and of chapter 9 called their source unknown; the paths had not been hashed, so the entries were anonymous `bin` files).
 
 ### 1.5 Where FMOD is called
 
@@ -143,7 +144,7 @@ turns into a fall of about 0.2 to 0.4 s.
 
 ## 4. Open items
 
-- **[?]** The source of the car engine grains (the `Tonic` and `Vehicles/Generic` projects are absent from the install). An engine layer set (idle, mid, high loops cross-faded by RPM) needs them; section 5.1 states what plays instead.
+- **[obs]** The source of the car engine grains is found and decoded (section 6); the `Tonic` and `Vehicles/Generic` FMOD projects are indeed absent. The slice still plays the synthesised stand-in (section 5.1) until the loaders hand a `.tonic` file to `GameAudio::use_grain_engine` (section 6.5).
 - **[?]** FEV event tails (layers, parameter ranges, envelopes): `EventDef` is hand-built; `speed` curves of the particle and tyre events are the first candidates.
 - **[?]** 132 samples where ffmpeg disagrees on the frame count; the crate's count equals the FSB length for all 422.
 - **[inf]** radius law, Doppler scale, constant-power pan law, loop cross-fade length.
@@ -175,7 +176,7 @@ flowchart LR
 2. Where there is none, a deterministic synthesised clip fills in (`ss_audio::synth`) and carries `Origin::StandIn(reason)`. `SoundSet::report` prints one line per sound with the origin, and the native build prints them at start (`STAND-IN (...)`), so a run states what it is playing.
 3. A stand-in is never described as the original sound. The engine, wind and the powerplay blast (below) are stand-ins, and the countdown beeps a port addition, in every build; in the browser everything is a stand-in (the banks are not among the four archives the page receives).
 
-**Why the engine is synthesised and not the crane recording** the earlier `EngineAudio` pitched: `TruckEngine` is a 3.6 s mono 32 kHz recording of another machine, pitched up to 6.5 times; a 60 Hz harmonic stack (24 partials, 1 s, an integer number of periods, so it loops without a seam) follows the RPM over the same range with no resampling of a foreign recording, works in the browser without the bank, and is honest about being synthetic. The gear table, RPM slew and load are the original's data (`Engine_States.xml` + the type file); the grain layers are the missing part.
+**Why the engine is synthesised and not the crane recording** the earlier `EngineAudio` pitched: `TruckEngine` is a 3.6 s mono 32 kHz recording of another machine, pitched up to 6.5 times; a 60 Hz harmonic stack (24 partials, 1 s, an integer number of periods, so it loops without a seam) follows the RPM over the same range with no resampling of a foreign recording, works in the browser without the bank, and is honest about being synthetic. The gear table, RPM slew and load are the original's data (`Engine_States.xml` + the type file); the grain layers are the missing part, found afterwards (section 6).
 
 ### 5.2 What plays, by source
 
@@ -232,7 +233,7 @@ The game's selection code (`0x83d1e0`, strings `Music/%s/RaceSection0%d`, tweaks
 ### 5.8 Not verified, remaining
 
 - **Not verified**: how any of it sounds. Levels between the sounds (the gains 0.55 engine, 0.5 wind, 0.6 skid, 0.35 ambience, the master 0.8) are mine and untuned; the real clips are played at their stored level. No comparison with the original's sound was possible (the original may be run, but this work captured no audio from it).
-- **Remaining**: collision events from the chassis callback's filter and response (`0x8c67f0`, `0x8c6e10`) and the effects manager `0x8dbcf0` that consumes the spark records (`Car::take_sparks` collects them; the feed estimates impacts instead); playing the start-grid mixes at the race start; the car engine grains; surface discrimination and the `Speed` curves of the tyre events; the `DynamicMixer` groups, ducking and DSPs; reverb zones; wind and ambience sources for levels whose banks lack them; music: the original's track picker and section rule, the nemesis-mode sections (`RaceSection04..07`, `SuddenDeath`); speech; the front-end sounds (the `FrontEndMenu` events are not wired to the menu); sounds of the AI cars and of the other cars' engines; an `AudioWorklet` in the browser; bank access in the browser (a file input for the `.fsb` files); audio while rewinding or paused.
+- **Remaining**: the loaders that feed `GameAudio::use_grain_engine` (section 6.5); collision events from the chassis callback's filter and response (`0x8c67f0`, `0x8c6e10`) and the effects manager `0x8dbcf0` that consumes the spark records (`Car::take_sparks` collects them; the feed estimates impacts instead); playing the start-grid mixes at the race start; the car-to-bank choice and the original's grain scheduler (section 6.4); surface discrimination and the `Speed` curves of the tyre events; the `DynamicMixer` groups, ducking and DSPs; reverb zones; wind and ambience sources for levels whose banks lack them; music: the original's track picker and section rule, the nemesis-mode sections (`RaceSection04..07`, `SuddenDeath`); speech; the front-end sounds (the `FrontEndMenu` events are not wired to the menu); sounds of the AI cars and of the other cars' engines; an `AudioWorklet` in the browser; bank access in the browser (a file input for the `.fsb` files); audio while rewinding or paused.
 
 ### 5.9 Mistakes of this task
 
@@ -244,3 +245,73 @@ The game's selection code (`0x83d1e0`, strings `Music/%s/RaceSection0%d`, tweaks
 6. **A Windows rerun failed to compile** (`exit 101`) because another agent's unfinished `session.rs` was in the working tree; repeated once it built. Not caused by this task.
 7. **Chrome started with `nohup ... &` instead of `run_in_background`** (the same guardrail as mistake 2); it was closed through the DevTools `Browser.close` call at the end, and the port was checked afterwards.
 8. **A claim ran ahead of its evidence**: the first version said "no bank sample is a countdown beep or voice" on the strength of a file-name search; the start-grid files were then measured (continuous mixes) and the 3-2-1 turned out to be a port addition (section 5.1).
+
+## 6. The engine recordings: `.tonic` files (task R7)
+
+Marks: **[obs]** measured by [`specs/checks/check_tonic.py`](../specs/checks/check_tonic.py) (about 1 min); **[inf]** inferred; **[?]** open. Nobody listened to anything.
+
+### 6.1 Where they are **[obs]**
+
+`FUN_0083b540` (called per player slot, 2 slots of `0x550` bytes) builds two paths with the format strings `Audio(noassert)|Audio/Tonic/_OutputFiles/%s.%s` (extension `tonic`, or `tonic2` when its last argument is set) and
+`Audio(noassert)|Audio/Tonic/_StateEngine/%s.xml`. Hashed like every resource path (lower case, `h*31+c`), the 30 car names of `_StateEngine/` give **60 output files in `resident.ark`**, all present: 30 `.tonic`
+(2.38 to 2.63 MB) and 30 `.tonic2` (1.18 to 1.32 MB). The same rule resolves 33 more anonymous entries, the XML files the bundle names: 28 `_CarSpecific/<car>_Specific.xml` and the 5 `_CarTypeSpecific/<type>_States.xml`
+(`engine`, `supercar`, `hypercar`, `muscle`, `truck`). The 93 names are in `analysis/ark-names-r7.tsv` (grade A, each hashes to its entry); they are **not merged** into `ark-names.tsv`, whose total (22,288 of 26,665) several
+documents and checks pin.
+
+The 30 bundles are `supercar_04, 07..11`, `supercar2_04, 09, 10`, `hypercar_03, 04, 06, 07`, `hypercar2_07`, `muscle_03, 05, 08, 14, 22, 24, 25`, `muscle2_05, 24, 25`, `truck_03, 06, 08, 09`, `truck2_03, 08`: not 9 as
+[chapter 9](review/09-audio.md) §6 counted, which used only the names then resolved. Pairs of cars share a recording (`supercar_04` and `supercar2_04` have the same sizes, so do `hypercar_07` and `hypercar2_07`).
+Which car uses which bundle, and what the 50 other vehicle names play, is not decoded **[?]**.
+
+### 6.2 Format **[obs]**
+
+Layout from the loader `0x8a4230` (and `0x8a3d20`, `0x8a3890`, which walk it), confirmed by a parse that ends on the last byte of all 60 files:
+
+```text
+file   : u32 version(8)  u32 0  u32 n_sweeps(2)  u32 n_one_shots(18..23)  u32 n_loops(2)  u32 rate(44100 | 21000)  u32 padded(0)
+sweep  : u32 n_grains  u32 channels(2)  u32 kind(0 Accel, 1 OverRun)         then n_grains x grain      (616..1120 and 301..748 grains)
+grain  : u32 n_items(2)                                                      then n_items x item        (one item per channel)
+item   : u32 samples  u32 bytes  u32 w0 u32 w1 u32 w2                        then `bytes` of payload
+payload: 32-byte blocks = BE u16 step index | BE i16 predictor | 28 bytes = 56 IMA nibbles, low nibble first; bytes = 32 * ceil(samples / 56)
+```
+
+`padded` is read by the loader as a flag that inserts `0x100` bytes before each record; it is 0 in every file. In a grain item the three words are `f32` (values between -0.99 and 1.01 over the 30 files, role not decoded **[?]**); in a one-shot they are
+`(2, rate, kind)` where `kind` takes the values 0, 1, 2, 3, 5, 6, 7, 8, 9 over the 30 `.tonic` files (counts 90, 90, 43, 52, 270, 2, 17, 2, 30; the two loops of every file have kind 0). The exe has a name table
+at `0xd47af8` (`Accel, OverRun, UpGearExit, UpGearEngage, DownGearExit, DownGearEngage, Backfire, Pop`, the sweep types and one-shot types printed by the debug dump) but 9 is outside it, so what `kind` indexes is **[?]**. `.tonic2` is the same structure at 21,000 Hz and about half the size (the file read buffer is `0x5dc000` bytes for `.tonic`, `0x2ee000` for
+`.tonic2`) **[obs]**; that it serves the split-screen layout is **[inf]**, from the `Audio/Tonic/Force SplitScreen Only` tweak variable.
+
+The codec is IMA ADPCM with the standard 89-entry step table and index table, in `0x8b2c00` (state `{index, predictor}` as two `i16`, table at `0xc336c8`; the decoders `0x8af4b0`, `0x8af5b0`, `0x8af790` unpack the nibbles and
+skip the 4 header bytes every `0x38` = 56 samples). Output samples are multiplied by a constant (`1/32768`) to floats. The block header holds the decoder state **at the start of the block**: across all 58,934 blocks of
+`supercar_04.tonic` the predictor in each header equals the 56th sample the running decoder produced from the previous block, with no exception, so decoding block by block or continuously is the same.
+
+### 6.3 What the data is **[obs]**
+
+`supercar_04.tonic` (the first car of the list): the `Accel` sweep is 824 grains of 3,624 down to 754 samples (82 down to 17 ms), 23.403 s in all; the `OverRun` sweep is 504 grains of 807 up to 3,304 samples,
+14.883 s. Concatenated, each is **one continuous recording of a real engine run** (the median jump between the last sample of a grain and the first of the next is 340, against an RMS of 13,300): the
+accelerating run goes from idle to the limiter and the over-run (throttle lifted) from the limiter back to idle, so the grains are consecutive slices cut one or a few engine cycles long. The strongest line of the first grain is 48 Hz,
+of the middle ones 125 and 505 Hz, of the last 706 Hz. Each grain has two channels (the two items); the settings call the layers *exhaust* and *engine*, and which channel is which is **[?]**. The two loops of each file are
+3.9 s (172,767 samples for `supercar_04`; 2.1 to 5.0 s over the files, from the sample counts) and the one-shots 0.05 to 1.40 s.
+
+So the engine of the original is **a granular replay of recorded runs**, not synthesis from parameters: the parameters (RPM, load, gear state) only choose which slices play, at what level and through which filters.
+
+### 6.4 How the original plays them **[obs]** from the code, constants **[inf]**
+
+`FUN_008a1740` (the per-update mixer of `cPlaybackEnginePlayer`, with the debug print `rpm [%.2f] rpm rate-of-change [%.2f] load [%.2f] targetNumSamples [%u]`):
+
+- `rpm` is a normalised value in 0..1, slewed with a rate limit (`FUN_008a1590`); `load` is a second 0..1 value, also slewed.
+- For each sweep, the mix is the load for `Accel` (type 0) and `1 - load` for `OverRun` (type 1); a sweep whose mix is 0 plays nothing.
+- The target grain length is `(longest - shortest) * (1 - rpm) + shortest` samples (the loader smooths the grain lengths over a window of 30 grains each side, `FUN_008a3d20`), and `targetNumSamples` is the
+  length of the audio to schedule; each scheduled piece is a `GrainJob` with `fadeStart`, `fadeEnd` and an `isReversed` flag (reversed playback of a grain is one of the ways consecutive pieces are joined).
+- The two channels then go through per-aggression-band volumes, low-pass, band-pass and saturation (`Engine_States.xml`, §1.4) before the output.
+
+Not decoded **[?]**: the grain-selection and fade rules in `FUN_008a2d70` (806 lines), when a reversed grain is used, the scheduling of the one-shots and loops, the filters.
+
+### 6.5 What the port does
+
+- `ss-audio-formats::TonicBank::parse` and `TonicItem::decode` (module `tonic`; 2 unit tests, 1 real-data test over `supercar_04.tonic` including the block-header check above).
+- `ss-audio::grain::GrainEngine` plays a bank: for each sweep it picks the grain whose smoothed length is nearest the target length of the RPM (the successor of the current grain when it is nearly as good, so a steady
+  climb plays the recording as recorded; otherwise a jump with a 64-sample cross-fade), mixes the two channels to mono, and weights `Accel` by the load and `OverRun` by its complement. The reversed grains, the
+  one-shots, the loops and the filters are not played. Two unit tests.
+- `Mixer::add_source` and `GameAudio::use_grain_engine` replace the stand-in engine loop by the grains (the feed's RPM mapped from 1000 to 6000 onto 0..1). **The loaders do not call it yet**: choosing the bank of the player's car and
+  reading its entry out of `resident.ark` in the native and browser builds is the remaining step, so the slice still reports the engine as a stand-in.
+- Rendered run (`cargo run --release -p ss-audio --example tonic_engine -- out/resident/_unnamed/3eee37cc.bin out/audio/tonic`): 12 s, RPM 0 to 1 at full load in 8 s, then 1 to 0.3 off load. The strongest line per second
+  is 51, 68, 74, 82, 96, 113, 146, 195 Hz while climbing and 189, 140, 114, 90 Hz after, peak 0.965, RMS 0.30 **[obs]**. Whether it sounds like the original was not heard.
