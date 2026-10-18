@@ -6,4 +6,5 @@ powerplay system shader set <level>_pps	A	12	44	0.0003
 wheel models <car>_{fw,bw}_{high,mid,low} and <car>_whls.textures	A	1185	2100	0.0130
 powerplay model names from timelines, packfiles and moving_assets	A	2664	19032	0.0000
 powerplay model parts <name><k>, k = 0..9	A	4082	190320	0.0000
+light rig .lights files	A	10	10	0.0001
 PhysicsInstances/<n>/<n>	A	444	4665	0.0000

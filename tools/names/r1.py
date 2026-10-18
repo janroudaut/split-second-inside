@@ -20,7 +20,7 @@ sys.path.insert(0, ROOT + "/specs/checks")
 import levelark as la  # noqa: E402
 
 LV = la.LEVELS
-resolve.TYPED.update({".mcl": {"irds"}, ".tex.crcs": {"bin"}})
+resolve.TYPED.update({".mcl": {"irds"}, ".tex.crcs": {"bin"}, ".lights": {"bin"}})
 PKG = {
     "resident": [("r0108", ".model"), ("irds", ".shaderinst"), ("rdhs", ".shaders"), ("cxf", ".fxc"), ("sxet", ".textures")],
     "powerplays": [("r0108", ".model"), ("irds", ".mcl"), ("bin", ".tex.crcs")],
@@ -144,6 +144,10 @@ def main():
 
     r.stem_stage("powerplay model parts <name><k>, k = 0..9", "powerplays", [x + str(k) for x in stems for k in range(10)])
 
+    rigs = sorted({p["path"].split("/")[1] for p in csv.DictReader(open(ROOT + "/analysis/ark-names.tsv"), delimiter="\t") if p["path"].startswith("lightrigs/")})
+    lights = [f"lightrigs/{g}/{g}.lights" for g in rigs]
+    r.stage("light rig .lights files", "auto", lights, len(lights), len(r.u))
+
     inst = physics_instance_names()
     r.stem_stage("PhysicsInstances/<n>/<n>", "resident", [f"environments/objects/physicsinstances/{n}/{n}" for n in inst])
     return r
@@ -152,7 +156,7 @@ def main():
 if __name__ == "__main__":
     r = main()
     known = r.known
-    typ = {"params": "txt", "fxc": "cxf", "shaders": "rdhs", "xml": "txt", "txt": "txt", "model": "r0108", "stream": "bin", "shaderinst": "irds", "textures": "sxet", "hk": "w57"}
+    typ = {"params": "txt", "fxc": "cxf", "shaders": "rdhs", "xml": "txt", "txt": "txt", "model": "r0108", "stream": "bin", "shaderinst": "irds", "textures": "sxet", "hk": "w57", "lights": "bin", "mcl": "irds", "crcs": "bin"}
     rows = []
     for x, (p, m, g) in sorted(r.found.items()):
         if x in known:
