@@ -99,7 +99,7 @@ Both act on the rising edge and are ignored during the countdown, after the fini
 
 ## 8. Mistakes
 
-1. **Node tangent used as the direction of travel**: the first respawn faced 53 degrees off the road. The stored tangent disagrees with the node positions on 31 % of the nodes (its z is mirrored on downtown A, the sign is not consistent across levels). Fixed by taking the direction to the successor node; test pins the statistics.
+1. **Node tangent used as the direction of travel**: the first respawn faced 53 degrees off the road. The stored tangent disagrees with the node positions on 31 % of the nodes (its z is mirrored on downtown A, the sign is not consistent across levels). Fixed by taking the direction to the successor node; test pins the statistics. (Cause found later: the three floats read as the tangent were the tail (y, z, w) of the orientation quaternion, docs/34 section 5; the frame forward from the full quaternion agrees on 3,952 of 3,953 nodes.)
 2. **Race-clock assertion off by one**: the test counted the first tick after the replay as part of it. Fixed in the test.
 3. **Respawn test read `teleported` on the wrong tick**: the flag belongs to the tick that carried the press. Fixed in the test.
 4. **Check written after the code** (specs-first rule): the check `check_race_state.py` was written once the Rust tests passed. The claims it measures were all run first as probes, none was weakened.

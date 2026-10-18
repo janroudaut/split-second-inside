@@ -41,7 +41,7 @@ class R(resolve.R):
         return x in self.u and x not in self.known and x not in self.found and t in self.t.get(x, ()) and any(lib.group(a) == group for a in self.u[x])
 
     def stem_stage(self, name, group, stems, min_members=2):
-        """A stem is accepted when at least min_members files of its package hash into still unresolved entries of the group."""
+        """A stem is accepted when at least min_members files of its package hash into unresolved entries of the group; the bound is the joint one (two independent matches)."""
         primary = sum(1 for x in self.u if self.open_entry(x, PKG[group][0][0], group))
         stems = sorted({lib.norm(s) for s in stems})
         n = 0
@@ -49,7 +49,7 @@ class R(resolve.R):
             mem = [(lib.h(s + e), s + e) for t, e in PKG[group] if self.open_entry(lib.h(s + e), t, group)]
             if len(mem) >= min_members:
                 n += sum(self.add(p, name, "A") for _, p in mem)
-        e = len(stems) * primary / 2**32
+        e = len(stems) * (primary / 2**32) * ((len(PKG[group]) - 1) * primary / 2**32)
         g = "A" if e < 0.05 else "B" if e < 1 else "C"
         for x, (p, m, gr) in list(self.found.items()):
             if m == "R1 " + name:
@@ -141,6 +141,8 @@ def main():
     rel = powerplay_refs()
     stems = [f"powerplays/animations/{l}/{g}{x}" for x in rel for l in LVP for g in ("", "generic/")] + [f"powerplays/animations/{x}" for x in rel]
     r.stem_stage("powerplay model names from timelines, packfiles and moving_assets", "powerplays", stems)
+
+    r.stem_stage("powerplay model parts <name><k>, k = 0..9", "powerplays", [x + str(k) for x in stems for k in range(10)])
 
     inst = physics_instance_names()
     r.stem_stage("PhysicsInstances/<n>/<n>", "resident", [f"environments/objects/physicsinstances/{n}/{n}" for n in inst])

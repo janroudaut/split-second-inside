@@ -106,6 +106,10 @@ pub struct Args {
     pub view: Option<u32>,
     pub replay: Option<PathBuf>,
     pub ticks: Option<u64>,
+    /// `--script "t:steer,throttle,brake;..."`: controls from second `t` on (default: the first-lap script).
+    pub script: Option<String>,
+    /// `--camtrace <file>`: per-tick car and camera (position, forward, up, vertical FoV) of the scripted drive, no GPU.
+    pub camtrace: Option<PathBuf>,
     pub pad_debug: bool,
     /// Offscreen: race state on and the HUD drawn.
     pub hud: bool,
@@ -126,6 +130,10 @@ pub struct Args {
 }
 
 impl Args {
+    fn script(&self) -> Result<Script, String> {
+        self.script.as_deref().map_or_else(|| Ok(Script::first_lap()), Script::parse)
+    }
+
     /// `Ok(false)` when `key` is not a sandbox option.
     pub fn take(&mut self, key: &str, value: &mut dyn FnMut() -> Result<String, String>) -> Result<bool, String> {
         let num = |s: String| s.parse::<u64>().map_err(|_| format!("{key}: not a number: {s}"));
@@ -156,6 +164,8 @@ impl Args {
             }
             "--menu" => self.menu = true,
             "--ticks" => self.ticks = Some(num(value()?)?),
+            "--script" => self.script = Some(value()?),
+            "--camtrace" => self.camtrace = Some(value()?.into()),
             "--size" => {
                 let v = value()?;
                 let (w, h) = v.split_once('x').ok_or("--size WxH")?;
@@ -208,6 +218,9 @@ pub fn headless(args: &Args, pref: &Pref) -> Option<Result<(), String>> {
     if let Some(path) = &args.replay {
         return Some(replay_file(args, path));
     }
+    if let Some(path) = &args.camtrace {
+        return Some(camtrace_file(args, path));
+    }
     args.png.map(|frames| offscreen_png(args, frames, pref))
 }
 
@@ -215,9 +228,29 @@ fn replay_file(args: &Args, path: &Path) -> Result<(), String> {
     let files = args.files()?;
     let mut sim = ss_sandbox::Sim::new(&files.archives(), &args.options())?;
     let ticks = args.ticks.unwrap_or(720);
-    let tsv = replay::run(&mut sim, &Script::first_lap(), ticks, DisplayRate::Hz60, 60.0);
+    let tsv = replay::run(&mut sim, &args.script()?, ticks, DisplayRate::Hz60, 60.0);
     std::fs::write(path, tsv).map_err(|e| format!("{}: {e}", path.display()))?;
     println!("{ticks} ticks written to {}", path.display());
+    Ok(())
+}
+
+fn camtrace_file(args: &Args, path: &Path) -> Result<(), String> {
+    let files = args.files()?;
+    let mut session = ss_sandbox::session::Session::new(&files.archives(), &args.options())?;
+    let script = args.script()?;
+    let o = args.options();
+    let track = ss_sandbox::race::Track::load(&files.archives(), &o.level, o.subtrack).ok();
+    let mut tsv = String::from("tick\tline_car\tline_cam\tmph\tcar_x\tcar_y\tcar_z\tcam_x\tcam_y\tcam_z\tfwd_x\tfwd_y\tfwd_z\tup_x\tup_y\tup_z\tfov_deg\n");
+    for tick in 0..args.ticks.unwrap_or(720) {
+        let c = script.at(tick);
+        let mph = session.tick(&c).report.speed_mph;
+        let (cam, car) = session.frame(1.0);
+        let (f, u) = (cam.basis[2], cam.basis[1]);
+        let side = |p: [f32; 3]| track.as_ref().map_or(f32::NAN, |t| t.line_side(p).0);
+        tsv.push_str(&format!("{tick}\t{:.3}\t{:.3}\t{mph:.3}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.5}\t{:.5}\t{:.5}\t{:.5}\t{:.5}\t{:.5}\t{:.4}\n", side([car.model[12], car.model[13], car.model[14]]), side(cam.pos), car.model[12], car.model[13], car.model[14], cam.pos[0], cam.pos[1], cam.pos[2], f[0], f[1], f[2], u[0], u[1], u[2], cam.fov.to_degrees()));
+    }
+    std::fs::write(path, tsv).map_err(|e| format!("{}: {e}", path.display()))?;
+    println!("camera trace written to {}", path.display());
     Ok(())
 }
 
@@ -251,7 +284,7 @@ fn offscreen_png(args: &Args, frames: u32, pref: &Pref) -> Result<(), String> {
         }
         None => None,
     };
-    let out = pollster::block_on(offscreen::run_with(&device, &queue, &a, &args.options(), &Script::first_lap(), &cfg, layer))?;
+    let out = pollster::block_on(offscreen::run_with(&device, &queue, &a, &args.options(), &args.script()?, &cfg, layer))?;
     let s = &out.stats;
     println!("loaded {} models, {} draws, {} pipelines, {} build errors, {} meshes skipped; {:.1} s in all", s.models, s.draws, s.pipelines, s.build_errors, s.meshes_skipped, t0.elapsed().as_secs_f32());
     let dir = args.out.clone().unwrap_or_else(|| PathBuf::from("out/first-lap"));

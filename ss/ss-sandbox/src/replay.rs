@@ -26,6 +26,23 @@ impl Script {
         ])
     }
 
+    /// `"t:steer,throttle,brake;..."`, `t` in seconds (60 ticks per second).
+    pub fn parse(text: &str) -> Result<Script, String> {
+        let bad = || format!("--script: expected t:steer,throttle,brake segments, got {text:?}");
+        let mut v = Vec::new();
+        for seg in text.split(';').filter(|s| !s.trim().is_empty()) {
+            let (t, c) = seg.split_once(':').ok_or_else(bad)?;
+            let n: Vec<f32> = c.split(',').map(|x| x.trim().parse().map_err(|_| bad())).collect::<Result<_, _>>()?;
+            let [steer, throttle, brake] = n[..] else { return Err(bad()) };
+            let from = (t.trim().parse::<f32>().map_err(|_| bad())? * 60.0).round() as u64;
+            v.push(Segment { from, controls: Controls { steer, throttle, brake, handbrake: false } });
+        }
+        if v.is_empty() {
+            return Err(bad());
+        }
+        Ok(Script(v))
+    }
+
     pub fn at(&self, tick: u64) -> Controls {
         self.0.iter().rev().find(|s| s.from <= tick).map_or_else(Controls::default, |s| s.controls)
     }
