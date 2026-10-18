@@ -87,7 +87,8 @@ def spline_cases():
         segs = [chord_len(pts, i) for i in range(n - 1)] + [0.0]
         total = sum(segs)
         cps = [(pts[i], rows[i], f32(segs[i])) for i in range(n)]
-        lines.append("spline %d %s" % (n, hx(f32(total))))
+        xform = None if ci % 2 == 0 else (rand_rot(rnd), rnd_pos(rnd, 50))
+        lines.append("spline %d %s %s" % (n, hx(f32(total)), hx(*flat(xform[0]), *xform[1]) if xform else hx(*flat(IDENT), 0.0, 0.0, 0.0)))
         for pos, rw, sg in cps:
             lines.append("cp " + hx(*pos, *flat(rw), sg))
         rig = S.Rig()
@@ -95,13 +96,16 @@ def spline_cases():
             d = f32(total * (k / 12.0) if k < 13 else total * 1.2)
             if k == 0:
                 d = 0.0
-            r = S.spline_eval(rig, cps, f32(total), d)
+            r = S.spline_eval(rig, cps, f32(total), d, xform=xform)
             lines.append("eval " + hx(d) + " => " + hx(*r["pos"], *flat(r["rows"])))
         for k in range(15):
             fr = f32(k / 13.0) if k < 14 else f32(1.0)
-            r = S.spline_eval(rig, cps, f32(total), fr, fn=0xA53760)
+            r = S.spline_eval(rig, cps, f32(total), fr, fn=0xA53760, xform=xform)
             lines.append("evalf " + hx(fr) + " => " + hx(*r["pos"], *flat(r["rows"])))
     return lines
+
+
+IDENT = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 
 
 def pose12(pos, rows):
@@ -154,9 +158,6 @@ def lookat_cases():
             out, timer = S.look_at(rig, {"delay": f32(delay), "transition": f32(trans), "subject_id": 0, "offset": f32(0.5 if fr % 2 else 0.0)}, cam, {0: (sp, rand_rot(rnd) if False else IDENT)}, timer, dt)
             lines.append("frame %s %s %s => %s %s" % (hx(dt), hx(*sp), hx(f32(0.5 if fr % 2 else 0.0)), hx(*read12(out)), hx(timer)))
     return lines
-
-
-IDENT = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 
 
 def thirds_cases():
@@ -266,7 +267,39 @@ def follow_cases():
     return lines
 
 
-FILES = {"follow": follow_cases, "world": world_cases, "fspline": fixedspline_cases, "spline": spline_cases, "offset": offset_cases, "lookat": lookat_cases, "thirds": thirds_cases, "damping": damping_cases}
+def fixedsubject_cases():
+    rnd = random.Random(23)
+    lines = []
+    modes = ["none", "ignore", "lock_up", "use_vel", "just_y"]
+    for i in range(40):
+        mode = modes[i % 5]
+        init, fix_world = (i // 5) & 1, (i // 10) & 1
+        q = [rnd.gauss(0, 1) for _ in range(4)]
+        n = math.sqrt(sum(v * v for v in q))
+        q = [f32(v / n) for v in q]
+        data = {"offset": rnd_pos(rnd, 5), "scale": f32(rnd.uniform(0.5, 3)), "fov169": f32(rnd.uniform(20, 70)), "fov43": f32(37.5), "range": f32(7.0), "subject_id": rnd.choice([0, 0, 5]),
+                "quat": q, "init": init, "fix_world": fix_world, "ignore": int(mode == "ignore"), "lock_up": int(mode == "lock_up"), "use_vel": int(mode == "use_vel"), "just_y": int(mode == "just_y")}
+        set_pos, set_basis, set_fov = rnd_pos(rnd), rand_rot(rnd), f32(rnd.uniform(0.2, 1.2))
+        frames, ins = [], []
+        for fr in range(4):
+            s0 = (rnd_pos(rnd), rand_rot(rnd))
+            sk = (rnd_pos(rnd), rand_rot(rnd))
+            v0 = rnd_pos(rnd, 10) if fr != 2 else [0.0, 0.0, 0.0]
+            subs = {0: s0}
+            if data["subject_id"]:
+                subs[data["subject_id"]] = sk
+            frames.append((f32(1.0 / 60.0), subs, {0: v0, data["subject_id"]: v0}))
+            ins.append((subs, v0))
+        outs = S.fixed_to_subject_sequence(S.Rig(), data, None, None, frames, set_pos=set_pos, set_basis=set_basis, set_fov=set_fov, set_fov43=f32(0.6))
+        lines.append("fsubject %s %d %d %d %d %d %d | %s %s %s %s %s %s %s %s %s" % (mode, init, fix_world, data["subject_id"], 0, 0, 0, hx(*data["offset"]), hx(data["scale"]), hx(data["fov169"]), hx(data["fov43"]), hx(data["range"]),
+                     hx(*q), hx(*set_pos), hx(*flat(set_basis), set_fov), hx(f32(0.6))))
+        for (subs, v0), o in zip(ins, outs):
+            sk = subs.get(data["subject_id"], subs[0])
+            lines.append("frame %s %s %s %s => %s %s %s %s %s %s" % (hx(f32(1.0 / 60.0)), hx(*pose12(*subs[0])), hx(*pose12(*sk)), hx(*v0), hx(*read12(o)), hx(o["fov"]), hx(o["fov43"]), hx(o["range"]), hx(o["aux0"]), hx(*o["set_pos"])))
+    return lines
+
+
+FILES = {"fsubject": fixedsubject_cases, "follow": follow_cases, "world": world_cases, "fspline": fixedspline_cases, "spline": spline_cases, "offset": offset_cases, "lookat": lookat_cases, "thirds": thirds_cases, "damping": damping_cases}
 
 
 def main():

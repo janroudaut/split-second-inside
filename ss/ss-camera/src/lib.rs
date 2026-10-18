@@ -14,6 +14,7 @@ pub mod math;
 pub mod noise;
 pub mod params_gen;
 pub mod params_text;
+pub mod rig;
 pub mod seq;
 pub mod spline;
 pub mod subject;

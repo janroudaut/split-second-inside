@@ -7,11 +7,13 @@ use crate::math::V3;
 pub struct SubjectPose {
     pub pos: V3,
     pub rot: [V3; 3],
+    /// Velocity (slot 3), read by the fixed-to-subject camera when it orients along the movement.
+    pub vel: V3,
 }
 
 impl SubjectPose {
     pub fn at(pos: V3) -> SubjectPose {
-        SubjectPose { pos, rot: crate::spline::IDENTITY }
+        SubjectPose { pos, rot: crate::spline::IDENTITY, vel: [0.0; 3] }
     }
 }
 

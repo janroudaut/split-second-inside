@@ -46,17 +46,19 @@ class Rig(Emu):
     def read_camera(self):
         return {"pos": self.rdv(CAM + 4), "basis": [self.rdv(CAM + 0x14 + 0x10 * r) for r in range(3)], "fov": self.rf(CAM + 0x44)}
 
-    def subjects(self, subs):
-        """subs: {id: (pos, rot rows)}; the other slots of the 16-entry array stay null."""
+    def subjects(self, subs, array=SUBJS, vels=None):
+        """subs: {id: (pos, rot rows)}; the other slots of the 16-entry array stay null. `vels` {id: velocity}."""
         for i in range(16):
-            self.w32(SUBJS + 4 * i, 0)
+            self.w32(array + 4 * i, 0)
         for i, (pos, rot) in subs.items():
             a = SUBJ + 0x200 * i
             self.w32(a, SUBJ_VT)
             self.vec(a + 4, pos)
             for r, row in enumerate(rot):
                 self.vec(a + 0x14 + 0x10 * r, row)
-            self.w32(SUBJS + 4 * i, a)
+            if vels and i in vels:
+                self.vec(a + 0x44, vels[i])
+            self.w32(array + 4 * i, a)
 
     def invoke(self, fn, ecx, args):
         self.regs["esp"] = 0x7FF00000
@@ -101,7 +103,7 @@ def look_at_thirds(r, data, cam, subs):
     return r.read_camera()
 
 
-def spline_eval(r, cps, length, dist, fn=0xA54F20):
+def spline_eval(r, cps, length, dist, fn=0xA54F20, xform=None):
     """0xa54f20 (or `fn`, 0xa53760 takes a fraction): transform (3 rows + position) at `dist` along a spline of control points
     [(pos, rows, segment_length)]."""
     obj = SPL + 0x100
@@ -110,9 +112,10 @@ def spline_eval(r, cps, length, dist, fn=0xA54F20):
     r.w32(obj + 4, len(cps))
     r.w32(obj + 8, SPL + 0x1000)
     r.wf(obj + 0x4C, length)
+    xrows, xpos = xform if xform else ([[1.0 if j == k else 0.0 for j in range(3)] for k in range(3)], [0.0, 0.0, 0.0])
     for k in range(3):
-        r.vec(obj + 0xC + 0x10 * k, [1.0 if j == k else 0.0 for j in range(3)])
-    r.vec(obj + 0x3C, [0.0, 0.0, 0.0])
+        r.vec(obj + 0xC + 0x10 * k, xrows[k])
+    r.vec(obj + 0x3C, xpos)
     for i, (pos, rows, seg) in enumerate(cps):
         a = SPL + 0x1000 + 0x48 * i
         for k in range(3):
@@ -157,7 +160,7 @@ def camera_vtable(r):
 
 def read_camera_full(r):
     c = r.read_camera()
-    c.update({"fov43": r.rf(CAM + 0x48), "range": r.rf(CAM + 0x54), "progress": r.rf(CAM + 0x6C), "ttt": r.rf(CAM + 0x70)})
+    c.update({"fov43": r.rf(CAM + 0x48), "aux0": r.rf(CAM + 0x4C), "range": r.rf(CAM + 0x54), "progress": r.rf(CAM + 0x6C), "ttt": r.rf(CAM + 0x70)})
     return c
 
 
@@ -272,4 +275,35 @@ def follow_spline_sequence(r, data, cps, length, dts):
     for dt in dts:
         r.invoke(0xA609B0, BEH, [dt, CAM])
         out.append(read_camera_full(r))
+    return out
+
+
+def fixed_to_subject_sequence(r, data, subs, vels, frames, set_pos=(0, 0, 0), set_basis=((1, 0, 0), (0, 1, 0), (0, 0, 1)), set_fov=0.0, set_fov43=0.0):
+    """cFixedToSubjectCamera base update 0xa63a40 (subjects live in the camera object at +0xac); `frames` = [(dt, subs, vels)]."""
+    camera_vtable(r)
+    r.w32(BEH + 4, CAM)
+    r.w32(BEH + 0x12C, DATA)
+    r.vec(DATA + 0x4C, data["offset"])
+    r.wf(DATA + 0x5C, data["scale"])
+    r.wf(DATA + 0x60, data["fov169"])
+    r.wf(DATA + 0x64, data["fov43"])
+    r.wf(DATA + 0x68, data["range"])
+    r.w32(DATA + 0x6C, data["subject_id"] & 0xFFFFFFFF)
+    r.vec(DATA + 0x70, data["quat"])
+    for off, key in ((0x80, "init"), (0x81, "fix_world"), (0x82, "ignore"), (0x83, "lock_up"), (0x84, "use_vel"), (0x85, "just_y")):
+        r.wb(DATA + off, bytes([data[key]]))
+    r.vec(BEH + 0x160, set_pos)
+    for k in range(3):
+        r.vec(BEH + 0x130 + 0x10 * k, set_basis[k])
+    r.wf(BEH + 0x170, set_fov)
+    r.wf(BEH + 0x174, set_fov43)
+    r.wb(BEH + 0x178, bytes([1]))
+    out = []
+    for dt, subs_f, vels_f in frames:
+        r.subjects(subs_f, array=BEH + 0xAC, vels=vels_f)
+        r.camera([0, 0, 0], [[1, 0, 0], [0, 1, 0], [0, 0, 1]])
+        r.invoke(0xA63A40, BEH, [dt])
+        c = read_camera_full(r)
+        c["set_pos"] = r.rdv(BEH + 0x160)
+        out.append(c)
     return out

@@ -213,3 +213,115 @@ impl Behavior for FixedToSpline {
         cam.basis = s.rows;
     }
 }
+
+fn rot_y(a: f32) -> [V3; 3] {
+    let (s, c) = a.sin_cos();
+    [[c, 0.0, -s], [0.0, 1.0, 0.0], [s, 0.0, c]]
+}
+
+/// `acos` of a value clamped to [-1, 1] (0x4494c0).
+fn acos_clamped(x: f32) -> f32 {
+    (x.clamp(-1.0, 1.0) as f64).acos() as f32
+}
+
+/// Heading of the horizontal direction `(x, z)`: the sign of x times `acos(z)` (0xa63a40, `LockUpDirection` and the velocity form).
+fn heading(x: f32, z: f32) -> f32 {
+    (if x < 0.0 { -1.0 } else { 1.0 }) * acos_clamped(z)
+}
+
+/// `cFixedToSubjectCamera` base update (0xa63a40): the camera sits at `Offset * OffsetScale` expressed in a rotation derived from the
+/// subject, with the data quaternion as its own orientation. The rotation is the subject's (default), the identity
+/// (`IgnoreSubjectOrientation`), its heading about the vertical (`LockUpDirection`), the heading of its velocity
+/// (`UseSubjectVelocityForOrientation`) or a look basis along its horizontal forward (`JustUseSubjectOrientationAroundYAxis`).
+/// `FixToWorldOnInit` freezes the first frame's result in world space. Camera `+0x4c` receives the distance along the view axis
+/// to the horizontal plane through the subject (a 1000 m ray, `0x448920`; unchanged times 1000 when the ray misses).
+pub struct FixedToSubject {
+    pub data: FixedToSubjectCameraData,
+    pub set_pos: V3,
+    pub set_basis: [V3; 3],
+    pub set_fov: f32,
+    pub set_fov_4_3: f32,
+    first: bool,
+}
+
+impl FixedToSubject {
+    pub fn new(data: FixedToSubjectCameraData) -> FixedToSubject {
+        FixedToSubject { data, set_pos: [0.0; 3], set_basis: IDENTITY, set_fov: 0.0, set_fov_4_3: 0.0, first: true }
+    }
+}
+
+impl Behavior for FixedToSubject {
+    fn update(&mut self, _dt: f32, _cam: &mut Camera) {}
+    fn update_with(&mut self, _dt: f32, cam: &mut Camera, subjects: &Subjects) {
+        let d = &self.data;
+        let Some(s) = subjects.resolve(d.subject_id) else {
+            cam.pos = [d.offset_x, d.offset_y, d.offset_z];
+            cam.basis = IDENTITY;
+            return;
+        };
+        let mut m_q = Quat { x: d.orientation_qx, y: d.orientation_qy, z: d.orientation_qz, w: d.orientation_qs }.to_basis();
+        let mut offset = [d.offset_x, d.offset_y, d.offset_z];
+        let mut scale = d.offset_scale;
+        let fwd = s.rot[2];
+        let mut r = s.rot;
+        if d.ignore_subject_orientation {
+            r = IDENTITY;
+        } else if d.lock_up_direction {
+            let dir = math::normalize([fwd[0], 0.0, fwd[2]]);
+            r = rot_y(heading(dir[0], dir[2]));
+        } else if d.use_subject_velocity_for_orientation {
+            let l = (s.vel[0] * s.vel[0] + s.vel[2] * s.vel[2]).sqrt();
+            if l > 0.0 {
+                let (x, z) = (s.vel[0] / l, s.vel[2] / l);
+                r = rot_y(heading(x, z));
+            }
+        } else if d.just_use_subject_orientation_around_y_axis {
+            let mut dir = math::normalize([fwd[0], 0.0, fwd[2]]);
+            if math::len(dir) == 1.0e-6 {
+                dir = [0.0, 0.0, 1.0];
+            }
+            r = math::look_basis(dir, UP);
+        }
+        if d.init_from_previous_cam {
+            scale = 1.0;
+            offset = self.set_pos;
+            m_q = self.set_basis;
+        }
+        let world = |o: V3| {
+            let w = row_times(math::scale(o, scale), &r);
+            math::add(w, s.pos)
+        };
+        if d.fix_to_world_on_init && self.first {
+            self.set_pos = world(offset);
+            self.set_basis = m_q.map(|row| row_times(row, &r));
+            self.first = false;
+        }
+        if d.fix_to_world_on_init {
+            cam.pos = self.set_pos;
+            cam.basis = self.set_basis;
+        } else {
+            cam.pos = world(offset);
+            cam.basis = m_q.map(|row| row_times(row, &r));
+        }
+        let up = s.rot[1];
+        let plane_d = -0.0 - math::dot(up, s.pos);
+        let p2 = math::add(cam.pos, math::scale(cam.basis[2], 1000.0));
+        let (d1, d2) = (math::dot(up, cam.pos) + plane_d, math::dot(up, p2) + plane_d);
+        let hit = if d1 == 0.0 {
+            Some(0.0)
+        } else if d2 == 0.0 {
+            Some(1.0)
+        } else if (d1 < 0.0) != (d2 < 0.0) {
+            Some(d1 / (d1 - d2))
+        } else {
+            None
+        };
+        if let Some(t) = hit {
+            cam.aux[0] = t;
+        }
+        cam.aux[0] *= 1000.0;
+        cam.fov = if d.init_from_previous_cam { self.set_fov } else { d.field_of_view16_to9 * DEG2RAD };
+        cam.fov_4_3 = if d.init_from_previous_cam { self.set_fov_4_3 } else { d.field_of_view4_to3 * DEG2RAD };
+        cam.range = d.range;
+    }
+}

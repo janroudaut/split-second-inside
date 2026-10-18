@@ -26,6 +26,9 @@ pub struct Spline {
     pub id: u32,
     pub length: f32,
     pub points: Vec<ControlPoint>,
+    /// World transform of the spline (rotation rows, translation): applied to every control point; 190 of the 973 splines of the game
+    /// have a translation.
+    pub transform: ([V3; 3], V3),
 }
 
 /// Position and rotation rows of a sample.
@@ -67,8 +70,32 @@ impl Spline {
         }
     }
 
+    fn world_pos(&self, p: V3) -> V3 {
+        let (m, t) = &self.transform;
+        let w = [
+            p[0] * m[0][0] + p[1] * m[1][0] + p[2] * m[2][0],
+            p[0] * m[0][1] + p[1] * m[1][1] + p[2] * m[2][1],
+            p[0] * m[0][2] + p[1] * m[1][2] + p[2] * m[2][2],
+        ];
+        [w[0] + t[0], w[1] + t[1], w[2] + t[2]]
+    }
+
     fn controls(&self, i: usize) -> [V3; 4] {
-        self.indices(i).map(|k| self.points[k].pos)
+        self.indices(i).map(|k| self.world_pos(self.points[k].pos))
+    }
+
+    fn rotations(&self, i: usize) -> [Quat; 4] {
+        let m = &self.transform.0;
+        self.indices(i).map(|k| {
+            let rows = self.points[k].rows.map(|r| {
+                [
+                    r[0] * m[0][0] + r[1] * m[1][0] + r[2] * m[2][0],
+                    r[0] * m[0][1] + r[1] * m[1][1] + r[2] * m[2][1],
+                    r[0] * m[0][2] + r[1] * m[1][2] + r[2] * m[2][2],
+                ]
+            });
+            Quat::from_basis(&rows)
+        })
     }
 
     /// Segment and local parameter at `distance` (absolute), following 0xa54f20: segments are skipped while their cumulative length is
@@ -148,7 +175,7 @@ impl Spline {
             prev = next;
         }
         let t = (idx as f32 + frac) * (1.0 / 29.0f32);
-        let q = self.indices(seg).map(|k| Quat::from_basis(&self.points[k].rows));
+        let q = self.rotations(seg);
         Sample { pos: catmull_rom(&p, t), rows: squad(q, t).to_basis() }
     }
 
@@ -164,7 +191,7 @@ impl Spline {
             return Sample { pos: l.pos, rows: l.rows };
         };
         let p = self.controls(seg);
-        let q = self.indices(seg).map(|k| Quat::from_basis(&self.points[k].rows));
+        let q = self.rotations(seg);
         Sample { pos: catmull_rom(&p, t), rows: squad(q, t).to_basis() }
     }
 }
@@ -246,6 +273,8 @@ pub fn parse(text: &str) -> Vec<Spline> {
         let head = sp.split('>').next().unwrap_or("");
         let (Some(id), Some(length)) = (attr(head, "ID").and_then(|v| v.parse::<i64>().ok()), attr(head, "Length").and_then(|v| v.parse::<f32>().ok())) else { continue };
         let body = sp.split("</Spline>").next().unwrap_or("");
+        let own = body.split("<Control_Point ").next().unwrap_or("");
+        let transform = rows(own).unwrap_or((IDENTITY, [0.0; 3]));
         let mut points = Vec::new();
         for cp in body.split("<Control_Point ").skip(1) {
             let head = cp.split('>').next().unwrap_or("");
@@ -254,7 +283,7 @@ pub fn parse(text: &str) -> Vec<Spline> {
                 points.push(ControlPoint { pos, rows, segment });
             }
         }
-        out.push(Spline { id: id as u32, length, points });
+        out.push(Spline { id: id as u32, length, points, transform });
     }
     out
 }
