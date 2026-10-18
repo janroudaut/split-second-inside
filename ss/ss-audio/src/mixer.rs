@@ -65,9 +65,13 @@ struct Voice {
     cur: [f32; 2],
 }
 
+/// A generator that adds mono frames to `out` (e.g. [`crate::grain::GrainEngine`]).
+pub type Source = Box<dyn FnMut(&mut [f32]) + Send>;
+
 pub struct Mixer {
     rate: u32,
     voices: Vec<Option<Voice>>,
+    sources: Vec<Source>,
     pub master: f32,
 }
 
@@ -80,7 +84,7 @@ fn channel_gains(p: &VoiceParams, stereo: bool) -> [f32; 2] {
 
 impl Mixer {
     pub fn new(rate: u32) -> Self {
-        Mixer { rate, voices: Vec::new(), master: 1.0 }
+        Mixer { rate, voices: Vec::new(), sources: Vec::new(), master: 1.0 }
     }
 
     pub fn sample_rate(&self) -> u32 {
@@ -100,6 +104,11 @@ impl Mixer {
                 VoiceId(self.voices.len() - 1)
             }
         }
+    }
+
+    /// Mono generator mixed to both channels at the mixer's rate, for as long as the mixer lives.
+    pub fn add_source(&mut self, s: Source) {
+        self.sources.push(s);
     }
 
     pub fn set(&mut self, id: VoiceId, p: VoiceParams) {
@@ -160,6 +169,16 @@ impl Mixer {
             v.cur = target;
             if done {
                 *slot = None;
+            }
+        }
+        if !self.sources.is_empty() {
+            let mut mono = vec![0.0; frames];
+            for src in &mut self.sources {
+                src(&mut mono);
+            }
+            for (f, m) in mono.iter().enumerate() {
+                out[f * 2] += m;
+                out[f * 2 + 1] += m;
             }
         }
         for s in out.iter_mut() {

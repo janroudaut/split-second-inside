@@ -4,6 +4,7 @@
 use crate::engine::{engine_event, EngineVoiceMap};
 use crate::event::EventInstance;
 use crate::feed::{Cue, Feed, Impact, ImpactKind};
+use crate::grain::GrainEngine;
 use crate::mixer::{Clip, Mixer, VoiceId, VoiceParams};
 use crate::music::Music;
 use crate::spatial::{spatialize, Emitter};
@@ -111,6 +112,9 @@ pub struct GameAudio {
     pub music: Music,
     pub stats: Stats,
     engine: EventInstance,
+    /// `(rpm 0..1, load)` read by the Tonic grain source once [`GameAudio::use_grain_engine`] is called.
+    grain_params: Arc<Mutex<(f32, f32)>>,
+    grain: bool,
     voices: HashMap<Sfx, VoiceId>,
     last_countdown: Option<u8>,
     last_racing: bool,
@@ -129,6 +133,8 @@ impl GameAudio {
             music,
             stats: Stats::default(),
             engine: EventInstance::new(engine_event(&engine_map(1000.0))),
+            grain_params: Arc::new(Mutex::new((0.0, 0.0))),
+            grain: false,
             voices: HashMap::new(),
             last_countdown: None,
             last_racing: false,
@@ -136,6 +142,18 @@ impl GameAudio {
         };
         g.start_loops();
         g
+    }
+
+    /// Replaces the looped stand-in engine by the Tonic grains of the car (RPM mapped from idle to the 6000 rpm limiter).
+    pub fn use_grain_engine(&mut self, mut e: GrainEngine) {
+        let p = self.grain_params.clone();
+        if let Ok(mut m) = self.mixer.lock() {
+            m.add_source(Box::new(move |out| {
+                let (rpm, load) = p.lock().map(|g| *g).unwrap_or_default();
+                e.render(rpm, load, out);
+            }));
+            self.grain = true;
+        }
     }
 
     fn start_loops(&mut self) {
@@ -161,6 +179,12 @@ impl GameAudio {
         self.engine.set("rpm", f.rpm);
         self.engine.set("load", f.load);
         let (eg, ep) = (self.engine.volume(), self.engine.pitch());
+        if self.grain {
+            if let Ok(mut p) = self.grain_params.lock() {
+                *p = (((f.rpm - 1000.0) / 5000.0).clamp(0.0, 1.0), f.load);
+            }
+        }
+        let eg = if self.grain { 0.0 } else { eg };
         let wind = ((mph - 30.0) / 100.0).clamp(0.0, 1.0).powf(1.5);
         // SettingsSkid threshold 0.2 (Engine_States.xml): below it the tyres are silent
         let skid = ((f.skid - 0.2) / 0.5).clamp(0.0, 1.0) * (f.wheels_down.min(4) as f32 / 4.0);
@@ -254,6 +278,21 @@ mod tests {
         f.impacts = vec![Impact { kind: ImpactKind::Hit, strength: 12.0, pan: 0.0 }];
         run(&mut g, &f, 1);
         assert_eq!(g.stats.played["impact_large"], 1);
+    }
+
+    #[test]
+    fn grain_engine_replaces_the_stand_in_loop() {
+        use ss_audio_formats::TonicBank;
+        let mut f = Vec::new();
+        let le = |v: &mut Vec<u8>, w: &[u32]| w.iter().for_each(|x| v.extend(x.to_le_bytes()));
+        le(&mut f, &[8, 0, 1, 0, 0, 44100, 0, 1, 1, 0, 1]);
+        le(&mut f, &[50, 32, 0, 0, 0]);
+        f.extend([0, 0, 0, 0]);
+        f.extend([0x77; 28]);
+        let bank = TonicBank::parse(&f).unwrap();
+        let mut g = GameAudio::new(44100, SoundSet::stand_ins(44100), Music::default());
+        g.use_grain_engine(GrainEngine::from_bank(&bank, 44100).unwrap());
+        assert!(run(&mut g, &Feed { rpm: 3000.0, load: 1.0, ..Feed::default() }, 5) > 0.0);
     }
 
     #[test]

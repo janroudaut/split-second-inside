@@ -9,6 +9,7 @@ pub mod engine;
 pub mod event;
 pub mod feed;
 pub mod game;
+pub mod grain;
 pub mod mixer;
 pub mod music;
 pub mod spatial;
