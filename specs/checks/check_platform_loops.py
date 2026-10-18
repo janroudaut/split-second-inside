@@ -13,7 +13,8 @@ from common import ROOT, check, done
 rd = lambda p: open(os.path.join(ROOT, p)).read()
 nat, web, touch = rd("ss/ss-native/src/main.rs"), rd("ss/ss-web/src/lib.rs"), rd("ss/ss-web/src/touch.rs")
 check("ss-native: DisplayLoop::frame, DisplayRate::for_target, ss_pad::pump, EventInput, Renderer::render",
-      all(s in nat for s in ("DisplayLoop", ".frame(", "DisplayRate::for_target", "ss_pad::pump", "EventInput", "renderer.render()")))
+      all(s in nat for s in ("DisplayLoop", ".frame(", "DisplayRate::for_target", "EventInput", "renderer.render()"))
+      and ("ss_pad::pump" in nat or ("router.pump" in nat and "ss_pad::pump" in rd("ss/ss-native/src/pads.rs"))))
 check("ss-native: frame report (fps, ticks/s) and the SS_SPIN_MS calibration knob", all(s in nat for s in ("fn report", "SS_SPIN_MS")))
 check("ss-web: requestAnimationFrame loop on DisplayLoop with ss_pad::pump into the shared touch input",
       all(s in web for s in ("request_animation_frame", "DisplayLoop", "ss_pad::pump", "touch::with_input")) and "pub(crate) fn with_input" in touch)
