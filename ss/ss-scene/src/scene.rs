@@ -186,6 +186,8 @@ pub struct Scene {
     /// `draws[pass_ranges[pass as usize]]` are the draws of a pass (valid after `finish`).
     pass_ranges: [std::ops::Range<usize>; 16],
     finished: bool,
+    /// Calls recorded since the last `take_counts`: draws, pipeline sets, bind-group sets, vertex-buffer sets.
+    counts: Cell<[u32; 4]>,
     /// Level (0..=4) of every sector for the next submission; empty draws every sector (`visibility`).
     levels: std::cell::RefCell<Vec<u8>>,
     placeholders: Placeholders,
@@ -307,6 +309,7 @@ impl Scene {
             draws: Vec::new(),
             pass_ranges: std::array::from_fn(|_| 0..0),
             finished: false,
+            counts: Cell::new([0; 4]),
             levels: std::cell::RefCell::new(Vec::new()),
             placeholders,
             missing: HashMap::new(),
@@ -423,6 +426,11 @@ impl Scene {
             eprintln!("scene: {} draws, {} materials, {} bind groups, {} pipelines, arena {} + {} KB", self.draws.len(), self.materials.len(), self.binds.len(), self.pipelines.len(), self.arena_cpu[0].borrow().len() / 1024, self.arena_cpu[1].borrow().len() / 1024);
         }
         self.finished = true;
+    }
+
+    /// The recorded call counts since the previous call (draws, pipelines, bind groups, vertex buffers).
+    pub fn take_counts(&self) -> [u32; 4] {
+        self.counts.replace([0; 4])
     }
 
     /// Sets the level of every sector (`visibility::SectorMap::levels`) for the draws that follow; the draws of tagged models only show
@@ -695,6 +703,7 @@ impl Scene {
         let model = self.model.get();
         let moved = model != IDENTITY;
         let levels = self.levels.borrow();
+        let mut c = self.counts.get();
         let corner = |lo: [f32; 3], hi: [f32; 3], k: usize| [if k & 1 == 0 { lo[0] } else { hi[0] }, if k & 2 == 0 { lo[1] } else { hi[1] }, if k & 4 == 0 { lo[2] } else { hi[2] }];
         let world_box = |lo: [f32; 3], hi: [f32; 3]| {
             let (mut wl, mut wh) = ([f32::MAX; 3], [f32::MIN; 3]);
@@ -722,8 +731,10 @@ impl Scene {
                 let m = &self.models[d.model];
                 if last.map(|l| l.0) != Some(d.pipeline) {
                     rp.set_pipeline(&self.pipelines[d.pipeline]);
+                    c[1] += 1;
                 }
                 if last.map(|l| (l.0, l.1)) != Some((d.pipeline, d.material)) {
+                    c[2] += 1;
                     for (i, g) in self.binds[&(d.pipeline, d.material)].iter().enumerate() {
                         if let Some(g) = g {
                             rp.set_bind_group(i as u32, g, &[]);
@@ -733,12 +744,15 @@ impl Scene {
                 if last.map(|l| (l.2, l.3)) != Some((d.model, d.vb)) {
                     rp.set_vertex_buffer(0, m.vbs[&d.vb].slice(..));
                     rp.set_index_buffer(m.ib.slice(..), wgpu::IndexFormat::Uint16);
+                    c[3] += 1;
                 }
                 last = Some((d.pipeline, d.material, d.model, d.vb));
                 rp.draw_indexed(d.first..d.first + d.count, 0, 0..1);
                 n += 1;
+                c[0] += 1;
             }
         }
+        self.counts.set(c);
         n
     }
 

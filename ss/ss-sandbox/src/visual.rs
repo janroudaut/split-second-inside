@@ -54,6 +54,8 @@ pub struct Visual {
     format: wgpu::TextureFormat,
     pub stats: LoadStats,
     prof: Option<crate::prof::Prof>,
+    /// Far clip plane of the level view: the data's clip planes start at 1000 m and the level draws sectors up to its low LOD distance.
+    far: f32,
     /// Powerplays (docs/46), off unless a caller sets it.
     pub powerplay: Option<crate::powerplay::Layer>,
 }
@@ -314,7 +316,8 @@ impl Visual {
         level.set_engine_constant("gbuffer_MotionID", &MOTION_ID);
         level.set_engine_constant("sslighting_reflectionConstants", &REFLECTION);
         let rig_index = Rig::index_for(a, &o.level, o.subtrack.to_ascii_uppercase());
-        let sectors = if std::env::var_os("SS_ALL_MODELS").is_some() { None } else { LevelSectors::load(a, &o.level, o.subtrack, rig_index.unwrap_or(0)) };
+        let sectors = if std::env::var_os("SS_ALL_MODELS").is_some() { None } else { LevelSectors::load(a, &o.level, o.subtrack, std::env::var("SS_RIG_INDEX").ok().and_then(|v| v.parse().ok()).or(rig_index).unwrap_or(0)) };
+        let far = std::env::var("SS_FAR").ok().and_then(|v| v.parse().ok()).unwrap_or_else(|| sectors.as_ref().map_or(chase::FAR, |ls| (ls.lod.low * 4.0 / 3.0).max(chase::FAR)));
         let map = match &sectors {
             Some(ls) => {
                 for (name, v) in ls.lod.fade_constants() {
@@ -356,7 +359,7 @@ impl Visual {
             _ => None,
         };
         let (resolve, resolve_bind, mode) = resolve_pass(device, &targets, format, &lum);
-        Visual { prof: crate::prof::Prof::from_env(), sectors: map, shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats, powerplay: None }
+        Visual { far, prof: crate::prof::Prof::from_env(), sectors: map, shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats, powerplay: None }
     }
 
     pub fn resize(&mut self, device: &wgpu::Device, format: wgpu::TextureFormat, size: (u32, u32)) {
@@ -441,7 +444,9 @@ impl Visual {
             p.start();
         }
         let orbit = Self::orbit(car, camera);
-        let cam = chase::scene_camera(orbit.as_ref().unwrap_or(camera), w, h);
+        let mut eye_cam = orbit.unwrap_or_else(|| camera.clone());
+        eye_cam.far = self.far;
+        let cam = chase::scene_camera(&eye_cam, w, h);
         let main_levels = self.sectors.as_ref().map_or_else(Vec::new, |m| m.levels(cam.eye, &cam.planes()));
         lap("levels");
         let shadow_constants = self.render_shadow(device, queue, &cam, car, &main_levels);
@@ -482,6 +487,9 @@ impl Visual {
         if self.prof.is_some() {
             queue.submit([enc.finish()]);
             lap("gbuffer");
+            if let Some(p) = &self.prof {
+                p.note("calls[draw,pipe,bind,vb]", self.level.take_counts());
+            }
             enc = device.create_command_encoder(&Default::default());
         }
         if self.car_body.is_none() && self.wheels.is_empty() {
