@@ -211,6 +211,7 @@ list below is built from the docstrings of the files themselves. `Ch.` is the ch
 | `check_memory.py` | allocators (Slag heap, per-thread, 64 MiB), the thread census, `JobStream`, `BackgroundLoader`, overlapped reads, sector streaming budgets, unread tweaks | 12 |
 | `check_middleware_usage.py` | linked versus reached for every library by one reachability method with three nested bounds | 14 |
 | `check_names.py` | the recovered archive paths all hash into the archive tables; counts of the recovery run | 2 |
+| `check_names_p11.py` | the P11 name rules (vehicle-database ids, light rigs, sibling families, directory headers): hit rates, chance-hit bounds, the negative results (palettes, kernel open order) | 2 |
 | `check_network.py` | Quazal and the `Net`/`ATVNet` layers: RTTI census, imports, servers, the manager singleton, state tables, the flag gating Rendez-Vous, the Xbox-style session strings, the data side | 11 |
 | `check_no_unsafe.py` | `#![forbid(unsafe_code)]` at every crate root, no `unsafe` keyword, and a negative test proving the rule bites | 16 |
 | `check_params_exe_names.py` | only 6 of the 25 `Mods/Collisions` setting names exist as strings in the executable | 6 |
