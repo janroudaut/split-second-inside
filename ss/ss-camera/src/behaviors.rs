@@ -348,10 +348,27 @@ pub trait Spline {
     fn length(&self) -> f32;
     /// Position at `distance` along the path, clamped by the implementation.
     fn position(&self, distance: f32) -> V3;
+    /// Position and, when the spline carries orientation, the rotation rows at a fraction of the length (0xa53760).
+    fn at_fraction(&self, fraction: f32) -> (V3, Option<[V3; 3]>) {
+        (self.position(self.length() * fraction), None)
+    }
 }
 
-/// 0xa609b0 (`cFollowSplineBehavior`, rail): position along a spline driven by the clock or by `PosOnSpline`,
-/// mapped through the `PositionAlongSpline` curve.
+impl Spline for crate::spline::Spline {
+    fn length(&self) -> f32 {
+        self.length
+    }
+    fn position(&self, distance: f32) -> V3 {
+        self.sample_fraction(distance / self.length).pos
+    }
+    fn at_fraction(&self, fraction: f32) -> (V3, Option<[V3; 3]>) {
+        let s = self.sample_fraction(fraction);
+        (s.pos, Some(s.rows))
+    }
+}
+
+/// 0xa609b0 (`cFollowSplineBehavior`, rail): the transform (position and rotation) along a spline driven by the clock or by
+/// `PosOnSpline`, mapped through the `PositionAlongSpline` curve; replayed bit for bit in `tests/seq_golden.rs`.
 pub struct FollowSpline {
     pub data: FollowSplineBehaviorData,
     pub curve: Curve,
@@ -387,7 +404,11 @@ impl Behavior for FollowSpline {
         } else {
             return;
         };
-        cam.pos = self.spline.position(len * frac);
+        let (pos, rows) = self.spline.at_fraction(frac);
+        cam.pos = pos;
+        if let Some(rows) = rows {
+            cam.basis = rows;
+        }
         cam.spline_progress = progress;
     }
 }

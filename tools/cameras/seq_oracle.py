@@ -101,8 +101,9 @@ def look_at_thirds(r, data, cam, subs):
     return r.read_camera()
 
 
-def spline_eval(r, cps, length, dist):
-    """0xa54f20: transform (3 rows + position) at `dist` along a spline of control points [(pos, rows, segment_length)]."""
+def spline_eval(r, cps, length, dist, fn=0xA54F20):
+    """0xa54f20 (or `fn`, 0xa53760 takes a fraction): transform (3 rows + position) at `dist` along a spline of control points
+    [(pos, rows, segment_length)]."""
     obj = SPL + 0x100
     r.w32(SPL, obj)
     r.wb(SPL + 8, b"\x01")
@@ -118,7 +119,7 @@ def spline_eval(r, cps, length, dist):
             r.vec(a + 0x10 * k, rows[k])
         r.vec(a + 0x30, pos)
         r.wf(a + 0x44, seg)
-    r.invoke(0xA54F20, SPL, [OUT, dist])
+    r.invoke(fn, SPL, [OUT, dist])
     return {"rows": [r.rdv(OUT + 0x10 * k) for k in range(3)], "pos": r.rdv(OUT + 0x30)}
 
 
@@ -220,5 +221,55 @@ def fixed_to_spline_sequence(r, data, cps, length, dts):
     out = []
     for dt in dts:
         r.invoke(0xA630E0, BEH, [dt])
+        out.append(read_camera_full(r))
+    return out
+
+
+def curve_object(r, addr, samples, xmax, scale):
+    """The uniform-sample curve object read by 0x579220 (layout as tools/cameras/chase_oracle.py)."""
+    n = len(samples)
+    r.w32(addr + 8, n)
+    r.w32(addr + 0xC, addr + 0x20)
+    for k, v in enumerate(samples):
+        r.wf(addr + 0x20 + 4 * k, v)
+    step = f32(xmax / (n - 1))
+    r.wf(addr + 0x10, xmax)
+    r.wf(addr + 0x14, step)
+    r.wf(addr + 0x18, f32(1.0 / step))
+    r.wf(addr + 0x1C, scale)
+
+
+def follow_spline_sequence(r, data, cps, length, dts):
+    """cFollowSplineBehavior 0xa609b0 over successive frames (clock at this+0x9c)."""
+    r.hook(0xA52DE0, lambda e: None, pops=4)
+    r.w32(BEH + 0x54, DATA)
+    r.w32(BEH + 0x58, SPL)
+    r.wf(BEH + 0x9C, 0.0)
+    r.w32(DATA + 0x4C, 7)
+    r.wb(DATA + 0x50, bytes([data["use_pos"]]))
+    r.wf(DATA + 0x54, data["pos_on"])
+    r.wb(DATA + 0x58, bytes([data["animate"]]))
+    r.wf(DATA + 0x5C, data["ttt"])
+    r.wb(DATA + 0x60, bytes([0]))
+    curve_object(r, DATA + 0x64, data["curve"], data["curve_max"], data["curve_scale"])
+    obj = SPL + 0x100
+    r.w32(SPL, obj)
+    r.wb(SPL + 8, b"\x01")
+    r.w32(obj + 4, len(cps))
+    r.w32(obj + 8, SPL + 0x1000)
+    r.wf(obj + 0x4C, length)
+    for k in range(3):
+        r.vec(obj + 0xC + 0x10 * k, [1.0 if j == k else 0.0 for j in range(3)])
+    r.vec(obj + 0x3C, [0.0, 0.0, 0.0])
+    for i, (pos, rows, seg) in enumerate(cps):
+        a = SPL + 0x1000 + 0x48 * i
+        for k in range(3):
+            r.vec(a + 0x10 * k, rows[k])
+        r.vec(a + 0x30, pos)
+        r.wf(a + 0x44, seg)
+    r.camera([0, 0, 0], [[1, 0, 0], [0, 1, 0], [0, 0, 1]])
+    out = []
+    for dt in dts:
+        r.invoke(0xA609B0, BEH, [dt, CAM])
         out.append(read_camera_full(r))
     return out

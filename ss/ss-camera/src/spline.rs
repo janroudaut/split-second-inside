@@ -108,6 +108,50 @@ impl Spline {
         }
     }
 
+    /// Transform at `fraction` of the length (0xa53760, the evaluator of the rail behavior). The segment comes from the cumulative
+    /// `SegmentLength`s; inside it the fraction is turned into a curve parameter through a table of 29 chords (`t = k / 29`,
+    /// `0xc52a14`), whose own total length (not `SegmentLength`) scales the target.
+    pub fn sample_fraction(&self, fraction: f32) -> Sample {
+        let n = self.points.len();
+        if n < 2 {
+            return self.sample(0.0);
+        }
+        let target = self.length * fraction;
+        let mut acc = 0.0f32;
+        let mut seg = n - 2;
+        let mut before = 0.0f32;
+        for k in 0..n - 1 {
+            let next = acc + self.points[k].segment;
+            if next > target || (next - target).abs() < 1e-4 {
+                seg = k;
+                before = acc;
+                break;
+            }
+            acc = next;
+            before = acc;
+        }
+        let u = ((target - before) / self.points[seg].segment).min(1.0);
+        let p = self.controls(seg);
+        const STEPS: usize = 29;
+        let table: Vec<V3> = (0..=STEPS).map(|k| catmull_rom(&p, k as f32 * (1.0 / 29.0f32))).collect();
+        let total: f32 = (1..=STEPS).map(|k| dist(table[k], table[k - 1])).sum();
+        let want = total * u;
+        let (mut prev, mut idx, mut frac) = (0.0f32, STEPS - 1, 1.0f32);
+        for k in 0..STEPS {
+            let chord = dist(table[k + 1], table[k]);
+            let next = prev + chord;
+            if next > want || (want - next).abs() < 1e-4 {
+                idx = k;
+                frac = ((want - prev) / chord).min(1.0);
+                break;
+            }
+            prev = next;
+        }
+        let t = (idx as f32 + frac) * (1.0 / 29.0f32);
+        let q = self.indices(seg).map(|k| Quat::from_basis(&self.points[k].rows));
+        Sample { pos: catmull_rom(&p, t), rows: squad(q, t).to_basis() }
+    }
+
     /// Transform at `distance` along the path (the last control point past the end).
     pub fn sample(&self, distance: f32) -> Sample {
         let n = self.points.len();

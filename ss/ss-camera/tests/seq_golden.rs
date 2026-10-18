@@ -26,10 +26,10 @@ fn spline_evaluation_matches_the_executable() {
                 let f = floats(&w[1..]);
                 sp.points.push(ControlPoint { pos: v3(&f), rows: [v3(&f[3..]), v3(&f[6..]), v3(&f[9..])], segment: f[12] });
             }
-            _ => {
+            kind => {
                 let d = floats(&w[1..2])[0];
                 let f = floats(&w[3..]);
-                let s = sp.sample(d);
+                let s = if kind == "evalf" { sp.sample_fraction(d) } else { sp.sample(d) };
                 for a in 0..3 {
                     worst_pos = worst_pos.max((s.pos[a] - f[a]).abs());
                     for r in 0..3 {
@@ -257,6 +257,50 @@ fn fixed_to_spline_matches_the_executable() {
         n += 1;
     }
     println!("FIG fspline.frames={n} worst={worst:e} worst_progress={worst_prog:e}");
+    assert!(worst < 3e-4, "{worst}");
+    assert!(worst_prog < 1e-5, "{worst_prog}");
+}
+
+use ss_camera::behaviors::FollowSpline;
+
+#[test]
+fn follow_spline_matches_the_executable() {
+    let (mut worst, mut worst_prog, mut n) = (0.0f32, 0.0f32, 0);
+    let mut cam = Camera::default();
+    let mut follow: Option<FollowSpline> = None;
+    for line in data("follow").lines() {
+        let w: Vec<&str> = line.split_whitespace().collect();
+        if w[0] == "follow" {
+            let f = floats(&w[2..5]);
+            let bar: Vec<usize> = w.iter().enumerate().filter(|(_, x)| **x == "|").map(|(i, _)| i).collect();
+            let curve = floats(&w[bar[0] + 1..bar[1]]);
+            let mut sp = Spline { id: 7, length: f[2], points: vec![] };
+            for t in &w[bar[1] + 1..] {
+                let v: Vec<&str> = t.split('_').collect();
+                let c = floats(&v[1..]);
+                sp.points.push(ControlPoint { pos: v3(&c), rows: [v3(&c[3..]), v3(&c[6..]), v3(&c[9..])], segment: c[12] });
+            }
+            let data = FollowSplineBehaviorData {
+                animate: true,
+                use_pos_on_spline: w[1] == "1",
+                pos_on_spline: f[0],
+                time_to_traverse: f[1],
+                position_along_spline: curve,
+                position_along_spline_abscissa_max: 1.0,
+                position_along_spline_ordinate_scale: 1.0,
+                ..Default::default()
+            };
+            follow = Some(FollowSpline::new(data, Box::new(sp)));
+            cam = Camera::default();
+            continue;
+        }
+        let f = floats(&w[1..].iter().filter(|x| **x != "=>").copied().collect::<Vec<_>>());
+        follow.as_mut().unwrap().update(f[0], &mut cam);
+        worst = worst.max(err12(&cam, &f[1..13]));
+        worst_prog = worst_prog.max((cam.spline_progress - f[13]).abs());
+        n += 1;
+    }
+    println!("FIG follow.frames={n} worst={worst:e} worst_progress={worst_prog:e}");
     assert!(worst < 3e-4, "{worst}");
     assert!(worst_prog < 1e-5, "{worst_prog}");
 }

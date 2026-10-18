@@ -97,6 +97,10 @@ def spline_cases():
                 d = 0.0
             r = S.spline_eval(rig, cps, f32(total), d)
             lines.append("eval " + hx(d) + " => " + hx(*r["pos"], *flat(r["rows"])))
+        for k in range(15):
+            fr = f32(k / 13.0) if k < 14 else f32(1.0)
+            r = S.spline_eval(rig, cps, f32(total), fr, fn=0xA53760)
+            lines.append("evalf " + hx(fr) + " => " + hx(*r["pos"], *flat(r["rows"])))
     return lines
 
 
@@ -235,7 +239,34 @@ def fixedspline_cases():
     return lines
 
 
-FILES = {"world": world_cases, "fspline": fixedspline_cases, "spline": spline_cases, "offset": offset_cases, "lookat": lookat_cases, "thirds": thirds_cases, "damping": damping_cases}
+def follow_cases():
+    rnd = random.Random(19)
+    lines = []
+    for ci, (n, use_pos, pos_on, ttt) in enumerate(((2, 0, 0.0, 1.0), (3, 0, 0.0, 0.5), (5, 0, 0.0, 0.8), (3, 1, 0.37, 1.0), (2, 0, 0.0, 0.3))):
+        pts, rows = [], []
+        p = [rnd.uniform(-20, 20) for _ in range(3)]
+        r = rand_rot(rnd)
+        for _ in range(n):
+            pts.append([f32(v) for v in p])
+            rows.append(r)
+            p = [v + rnd.uniform(-6, 6) for v in p]
+            r = small_turn(r, rnd)
+        segs = [chord_len(pts, i) for i in range(n - 1)] + [0.0]
+        total = f32(sum(segs))
+        cps = [(pts[i], rows[i], f32(segs[i])) for i in range(n)]
+        curve = [f32(k / 9.0) for k in range(10)]
+        if ci == 2:
+            curve = [f32(v) for v in (0.0, 0.05, 0.2, 0.4, 0.5, 0.55, 0.7, 0.9, 0.95, 1.0)]
+        data = {"use_pos": use_pos, "pos_on": f32(pos_on), "animate": 1, "ttt": f32(ttt), "curve": curve, "curve_max": f32(1.0), "curve_scale": f32(1.0)}
+        dts = [f32(1.0 / 60.0)] * int(ttt * 60 * 1.5)
+        outs = S.follow_spline_sequence(S.Rig(), data, cps, total, dts)
+        lines.append("follow %d %s %s %s | %s | %s" % (use_pos, hx(f32(pos_on)), hx(f32(ttt)), hx(total), hx(*curve), " ".join(("cp " + hx(*pos, *flat(rw), sg)).replace(" ", "_") for pos, rw, sg in cps)))
+        for dt, o in zip(dts, outs):
+            lines.append("frame %s => %s %s" % (hx(dt), hx(*read12(o)), hx(o["progress"])))
+    return lines
+
+
+FILES = {"follow": follow_cases, "world": world_cases, "fspline": fixedspline_cases, "spline": spline_cases, "offset": offset_cases, "lookat": lookat_cases, "thirds": thirds_cases, "damping": damping_cases}
 
 
 def main():
