@@ -409,12 +409,10 @@ impl Post {
     /// No-op when a fixed state was chosen with `SS_POST_STATE` or the database is missing.
     pub fn step(&mut self, dt: f32, weights: &PostWeights) {
         let Some(db) = &self.db else { return };
-        let mut at = 0.0;
-        let mut factors = self.machine.step(0.0, weights);
-        while at < dt {
-            let h = (dt - at).min(1.0 / 60.0);
-            factors = self.machine.step(h, weights);
-            at += h;
+        let n = (dt * 60.0).ceil().clamp(1.0, 600.0) as u32;
+        let mut factors = [0.0; 36];
+        for _ in 0..n {
+            factors = self.machine.step(dt / n as f32, weights);
         }
         let order: Vec<(&str, f32)> = (0..36).rev().filter(|&i| factors[i] > 0.0).map(|i| (SLOTS[i], factors[i])).collect();
         let has_cube = |i: usize| self.state_cubes.iter().any(|(n, _)| n == SLOTS[i]);
