@@ -1916,6 +1916,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ss-hud"
+version = "0.1.0"
+dependencies = [
+ "ss-gfx-formats",
+ "ss-gfx-vm",
+]
+
+[[package]]
 name = "ss-level"
 version = "0.1.0"
 dependencies = [
@@ -1983,6 +1991,7 @@ name = "ss-sandbox"
 version = "0.1.0"
 dependencies = [
  "pollster",
+ "ss-ai",
  "ss-assets",
  "ss-camera",
  "ss-driving",
@@ -2029,11 +2038,14 @@ name = "ss-web"
 version = "0.1.0"
 dependencies = [
  "js-sys",
+ "ss-assets",
  "ss-display",
  "ss-engine",
  "ss-game",
  "ss-pad",
  "ss-render",
+ "ss-sandbox",
+ "ssark",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",

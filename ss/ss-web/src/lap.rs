@@ -1,0 +1,321 @@
+//! The first lap (docs/45): a worker owns the level, the simulation and the GPU; the page owns the pickers, the keyboard, the pads and the touch overlay.
+//! The worker reads the four archives with `FileReaderSync` (ranged `Blob.slice`, never a whole file); the page posts one pad snapshot per frame.
+use std::cell::{Cell, RefCell};
+
+use js_sys::{Array, Uint8Array};
+use ss_assets::ark::{ArkSource, Entry, decode_head, head_stored_len};
+use ss_display::RateSetting;
+use ss_engine::{Input, InputState, Pad, PadAxis, PadEvent, button};
+use ss_game::{DisplayHost, DisplayLoop};
+use ss_render::{Renderer, wgpu};
+use ss_sandbox::{Archives, Options, Session, visual::Visual};
+use wasm_bindgen::prelude::*;
+use web_sys::{DedicatedWorkerGlobalScope, File, FileReaderSync, OffscreenCanvas};
+
+use super::{Loop, measure_refresh_mhz, raf, web_caps};
+
+/// One `.ark` over a `File`: the table once, then the stored range of each entry on demand.
+pub struct BlobArk {
+    file: File,
+    reader: FileReaderSync,
+    entries: Vec<Entry>,
+    /// (reads, bytes, milliseconds spent in `FileReaderSync`).
+    reads: Cell<(u64, u64, f64)>,
+}
+
+impl BlobArk {
+    fn open(file: File) -> Result<BlobArk, String> {
+        let reader = FileReaderSync::new().map_err(|e| format!("FileReaderSync: {e:?}"))?;
+        let mut a = BlobArk { file, reader, entries: Vec::new(), reads: Cell::default() };
+        let name = a.file.name();
+        let head = a.bytes(0, ssark::TABLE_START).ok_or_else(|| format!("{name}: no header"))?;
+        let n = u32::from_le_bytes(head[8..12].try_into().map_err(|_| format!("{name}: short header"))?) as usize;
+        let table = a.bytes(0, ssark::TABLE_START + n * ssark::ENTRY_SIZE).ok_or_else(|| format!("{name}: no table"))?;
+        a.entries = ssark::parse_table(&table).ok_or_else(|| format!("{name}: bad table"))?;
+        Ok(a)
+    }
+
+    fn bytes(&self, start: usize, len: usize) -> Option<Vec<u8>> {
+        let t = now_ms();
+        let part = self.file.slice_with_f64_and_f64(start as f64, (start + len) as f64).ok()?;
+        let buf = self.reader.read_as_array_buffer(&part).ok()?;
+        let out = Uint8Array::new(&buf).to_vec();
+        let (n, b, ms) = self.reads.get();
+        self.reads.set((n + 1, b + len as u64, ms + now_ms() - t));
+        Some(out)
+    }
+
+    fn stored(&self, e: &Entry, max: usize) -> Option<Vec<u8>> {
+        let r = ssark::stored_range(e);
+        self.bytes(r.start, (r.end - r.start).min(max))
+    }
+}
+
+impl ArkSource for BlobArk {
+    fn entries(&self) -> &[Entry] {
+        &self.entries
+    }
+
+    fn read(&self, e: &Entry) -> Option<Vec<u8>> {
+        ssark::decode(e, &self.stored(e, usize::MAX)?)
+    }
+
+    fn head(&self, e: &Entry, n: usize) -> Option<Vec<u8>> {
+        decode_head(e, &self.stored(e, head_stored_len(n))?, n)
+    }
+}
+
+fn scope() -> DedicatedWorkerGlobalScope {
+    js_sys::global().unchecked_into()
+}
+
+fn now_ms() -> f64 {
+    scope().performance().map_or(0.0, |p| p.now())
+}
+
+fn say(kind: &str, text: &str) {
+    let m = js_sys::Object::new();
+    let _ = js_sys::Reflect::set(&m, &"type".into(), &kind.into());
+    let _ = js_sys::Reflect::set(&m, &"text".into(), &text.into());
+    let _ = scope().post_message(&m);
+}
+
+fn wasm_mb() -> f64 {
+    wasm_bindgen::memory().unchecked_into::<js_sys::WebAssembly::Memory>().buffer().unchecked_into::<js_sys::ArrayBuffer>().byte_length() as f64 / 1048576.0
+}
+
+struct LapHost {
+    session: Session,
+    visual: Visual,
+    renderer: Renderer,
+    state: InputState,
+    ticks: u64,
+    /// Seconds spent in `DisplayLoop::frame`, newest last (at most `WINDOW` frames).
+    cpu_ms: Vec<f64>,
+    stamps: Vec<f64>,
+}
+
+const WINDOW: usize = 600;
+
+impl DisplayHost for LapHost {
+    fn sleep_ms(&mut self, _: u32) {}
+
+    fn pump(&mut self) {}
+
+    fn update(&mut self, ticks: u32) {
+        self.ticks += u64::from(ticks);
+        let (c, b) = (ss_sandbox::input::controls(&self.state), ss_sandbox::input::buttons(&self.state));
+        for _ in 0..ticks {
+            self.session.tick_with(&c, b);
+        }
+    }
+
+    fn render(&mut self, alpha: f32) {
+        let (cam, car) = self.session.frame(alpha);
+        let visual = &self.visual;
+        self.renderer.render_with(|d, q, view| visual.render(d, q, view, &cam, &car, 0));
+    }
+}
+
+thread_local! {
+    static LAP: RefCell<Option<Loop<LapHost>>> = const { RefCell::new(None) };
+}
+
+fn archives(files: &Array) -> Result<[BlobArk; 4], String> {
+    let mut v = Vec::new();
+    for i in 0..4 {
+        v.push(BlobArk::open(files.get(i).dyn_into::<File>().map_err(|_| format!("file {i} is not a File"))?)?);
+    }
+    v.try_into().map_err(|_| "four archives".to_string())
+}
+
+/// Runs in the worker. `files` is `[resident.ark, <level>.ark, <level>.static.ark, <level>.stream.ark]`; `bc` false drops
+/// `TEXTURE_COMPRESSION_BC` so that the CPU decoders run; `setting` is a display-rate setting. Returns a JSON summary and starts the frame loop.
+#[wasm_bindgen]
+pub async fn lap_start(canvas: OffscreenCanvas, files: Array, level: String, bc: bool, setting: String, backend: String) -> Result<String, JsError> {
+    std::panic::set_hook(Box::new(|i| {
+        web_sys::console::error_1(&i.to_string().into());
+        say("panic", &i.to_string());
+    }));
+    let t0 = now_ms();
+    let fail = |e: String| JsError::new(&e);
+    let [resident, main, statics, stream] = archives(&files).map_err(fail)?;
+    let a = Archives { resident: &resident, main: &main, statics: &statics, stream: &stream };
+    let t_tables = now_ms();
+    say("stage", &format!("tables {:.0} ms", t_tables - t0));
+
+    let (w, h) = (canvas.width(), canvas.height());
+    let backends = match backend.as_str() {
+        "gl" => wgpu::Backends::GL,
+        "webgpu" => wgpu::Backends::BROWSER_WEBGPU,
+        _ => wgpu::Backends::all(),
+    };
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor { backends, ..wgpu::InstanceDescriptor::new_without_display_handle() });
+    let surface = instance.create_surface(wgpu::SurfaceTarget::OffscreenCanvas(canvas)).map_err(|e| JsError::new(&format!("surface: {e}")))?;
+    let adapter = instance
+        .request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() })
+        .await
+        .map_err(|e| JsError::new(&format!("no GPU adapter: {e}")))?;
+    let skip = if bc { wgpu::Features::empty() } else { wgpu::Features::TEXTURE_COMPRESSION_BC };
+    let renderer = Renderer::from_adapter_without(&adapter, surface, w, h, None, true, skip).await.map_err(|e| JsError::new(&e.0))?;
+    let info = format!("{:?}", renderer.adapter_info);
+    let has_bc = renderer.device().features().contains(wgpu::Features::TEXTURE_COMPRESSION_BC);
+    let t_gpu = now_ms();
+    say("stage", &format!("gpu {:.0} ms: {info}", t_gpu - t_tables));
+
+    let options = Options { race: true, level, ..Options::default() };
+    let session = Session::new(&a, &options).map_err(fail)?;
+    let t_sim = now_ms();
+    say("stage", &format!("simulation {:.0} ms", t_sim - t_gpu));
+    let visual = Visual::new(renderer.device(), renderer.queue(), &a, renderer.size(), renderer.format(), &options).await;
+    let t_visual = now_ms();
+    let s = visual.stats.clone();
+    let reads: Vec<(u64, u64, f64)> = [&resident, &main, &statics, &stream].iter().map(|f| f.reads.get()).collect();
+    let mut stats = format!(
+        "{{\"adapter\":{:?},\"bc\":{has_bc},\"tables_ms\":{:.0},\"gpu_ms\":{:.0},\"sim_ms\":{:.0},\"visual_ms\":{:.0},\"models\":{},\"draws\":{},\"pipelines\":{},\"build_errors\":{},\"meshes_skipped\":{},\"textures_requested\":{},\"textures_uploaded\":{},\"first_error\":{:?},\"read_mb\":{:.1},\"reads\":{},\"read_ms\":{:.0},\"wasm_mb\":{:.0}}}",
+        info,
+        t_tables - t0,
+        t_gpu - t_tables,
+        t_sim - t_gpu,
+        t_visual - t_sim,
+        s.models,
+        s.draws,
+        s.pipelines,
+        s.build_errors,
+        s.meshes_skipped,
+        s.textures_requested,
+        s.textures_uploaded,
+        s.first_error.as_deref().unwrap_or(""),
+        reads.iter().map(|r| r.1).sum::<u64>() as f64 / 1048576.0,
+        reads.iter().map(|r| r.0).sum::<u64>(),
+        reads.iter().map(|r| r.2).sum::<f64>(),
+        wasm_mb()
+    );
+    let mhz = measure_refresh_mhz().await;
+    let rate = RateSetting::parse(&setting).map_err(fail)?;
+    let host = LapHost { session, visual, renderer, state: InputState::default(), ticks: 0, cpu_ms: Vec::new(), stamps: Vec::new() };
+    let mut lp = Loop { caps: web_caps(mhz), dloop: DisplayLoop::default(), pacer: None, due: 0.0, last: None, frames: 0, host };
+    let p = lp.apply(rate);
+    stats.pop();
+    stats.push_str(&format!(",\"refresh_mhz\":{mhz},\"plan\":{p:?}}}"));
+    LAP.with(|l| *l.borrow_mut() = Some(lp));
+    let slot: std::rc::Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>> = Default::default();
+    let again = slot.clone();
+    *slot.borrow_mut() = Some(Closure::new(move |t_ms: f64| {
+        LAP.with(|l| {
+            if let Some(l) = l.borrow_mut().as_mut() {
+                let t = now_ms();
+                l.step(t_ms / 1e3);
+                let h = &mut l.host;
+                h.cpu_ms.push(now_ms() - t);
+                h.stamps.push(t_ms);
+                if h.stamps.len() > WINDOW {
+                    h.stamps.remove(0);
+                    h.cpu_ms.remove(0);
+                }
+            }
+        });
+        raf(again.borrow().as_ref().unwrap());
+    }));
+    raf(slot.borrow().as_ref().unwrap());
+    std::mem::forget(slot);
+    Ok(stats)
+}
+
+/// Pad snapshot from the page: 7 floats per pad (buttons, left x y, right x y, left trigger, right trigger).
+#[wasm_bindgen]
+pub fn lap_input(pads: &[f32]) {
+    LAP.with(|l| {
+        if let Some(l) = l.borrow_mut().as_mut() {
+            l.host.state.pads = pads.chunks_exact(7).map(|c| Pad { buttons: c[0] as u32, left: [c[1], c[2]], right: [c[3], c[4]], triggers: [c[5], c[6]] }).collect();
+        }
+    });
+}
+
+#[wasm_bindgen]
+pub fn lap_resize(width: u32, height: u32) {
+    LAP.with(|l| {
+        if let Some(l) = l.borrow_mut().as_mut() {
+            let h = &mut l.host;
+            h.renderer.resize(width, height);
+            h.visual.resize(h.renderer.device(), h.renderer.format(), h.renderer.size());
+        }
+    });
+}
+
+/// JSON: frames, ticks, rates and per-frame cost over the last frames, wasm memory.
+#[wasm_bindgen]
+pub fn lap_stats() -> String {
+    LAP.with(|l| {
+        let l = l.borrow();
+        let Some(l) = l.as_ref() else { return "{}".into() };
+        let h = &l.host;
+        let gaps: Vec<f64> = h.stamps.windows(2).map(|w| w[1] - w[0]).collect();
+        let span = h.stamps.last().zip(h.stamps.first()).map_or(0.0, |(a, b)| a - b);
+        let mut sorted = gaps.clone();
+        sorted.sort_by(f64::total_cmp);
+        let pct = |p: f64| sorted.get(((sorted.len() as f64 * p) as usize).min(sorted.len().saturating_sub(1))).copied().unwrap_or(0.0);
+        let mut cpu = h.cpu_ms.clone();
+        cpu.sort_by(f64::total_cmp);
+        let car = h.session.last.as_ref().map_or(0.0, |t| f64::from(t.report.speed_mph));
+        format!(
+            "{{\"frames\":{},\"ticks\":{},\"fps\":{:.1},\"gap_p50_ms\":{:.1},\"gap_p95_ms\":{:.1},\"gap_max_ms\":{:.1},\"cpu_mean_ms\":{:.2},\"cpu_max_ms\":{:.2},\"speed_mph\":{car:.1},\"wasm_mb\":{:.0}}}",
+            l.frames,
+            h.ticks,
+            if span > 0.0 { (h.stamps.len() - 1) as f64 / span * 1e3 } else { 0.0 },
+            pct(0.5),
+            pct(0.95),
+            sorted.last().copied().unwrap_or(0.0),
+            h.cpu_ms.iter().sum::<f64>() / h.cpu_ms.len().max(1) as f64,
+            cpu.last().copied().unwrap_or(0.0),
+            wasm_mb()
+        )
+    })
+}
+
+const KEYBOARD_PAD: u32 = 1000;
+
+/// Main thread: the keyboard is a virtual pad, as in `ss-native`. Arrows or WASD drive, Space is the handbrake, R rewinds, T respawns.
+#[wasm_bindgen]
+pub fn lap_key(code: &str, down: bool) {
+    let v = if down { 1.0 } else { 0.0 };
+    let axis = |axis, value| PadEvent::Axis { pad: KEYBOARD_PAD, axis, value };
+    let ev = match code {
+        "ArrowLeft" | "KeyA" => axis(PadAxis::LeftX, -v),
+        "ArrowRight" | "KeyD" => axis(PadAxis::LeftX, v),
+        "ArrowUp" | "KeyW" => axis(PadAxis::RightTrigger, v),
+        "ArrowDown" | "KeyS" => axis(PadAxis::LeftTrigger, v),
+        "Space" => PadEvent::Button { pad: KEYBOARD_PAD, mask: button::X, down },
+        "KeyR" => PadEvent::Button { pad: KEYBOARD_PAD, mask: button::Y, down },
+        "KeyT" => PadEvent::Button { pad: KEYBOARD_PAD, mask: button::BACK, down },
+        _ => return,
+    };
+    super::touch::with_input(|i| i.push(ev));
+}
+
+thread_local! {
+    static GILRS: RefCell<Option<ss_pad::Gilrs>> = const { RefCell::new(None) };
+}
+
+/// Main thread, once: opens the Gamepad API backend and declares the keyboard pad.
+#[wasm_bindgen]
+pub fn lap_pads_open() -> bool {
+    super::touch::with_input(|i| i.push(PadEvent::Connected(KEYBOARD_PAD)));
+    let g = ss_pad::open().map_err(|e| web_sys::console::warn_1(&format!("no gamepad backend: {e}").into())).ok();
+    let ok = g.is_some();
+    GILRS.with(|c| *c.borrow_mut() = g);
+    ok
+}
+
+/// Main thread, once per frame: pumps the gamepads, folds keyboard, pads and touch overlay, returns the snapshot for `lap_input`.
+#[wasm_bindgen]
+pub fn lap_pads_poll() -> Vec<f32> {
+    super::touch::with_input(|i| {
+        GILRS.with(|c| {
+            if let Some(g) = c.borrow_mut().as_mut() {
+                ss_pad::pump(g, i);
+            }
+        });
+        i.poll().pads.iter().flat_map(|p| [p.buttons as f32, p.left[0], p.left[1], p.right[0], p.right[1], p.triggers[0], p.triggers[1]]).collect()
+    })
+}

@@ -1,0 +1,87 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ss-web lap</title>
+<style>
+  :root { color-scheme: light dark; --bg: #101216; --fg: #e6e6e6; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px system-ui, sans-serif; }
+  #bar { padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  canvas#c { display: block; width: 100%; max-width: 1280px; aspect-ratio: 16 / 9; background: #000; }
+  pre { margin: 0; padding: 8px 16px; white-space: pre-wrap; font-size: 12px; }
+</style>
+<div id="bar">
+  <button id="pick" hidden>Choose the game folder</button>
+  <label>or folder <input id="dir" type="file" webkitdirectory></label>
+  <label>or the four files <input id="files" type="file" multiple></label>
+  <label>level <input id="level" value="downtown" size="10"></label>
+</div>
+<canvas id="c" width="1280" height="720"></canvas>
+<pre id="stats"></pre>
+<pre id="log">Query: ?level=downtown&bc=0|1&rate=original|match|uncapped|&lt;Hz&gt;&size=1280x720&backend=auto|webgpu|gl. Keys: arrows/WASD, Space, R rewind, T respawn.</pre>
+<script type="module">
+import init, { lap_key, lap_pads_open, lap_pads_poll, touch_start } from "./pkg/ss_web.js";
+
+const q = new URLSearchParams(location.search);
+const $ = (id) => document.getElementById(id);
+const t0 = performance.now();
+const lap = { state: "idle", stats: null, live: null, logs: [], errors: [], heap: 0 };
+window.lap = lap;
+const log = (m) => { const l = `[${((performance.now() - t0) / 1000).toFixed(1)}s] ${m}`; lap.logs.push(l); $("log").textContent += "\n" + l; };
+const fail = (m) => { lap.state = "failed"; log("FAIL " + m); document.title = "FAIL " + m; };
+addEventListener("error", (e) => lap.errors.push(String(e.message)));
+$("level").value = q.get("level") || "downtown";
+const [W, H] = (q.get("size") || "1280x720").split("x").map(Number);
+$("c").width = W; $("c").height = H;
+
+const path = (f) => f.webkitRelativePath || f.name;
+function pick(files, level) {
+  const want = [["data/resident.ark", "resident.ark"], [`levels/${level}.ark`, `${level}.ark`], [`sectors/${level}.static.ark`, `${level}.static.ark`], [`sectors/${level}.stream.ark`, `${level}.stream.ark`]];
+  return want.map(([tail, name]) => files.find((f) => (f.webkitRelativePath ? path(f).endsWith("/" + tail) : f.name === name)));
+}
+
+// File System Access API: a handle walk costs four getFile calls, whatever the size of the folder.
+async function fromHandle(dir, level) {
+  const get = async (p) => { let d = dir; const s = p.split("/"); for (const n of s.slice(0, -1)) d = await d.getDirectoryHandle(n); return (await d.getFileHandle(s.at(-1))).getFile(); };
+  return Promise.all(["data/resident.ark", `data/environments/levels/${level}.ark`, `data/environments/levels/${level}/sectors/${level}.static.ark`, `data/environments/levels/${level}/sectors/${level}.stream.ark`].map(get));
+}
+
+let worker;
+async function run(files, level) {
+  if (lap.state !== "idle") return;
+  if (files.some((f) => !f)) return fail(`archives missing for level ${level}`);
+  lap.state = "loading";
+  log(`archives: ${files.map((f) => `${f.name} ${(f.size / 1048576).toFixed(0)} MB`).join(", ")}`);
+  await init();
+  lap_pads_open();
+  touch_start(false);
+  worker = new Worker("./lap-worker.js", { type: "module" });
+  worker.onerror = (e) => fail("worker: " + e.message);
+  worker.onmessage = ({ data: m }) => {
+    if (m.type === "stage") log(m.text);
+    else if (m.type === "panic") { lap.errors.push(m.text); log("PANIC " + m.text); }
+    else if (m.type === "error") fail(m.text);
+    else if (m.type === "started") {
+      lap.stats = JSON.parse(m.stats); lap.state = "running"; lap.loadMs = performance.now() - t0;
+      log("started " + m.stats); document.title = "DONE";
+      setInterval(() => worker.postMessage({ type: "stats" }), 1000);
+    } else if (m.type === "stats") { lap.live = JSON.parse(m.json); lap.heap = m.heap; $("stats").textContent = m.json; }
+  };
+  const off = $("c").transferControlToOffscreen();
+  worker.postMessage({ type: "start", canvas: off, files, level, bc: q.get("bc") !== "0", rate: q.get("rate") || "original", backend: q.get("backend") || "auto" }, [off]);
+  const frame = () => { const pads = lap_pads_poll(); worker.postMessage({ type: "input", pads }, [pads.buffer]); requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
+}
+
+for (const ev of ["keydown", "keyup"]) addEventListener(ev, (e) => {
+  if (e.repeat) return;
+  lap_key(e.code, ev === "keydown");
+  if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
+});
+$("files").onchange = (e) => run(pick([...e.target.files], $("level").value), $("level").value);
+$("dir").onchange = (e) => run(pick([...e.target.files], $("level").value), $("level").value);
+if (window.showDirectoryPicker) {
+  $("pick").hidden = false;
+  $("pick").onclick = async () => {
+    try { const d = await showDirectoryPicker({ id: "split-second", mode: "read" }); run(await fromHandle(d, $("level").value), $("level").value); }
+    catch (e) { log("picker: " + e.name + ": " + e.message); }
+  };
+}
+</script>

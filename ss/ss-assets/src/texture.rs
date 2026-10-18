@@ -14,7 +14,7 @@
 //! ```
 //! DDS: 128-byte header (`DDS ` + 124), then for each layer (6 for a cube map) its mip chain, which is the layout of
 //! wgpu `TextureDataOrder::LayerMajor`. Block-compressed mips are rounded up to 4x4 blocks (see [`Mip`]); BC formats
-//! need the `TEXTURE_COMPRESSION_BC` feature, often missing on WebGL2: there is no CPU decoder yet.
+//! need the `TEXTURE_COMPRESSION_BC` feature, often missing on WebGL2: `bcdecode` is the CPU fallback.
 use crate::bytes::{err, need, u32_at};
 use crate::Result;
 use std::ops::Range;

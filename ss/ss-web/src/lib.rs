@@ -3,6 +3,7 @@
 
 use std::{cell::RefCell, ops::Range, rc::Rc};
 
+mod lap;
 mod touch;
 
 use ss_display::{Caps, Pacer, Pacing, PresentMode, RateSetting};
@@ -12,6 +13,7 @@ use ss_render::{Renderer, wgpu};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{Blob, File, HtmlCanvasElement};
+
 
 /// Files picked by the user (`<input type=file>` or File System Access API), read via `Blob.slice`.
 pub struct BlobStorage(pub Vec<File>);
@@ -55,8 +57,14 @@ pub fn resize(width: u32, height: u32) {
     });
 }
 
+/// `requestAnimationFrame` of the page, or of the dedicated worker that owns an `OffscreenCanvas`.
 fn raf(cb: &Closure<dyn FnMut(f64)>) {
-    web_sys::window().unwrap().request_animation_frame(cb.as_ref().unchecked_ref()).unwrap();
+    let f = cb.as_ref().unchecked_ref();
+    match web_sys::window() {
+        Some(w) => w.request_animation_frame(f),
+        None => js_sys::global().unchecked_into::<web_sys::DedicatedWorkerGlobalScope>().request_animation_frame(f),
+    }
+    .unwrap();
 }
 
 /// Measured `requestAnimationFrame` cadence in mHz over 30 frames; 0 when it cannot be estimated.
@@ -130,17 +138,17 @@ impl DisplayHost for Host {
     }
 }
 
-struct Loop {
+struct Loop<H = Host> {
     caps: Caps,
     dloop: DisplayLoop,
     pacer: Option<(Pacer, f64)>,
     due: f64,
     last: Option<f64>,
     frames: u64,
-    host: Host,
+    host: H,
 }
 
-impl Loop {
+impl<H: DisplayHost> Loop<H> {
     fn apply(&mut self, setting: RateSetting) -> String {
         let plan = ss_display::plan(setting, &self.caps);
         self.dloop = DisplayLoop::new(DisplayRate::for_target(plan.target_hz));

@@ -12,8 +12,11 @@ ss-render = { path = "../ss-render" }
 ss-display = { path = "../ss-display" }
 ss-game = { path = "../ss-game" }
 ss-pad = { path = "../ss-pad" }
+ss-sandbox = { path = "../ss-sandbox" }
+ss-assets = { path = "../ss-assets" }
+ssark.workspace = true
 wgpu.workspace = true
 js-sys = "0.3"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Window", "Document", "HtmlCanvasElement", "File", "Blob", "console", "HtmlElement", "Element", "CssStyleDeclaration", "CanvasRenderingContext2d", "PointerEvent", "MouseEvent", "Event", "EventTarget", "MediaQueryList", "Navigator", "Node"] }
+web-sys = { version = "0.3", features = ["Window", "Document", "HtmlCanvasElement", "File", "Blob", "console", "HtmlElement", "Element", "CssStyleDeclaration", "CanvasRenderingContext2d", "PointerEvent", "MouseEvent", "Event", "EventTarget", "MediaQueryList", "Navigator", "Node", "FileReaderSync", "OffscreenCanvas", "DedicatedWorkerGlobalScope", "WorkerGlobalScope", "Performance"] }

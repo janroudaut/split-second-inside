@@ -23,13 +23,14 @@ fn format(f: PixelFormat) -> wgpu::TextureFormat {
     }
 }
 
-/// `None` when the device cannot hold the image: block-compressed without `TEXTURE_COMPRESSION_BC`, a compressed base level that is
-/// not a multiple of 4, or a compressed volume (no CPU decoder yet).
+/// `None` when the device cannot hold the image: a compressed base level that is not a multiple of 4, or a compressed volume.
+/// Without `TEXTURE_COMPRESSION_BC` the blocks are decoded on the CPU into `Rgba8Unorm` (`ss_assets::bcdecode`).
 pub async fn upload(device: &wgpu::Device, queue: &wgpu::Queue, d: &Dds<'_>) -> Option<GpuTexture> {
     let compressed = d.format.is_compressed();
-    if compressed && (!device.features().contains(wgpu::Features::TEXTURE_COMPRESSION_BC) || d.width % 4 != 0 || d.height % 4 != 0 || d.dim == Dim::Volume) {
+    if compressed && (d.width % 4 != 0 || d.height % 4 != 0 || d.dim == Dim::Volume) {
         return None;
     }
+    let cpu = compressed && !device.features().contains(wgpu::Features::TEXTURE_COMPRESSION_BC);
     let (dimension, view_dim, depth_or_array_layers, kind) = match d.dim {
         Dim::D2 => (wgpu::TextureDimension::D2, wgpu::TextureViewDimension::D2, 1, SamplerKind::Dim2),
         Dim::Cube => (wgpu::TextureDimension::D2, wgpu::TextureViewDimension::Cube, 6, SamplerKind::Cube),
@@ -38,6 +39,7 @@ pub async fn upload(device: &wgpu::Device, queue: &wgpu::Queue, d: &Dds<'_>) -> 
     if d.mip_count > 32 - d.width.max(d.height).max(d.depth).leading_zeros() {
         return None;
     }
+    let decoded = if cpu { Some(decode_all(d)?) } else { None };
     let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
     let t = device.create_texture_with_data(
         queue,
@@ -47,15 +49,26 @@ pub async fn upload(device: &wgpu::Device, queue: &wgpu::Queue, d: &Dds<'_>) -> 
             mip_level_count: d.mip_count,
             sample_count: 1,
             dimension,
-            format: format(d.format),
+            format: if cpu { wgpu::TextureFormat::Rgba8Unorm } else { format(d.format) },
             usage: wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
         },
         wgpu::util::TextureDataOrder::LayerMajor,
-        d.payload,
+        decoded.as_deref().unwrap_or(d.payload),
     );
     let view = t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(view_dim), ..Default::default() });
     scope.pop().await.is_none().then_some(GpuTexture { view, kind })
+}
+
+/// Every (layer, mip) of `d` as RGBA8, in the `LayerMajor` order of `create_texture_with_data`.
+fn decode_all(d: &Dds<'_>) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    for layer in 0..d.layers() {
+        for (level, m) in d.mips().iter().enumerate() {
+            out.extend(ss_assets::bcdecode::decode(d.format, m.width, m.height, d.subresource(layer, level as u32)?)?);
+        }
+    }
+    Some(out)
 }
 
 fn address(raw: u32) -> wgpu::AddressMode {

@@ -59,8 +59,13 @@ impl Renderer {
 
     /// `full`: the adapter's own limits and its BC texture compression instead of the WebGL2-class limits (the scene renderer needs them).
     pub async fn from_adapter_with(adapter: &wgpu::Adapter, surface: wgpu::Surface<'static>, width: u32, height: u32, present_mode: Option<wgpu::PresentMode>, full: bool) -> Result<Self, RenderError> {
+        Self::from_adapter_without(adapter, surface, width, height, present_mode, full, wgpu::Features::empty()).await
+    }
+
+    /// As `from_adapter_with`, leaving out the `skip` features (forces the CPU texture fallback by skipping `TEXTURE_COMPRESSION_BC`).
+    pub async fn from_adapter_without(adapter: &wgpu::Adapter, surface: wgpu::Surface<'static>, width: u32, height: u32, present_mode: Option<wgpu::PresentMode>, full: bool, skip: wgpu::Features) -> Result<Self, RenderError> {
         let (required_limits, required_features) = if full {
-            (adapter.limits(), adapter.features() & (wgpu::Features::TEXTURE_COMPRESSION_BC | wgpu::Features::FLOAT32_FILTERABLE))
+            (adapter.limits(), adapter.features() & (wgpu::Features::TEXTURE_COMPRESSION_BC | wgpu::Features::FLOAT32_FILTERABLE) & !skip)
         } else {
             (wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits()), wgpu::Features::empty())
         };

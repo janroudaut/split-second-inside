@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 pub mod ark;
+pub mod bcdecode;
 pub mod deform;
 pub mod level;
 pub mod model;
