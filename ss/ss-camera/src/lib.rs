@@ -8,6 +8,7 @@ pub mod bonnet_params;
 pub mod bumper_params;
 pub mod camera;
 pub mod chase;
+pub mod chase_events;
 pub mod chase_params;
 pub mod curve;
 pub mod director;
@@ -20,6 +21,7 @@ pub mod rig;
 pub mod seq;
 pub mod spline;
 pub mod subject;
+pub mod takedown;
 
 pub use camera::Camera;
 pub use curve::Curve;

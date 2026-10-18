@@ -7,6 +7,7 @@
 //! Not ported (documented, `docs/27` section 8.6): the camera collision against the world (0xa87b90, a Havok shape query), the
 //! collision / powerplay / nemesis shakes and bump springs when their events fire, free look, look back, the landing spring.
 
+use crate::chase_events::{shake_params, shake_position, shake_roll, Inputs};
 use crate::chase_params::ChaseParams;
 use crate::math::V3;
 use crate::noise;
@@ -18,7 +19,7 @@ pub const DEG2RAD: f32 = 0.017453292; // 0xba4c8c
 pub const RAD2DEG: f32 = 57.295776; // 0xbb8da0
 /// m/s to the mph of the original (0xbb7cc4).
 pub const MPH: f32 = 2.2374146;
-const EPS: f32 = 1.0e-6; // 0xc5deec
+pub(crate) const EPS: f32 = 1.0e-6; // 0xc5deec
 
 /// The vehicle snapshot the camera reads through the `cVehicleSubject` getters (vtable 0xc5a15c, filled by 0xa81c60 from the
 /// vehicle at `veh+0x1754..`). Field comments give the offset in the subject object.
@@ -128,7 +129,7 @@ impl State {
 }
 
 /// Transcendentals as the x87 computes them: in double precision, rounded to binary32.
-trait X87: Sized {
+pub(crate) trait X87: Sized {
     fn sin_x(self) -> f32;
     fn cos_x(self) -> f32;
     fn tan_x(self) -> f32;
@@ -158,7 +159,7 @@ impl X87 for f32 {
     }
 }
 
-fn clamp_unit(x: f32) -> f32 {
+pub(crate) fn clamp_unit(x: f32) -> f32 {
     if -1.0 > x {
         -1.0
     } else if x > 1.0 {
@@ -249,7 +250,7 @@ fn course_follow(st: &mut State, dt: f32, subj: &Subject, p: &ChaseParams) -> Op
 /// The simple spring-damper (`cSpring`, 0x24 bytes) used by the speed and landing springs. Layout at `b`:
 /// `+0` 1/mass `+4` stiffness `+8` damping `+0xc` max displacement `+0x10` max velocity `+0x14` rest `+0x18` force
 /// `+0x1c` position `+0x20` velocity.
-mod spring {
+pub(crate) mod spring {
     use super::State;
 
     /// 0xb20600
@@ -469,10 +470,10 @@ fn elevation_position(st: &mut State, dt: f32, subj: &Subject, p: &ChaseParams, 
     vec[2] += dist;
 }
 
-type M3 = [V3; 3];
+pub(crate) type M3 = [V3; 3];
 
 /// 0x5768a0: the matrix of a rotation by `th` about the unit `a`, for row vectors (`v' = v M`).
-fn axis_angle(a: V3, th: f32) -> M3 {
+pub(crate) fn axis_angle(a: V3, th: f32) -> M3 {
     let (c, s) = (th.cos_x(), th.sin_x());
     let m = |i: usize, j: usize| a[i] * a[j] - a[i] * a[j] * c;
     [
@@ -483,12 +484,12 @@ fn axis_angle(a: V3, th: f32) -> M3 {
 }
 
 /// 0x577190: rotation about x for row vectors.
-fn rot_x(th: f32) -> M3 {
+pub(crate) fn rot_x(th: f32) -> M3 {
     let (c, s) = (th.cos_x(), th.sin_x());
     [[1.0, 0.0, 0.0], [0.0, c, s], [0.0, -s, c]]
 }
 
-fn vm(v: V3, m: &M3) -> V3 {
+pub(crate) fn vm(v: V3, m: &M3) -> V3 {
     [
         v[0] * m[0][0] + v[1] * m[1][0] + v[2] * m[2][0],
         v[0] * m[0][1] + v[1] * m[1][1] + v[2] * m[2][1],
@@ -497,7 +498,7 @@ fn vm(v: V3, m: &M3) -> V3 {
 }
 
 /// `a b` for row vectors (a is applied first).
-fn mm(a: &M3, b: &M3) -> M3 {
+pub(crate) fn mm(a: &M3, b: &M3) -> M3 {
     [vm(a[0], b), vm(a[1], b), vm(a[2], b)]
 }
 
@@ -517,9 +518,10 @@ struct PoseIn {
     landing_pitch: f32,
 }
 
-/// The pose of the camera from the view vector: look basis, roll, pitch spring, the speed shake as a rotation about a pivot ahead of
-/// the camera, the bump and landing springs (0xa89240 after the vertical smoothing, 0xaaceb0, 0xa88820).
-fn pose(subj: &Subject, i: &PoseIn, cam: &mut Camera) {
+/// The pose of the camera from the view vector up to and including the speed shake (0xa89240 after the vertical smoothing,
+/// 0xaaceb0): look basis, roll, pitch spring, the shake as a rotation about a pivot ahead of the camera. Returns the position and
+/// the orientation.
+fn pose_base(i: &PoseIn) -> (V3, M3) {
     let v = i.view;
     let vr = [i.look_sin * v[2] + i.look_cos * v[0], v[1], i.look_cos * v[2] - i.look_sin * v[0]];
     let inv = 1.0 / (vr[0] * vr[0] + vr[1] * vr[1] + vr[2] * vr[2]).sqrt();
@@ -539,12 +541,16 @@ fn pose(subj: &Subject, i: &PoseIn, cam: &mut Camera) {
     let q = [i.pos[0] + b2[2][0] * i.pivot, i.pos[1] + b2[2][1] * i.pivot, i.pos[2] + b2[2][2] * i.pivot];
     let local = vm([0.0, 0.0, -i.pivot], &s);
     let p3 = vm(local, &b2);
-    let mut p = [q[0] + p3[0], q[1] + p3[1], q[2] + p3[2]];
+    ([q[0] + p3[0], q[1] + p3[1], q[2] + p3[2]], b3)
+}
+
+/// The landing spring (0xa88820: the camera drops with the car's air time, pitched by `landing_pitch`) and the bump springs.
+fn pose_end(subj: &Subject, i: &PoseIn, mut p: V3, b3: M3, cam: &mut Camera) {
+    p[1] += i.landing;
+    let b4 = mm(&rot_x(i.landing_pitch), &b3);
     for k in 0..3 {
         p[k] += subj.rot[1][k] * i.bump[0] + subj.rot[2][k] * i.bump[1];
     }
-    p[1] += i.landing;
-    let b4 = mm(&rot_x(i.landing_pitch), &b3);
     cam.pos = p;
     cam.basis = b4;
 }
@@ -576,7 +582,7 @@ fn vertical_fraction(subj: &Subject, vp: &crate::chase_params::VerticalPositionC
     }
 }
 
-fn wrap_pm_pi(mut x: f32) -> f32 {
+pub(crate) fn wrap_pm_pi(mut x: f32) -> f32 {
     if -PI > x {
         x += TWO_PI;
     } else if x > PI {
@@ -585,7 +591,7 @@ fn wrap_pm_pi(mut x: f32) -> f32 {
     x
 }
 
-fn wrap_2pi(mut x: f32) -> f32 {
+pub(crate) fn wrap_2pi(mut x: f32) -> f32 {
     while 0.0 > x {
         x += TWO_PI;
     }
@@ -596,7 +602,7 @@ fn wrap_2pi(mut x: f32) -> f32 {
 }
 
 /// `std::max(1, x)` as the executable's look-yaw and roll fractions are written (their `min` picks the larger operand).
-fn max1(x: f32) -> f32 {
+pub(crate) fn max1(x: f32) -> f32 {
     if 1.0 > x {
         1.0
     } else {
@@ -604,7 +610,7 @@ fn max1(x: f32) -> f32 {
     }
 }
 
-fn min1(x: f32) -> f32 {
+pub(crate) fn min1(x: f32) -> f32 {
     if x > 1.0 {
         1.0
     } else {
@@ -613,7 +619,7 @@ fn min1(x: f32) -> f32 {
 }
 
 /// 0x4496d0
-fn sign(x: f32) -> f32 {
+pub(crate) fn sign(x: f32) -> f32 {
     if 0.0 > x {
         -1.0
     } else {
@@ -655,7 +661,13 @@ impl ChaseCamera {
 
     /// Activation (0xa87ad0): the camera snaps behind the car (0xa87040), runs one update of 1/60 s, and clears the roll and the springs.
     pub fn reset(&mut self, subj: &Subject, cam: &mut Camera) {
+        self.reset_with(subj, &Inputs::default(), cam);
+    }
+
+    /// `reset` with the camera-object inputs in place.
+    pub fn reset_with(&mut self, subj: &Subject, inp: &Inputs, cam: &mut Camera) {
         self.st = State::new();
+        inp.apply(&mut self.st);
         let p = &self.params;
         let st = &mut self.st;
         let dt = 1.0 / 60.0;
@@ -696,7 +708,7 @@ impl ChaseCamera {
         }
         st.set_w(0x2cc, 5);
         let _ = dir;
-        self.update(dt, subj, cam);
+        self.update_with(dt, subj, inp, cam);
         let st = &mut self.st;
         st.set_f(0x210, 0.0);
         for b in [0x138, 0x15c, 0x180, 0x1b8, 0x1dc] {
@@ -711,8 +723,14 @@ impl ChaseCamera {
 
     /// 0xa89240, ground path with the idle events.
     pub fn update(&mut self, dt: f32, subj: &Subject, cam: &mut Camera) {
+        self.update_with(dt, subj, &Inputs::default(), cam);
+    }
+
+    /// `update` with the camera-object inputs (`Inputs`) the game writes before each update.
+    pub fn update_with(&mut self, dt: f32, subj: &Subject, inp: &Inputs, cam: &mut Camera) {
         let p = &self.params;
         let st = &mut self.st;
+        inp.apply(st);
         // course and yaw (0xaabef0, 0xaaace0, 0xaac3f0)
         let Some((dir, mut ang)) = course_follow(st, dt, subj, p) else { return };
         if subj.drifting {
@@ -840,9 +858,20 @@ impl ChaseCamera {
         let prox_f = ((np.focal_point_height_offset * ratio - st.f(0x39c)) * np.focal_point_height_damping) + st.f(0x39c);
         st.set_f(0x39c, prox_f);
         let fp = &p.focal_point;
-        let vx = ((subj.rot[0][0] * 0.0 + dir[0] * fp.distance) + subj.pos[0]) - pos[0];
-        let vy = (subj.pos[1] + ((fp.height + extra) + prox_f)) - y;
-        let vz = (subj.pos[2] + (subj.rot[0][2] * 0.0 + dir[2] * fp.distance)) - pos[2];
+        let focal = [
+            (subj.rot[0][0] * 0.0 + dir[0] * fp.distance) + subj.pos[0],
+            subj.pos[1] + ((fp.height + extra) + prox_f),
+            subj.pos[2] + (subj.rot[0][2] * 0.0 + dir[2] * fp.distance),
+        ];
+        let mut cpos = [pos[0], y, pos[2]];
+        let prev_basis = cam.basis;
+        for kind in 0..3 {
+            if kind == 1 && subj.drifting {
+                continue;
+            }
+            shake_position(st, dt, subj, kind, shake_params(p, kind), &mut cpos, &prev_basis, focal);
+        }
+        let (vx, vy, vz) = (focal[0] - cpos[0], focal[1] - cpos[1], focal[2] - cpos[2]);
 
         // look-ahead yaw into the turn (LookYaw)
         let ly = &p.look_yaw;
@@ -963,7 +992,7 @@ impl ChaseCamera {
             noise::fbm_plain(phase + 40.0, persistence, sk.number_of_octaves) * amp_rad,
         ];
         let i = PoseIn {
-            pos: [pos[0], y, pos[2]],
+            pos: cpos,
             view: [vx, vy, vz],
             look_sin: look_yaw.sin_x(),
             look_cos: look_yaw.cos_x(),
@@ -975,7 +1004,14 @@ impl ChaseCamera {
             landing: st.f(0x19c),
             landing_pitch: ls.rest_length_to_pitch * st.f(0x19c),
         };
-        pose(subj, &i, cam);
+        let (pp, mut b3) = pose_base(&i);
+        for kind in 0..3 {
+            if kind == 1 && subj.drifting {
+                continue;
+            }
+            shake_roll(st, kind, &p.shake_collisions_car, &mut b3);
+        }
+        pose_end(subj, &i, pp, b3, cam);
         let _ = pitch;
     }
 }

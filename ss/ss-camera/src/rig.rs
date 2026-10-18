@@ -98,6 +98,8 @@ pub struct Library {
     splines: HashMap<u32, Spline>,
     /// Sequence groups per source file: several files define the same sequence name and the cascade picks one.
     pub sequences: Vec<Vec<Group>>,
+    /// `/CameraDirector/TakeDownSequences/...` groups per source file (the takedown director, `takedown.rs`).
+    pub takedowns: Vec<Vec<Group>>,
 }
 
 fn configure<T: Default>(g: &Group, set: impl Fn(&mut T, &str, &Value) -> bool) -> T {
@@ -116,12 +118,18 @@ impl Library {
     /// A `.params` text: `Cameras/Data/<n>.params` groups feed the cameras, `/CameraDirector/PowerplaySequenceDirector/...` the sequences.
     pub fn add_params(&mut self, text: &str) {
         let mut seqs = Vec::new();
+        let mut downs = Vec::new();
         for g in params_text::parse(text) {
             if let Some(n) = g.path.strip_prefix("Cameras/Data/").or_else(|| g.path.strip_prefix("/Cameras/Data/")) {
                 self.data.insert(n.to_string(), g);
             } else if g.path.contains("PowerplaySequenceDirector/") {
                 seqs.push(g);
+            } else if g.path.contains("/TakeDownSequences/") {
+                downs.push(g);
             }
+        }
+        if !downs.is_empty() {
+            self.takedowns.push(downs);
         }
         if !seqs.is_empty() {
             self.sequences.push(seqs);
