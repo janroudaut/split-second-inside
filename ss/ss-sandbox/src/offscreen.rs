@@ -53,6 +53,8 @@ struct Host<'a> {
     pp_view: Option<crate::powerplay::View>,
     frame: u32,
     prev: Option<Vec<u8>>,
+    /// `SS_BENCH=1`: every frame is rendered and nothing is read back; the run prints the mean frame time (native only).
+    bench: bool,
     shots: Vec<Shot>,
 }
 
@@ -75,6 +77,12 @@ impl DisplayHost for Host<'_> {
         self.frame += 1;
         if let (Some(h), Some(d)) = (&mut self.hud, self.session.sim.hud()) {
             h.update(&d, 1.0 / f64::from(self.cfg.hz));
+        }
+        if self.bench {
+            let (cam, car) = self.session.frame(alpha);
+            let view = self.target.create_view(&Default::default());
+            self.visual.render(self.device, self.queue, &view, &cam, &car, self.cfg.view);
+            return;
         }
         if self.frame % self.cfg.every.max(1) != 0 && self.frame != self.cfg.frames {
             return;
@@ -124,10 +132,24 @@ pub async fn run_with(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'
     });
     let stats = visual.stats.clone();
     let hud = if cfg.hud { Some(crate::hud::HudLayer::new(device, format, a.resident, ss_hud::feed::Labels::french())?) } else { None };
-    let mut host = Host { device, queue, session, visual, target, script, cfg, hud, pp_view, frame: 0, prev: None, shots: Vec::new() };
+    let mut host = Host { device, queue, session, visual, target, script, cfg, hud, pp_view, frame: 0, prev: None, bench: std::env::var_os("SS_BENCH").is_some(), shots: Vec::new() };
     let mut lp = DisplayLoop::new(cfg.rate);
+    #[cfg(not(target_arch = "wasm32"))]
+    let mut started = None;
     while host.frame < cfg.frames {
+        #[cfg(not(target_arch = "wasm32"))]
+        if host.bench && host.frame == 20 && started.is_none() {
+            let _ = device.poll(wgpu::PollType::wait_indefinitely());
+            started = Some(std::time::Instant::now());
+        }
         lp.frame(1.0 / cfg.hz, TICK_RATE_MAX, &mut host);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(t) = started {
+        let _ = device.poll(wgpu::PollType::wait_indefinitely());
+        let n = cfg.frames - 20;
+        let ms = t.elapsed().as_secs_f64() * 1e3 / f64::from(n);
+        eprintln!("bench {}x{}: {n} frames, {ms:.2} ms per frame, {:.1} fps (simulation included, nothing read back)", cfg.size.0, cfg.size.1, 1e3 / ms);
     }
     Ok(Output { stats, shots: host.shots })
 }

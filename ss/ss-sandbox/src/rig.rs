@@ -51,17 +51,32 @@ pub fn travel(rotation: f32, elevation: f32) -> [f32; 3] {
 }
 
 impl Rig {
-    /// The first rig named for (`level`, `subtrack`) in `subtracklightrigs.txt` (`level:A:rig`, several lines per subtrack are time-of-day variants)
-    /// whose file is in the level archive; `SS_RIG=<name>` picks one of them.
-    pub fn name_for(a: &Archives, level: &str, subtrack: char) -> Option<String> {
-        let t = entry(a.resident, "environments/subtracklightrigs.txt")?;
-        String::from_utf8_lossy(&t).lines().find_map(|l| {
-            let mut it = l.trim().split(':');
-            let (lv, sub, rig) = (it.next()?, it.next()?, it.next()?);
-            let wanted = lv.eq_ignore_ascii_case(level) && sub.eq_ignore_ascii_case(&subtrack.to_string());
+    /// The lines of `level` in `subtracklightrigs.txt`: (subtrack, rig), in file order.
+    fn lines(a: &Archives, level: &str) -> Vec<(char, String)> {
+        let Some(t) = entry(a.resident, "environments/subtracklightrigs.txt") else { return Vec::new() };
+        String::from_utf8_lossy(&t)
+            .lines()
+            .filter_map(|l| {
+                let mut it = l.trim().split(':');
+                let (lv, sub, rig) = (it.next()?, it.next()?, it.next()?);
+                (lv.eq_ignore_ascii_case(level)).then(|| (sub.chars().next().unwrap_or('A').to_ascii_uppercase(), rig.to_owned()))
+            })
+            .collect()
+    }
+
+    /// Index among the lines of `level` of the first rig named for (`level`, `subtrack`) (`level:A:rig`, several lines per subtrack are time-of-day
+    /// variants) whose file is in the level archive; `SS_RIG=<name>` picks one of them. The sector models `<sector>_rig<k>` are indexed the same way
+    /// (docs/37 section 7).
+    pub fn index_for(a: &Archives, level: &str, subtrack: char) -> Option<usize> {
+        Rig::lines(a, level).iter().position(|(sub, rig)| {
             let chosen = std::env::var("SS_RIG").map_or(true, |r| r.eq_ignore_ascii_case(rig));
-            (wanted && chosen && entry(a.main, &format!("lightrigs/{rig}/{rig}.params")).is_some()).then(|| rig.to_owned())
+            sub.eq_ignore_ascii_case(&subtrack) && chosen && entry(a.main, &format!("lightrigs/{rig}/{rig}.params")).is_some()
         })
+    }
+
+    /// The first rig named for (`level`, `subtrack`): see [`Rig::index_for`].
+    pub fn name_for(a: &Archives, level: &str, subtrack: char) -> Option<String> {
+        Rig::index_for(a, level, subtrack).map(|i| Rig::lines(a, level)[i].1.clone())
     }
 
     pub fn load(a: &Archives, level: &str, subtrack: char) -> Option<Rig> {

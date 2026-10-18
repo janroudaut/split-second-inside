@@ -2,6 +2,7 @@
 use crate::archives::Archives;
 use crate::rig::{self, Rig};
 use crate::post::Post;
+use crate::sectors::LevelSectors;
 use crate::sim::Options;
 use std::cell::RefCell;
 use crate::chase;
@@ -11,7 +12,8 @@ use ss_assets::model::{Model, StreamLoc};
 use ss_materials::Library;
 use ss_scene::lighting::{LightPass, ShadowFrame};
 use ss_scene::shadow::{self, ShadowTargets};
-use ss_scene::{Scene, Targets, TextureLoader};
+use ss_scene::visibility::SectorMap;
+use ss_scene::{ModelTag, Scene, Targets, TextureLoader, TierRule};
 use wgpu::util::DeviceExt;
 
 #[derive(Clone, Debug, Default)]
@@ -32,6 +34,8 @@ pub type ViewMode = u32;
 
 pub struct Visual {
     pub level: Scene,
+    /// The visibility rule of the level's sectors (docs/37 section 7); `None` draws every model of the scene.
+    sectors: Option<SectorMap>,
     /// The car body, placed as a whole by the car matrix; `None` when the model does not load.
     car_body: Option<Scene>,
     /// One scene per wheel (front +x, front -x, rear +x, rear -x); the model is shared by the two wheels of an axle.
@@ -49,6 +53,7 @@ pub struct Visual {
     post: Option<RefCell<Post>>,
     format: wgpu::TextureFormat,
     pub stats: LoadStats,
+    prof: Option<crate::prof::Prof>,
     /// Powerplays (docs/46), off unless a caller sets it.
     pub powerplay: Option<crate::powerplay::Layer>,
 }
@@ -87,6 +92,49 @@ async fn add_all(scene: &mut Scene, device: &wgpu::Device, queue: &wgpu::Queue, 
         any |= r.draws > 0;
     }
     any
+}
+
+/// The static models of the light rig `ls.rig`, tagged with their sector and tier (docs/37 section 7). Returns the box of the models of each sector.
+#[allow(clippy::too_many_arguments)]
+async fn add_sectors(scene: &mut Scene, device: &wgpu::Device, queue: &wgpu::Queue, tex: &dyn TextureLoader, models: &dyn ArkSource, streams: &dyn ArkSource, libs: &[&Library], ls: &LevelSectors, stats: &mut LoadStats) -> Vec<Option<([f32; 3], [f32; 3])>> {
+    let mut boxes: Vec<Option<([f32; 3], [f32; 3])>> = vec![None; ls.info.sectors.len()];
+    let mut order: Vec<(u32, &crate::sectors::Member)> = ls.models.iter().map(|(h, m)| (*h, m)).collect();
+    order.sort_by_key(|(h, m)| (m.sector, m.md, *h));
+    for (h, member) in order {
+        let Some(e) = find(models.entries(), h).filter(|e| e.stored > 0) else { continue };
+        let Some(d) = models.read(e) else { continue };
+        let Ok(m) = Model::parse(&d) else { continue };
+        let bin;
+        let st: &[u8] = match m.stream_loc(&d) {
+            StreamLoc::Internal(s) => &d[s..],
+            StreamLoc::External => match find(streams.entries(), stream_hash(e.hash)).and_then(|be| streams.read(be)) {
+                Some(b) => {
+                    bin = b;
+                    &bin[12..]
+                }
+                None => continue,
+            },
+            StreamLoc::None => continue,
+        };
+        let b = boxes[member.sector].get_or_insert(([f32::MAX; 3], [f32::MIN; 3]));
+        for n in &m.nodes {
+            for j in 0..3 {
+                b.0[j] = b.0[j].min(n.min[j]);
+                b.1[j] = b.1[j].max(n.max[j]);
+            }
+        }
+        let tiers = if member.md { TierRule::ByBound([ss_scene::visibility::TIER_MID, ss_scene::visibility::TIER_DETAIL, 0, 0, 0, 0, 0, 0]) } else { TierRule::All(ss_scene::visibility::TIER_LOW) };
+        let r = scene.add_model_tagged(device, Some((queue, tex)), &m, st, libs, 1, Some(ModelTag { sector: member.sector as u32, tiers })).await;
+        stats.models += 1;
+        stats.draws += r.draws;
+        stats.meshes_skipped += r.meshes_skipped;
+        stats.missing_material += r.missing_material;
+        stats.build_errors += r.build_errors.len();
+        if stats.first_error.is_none() {
+            stats.first_error = r.build_errors.into_iter().next();
+        }
+    }
+    boxes
 }
 
 /// Body model of the car on the grid (docs/40 section 2): `vehicles/bodies/<car>/<car>_high.model` with the cage points of `<car>.deform`,
@@ -265,7 +313,21 @@ impl Visual {
         let mut level = Scene::new(device, queue);
         level.set_engine_constant("gbuffer_MotionID", &MOTION_ID);
         level.set_engine_constant("sslighting_reflectionConstants", &REFLECTION);
-        add_all(&mut level, device, queue, &tex, a.statics, a.stream, &[&lib], &mut stats).await;
+        let rig_index = Rig::index_for(a, &o.level, o.subtrack.to_ascii_uppercase());
+        let sectors = if std::env::var_os("SS_ALL_MODELS").is_some() { None } else { LevelSectors::load(a, &o.level, o.subtrack, rig_index.unwrap_or(0)) };
+        let map = match &sectors {
+            Some(ls) => {
+                for (name, v) in ls.lod.fade_constants() {
+                    level.set_engine_constant(name, &[v]);
+                }
+                let boxes = add_sectors(&mut level, device, queue, &tex, a.statics, a.stream, &[&lib], ls, &mut stats).await;
+                (std::env::var_os("SS_NO_SECTOR_RULE").is_none()).then(|| ls.map(&boxes))
+            }
+            None => {
+                add_all(&mut level, device, queue, &tex, a.statics, a.stream, &[&lib], &mut stats).await;
+                None
+            }
+        };
         level.finish();
         let rig = Rig::load(a, &o.level, o.subtrack.to_ascii_uppercase());
         let res_lib = Library::from_ark(a.resident);
@@ -294,7 +356,7 @@ impl Visual {
             _ => None,
         };
         let (resolve, resolve_bind, mode) = resolve_pass(device, &targets, format, &lum);
-        Visual { shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats, powerplay: None }
+        Visual { prof: crate::prof::Prof::from_env(), sectors: map, shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats, powerplay: None }
     }
 
     pub fn resize(&mut self, device: &wgpu::Device, format: wgpu::TextureFormat, size: (u32, u32)) {
@@ -310,27 +372,30 @@ impl Visual {
     }
 
     /// Sets the constants of the scenes that carry the car for `cam`: the level, the body and the four wheels.
-    fn place(&self, queue: &wgpu::Queue, cam: &ss_scene::Camera, car: &CarPlacement) {
-        self.level.set_camera(queue, cam);
+    fn place(&self, queue: &wgpu::Queue, cam: &ss_scene::Camera, car: &CarPlacement, class: usize) {
+        self.level.set_camera_for(queue, cam, &ss_scene::scene::IDENTITY, class);
         if let Some(l) = &self.powerplay {
             l.place(queue, cam);
         }
         if let Some(b) = &self.car_body {
-            b.set_camera_model(queue, cam, &car.model);
+            b.set_camera_for(queue, cam, &car.model, class);
         }
         for (k, w) in self.wheels.iter().enumerate() {
             let pose = car.wheels.map_or(WheelPose { centre: w.rest, ..Default::default() }, |p| p[k]);
-            w.scene.set_camera_model(queue, cam, &ss_scene::scene::mul(&wheel_matrix(w.right, &pose), &car.model));
+            w.scene.set_camera_for(queue, cam, &ss_scene::scene::mul(&wheel_matrix(w.right, &pose), &car.model), class);
         }
     }
 
     /// The three cascades of the sun shadow map, each submitted on its own because the constants of a scene are written per submission.
     /// Returns the `ShadowMap_*` pixel constants for the lighting pass.
-    fn render_shadow(&self, device: &wgpu::Device, queue: &wgpu::Queue, cam: &ss_scene::Camera, car: &CarPlacement) -> Option<Vec<(usize, [f32; 4])>> {
+    fn render_shadow(&self, device: &wgpu::Device, queue: &wgpu::Queue, cam: &ss_scene::Camera, car: &CarPlacement, main_levels: &[u8]) -> Option<Vec<(usize, [f32; 4])>> {
         let (st, (_, rig)) = (self.shadow.as_ref()?, self.lighting.as_ref()?);
         let cascades = shadow::fit(cam, rig.light.travel, &rig.shadow, chase::NEAR);
         for (k, c) in cascades.iter().enumerate() {
-            self.place(queue, &c.camera, car);
+            if let Some(map) = &self.sectors {
+                self.level.set_sector_levels(map.shadow_levels(cam.eye, main_levels, &c.camera.planes(), SHADOW_MAX_LOD));
+            }
+            self.place(queue, &c.camera, car, 1);
             let mut scenes = vec![(&self.level, &c.camera)];
             scenes.extend(self.car_body.iter().map(|b| (b, &c.camera)));
             scenes.extend(self.wheels.iter().map(|w| (&w.scene, &c.camera)));
@@ -366,10 +431,35 @@ impl Visual {
     /// Draws one frame into `target` (a view of the format given to `new`); `car_model` places the car mesh.
     pub fn render(&self, device: &wgpu::Device, queue: &wgpu::Queue, target: &wgpu::TextureView, camera: &ss_camera::Camera, car: &CarPlacement, view: ViewMode) {
         let (w, h) = self.targets.size;
+        let lap = |name: &'static str| {
+            if let Some(p) = &self.prof {
+                let _ = device.poll(wgpu::PollType::wait_indefinitely());
+                p.lap(name);
+            }
+        };
+        if let Some(p) = &self.prof {
+            p.start();
+        }
         let orbit = Self::orbit(car, camera);
         let cam = chase::scene_camera(orbit.as_ref().unwrap_or(camera), w, h);
-        let shadow_constants = self.render_shadow(device, queue, &cam, car);
-        self.place(queue, &cam, car);
+        let main_levels = self.sectors.as_ref().map_or_else(Vec::new, |m| m.levels(cam.eye, &cam.planes()));
+        lap("levels");
+        let shadow_constants = self.render_shadow(device, queue, &cam, car, &main_levels);
+        lap("shadow");
+        if std::env::var_os("SS_SECTOR_DEBUG").is_some() {
+            if let Some(m) = &self.sectors {
+                let c = m.camera_sector(cam.eye[0], cam.eye[2]);
+                let mut h = [0usize; 5];
+                main_levels.iter().for_each(|&l| h[l as usize] += 1);
+                eprintln!("sector debug: eye {:?} camera sector {c:?} levels histogram {h:?}", cam.eye);
+                if let Some(c) = c {
+                    let by_dist: Vec<(usize, f32, u8, u8)> = (0..m.sectors.len()).map(|i| (i, m.distance(i, cam.eye[0], cam.eye[2]), m.rows.get(c).map_or(3, |r| r[i]), main_levels[i])).filter(|x| x.1 > 600.0 && x.1 < 1700.0).collect();
+                    eprintln!("sectors 600..1700 m (index, distance, row, level): {by_dist:?}");
+                }
+            }
+        }
+        self.level.set_sector_levels(main_levels);
+        self.place(queue, &cam, car, 0);
         if let (Some(sky), Some((_, rig))) = (&self.sky, &self.lighting) {
             let (s, c) = rig.sky_rotation.to_radians().sin_cos();
             let spin = [c, 0., -s, 0., 0., 1., 0., 0., s, 0., c, 0., 0., 0., 0., 1.];
@@ -381,6 +471,7 @@ impl Visual {
         let lit = view == 0 && self.lighting.is_some();
         let mode = if lit { 4 } else if view == 5 { 0 } else { view };
         queue.write_buffer(&self.mode, 0, &[mode.to_le_bytes(), EXPOSURE_KEY.to_le_bytes()].concat());
+        lap("place");
         let mut enc = device.create_command_encoder(&Default::default());
         let mut scenes = vec![(&self.level, &cam)];
         scenes.extend(self.car_body.iter().map(|b| (b, &cam)));
@@ -388,6 +479,11 @@ impl Visual {
         scenes.extend(self.sky.iter().map(|b| (b, &cam)));
         scenes.extend(self.powerplay.iter().flat_map(|l| l.scenes(&cam)));
         Scene::render_gbuffer(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0]);
+        if self.prof.is_some() {
+            queue.submit([enc.finish()]);
+            lap("gbuffer");
+            enc = device.create_command_encoder(&Default::default());
+        }
         if self.car_body.is_none() && self.wheels.is_empty() {
             self.car_box.draw(&mut enc, &self.targets);
         }
@@ -404,6 +500,11 @@ impl Visual {
                 Scene::render_forward(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0], true);
             }
         }
+        if self.prof.is_some() {
+            queue.submit([enc.finish()]);
+            lap("light+forward");
+            enc = device.create_command_encoder(&Default::default());
+        }
         let posted = lit && self.post.as_ref().is_some_and(|p| p.borrow_mut().encode(&mut enc, &self.targets.hdr, target, self.format).is_ok());
         if lit && !posted {
             self.lum.encode(device, &mut enc, &self.targets);
@@ -419,6 +520,10 @@ impl Visual {
             rp.draw(0..3, 0..1);
         }
         queue.submit([enc.finish()]);
+        lap("post");
+        if let Some(p) = &self.prof {
+            p.end_frame();
+        }
     }
 }
 
@@ -516,6 +621,9 @@ impl CarBox {
         rp.draw(0..36, 0..1);
     }
 }
+
+/// `Sectors/Shadows/Max Shadow Lod` (`[0xd36864]`, `.data`): the highest level a shadow cascade draws a sector at.
+const SHADOW_MAX_LOD: u8 = 3;
 
 /// `PostProcess/SSToneMapper/Exposure Key` of the midday rigs (docs/40 section 7); the original adapts the average over time, this stand-in does not.
 const EXPOSURE_KEY: f32 = 0.19;

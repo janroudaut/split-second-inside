@@ -9,7 +9,8 @@ pub mod scene;
 pub mod shadow;
 pub mod state;
 pub mod texture;
+pub mod visibility;
 
-pub use scene::{Camera, Scene, Targets};
+pub use scene::{Camera, ModelTag, Scene, Targets, TierRule};
 pub use state::{Pass, Tweaks};
 pub use texture::TextureLoader;

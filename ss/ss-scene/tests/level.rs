@@ -87,6 +87,7 @@ fn one_level(device: &wgpu::Device, queue: &wgpu::Queue, name: &str, main: &comm
 
     let t = Targets::new(device, 640, 360);
     let cam = Camera { view: IDENTITY, proj: IDENTITY, eye: [0.0; 3] };
+    scene.finish();
     scene.set_camera(queue, &cam);
     let mut enc = device.create_command_encoder(&Default::default());
     let counts = scene.render(&mut enc, &t, &cam, [0.0, 0.0, 1.0, 1.0]);

@@ -32,6 +32,28 @@ pub fn sees(planes: &[[f32; 4]; 6], sphere: [f32; 4]) -> bool {
     })
 }
 
+/// Box against [`Camera::planes`]: per plane the corner its normal points to must be inside (`0x82d7a0`).
+pub fn sees_box(planes: &[[f32; 4]; 6], lo: [f32; 3], hi: [f32; 3]) -> bool {
+    planes.iter().all(|p| {
+        let c = |k: usize| if p[k] >= 0.0 { hi[k] } else { lo[k] };
+        p[0] * c(0) + p[1] * c(1) + p[2] * c(2) + p[3] >= 0.0
+    })
+}
+
+/// A model that belongs to a sector of the level: it is drawn when the sector's level (`Scene::set_sector_levels`) shows its tier.
+#[derive(Debug, Clone, Copy)]
+pub struct ModelTag {
+    pub sector: u32,
+    pub tiers: TierRule,
+}
+
+/// Which tier (`visibility::TIER_*`) the nodes of a model belong to: all the same, or by the index of the bounds element that lists them.
+#[derive(Debug, Clone, Copy)]
+pub enum TierRule {
+    All(u8),
+    ByBound([u8; 8]),
+}
+
 pub fn mul(a: &[f32; 16], b: &[f32; 16]) -> [f32; 16] {
     let mut o = [0.0; 16];
     for r in 0..4 {
@@ -86,15 +108,20 @@ pub fn engine_constant_model(name: &str, count: usize, cam: &Camera, model: &[f3
     (v.len() == count).then_some(v)
 }
 
+/// Bytes of a vertex and a pixel constant bank in the arena (256 and 224 registers; both multiples of the 256-byte uniform offset alignment).
+const VS_BANK: usize = 256 * 16;
+const PS_BANK: usize = 224 * 16;
+
 struct MaterialGpu {
-    vs: wgpu::Buffer,
-    ps: wgpu::Buffer,
+    /// Offsets of the material's vertex and pixel banks in the scene's constant arena.
+    vs_off: usize,
+    ps_off: usize,
+    /// Which arena: 0 for the camera passes, 1 for the shadow passes (a cascade rewrites only the shadow materials).
+    class: usize,
     ints: wgpu::Buffer,
     bools: wgpu::Buffer,
     /// (stage is pixel, byte offset, name, registers) of camera-dependent constants.
     live: Vec<(bool, u64, String, usize)>,
-    /// CPU copies of the vertex and pixel banks: the camera constants are patched in and the bank is written once.
-    shadow: std::cell::RefCell<[Vec<u8>; 2]>,
     /// Pixel samplers fed by the record: (register, texture hash, sampler).
     samplers: Vec<(u32, u32, Rc<wgpu::Sampler>)>,
 }
@@ -109,6 +136,8 @@ pub struct Report {
     pub input_gaps: usize,
 }
 
+const NO_SECTOR: u32 = u32::MAX;
+
 struct Draw {
     pass: Pass,
     pipeline: usize,
@@ -117,7 +146,10 @@ struct Draw {
     vb: usize,
     first: u32,
     count: u32,
-    sphere: [f32; 4],
+    lo: [f32; 3],
+    hi: [f32; 3],
+    sector: u32,
+    tier: u8,
 }
 
 struct ModelGpu {
@@ -142,8 +174,20 @@ pub struct Scene {
     materials: Vec<MaterialGpu>,
     material_index: HashMap<(u32, u64), usize>,
     binds: HashMap<(usize, usize), Rc<[Option<wgpu::BindGroup>; 3]>>,
+    /// The (pipeline, material) pairs the draws use; their bind groups are built by `finish`.
+    bind_keys: std::collections::BTreeSet<(usize, usize)>,
+    /// Every material's constant banks, back to back: the camera constants are patched into the CPU copy and the whole arena is written once
+    /// per submission (one `write_buffer` instead of two per material).
+    arena_cpu: [std::cell::RefCell<Vec<u8>>; 2],
+    arena: [Option<wgpu::Buffer>; 2],
+    device: wgpu::Device,
     models: Vec<ModelGpu>,
     draws: Vec<Draw>,
+    /// `draws[pass_ranges[pass as usize]]` are the draws of a pass (valid after `finish`).
+    pass_ranges: [std::ops::Range<usize>; 16],
+    finished: bool,
+    /// Level (0..=4) of every sector for the next submission; empty draws every sector (`visibility`).
+    levels: std::cell::RefCell<Vec<u8>>,
     placeholders: Placeholders,
     /// 2D pixel-stage textures standing in, per sampler unit, for a texture that is missing (instead of the white placeholder).
     missing: HashMap<u32, (wgpu::TextureView, bool)>,
@@ -154,10 +198,10 @@ pub struct Scene {
     /// Vertex-stage deformation texture (cage points) and its width.
     deform: Option<(wgpu::TextureView, u32)>,
     deform_tex: Option<wgpu::Texture>,
-    /// Engine constants fed by the caller (lighting, radiosity tweaks, ...), by name; the camera ones stay computed.
-    extra: HashMap<String, Vec<[f32; 4]>>,
     /// Skip the frustum test (models whose vertices are moved by the caller leave their node boxes).
     pub no_cull: bool,
+    /// Engine constants fed by the caller (lighting, radiosity tweaks, ...), by name; the camera ones stay computed.
+    extra: HashMap<String, Vec<[f32; 4]>>,
 }
 
 struct Placeholders {
@@ -255,8 +299,15 @@ impl Scene {
             materials: Vec::new(),
             material_index: HashMap::new(),
             binds: HashMap::new(),
+            bind_keys: Default::default(),
+            arena_cpu: Default::default(),
+            arena: [None, None],
+            device: device.clone(),
             models: Vec::new(),
             draws: Vec::new(),
+            pass_ranges: std::array::from_fn(|_| 0..0),
+            finished: false,
+            levels: std::cell::RefCell::new(Vec::new()),
             placeholders,
             missing: HashMap::new(),
             tweaks,
@@ -346,8 +397,38 @@ impl Scene {
     /// Groups the draws of the depth-tested passes by pipeline and material so that `draw_passes` changes state less often. The
     /// blended passes keep the model order. Call once after the last `add_model`.
     pub fn finish(&mut self) {
+        let device = self.device.clone();
+        let device = &device;
         let sortable = |p: Pass| matches!(p, Pass::PreZed | Pass::Opaque | Pass::OpaqueBackdrop | Pass::AlphaTest);
-        self.draws.sort_by_key(|d| if sortable(d.pass) { (0, d.pipeline, d.material, d.model, d.vb) } else { (1, 0, 0, 0, 0) });
+        self.draws.sort_by_key(|d| if sortable(d.pass) { (d.pass as usize, d.pipeline, d.material, d.model, d.vb) } else { (d.pass as usize, 0, 0, 0, 0) });
+        let mut at = 0;
+        for (i, r) in self.pass_ranges.iter_mut().enumerate() {
+            let n = self.draws[at..].iter().take_while(|d| d.pass as usize == i).count();
+            *r = at..at + n;
+            at += n;
+        }
+        for c in 0..2 {
+            self.arena[c] = Some(device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("constant arena"),
+                contents: &self.arena_cpu[c].borrow(),
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            }));
+        }
+        self.binds.clear();
+        for &(pipeline, material) in &self.bind_keys {
+            let b = self.make_binds(device, pipeline, material);
+            self.binds.insert((pipeline, material), Rc::new(b));
+        }
+        if std::env::var_os("SS_PROFILE").is_some() {
+            eprintln!("scene: {} draws, {} materials, {} bind groups, {} pipelines, arena {} + {} KB", self.draws.len(), self.materials.len(), self.binds.len(), self.pipelines.len(), self.arena_cpu[0].borrow().len() / 1024, self.arena_cpu[1].borrow().len() / 1024);
+        }
+        self.finished = true;
+    }
+
+    /// Sets the level of every sector (`visibility::SectorMap::levels`) for the draws that follow; the draws of tagged models only show
+    /// the tiers that the level of their sector allows.
+    pub fn set_sector_levels(&self, levels: Vec<u8>) {
+        *self.levels.borrow_mut() = levels;
     }
 
     /// Texture hashes the materials asked for, and how many of them became GPU textures (the others stay 1x1 placeholders).
@@ -380,7 +461,21 @@ impl Scene {
 
     /// [`Scene::add_model`] with the textures of the materials fetched from `textures` (once per hash) and uploaded through `queue`.
     pub async fn add_model_textured(&mut self, device: &wgpu::Device, textures: Option<(&wgpu::Queue, &dyn TextureLoader)>, model: &Model, stream: &[u8], libs: &[&Library], variant: u8) -> Report {
+        self.add_model_tagged(device, textures, model, stream, libs, variant, None).await
+    }
+
+    /// [`Scene::add_model_textured`] for a model that belongs to a sector: its draws carry the sector and the tier of their node.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn add_model_tagged(&mut self, device: &wgpu::Device, textures: Option<(&wgpu::Queue, &dyn TextureLoader)>, model: &Model, stream: &[u8], libs: &[&Library], variant: u8, tag: Option<ModelTag>) -> Report {
         let mut rep = Report::default();
+        let mut node_bound = vec![0usize; model.nodes.len()];
+        for (bi, bd) in model.bounds.iter().enumerate() {
+            for e in bd.records.iter().flat_map(|r| r.entries.iter()) {
+                if let Some(n) = model.node_offs.iter().position(|&o| o == e.node) {
+                    node_bound[n] = bi;
+                }
+            }
+        }
         let mm = model_materials(model, libs, variant);
         let Some(min_off) = model.buffers.iter().map(|b| b.offset as usize).min() else { return rep };
         let ib_len = (min_off / 2 * 2).min(stream.len());
@@ -455,23 +550,21 @@ impl Scene {
                     }
                 }
             };
-            let mkey = (e.material_key, fnv(vs_code) ^ fnv(ps_code).rotate_left(1));
+            let class = usize::from(matches!(pass, Pass::ShadowOpaque | Pass::ShadowAlphaTest));
+            let mkey = (e.material_key, (fnv(vs_code) ^ fnv(ps_code).rotate_left(1)).wrapping_add(class as u64));
             let material = match self.material_index.get(&mkey) {
                 Some(&i) => i,
                 None => {
                     if let Some((queue, loader)) = textures {
                         self.load_textures(device, queue, loader, mat).await;
                     }
-                    let m = self.material_gpu(device, mat);
+                    let m = self.material_gpu(device, mat, class);
                     self.materials.push(m);
                     self.material_index.insert(mkey, self.materials.len() - 1);
                     self.materials.len() - 1
                 }
             };
-            if !self.binds.contains_key(&(pipeline, material)) {
-                let b = self.make_binds(device, pipeline, material);
-                self.binds.insert((pipeline, material), Rc::new(b));
-            }
+            self.bind_keys.insert((pipeline, material));
             vbs.entry(bi).or_insert_with(|| {
                 device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                     label: Some("vb"),
@@ -487,7 +580,13 @@ impl Scene {
                 vb: bi,
                 first: first as u32,
                 count: cnt as u32,
-                sphere: [node.center[0], node.center[1], node.center[2], node.radius],
+                lo: node.min,
+                hi: node.max,
+                sector: tag.map_or(NO_SECTOR, |t| t.sector),
+                tier: tag.map_or(0, |t| match t.tiers {
+                    TierRule::All(x) => x,
+                    TierRule::ByBound(b) => b[node_bound[node_i].min(7)],
+                }),
             });
             rep.draws += 1;
         }
@@ -500,10 +599,12 @@ impl Scene {
         let (vi, pi) = &self.pipe_infos[pipeline];
         let m = &self.materials[material];
         let p = &self.pipelines[pipeline];
-        fn consts<'b>(i: &ShaderInfo, cf: &'b wgpu::Buffer, m: &'b MaterialGpu) -> Vec<wgpu::BindGroupEntry<'b>> {
+        let arena = self.arena[m.class].as_ref().expect("finish builds the arena");
+        let bank = |off: usize, size: usize| wgpu::BindingResource::Buffer(wgpu::BufferBinding { buffer: arena, offset: off as u64, size: wgpu::BufferSize::new(size as u64) });
+        fn consts<'b>(i: &ShaderInfo, cf: wgpu::BindingResource<'b>, m: &'b MaterialGpu) -> Vec<wgpu::BindGroupEntry<'b>> {
             let mut e = Vec::new();
             if i.uses_float_consts {
-                e.push(wgpu::BindGroupEntry { binding: 0, resource: cf.as_entire_binding() });
+                e.push(wgpu::BindGroupEntry { binding: 0, resource: cf });
             }
             if i.uses_int_consts {
                 e.push(wgpu::BindGroupEntry { binding: 1, resource: m.ints.as_entire_binding() });
@@ -534,7 +635,7 @@ impl Scene {
             tex.push(wgpu::BindGroupEntry { binding: s.texture_binding, resource: wgpu::BindingResource::TextureView(view) });
             tex.push(wgpu::BindGroupEntry { binding: s.sampler_binding, resource: wgpu::BindingResource::Sampler(smp) });
         }
-        [group(0, &consts(vi, &m.vs, m)), group(1, &tex), group(2, &consts(pi, &m.ps, m))]
+        [group(0, &consts(vi, bank(m.vs_off, VS_BANK), m)), group(1, &tex), group(2, &consts(pi, bank(m.ps_off, PS_BANK), m))]
     }
 
     /// Writes the camera-dependent constants of every material. Call before submitting a frame; one camera per submission.
@@ -544,41 +645,46 @@ impl Scene {
 
     /// [`Scene::set_camera`] for a scene whose models are placed as a whole by `model` (a driven car).
     pub fn set_camera_model(&self, queue: &wgpu::Queue, cam: &Camera, model: &[f32; 16]) {
+        self.set_camera_for(queue, cam, model, 0);
+        self.set_camera_for(queue, cam, model, 1);
+    }
+
+    /// [`Scene::set_camera_model`] for the camera passes (`shadow` false) or the shadow passes only: the other materials keep their constants.
+    pub fn set_camera_for(&self, queue: &wgpu::Queue, cam: &Camera, model: &[f32; 16], class: usize) {
         self.model.set(*model);
-        for m in &self.materials {
-            let mut shadow = m.shadow.borrow_mut();
-            let mut touched = [false; 2];
+        let mut arena = self.arena_cpu[class].borrow_mut();
+        // The value of a constant depends on its name and size only: build each once per call.
+        let mut values: HashMap<(&str, usize), Option<Vec<u8>>> = HashMap::new();
+        for m in self.materials.iter().filter(|m| m.class == class) {
             for (pixel, offset, name, count) in &m.live {
-                let v = match (&self.deform, name.as_str()) {
-                    (Some((_, w)), "DeformVertexPosition_DeformTextureProperties") => Some(vec![[1.0 / *w as f32, 0.5 / *w as f32, 0.0, 0.0]]),
-                    // Vertex-texture skinning: three texels (matrix rows) per bone; the fade terms are set to fully shown.
-                    (Some((_, w)), "vertexTextureSkinning_packedData") => {
-                        let w = *w as f32;
-                        let mut v = vec![[0.0; 4]; *count];
-                        v[0] = [3.0 / w, 0.5 / w, 1.0 / w, 0.0];
-                        if *count >= 7 {
-                            v[5][0] = -1.0e30;
-                            v[6] = [0.0, 1.0, 0.0, 0.0];
+                let bytes = values.entry((name.as_str(), *count)).or_insert_with(|| {
+                    let v = match (&self.deform, name.as_str()) {
+                        (Some((_, w)), "DeformVertexPosition_DeformTextureProperties") => Some(vec![[1.0 / *w as f32, 0.5 / *w as f32, 0.0, 0.0]]),
+                        // Vertex-texture skinning: three texels (matrix rows) per bone; the fade terms are set to fully shown.
+                        (Some((_, w)), "vertexTextureSkinning_packedData") => {
+                            let w = *w as f32;
+                            let mut v = vec![[0.0; 4]; *count];
+                            v[0] = [3.0 / w, 0.5 / w, 1.0 / w, 0.0];
+                            if *count >= 7 {
+                                v[5][0] = -1.0e30;
+                                v[6] = [0.0, 1.0, 0.0, 0.0];
+                            }
+                            Some(v)
                         }
-                        Some(v)
-                    }
-                    _ => engine_constant_model(name, *count, cam, model).or_else(|| {
-                        self.extra.get(name).map(|v| (0..*count).map(|i| v.get(i).copied().unwrap_or([0.0; 4])).collect())
-                    }),
-                };
-                if let Some(v) = v {
-                    let bytes: Vec<u8> = v.iter().flatten().flat_map(|x| x.to_le_bytes()).collect();
-                    let o = *offset as usize;
-                    shadow[usize::from(*pixel)][o..o + bytes.len()].copy_from_slice(&bytes);
-                    touched[usize::from(*pixel)] = true;
+                        _ => engine_constant_model(name, *count, cam, model).or_else(|| {
+                            self.extra.get(name).map(|v| (0..*count).map(|i| v.get(i).copied().unwrap_or([0.0; 4])).collect())
+                        }),
+                    };
+                    v.map(|v| v.iter().flatten().flat_map(|x| x.to_le_bytes()).collect())
+                });
+                if let Some(bytes) = bytes {
+                    let o = *offset as usize + if *pixel { m.ps_off } else { m.vs_off };
+                    arena[o..o + bytes.len()].copy_from_slice(bytes);
                 }
             }
-            if touched[0] {
-                queue.write_buffer(&m.vs, 0, &shadow[0]);
-            }
-            if touched[1] {
-                queue.write_buffer(&m.ps, 0, &shadow[1]);
-            }
+        }
+        if let Some(buf) = &self.arena[class] {
+            queue.write_buffer(buf, 0, &arena);
         }
     }
 
@@ -586,11 +692,33 @@ impl Scene {
     pub fn draw_passes(&self, rp: &mut wgpu::RenderPass<'_>, passes: &[Pass], cam: &Camera) -> usize {
         let mut n = 0;
         let planes = cam.planes();
+        let model = self.model.get();
+        let moved = model != IDENTITY;
+        let levels = self.levels.borrow();
+        let corner = |lo: [f32; 3], hi: [f32; 3], k: usize| [if k & 1 == 0 { lo[0] } else { hi[0] }, if k & 2 == 0 { lo[1] } else { hi[1] }, if k & 4 == 0 { lo[2] } else { hi[2] }];
+        let world_box = |lo: [f32; 3], hi: [f32; 3]| {
+            let (mut wl, mut wh) = ([f32::MAX; 3], [f32::MIN; 3]);
+            for k in 0..8 {
+                let c = corner(lo, hi, k);
+                for j in 0..3 {
+                    let v = c[0] * model[j] + c[1] * model[4 + j] + c[2] * model[8 + j] + model[12 + j];
+                    wl[j] = wl[j].min(v);
+                    wh[j] = wh[j].max(v);
+                }
+            }
+            (wl, wh)
+        };
         for &pass in passes.iter().filter(|p| p.drawn(&self.tweaks)) {
-            let model = self.model.get();
-            let world = |s: [f32; 4]| [s[0] * model[0] + s[1] * model[4] + s[2] * model[8] + model[12], s[0] * model[1] + s[1] * model[5] + s[2] * model[9] + model[13], s[0] * model[2] + s[1] * model[6] + s[2] * model[10] + model[14], s[3]];
+            let range = if self.finished { self.pass_ranges[pass as usize].clone() } else { 0..self.draws.len() };
             let mut last: Option<(usize, usize, usize, usize)> = None;
-            for d in self.draws.iter().filter(|d| d.pass == pass && (self.no_cull || sees(&planes, world(d.sphere)))) {
+            for d in self.draws[range].iter().filter(|d| d.pass == pass) {
+                if d.sector != NO_SECTOR && !levels.is_empty() && !crate::visibility::tier_drawn(levels.get(d.sector as usize).copied().unwrap_or(0), d.tier) {
+                    continue;
+                }
+                let (lo, hi) = if moved { world_box(d.lo, d.hi) } else { (d.lo, d.hi) };
+                if !self.no_cull && !sees_box(&planes, lo, hi) {
+                    continue;
+                }
                 let m = &self.models[d.model];
                 if last.map(|l| l.0) != Some(d.pipeline) {
                     rp.set_pipeline(&self.pipelines[d.pipeline]);
@@ -742,7 +870,7 @@ impl Scene {
         }
     }
 
-    fn material_gpu(&mut self, device: &wgpu::Device, m: &ss_materials::Material<'_>) -> MaterialGpu {
+    fn material_gpu(&mut self, device: &wgpu::Device, m: &ss_materials::Material<'_>, class: usize) -> MaterialGpu {
     let mut vs = vec![[0f32; 4]; 256];
     let mut ps = vec![[0f32; 4]; 224];
     let mut live = Vec::new();
@@ -789,7 +917,10 @@ impl Scene {
         device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents: &bytes, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST })
     };
     let f = |v: &Vec<[f32; 4]>| v.iter().flatten().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>();
-    let shadow = std::cell::RefCell::new([f(&vs), f(&ps)]);
-    MaterialGpu { vs: buf("vs consts", f(&vs)), ps: buf("ps consts", f(&ps)), ints: buf("int consts", vec![0; 256]), bools: buf("bool consts", vec![0; 128]), live, shadow, samplers }
+    let arena = self.arena_cpu[class].get_mut();
+    let (vs_off, ps_off) = (arena.len(), arena.len() + VS_BANK);
+    arena.extend(f(&vs));
+    arena.extend(f(&ps));
+    MaterialGpu { vs_off, ps_off, class, ints: buf("int consts", vec![0; 256]), bools: buf("bool consts", vec![0; 128]), live, samplers }
     }
 }
