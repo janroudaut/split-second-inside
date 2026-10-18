@@ -241,6 +241,17 @@ def scenarios():
             f["air_time"] = (k - 90) / 60.0
 
     S["fl_air"] = Scenario(drive(220, hook=air), fk)
+    # (d) split screen (0x261 / 0x262: 0.9 distance and FoV scales, 1.2 shake scale, pull-back to 6 m) and the degenerate up vector (a
+    # vertical view vector ends the update early); the camera is moved forward by `adjust` so that the pull-back fires
+    def split(k, f, ev):
+        ev[0x261] = [1 if k >= 10 else 0]
+        ev[0x262] = [1 if k >= 40 else 0]
+        z = 0.0 if k < 20 else 3.0 if k < 60 else 0.5
+        ev[0x218] = [0.0, 0.0, z]
+
+    S["split"] = Scenario(drive(100, hook=split), ik)
+    vertical = {("BasicPosition", "Distance"): 0.0, ("FocalPoint", "Distance"): 0.0, ("FocalPoint", "Height"): 3.0}
+    S["vertical"] = Scenario(drive(40, speed=0.0), ik, edits=vertical)
     S["lean"] = Scenario(drive(220, hook=both(pulses(lean), side)), lk, edits={("Collision/CarVsVarLean", "Enabled"): "true"})
     return S
 

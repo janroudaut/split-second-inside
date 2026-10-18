@@ -559,6 +559,19 @@ fn pose_end(subj: &Subject, i: &PoseIn, mut p: V3, b3: M3, cam: &mut Camera) {
     cam.basis = b4;
 }
 
+/// End of 0xa89240 in split screen (`this+0x261`): the camera backs off along its forward axis until the car is at least 6 m ahead.
+fn split_pull(subj: &Subject, cam: &mut Camera) {
+    let d = [subj.pos[0] - cam.pos[0], subj.pos[1] - cam.pos[1], subj.pos[2] - cam.pos[2]];
+    let f = cam.basis[2];
+    let dot = (f[2] * d[2] + f[1] * d[1]) + f[0] * d[0];
+    if 6.0 > dot {
+        let k = 6.0 - dot;
+        for i in 0..3 {
+            cam.pos[i] -= f[i] * k;
+        }
+    }
+}
+
 pub struct ChaseCamera {
     pub params: ChaseParams,
     pub st: State,
@@ -868,6 +881,16 @@ impl ChaseCamera {
         }
         let look_yaw = wrap_2pi(dl + prev);
         st.set_f(0x1b4, look_yaw);
+        {
+            let (ls, lc) = (look_yaw.sin_x(), look_yaw.cos_x());
+            let vr = [ls * vz + lc * vx, vy, lc * vz - ls * vx];
+            let len = (vr[0] * vr[0] + vr[1] * vr[1] + vr[2] * vr[2]).sqrt();
+            let fy = vr[1] * (1.0 / len);
+            if !(len > EPS) || EPS > ((fy.abs()) - 1.0).abs() {
+                cam.pos = cpos;
+                return;
+            }
+        }
 
         // roll with the lateral speed (Roll)
         let rl = &p.roll;
@@ -1001,6 +1024,9 @@ impl ChaseCamera {
         }
         adjust_position(inp, &b3, &mut pp);
         pose_end(subj, &i, pp, b3, cam);
+        if st.b(0x261) {
+            split_pull(subj, cam);
+        }
         let _ = pitch;
     }
 }

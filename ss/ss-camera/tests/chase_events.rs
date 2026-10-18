@@ -168,7 +168,7 @@ fn replay(scen: &str, tag: &str, verbose: bool) -> Option<Report> {
     Some(rep)
 }
 
-const SCENARIOS: &[&str] = &["coll_car", "coll_env", "coll_col", "coll_mix", "coll_car_roll", "coll_env_roll", "coll_col_roll", "coll_mix_roll", "coll_drift", "bump_car", "bump_env", "bump_env_flag", "bump_env_air", "bump_mix", "bump_mix_over", "nem_shake", "nem_collision", "nem_collision_grow", "nem_bump", "pp_ramp", "pp_roll", "lean", "interest", "interest_wide", "adjust", "fl_stick", "fl_last", "fl_rate", "fl_back", "fl_back_stick", "fl_instant", "fl_air"];
+const SCENARIOS: &[&str] = &["coll_car", "coll_env", "coll_col", "coll_mix", "coll_car_roll", "coll_env_roll", "coll_col_roll", "coll_mix_roll", "coll_drift", "bump_car", "bump_env", "bump_env_flag", "bump_env_air", "bump_mix", "bump_mix_over", "nem_shake", "nem_collision", "nem_collision_grow", "nem_bump", "pp_ramp", "pp_roll", "lean", "interest", "interest_wide", "adjust", "fl_stick", "fl_last", "fl_rate", "fl_back", "fl_back_stick", "fl_instant", "fl_air", "split", "vertical"];
 
 #[test]
 fn event_scenarios_match_the_original() {
