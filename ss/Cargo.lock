@@ -1872,6 +1872,13 @@ name = "ss-camera"
 version = "0.1.0"
 
 [[package]]
+name = "ss-career"
+version = "0.1.0"
+dependencies = [
+ "ss-settings",
+]
+
+[[package]]
 name = "ss-display"
 version = "0.1.0"
 
@@ -1901,6 +1908,7 @@ name = "ss-frontend"
 version = "0.1.0"
 dependencies = [
  "ss-assets",
+ "ss-career",
  "ss-display",
  "ss-gfx-formats",
  "ss-gfx-vm",
@@ -2009,6 +2017,7 @@ dependencies = [
  "ss-ai",
  "ss-assets",
  "ss-camera",
+ "ss-career",
  "ss-driving",
  "ss-engine",
  "ss-frontend",

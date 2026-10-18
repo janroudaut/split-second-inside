@@ -2,6 +2,9 @@
 //! Behind `--menu` in `ss-native`; the race starts from the `Selection` the menu returns.
 use crate::archives::entry;
 use ss_assets::ark::{find, ArkSource};
+use ss_career::data::{car_ids, Catalog, Season};
+use ss_career::original::{import, Names};
+use ss_career::{Career, Profile};
 use ss_frontend::menu::{Menu, MenuData};
 use ss_frontend::screens::{Language, Source};
 use ss_hud::Canvas;
@@ -70,6 +73,28 @@ impl MenuLayer {
         data.tracks.retain(|t| keep(&t.0));
         let menu = Menu::new(&ResidentSource(resident), lang, data, settings, env, storage).ok_or("the front-end movies or string table are missing from resident.ark")?;
         Ok(MenuLayer { menu, overlay: Overlay::new(device, format) })
+    }
+
+    /// Attaches the season (docs/49). `store` holds the port profile; when it is empty, `original` (the bytes of an original `.sav`, read only) is imported
+    /// and written there. Returns what the profile parser and the importer reported.
+    pub fn attach_career(&mut self, resident: &dyn ArkSource, store: Box<dyn Storage>, original: Option<&[u8]>) -> Result<Vec<String>, String> {
+        let text = |p: &str| entry(resident, p).map(|b| String::from_utf8_lossy(&b).into_owned());
+        let season = Season::parse(&text("ui/logic/season.xml").ok_or("ui/logic/season.xml is missing from resident.ark")?);
+        let catalog = text("ui/logic/trackfiltration.xml").map(|x| Catalog::parse(&x)).unwrap_or_default();
+        let mut store = store;
+        let (profile, warnings) = match (store.load(), original) {
+            (Some(t), _) => Profile::parse(&t),
+            (None, Some(raw)) => {
+                let cars = text("vehicles/vehicledatabase.xml").map(|x| car_ids(&x)).unwrap_or_default();
+                let imp = import(raw, &Names::from_catalog(&catalog, &cars)).map_err(|e| format!("original save: {e}"))?;
+                (imp.profile, imp.warnings)
+            }
+            (None, None) => (Profile::named("Player"), Vec::new()),
+        };
+        let career = Career::new(season, profile);
+        store.store(&career.profile.to_text())?;
+        self.menu.attach_career(&ResidentSource(resident), career, store).ok_or("the season card movie is missing")?;
+        Ok(warnings)
     }
 
     pub fn draw(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, view: &wgpu::TextureView) {

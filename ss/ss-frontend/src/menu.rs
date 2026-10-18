@@ -1,9 +1,10 @@
 //! The port's menu session: title, main menu, quick-play lists, settings (docs/47 section 6). Pure CPU: the host feeds keys
 //! and raw pad events, calls `update` and `draw`, and starts the race when `selection` appears.
+use ss_career::{Career, EventState};
 use ss_hud::Canvas;
 use ss_settings::{Env, Key, RawEvent, Settings, SettingsScreen, Storage};
 
-use crate::flow::{Flow, Selection, Stage};
+use crate::flow::{EpisodeView, EventView, Flow, Selection, Stage};
 use crate::screens::{Assets, Language, MainMenu, PromptBar, Source, Title};
 
 /// What the lists offer.
@@ -17,6 +18,8 @@ pub struct MenuData {
 }
 
 const PORT_CARDS: [(&str, &str); 3] = [("TEXT_QUICKPLAY", "TEXT_QUICKPLAY_HELP"), ("TEXT_OPTIONS", "TEXT_OPTIONS_HELP"), ("TEXT_QUIT", "TEXT_QUIT_HELP")];
+const SEASON_CARDS: [(&str, &str); 4] = [("TEXT_SEASON", "TEXT_SEASON_HELP"), ("TEXT_QUICKPLAY", "TEXT_QUICKPLAY_HELP"), ("TEXT_OPTIONS", "TEXT_OPTIONS_HELP"), ("TEXT_QUIT", "TEXT_QUIT_HELP")];
+const DIM: [f32; 4] = [0.30, 0.31, 0.34, 1.0];
 const LIST_FONT: &str = "$HelvNeueLTStd_77_Bold_Cnd";
 const CYAN: [f32; 4] = [0.35, 0.95, 1.0, 1.0];
 const GREY: [f32; 4] = [0.62, 0.64, 0.68, 1.0];
@@ -33,6 +36,7 @@ pub struct Menu {
     env: Env,
     storage: Box<dyn Storage>,
     shown: Option<Stage>,
+    career: Option<(Career, Box<dyn Storage>)>,
     pub warnings: Vec<String>,
 }
 
@@ -43,7 +47,65 @@ impl Menu {
         let title = Title::new(&assets, src)?;
         let main = MainMenu::new(&assets, src, &PORT_CARDS)?;
         let bar = PromptBar::new(&assets, src)?;
-        Some(Menu { assets, flow, data, title, main, bar, settings, screen: None, env, storage, shown: None, warnings: Vec::new() })
+        Some(Menu { assets, flow, data, title, main, bar, settings, screen: None, env, storage, shown: None, career: None, warnings: Vec::new() })
+    }
+
+    /// Attaches the career: the season card appears and the season lists follow its progress. `store` keeps the profile text.
+    pub fn attach_career(&mut self, src: &dyn Source, career: Career, store: Box<dyn Storage>) -> Option<()> {
+        self.main = MainMenu::new(&self.assets, src, &SEASON_CARDS)?;
+        self.career = Some((career, store));
+        self.refresh_season();
+        Some(())
+    }
+
+    pub fn career(&self) -> Option<&Career> {
+        self.career.as_ref().map(|c| &c.0)
+    }
+
+    /// Records a finished season event and writes the profile; returns the credits it earned.
+    pub fn record_result(&mut self, ep: usize, ev: usize, position: i32, score: i32, time: f32, stats: [i32; 7]) -> Option<i32> {
+        let (c, store) = self.career.as_mut()?;
+        let r = c.record_result(ep, ev, position, score, time, stats);
+        if let Err(e) = store.store(&c.profile.to_text()) {
+            self.warnings.push(e);
+        }
+        self.refresh_season();
+        Some(r.credits)
+    }
+
+    fn refresh_season(&mut self) {
+        let Some((c, _)) = &self.career else { return };
+        let cars = c.unlocked_cars();
+        self.flow.car_open = self.data.cars.iter().map(|(id, _)| cars.iter().any(|k| k.eq_ignore_ascii_case(id))).collect();
+        self.flow.season = c
+            .season
+            .episodes
+            .iter()
+            .enumerate()
+            .map(|(e, ep)| EpisodeView {
+                label: ["1", "2", "3"].iter().map(|n| self.assets.dict.text(&format!("TEXT_EPISODE{}_NAME_LINE{n}", e + 1)).to_string()).filter(|t| t != "BLANK").collect::<Vec<_>>().join(" "),
+                open: c.episode_open(e),
+                events: ep
+                    .events
+                    .iter()
+                    .enumerate()
+                    .map(|(v, ev)| {
+                        let level = ev.track.to_ascii_lowercase();
+                        let state = match c.event_state(e, v) {
+                            EventState::Locked => "LOCKED".to_string(),
+                            EventState::Open => String::new(),
+                            EventState::Done(p) => format!("P{}", p + 1),
+                        };
+                        EventView {
+                            label: format!("{}  {}  {} {}  {}", v + 1, ev.game_mode.to_ascii_uppercase(), level.to_ascii_uppercase(), ev.sub_track, state),
+                            open: c.event_state(e, v) != EventState::Locked,
+                            track: if self.data.tracks.iter().any(|t| t.0 == level) { level } else { String::new() },
+                            fixed_car: ev.fixed_car.as_ref().map(|f| f.to_ascii_lowercase()),
+                        }
+                    })
+                    .collect(),
+            })
+            .collect();
     }
 
     pub fn settings(&self) -> &Settings {
@@ -102,6 +164,8 @@ impl Menu {
             let key = match self.flow.stage {
                 Stage::Mode => "TEXT_CHOOSE_GAMEMODE",
                 Stage::Track => "TEXT_CHOOSE_TRACK",
+                Stage::Episode => "TEXT_CHOOSE_NEXT_EPISODE",
+                Stage::Event => "TEXT_SEASON",
                 Stage::Vehicle => "TEXT_PLAYER_X_SELECT_VEHICLE",
                 Stage::Settings => "TEXT_OPTIONS",
                 _ => "TEXT_MAIN_MENU",
@@ -117,23 +181,33 @@ impl Menu {
             Stage::MainMenu => self.main.draw(c),
             Stage::Mode => {
                 let items: Vec<String> = self.data.modes.iter().map(|k| self.assets.dict.text(k).to_string()).collect();
-                self.list(c, &items, self.flow.mode);
+                self.list(c, &items, self.flow.mode, &[]);
             }
-            Stage::Track => self.list(c, &self.data.tracks.iter().map(|t| t.1.clone()).collect::<Vec<_>>(), self.flow.track),
-            Stage::Vehicle => self.list(c, &self.data.cars.iter().map(|t| t.1.clone()).collect::<Vec<_>>(), self.flow.car),
+            Stage::Track => self.list(c, &self.data.tracks.iter().map(|t| t.1.clone()).collect::<Vec<_>>(), self.flow.track, &[]),
+            Stage::Vehicle => self.list(c, &self.data.cars.iter().map(|t| t.1.clone()).collect::<Vec<_>>(), self.flow.car, &self.flow.car_open),
+            Stage::Episode => {
+                let open: Vec<bool> = self.flow.season.iter().map(|e| e.open).collect();
+                self.list(c, &self.flow.season.iter().map(|e| e.label.clone()).collect::<Vec<_>>(), self.flow.episode, &open);
+            }
+            Stage::Event => {
+                let events = self.flow.season.get(self.flow.episode).map(|e| e.events.as_slice()).unwrap_or(&[]);
+                let open: Vec<bool> = events.iter().map(|e| e.open && !e.track.is_empty()).collect();
+                self.list(c, &events.iter().map(|e| e.label.clone()).collect::<Vec<_>>(), self.flow.event, &open);
+            }
             Stage::Settings => self.settings_page(c),
             Stage::Race => {}
         }
     }
 
-    fn list(&self, c: &mut Canvas, items: &[String], sel: usize) {
+    /// `open[n] == false` dims row `n`; an empty slice dims nothing.
+    fn list(&self, c: &mut Canvas, items: &[String], sel: usize, open: &[bool]) {
         let (size, x) = (c.h as f32 * 0.05, c.w as f32 * 0.12);
         let row = size * 1.35;
         let visible = ((c.h as f32 * 0.62) / row) as usize;
         let first = sel.saturating_sub(visible / 2).min(items.len().saturating_sub(visible));
         for (n, it) in items.iter().enumerate().skip(first).take(visible) {
             let y = c.h as f32 * 0.12 + (n - first) as f32 * row;
-            let col = if n == sel { CYAN } else { GREY };
+            let col = if !open.get(n).copied().unwrap_or(true) { DIM } else if n == sel { CYAN } else { GREY };
             self.assets.lib.draw_text(c, LIST_FONT, it, (x, y), size, col);
         }
         self.bar.draw(c);

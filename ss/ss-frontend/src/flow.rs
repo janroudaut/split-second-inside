@@ -99,6 +99,10 @@ pub use ss_settings::Key;
 pub enum Stage {
     Title,
     MainMenu,
+    /// Season: the twelve episodes (`FE_episode_select`).
+    Episode,
+    /// Season: the six events of an episode (`FE_event_select`).
+    Event,
     /// Mode list of the quick play (`CHOISIR LE MODE DE JEU`).
     Mode,
     /// Circuit list (`CHOISIR LE CIRCUIT`).
@@ -111,12 +115,33 @@ pub enum Stage {
 
 /// Main-menu items of the port, in card order.
 pub const ITEMS: [&str; 3] = ["TEXT_QUICKPLAY", "TEXT_OPTIONS", "TEXT_QUIT"];
+/// The same with a career attached: the season card leads, as item 0 of `cMainMenu` does in the exe.
+pub const SEASON_ITEMS: [&str; 4] = ["TEXT_SEASON", "TEXT_QUICKPLAY", "TEXT_OPTIONS", "TEXT_QUIT"];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Selection {
     pub mode: usize,
     pub track: String,
     pub car: String,
+    /// (episode, event) when the race comes from the season.
+    pub event: Option<(usize, usize)>,
+}
+
+/// One season event as the menu shows it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EventView {
+    pub label: String,
+    pub open: bool,
+    /// Level id the sandbox loads; empty when the event's track is not one of the playable levels.
+    pub track: String,
+    pub fixed_car: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EpisodeView {
+    pub label: String,
+    pub open: bool,
+    pub events: Vec<EventView>,
 }
 
 #[derive(Clone, Debug)]
@@ -130,6 +155,13 @@ pub struct Flow {
     pub tracks: Vec<String>,
     pub cars: Vec<String>,
     pub quit: bool,
+    /// Present when a career is attached.
+    pub season: Vec<EpisodeView>,
+    pub episode: usize,
+    pub event: usize,
+    /// Cars the garage offers; empty means all.
+    pub car_open: Vec<bool>,
+    from_season: bool,
 }
 
 fn step(i: usize, n: usize, k: Key) -> usize {
@@ -142,7 +174,7 @@ fn step(i: usize, n: usize, k: Key) -> usize {
 
 impl Flow {
     pub fn new(modes: usize, tracks: Vec<String>, cars: Vec<String>) -> Flow {
-        Flow { stage: Stage::Title, main: 0, mode: 0, track: 0, car: 0, modes, tracks, cars, quit: false }
+        Flow { stage: Stage::Title, main: 0, mode: 0, track: 0, car: 0, modes, tracks, cars, quit: false, season: Vec::new(), episode: 0, event: 0, car_open: Vec::new(), from_season: false }
     }
 
     /// Preselects a track and car (command-line choice) without changing the stage.
@@ -155,8 +187,33 @@ impl Flow {
         }
     }
 
+    pub fn items(&self) -> &'static [&'static str] {
+        if self.season.is_empty() { &ITEMS } else { &SEASON_ITEMS }
+    }
+
     pub fn selection(&self) -> Option<Selection> {
-        (self.stage == Stage::Race).then(|| Selection { mode: self.mode, track: self.tracks[self.track].clone(), car: self.cars[self.car].clone() })
+        if self.stage != Stage::Race {
+            return None;
+        }
+        let car = self.cars[self.car].clone();
+        match self.season.get(self.episode).and_then(|e| e.events.get(self.event)).filter(|_| self.from_season) {
+            Some(ev) => Some(Selection { mode: 0, track: ev.track.clone(), car, event: Some((self.episode, self.event)) }),
+            None => Some(Selection { mode: self.mode, track: self.tracks[self.track].clone(), car, event: None }),
+        }
+    }
+
+    fn car_step(&mut self, k: Key) {
+        let n = self.cars.len();
+        for _ in 0..n {
+            self.car = step(self.car, n, k);
+            if self.car_open.get(self.car).copied().unwrap_or(true) {
+                break;
+            }
+        }
+    }
+
+    fn event_open(&self) -> bool {
+        self.season.get(self.episode).and_then(|e| e.events.get(self.event)).is_some_and(|e| e.open && !e.track.is_empty())
     }
 
     /// Settings hands control back with this.
@@ -170,17 +227,52 @@ impl Flow {
         self.stage = match (self.stage, k) {
             (Stage::Title, Key::Accept) => Stage::MainMenu,
             (Stage::MainMenu, Key::Back) => Stage::Title,
-            (Stage::MainMenu, Key::Accept) => match self.main {
-                0 => Stage::Mode,
-                1 => Stage::Settings,
+            (Stage::MainMenu, Key::Accept) => match self.items().get(self.main).copied().unwrap_or("") {
+                "TEXT_SEASON" => Stage::Episode,
+                "TEXT_QUICKPLAY" => {
+                    self.from_season = false;
+                    Stage::Mode
+                }
+                "TEXT_OPTIONS" => Stage::Settings,
                 _ => {
                     self.quit = true;
                     Stage::MainMenu
                 }
             },
             (Stage::MainMenu, _) => {
-                self.main = step(self.main, ITEMS.len(), k);
+                self.main = step(self.main, self.items().len(), k);
                 Stage::MainMenu
+            }
+            (Stage::Episode, Key::Back) => Stage::MainMenu,
+            (Stage::Episode, Key::Accept) if self.season.get(self.episode).is_some_and(|e| e.open) => {
+                self.event = 0;
+                Stage::Event
+            }
+            (Stage::Episode, Key::Accept) => Stage::Episode,
+            (Stage::Episode, _) => {
+                self.episode = step(self.episode, self.season.len(), k);
+                Stage::Episode
+            }
+            (Stage::Event, Key::Back) => Stage::Episode,
+            (Stage::Event, Key::Accept) if self.event_open() => {
+                self.from_season = true;
+                let fixed = self.season[self.episode].events[self.event].fixed_car.clone();
+                match fixed.and_then(|f| self.cars.iter().position(|c| *c == f)) {
+                    Some(i) => {
+                        self.car = i;
+                        Stage::Race
+                    }
+                    None => {
+                        self.car_step(Key::Right);
+                        Stage::Vehicle
+                    }
+                }
+            }
+            (Stage::Event, Key::Accept) => Stage::Event,
+            (Stage::Event, _) => {
+                let n = self.season.get(self.episode).map_or(0, |e| e.events.len());
+                self.event = step(self.event, n, k);
+                Stage::Event
             }
             (Stage::Mode, Key::Back) => Stage::MainMenu,
             (Stage::Mode, Key::Accept) => Stage::Track,
@@ -194,10 +286,10 @@ impl Flow {
                 self.track = step(self.track, self.tracks.len(), k);
                 Stage::Track
             }
-            (Stage::Vehicle, Key::Back) => Stage::Track,
+            (Stage::Vehicle, Key::Back) => if self.from_season { Stage::Event } else { Stage::Track },
             (Stage::Vehicle, Key::Accept) => Stage::Race,
             (Stage::Vehicle, _) => {
-                self.car = step(self.car, self.cars.len(), k);
+                self.car_step(k);
                 Stage::Vehicle
             }
             (Stage::Settings, Key::Back) => Stage::MainMenu,
@@ -249,7 +341,7 @@ mod tests {
         assert_eq!(f.car, 0);
         assert!(f.selection().is_none());
         f.key(Key::Accept);
-        assert_eq!(f.selection(), Some(Selection { mode: 1, track: "docks".into(), car: "a".into() }));
+        assert_eq!(f.selection(), Some(Selection { mode: 1, track: "docks".into(), car: "a".into(), event: None }));
         let mut g = flow();
         for k in [Key::Accept, Key::Accept, Key::Accept, Key::Accept, Key::Back, Key::Back, Key::Back, Key::Back, Key::Back] {
             g.key(k);
@@ -269,6 +361,61 @@ mod tests {
         f.key(Key::Down);
         f.key(Key::Accept);
         assert!(f.quit);
+    }
+
+    fn season_flow() -> Flow {
+        let ev = |open: bool, track: &str, fixed: Option<&str>| EventView { label: "e".into(), open, track: track.into(), fixed_car: fixed.map(str::to_string) };
+        let mut f = flow();
+        f.season = vec![
+            EpisodeView { label: "one".into(), open: true, events: vec![ev(true, "docks", None), ev(false, "docks", None), ev(true, "downtown", Some("c"))] },
+            EpisodeView { label: "two".into(), open: false, events: vec![ev(true, "docks", None)] },
+        ];
+        f.car_open = vec![false, true, true];
+        f
+    }
+
+    #[test]
+    fn season_events_lead_to_the_race_with_the_garage_and_fixed_cars() {
+        let mut f = season_flow();
+        assert_eq!(f.items()[0], "TEXT_SEASON");
+        f.key(Key::Accept);
+        f.key(Key::Accept);
+        assert_eq!(f.stage, Stage::Episode);
+        f.key(Key::Down);
+        f.key(Key::Accept);
+        assert_eq!(f.stage, Stage::Episode, "a closed episode refuses");
+        f.key(Key::Up);
+        f.key(Key::Accept);
+        assert_eq!(f.stage, Stage::Event);
+        f.key(Key::Down);
+        f.key(Key::Accept);
+        assert_eq!(f.stage, Stage::Event, "a locked event refuses");
+        f.key(Key::Up);
+        f.key(Key::Accept);
+        assert_eq!((f.stage, f.car), (Stage::Vehicle, 1), "the first open car");
+        f.key(Key::Down);
+        f.key(Key::Down);
+        assert_eq!(f.car, 1, "car 0 is closed: 1 -> 2 -> 1");
+        f.key(Key::Accept);
+        assert_eq!(f.selection(), Some(Selection { mode: 0, track: "docks".into(), car: "b".into(), event: Some((0, 0)) }));
+        let mut g = season_flow();
+        for k in [Key::Accept, Key::Accept, Key::Accept, Key::Down, Key::Down, Key::Accept] {
+            g.key(k);
+        }
+        assert_eq!(g.selection(), Some(Selection { mode: 0, track: "downtown".into(), car: "c".into(), event: Some((0, 2)) }), "a fixed car skips the vehicle screen");
+    }
+
+    #[test]
+    fn quick_play_is_second_when_a_season_is_attached() {
+        let mut f = season_flow();
+        for k in [Key::Accept, Key::Down, Key::Accept] {
+            f.key(k);
+        }
+        assert_eq!(f.stage, Stage::Mode);
+        for k in [Key::Accept, Key::Accept, Key::Accept] {
+            f.key(k);
+        }
+        assert_eq!(f.selection().unwrap().event, None);
     }
 
     #[test]
