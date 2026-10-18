@@ -672,3 +672,11 @@ Chronological. Format: *what happened → cause → fix*.
 551. **Float stall in `Post::step` (R5)**: accumulating 1/60 sub-steps could loop forever once `at + tiny dt == at`. Fixed by counting the sub-steps and dividing `dt`.
 552. **Post-process state slot order misread (R5)**: the `Respot` slot (4) was missed, its push being at 0xba7d08. `SLOTS` and the check corrected (slots 0-7 verified).
 553. **Background render test left running for 80 min and a probe test file left in `tests/` (R5)**: both removed. The offscreen `--hud` run still hangs (unresolved).
+554. **Wrong car locator taken for the racers (R4b)**: `0xa47f10`/`0xa1a860` is the base-class update; a vtable scan shows the racers use `0x52dd90` with the search `0xa1aab0`. `0xa1a860` only locates other cars in the obstacle code.
+555. **Node 0 read as 'no extra' (R4b)**: the loader fixup turns -1 into null, every node has an extra; the golden rows caught it.
+556. **`0x448920` argument order and the `fcompi` direction against 15.0 in `0xa491b0` inverted (R4b)**: caught by golden mismatches.
+557. **`0x791a10`/`0x791be0` named 'race-end check' (R4)**: they are the tweak 'Distance to keep the lane at the start of the race' (default 0) and the Game Mode/Type. docs/30 and docs/44 corrected.
+558. **`git checkout` on a shared file reverted uncommitted edits to `ss-sandbox/src/lane.rs` (R4b)**: redone from the committed version.
+559. **`pkill -f` with a self-matching pattern again (R4b)**, and **a debug file written to /tmp (R4b)**.
+560. **Golden reference mover looped forever when the planner left its section (R4b)**: the mover now follows its own section; golden regenerated.
+561. **Orphan test process left at 100 % CPU for about 3 h (R4b, `ai` test hanging in `ss-physics World::step`)**: killed by PID by the supervisor.
