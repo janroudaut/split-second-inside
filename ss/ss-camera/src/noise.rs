@@ -14,10 +14,16 @@ fn tap_seeded(i: i32, seed: i32) -> f64 {
     1.0 - v as f64 * K
 }
 
-fn tap_plain(i: i32) -> f64 {
-    let n = i ^ i.wrapping_shl(13);
-    let v = n.wrapping_mul(n).wrapping_mul(0x3d73).wrapping_add(0xc0ae5).wrapping_mul(n).wrapping_add(0xd208dd0du32 as i32) & 0x7fff_ffff;
-    1.0 - v as f64 * K
+/// 0x57a140: the unseeded smoothed tap, every x87 operation rounded to binary32 (precision control 24).
+fn tap_plain(x: f32) -> f32 {
+    let h = |v: i32| {
+        let n = v ^ v.wrapping_shl(13);
+        n.wrapping_mul(n).wrapping_mul(0x3d73).wrapping_add(0xc0ae5).wrapping_mul(n).wrapping_sub(0x2df722f3) & 0x7fff_ffff
+    };
+    let k = 9.313225746154785e-10f32 as f64; // 0xbd3384
+    let prod = |v: i32| (v as f64 * k) as f32;
+    let (hi, lo, c) = (prod(h((x + 1.0) as i32)), prod(h((x - 1.0) as i32)), prod(h(x as i32)));
+    ((1.0 - hi) + (1.0 - lo)) * 0.25 + (1.0 - c) * 0.5
 }
 
 fn smooth(x: f32, tap: impl Fn(i32) -> f64) -> f64 {
@@ -41,13 +47,13 @@ pub fn seeded(x: f32, seed: i32) -> f32 {
     (t * ((p2 - p0) + ((a - b) + b * t) * t) + p1) as f32
 }
 
-/// 0x57a290: cosine blend between the unseeded smoothed taps at `trunc(x)` and its neighbour in the direction of `x`.
+/// 0x57a290: cosine blend between the unseeded smoothed taps at `trunc(x)` and its neighbour in the direction of `x`
+/// (binary32 rounding after every operation).
 pub fn plain(x: f32) -> f32 {
     let f = (x as i32) as f32;
-    let s = if x <= 0.0 { -1.0f32 } else { 1.0 };
-    let mu = ((1.0 - (((x - f) as f64) * 3.1415927f32 as f64).cos()) * 0.5) as f32 as f64;
-    let h = |p: f32| smooth(p, tap_plain);
-    ((1.0 - mu) * h(f) + h(f + s) * mu) as f32
+    let s = if x > 0.0 { 1.0f32 } else { -1.0 };
+    let mu = (1.0 - (((x - f) * 3.1415927f32) as f64).cos() as f32) * 0.5;
+    (1.0 - mu) * tap_plain(f) + tap_plain(f + s) * mu
 }
 
 fn octaves(x: f32, persistence: f32, octaves: i32, lacunarity: f32, mut layer: impl FnMut(f32, i32) -> f32) -> f32 {

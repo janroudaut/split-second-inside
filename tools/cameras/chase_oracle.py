@@ -23,6 +23,9 @@ UPDATE = 0xA89240
 RESET = 0xA87AD0
 REGISTRY = os.path.join(ROOT, "analysis/chase-camera-registry.tsv")
 CURVE_CAP = {"0x4c": 11}
+# Defaults of the cChaseCameraData fields past the registry (0xa859d0 stores, measured by check_chase_events.py)
+HIDDEN = {0x674: 0.0, 0x678: 0.10000000149011612, 0x67C: 0.10000000149011612, 0x680: 0.30000001192092896,
+          0x684: 0.949999988079071, 0x688: 0.03999999910593033}
 
 
 def registry():
@@ -45,12 +48,15 @@ def parse_params(text):
 
 
 class Chase(Emu):
-    def __init__(self, params_text, collision=False):
+    def __init__(self, params_text, collision=False, hidden=False):
         super().__init__()
         self.vals = parse_params(params_text)
         if not collision:
             self.vals[("CameraCollision", "000;Enabled")] = "false"
         self.fill_data()
+        if hidden:
+            for off, v in HIDDEN.items():
+                self.wf(DATA + off, v)
         self.w32(CAM, 0xC5AE50)
         self.w32(CAM + 4, OUT)
         self.w32(CAM + 0x12C, DATA)

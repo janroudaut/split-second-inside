@@ -1,0 +1,142 @@
+"""SPEC cam-5: the event-driven parts of the chase camera (docs/27c). Claims measured on the executable bytes before ss-camera/chase_events.rs.
+
+  - which fields the game writes into the camera object: the setters 0xa86a60, 0xa86aa0, 0xa86ad0 and the director feed 0xa983d0
+  - which update calls take which data group (call sites of 0xa89240) and which state offsets
+  - the subject's strongest-contact kinds (jump table of 0xa81c60): vehicles produce kinds 0, 1 and 3 only
+  - Shake/Collisions_Nemesis_Truck (0x4d4) is read by no camera code (registrar and constructor only)
+  - constants used by the ports
+  - the data constructor's defaults for the fields past the registry (0xa859d0)
+"""
+import os
+import re
+import sys
+
+from common import ROOT, check, done
+
+sys.path.insert(0, ROOT + "/tools/vehicle")
+sys.path.insert(0, ROOT + "/tools/cameras")
+import capstone  # noqa: E402
+import disasm as D  # noqa: E402
+
+exe = D.load()
+cs = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+cs.detail = False
+REG = {}
+for ln in open(ROOT + "/analysis/chase-camera-registry.tsv").read().splitlines()[1:]:
+    g, idx, leaf, off = ln.split("\t")[:4]
+    REG.setdefault(g, int(off, 16))
+
+
+def code(a, b):
+    return [(i.address, i.mnemonic, i.op_str) for i in cs.disasm(D.read(exe, a, b - a), a)]
+
+
+def stores(a, b, base=None):
+    """{displacement} written through [reg + disp] (reg != esp) in a..b."""
+    out = set()
+    for _, mn, op in code(a, b):
+        m = re.match(r"(?:dword|byte) ptr \[(e[a-z]{2}) \+ (0x[0-9a-f]+)\], ", op) if mn in ("mov", "movss") else None
+        m = m or (re.match(r"dword ptr \[(e[a-z]{2}) \+ (0x[0-9a-f]+)\]$", op) if mn == "fstp" else None)
+        if m and m.group(1) != "esp" and (base is None or m.group(1) == base):
+            out.add(int(m.group(2), 16))
+    return out
+
+
+UPD = (0xA89240, 0xA8AAB1)
+ins = code(*UPD)
+
+
+def call_sites(target):
+    return [k for k, (_, mn, op) in enumerate(ins) if mn == "call" and op == hex(target)]
+
+
+def window(k, n=45, floor=0):
+    return ins[max(floor, k - n):k]
+
+
+def args_of(target, n=45):
+    """For each call of `target`: ('add' immediates, 'push' immediates) among the previous n instructions."""
+    out, prev = [], 0
+    for k in call_sites(target):
+        adds = [int(op.split(", ")[1], 16) for _, mn, op in window(k, n, prev) if mn == "add" and not op.startswith("esp") and re.search(r", 0x[0-9a-f]+$", op) and int(op.split(", ")[1], 16) >= 0x400]
+        pushes = [int(op, 16) for _, mn, op in window(k, n, prev) if mn == "push" and re.fullmatch(r"(0x)?[0-9a-f]+", op) and not op.startswith("0x4") and len(op) < 4]
+        out.append((adds, pushes))
+        prev = k + 1
+    return out
+
+
+# ---- registry offsets of the groups
+G = {k: REG[k] for k in ("Shake/Collisions_Car", "Shake/Collisions_Environment", "Shake/Collisions_Collidable", "Shake/Collisions_Nemesis_Truck",
+                          "Shake/PowerplayAudio", "Collision/Bump", "Collision/CarVsVarLean", "LookBack", "InterestPoint", "Nemesis Proximity",
+                          "CameraCollision", "FreeLook")}
+check("data offsets of the groups: Car 0x450, Environment 0x47c, Collidable 0x4a8, Nemesis_Truck 0x4d4, PowerplayAudio 0x500, Bump 0x538, CarVsVarLean 0x5dc, LookBack 0x600, InterestPoint 0x610, Nemesis Proximity 0x620",
+      [G[k] for k in list(G)[:10]] == [0x450, 0x47C, 0x4A8, 0x4D4, 0x500, 0x538, 0x5DC, 0x600, 0x610, 0x620], str({k: hex(v) for k, v in G.items()}))
+
+# ---- the feeds
+check("0xa86a60 stores the adjustment vectors at 0x218..0x220 and 0x228..0x230",
+      stores(0xA86A60, 0xA86A9F) == {0x218, 0x21C, 0x220, 0x228, 0x22C, 0x230}, str(sorted(map(hex, stores(0xA86A60, 0xA86A9F)))))
+check("0xa86aa0 stores the interest point at 0x238..0x240 and its weight at 0x248", stores(0xA86AA0, 0xA86ACF) == {0x238, 0x23C, 0x240, 0x248})
+s = stores(0xA86AD0, 0xA86B69)
+check("0xa86ad0 stores the stick (0x264, 0x268), two values clamped to 0..1 (0x26c, 0x270) and the look-back byte (0x274)",
+      s == {0x264, 0x268, 0x26C, 0x270, 0x274}, str(sorted(map(hex, s))))
+s = stores(0xA983D0, 0xA98806, base="edi")
+check("the director 0xa983d0 writes 0x364 (powerplay audio), 0x390 (nemesis distance), 0x3a4.. and 0x3b4.. (vectors), 0x3c4, 0x3c8, bytes 0x261, 0x262 into the chase camera",
+      {0x364, 0x390, 0x3A4, 0x3A8, 0x3AC, 0x3B4, 0x3B8, 0x3BC, 0x3C4, 0x3C8, 0x261, 0x262} <= s, str(sorted(map(hex, s))))
+
+# ---- call sites of the update
+c = args_of(0xAAC9C0)
+check("0xaac9c0 (contact shake, position) is called three times with kinds 0, 1, 2 and data 0x450, 0x47c, 0x4a8",
+      len(c) == 3 and [a[1][-1:] for a in c] == [[0], [1], [2]] and [a[0][-1:] for a in c] == [[0x450], [0x47C], [0x4A8]], str(c))
+c = args_of(0xAACDE0)
+check("0xaacde0 (contact shake, roll) is called three times with kinds 0, 1, 2 and the Car data 0x450 each time (the Environment and Collidable roll use the Car parameters)",
+      len(c) == 3 and [a[1][-1:] for a in c] == [[0], [1], [2]] and [a[0][-1:] for a in c] == [[0x450]] * 3, str(c))
+for tgt, off in ((0xAAC610, 0x538), (0xAADA70, 0x620), (0xAADEF0, 0x500), (0xAAEA90, 0x610), (0xAAAA60, 0x5DC)):
+    c = args_of(tgt)
+    check("0x%x is called once with the data group at 0x%x" % (tgt, off), len(c) == 1 and off in c[0][0], str(c))
+
+# ---- kinds a vehicle produces
+tab = [D.u32(exe, 0xA8226C + 4 * i) for i in range(4)]
+idx = D.read(exe, 0xA8227C, 0x1C)
+cases = {}
+for t in range(0x1C):
+    cases.setdefault(idx[t], []).append(t + 4)
+kinds = {tab[0]: 0, tab[1]: 1, tab[2]: 3}
+fill = code(0xA8201B, 0xA8212A)
+set0 = [op for _, mn, op in fill if mn == "mov" and op.startswith("dword ptr [esi + 0xd4]")]
+check("0xa81c60 maps the contact's object type (table 0xa8227c) to kind 0 (type 4), kind 1 (types 9, 17, 19) and kind 3 (type 31); other types are skipped; kind 2 is never produced",
+      cases == {0: [4], 1: [9, 17, 19], 2: [31], 3: [t for t in range(4, 0x20) if t not in (4, 9, 17, 19, 31)]}
+      and set0[:3] == ["dword ptr [esi + 0xd4], 0", "dword ptr [esi + 0xd4], 1", "dword ptr [esi + 0xd4], edx"], str(cases))
+
+# ---- dead data
+span = [(0xA86B70, 0xA8AAB1), (0xA8C000, 0xA8CD00), (0xAAA000, 0xAAF800)]
+hits = []
+for a, b in span:
+    for addr, mn, op in code(a, b):
+        for m in re.finditer(r"\+ (0x[0-9a-f]+)\]|, (0x[0-9a-f]+)$", op):
+            v = int(m.group(1) or m.group(2), 16)
+            if 0x4D4 <= v <= 0x4FC and mn != "push":
+                hits.append((hex(addr), mn, op))
+check("Shake/Collisions_Nemesis_Truck (0x4d4..0x4fc) is read by no chase-camera update code (dead data; the registrar 0xa84f93 and the constructor 0xa86364 only)", not hits, str(hits[:4]))
+
+# ---- constants
+consts = {0xBA0D24: 60.0, 0xBC07AC: 0.01, 0xBC3C84: 100.0, 0xBA0D54: -1.0, 0xBA60E8: 20.0, 0xBA7E8C: 40.0, 0xBA4C8C: 0.017453292, 0xBA0EC4: 0.5,
+          0xBD3384: 9.313225746154785e-10, 0xC6FE50: 0.25, 0xBBBB08: 3.1415927}
+bad = {hex(a): D.f32(exe, a) for a, v in consts.items() if abs(D.f32(exe, a) - v) > 1e-6 * max(1.0, abs(v)) and abs(D.f32(exe, a) - v) > 1e-9 * abs(v)}
+check("constants of the contact shakes and the unseeded noise (60, 0.01, 100, -1, 20, 40, pi/180, 0.5, 2^-30, 0.25, pi)", not bad, str(bad))
+
+# ---- hidden defaults of the data constructor
+import chase_oracle as C  # noqa: E402
+from emu import Emu  # noqa: E402
+
+e = Emu()
+e.hook(0x7577C0, lambda em: (em.wb(em.r32(em.regs["esp"]), em.rb(em.r32(em.regs["esp"] + 4), em.r32(em.regs["esp"] + 8))), em.regs.__setitem__("eax", em.r32(em.regs["esp"]))), pops=0)
+e.hook(0xA75720, lambda em: None, pops=4)
+try:
+    e.call(0xA859D0, ecx=C.DATA, args=[0], limit=3000000)
+except Exception:
+    pass  # the constructor ends in the registrar and the tweak singletons (not interpreted); the stores of interest come first
+got = {off: e.rf(C.DATA + off) for off in C.HIDDEN}
+check("data constructor 0xa859d0 defaults for the fields past the registry (0x674 = 0, 0x678 = 0x67c = 0.1, 0x680 = 0.3, 0x684 = 0.95, 0x688 = 0.04) equal oracle HIDDEN",
+      all(abs(got[o] - C.HIDDEN[o]) < 1e-7 for o in C.HIDDEN), str({hex(o): v for o, v in got.items()}))
+
+done()

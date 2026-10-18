@@ -124,7 +124,7 @@ pub(crate) fn shake_position(st: &mut State, dt: f32, subj: &Subject, kind: usiz
         } else if len > d.minimum_impulse {
             (len - d.minimum_impulse) * d.maximum_angle / (d.maximum_impulse - d.minimum_impulse)
         } else {
-            f32::from_bits(kind as u32)
+            0.0
         };
         if val > st.f(SHAKE + k4) {
             st.set_f(SHAKE + k4, val);

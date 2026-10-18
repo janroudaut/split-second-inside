@@ -164,7 +164,7 @@ fn replay(scen: &str, tag: &str, verbose: bool) -> Option<Report> {
     Some(rep)
 }
 
-const SCENARIOS: &[&str] = &["coll_car", "coll_env", "coll_col", "coll_mix", "coll_car_roll", "coll_env_roll", "coll_col_roll", "coll_mix_roll"];
+const SCENARIOS: &[&str] = &["coll_car", "coll_env", "coll_col", "coll_mix", "coll_car_roll", "coll_env_roll", "coll_col_roll", "coll_mix_roll", "coll_drift"];
 
 #[test]
 fn event_scenarios_match_the_original() {
