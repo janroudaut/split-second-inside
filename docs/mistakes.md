@@ -544,3 +544,7 @@ Chronological. Format: *what happened → cause → fix*.
 423. **First AI line was the raw node polyline (AI)**: nodes are 22 to 32 m apart, so progress was quantised and the aim point jumped; the car left the road. Catmull-Rom resampling every 3 m.
 424. **Link vec4 assumed to be Bezier handles before measuring (AI)**: they are the bounding box of the link; all 4,084 links contain both end nodes. A test and the docs say so.
 425. **`python -I` on a check script (AI)**: `-I` hides the script directory so `common` was not importable. Checks are run without `-I`.
+426. **PIL montage artefact read as a renderer bug (post chain)**: resizing RGBA screenshots into an RGB canvas produced saturated posterised images, and several runs chased a 'blown-out at larger sizes' bug that did not exist. `convert('RGB')` first.
+427. **Output alpha of the grade pass (post chain)**: it wrote the flag-derived alpha (about 0), so PNG viewers showed white. Alpha is now 1.0.
+428. **First rig assumed to exist (post chain)**: `name_for` took the first `level:A:rig` line even when its file is absent from the archive, so airport had no rig or post file and the cube never loaded. The first rig whose file exists is used, `SS_RIG` overrides; the reference level was also found by eye over about 40 renders before recognising `d6` and `e0` (airport_test_03).
+429. **P5f misread of `c63.z` (rendering)**: taken as a paint selector, it also scales the albedo. Read from the shader and confirmed with `SS_PAINT`.
