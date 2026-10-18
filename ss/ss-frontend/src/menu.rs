@@ -54,6 +54,11 @@ impl Menu {
         self.flow.selection()
     }
 
+    /// A rebind is running: pad and key events belong to it.
+    pub fn learning(&self) -> bool {
+        self.screen.as_ref().is_some_and(|s| s.learning().is_some())
+    }
+
     pub fn quit(&self) -> bool {
         self.flow.quit
     }

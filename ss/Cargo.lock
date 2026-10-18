@@ -1907,6 +1907,7 @@ dependencies = [
  "ss-hud",
  "ss-settings",
 ]
+
 [[package]]
 name = "ss-game"
 version = "0.1.0"
@@ -1980,6 +1981,7 @@ dependencies = [
  "ss-engine",
  "ss-settings",
 ]
+
 [[package]]
 name = "ss-physics"
 version = "0.1.0"
@@ -2007,6 +2009,7 @@ dependencies = [
  "ss-camera",
  "ss-driving",
  "ss-engine",
+ "ss-frontend",
  "ss-game",
  "ss-gfx-formats",
  "ss-hud",
@@ -2016,6 +2019,7 @@ dependencies = [
  "ss-render",
  "ss-rewind",
  "ss-scene",
+ "ss-settings",
  "ss-shader",
  "ssark",
  "wgpu",
@@ -2039,6 +2043,7 @@ version = "0.1.0"
 dependencies = [
  "ss-display",
 ]
+
 [[package]]
 name = "ss-shader"
 version = "0.1.0"

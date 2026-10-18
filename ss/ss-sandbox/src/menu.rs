@@ -1,0 +1,101 @@
+//! The menu flow of the sandbox (docs/47 section 6): `ss-frontend` menus drawn by the overlay pass, with the lists the data offers.
+//! Behind `--menu` in `ss-native`; the race starts from the `Selection` the menu returns.
+use crate::archives::entry;
+use ss_assets::ark::{find, ArkSource};
+use ss_frontend::menu::{Menu, MenuData};
+use ss_frontend::screens::{Language, Source};
+use ss_hud::Canvas;
+use ss_render::overlay::Overlay;
+use ss_settings::{Env, Settings, Storage};
+
+/// The extracted-folder naming of `resident.ark` over the archive: `_unnamed/<hash>.<ext>` for the entries without a path, else the path.
+pub struct ResidentSource<'a>(pub &'a dyn ArkSource);
+
+impl Source for ResidentSource<'_> {
+    fn read(&self, path: &str) -> Option<Vec<u8>> {
+        match path.strip_prefix("_unnamed/") {
+            Some(f) => {
+                let hash = u32::from_str_radix(f.get(..8)?, 16).ok()?;
+                find(self.0.entries(), hash).filter(|e| e.stored > 0).and_then(|e| self.0.read(e))
+            }
+            None => entry(self.0, path),
+        }
+    }
+}
+
+/// Levels the sandbox can load (docs/34).
+pub const TRACKS: [(&str, &str); 5] = [("downtown", "DOWNTOWN"), ("docks", "DOCKS"), ("airport_test_03", "AIRPORT"), ("powerplant", "POWER PLANT"), ("graveyard", "GRAVEYARD")];
+
+/// Vehicle ids of `vehicles/vehicledatabase.xml` in `CarSelectOrder`, lower case.
+pub fn vehicle_ids(xml: &str) -> Vec<String> {
+    let attr = |tag: &str, k: &str| tag.split_once(&format!(" {k}=\"")).and_then(|(_, r)| r.split_once('"')).map(|(v, _)| v.to_string());
+    let mut v: Vec<(u32, String)> = xml
+        .split("<Car ")
+        .skip(1)
+        .filter_map(|t| {
+            let t = &format!(" {t}");
+            Some((attr(t, "CarSelectOrder").and_then(|o| o.parse().ok()).unwrap_or(u32::MAX), attr(t, "ID")?.to_ascii_lowercase()))
+        })
+        .collect();
+    v.sort();
+    v.into_iter().map(|c| c.1).collect()
+}
+
+pub fn menu_data(resident: &dyn ArkSource) -> MenuData {
+    let cars = entry(resident, "vehicles/vehicledatabase.xml").map(|b| vehicle_ids(&String::from_utf8_lossy(&b))).unwrap_or_default();
+    MenuData {
+        modes: vec!["TEXT_GAMEMODE_NAME_RACE".into()],
+        tracks: TRACKS.iter().map(|t| (t.0.to_string(), t.1.to_string())).collect(),
+        cars: cars.into_iter().map(|c| (c.clone(), c.replace('_', " ").to_ascii_uppercase())).collect(),
+    }
+}
+
+/// Menu canvas size; the overlay pass scales it to the window.
+const SIZE: (usize, usize) = (1280, 720);
+
+pub struct MenuLayer {
+    pub menu: Menu,
+    overlay: Overlay,
+}
+
+impl MenuLayer {
+    pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat, resident: &dyn ArkSource, lang: Language, settings: Settings, env: Env, storage: Box<dyn Storage>) -> Result<MenuLayer, String> {
+        let menu = Menu::new(&ResidentSource(resident), lang, menu_data(resident), settings, env, storage).ok_or("the front-end movies or string table are missing from resident.ark")?;
+        Ok(MenuLayer { menu, overlay: Overlay::new(device, format) })
+    }
+
+    pub fn draw(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, view: &wgpu::TextureView) {
+        let mut canvas = Canvas::new(SIZE.0, SIZE.1);
+        self.menu.draw(&mut canvas);
+        let (over, add) = canvas.to_overlay();
+        self.overlay.upload(queue, SIZE.0 as u32, SIZE.1 as u32, &over, &add);
+        let mut enc = device.create_command_encoder(&Default::default());
+        drop(enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("menu_clear"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color { r: 0.02, g: 0.02, b: 0.04, a: 1.0 }), store: wgpu::StoreOp::Store },
+            })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        }));
+        self.overlay.draw(&mut enc, view);
+        queue.submit([enc.finish()]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vehicle_ids_follow_the_select_order() {
+        let xml = r#"<Root><Car ID="Musclecar_02" X="1" CarSelectOrder="9"/>
+ <Car ID="Musclecar_01" Lives="3" CarSelectOrder="1"/><Car ID="NoOrder"/></Root>"#;
+        assert_eq!(vehicle_ids(xml), ["musclecar_01", "musclecar_02", "noorder"]);
+    }
+}

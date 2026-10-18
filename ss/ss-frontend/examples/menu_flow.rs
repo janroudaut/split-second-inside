@@ -45,8 +45,10 @@ fn main() {
         for _ in 0..45 {
             m.update(1.0 / 30.0);
         }
+        let t = std::time::Instant::now();
         let mut c = Canvas::new(w, h);
         m.draw(&mut c);
+        eprintln!("{name}: draw {:.1} ms", t.elapsed().as_secs_f64() * 1e3);
         let mut px: Vec<u8> = [10u8, 10, 18, 255].repeat(w * h);
         c.resolve_onto(&mut px);
         std::fs::write(format!("{}_{name}.png", a[1]), png::encode(w as u32, h as u32, &px)).unwrap();
