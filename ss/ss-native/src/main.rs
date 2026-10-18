@@ -45,7 +45,7 @@ struct Game {
     letterbox: ss_sandbox::letterbox::Letterbox,
     view: u32,
     #[cfg(all(windows, feature = "audio"))]
-    audio: Option<audio::EngineAudio>,
+    audio: Option<audio::NativeAudio>,
 }
 
 /// The keyboard is a virtual pad with this id.
@@ -125,10 +125,10 @@ impl DisplayHost for Host {
                 if let (Some(l), Some(t)) = (g.visual.powerplay.as_mut(), g.session.last.as_ref()) {
                     l.tick(self.renderer.queue(), &mut g.session.sim.level.world, &[ss_sandbox::powerplay::Layer::player_vehicle(t)], &[]);
                 }
-            }
-            #[cfg(all(windows, feature = "audio"))]
-            if let (Some(a), Some(t)) = (&mut g.audio, &g.session.last) {
-                a.feed(t.report.speed_mph, c.throttle, ticks as f32 / 60.0);
+                #[cfg(all(windows, feature = "audio"))]
+                if let Some(a) = &mut g.audio {
+                    a.tick(&g.session, c.throttle, g.visual.powerplay.as_mut().map(|l| std::mem::take(&mut l.audio)).unwrap_or_default());
+                }
             }
             if let (Some(last), Some(t)) = (&mut self.pad_debug, &g.session.last) {
                 if last.elapsed() >= Duration::from_secs(1) {
@@ -203,7 +203,16 @@ fn load_game(sb: &sandbox::Args, renderer: &Renderer, options: &ss_sandbox::Opti
         visual.powerplay = Some(layer);
     }
     #[cfg(all(windows, feature = "audio"))]
-    let audio = sb.game_dir().ok().and_then(|d| audio::EngineAudio::open(&d, a.resident).map_err(|e| eprintln!("no engine sound: {e}")).ok());
+    let audio = sb.game_dir().ok().and_then(|d| {
+        let names = audio::pp_names(visual.powerplay.as_ref());
+        audio::NativeAudio::open(&d, &options.level, sb.music_track.unwrap_or(1), Some(ss_sandbox::audio::Feeder::new(&a, &options.car)), &names).map_err(|e| eprintln!("no sound: {e}")).ok()
+    });
+    #[cfg(all(windows, feature = "audio"))]
+    if let Some(au) = &audio {
+        for l in &au.notes {
+            println!("{l}");
+        }
+    }
     Ok(Game { session, visual, letterbox: ss_sandbox::letterbox::Letterbox::new(renderer.device(), renderer.format()), view: sb.view.unwrap_or(0), #[cfg(all(windows, feature = "audio"))] audio })
 }
 
@@ -213,6 +222,11 @@ fn config_storage() -> ss_settings::storage::FileStorage {
         .map(|p| ss_settings::storage::FileStorage(p.into()))
         .or_else(|| ss_settings::storage::FileStorage::from_env(&|k| std::env::var(k).ok()))
         .unwrap_or_else(|| ss_settings::storage::FileStorage(PathBuf::from(ss_settings::storage::FILE_NAME)))
+}
+
+/// The port's profile text, next to the settings file (never in the original save folder: `FileStorage` refuses it).
+fn profile_storage() -> ss_settings::storage::FileStorage {
+    ss_settings::storage::FileStorage(config_storage().0.with_file_name("split-second-port-profile.ini"))
 }
 
 /// What the settings screen can offer on this machine (pads are added by the caller).
@@ -319,7 +333,9 @@ impl ApplicationHandler for App {
                 let lang = ss_frontend::screens::Language::from_lang(std::env::var("SS_LANG").ok().and_then(|v| v.parse().ok()).unwrap_or(1));
                 let env = env.clone();
                 let storage: Box<dyn ss_settings::Storage> = Box::new(config_storage());
-                ss_sandbox::menu::MenuLayer::new(renderer.device(), renderer.format(), &resident, lang, self.router.settings.clone(), env, storage)
+                let mut layer = ss_sandbox::menu::MenuLayer::new(renderer.device(), renderer.format(), &resident, lang, self.router.settings.clone(), env, storage)?;
+                let original = std::env::var_os("SS_IMPORT_SAVE").and_then(|p| std::fs::read(p).ok());
+                layer.attach_career(&resident, Box::new(profile_storage()), original.as_deref()).map(|w| w.iter().for_each(|w| eprintln!("profile: {w}"))).map(|_| layer)
             });
             match r {
                 Ok(m) => menu = Some(m),

@@ -119,6 +119,10 @@ pub struct Args {
     pub pp_cam: Option<(f32, f32, f32)>,
     /// Front-end menus before the race (docs/47): title, main menu, quick play, settings.
     pub menu: bool,
+    /// `--audio-test <seconds>`: scripted feed through the real output device, counters printed (docs/42 section 5.4).
+    pub audio_test: Option<f32>,
+    /// `--music-track <n>`: the `InGame_Track_nn` music event set (1 by default; the original's choice per level is not decoded).
+    pub music_track: Option<u32>,
 }
 
 impl Args {
@@ -137,6 +141,8 @@ impl Args {
             "--view" => self.view = Some(num(value()?)? as u32),
             "--replay" => self.replay = Some(value()?.into()),
             "--pad-debug" => self.pad_debug = true,
+            "--audio-test" => self.audio_test = Some(value()?.parse::<f32>().map_err(|_| "--audio-test: not a number".to_string())?),
+            "--music-track" => self.music_track = Some(num(value()?)? as u32),
             "--hud" => self.hud = true,
             "--intro" => self.intro = true,
             "--camera" => self.camera = Some(value()?),
@@ -193,6 +199,12 @@ impl Args {
 
 /// Runs the headless modes; `None` when the arguments ask for the window.
 pub fn headless(args: &Args, pref: &Pref) -> Option<Result<(), String>> {
+    if let Some(secs) = args.audio_test {
+        #[cfg(all(windows, feature = "audio"))]
+        return Some(args.game_dir().and_then(|d| crate::audio::self_test(&d, args.level.as_deref().unwrap_or("downtown"), secs)));
+        #[cfg(not(all(windows, feature = "audio")))]
+        return Some(Err(format!("--audio-test {secs}: built without the audio feature on Windows")));
+    }
     if let Some(path) = &args.replay {
         return Some(replay_file(args, path));
     }
