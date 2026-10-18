@@ -306,6 +306,58 @@ impl PadTracker {
     }
 }
 
+/// The driving controls of one pad after its profile, for the host to turn into the game's input.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Drive {
+    /// -1 left to 1 right.
+    pub steer: f32,
+    pub throttle: f32,
+    pub brake: f32,
+    pub handbrake: bool,
+    pub rewind: bool,
+    pub respawn: bool,
+    pub look_back: bool,
+    pub pause: bool,
+}
+
+impl PadTracker {
+    pub fn drive(&self, pad: u32, p: &Profile) -> Drive {
+        Drive {
+            steer: (self.action(pad, p, Action::SteerRight) - self.action(pad, p, Action::SteerLeft)).clamp(-1.0, 1.0),
+            throttle: self.action(pad, p, Action::Throttle),
+            brake: self.action(pad, p, Action::Brake),
+            handbrake: self.pressed(pad, p, Action::Handbrake),
+            rewind: self.pressed(pad, p, Action::Rewind),
+            respawn: self.pressed(pad, p, Action::Respawn),
+            look_back: self.pressed(pad, p, Action::LookBack),
+            pause: self.pressed(pad, p, Action::Pause),
+        }
+    }
+}
+
+/// Menu keys from rising edges of the six menu actions.
+#[derive(Default)]
+pub struct Nav {
+    prev: HashMap<u32, [bool; 6]>,
+}
+
+impl Nav {
+    pub fn poll(&mut self, t: &PadTracker, pad: u32, p: &Profile) -> Vec<crate::screen::Key> {
+        use crate::screen::Key;
+        const MAP: [(Action, Key); 6] = [
+            (Action::MenuUp, Key::Up),
+            (Action::MenuDown, Key::Down),
+            (Action::MenuLeft, Key::Left),
+            (Action::MenuRight, Key::Right),
+            (Action::MenuAccept, Key::Accept),
+            (Action::MenuBack, Key::Back),
+        ];
+        let now = MAP.map(|(a, _)| t.pressed(pad, p, a));
+        let before = self.prev.insert(pad, now).unwrap_or([false; 6]);
+        (0..6).filter(|&i| now[i] && !before[i]).map(|i| MAP[i].1).collect()
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum LearnStatus {
     /// Waiting for a control for this action.
@@ -433,6 +485,21 @@ mod tests {
         assert_eq!(t.action(3, &p, Action::Throttle), 0.0);
         t.push(&ev(3, Raw::Axis(9), 0.5));
         assert_eq!(t.action(3, &p, Action::Throttle), 1.0, "rest -1 to 0.5 is a full 1.5 travel, clamped");
+    }
+
+    #[test]
+    fn drive_and_menu_edges_follow_the_profile() {
+        let p = Profile::default_standard();
+        let mut t = PadTracker::default();
+        t.push(&ev(0, Raw::Axis(std_codes::LEFT_X), 0.9));
+        t.push(&ev(0, Raw::Button(std_codes::X), 1.0));
+        let d = t.drive(0, &p);
+        assert_eq!((d.steer, d.handbrake, d.rewind), (0.9, true, false));
+        let mut nav = Nav::default();
+        assert_eq!(nav.poll(&t, 0, &p), [crate::screen::Key::Right], "stick right is a menu step once");
+        assert!(nav.poll(&t, 0, &p).is_empty(), "held keys do not repeat");
+        t.push(&ev(0, Raw::Button(std_codes::A), 1.0));
+        assert_eq!(nav.poll(&t, 0, &p), [crate::screen::Key::Accept]);
     }
 
     #[test]

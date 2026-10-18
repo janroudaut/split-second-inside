@@ -10,6 +10,6 @@ pub mod screen;
 pub mod storage;
 
 pub use model::{Display, Settings, TouchMode, TouchSettings};
-pub use pads::{Action, Learner, PadInfo, PadTracker, Profile, RawEvent, Source};
+pub use pads::{Action, Drive, Learner, Nav, PadInfo, PadTracker, Profile, Raw, RawEvent, Source, std_codes};
 pub use screen::{Env, Key, Row, SettingsScreen};
 pub use storage::{MemoryStorage, Storage};

@@ -5,4 +5,5 @@ edition.workspace = true
 
 [dependencies]
 ss-engine = { path = "../ss-engine" }
+ss-settings = { path = "../ss-settings" }
 gilrs = "0.11"

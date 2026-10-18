@@ -1978,8 +1978,8 @@ version = "0.1.0"
 dependencies = [
  "gilrs",
  "ss-engine",
+ "ss-settings",
 ]
-
 [[package]]
 name = "ss-physics"
 version = "0.1.0"

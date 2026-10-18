@@ -2,6 +2,7 @@
 use gilrs::{Axis, Button, EventType, GilrsBuilder};
 pub use gilrs::Gilrs;
 use ss_engine::{EventInput, PadAxis, PadEvent, button};
+use ss_settings::{PadInfo, Raw, RawEvent, std_codes};
 
 fn button_mask(b: Button) -> Option<u32> {
     Some(match b {
@@ -106,6 +107,82 @@ pub fn pump(gilrs: &mut Gilrs, input: &mut EventInput) {
     }
 }
 
+/// The event in the standard layout codes of `ss_settings::std_codes`, for the default profile (the same table as [`translate`]).
+pub fn std_events(pad: u32, ev: Ev) -> Vec<RawEvent> {
+    let e = |control, value| RawEvent { pad, control, value };
+    match ev {
+        Ev::Pressed(b) | Ev::Released(b) => {
+            let v = if matches!(ev, Ev::Pressed(_)) { 1.0 } else { 0.0 };
+            button_mask(b).map(|m| e(Raw::Button(m.trailing_zeros()), v)).into_iter().collect()
+        }
+        Ev::Changed(Button::LeftTrigger2, v) => vec![e(Raw::Axis(std_codes::LEFT_TRIGGER), v)],
+        Ev::Changed(Button::RightTrigger2, v) => vec![e(Raw::Axis(std_codes::RIGHT_TRIGGER), v)],
+        Ev::Axis(Axis::DPadX, v) => vec![e(Raw::Button(std_codes::DPAD_LEFT), f32::from(v <= -PRESS)), e(Raw::Button(std_codes::DPAD_RIGHT), f32::from(v >= PRESS))],
+        Ev::Axis(Axis::DPadY, v) => vec![e(Raw::Button(std_codes::DPAD_DOWN), f32::from(v <= -PRESS)), e(Raw::Button(std_codes::DPAD_UP), f32::from(v >= PRESS))],
+        Ev::Axis(a, v) => match a {
+            Axis::LeftStickX => vec![e(Raw::Axis(std_codes::LEFT_X), v)],
+            Axis::LeftStickY => vec![e(Raw::Axis(std_codes::LEFT_Y), v)],
+            Axis::RightStickX => vec![e(Raw::Axis(2), v)],
+            Axis::RightStickY => vec![e(Raw::Axis(3), v)],
+            _ => Vec::new(),
+        },
+        _ => Vec::new(),
+    }
+}
+
+/// The event with the device's own control code, whatever gilrs made of it (C7: pads without a known layout end up here).
+pub fn raw_event(pad: u32, e: &EventType) -> Option<RawEvent> {
+    let (control, value) = match e {
+        EventType::ButtonPressed(_, c) => (Raw::Button(c.into_u32()), 1.0),
+        EventType::ButtonReleased(_, c) => (Raw::Button(c.into_u32()), 0.0),
+        EventType::ButtonChanged(_, v, c) => (Raw::Axis(c.into_u32()), *v),
+        EventType::AxisChanged(_, v, c) => (Raw::Axis(c.into_u32()), *v),
+        _ => return None,
+    };
+    Some(RawEvent { pad, control, value })
+}
+
+pub fn info(g: &Gilrs) -> Vec<PadInfo> {
+    g.gamepads()
+        .map(|(id, p)| PadInfo {
+            id: usize::from(id) as u32,
+            name: p.name().to_string(),
+            vendor: p.vendor_id().unwrap_or(0),
+            product: p.product_id().unwrap_or(0),
+            standard: !matches!(p.mapping_source(), gilrs::MappingSource::None),
+        })
+        .collect()
+}
+
+/// Everything one drain of gilrs produced besides the game's own `PadEvent`s.
+#[derive(Default)]
+pub struct Pumped {
+    pub raw: Vec<RawEvent>,
+    pub std: Vec<RawEvent>,
+    pub connected: Vec<u32>,
+    pub disconnected: Vec<u32>,
+}
+
+/// Like [`pump`], also collecting the raw and standard-layout events; the `PadEvent`s of the pads for which `custom` is true
+/// (learned profile, or a layout gilrs does not know) are withheld so the host can synthesise them from the profile.
+pub fn pump_full(gilrs: &mut Gilrs, input: &mut EventInput, custom: &dyn Fn(u32) -> bool, out: &mut Pumped) {
+    while let Some(e) = gilrs.next_event() {
+        let pad = usize::from(e.id) as u32;
+        match e.event {
+            EventType::Connected => out.connected.push(pad),
+            EventType::Disconnected => out.disconnected.push(pad),
+            _ => {}
+        }
+        out.raw.extend(raw_event(pad, &e.event));
+        out.std.extend(std_events(pad, e.event.into()));
+        if !custom(pad) {
+            for ev in translate(pad, e.event.into()) {
+                input.push(ev);
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -147,6 +224,15 @@ mod tests {
         assert_eq!(e[1], PadEvent::Button { pad: 0, mask: button::UP, down: true });
         let e = translate(0, Ev::Axis(Axis::DPadX, -1.0));
         assert_eq!(e[0], PadEvent::Button { pad: 0, mask: button::LEFT, down: true });
+    }
+
+    #[test]
+    fn standard_events_use_the_standard_codes() {
+        assert_eq!(std_events(0, Ev::Pressed(Button::South)), [RawEvent { pad: 0, control: Raw::Button(std_codes::A), value: 1.0 }]);
+        assert_eq!(std_events(0, Ev::Changed(Button::RightTrigger2, 0.3))[0].control, Raw::Axis(std_codes::RIGHT_TRIGGER));
+        let d = std_events(0, Ev::Axis(Axis::DPadY, 1.0));
+        assert_eq!((d[0].value, d[1].control.clone(), d[1].value), (0.0, Raw::Button(std_codes::DPAD_UP), 1.0));
+        assert!(std_events(0, Ev::Pressed(Button::Mode)).is_empty());
     }
 
     #[test]
