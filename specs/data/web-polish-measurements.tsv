@@ -1,0 +1,6 @@
+label	canvas_w	canvas_h	expect_w	expect_h	inner_w	inner_h	dpr	phase	console_errors
+override	640	360	640	360	1087	607	1.25	menu	0
+fit	1359	501	1359	501	1087	607	1.25	menu	0
+resize	1009	284	1009	284	807	467	1.25	menu	0
+dpr2	1800	720	1800	720	900	600	2.0000000298023224	menu	0
+race	1009	284	1009	284	807	467	1.25	game	0

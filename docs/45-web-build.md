@@ -111,8 +111,8 @@ The browser target (30 fps on the Iris Xe) is reached with a factor of 3.4 to 4.
 
 - **WebGL2**: not feasible as it stands. `?backend=gl` makes `lap_start` ask wgpu for the GL backend only: it initialises on the OffscreenCanvas (ANGLE over Direct3D 11, "WebGL 2.0 (OpenGL ES 3.0 Chromium)", integrated GPU), the level loads for 32 s, and the first error is `create_render_pipeline` of the 'depth copy' pass: *WGSL `textureLoad` from depth textures is not supported in GLSL*. wgpu panics on the first validation error, so later blockers were not enumerated **[?]**; likely ones are the 16-sampler and uniform-buffer limits of WebGL2 against the IRDS-derived shaders and the float render targets of the post chain. Fixing the depth read means changing `ss-render` / `ss-scene` shaders, outside this task. The earlier note of section 8.5b of docs/18 (`gl support not compiled in`) was the default instance with no WebGPU adapter; the feature is compiled in.
 - **Speed**: see section 6; the page is a faithful render of the slice at a low frame rate on integrated graphics. Nobody measured a discrete GPU in the browser (the web build cannot choose it, docs/32).
-- **Size**: the canvas size is fixed by the query (`size=WxH`, default 1280 x 720); `lap_resize` exists and is not wired to the window.
-- **Audio, settings screen, level choice other than a text field**: not part of this task.
+- **Size**: superseded by section 10: the canvas follows the window and `devicePixelRatio`; `size=WxH` pins it.
+- **Audio**: not part of this task. The settings screen and the level choice are section 10.
 - **Levels other than downtown**: the harness takes `?level=` and the pickers look for the four files of that level; only downtown was run.
 
 ## 8. Verification
@@ -134,3 +134,58 @@ Recorded here for the supervisor to merge into `docs/mistakes.md`; the final rep
 9. **A fake pad that never changed.** gilrs-core only emits events for changes after it has seen a pad, so a constant right trigger produced nothing; the pad now starts neutral and the harness flips it after the countdown. A second slip: the injected script was added after the page had loaded, so the first pad run drove nothing (4.4 mph) until the harness reloaded the page.
 10. **Touch pad hidden behind the keyboard pad.** The sandbox drives from the first pad, the touch pad id (65536) sorts after the keyboard (1000); the page now sends the pad in use first.
 11. **OPFS handle test abandoned** (`getDirectory()` throws `InvalidStateError` in the profile, cause not found); replaced by a mock handle, and the limit written in section 5.
+
+## 10. Polish: canvas size, touch options, localStorage, menu and level choice (task P19)
+
+Code: `ss/ss-web/src/{menu.rs,settings.rs,touch.rs,lap.rs}`, `ss/ss-engine/src/touch.rs` (`LayoutOptions`), `ss/ss-sandbox/src/menu.rs` (`MenuLayer::with_tracks`), page `tools/web-test/lap.html`, harness `tools/web-test/polish-cdp.mjs`, results `specs/data/web-polish-measurements.tsv`, check `specs/checks/check_web_polish.py`. Chrome 155 on the Windows laptop of section 6 (Iris Xe, hardware WebGPU, 1.25 display scale), driven over the DevTools protocol; menu runs used `resident.ark` plus the three archives of `docks` and of `downtown`.
+
+### 10.1 Canvas size **[obs]**
+
+The canvas is a flex child that fills the window under the controls bar. The page measures its CSS box times `devicePixelRatio` (rounded, capped at 4096 a side) on a `ResizeObserver`, on the window `resize` event and on a change of the resolution media query, always two animation frames later (the ratio is not always readable at the moment the event fires). A canvas that was transferred to the worker cannot be resized from the page, so the page posts `{type: "resize", w, h}`; the worker calls `lap_resize` (game phase: renderer and `Visual`; menu phase: renderer). The page re-posts its current size when the worker reports `menu` or `started`, because a resize that arrives while the level is loading finds no loop to apply it. `size=WxH` pins the size and stops the observers (the harness and the recorded measurements of section 6 use it). `lap_stats` reports the size the worker applied (`canvas`), which is what the table compares with the window.
+
+| Step | Window (CSS) | devicePixelRatio | Canvas applied by the worker | Expected (CSS box x ratio) |
+|---|---|---|---|---|
+| `size=640x360` | 1087 x 607 | 1.25 | 640 x 360 | 640 x 360 |
+| initial fit, menu | 1087 x 607 | 1.25 | 1359 x 501 | 1359 x 501 |
+| window set to 820 x 560 | 807 x 467 | 1.25 | 1009 x 284 | 1009 x 284 |
+| `Emulation.setDeviceMetricsOverride` 900 x 600, ratio 2 | 900 x 600 | 2 | 1800 x 720 | 1800 x 720 |
+| race (docks then downtown), after the resize | 807 x 467 | 1.25 | 1009 x 284 | 1009 x 284 |
+
+The expected size comes from the page's own `getBoundingClientRect` and ratio, read by the harness independently of the observer path; the check allows a difference of one pixel (the browser snaps layout to device pixels). The menu canvas (1280 x 720) is stretched to the window without aspect correction, as in `ss-native` (docs/47 section 8).
+
+### 10.2 localStorage and the settings screen **[obs]**
+
+`ss_web::settings::LocalStorage` implements `ss_settings::Storage` over `window.localStorage` (key `split-second-port.ini`); a blocked or absent store is `Err` / `None`. A worker has no `localStorage`, so it gets the stored text from the page at start (`settings_load`) and its `PostStorage` posts every save back as a `settings` message, which the page writes (`settings_save`) before calling `touch_reload_settings`. Driven in Chrome: Options, Down x 7, Right (row "Touch left-handed"), Escape; the stored text then carried `left_handed = true` and the touch overlay was already mirrored. The screen is the one of docs/47; in a page its resolution and fullscreen rows do nothing (the canvas follows the window) and it lists no pad (the Gamepad API pads are not routed to the learn mode) **[inf]**. The display rate of the settings applies at the next page load (`rate=` in the URL overrides it).
+
+### 10.3 Menu and level choice **[obs]**
+
+`lap.html?menu=1` is the `--menu` equivalent; without it the page keeps the direct path of sections 2 to 6 (the harness is unchanged). The worker gets every archive the page found (`lap_menu_start`), opens `resident.ark` (one streamed prefix pass) and builds `ss_sandbox::menu::MenuLayer` over it on the offscreen canvas: the same CPU-drawn front-end as native, drawn by the overlay pass. The menu offers only the levels whose `<level>.ark`, `.static.ark` and `.stream.ark` are all present (`MenuLayer::with_tracks`): two with the files above (`["downtown", "docks"]`), five with a folder picker (the page asks the File System Access handle, or filters the `webkitdirectory` list, for the archives of the five levels of `TRACKS`). With the multi-file input and no `menu=1` the level is derived from the `<level>.static.ark` name. Menu up in 1.6 to 4.8 s of worker time (`menu_ms`, four runs). Keys go from the page to the worker (`lap_menu_key`: arrows or WASD, Enter, Space, Escape; the page does not feed the keyboard pad in the menu, which would read twice through the pad snapshot); the first pad of the snapshot (touch overlay or gamepad) moves with its stick or d-pad, A accepts, B goes back. Walk driven through the protocol: title, Enter, main menu, Options, Escape, quick play, mode, track list showing `DOWNTOWN`, `DOCKS` and nothing else, car list, race: the level loaded from the menu (docks 20.6 s of `Visual::new`, 296 models, 11,735 draws, 611/611 textures; downtown 30.2 s, 226 models, 12,213 draws, 602/602 textures, both 0 build errors) and replaced the menu on the same canvas; no console error in the whole run.
+
+```mermaid
+flowchart LR
+  P["page: pickers, keys, touch,<br/>localStorage, ResizeObserver"] -->|"menu_start: canvas, files, settings text"| W
+  subgraph W["worker"]
+    M["MenuLayer on the offscreen canvas<br/>(PostStorage)"] -->|"selection"| L["launch: BlobArk x3 + Session + Visual<br/>same renderer"]
+  end
+  W -->|"settings text"| P
+  P -->|"key, input, resize"| W
+```
+
+### 10.4 Touch options **[obs]/[inf]**
+
+The overlay reads the stored settings at creation and after each save: `mode` (`off` never shows it, `on` always, `auto` on a coarse pointer without a gamepad), `scale` and `left_handed` through `ss_engine::LayoutOptions` (the layout unit is multiplied by `scale`; left-handed mirrors every region and the stick about the safe area), `opacity` (the drawn alphas are scaled by `opacity / 0.6`, so the default draws as before), `haptics` (`navigator.vibrate(12)` on a button press, behind a `'vibrate' in navigator` check). Unit tests in `ss-engine` (`scaled_layout_grows_every_control`, `left_handed_layout_mirrors_and_is_an_involution`, including a touch at the mirrored button). Browser: `left_handed` as in 10.2. **[?]** `scale` and `opacity` were not observed in a browser, `haptics` not on a phone.
+
+### 10.5 Not verified
+
+Firefox and Safari; a physical touch screen and pad on the menu; a pad in the web settings screen; browser fullscreen from the settings row; the menu with five levels (only two were picked); `scale` and `opacity` in a browser; live application of the rate setting.
+
+### 10.6 Mistakes of this task
+
+1. **Resize posted while the level loads was lost.** The page sent `resize` as soon as the observer fired; the worker was inside the async start, so no loop existed and the message was a no-op: the canvas stayed at its first size. Found by comparing the worker-reported size with the window. Fix: the page re-posts its size on `menu` / `started`.
+2. **Observer `devicePixelContentBoxSize` read before the new ratio applied.** After a ratio change the canvas kept the old ratio's size. Fix: measure two frames after the observer, resize or resolution-query event, from the CSS box and the live ratio.
+3. **Wrapping status text resized the canvas in a loop.** A flex layout whose `<pre>` or label wrapped differently each second changed the canvas box each second. Fix: fixed heights for the two text blocks, the size shown as the canvas title.
+4. **Keyboard read twice in the menu.** The page fed both the menu and the keyboard virtual pad, whose arrows came back through the pad snapshot as menu keys (a Right press toggled a row twice). Fix: no `lap_key` while the menu is up.
+5. **A second WebGPU tab found no adapter** while the first rendered; the override run is done first and its tab closed.
+6. **`touch_state` printed the first pad**, which is the keyboard pad; the left-handed test read all zeros at the right spot. Fix: the last pad (the touch pad has the highest id).
+7. **`pkill -f` with a pattern that matched its own shell** (again, see section 9 item 3): the command killed the shell that ran it; the long harness was stopped through its tab closing instead.
+8. **Harness output looked frozen** for minutes (stdout of the background run is block-buffered into the log); the page state read through a second protocol call showed the run was progressing.
