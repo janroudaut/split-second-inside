@@ -721,6 +721,7 @@
 08416c60	vehicles/frontend/bodies/supercar_08/supercar_08.model.stream
 086a21b1	powerplays/animations/downtown/pp18_timesquare/pp18_tsquare_winpost01_a.model
 08751fae	vehicles/frontend/bodies/supercar_15/supercar_15.shaderinst
+088c4cbd	vehicles/cameras/bumpercameras/truckhighbumper.params
 088f6f79	vehicles/handling/configs/supercar_05.rdata
 0897d19e	powerplays/animations/end_sequence/pp77_cars/pp77_premidcar01_a.model
 089ed9e8	powerplays/timelines/pg05_multibus_1_t.xml
@@ -1439,6 +1440,7 @@
 2377cb6f	directory.txt
 2391f1f4	powerplays/animations/airport_test_03/rca02_controltower/control_tower_clean.model
 2393cf51	vehicles/frontend/bodies/musclecar_04/musclecar_04.textures
+23cb8fd1	vehicles/cameras/bonnetcameras/supercar_07bonnet.params
 23e27780	lightrigs/midday_v02/midday_v02.shaderinst
 2405c3df	powerplays/timelines/pg_end_van_30m_v2_t.xml
 2415667a	powerplays/animations/docks/rca1_ship_launch/rca1_firstfloor_a.model
@@ -1473,12 +1475,14 @@
 263a9138	powerplays/animations/downtown/pa01_collapsing_building/pa01_collapsing_bott03_a.model
 26658c97	powerplays/animations/downtown/pp08_skyscraper/pp08_sky_entr_flag_a.model
 266e5f18	ui/commonui/prompt_bar.gfx
+2689a266	global_shader_combos/global_light_shader_combos.shaders
 269650b8	powerplays/animations/graveyard/pp23_rock_blast_set3_z4/pp23_rock_blast2_a.model
 26b17a15	powerplays/animations/end_sequence/pp77_cars/pp77_presuvcar04_a.model
 26cadc98	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_chimney_a.model
 26e536d0	vehicles/bodies/supercar_16/supercar_16_low.model
 26e56ac7	powerplays/animations/airport_test_03/pa07_monorailcarpark/pa07_mcarglass2_post_a.model
 26eeff83	vehicles/lights/truck_01_lights.params
+26f00709	global_shader_combos/global_light_shader_combos.fxc
 26f0cb38	vehicles/frontend/bodies/musclecar_05/musclecar_05.fxc
 26f22abc	powerplays/animations/downtown/pp09_crn_girder_drp/pp09_crn_girder_drpt_a.model
 26f44cf0	vehicles/frontend/bodies/truck_02/truck_02.model
@@ -2376,6 +2380,7 @@
 39648817	vehicles/handling/configs/aimusclecar_02c.params
 396cd75a	powerplays/animations/end_sequence/pa01_collapsing_building/pa01_damagedbuild_bott05.model
 396ce0c1	powerplays/animations/docks/rcb1_cruise_liner/rcb1_cruise_linera_a.model
+396f3ccf	global_shader_combos/global_shader_combos.shaders
 3970b1b8	vehicles/frontend/bodies/musclecar_09/musclecar_09.fxc
 398a23f8	powerplays/animations/airport_test_03/pa07_monorailcarpark/pa07_mcarglass3_pre_a.tex.crcs
 398af418	vehicles/bodies/musclecar_12/musclecar_12_low.model
@@ -2609,6 +2614,7 @@
 4a5d05d8	powerplays/animations/docks/pb05_exploding_silo/pb05_exploding_silo_a.model
 4a67ad7d	powerplays/animations/powerplant/pp05_collapsing_ceiling/broken_floor_static_a.model
 4a715a68	gamelogic/gamemodes/aiskilltests.params
+4a8d3df2	global_shader_combos/global_shader_combos.fxc
 4aa1f991	powerplays/animations/docks/pa02_chimney/pipes_pre_damged_a.model
 4ab03f82	powerplays/vehicletimelines/generic_ai_t.xml
 4ab767cb	cameras/pa11_start_glory_movie_p.params
@@ -2644,6 +2650,7 @@
 4d382f6f	powerplays/animations/downtown/rc02_train_derailment/rc02_bridge_span1_a.model
 4d4ab94d	environments/levels/airport_test_03/cameras/takedownsequences/pa05_fallingwalkways_p.params
 4d4ff680	vehicles/bodies/musclecar_12/musclecar_12_low.fxc
+4d5b883d	vehicles/cameras/bumpercameras/defaultbumper.params
 4d5be101	powerplays/animations/graveyard/pp12_bridge/pp12_bridge_a.model
 4d5d3d61	vehicles/bodies/musclecar_08/coronas.params
 4d60fda7	postprocessdatabase/pause_menu.params
@@ -3147,6 +3154,7 @@
 58ee1af2	vehicles/generic/coronascommon.params
 5903f830	powerplays/animations/powerplant/pp16_rolling_silo/pp16_rolling_silo_traincar1_a.model
 59217737	backdrop/graveyard_backdrop1.shaderinst
+5935e29d	vehicles/cameras/bonnetcameras/defaultbonnet.params
 593f64d9	powerplays/animations/powerplant/pp05_collapsing_ceiling/pp05_forklift_a.model
 595b1b1a	vehicles/bodies/unique_03/unique_03.textures
 59603d22	powerplays/vehicletimelines/wheel_fr_t.xml
@@ -7068,6 +7076,7 @@
 8c5736dd	powerplays/animations/downtown/pa11_petrolstation/pa11_pumpspre03_a.model
 8c5a293e	backdrop/powerplant_backdrop1.shaderinst
 8c63a290	powerplays/animations/powerplant/pp16_rolling_silo/pp16_rolling_silo_statics_a.model
+8c913269	vehicles/cameras/bumpercameras/supercarhighbumper.params
 8cca17d9	powerplays/animations/graveyard/pp11_transformer_explode/pp11_transformexplode_a.model
 8cca1bac	vehicles/bodies/supercar_01/supercar_01_low.shaderinst
 8cde1b94	vehicles/lights/musclecar_04_lights.textures
@@ -7869,6 +7878,7 @@ b25cf5a9	powerplays/timelines/downtown/pp13_footbridge_t.xml
 b262b7ec	powerplays/animations/downtown/pa03_heli_tunnel/pa03_car09_a.model
 b264a33c	vehicles/bodies/musclecar_04/musclecar_04_low.shaderinst
 b2698237	powerplays/animations/downtown/pp18_building_explode_roof/pp18_window_row_2.model
+b26cdc03	vehicles/cameras/bumpercameras/supercarlowbumper.params
 b275fa9a	vehicles/bodies/unique_02/unique_02_low.model
 b27867ad	powerplays/animations/downtown/pp08_skyscraper/pp08_sky_lett_lghts_a.model
 b2ac3131	vehicles/lights/unique_03_lights.textures
@@ -8285,6 +8295,7 @@ cea958b7	environments/levels/docks/cameras/takedownsequences/rcb1_cruise_liner_p
 cec86031	lightrigs/sunset_02/sunset_02.shaders
 cec94c1e	vehicles/bodies/nemtruck1trai1/nemtruck1trai1.textures
 cedc9fb9	powerplays/animations/graveyard/pp15_petrolstation/pa11_pumpspre01_a.model
+cf07854f	vehicles/cameras/bonnetcameras/musclecar_07bonnet.params
 cf1fdd04	vehicles/frontend/bodies/truck_demolition/truck_demolition.shaderinst
 cf316390	cameras/data/bke/focusouterrangeendamount
 cf34f354	vehicles/bodies/musclecar_02/musclecar_02_high.model
@@ -8722,6 +8733,7 @@ efc6ac10	powerplays/animations/downtown/pp10_pier_explode/pp10_prrf1_swp2_a.mode
 f00b6e9d	powerplays/animations/downtown/pa03_heli_tunnel/pa03_truck_track_b_a.model
 f012d83b	vehicles/particles/standard/vehicleparticles.controllertemplate
 f012de80	environments/levels/end_sequence/cameras/cameras.params
+f03b272f	vehicles/cameras/bumpercameras/trucklowbumper.params
 f0489128	vehicles/frontend/bodies/supercar_15/supercar_15.model.stream
 f05a8e53	powerplays/animations/docks/rcb2_car_ferry/rcb2_carrier_mast_a.model
 f06a0e1a	powerplays/animations/docks/pa02_chimney/pipe_post_damage_03_a.model
@@ -8747,6 +8759,7 @@ f197bc34	powerplays/animations/docks/pg12_petrochemical/pg12_petrochemical_rd3_a
 f1d35fa1	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_tower04part02_a.model
 f1d9fe03	vehicles/bodies/supercar_04/supercar_04_high.shaders
 f1f821bd	powerplays/timelines/docks/pb03_explosivetraincar_warehouse_r_t.xml
+f219ddbb	vehicles/cameras/bumpercameras/musclecarbumper.params
 f23e76b0	vehicles/bodies/unique_03/unique_03_high.model
 f27c4e03	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_pipe02part05_a.model
 f2845ded	vehicles/handling/configs/truck_07.params

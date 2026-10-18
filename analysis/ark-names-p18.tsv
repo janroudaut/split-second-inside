@@ -1,0 +1,14 @@
+hash	path	group	type	method	grade	archives
+088c4cbd	vehicles/cameras/bumpercameras/truckhighbumper.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
+23cb8fd1	vehicles/cameras/bonnetcameras/supercar_07bonnet.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
+2689a266	global_shader_combos/global_light_shader_combos.shaders	resident	rdhs	P18 exe string paths	A	resident.ark
+26f00709	global_shader_combos/global_light_shader_combos.fxc	resident	cxf	P18 exe string paths	A	resident.ark
+396f3ccf	global_shader_combos/global_shader_combos.shaders	resident	rdhs	P18 exe string paths	A	resident.ark
+4a8d3df2	global_shader_combos/global_shader_combos.fxc	resident	cxf	P18 exe string paths	A	resident.ark
+4d5b883d	vehicles/cameras/bumpercameras/defaultbumper.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
+5935e29d	vehicles/cameras/bonnetcameras/defaultbonnet.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
+8c913269	vehicles/cameras/bumpercameras/supercarhighbumper.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
+b26cdc03	vehicles/cameras/bumpercameras/supercarlowbumper.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
+cf07854f	vehicles/cameras/bonnetcameras/musclecar_07bonnet.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
+f03b272f	vehicles/cameras/bumpercameras/trucklowbumper.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
+f219ddbb	vehicles/cameras/bumpercameras/musclecarbumper.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark

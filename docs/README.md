@@ -59,7 +59,7 @@ Logbook kept as the work progresses (successes **and** mistakes). The summary po
 | [review/00-plan.md](review/00-plan.md) | **Architecture review in the Sanglard style**: charter, chapters, status, work order |
 | [review/00-foreword.md](review/00-foreword.md) | Chapter 0: method (static analysis only), limits (protection, no launching), certainty tags, conventions, provenance (written by Claude under human direction), chapter map (`check_chapters_0_15_16_17.py`) |
 | [review/01-overview.md](review/01-overview.md) | Chapter 1: the executable (sections, link date, protection stub), third-party share of .text, platforms, engine layers, map of the review |
-| [review/02-data-and-archives.md](review/02-data-and-archives.md) | Chapter 2 — Data and archives: 42 archives, flag-byte LZSS, case-insensitive `h*31+c` path hash (exe `0x571080`), 9,119 of 26,665 names recovered, content kinds (`check_chapter2.py`) |
+| [review/02-data-and-archives.md](review/02-data-and-archives.md) | Chapter 2 — Data and archives: 42 archives, flag-byte LZSS, case-insensitive `h*31+c` path hash (exe `0x571080`), 9,132 of 26,665 names recovered, content kinds (`check_chapter2.py`) |
 | [review/digs.md](review/digs.md) | Digs: measured datable facts, rules for the period sidebars |
 | [review/03-main-loop.md](review/03-main-loop.md) | Chapter 3: startup, game states, 30 Hz frame loop, 1/60 s fixed timestep, substep order |
 | [review/cameras.md](review/cameras.md) | Cameras: Tripod/Cameras, `Cameras/Data` data, director grammar |

@@ -24,18 +24,20 @@ dropped). A hash that appears in several archives is one path.
 | group | distinct hashes | resolved |
 |---|---:|---:|
 | powerplays | 8,330 | 1,437 |
-| resident | 6,826 | 1,783 |
+| resident | 6,826 | 1,796 |
 | stream | 6,998 | 5,413 |
 | static | 3,182 | 6 |
 | level | 1,313 | 480 |
 | seclusion | 16 | 0 |
 
 (Grouping by the first group of each hash; the distinct-hash column counts a hash in every group that holds it, so
-it does not add up exactly, while the resolved column does: 9,119. Full list: `analysis/ark-names.tsv`.)
+it does not add up exactly, while the resolved column does: 9,132. Full list: `analysis/ark-names.tsv`.)
 
 > Corrected: the resolved column read 1,431 / 891 / 8 / 6 / 258 (2,594 in all) before the level rules were merged; the stream group rose from 8 to 5,413 (5,405 streamed textures, `docs/34` section 10).
 
 > Corrected: the resident and level resolved cells read 891 and 367 (8,114 in all) before the P11 rules of the section "Rules from the vehicle database" were merged.
+
+> Corrected: the resident resolved cell read 1,783 (9,119 in all) before the P18 rules (nine camera files and four shader-combo files, section "Camera files and exe path strings (P18)") were merged.
 
 ## Method: candidates, accepted only by hash match
 Nothing is accepted on plausibility; a candidate path is a hit if and only if its hash is the hash of an
@@ -90,11 +92,11 @@ expected chance hits: e.g. `deformationcontrol.params` 44, `surfacedamage.params
 
 ```mermaid
 pie showData title Hashes by status (26,665)
-  "Grade A" : 7149
+  "Grade A" : 7162
   "Grade B" : 1256
   "Grade L (first round)" : 528
   "Grade C (not exported)" : 186
-  "Still anonymous" : 17546
+  "Still anonymous" : 17533
 ```
 
 ## Rules from the vehicle database, the light rigs and the sibling families (P11)
@@ -131,15 +133,20 @@ Rules measured and rejected:
 - **Per-car `Handling/<car>` (32) and `SSAI/PerCarInfo/<car>` (44) entries** still anonymous (the `Config/<car>` trees are the `vehicles/handling/configs/<name>.params` files above): 8.4e9 candidates built from the header segments and 15 role words give 5 hits of the form `default/percarinfo/coronas/mods/musclecar_12_percarinfo.txt`, i.e. chance. The files that carry these trees are not named by their header.
 - **Part names of `DynamicParts`** (`BODY`, `DOOR_L`, `DISC_FL`...) as file names under the car directories: 0 hits.
 
+## Camera files and exe path strings (P18)
+`tools/names/p18.py` writes `analysis/ark-names-p18.tsv` and `analysis/ark-names-p18-stages.tsv`; `merge_levels.py analysis/ark-names-p18.tsv --apply` merges it (idempotent: a second run adds 0). Two stages, 13 names, all grade A and all resident:
+- **`BonnetCamFile` and `BumperCamFile` of `vehicledatabase.xml`** (3 and 6 values) as `vehicles/cameras/bonnetcameras/<name>.params` and `vehicles/cameras/bumpercameras/<name>.params`, the pattern of the nine chase files of P11 (`docs/27b`): 18 candidates (every value in both directories), 9 hits, chance-hit bound 0.0001.
+- **Paths written in the exe's strings** (`analysis/strings.tsv` with the `Resident|`, `data|` and `(noassert)|` prefixes removed, back-slashes turned into `/`, lower case): 7,361 candidates, 4 hits not already named, the four `global_shader_combos/global_{light_,}shader_combos.{fxc,shaders}` files (their magic is `CXF` and `RDHS`; the extracted folder already carried the names): bound 0.0457, under the 0.05 of grade A.
+
 ## What stays anonymous [obs]
-Resolved: **9,119 / 26,665 (34.2 %)**, against 8,114 before the P11 rules, 2,594 before the level rules and 594 in the first round. The unresolved bulk is regular:
+Resolved: **9,132 / 26,665 (34.2 %)**, against 9,119 before the P18 rules, 8,114 before the P11 rules, 2,594 before the level rules and 594 in the first round. The unresolved bulk is regular:
 
 | unresolved group | entries | content type |
 |---|---:|---|
 | stream archives | ~1,585 | model streams (`bin`) |
 | static archives | ~3,176 | models (`r0108`) |
 | powerplays | 2,646 / 2,601 / 1,615 | `irds` / `bin` / `r0108` |
-| resident and seclusion | 844 / 788 / 789 / 784 / 780 / 554 / 452 | text / `rdhs` / `cxf` / `irds` / `r0108` / `sxet` / `bin` |
+| resident and seclusion | 835 / 786 / 787 / 784 / 780 / 554 / 452 | text / `rdhs` / `cxf` / `irds` / `r0108` / `sxet` / `bin` |
 
 > Corrected: the stream row was ~6,990 before the streamed textures were named (5,405 names, `docs/34`), the powerplays `bin` count was 2,607 before six powerplay files were named, and the earlier powerplays counts were 2,635 / 2,590 / 1,605 and the resident row "~1,200 each"; the sniffed counts of `check_chapter2.py` supersede them (the 2,635 of `docs/17` counts extracted files). The resident row read 1,026 / 930 / 930 / 926 / 923 / 602 / 546 before the P11 rules (the car-model families are now named).
 

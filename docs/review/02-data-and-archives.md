@@ -17,7 +17,7 @@ Tags: **[obs]** is measured by [`specs/checks/check_chapter2.py`](../../specs/ch
 | How is an entry addressed? | by a **32-bit hash of the lower-cased path**, `h = h*31 + c`; the table of each archive is sorted by ascending hash and the exe binary-searches it | [obs] |
 | How is it packed? | **11,933** entries stored as they are, **25,129** compressed with a byte-oriented **LZSS** (4,096-byte ring, 12-bit position, 4-bit length); the flag field has no other value | [obs] |
 | Does the exe contain a path list? | **no**; 19 paths are shipped inside `frontendpowerplays.ark` and all the others were recovered from outside (§5) | [obs] |
-| How many names are known? | **9,119 of 26,665** distinct hashes (34.2 %; 8,114 before the P11 rules of `docs/03` and 2,594 before the level rules of `docs/34` were merged); 8,933 of them are trusted enough to be exported | [obs] |
+| How many names are known? | **9,132 of 26,665** distinct hashes (34.2 %; 9,119 before the P18 rules, 8,114 before the P11 rules of `docs/03` and 2,594 before the level rules of `docs/34` were merged); 8,946 of them are trusted enough to be exported | [obs] |
 | Are entries typed? | **no field says so**; the first bytes do (`IRDS`, `RDHS`, `CXF`, `SXET`, `GFX`, a packfile magic, `01 00 08 00` for models) and the exe's code contains none of these constants | [obs] |
 | Is a path shared between archives? | 3,880 hashes occur in several archives; only 326 of them have the same size everywhere, so a shared path usually names **different content per level** | [obs] |
 
@@ -155,7 +155,7 @@ The function the loader uses is `0x571080`; its loop body is seven instructions 
 0x5710a0  add   eax, ecx      ; h = h * 31 + lower(c)
 ```
 
-`0x5312f0` maps `A` to `Z` to `a` to `z` in its first four instructions (and handles Latin-1 letters further down). **The hash is therefore case-insensitive in the executable.** All 9,119 recovered paths
+`0x5312f0` maps `A` to `Z` to `a` to `z` in its first four instructions (and handles Latin-1 letters further down). **The hash is therefore case-insensitive in the executable.** All 9,132 recovered paths
 are lower case with `/` separators and hash to their entry, and upper-casing a path changes its hash (200 samples tested): without the lower-casing step only the lower-case form could match **[obs]**.
 
 The lookup is `0x5710c0`: it hashes the name, then binary-searches a table of 20-byte entries by the `u32` at `+0x10` (the hash field of the on-disk entry) with an **unsigned** compare;
@@ -181,13 +181,13 @@ There are **26,665** distinct hashes of non-empty entries. They split cleanly by
 |---|---:|---:|
 | powerplays archives | 8,328 | 1,435 |
 | stream archives | 6,998 | 5,413 |
-| resident / seclusion | 6,842 | 1,783 |
+| resident / seclusion | 6,842 | 1,796 |
 | static archives | 3,182 | 6 |
 | level archives | 1,313 | 480 |
 | both powerplays and resident | 2 | 2 |
-| **total** | **26,665** | **9,119 (34.2 %)** |
+| **total** | **26,665** | **9,132 (34.2 %)** |
 
-> Corrected: the table read powerplays 1,429, stream 8, level 258 and a total of 2,594 (9.7 %) before the level rules were merged (5,520 names, 5,405 of them streamed textures); the resident and level cells read 891 and 367 (8,114 in all) before the P11 rules were merged (1,134 names, `docs/03`).
+> Corrected: the table read powerplays 1,429, stream 8, level 258 and a total of 2,594 (9.7 %) before the level rules were merged (5,520 names, 5,405 of them streamed textures); the resident and level cells read 891 and 367 (8,114 in all) before the P11 rules were merged (1,134 names, `docs/03`); the resident cell read 1,783 and the total 9,119 before the P18 rules (13 names: nine camera files and four shader-combo files, `docs/03`).
 
 ### 5.2 The method
 A candidate path is accepted if and only if its hash equals the hash of an entry; plausibility is never enough. The pipeline, in `tools/names/`, generates candidates from three sources and filters
@@ -227,14 +227,14 @@ vehicle, level and subtrack vocabularies and with 75,871 identifiers harvested f
 the stage "data paths x `.model`" alone adds **1,030** names **[obs]**, from paths found in text assets.
 
 ### 5.3 What stays anonymous
-**17,546** hashes stay unresolved **[obs]** (corrected: 24,071 before the level rules, 18,551 before the P11 rules); the unresolved bulk is regular:
+**17,533** hashes stay unresolved **[obs]** (corrected: 24,071 before the level rules, 18,551 before the P11 rules, 17,546 before the P18 rules); the unresolved bulk is regular:
 
 | Unresolved | Hashes | What the entry is |
 |---|---:|---|
 | stream archives | 1,585 | no magic (model streams) |
 | static archives | 3,176 | `r0108` models |
 | powerplays | 2,646 / 2,601 / 1,615 | `IRDS` / no magic / `r0108` |
-| resident and seclusion | 788 / 789 / 784 / 780 / 554 / 844 / 452 | `RDHS` / `CXF` / `IRDS` / `r0108` / `SXET` / text / no magic |
+| resident and seclusion | 786 / 787 / 784 / 780 / 554 / 835 / 452 | `RDHS` / `CXF` / `IRDS` / `r0108` / `SXET` / text / no magic |
 
 **[inf]** These are per-level meshes, shader instances and textures whose paths are built from artists' file names that occur neither in the executable nor in the shipped text, and a model's own
 path is not stored in its payload. A **sibling rule** helps only when one member of a family is known. Since the hash is a polynomial and `hash('.stream') = 0x4c33f52e`,
@@ -312,7 +312,7 @@ All of the following are decoded from the extracted data alone and locked by the
 ---
 
 ## What is not known yet
-- **[?]** The paths of **17,546** entries: the ~1,585 stream entries and ~3,176 static models, and the powerplays and resident shaders, materials and textures. A vocabulary of the artists' file names is missing.
+- **[?]** The paths of **17,533** entries: the ~1,585 stream entries and ~3,176 static models, and the powerplays and resident shaders, materials and textures. A vocabulary of the artists' file names is missing.
 - **[?]** Whether shaders and textures are addressed through a path hash with a prefix other than the plain path (the hit rate of `.shaderinst`, `.shaders`, `.fxc` and `.textures` candidates is 3 to 11 against thousands
   of entries), and how the 5,409 stream entries without a model under the `.stream` rule are named.
 - **[?]** Whether the second table of `0x5710c0` (searched by string) holds override names or something else, and who fills it.
@@ -326,7 +326,7 @@ All of the following are decoded from the extracted data alone and locked by the
 ## Checks that lock this chapter
 [`specs/checks/check_chapter2.py`](../../specs/checks/check_chapter2.py): the inventory and the family table; header skeleton, table order, absence of repeated hashes; entry kinds and byte totals; the 26,665 distinct
 hashes, shared hashes and their sizes; the independent LZSS decode of three archives, the ring-fill trap, the decoder constants in `0x5747c0`; the hash functions `0x571080`, `0x5312f0`, `0x5710c0` and the loader
-classes; the 9,119 recovered paths, their grades, stages and families, the unresolved table; the `.stream` rule; the magic table, text kinds and DDS counts. Related: `check_ark_header.py`,
+classes; the 9,132 recovered paths, their grades, stages and families, the unresolved table; the `.stream` rule; the magic table, text kinds and DDS counts. Related: `check_ark_header.py`,
 `check_ark_decode.py`, `check_ark_hash.py`, `check_names.py`, `check_names_p11.py`, `check_irds_format.py`, `check_rdhs_format.py`, `check_r0108_format.py`, `check_formats_links.py`, `check_cxf_links.py`, `check_params_format.py`.
 
 ## Mistakes related to this chapter

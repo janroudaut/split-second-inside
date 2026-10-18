@@ -726,6 +726,7 @@ hash	path	group	type	method	grade	archives
 08416c60	vehicles/frontend/bodies/supercar_08/supercar_08.model.stream	resident	bin	P11 sibling .model.stream of P11 stems r0	A	resident.ark
 086a21b1	powerplays/animations/downtown/pp18_timesquare/pp18_tsquare_winpost01_a.model	powerplays	r0108	data paths x .model	B	downtownpowerplays.ark
 08751fae	vehicles/frontend/bodies/supercar_15/supercar_15.shaderinst	resident	irds	P11 sibling .shaderinst of P11 stems r0	A	resident.ark
+088c4cbd	vehicles/cameras/bumpercameras/truckhighbumper.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
 088f6f79	vehicles/handling/configs/supercar_05.rdata	resident	bin	P11 vehicles/handling/configs/<name>.rdata	A	resident.ark
 0897d19e	powerplays/animations/end_sequence/pp77_cars/pp77_premidcar01_a.model	powerplays	r0108	data paths x .model	B	end_sequencepowerplays.ark
 089ed9e8	powerplays/timelines/pg05_multibus_1_t.xml	powerplays	?	legacy table (shape-filtered)	L	airport_test_03powerplays.ark,dockspowerplays.ark,downtownpowerplays.ark
@@ -1455,6 +1456,7 @@ hash	path	group	type	method	grade	archives
 2377cb6f	directory.txt	resident	?	legacy table (shape-filtered)	L	resident.ark
 2391f1f4	powerplays/animations/airport_test_03/rca02_controltower/control_tower_clean.model	powerplays	r0108	data paths x .model	B	airport_test_03powerplays.ark
 2393cf51	vehicles/frontend/bodies/musclecar_04/musclecar_04.textures	resident	sxet	P11 sibling .textures of P11 stems r0	A	resident.ark
+23cb8fd1	vehicles/cameras/bonnetcameras/supercar_07bonnet.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
 23d8d2d8	musclecar_12/heavy_barrel_custom_unique_02.dct	resident	txt	template %s/%s_%s.dct	C	resident.ark
 23e27780	lightrigs/midday_v02/midday_v02.shaderinst	level	irds	P11 sibling .shaderinst of P11 stems r0	A	nem_graveyard.ark,nem_storm.ark,nem_training.ark
 2405c3df	powerplays/timelines/pg_end_van_30m_v2_t.xml	powerplays	?	legacy table (shape-filtered)	L	end_sequencepowerplays.ark
@@ -1492,12 +1494,14 @@ hash	path	group	type	method	grade	archives
 263a9138	powerplays/animations/downtown/pa01_collapsing_building/pa01_collapsing_bott03_a.model	powerplays	r0108	data paths x .model	B	downtownpowerplays.ark
 26658c97	powerplays/animations/downtown/pp08_skyscraper/pp08_sky_entr_flag_a.model	powerplays	r0108	data paths x .model	B	downtownpowerplays.ark
 266e5f18	ui/commonui/prompt_bar.gfx	resident	?	legacy table (shape-filtered)	L	resident.ark
+2689a266	global_shader_combos/global_light_shader_combos.shaders	resident	rdhs	P18 exe string paths	A	resident.ark
 269650b8	powerplays/animations/graveyard/pp23_rock_blast_set3_z4/pp23_rock_blast2_a.model	powerplays	r0108	data paths x .model	B	graveyardpowerplays.ark
 26b17a15	powerplays/animations/end_sequence/pp77_cars/pp77_presuvcar04_a.model	powerplays	r0108	data paths x .model	B	end_sequencepowerplays.ark
 26cadc98	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_chimney_a.model	powerplays	r0108	data paths x .model	B	powerplantpowerplays.ark
 26e536d0	vehicles/bodies/supercar_16/supercar_16_low.model	resident	r0108	P11 car models bodies/%s/%s_{high,low}.model	A	resident.ark
 26e56ac7	powerplays/animations/airport_test_03/pa07_monorailcarpark/pa07_mcarglass2_post_a.model	powerplays	r0108	data paths x .model	B	airport_test_03powerplays.ark
 26eeff83	vehicles/lights/truck_01_lights.params	resident	txt	template vehicles/lights/%s_lights.params	A	resident.ark
+26f00709	global_shader_combos/global_light_shader_combos.fxc	resident	cxf	P18 exe string paths	A	resident.ark
 26f0cb38	vehicles/frontend/bodies/musclecar_05/musclecar_05.fxc	resident	cxf	P11 sibling .fxc of P11 stems r0	A	resident.ark
 26f22abc	powerplays/animations/downtown/pp09_crn_girder_drp/pp09_crn_girder_drpt_a.model	powerplays	r0108	data paths x .model	B	downtownpowerplays.ark
 26f44cf0	vehicles/frontend/bodies/truck_02/truck_02.model	resident	r0108	P11 car models frontend/bodies/%s/%s.model	A	resident.ark
@@ -2410,6 +2414,7 @@ hash	path	group	type	method	grade	archives
 39648817	vehicles/handling/configs/aimusclecar_02c.params	resident	txt	P11 vehicles/handling/configs/<name>.params	A	resident.ark
 396cd75a	powerplays/animations/end_sequence/pa01_collapsing_building/pa01_damagedbuild_bott05.model	powerplays	r0108	data paths x .model	B	end_sequencepowerplays.ark
 396ce0c1	powerplays/animations/docks/rcb1_cruise_liner/rcb1_cruise_linera_a.model	powerplays	r0108	data paths x .model	B	dockspowerplays.ark
+396f3ccf	global_shader_combos/global_shader_combos.shaders	resident	rdhs	P18 exe string paths	A	resident.ark
 3970b1b8	vehicles/frontend/bodies/musclecar_09/musclecar_09.fxc	resident	cxf	P11 sibling .fxc of P11 stems r0	A	resident.ark
 398a23f8	powerplays/animations/airport_test_03/pa07_monorailcarpark/pa07_mcarglass3_pre_a.tex.crcs	powerplays	txt	data paths x .tex.crcs	A	airport_test_03powerplays.ark
 398af418	vehicles/bodies/musclecar_12/musclecar_12_low.model	resident	r0108	P11 car models bodies/%s/%s_{high,low}.model	A	resident.ark
@@ -2658,6 +2663,7 @@ hash	path	group	type	method	grade	archives
 4a5d05d8	powerplays/animations/docks/pb05_exploding_silo/pb05_exploding_silo_a.model	powerplays	r0108	data paths x .model	B	dockspowerplays.ark
 4a67ad7d	powerplays/animations/powerplant/pp05_collapsing_ceiling/broken_floor_static_a.model	powerplays	r0108	data paths x .model	B	powerplantpowerplays.ark
 4a715a68	gamelogic/gamemodes/aiskilltests.params	resident	txt	directory.txt listings	A	resident.ark
+4a8d3df2	global_shader_combos/global_shader_combos.fxc	resident	cxf	P18 exe string paths	A	resident.ark
 4aa1f991	powerplays/animations/docks/pa02_chimney/pipes_pre_damged_a.model	powerplays	r0108	data paths x .model	B	dockspowerplays.ark
 4ab03f82	powerplays/vehicletimelines/generic_ai_t.xml	powerplays	?	legacy table (shape-filtered)	L	airport_test_03powerplays.ark,dockspowerplays.ark,downtownpowerplays.ark,graveyardpowerplays.ark
 4ab767cb	cameras/pa11_start_glory_movie_p.params	level	txt	P11 directory header x known dirs x stems	A	docks.ark
@@ -2693,6 +2699,7 @@ hash	path	group	type	method	grade	archives
 4d382f6f	powerplays/animations/downtown/rc02_train_derailment/rc02_bridge_span1_a.model	powerplays	r0108	data paths x .model	B	downtownpowerplays.ark
 4d4ab94d	environments/levels/airport_test_03/cameras/takedownsequences/pa05_fallingwalkways_p.params	resident	txt	P11 directory header x known dirs x stems	A	resident.ark
 4d4ff680	vehicles/bodies/musclecar_12/musclecar_12_low.fxc	resident	cxf	P11 sibling .fxc of P11 stems r0	A	resident.ark
+4d5b883d	vehicles/cameras/bumpercameras/defaultbumper.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
 4d5be101	powerplays/animations/graveyard/pp12_bridge/pp12_bridge_a.model	powerplays	r0108	data paths x .model	B	graveyardpowerplays.ark
 4d5d3d61	vehicles/bodies/musclecar_08/coronas.params	resident	txt	P11 vehicles/bodies/<car>/coronas.params	A	resident.ark
 4d60fda7	postprocessdatabase/pause_menu.params	resident	txt	template postprocessdatabase/%s.params	A	resident.ark
@@ -3202,6 +3209,7 @@ hash	path	group	type	method	grade	archives
 58ee1af2	vehicles/generic/coronascommon.params	resident	?	legacy table (shape-filtered)	L	resident.ark
 5903f830	powerplays/animations/powerplant/pp16_rolling_silo/pp16_rolling_silo_traincar1_a.model	powerplays	r0108	data paths x .model	B	powerplantpowerplays.ark
 59217737	backdrop/graveyard_backdrop1.shaderinst	level	irds	sibling extensions r0	B	graveyard.ark
+5935e29d	vehicles/cameras/bonnetcameras/defaultbonnet.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
 593f64d9	powerplays/animations/powerplant/pp05_collapsing_ceiling/pp05_forklift_a.model	powerplays	r0108	data paths x .model	B	powerplantpowerplays.ark
 595b1b1a	vehicles/bodies/unique_03/unique_03.textures	resident	sxet	sibling extensions r0	B	resident.ark
 59603d22	powerplays/vehicletimelines/wheel_fr_t.xml	powerplays	?	legacy table (shape-filtered)	L	airport_test_03powerplays.ark,dockspowerplays.ark,downtownpowerplays.ark,graveyardpowerplays.ark
@@ -7166,6 +7174,7 @@ hash	path	group	type	method	grade	archives
 8c5736dd	powerplays/animations/downtown/pa11_petrolstation/pa11_pumpspre03_a.model	powerplays	r0108	data paths x .model	B	downtownpowerplays.ark
 8c5a293e	backdrop/powerplant_backdrop1.shaderinst	level	irds	sibling extensions r0	B	powerplant.ark
 8c63a290	powerplays/animations/powerplant/pp16_rolling_silo/pp16_rolling_silo_statics_a.model	powerplays	r0108	data paths x .model	B	powerplantpowerplays.ark
+8c913269	vehicles/cameras/bumpercameras/supercarhighbumper.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
 8cca17d9	powerplays/animations/graveyard/pp11_transformer_explode/pp11_transformexplode_a.model	powerplays	r0108	data paths x .model	B	graveyardpowerplays.ark
 8cca1bac	vehicles/bodies/supercar_01/supercar_01_low.shaderinst	resident	irds	P11 sibling .shaderinst of P11 stems r0	A	resident.ark
 8cde1b94	vehicles/lights/musclecar_04_lights.textures	resident	sxet	P11 template propagation over car id (after siblings)	A	resident.ark
@@ -7993,6 +8002,7 @@ b25cf5a9	powerplays/timelines/downtown/pp13_footbridge_t.xml	powerplays	?	legacy
 b262b7ec	powerplays/animations/downtown/pa03_heli_tunnel/pa03_car09_a.model	powerplays	r0108	data paths x .model	B	downtownpowerplays.ark
 b264a33c	vehicles/bodies/musclecar_04/musclecar_04_low.shaderinst	resident	irds	P11 sibling .shaderinst of P11 stems r0	A	resident.ark
 b2698237	powerplays/animations/downtown/pp18_building_explode_roof/pp18_window_row_2.model	powerplays	r0108	data paths x .model	B	downtownpowerplays.ark
+b26cdc03	vehicles/cameras/bumpercameras/supercarlowbumper.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
 b275fa9a	vehicles/bodies/unique_02/unique_02_low.model	resident	r0108	P11 car models bodies/%s/%s_{high,low}.model	A	resident.ark
 b27867ad	powerplays/animations/downtown/pp08_skyscraper/pp08_sky_lett_lghts_a.model	powerplays	r0108	data paths x .model	B	downtownpowerplays.ark
 b2a0a08f	colorcubes/start_grid.textures	level	sxet	dirlist names x dirs x ext	C	nem_storm.ark,nem_warehouse.ark
@@ -8437,6 +8447,7 @@ cec86031	lightrigs/sunset_02/sunset_02.shaders	level	rdhs	P11 sibling .shaders o
 cec94c1e	vehicles/bodies/nemtruck1trai1/nemtruck1trai1.textures	resident	sxet	sibling extensions r0	B	resident.ark
 cedc9fb9	powerplays/animations/graveyard/pp15_petrolstation/pa11_pumpspre01_a.model	powerplays	r0108	data paths x .model	B	graveyardpowerplays.ark
 cf01bd02	powerplays/physicsmaterials/pp_inzone/anim_1/isdriveable	resident	txt	template powerplays/physicsmaterials/pp_%s/anim_%d/isdriveable	C	resident.ark
+cf07854f	vehicles/cameras/bonnetcameras/musclecar_07bonnet.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
 cf1fdd04	vehicles/frontend/bodies/truck_demolition/truck_demolition.shaderinst	resident	irds	P11 sibling .shaderinst of P11 stems r0	A	resident.ark
 cf316390	cameras/data/bke/focusouterrangeendamount	level	txt	template cameras/data/%s/focusouterrangeendamount	A	graveyard.ark
 cf34f354	vehicles/bodies/musclecar_02/musclecar_02_high.model	resident	r0108	P11 car models bodies/%s/%s_{high,low}.model	A	resident.ark
@@ -8903,6 +8914,7 @@ efdb5ce5	colorcubes/morning/nemesis/default.textures	level	sxet	dirlist names x 
 f00b6e9d	powerplays/animations/downtown/pa03_heli_tunnel/pa03_truck_track_b_a.model	powerplays	r0108	data paths x .model	B	downtownpowerplays.ark
 f012d83b	vehicles/particles/standard/vehicleparticles.controllertemplate	resident	?	legacy table (shape-filtered)	L	resident.ark
 f012de80	environments/levels/end_sequence/cameras/cameras.params	resident	txt	P11 directory header x known dirs x stems	A	resident.ark
+f03b272f	vehicles/cameras/bumpercameras/trucklowbumper.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
 f0489128	vehicles/frontend/bodies/supercar_15/supercar_15.model.stream	resident	bin	P11 sibling .model.stream of P11 stems r0	A	resident.ark
 f05a8e53	powerplays/animations/docks/rcb2_car_ferry/rcb2_carrier_mast_a.model	powerplays	r0108	data paths x .model	B	dockspowerplays.ark
 f06a0e1a	powerplays/animations/docks/pa02_chimney/pipe_post_damage_03_a.model	powerplays	r0108	data paths x .model	B	dockspowerplays.ark
@@ -8928,6 +8940,7 @@ f197bc34	powerplays/animations/docks/pg12_petrochemical/pg12_petrochemical_rd3_a
 f1d35fa1	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_tower04part02_a.model	powerplays	r0108	data paths x .model	B	powerplantpowerplays.ark
 f1d9fe03	vehicles/bodies/supercar_04/supercar_04_high.shaders	resident	rdhs	P11 sibling .shaders of P11 stems r0	A	resident.ark
 f1f821bd	powerplays/timelines/docks/pb03_explosivetraincar_warehouse_r_t.xml	powerplays	?	legacy table (shape-filtered)	L	dockspowerplays.ark
+f219ddbb	vehicles/cameras/bumpercameras/musclecarbumper.params	resident	txt	P18 vehicledatabase BonnetCamFile and BumperCamFile	A	resident.ark
 f22e712a	colorcubes/pause_menu.textures	level	sxet	dirlist names x dirs x ext	C	nem_storm.ark,nem_warehouse.ark
 f23e76b0	vehicles/bodies/unique_03/unique_03_high.model	resident	r0108	P11 car models bodies/%s/%s_{high,low}.model	A	resident.ark
 f27c4e03	powerplays/animations/powerplant/pp06_collapsing_chimneys/pp06_pipe02part05_a.model	powerplays	r0108	data paths x .model	B	powerplantpowerplays.ark

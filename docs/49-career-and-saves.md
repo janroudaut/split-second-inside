@@ -154,3 +154,7 @@ No I/O: every entry point takes bytes or text, persistence goes through `ss_sett
 
 - docs/38 says the profile name is "Jan" in hex: it is also stored inside the file (`Online/RVData/RVLogin`) and the file has no checksum, no header beyond four bytes and no padding.
 - docs/47 section 7.2 says the port never reads the profiles: unchanged for the settings file; the profile file of this task is separate and the original `.sav` is only ever read, on request (`SS_IMPORT_SAVE`).
+
+## 10. Names added by this task
+
+`tools/names/p18.py` (stages in `analysis/ark-names-p18-stages.tsv`, check `check_names_p18.py`) adds **13 names, all grade A and resident**: the nine `vehicles/cameras/bonnetcameras|bumpercameras/<name>.params` files named by `BonnetCamFile` and `BumperCamFile` in `vehicledatabase.xml` (18 candidates, bound 0.0001) and four `global_shader_combos/*.{fxc,shaders}` paths spelled in the exe's strings (7,361 candidates, bound 0.0457). The table is then 9,132 of 26,665 (34.2 %); the pinned figures of `docs/03`, `docs/34`, `docs/review/02`, `docs/README.md`, `check_names.py`, `check_chapter2.py` and `check_doc_figures.py` moved with it (`check_names_p11.py` and `check_blog.py` pin nothing that changed). The career files themselves were already named (`ui/logic/season.xml`, `trackfiltration.xml`, `seasondcbinfo.params`, `vehicles/compositing/achievementsdatabase.params`).
