@@ -22,6 +22,7 @@ was used for every transcription; Ghidra pseudo-code only located the functions 
 | `src/skill.rs` | rubber banding: `0x5276b0`, `0x527140`, `0x527470` |
 | `src/control.rs` | control chain `0x524ac0` and the abstract `VehicleControl` |
 | `src/manager.rs`, `src/queue.rs`, `src/player.rs` | update order, powerplay cooldown arming, 512-entry queue, driver kinds, contexts, actions (per flag), statistics |
+| `src/follow.rs` | **[inf]** aim point and destination speed on a closed line (Catmull-Rom resampling, look-ahead, cornering and braking speed); stands in for the follower of section 5b (docs/44) |
 | `src/params.rs`, `src/curve.rs` | `.params` reader (quoted names, `\'`, order prefixes `NNN;`, lists, ranges); the shared piecewise-linear curve |
 
 The generator is [`tools/ai/gen_ai_params.py`](../tools/ai/gen_ai_params.py) (`--check` compares with the committed files); it
@@ -191,11 +192,42 @@ above (brake). The abstract interface is `control::VehicleControl` (steer, throt
 `+0x1608`, lap `+0x1698`, lap fraction `+0x1604`, lap length `+0x15fc`, reference index `+0x15f4`, place `+0x163c`, yaw rate `+0x1634`
 (angular velocity dot up), speed limit `+0x160c`, flags `+0x169c`, `+0x169d`, `+0x169e`.
 
+## 5b. The follower that produces the aim point (read, not transcribed)
+
+[obs] `cFollowCloseRacingLine` (vtable `0xbc17b4`, RTTI `0xd17294`) overrides these slots; addresses from the vtable bytes, checked by `check_ai_race.py`:
+slot 3 `0x522510` (update), 11 `0x51fe30` (default output record), 12 `0x5204c0` (destination speed), 16 `0x51fee0` (aim point), 17 `0x5227e0`
+(look-ahead distance), 18 `0x520b50`, 10 `0x527ee0` (builds the `cSSTrackNavigator`, shared by the nine `SSAI` followers).
+
+```mermaid
+flowchart TB
+    U["update 0x522510"] --> V{"navigator valid?<br/>0xa46960 / 0xa462c0"}
+    V -- no --> D["target = constants 0xd1f990.., speed 0"]
+    V -- yes --> R{"car moved > sqrt(18) m from the stored point,<br/>or behind it"}
+    R -- yes --> T["rebuild the table of 20 predicted entries<br/>0x520f20, 0xa1df40, 0x5214d0, 0x521b10,<br/>0x520590, 0x51ffc0, 0x520100"]
+    R -- no --> G
+    T --> G["aim point: slot 16 0x51fee0<br/>speed: slot 12 0x5204c0"]
+    G --> O["output record: +4/+8/+0xc point, +0x14 speed,<br/>5 lane records copied for the statistics"]
+```
+
+[obs] The table has 20 entries of 40 bytes at `this+0x20`: position (`+0x20..+0x28`), direction delta (`+0x30..+0x38`), speed (`+0x40`).
+`0x51fee0` returns `entry[i].position + k * entry[i].delta` with `k = DirectionFactorVsSkill(skill)` (curve object `0xd72718`, `0x579220`) and
+`i` the tweak global `0xd72808` ("Index of the predicted pos whose direction to use as target"); when the track position is outside `[0, 1]`
+(`0xa46960()+8`) and the car is not a human's (`+0x169e`) the entry of `0xd7280c` ("... when out of track") is returned raw. `0x5204c0` returns
+`entry[0xd72808].speed * IdealSpeedMultiplierVsSkill(skill)` (curve `0xd7278c`). `0x51ffc0` fills the entries' predicted time
+(`distance / speed`, accumulated; speed floor 60 from `0xba0d24`); `0x520100` post-processes the entries against the speed limit `+0x160c` through `0x527fe0` [?]. `0x5227e0` is the look-ahead
+distance stored at `this+0x18` (`AIStat_LookAhead`): the per-vehicle bounds `[+0x14c, +0x148]` of the object `0x6ace90(...)` interpolated by
+`1 - skill^2`, times the position fraction between two navigator nodes and 0.5, clamped.
+
+[?] The values of the three skill curves (they are registered with data-curve defaults by `0x51f780` and no extracted file overrides them), the
+two index globals, the builders of the table and the vehicle bounds `+0x148/+0x14c` are not read; the navigator accessors (`0xa1d5c0`, `0xa46340`,
+`0xa1db10`) walk the `.lip` graph whose link geometry is undecoded (docs/34 section 5: the two vec4 of a link are its bounding box, measured:
+a box containing both end nodes in every link of the 18 tracks, [obs] `tests/ai.rs`).
+
 ## 6. Not done (documented TODO)
 
 | Item | Question |
 |---|---|
-| Track following | the aim point and `AITrack` graph (data not found), `cFollowRacingLine` family, obstacle avoidance; the crate takes the target position and speed as inputs |
+| Track following | the exact predicted-path table (§5b: stride, indices, curves read; the builders `0x520f20`, `0x5214d0`, `0x521b10`, `0x520590` and the lane geometry of the `.lip` links are not); obstacle avoidance. `follow.rs` stands in for them **[inf]** (docs/44) |
 | Path `0x525530` | needs the `0xa47220(speed, index)` per-car curves |
 | Race script remainder | fake results, `0x51c6a0`, test modes |
 | Event queue | consumer; meaning of the two lists and kind 4 |
@@ -211,6 +243,7 @@ above (brake). The abstract interface is `control::VehicleControl` (steer, throt
   checks of `0x527140`, `0x527470`, `0x5276b0`, `0x518d60`, `0x518e10`, `0x5193f0`, `0xabcb30`, `0x519190`, `0x519d00`, `0x524ac0`,
   `0x5243e0`, `0x524710`, `0x524870`, `0x7cd550`, `0x51c990`, `0x78d0e0`, `0x78cca0`; Rust sources cite the addresses; forbid(unsafe), no I/O,
   `cargo test`, wasm32 check.
+- `ss/ss-ai/tests/golden.rs` (3 tests) and `tools/ai/golden_control.py`: steering demand, pedals and PI steering against the interpreter run on the exe bytes, 180 rows, bit for bit; `specs/checks/check_ai_race.py` (follower code shape, golden, races, docs/44).
 - `ss/ss-ai/tests/logic.rs` (26 tests): analytic expectations for the gain, ramps, neighbour rules, tick, steering demand, pedals, PI sign and
   history, rate limit and sum cap, update order, pause, race start, cooldowns, queue, producer, driver kinds, initial skill.
 - `ss/ss-ai/tests/real_data.rs` (9 tests, skipped without `out/resident`): the five difficulty files, the registrar quirks, variant

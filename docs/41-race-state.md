@@ -89,7 +89,7 @@ Both act on the rising edge and are ignored during the countdown, after the fini
 ## 7. Open **[?]**
 
 - The lap count, the countdown, the HUD layout and the place of the player are not in the data found; the values above are defaults.
-- Opponents (AI drivers on the racing line) are not simulated: place is always 1.
+- Opponents (AI drivers on the racing line) are simulated only when `Options::ai` is set (docs/44); by default place is always 1.
 - The original's respawn (`0x8bd0a0`) and its checkpoint rule; the meaning of the other `.logicinfo` lengths.
 - Rewind of the other ten subsystems; only the vehicle ring is wired. The AI driver that holds the car during the hand-back.
 - Replay speed: docs/26 section 2 has `Manager::update` return 1 while replaying (one substep per frame instead of `ticks`), which at the original's 30 fps halves the replay speed relative to real time. The sandbox ignores that return value and replays one tick per 1/60 s tick, so a replay of 180 frames takes 3 s at every display rate (decision C9). A deliberate deviation **[inf]**.
