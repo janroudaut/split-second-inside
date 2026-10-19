@@ -166,10 +166,10 @@ check("LogLuminance constants: offsets c100-c101 (2 registers = 4 taps), consts 
 
 # --- Rust sources -------------------------------------------------------------------------------------------------------------
 w = rd("post.wgsl")
-for const in ("9.21034", "0.454545", "0.2125", "0.7154", "0.0721", "0.0001"):
+for const in ("9.21034", "0.2125", "0.7154", "0.0721", "0.0001"):
     check(f"post.wgsl carries the measured constant {const}", const in w, "")
 check("post.wgsl has one entry point per documented pass", all(f"fn {e}(" in w for e in ("fs_copy", "fs_gauss", "fs_log_lum", "fs_exp_lum", "fs_bright", "fs_tonemap")), "")
-check("no sRGB piecewise constant in post.wgsl (decision C3: the only conversion is pow(1/2.2))", not any(k in w for k in ("12.92", "1.055", "0.0031308")), "")
+check("post.wgsl final pass uses the piecewise sRGB curve [inf] (E1, mistake 688b; supersedes decision C3 pow(1/2.2))", all(k in w for k in ("12.92", "1.055", "0.0031308")), "")
 gr = rd("graph.rs")
 check("graph.rs keeps explicit TODO slots for the passes whose order is unknown (scene, optional effects, overlays)", gr.count("Slot::Todo(") >= 3, "")
 check("every crate source keeps forbid(unsafe_code) and no I/O (no std::fs, no std::net)", "forbid(unsafe_code)" in rd("lib.rs") and not any(

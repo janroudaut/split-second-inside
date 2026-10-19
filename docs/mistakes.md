@@ -856,3 +856,4 @@ Chronological. Format: *what happened → cause → fix*.
 734. **Hex inspector read only the selected bytes (V7)**: a click on one byte gave `u16` as a dash; it now reads 64 bytes from the cursor.
 735. **SXET section check compared the count of one SXET with the `nt` of another (V7)**: corrected.
 736. **Fractional row translation gave 19.99997 px heights (V7)**: rounded to the pixel.
+737. **check_renderer_core kept decision C3 after E1 replaced `pow(1/2.2)` by the piecewise sRGB curve (supervisor)**: the full suite (run-full16) failed on two assertions; the check now asserts the piecewise constants and docs/29 carries the supersession note. E1 should have run the renderer checks.
