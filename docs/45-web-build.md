@@ -112,7 +112,7 @@ The browser target (30 fps on the Iris Xe) is reached with a factor of 3.4 to 4.
 - **WebGL2**: not feasible as it stands. `?backend=gl` makes `lap_start` ask wgpu for the GL backend only: it initialises on the OffscreenCanvas (ANGLE over Direct3D 11, "WebGL 2.0 (OpenGL ES 3.0 Chromium)", integrated GPU), the level loads for 32 s, and the first error is `create_render_pipeline` of the 'depth copy' pass: *WGSL `textureLoad` from depth textures is not supported in GLSL*. wgpu panics on the first validation error, so later blockers were not enumerated **[?]**; likely ones are the 16-sampler and uniform-buffer limits of WebGL2 against the IRDS-derived shaders and the float render targets of the post chain. Fixing the depth read means changing `ss-render` / `ss-scene` shaders, outside this task. The earlier note of section 8.5b of docs/18 (`gl support not compiled in`) was the default instance with no WebGPU adapter; the feature is compiled in.
 - **Speed**: see section 6; the page is a faithful render of the slice at a low frame rate on integrated graphics. Nobody measured a discrete GPU in the browser (the web build cannot choose it, docs/32).
 - **Size**: superseded by section 10: the canvas follows the window and `devicePixelRatio`; `size=WxH` pins it.
-- **Audio**: done in task P19, see [docs/42](42-audio.md) section 5.5 (a `ScriptProcessorNode` on the page fed by a broadcast of the worker's per-tick feed; stand-in sounds only, no banks in the browser). The settings screen and the level choice are section 10.
+- **Audio**: done in task P19, see [docs/42](42-audio.md) section 5.5 (a `ScriptProcessorNode` on the page fed by a broadcast of the worker's per-tick feed); the grain engine, the state engine and the event bank of `resident.ark` run in the page since task E3 (section 11.2). The settings screen and the level choice are section 10.
 - **Levels other than downtown**: the harness takes `?level=` and the pickers look for the four files of that level; only downtown was run.
 
 ## 8. Verification
@@ -189,3 +189,54 @@ Firefox and Safari; a physical touch screen and pad on the menu; a pad in the we
 6. **`touch_state` printed the first pad**, which is the keyboard pad; the left-handed test read all zeros at the right spot. Fix: the last pad (the touch pad has the highest id).
 7. **`pkill -f` with a pattern that matched its own shell** (again, see section 9 item 3): the command killed the shell that ran it; the long harness was stopped through its tab closing instead.
 8. **Harness output looked frozen** for minutes (stdout of the background run is block-buffered into the log); the page state read through a second protocol call showed the run was progressing.
+
+## 11. Parity with the native build, run in a browser (task E3)
+
+Code: `ss/ss-web/src/{audio.rs,lap.rs,menu.rs}`, `ss/ss-sandbox/src/{frontend3d.rs,menu.rs}`, `ss/ss-audio/src/game.rs` (`player_rpm`, `start_loops`), pages `lap.html`, `audio.js`, `lap-worker.js`. Harness (all in `tools/web-test/`): `chrome-test.sh` (starts and stops the test Chrome), `serve.py` (static server and `POST /dump`), `cdp.mjs` (shared protocol helpers), `e3-profile.mjs`, `e3-audio.mjs`, `e3-menu.mjs`, `e3-explore.mjs`, `audio_analyze.py`, and `lap-cdp.mjs` for the frame statistics. Results: `specs/data/web-e3-measurements.tsv`, `specs/data/web-e3-lap-measurements.tsv`; check `specs/checks/check_web_e3.py`. All runs: Chrome 155 on the Windows laptop, **headless** (`--headless=new`, profile in the scratchpad, DevTools bound to 127.0.0.1, `--mute-audio`, killed by its Windows pid afterwards); WebGPU is available there and picks the Intel Iris Xe (`SystemInfo.getInfo` lists the Iris Xe, the RTX 3070 Ti and the basic render driver; the web build cannot choose among them, section 7).
+
+### 11.1 Profile in localStorage **[obs]**
+
+`lap.html?menu=1&laps=1&ai=3&drive=1` in a fresh profile: the menu offers downtown, a season race (event 2 of the first episode) was started with keys and run to the end by the AI pilot driving the player's car; the worker's result hook stored the result and the stored text survived a reload (details and the blocked-storage run: [docs/49](49-career-and-saves.md) section 5b). The menu start already wrote the default profile (3,362 bytes), the race added one line. `?laps=1` shortens the season race to one lap; the season data say nothing about laps and the sandbox default stays for every other path.
+
+### 11.2 Audio **[obs]**
+
+The page plays the Tonic grain engine driven by the Tonic state machine, the collision, landing, scrape, tyre and swoosh events and the menu sounds from the event bank, all read from `resident.ark` through the file the user picked: [docs/42](42-audio.md) section 5.5b has the message scheme, the counters (0 deadline misses, 0.89 ms mix time per 42.7 ms block), the events started and the engine note against the native table. The page records its own output (a capture in the callback, posted to the local server) because nothing may be played on the machine; the audio is therefore measured, not heard.
+
+### 11.3 The 3D front-end (B5) **[obs]**
+
+It runs: with `menu=1` the worker attaches `ss_sandbox::frontend3d::Backdrop` to the menu layer (`fe3d=0` turns it off), loads the layer of each screen the first time it is shown, and draws it behind the CPU menu with the same overlay pass as native. Three layers were loaded in one run:
+
+| Layer | Models | Draws | Time in the browser | Of it, `resident.ark` |
+|---|---:|---:|---:|---|
+| `FE_title_screen` (first, includes the light rig and the shared banks) | 221 | 222 | 33.3 s | 34 reads, 120.9 MB, 0.28 s |
+| `FE_main_menu` | 182 | 217 | 34.9 s | 3 reads, 0.8 MB, 0.01 s |
+| `FE_episode_select` | 162 | 165 | 28.5 s | 2 reads, 8.8 MB, 0.03 s |
+
+The time is not reading: the archive reads take under 0.3 s. It is the wasm side (model decoding, texture decoding and the browser's buffer, texture and pipeline creation), at 0.15 to 0.19 s per model, against 0.11 s per model for the level (226 models in 24.3 s, section 6.1). Chrome's working set was 6.3 GB for the menu with the three layers (all processes, GPU process included), against 3.0 to 4.7 GB for a race; the wasm heap was not read in the menu. The menu keeps drawing without the backdrop while a layer loads (the layer is taken out of the menu for the load, `MenuLayer::take_backdrop`, and a layer already loaded only moves the cards, polled once in the frame); a screen shown for the first time therefore waits about half a minute on a plain background. What blocks a better result, in order: (1) the load runs on the worker's single thread and is CPU-bound in wasm; (2) `Instant::now` panics on wasm32 (replaced by a clock that reads zero there); (3) the card pictures are Bink videos under `data/movies`, which are not among the files the page receives: the cards show the shader's placeholder (`MULTIPLAYER` on every card) instead of the selected card's video, a limit of the picker, not of wgpu; (4) Storage `Blob` reads were never the limit here.
+
+### 11.4 Rolling start and AI in the test page **[obs]**
+
+Query options of `lap.html`, for both the direct and the menu launch (`ss_web::lap::tune`): `flying=1` (Z1, the 5.0 s scripted rolling start of docs/41 section 10: no 3-2-1, no countdown beeps in the audio run), `ai=N` (N opponents, R4b), `drive=1` (the AI pilot also drives the player's car), `laps=N`, `intro=1`, `car=<id>`. With `flying=1&ai=7` the level loads in 26.1 s and runs at 61.7 fps (section 11.5); `ai=3` raced a full lap with the AI cars finishing behind the player (section 11.1). The options do not change the default path: without them `Options` is the old one.
+
+### 11.5 Performance **[obs]**
+
+Downtown, 1280 x 720 canvas, `rate=match`, 20 s of throttle after the load, headless Chrome on the Iris Xe (the window is not visible; `requestAnimationFrame` still ran at about 240 Hz as measured by the loop):
+
+| Run | Load | Draws | fps | CPU per frame | gap p95 | wasm heap | Chrome working set |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| plain | 27.6 s | 12,221 | 75.3 | 12.1 ms | 16.8 ms | 323 MB | 3.1 GB |
+| `flying=1&ai=7` | 26.1 s | 12,221 | 61.7 | 15.1 ms | 20.9 ms | 323 MB | 3.0 GB |
+
+Both exceed the original's 30 fps target by 2 times or more. The table of section 6.1 had 127.8 fps and 5.6 ms of CPU per frame at the same size; the difference is not explained: other sessions were building on the machine during these runs (`nice cargo` jobs of other agents), and the headless mode was not compared with a foreground window **[?]**. Eight AI cars add about 3 ms of CPU per frame. The mixer of the audio callback costs 0.9 ms per block on the main thread, 2 % of the block time.
+
+### 11.6 Not verified and mistakes
+
+Not verified: Firefox and Safari; an audible check; the front-end videos (no movie files in the browser); the other three levels of the menu; a physical pad; audio in a visible window (the autoplay policy was satisfied by a click through the protocol, state `Running`).
+
+Mistakes of this task:
+
+1. **A visible Chrome window was opened first** (the first guardrail reading allowed windows); the coordinator then restored the headless-only rule. Fix: the Chrome was killed by pid, `chrome-test.sh` now starts `--headless=new`, and all measurements above come from headless runs.
+2. **A server started with `&` instead of the tool's background mode** (the same slip as section 9 item 6). Fix: killed by pid and restarted with `run_in_background`; stopped through its task at the end.
+3. **`e3-explore` first ran into a menu row that cannot start** (the event list opens on the airport row, whose archives are not picked, and Enter does nothing); the first profile run waited 420 s for a race that never began. Found from the screenshots. Fix: the key script goes Down to the second event.
+4. **A Chrome that had exited was taken for a hung page.** A run that outlived the tool's foreground timeout was moved to the background and the browser was gone afterwards (cause not established); found with a `/json/version` probe. Fix: scripts run with explicit timeouts, the browser probed before each run.
+5. **Autocorrelation fundamentals of the race capture were first read as the rpm evidence** and came out uncorrelated (-0.24 to 0.42): shift one-shots and the thumper dominate a window. Fix: the steady probe of the bank (`audio_probe`) carries the frequency claim, the race capture the trigger claim.

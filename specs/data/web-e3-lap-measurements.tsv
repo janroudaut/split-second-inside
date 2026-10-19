@@ -1,0 +1,3 @@
+label	adapter	bc	plan	refresh_mhz	load_wall_s	tables_ms	gpu_ms	sim_ms	visual_ms	models	draws	pipelines	build_errors	textures_requested	textures_uploaded	read_mb	reads	read_ms	fps	gap_p95_ms	gap_max_ms	cpu_mean_ms	cpu_max_ms	wasm_mb	chrome_ws_mb	peak_mph	console_errors
+e3_plain	Intel(R) Iris(R) Xe Graphics	true	display: target 240.00 Hz, present Fifo, pacing VsyncLocked, cadence Smooth, 4.000 renders/tick	240000	27.6	2382	228	389	24262	226	12221	179	0	602	602	2014.3	4452	14061	75.3	16.8	21.1	12.14	21	323	3101	64.8	0
+e3_ai7_flying	Intel(R) Iris(R) Xe Graphics	true	display: target 240.00 Hz, present Fifo, pacing VsyncLocked, cadence Smooth, 4.000 renders/tick	240000	26.1	1544	223	384	23218	226	12221	179	0	602	602	2014.3	4452	12779	61.7	20.9	71	15.13	30.4	323	2973	64.1	0

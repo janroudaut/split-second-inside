@@ -218,6 +218,40 @@ The worker that runs the simulation has no `AudioContext`, so the worker's `Tx` 
 - `audio.html`, scripted feed for 10 s: 48 kHz, 23.45 callbacks per second against 23.44 expected, frames over elapsed time 1.001, mix time 313 us mean / 2.7 ms max against a 42.7 ms block, 0 deadline misses, 601 feeds received, cues 3 beeps, 1 GO, 2 large impacts, 2 landings.
 - `lap.html`, downtown, real archives, worker feed, 20 s of throttle: 1,354 ticks gave 1,354 feeds on the page, 531 callbacks, 0 misses, mix 263 us mean / 1.7 ms max, cues 3 beeps, 1 GO, 3 large and 4 small impacts; the page drew at 49 fps in that run while loading under other load.
 
+### 5.5b Browser parity (task E3) **[obs]**
+
+Code: `ss-web/src/audio.rs`, `tools/web-test/{audio.js,cdp.mjs,e3-audio.mjs,e3-menu.mjs,audio_analyze.py}`, rows `audio`, `audio_event`, `menu_audio`, `probe_f0_hz` of `specs/data/web-e3-measurements.tsv`, check `check_web_e3.py`. The page now owns the same director as the Windows window:
+
+```mermaid
+flowchart LR
+  subgraph W["worker (resident.ark through BlobArk)"]
+    T["Tx: Feeder per tick"] -->|"Float32Array feeds"| C
+    EV["event projects: 8 fev + fsb, 7.0 MB"] -->|"events"| C
+    EN["engine: .tonic bytes, tuning, 525 settings"] -->|"engine"| C
+    M["menu: take_sounds"] -->|"play"| C
+  end
+  C(("BroadcastChannel ss-audio")) --> P
+  P["page: GameAudio<br/>GrainEngine + state Engine + EventBank"] --> S["ScriptProcessorNode (2048)"]
+  S --> CAP["capture: left channel + rpm marks"]
+  P -.->|"hello when the context starts"| C
+```
+
+- **Setup by request.** The old scheme re-sent the bank every 300 ticks. The page now posts `hello` when its context starts; the worker answers each request (and once at start) with the cached `events` and `engine` messages, so a page that opens late or early gets the data once. The `events` message carries the eight projects of `EVENT_PROJECTS` read from the archive (`audio/release/<project>.fev` and `.fsb`, 7.0 MB in all); `engine` carries the car's `.tonic` bytes, the tuning floats and the bundle settings as `name<TAB>value` lines, from which the page rebuilds the `Slot` of the state engine (`Slot::parse`). `GameAudio::use_grain_engine`, `use_state_engine` and `use_event_bank` are then called as in `ss-native`. The page does not touch the install folder: the bank bytes come from the files the user picked, through `Blob.slice`, in the worker.
+- **Menu sounds.** The worker's menu drains `Menu::take_sounds` into `play` messages; the page starts the `Menu/...` event on its bank. A page loop of the stand-in ambience no longer runs in the menu (`stop_loops` at creation, `start_loops` with the first race feed).
+- **Capture.** `audio_capture(true)` makes the callback keep the left channel (up to 90 s) and, per callback, `[first sample, player rpm, feed rpm, speed, gas]`; `ssAudio.upload(name)` posts both as raw f32 to the local server (`tools/web-test/serve.py`, 127.0.0.1) and `audio_analyze.py` reads them. `audio_probe(rpm, load, s)` renders the Tonic bank alone, as the `tonic_check` example does. Nothing was played: Chrome ran with `--headless=new --mute-audio`; the `AudioContext` still runs (state `Running`) and calls the callback, which is what the counters count.
+
+Results, `supercar_01` (bank `supercar_04`) on downtown, 25 s of throttle with a lift-off, three AI cars, click-started sound, headless Chrome 155 on the Iris Xe:
+
+| Fact | Browser run |
+|---|---|
+| engine | `tonic` (grain engine) with the state engine built from 525 settings and the event bank of 8 projects, 0 recordings missing |
+| callbacks | 659 in the run, 1,720 feeds (one per tick), mix 0.89 ms mean / 3.2 ms max against a 42.7 ms block, 0 deadline misses |
+| events started (page event log) | `Collision/Generic/Generic` 7, `Surface/Landing/LandImpact` 2, `Scrapes/Looping/Sparks` ticks 260, `Surface/Tarmac/Tyre_Left` and `Tyre_Right` ticks 1,720 each; plus 3 countdown beeps and 1 GO |
+| menu (title, season, episode walk) | `Menu/Menu/Menu_right` 3, `Menu_down` 1, `PromptConfirm` 2, `Locked` 3 |
+| engine note, steady render of the bank in wasm, 3 s after a 1 s start, same analysis as section 6.9 | rpm 0: 50.3 Hz, 0.2: 89.3, 0.4: 30.9, 0.6: 80.6, 0.8: 206.1, 1.0: 58.8; the native table has 48.7, 86.8, 30.8, 159.8 (4x line), 196.0, 58.4 |
+
+The wasm render equals the native one where the same autocorrelation line is picked (within 3 % at rpm 0, 0.2, 0.4 and 1.0; at 0.6 the half of the 4x line, 80.6 against 159.8 / 2; at 0.8 a different recording was drawn, 206.1 against 196.0, the scheduler being random). Over the race the spectral centroid of each 8,192-sample window follows the speed (correlation 0.56 with the speed marks in the run above, 0.59 with the rpm unit of the state engine in an earlier run on `musclecar_12`), lower than the 0.75 to 0.83 of the offline renders (section 8.9) because the car hits the barriers and the rpm unit is filtered; the fundamental of a window is not a stable estimate while the shift one-shots play (correlation -0.24 to 0.42 across three runs), which is why the steady probe is the frequency evidence. **[?]** Nobody listened; the output was captured, not heard.
+
 ### 5.6 Music
 
 The 109 music events (section 1.2) are loaded by name through `Catalog::locate`: `InGame_Track_NN/RaceSection01..03`, `RaceSectionDash`, `ResultScreen`, `FinishStingers/1st_place`, `2nd_place`, `3rd_place`, `loose`; each event names its sound definition, whose first wave gives the bank sample (`music` bank, index checked against the wave file name; track 1 resolves to `intensity_1_a`, `intensity_2_a`, `intensity_3_a`, `racetofinish_1`, `SS01_ResultScreen`). The track is `--music-track N` (1 by default): **[?]** the original picks it from a `Audio/Music/Picker/Race Track Name` variable whose per-level values are not decoded.
@@ -662,7 +696,7 @@ Inferred: the key of the surface table is the wheel's material type (4, 8, 10, 1
 ### 8.10 What stays open **[?]**
 
 - The 60 Hz inputs the sandbox cannot give: the vehicle fields behind `a3` and `a4` of the tyre function (section 8.7) and therefore the true value of the grip blend `+0x24`; the holder output `+0x2c`; the boost input. The rpm trace depends on `+0x14` and `+0x18` (section 8.3).
-- The state engine runs only in the Windows window; the browser build still maps `EngineModel` to the player, and its page receives only the engine bank.
+- The state engine, the grain engine and the event bank run in the browser page since task E3 (section 5.5b); what the browser still lacks is the install's `.fsb` banks (level ambience, music), which are not in `resident.ark`.
 - The `Speed` parameter of the tyre events, the surface key of the table `0xd11ac8`, the swoosh box law, the menu mapping, the car-car contact and the rolling test are **[inf]** as marked above.
 - How the player merges one-shot voices with the stereo bus and how it folds six speakers to two **[inf]**; the port plays the front pair.
 - The engines of the AI cars (section 8.8).
