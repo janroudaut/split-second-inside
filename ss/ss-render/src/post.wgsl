@@ -26,6 +26,11 @@ fn tap(t: texture_2d<f32>, uv: vec2<f32>) -> vec4<f32> {
     return textureSampleLevel(t, samp, uv, 0.0);
 }
 
+fn point(t: texture_2d<f32>, uv: vec2<f32>) -> vec4<f32> {
+    let d = vec2<i32>(textureDimensions(t));
+    return textureLoad(t, clamp(vec2<i32>(floor(uv * vec2<f32>(d))), vec2<i32>(0), d - vec2<i32>(1)), 0);
+}
+
 fn centre(t: texture_2d<f32>) -> f32 {
     return textureLoad(t, vec2<i32>(textureDimensions(t) / 2u), 0).x;
 }
@@ -55,8 +60,8 @@ fn fs_gauss(in: VsOut) -> @location(0) vec4<f32> {
 @fragment
 fn fs_log_lum(in: VsOut) -> @location(0) vec4<f32> {
     let uv = u.c[3].xy + in.uv * u.c[3].zw;
-    let s = tap(tex_a, uv + u.c[0].xy) + tap(tex_a, uv + u.c[0].zw)
-        + tap(tex_a, uv + u.c[1].xy) + tap(tex_a, uv + u.c[1].zw);
+    let s = point(tex_a, uv + u.c[0].xy) + point(tex_a, uv + u.c[0].zw)
+        + point(tex_a, uv + u.c[1].xy) + point(tex_a, uv + u.c[1].zw);
     let y = clamp(dot(s.rgb * 0.25, LW), u.c[2].x, u.c[2].y);
     return vec4<f32>(log(y + 0.0001) + LOG_BIAS, 0.0, 0.0, 1.0);
 }

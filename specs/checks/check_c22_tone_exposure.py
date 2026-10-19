@@ -8,6 +8,7 @@ Claims (exe, from the bytes of `SplitSecond.exe`; data from the level archive; p
   3. The luminance object: `ExpLuminance_Consts` = (Speed, Exposure Scale), `ExpLuminance_MulAdd` = (1, 0), Min and Max clamp the log luminance, the first frame of a view
      adapts with rate 1, the 16 x 16 target gets `Average Luminance Blur Passes` pairs of a 13-tap box (Gaussian of sigma 0), the sample offsets are +-1/32 of the 1/8 target
      and the source rectangle is the frame inset by 1/16.
+  3b. Callers: `0x48d8f0` runs for every view of every rendered frame (no gate on a state weight); the post effects' sampler blocks are clamp, linear (`+0xc`) and clamp, point (`+0x10`), the latter on the luminance chain.
   4. The bloom: sigma is `Blur Amount` itself (13 taps, `0xae0250`), the bright pass reads `EightScreenHDR` and writes `EightScreenHDR_1`, the final pass reads the bloom from
      `EightScreenHDR_1`.
   5. Data: the midday rig of airport_test_03 holds the values the port reads (Key 0.22, Speed 0.0992, Scale 1, Min 0.04, Max 5, 8 passes, Toe 1.363, Shoulder 1); no airport
@@ -98,6 +99,16 @@ if os.path.exists(GAME + "/SplitSecond.exe"):
     check("0xae1354 blurs the 16 x 16 target [esi+0x2f8] times through 0xae0700 with the 13-tap tables +0x158 and +0x228", has(0xae1354, 0x24, "mov ecx, dword ptr [esi + 0x2f8]", "push 0xd", "lea edx, [esi + 0x228]", "lea eax, [esi + 0x158]", "call 0xae0700"))
     check("LogLuminance sample offsets: 0xaf2fd0(w, h) writes (+-0.5 w, +-0.5 h); the constructor calls it with 1/16 twice", f32(0xba183c) == -0.5 and f32(0xba0ec4) == 0.5 and has(0xaf2fda, 0x20, "movss xmm4, dword ptr [0xba183c]", "mulss xmm0, xmm4") and has(0xae1aba, 0x20, "fld dword ptr [0xbb3668]", "fst dword ptr [esp + 4]", "fstp dword ptr [esp]", "call 0xaf2fd0"))
     check("luminance source rectangle: x + 1/16, y + 1/16, w - 1/8, h - 1/8 at 0x491e83..0x491ecb; the source is EightScreenHDR (0xae0be4)", f32(0xbb3668) == 0.0625 and f32(0xba0ec8) == 0.125 and has(0x491e83, 0x50, "movss xmm4, dword ptr [0xbb3668]", "addss xmm0, xmm4", "addss xmm1, xmm4", "subss xmm2, xmm0", "subss xmm3, xmm0") and cstr(0xbb369c) == "EightScreenHDR" and has(0xae0be4, 0x10, "push 0xbb369c"))
+    cl = lambda t: [va for va in range(0x401000, 0x401000 + 0x799f91 - 8) if exe[va - 0x400000] == 0xe8 and va + 5 + struct.unpack("<i", at(va + 1, 4))[0] == t]
+    check("0x48d8f0 has one caller (0x48e62e) inside the per-view loop of 0x48e570 (view count by 0x794200, no state weight in the loop), called from the frame render at 0x4b85b5 and from 0x456239",
+          cl(0x48d8f0) == [0x48e62e] and cl(0x48e570) == [0x456239, 0x4b85b5] and has(0x48e5b0, 0xc0, "call 0x794200", "cmp edi, eax", "jae 0x48e66d", "call 0x48d8f0", "jmp 0x48e5b0")
+          and has(0x4b8575, 0x48, "push 0xbab178", "call 0x5136d0", "call 0x48e570") and cstr(0xbab178) == "lowresparts_composite" and cstr(0xbab0c4) == "forward_alpha")
+    check("post effects get two sampler blocks from the base constructor 0xae00d0: +0xc clamp, clamp, linear, linear, point mip; +0x10 clamp, clamp, point, point, point (0x506800 type/value pairs 1,2,6,5,7)",
+          has(0xae0120, 0x4c, "push 3", "push 1", "call 0x506800", "push 3", "push 2", "call 0x506800", "push 2", "push 6", "call 0x506800", "push 2", "push 5", "call 0x506800", "push 1", "push 7", "call 0x506800")
+          and has(0xae019c, 0x4c, "push 3", "push 1", "call 0x506800", "push 3", "push 2", "call 0x506800", "push 1", "push 6", "call 0x506800", "push 1", "push 5", "call 0x506800", "push 1", "push 7", "call 0x506800"))
+    check("the luminance textures (LogLuminance_texture, ToneMapper_AveLum, ExpLuminance_CurLum, _LastLum) are given the +0x10 block ([[esi] + 0x10] copied by 0x4038c0 at 0xae1890..0xae18bf); the blur of 0xae0700 does the same",
+          has(0xae188e, 0x3a, "mov ecx, dword ptr [esi]", "mov edx, dword ptr [ecx + 0x10]", "call 0x4038c0", "mov eax, dword ptr [esi]", "mov ecx, dword ptr [eax + 0x10]", "call 0x4038c0", "mov edx, dword ptr [esi]", "mov eax, dword ptr [edx + 0x10]", "call 0x4038c0", "mov ecx, dword ptr [esi]", "mov edx, dword ptr [ecx + 0x10]", "call 0x4038c0")
+          and has(0xae0700, 0x1c, "mov eax, dword ptr [esi]", "mov ecx, dword ptr [eax + 0x10]", "call 0x4038c0"))
     check("0x794200 returns 1 for a single view, so 0x48d8f0 takes the data branch (cmp eax, 1; jbe) at 0x48d990", at(0x794200, 4) == bytes.fromhex("b801000000"[:8]) and has(0x48d985, 0x10, "call 0x794200", "cmp eax, 1", "jbe 0x48d9c5"))
 
     # 4. bloom
@@ -142,7 +153,7 @@ check("params_of: exposure a = Key, ExpLuminance (Speed, Scale, mul 1, add 0), n
 check("params_of: sigma = Blur Amount, bloom curve max 1, taps +-1/32, rect inset 1/16", 'b("e; Blur Amount")?,' in sb and ".max(1.0)" in sb and "1.0 / 32.0" in sb and "[1.0 / 16.0, 1.0 / 16.0, 0.875, 0.875]" in sb)
 check("params_of: the average-luminance blur passes come from the data; filmic is always on; one first step with rate 1", "Average Luminance Blur Passes" in sb and "Curve::Filmic { g, w, k }" in sb and "rate: 1.0" in sb and "PRIME_FRAMES" not in sb)
 check("graph.rs: bright pass reads EightHdr and writes EightHdr1, the blur starts and ends in EightHdr1, the tone map reads EightHdr1, no LumMean", "reads: &[T::EightHdr, T::AlOne], writes: T::EightHdr1" in gr and "T::EightHdr1, T::EightHdr), ([0.0, 1.0], T::EightHdr, T::EightHdr1)" in gr and "LumMean" not in gr)
-check("post.wgsl: box pass and rect-mapped log luminance; gaussian sigma 0 is a box", "fn fs_lum_box" in wg and "u.c[3].xy + in.uv * u.c[3].zw" in wg and "if sigma == 0.0" in rp)
+check("post.wgsl: box pass (clamped), rect-mapped point-sampled log luminance; gaussian sigma 0 is a box", "fn fs_lum_box" in wg and "u.c[3].xy + in.uv * u.c[3].zw" in wg and "point(tex_a, uv + u.c[0].xy)" in wg and "clamp(px + d * i" in wg and "if sigma == 0.0" in rp)
 
 env0 = dict(os.environ, CARGO_TARGET_DIR=ss + "/target", CARGO_BUILD_JOBS="3", SS_GAME_DIR=GAME)
 r = subprocess.run(["cargo", "test", "--release", "-j", "3", "-p", "ss-render", "-p", "ss-sandbox", "--lib", "--test", "gpu"], cwd=ss, env=env0, capture_output=True, text=True)

@@ -42,7 +42,7 @@ pub const SLOTS: [Slot; 14] = [
     Slot::Pass(PassSpec { id: PassId::DownQuart, shader: "DownSample2x2", reads: &[T::HalfHdr], writes: T::QuartHdr }),
     Slot::Pass(PassSpec { id: PassId::DownEight, shader: "DownSample2x2", reads: &[T::QuartHdr], writes: T::EightHdr }),
     Slot::Pass(PassSpec { id: PassId::LogLum, shader: "LogLuminance", reads: &[T::EightHdr], writes: T::AlZero }),
-    Slot::Pass(PassSpec { id: PassId::LumBlur, shader: "GaussianFilter (13-tap box), H+V pairs in place on the 16x16 target via AL_Two_", reads: &[T::AlZero], writes: T::AlTwo }),
+    Slot::Pass(PassSpec { id: PassId::LumBlur, shader: "GaussianFilter (13-tap box), H+V pairs in place on the 16x16 target; scratch is AL_Two_ here, AL_One_ in the exe", reads: &[T::AlZero], writes: T::AlTwo }),
     Slot::Pass(PassSpec { id: PassId::ExpLum, shader: "ExpLuminance", reads: &[T::AlZero, T::LastAvgLuminance], writes: T::AlOne }),
     Slot::Pass(PassSpec { id: PassId::CopyLast, shader: "(texture copy)", reads: &[T::AlOne], writes: T::LastAvgLuminance }),
     Slot::Pass(PassSpec { id: PassId::Bright, shader: "SSBloomBrightPassExp", reads: &[T::EightHdr, T::AlOne], writes: T::EightHdr1 }),

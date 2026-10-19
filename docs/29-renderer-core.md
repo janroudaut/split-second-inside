@@ -43,8 +43,8 @@ All entries are one fullscreen triangle, uniforms as 16 `vec4` (the layout of th
 |---|---|---|---|
 | `fs_copy` | `DownSample2x2` | a single bilinear sample; `UNPACK` variant `0.5x/(1.0001-x)` on rgb, alpha kept | **[obs]** 2 plain + 2 unpack shaders; the unpack reading ("decodes 8-bit storage") is **[inf]**, no matching encoder found |
 | `fs_gauss` | `GaussianFilter` | `sum_i tex(uv + off_i.xy) * off_i.z`, 13 taps; two container variants clamp the tap to a rectangle `v1` (not implemented) | **[obs]** |
-| `fs_log_lum` | `LogLuminance` | `ln(clamp(Y, lo, hi) + 1e-4) + 9.21034` over the mean of 4 taps at +-1/32, on the frame inset by 1/16 (`LogLum::rect`) | **[obs]** (`check_render_chain.py`; taps and rectangle `check_c22_tone_exposure.py`) |
-| `fs_lum_box` | `GaussianFilter` with sigma 0 | 13-tap box on the 16 x 16 target, `Average Luminance Blur Passes` H+V pairs, clamp-to-edge **[?]** | **[obs]** passes and weights (C22), address mode **[?]** |
+| `fs_log_lum` | `LogLuminance` | `ln(clamp(Y, lo, hi) + 1e-4) + 9.21034` over the mean of 4 point-sampled taps at +-1/32, on the frame inset by 1/16 (`LogLum::rect`) | **[obs]** (`check_render_chain.py`; taps and rectangle `check_c22_tone_exposure.py`) |
+| `fs_lum_box` | `GaussianFilter` with sigma 0 | 13-tap box on the 16 x 16 target, `Average Luminance Blur Passes` H+V pairs, clamp-to-edge | **[obs]** passes, weights and clamp (C22: sampler block `+0x10` of `0xae00d0`) |
 | `fs_exp_lum` | `ExpLuminance` | log-domain adaptation, output `1/clamp(L')` or 10000; constants (Speed, Exposure Scale), MulAdd (1, 0) | **[obs]** (C22) |
 | `fs_bright` | `SSBloomBrightPassExp` | `c = s*scene`, `Y = max(dot(c,w), 1e-4)`, `t = Y - thr`, `t >= 0 ? c*t/Y*Tone : 0`, alpha 1; reads `EightScreenHDR`, writes `EightScreenHDR_1` (C22) | **[obs]** |
 | `fs_tonemap` | `SSToneMapper` / `SSFilmicToneMapper` + `SSBloomAdd` + gamma | `override` constants `FILMIC`, `BLOOM`, `GAMMA` select one of the 8 variants | **[obs]** |
@@ -62,7 +62,7 @@ All entries are one fullscreen triangle, uniforms as 16 `vec4` (the layout of th
 | 1 | scene: G-buffer, lighting, `alpha`, `corona` (`ss-scene`, docs/37; lighting and the low-res composite still TODO) | | `Scene` |
 | 2-4 | `DownSample2x2` x3 | `Scene`, `HalfHdr`, `QuartHdr` | `HalfHdr`, `QuartHdr`, `EightHdr` |
 | 5 | `LogLuminance` | `EightHdr` | `AL_Zero_` |
-| 6 | 16 x 16 box blur, `Average Luminance Blur Passes` H+V pairs through `AL_Two_` (C22) | `AL_Zero_` | `AL_Zero_` |
+| 6 | 16 x 16 box blur, `Average Luminance Blur Passes` H+V pairs (C22; scratch `AL_Two_` here, `AL_One_` in the exe) | `AL_Zero_` | `AL_Zero_` |
 | 7 | `ExpLuminance` | `AL_Zero_`, `LastAvgLuminance_` | `AL_One_` |
 | 8 | texture copy | `AL_One_` | `LastAvgLuminance_` |
 | 9 | `SSBloomBrightPassExp` | `EightHdr`, `AL_One_` | `EightHdr_1` |
@@ -71,12 +71,12 @@ All entries are one fullscreen triangle, uniforms as 16 `vec4` (the layout of th
 | 12 | tone mapper (+ bloom, gamma) | `Scene`, `AL_One_`, `EightHdr_1` | caller's view |
 | 13-14 | TODO overlays, present | | |
 
-The half/quarter/eighth chain from `Scene`, the placement of `AL_One_` as exposure source and the single copy to `LastAvgLuminance_` are **[inf]**; the sources and targets of the luminance, bright-pass and blur steps are **[obs]** (C22: `0xae0be4`, `0x4926f5`, `0x4928f0`) (names, sizes and which shader reads which texture are **[obs]**).
+The half/quarter/eighth chain from `Scene`, the placement of `AL_One_` as exposure source and the single copy to `LastAvgLuminance_` are **[inf]**; the sources of the luminance (`EightScreenHDR`, `0xae0be4`) and bright-pass (`0x4926f5`, `0x4928f0`) steps and the bloom targets are **[obs]** (C22); the exe's luminance roles are `AL_Zero_` (log), `AL_One_` (blur scratch), `AL_Two_` (`ExpLuminance` output, pointer-swapped with `LastAvgLuminance_` instead of copied: `0xae1323`, `0xae1373`, `0xae14d9`), the port has the scratch and output the other way round with the same result (names, sizes and which shader reads which texture are **[obs]**).
 
 ## 6. Not done / open
 
 - **[?]** Scene render itself: the G-buffer and forward phases are in `ss-scene` (`docs/37`); lighting, shadows, particles and the sector draw are not.
-- **[?]** Address mode of the 16 x 16 box blur (docs/40 section 26.5); the older `ToneMapper_*` set (`ToneMapper_Consts` +0x20..: (0.5, 1, 0.6)) is never drawn by `cSSBloomEffect`.
+- The older `ToneMapper_*` set (`ToneMapper_Consts` +0x20..: (0.5, 1, 0.6)) is never drawn by `cSSBloomEffect`.
 - **[?]** Clamped-rectangle variants of `GaussianFilter`, depth-of-field, motion blur, lens flare, light shafts, colour cube, letterbox, vignette, `Scene` owner.
 - Windows `Renderer` integration: the triangle `Renderer` is untouched; wiring `PostChain` into the window loop belongs to the game-loop task.
 - Validation: headless on llvmpipe only; no hardware GPU, no browser (WebGL2 needs the float colour-buffer extension for `Rgba16Float`/`R32Float` targets, probed by `Caps` but not exercised).
