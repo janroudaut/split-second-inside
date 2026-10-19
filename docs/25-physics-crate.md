@@ -234,7 +234,7 @@ Replays: with this section's code (a new module and constants made `pub(crate)`)
 ### 15.8 Open
 
 1. **[obs]** Resolved in section 16: `0x6568f0` and `0x656de0` are ported (`island.rs`) and replayed bit for bit; `0x656de0` uses the sums of `0x655670`.
-2. **[?]** The values of `ctx[+0x1c]` and `ctx[+0x20]` (tau and damping as the rows see them) and the contents of the class records: `0x6bf460` is replayed on island images (section 16.4), but the stream builder `0x6dbee0` is not ported, so the rows' constants are still unread.
+2. **[obs]** Resolved in section 18.1: the context words come from `0x637d40` (`+0x1c` is `(tau / damp) iterations / dt`, `+0x20` is the damping) and the class records from the world constructor.
 3. **[?]** Whether the worker runs the x87 unit at 24 bits (the golden files assume it, section 3).
 4. **[?]** The deactivation test and the TOI re-integration (`0x654050`, `0x654140`).
 
@@ -269,7 +269,7 @@ Check: `specs/checks/check_y2_island.py`. Code: `ss/ss-physics/src/island.rs` (n
 
 **Measured** (`ss/ss-physics/tests/exe_island.rs`; a 1,400 kg box 2 x 1 x 4.4 m, damping 0.05 / 0.05, dropped from 0.7 m above the shipped ground with 12 m/s forward and 0.3 rad/s of yaw, 240 steps of 1/60 s): both orders come to rest at the same height (0.4991 m, difference below 0.1 mm) and stop sliding at step 84. The difference is born in the fall (0.4 mm in height at step 14: the exe damps `v` and then adds `g dt`, the crate damps `v + g dt`, a relative difference `c dt` of 8.3e-4 per step on the gravity increment, section 15.7) and is amplified by the landing: the box bounces and rocks on its corners, the contact points switch on and off one step apart in the two orders (steps 58 to 62), which gives the worst velocity difference of the run, 0.32 m/s at step 59, and a final position difference of 6.8 mm along the slide (final `z` 8.6149 against 8.6082 m). **[inf]** The figures are those of the crate's solver with the exe's order of work; they say how sensitive the crate's contact phase is to the order, not how far the original is from either.
 
-### 16.4 The solver `0x6bf460`, ported as far as the contact rows
+### 16.4 The solver `0x6bf460`, ported as far as the contact rows (the joint rows are in 18.4)
 
 Code: `ss/ss-physics/src/hksolve.rs` (`solve`, not wired). Vectors: `specs/data/vehicle-golden-solve-skeleton.tsv` (548 rows: random islands of one to three bodies of the three accumulator kinds, 0 to 8 steps, 0 to 2 sweeps, class records around the thresholds, and every lane of both velocities of a full and of a character accumulator NaN, infinite or 5e6) and `vehicle-golden-solve-rows.tsv` (480 rows: one pair of bodies and one to three elements of each type 0xf to 0x16 in the stream). The island images are synthetic and laid out as `0x6544f0` lays them out (section 16.2): the interpreter runs `0x6bf460` itself, with the entry gate answered once and the C runtime `sqrt` replaced by a double-precision root (the real one switches the control word to 53 bits around `fsqrt`; the caller stores the result as binary32, and a binary32 root of a binary32 operand does not change by that double rounding **[inf]**).
 
@@ -286,8 +286,9 @@ Code: `ss/ss-physics/src/hksolve.rs` (`solve`, not wired). Vectors: `specs/data/
 | 0x13, 0x14 | `0x6bf61e`, copy `0x6c0077` | 0x70 / 2 | two rows with the 2 x 2 inverse block (words 11, 23, 24): both impulses when both are positive, otherwise one row alone with its own scale (words 7, 19) | ported, replayed |
 | 0x15 | `0x6c1aa3` | 0x70 / 3 | the same two rows with a circular cone on word 25: both impulses scaled by `sqrt(mu^2 / (lb^2 + la^2))`, stored as the third result (1.0 inside) | ported, replayed |
 | 0x16 | `0x6c11b0` | 0x90 / 4 | two rows plus an angular row (words 24 to 31) with a spherical cone on word 33, scale `(1 / sqrt(sum)) mu`, fourth result | ported, replayed |
-| 5 to 14 | `0x6c3046` (5, 872 B), `0x6c33ae` (6, 1,773), `0x6c3e4b` (7, 1,381), `0x6c3a9b` (8, 944), `0x6c43b0` (9, 1,879), `0x6c4b07` (10, 851), `0x6c2e34` (11, 530), `0x6c2411` (12, 1,415), `0x6c21b1` (13, 608), `0x6c2998` (14, 1,180) | | **[inf]** joint rows (the generic builder `0x6d41b0` stores the types 0xa, 0xc, 0xe, 3 and 1) | not ported |
-| 23, 24, 26 to 28 | `0x6c4e5a`, `0x6c4e91`, `0x6c4f72` / `0x6c4fab` / `0x6c4fe9` | | skips and call-outs to `0x6b5f10`, `0x6b65f0`, `0x6b8b50` (1,746 / 5,482 / 3,832 bytes) | not ported |
+| 5 to 14 | `0x6c3046` (5, 872 B), `0x6c33ae` (6, 1,773), `0x6c3e4b` (7, 1,381), `0x6c3a9b` (8, 944), `0x6c43b0` (9, 1,879), `0x6c4b07` (10, 851), `0x6c2e34` (11, 530), `0x6c2411` (12, 1,415), `0x6c21b1` (13, 608), `0x6c2998` (14, 1,180) | 0x30 to 0x50 / 1 to 3 | joint rows (section 18.4) | ported, replayed (section 18.4) |
+| 23, 24 | `0x6c4e5a`, `0x6c4e91` | 0x20 / 0 | inverse masses copied into the accumulators; velocity kick weighted by the step index | ported, replayed (18.4) |
+| 26 to 28 | `0x6c4f72` / `0x6c4fab` / `0x6c4fe9` | variable | call-outs to `0x6b5f10`, `0x6b65f0`, `0x6b8b50` (1,746 / 5,482 / 3,832 bytes) | not ported (18.6) |
 
 The five contact types are the ones `0x6dbee0` writes (0xf, 0x11, 0x13, 0x15, 0x16); the car on the ground is solved by them. In the five handlers the interpreter reproduces every word of the accumulators and of the results, bit for bit, except the payload of a NaN that comes from a NaN operand (the interpreter does not model payloads; the Rust passes the operand's on, as the hardware does): the test counts two NaNs as equal.
 
@@ -324,25 +325,16 @@ After the points: `v88 = (sum of friction coefficients x sum of scales) / n`; th
 
 ### 17.4 What is not ported
 
-* **The class records** `si + 0x64 + 28 class` (world `+0x204 .. +0x273`): no instruction of the Havok block (`0x600000 .. 0x72ffff`), the world constructor `0x62c5c0` included, stores to `[reg + 0x204 .. 0x273]` **[obs]**. A writer that addresses a record through the solver-info pointer (`[reg + 0x64 ..]`) is not excluded: the displacement range is shared with dozens of other objects and the scan could not tell them apart. With all-zero records the end pass of `0x6bf460` would clear every velocity (the measure is 0, below both thresholds), so the records are set by something not located **[?]**. The read side is in sections 16.1 and 16.4; the record layout (`+0`, `+4` measure weights, `+8` scale, `+0xc` clear threshold, `+0x10`, `+0x14` position thresholds, `+0x18` two half-float quaternion thresholds) is **[inf]**.
-* **The joint builder `0x6d41b0`** (16,086 bytes): an interpreter of constraint atoms, 28 types through the jump table `0x6d8098`, which calls the contact builder four times, itself three times and about thirty helpers. Not transcribed.
-* **Rows of types 5 to 14 of `0x6bf460`** (872 to 1,879 bytes each) and the call-outs of types 26 to 28 (`0x6b5f10`, `0x6b65f0`, `0x6b8b50`, 1,746 / 5,482 / 3,832 bytes): not transcribed. The cars' wheels are ray casts and the chassis contacts need none of them **[inf]**.
-* **`0x65bbd0`** (the new contact points) and the way `0x6544f0` fills the context words `+0x0c .. +0x24`: not read.
+* **The class records** `si + 0x64 + 28 class` (world `+0x204 .. +0x273`): found in task B22. The world constructor `0x62c5c0` writes them in a loop of six iterations through `lea ecx, [esi + eax*4 + 0x204]`, an indexed address that the scan for `[reg + 0x204 .. 0x273]` stores of this section could not see; section 18.1 has the contents. (The scan was right about its own pattern and wrong about the conclusion.)
+* **The joint builder `0x6d41b0`** (16,086 bytes): an interpreter of constraint atoms, 28 types through the jump table `0x6d8098`, which calls the contact builder four times, itself three times and about thirty helpers. It stores element types 0xe, 0xa and 0xc itself (plus the markers 3 and 1); the other joint types come from its helpers. Not transcribed (18.6).
+* **The call-outs of types 26 to 28** (`0x6b5f10`, `0x6b65f0`, `0x6b8b50`, 1,746 / 5,482 / 3,832 bytes): not transcribed (18.6). The rows of types 5 to 14 and 23, 24 are (18.4).
+* **`0x65bbd0`** (the new contact points) is ported in 18.2 and the way the context words are filled in 18.1; the export pass `0x6dd940` is 18.3.
 
 ### 17.5 The optional path `WorldConfig::exe_solver`
 
-Default `false`; `exe_solve.rs` is the only reader. With the option on, `World::step` does broadphase and narrow phase as before, then the bodies that are part of a live manifold go through the chain of this section and sections 15 and 16 (external forces added to the velocities, `island::accumulate` with the damping of `0x6568f0`, one constraint image per manifold of at most four points, `jacobian::build` with the header, the stream closed by a zero element, `hksolve::solve` with 8 sub-steps of one sweep, `island::integrate_one`); the other bodies take the order of work of `exe_island`. The normal is passed from B to A (`-n` of the crate), the friction index is the table index of the mixed coefficient, the limit index and the flags are zero, the stored `p` and the friction state live in `World` between steps. The contact events `contact_confirmed` and the restitution are not produced by this path, and the impulses are not warm started.
+Default `false`; `exe_solve.rs` is the only reader. With the option on, `World::step` does broadphase and narrow phase as before, then the bodies that are part of a live manifold go through the chain of this section and sections 15 and 16 (external forces added to the velocities, `island::accumulate` with the damping of `0x6568f0`, one constraint image per manifold of at most four points, `jacobian::build` with the header, the stream closed by a zero element, `hksolve::solve` with 8 sub-steps of one sweep, `island::integrate_one`); the other bodies take the order of work of `exe_island`. The normal is passed from B to A (`-n` of the crate), the friction index is the table index of the mixed coefficient, the limit index and the flags are zero, the stored `p` and the friction state live in `World` between steps. The contact events `contact_confirmed` and the restitution are not produced by this path. Since task B22 the properties live as the exe keeps them (section 18.5).
 
-What the exe's own state provides and this path replaces by a stated choice **[?]**:
-
-| Input | Choice | Why |
-|---|---|---|
-| context `+0x20` | 1.0 | numerator of every `1 / d`; the unit effective mass |
-| context `+0x1c` | `tau / dt` | right-hand side of a normal row `-v x1c`, as the crate's `tau |dist| / dt` |
-| context `+0x0c` | `recovery speed / x1c` | depth beyond which the recovery velocity is capped |
-| context `+0x18` | weight of the lighter dynamic body over one sub-step, shared by the points | the cone word is `mu n x18` and bounds the friction impulse of one sweep, so `x18` is a normal impulse per point and sweep; the exe presumably takes it from its own previous normal impulses |
-| context `+0x24` | 1.0 | carry of the stored friction impulses |
-| class records | measure weights 0, scale 1, clear threshold -1 | keep every velocity (17.4) |
+**Superseded by section 18.5:** the inputs this section replaced by stated choices (context words, class records, property scales) are now the exe's own, derived in 18.1 and 18.2, and the measurements below were taken with the earlier choices.
 
 **Measured** (`ss/ss-physics/tests/exe_solver.rs`; the 1,400 kg box 2 x 1 x 4.4 m of section 16.3 on the shipped ground, 240 steps of 1/60 s; crate / exe solver):
 
@@ -356,6 +348,92 @@ What the exe's own state provides and this path replaces by a stated choice **[?
 
 The resting height differs by 0.7 mm and the exe chain lands 1.7 mm deeper; both are within the collision tolerance. The slide is the weak figure: with the friction word at half the assumed value the box does not stop in 240 steps (25.8 m), at twice it stops at step 76 (8.36 m, the crate's distance), so the 17 % longer slide measures the choice of `x18`, not the solver. The right-hand side scale and the mass numerator move the resting height by 0.1 to 0.8 mm; a numerator of 2 lengthens the slide to 10.8 m. **[inf]** Nothing in these figures says which of the two solvers is closer to the original; the exe state that would fix `x18`, the class records and the context words is the open question.
 
+## 18. The solver-info block, the new-contact routine, the export pass and the joint rows (task B22)
+
+Check: `specs/checks/check_b22_solver.py`. Code: `ss/ss-physics/src/solver_info.rs` (world `+0x1a0 .. +0x2c8`, the step prologue and the query context), `new_points.rs` (`0x65bbd0`), `export.rs` (`0x6dd940`), `hksolve_joint.rs` (rows 5 to 14, generated) with the arms for 5 to 14, 23 and 24 in `hksolve.rs`, and the rewired `exe_solve.rs`. Vectors (all generated by the interpreter from the executable bytes): `vehicle-golden-class-records.tsv` (201 rows), `-step-context.tsv` (200), `-new-points.tsv` (301), `-export-rows.tsv` (320), `-solve-joints.tsv` (800), `-solve-steps.tsv` (160); generators `tools/vehicle/golden_class.py`, `golden_contact.py`, `golden_export.py`, `golden_joints.py`; the lifter `lift_rows.py` and the generator `gen_joint_rs.py` (18.4).
+
+### 18.1 The solver info is built by the world constructor, and the context by `0x637d40`
+
+**[obs]** The block of section 16 whose fields were read but never found written is written in one stretch of the world constructor (`0x62c954 .. 0x62cbdb`, run alone on 201 synthetic `hkpWorldCinfo` images; `solver_info::build`). With `T` = cinfo `+0x74` (solverTau), `D` = `+0x78` (solverDamp), `it` = `+0x7c`, `micro` = `+0x80`, `g` = `|gravity|` (cinfo `+0x10 .. +0x18`, 9.81 when zero) and `c` = cinfo `+0xa8`:
+
+| Word | Value |
+|---|---|
+| `+0x00`, `+0x04`, `+0x08`, `+0x0c` | 1, `T`, `D`, `T / 2` |
+| `+0x30 .. +0x3c`, `+0x54` | `T (1 / D)` (0.8182) |
+| `+0x40 .. +0x4c`, `+0x50` | `D / T` (1.2222) |
+| `+0x58`, `+0x5c` | `D / (T / 2)`, `(T / 2) (1 / D)` |
+| `+0x60` | cinfo `+0x24` |
+| `+0x114`, `+0x118` | `it`, `micro` (8, 1); `+0x120`, `+0x11c`: `1 / it`, `1 / micro` |
+| `+0x124`, `+0x125 .. +0x127` | cinfo `+0x84`, `+0xa4 .. +0xa6` (bytes) |
+
+**[obs]** Six class records of 28 bytes at `+0x64 + 28 class`, from the pairs `(A, B)` = (0, 1.2e-7), (0, 1.2e-7), (0.08, 0.01), (0.2, 0.017), (0.3, 0.02), (0.4, 0.025) of constants in `.rdata`: `rec[0] = 1 / (B g)`, `rec[1] = 1 / (B g 0.1 g)`, `rec[2] = 1 - (rec[0] A g / it) 0.016`, `rec[3] = (1 / it) / A 0.016` (the largest binary32 below 1e38 when `A = 0`), `rec[4] = c^2`, `rec[5] = (4 c)^2`, `rec[6]` two half-float quaternion thresholds (the high halves of `(2 c)^2` and of `8 c` times the former, both truncated). With the shipped `g = 16`, `c = 0.02`, `it = 8`:
+
+| Class | `rec[0]` | `rec[1]` | `rec[2]` | `rec[3]` | read by the end pass as |
+|---|---|---|---|---|---|
+| 0, 1 | 524,288 | 327,680 | 1 | 2.1e37 | measure above `si[0]` = 1 for any real speed: no limit; zero velocities are cleared |
+| 2 | 6.25 | 3.906 | 0.984 | 0.025 | below 0.16 m/s the velocities are scaled by 0.984 per step; below 0.004 m/s cleared |
+| 3 | 3.676 | 2.298 | 0.976 | 0.010 | |
+| 4 | 3.125 | 1.953 | 0.970 | 0.0067 | |
+| 5 | 2.5 | 1.5625 | 0.968 | 0.005 | |
+
+**[inf]** The six classes are Havok's solver-deactivation levels (invalid, off, low, medium, high, max): the motion constructor `0x645fb0` stores class 2 in the byte `+0xbe` of every motion **[obs]**, the rigid-body constructor may store another **[?]**; `ExeParams::deactivation_class` (default 2) selects it, and the measured scenarios do not depend on it beyond 1 mm (18.5).
+
+**[obs]** The step prologue `0x6362f0` and the context constructor `0x637d40(ctx, solverInfo, timestep)` (replayed on 200 rows by `solver_info::prologue` and `context`): `si +0x10c = (1 / it) dt`, `si +0x110 = it (1 / dt)`, the gravity per sub-step at `si +0x10` and per step at `si +0x20`; the context handed to the Jacobian builders is `+0x00` sub-step `(1 / it) dt`, `+0x04` micro-step, `+0x08` `it / dt`, `+0x0c` `dt`, `+0x10` `1 / dt`, `+0x14` `1 / it`, `+0x18` `1 / (it micro)` (0.125), `+0x1c` `(T / D) it / dt` (392.7 for the shipped solver: the scale of a normal row's right-hand side), `+0x20` `D` (1.1: the numerator of every `1 / d`; section 17.5 had guessed 1.0), `+0x24` `(T / 2D) it / dt` (196.4), `+0x40` `T`, `+0x44` `D`. The friction cone of a group is `mu = (1/8) (sum of friction coefficients) (sum of property scales) / n`, so it is a Coulomb limit when the scale of a point is the normal impulse the point carried in the previous step (18.2, 18.3).
+
+### 18.2 `0x65bbd0`: the first step of a contact point
+
+**[obs]** For every point whose property record has flag bit 0 (set by the narrow phase for a new point), with `vn` the relative velocity of the two bodies at the point along the normal (point velocity = linear + angular x lever arm, the lever arms taken from the accumulator positions), `e = restitution byte / 128` and the sub-step `dt` of the context: normally `+0 = (1 + e) (1 / (invMassA + invMassB + 1e-10)) vn (-0.2)`, `+4 = (vn (byte dt) / 128) (-1.3)`, `+0x10 = +4 + distance`; when the approach is faster than `contactRestingVelocity` and `e > 0.3` the bounce branch sets `+0 = 0`, `+0x10 = distance` and calls `0x65eb50` (1,366 bytes, not ported). Flag bit 0 is cleared. `new_points::new_points` replays 301 rows (24 of them take the bounce branch). The threshold is read through `body +8 -> +0x6c -> +0x64 -> +0x70` (the chain is what the code does; what it points to in the shipped world is **[?]**, taken as HK_REAL_MAX as the cinfo says: the bounce branch is then never taken **[inf]**).
+
+### 18.3 `0x6dd940`: the export pass
+
+**[obs]** After the sweeps the exe walks the stream once more (`export::export`, 320 rows over the contact types 0xf to 0x16, null property pointers and the events of the limited rows included). Per normal row it stores the accumulated impulse of the step at the property record (`+0`) and the residual `rhs (D / T) sub - J (averaged velocities) it sub` at `+4`; a friction group stores `(impulse1, residual1 k, impulse2, residual2 k)` at constraint `+0x18 .. +0x24` (`k` the cone scale; the torsional row of a 0x16 group adds two more). So the next step's friction cone is built from the normal impulses of this one: the property word `+0` is a carried impulse, and a point that is new in a step (18.2) carries only the small estimate. A row of the bounded types 0x11 and 0x12 whose impulse exceeds 0.99 of its limit writes a 16-byte event over the stream from `stream + 0x10`; **[obs]** for the first event that is the row being exported, whose first three words are read afterwards (the replay depends on it). The export of the joint types (the arms at `0x6ddde4`, `0x6ddf65`, `0x6de20b` and following) and the three call-outs are not ported.
+
+### 18.4 The joint rows 5 to 14 and the element types 23 and 24
+
+**[obs]** Ten handlers lifted from the executable by symbolic execution of `0x6bf460` on one element at a time (`tools/vehicle/lift_rows.py`: the interpreter `emu.py` with symbolic accumulators, element, results and solver info; every compare of a symbolic value forks into the outcomes greater, less, equal and unordered; `gen_joint_rs.py` writes `hksolve_joint.rs` with one block per path and a `match` on the compare outcome). 800 vectors (80 per type, one to three elements) replay bit for bit, and they execute every instruction of the ten handlers but one alignment `lea`.
+
+| Type | Size / results | Row |
+|---|---|---|
+| 5 | 0x30 / 1 | bilateral row, layout of the contact row (words 0 to 2 linear, 3 right-hand side, 4 to 6 and 8 to 10 angular, 7 effective mass), no clamp |
+| 6 | 0x40 / 1 | soft bilateral row: the residual mixes the averaged and the current velocities with words 12 (`gamma`) and 13 |
+| 7 | 0x40 / 1 | two-sided: an impulse is applied when `R - w12 > 0`, a second one when `R - w13 < 0` (both can apply) |
+| 8 | 0x40 / 2 | clamp at `w12` of the impulse magnitude, the second result is the scale `w12 / |lambda|` (1 otherwise) |
+| 9 | 0x50 / 3 | soft row (words 14, 15) on the accumulated impulse, which is clamped between words 12 and 13; second result `bound / lambda` (1 inside), third the unclamped sum |
+| 10 | 0x40 / 1 | bilateral row with two different linear Jacobians (words 0 to 2 for A, 4 to 6 for B), angular 8 to 10 and 12 to 14, effective mass word 11 |
+| 11 | 0x20 / 1 | angular-only row (words 0 to 2 and 4 to 6, effective mass word 3, right-hand side 7) |
+| 12 | 0x30 / 1 | as 7 in the layout of the 0x30-byte rows (bounds at words 8 and 9) |
+| 13 | 0x30 / 2 | clamp at word 8 with the scale as second result |
+| 14 | 0x40 / 3 | as 9 in the layout of the 0x40-byte rows (bounds at words 8 and 9, soft words 10 and 11) |
+| 23 | 0x20 / 0 | copies eight words into the inverse inertia and mass of the two accumulators (`+0x30 .. +0x3c`) |
+| 24 | 0x20 / 0 | adds a four-lane kick to the velocity of the accumulator chosen by the 0 / 1 flag at word 4, plus the kick times `(T / D)` the step index to the velocity and to the sums |
+
+**[obs]** Reading these rows needed two tool fixes, both in the shared interpreter: `emu.py` divided by a negative zero on the x87 path as if it were positive (the SSE path was right; every earlier vector regenerates unchanged), and `ssa.py` lost the symbolic value of a float that the code copies with integer `mov` (the solver copies the averaged velocities that way, which showed up as `0.0 * x` terms until the register copies were tracked). The element types 8 and 13 (clamps) and the two-sided 14 pass through `fcom` / `test ah, 5` / `jp`, so a NaN selects the "inside" branch.
+
+### 18.5 The exe path, rewired, and the decision on the default
+
+`exe_solve.rs` now builds the solver info, the prologue and the context from the exe's own formulas (18.1), gives every new point its scale through `new_points` (18.2), runs `jacobian::build`, `hksolve::solve` (8 sub-steps of one sweep), `export::export` (18.3) and `island::integrate_one`, and keeps the property words, the tangent axis, the mean distance and the friction cache between steps as the exe keeps them in the constraint. `ExeParams` shrinks to the deactivation class. One glue choice remains **[inf]**: the crate's manifold re-creates a point whenever its position in body A's frame moves more than 2 cm, and a sliding box on a fixed ground re-creates all four every step; a point near one of last step's points (same sub-shape keys, within 2 cm in either body's frame) inherits its property words, which is what a persistent manifold gives. Without it every point is new at every step, carries a scale of about 0, and the box never stops sliding (speed 9.5 m/s after 4 s).
+
+**Measured** (`ss/ss-physics/tests/exe_solver.rs`; the 1,400 kg box 2 x 1 x 4.4 m of section 16.3 on the shipped ground, 240 steps of 1/60 s; crate / exe chain):
+
+| Scenario | Crate | Exe chain |
+|---|---|---|
+| rest, released 2 cm above the ground | 0.4991 m | 0.5000 m |
+| slide at 12 m/s with 0.3 rad/s of yaw: speed below 0.05 m/s at step | 84 | 78 |
+| same: distance travelled | 8.36 m | 7.49 m |
+| dropped from 2 m: lowest height | 0.4516 m | 0.4499 m |
+| same: sideways drift when it lands | 0 | 0.023 m |
+| sum of the four normal impulses at rest | | 373 (= weight x step: 1,400 x 16 / 60) |
+
+The classes 0 to 5 change the slide by one step and 1 mm, so the open class of the rigid-body constructor does not matter for these figures. **[inf]** The exe chain holds the box on the ground at the nominal height and carries the full Coulomb limit; the crate's own solver sags 0.9 mm and stops the slide 6 steps later. Neither is shown to be closer to the original: no reference trajectory of the original exists at this level.
+
+**Decision: `exe_solver` stays off by default.** The reasons are measured or stated, not preferences: (1) the chain is exact piece by piece (the golden counts of this section and of 16 and 17), but there is no end-to-end vector, because `0x6544f0` needs an island image (entities, constraint entries, listener tables) that has not been built for the interpreter, and without it nothing shows that the glue (order of work, state carried between steps) is the exe's; (2) the contact points still come from the crate's narrow phase and manifold, which differ from the exe's (the inheritance rule above compensates one symptom); (3) four exe pieces are missing: the bounce routine `0x65eb50`, the contact-point listener calls and `contact_confirmed` events, the joint builder and the call-outs; (4) the flip changes every replay of the project for a gain that no measurement against the original supports. What would justify it: an island image for the interpreter (a trajectory golden at the `0x6544f0` level), or one reference trajectory of the original at the physics level (a recorded drop or slide), and the bounce routine.
+
+### 18.6 What is still not ported
+
+* **The joint builder `0x6d41b0`** (16,086 bytes): the element types it stores itself are 0xe, 0xa and 0xc (and the markers 3 and 1); the helpers that store the other joint types (and call the contact builder: `0x6cfc70`, `0x6d38d0`, `0x6d3b10`, `0x6d3d60`) were not read. The 28 atom types, their layouts and the roughly thirty helpers are the work.
+* **The call-outs of types 26 to 28** (`0x6b5f10`, `0x6b65f0`, `0x6b8b50`): batch rows over a count of sub-rows (`0x6b5f10` walks `count` records of 60 bytes between two accumulator index lists); their element layouts and the second phase of each were not decoded.
+* **The export of the joint types**, `0x65eb50` (bounce), the listener calls of `0x65bbd0` (`0x63db00`, `0x63d0d0`, `0x63e4a0`), the kick path of `0x654140` (`[vtable + 0x28]` of an atom) and the post-processing `0x65e760` in `exe_solve` (a no-op without modifier atoms and flagged pairs).
+
 ## 13. Checks and tests
 
 `specs/checks/check_physics_crate.py` (also runs `cargo test -p ss-physics` and the wasm check): tables against a fresh replay and their shape (153 pairs, 30 typed pairs, 17 types, 27 enabled, 256 increasing friction entries), every cinfo constant against the replay, the TOI constants against the tweak defaults, gravity and the four families against the `.params`, the material-mixing code of `0x63bd90` and the friction table of `0x665a10`, 59 `fsqrt` and no SSE root in the Havok block, source rules (forbid unsafe, no I/O / thread / clock / hash map, no trigonometry on the step path, no dependency), and the presence of the scenario tests. Tests: `scenarios.rs` (free fall against the semi-implicit Euler closed form, gravity compensation, sphere / rolling bodies / capsule at rest, restitution `e * approach`, friction slope sticks at 20 degrees and slides with `g (sin - mu cos)` at 35, stacks, keyframed carrier, deactivation, tunnelling, determinism, border), `geometry.rs` (GJK / EPA, SAT clipping, edge-edge, hull = box, BVH against brute force, mesh floor, compound keys, broadphase against brute force), `rules.rs` (filter, listener, TOI policy, rays, phantoms, joints).
@@ -363,3 +441,5 @@ The resting height differs by 0.7 mm and the exe chain lands 1.7 mm deeper; both
 `specs/checks/check_x2_havok_step.py` (section 15, task X2): the simulation constructor switch and the vtable slots, the 16-entry job table, the call order of `0x6544f0`, the solver-info stores and reads, the accumulator and single-object jump tables, the callers of `0x655040` / `0x655670` / `0x656de0`, the mass-changer atom and its processor, the golden vectors of `0x655670` regenerated from the executable bytes, `cargo test -p ss-physics --lib single_step` and the wasm32 build.
 
 `specs/checks/check_b1_jacobian.py` (section 17, task B1): the call site and sizes of the builders, the double and float constants and the absence of writers of the writable ones, the three golden files regenerated with instruction coverage, the licence key arithmetic, the joint builder's atom table, the world constructor's silence about the class records, `cargo test` of the replays and the exe solver scenarios, the default of the option, the wasm32 build.
+
+`specs/checks/check_b22_solver.py` (section 18, task B22): the world constructor's class-record loop and the step context constructor, the constants of `0x65bbd0`, the export jump table and the element size table, the dispatch of the joint rows, the six golden files regenerated with instruction coverage, `cargo test` of the replays and the exe solver scenarios, the default of the option, the wasm32 build.
