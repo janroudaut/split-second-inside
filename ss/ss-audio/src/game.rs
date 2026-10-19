@@ -364,6 +364,8 @@ impl GameAudio {
                         steer: f.steer,
                         speed_mph: f.speed_mph.abs(),
                         slip: f.skid,
+                        f14: f.wheel_min,
+                        f18: f.wheel_max,
                         grip: 1.0 - 0.5 * f.skid,
                         reverse: f.reverse as u8 as f32,
                         silent,

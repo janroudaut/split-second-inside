@@ -111,6 +111,11 @@ pub fn engine_settings(a: &Archives, car: &str) -> (Vec<(String, f32)>, Vec<Stri
     (settings, used)
 }
 
+/// Surface speed of a wheel in mph: (spin + extra spin) times the rim factor 1 and the literal `0xbb7cc4`, as in `0x8ceba0`.
+fn wheel_mph(spin: f32, extra_spin: f32) -> f32 {
+    (spin + extra_spin) * 2.2374146
+}
+
 impl Feeder {
     pub fn new(a: &Archives, car: &str) -> Feeder {
         Feeder::with_layout(a, car, false)
@@ -202,6 +207,8 @@ impl Feeder {
             brake: sim.car.sim.input.p18,
             steer: sim.car.sim.input.steer,
             reverse: r.forward_mph < -1.0,
+            wheel_min: sim.car.sim.wheels.iter().map(|w| wheel_mph(w.spin, w.extra_spin)).fold(200.0, f32::min),
+            wheel_max: sim.car.sim.wheels.iter().map(|w| wheel_mph(w.spin, w.extra_spin)).fold(0.0, f32::max),
             camera: match s.chase.kind {
                 ss_camera::camera_set::PlayerCameraKind::Chase => 0,
                 ss_camera::camera_set::PlayerCameraKind::Bumper => 1,

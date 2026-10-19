@@ -388,6 +388,8 @@ pub struct GrainEngine {
     dsp: Option<(EngineDsp, DspSettings)>,
     /// targets of the rpm and load filters once [`GrainEngine::drive`] is used
     driven: Option<(f32, f32)>,
+    /// One-shots started so far, for the checks.
+    pub started: u64,
     speakers: Speakers,
     master_post: f32,
 }
@@ -450,6 +452,7 @@ impl GrainEngine {
             gain: 1.0,
             dsp: None,
             driven: None,
+            started: 0,
             speakers: Speakers::new(false),
             master_post: 1.0,
         })
@@ -491,6 +494,7 @@ impl GrainEngine {
             0
         };
         self.playing.push(Shot { pcm: self.shots[idx[k as usize]].1.clone(), pos: 0, direct, send });
+        self.started += 1;
         true
     }
 

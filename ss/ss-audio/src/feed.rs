@@ -87,6 +87,9 @@ pub struct Feed {
     pub steer: f32,
     pub reverse: bool,
     pub camera: u8,
+    /// Slowest and fastest wheel surface speed in mph, capped below at 200 and above at 0 (the two values the car's message carries as `Input::f14` / `f18`).
+    pub wheel_min: f32,
+    pub wheel_max: f32,
     pub impacts: Vec<Impact>,
     pub cues: Vec<Cue>,
 }
@@ -114,13 +117,15 @@ impl Default for Feed {
             steer: 0.0,
             reverse: false,
             camera: 0,
+            wheel_min: 200.0,
+            wheel_max: 0.0,
             impacts: Vec::new(),
             cues: Vec::new(),
         }
     }
 }
 
-const HEAD: usize = 29;
+const HEAD: usize = 31;
 
 impl Feed {
     /// Fixed head of [`HEAD`] floats, then 4 per impact and 8 per cue (the id as two 16-bit halves: NaN payloads do not survive a typed array).
@@ -154,6 +159,8 @@ impl Feed {
             self.brake,
             self.steer,
             self.reverse as u8 as f32 + 2.0 * self.camera as f32,
+            self.wheel_min,
+            self.wheel_max,
             self.impacts.len() as f32,
         ];
         for i in &self.impacts {
@@ -194,6 +201,8 @@ impl Feed {
             steer: h[26],
             reverse: h[27] as u8 & 1 != 0,
             camera: (h[27] as u8) >> 1,
+            wheel_min: h[28],
+            wheel_max: h[29],
             impacts: imp.chunks(4).map(|c| Impact { kind: ImpactKind::from_code(c[0]), strength: c[1], slip: c[2], pan: c[3] }).collect(),
             cues: cues.chunks(8).map(|c| Cue { name_id: ((c[0] as u32) << 16) | c[1] as u32, pos: [c[2], c[3], c[4]], inner: c[5], outer: c[6] }).collect(),
         })
@@ -217,12 +226,14 @@ mod tests {
             steer: -0.5,
             reverse: true,
             camera: 1,
+            wheel_min: 12.5,
+            wheel_max: 80.0,
             impacts: vec![Impact { kind: ImpactKind::CarHit, strength: 6.5, slip: 2.5, pan: -0.25 }],
             cues: vec![Cue { name_id: name_id("GenericPowerPlays/EXPLOSIONS/FIRE_EXPL"), pos: [1.0, 2.0, 3.0], inner: 10.0, outer: 90.0 }],
             ..Feed::default()
         };
         assert_eq!(Feed::unpack(&f.pack()).unwrap(), f);
-        assert!(Feed::unpack(&f.pack()[..28]).is_none());
+        assert!(Feed::unpack(&f.pack()[..30]).is_none());
     }
 
     #[test]
