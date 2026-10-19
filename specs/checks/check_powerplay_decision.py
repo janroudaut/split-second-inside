@@ -10,7 +10,8 @@
   - the request (0x435060 -> 0x79c290, record of 0x1c bytes at +0x380, delay -1.0) and the start (0x543fd0 -> 0x543300 -> 0x543240: owner, timeline state, clock)
   - the targets: danger zones of the timelines (type 13) tested by the estimator 0x448fe0 (four tweaks of the image), the shipped gameplayparameters choose that path
   - the hit boxes (0x544430 -> 0x585030) are the cPowerplayHitBoxEntry volumes, not the trigger boxes
-  - the Rust tests of the decision (tick by tick), the wasm32 build, forbid(unsafe_code), and a car-driven render (docs/46 section 8)
+  - the gates of 0x435280 before its loop (player state, wrong-way value, restriction bytes), the victim matrix copy and its defaults
+  - the Rust tests of the decision (tick by tick, levels 1 and 3, the request one step before the start), the wasm32 build, forbid(unsafe_code), and a car-driven render (docs/46 section 8)
 """
 import os
 import re
@@ -92,12 +93,21 @@ check("0x545c00 builds a candidate per slot of an enabled trigger (+0x3f) of an 
       {0x7B2AA0, 0x7B2A20, 0x543160, 0x543040, 0x79C570} <= set(calls(0x545C00)) and X.f32(0xBA1058) == 0.75 and any("+ 0x120]" in t for t in ops(0x545C00)) and any("+ 0x3f]" in t for t in ops(0x545C00)) and any("+ 0x1ec]" in t for t in ops(0x545C00)))
 check("0x7b2a20 finds a moving-asset record by its first dword (cmp [esi], ebx) and returns the node matrix: it takes no car",
       has(0x7B2A20, "cmp dword ptr [esi], ebx") and not any("0x175c" in t for t in ops(0x7B2A20)))
+check("0x545af0 compares the trigger-index word of each slot with the entering one and leaves at once when it is found (an existing slot, leaving or not, is not touched)",
+      has(0x545AF0, "cmp word ptr [edx], di") and ops(0x545AF0).index("cmp word ptr [edx], di") < ops(0x545AF0).index("cmp ax, 0x14") + 40)
 check("0x543160 looks the trigger's timelines up and accepts state 0 (idle) or 2 (paused): the state word at +0xc is compared with 2 and tested for 0",
       has(0x543160, "cmp eax, 2") and any(t.startswith("mov eax, dword ptr [") and "+ 0xc]" in t for t in ops(0x543160)))
 
 # ---------------------------------------------------------------- 3. the decision
 vt = X.u32(0xBA795C + 8)
 check("cTriggeredPowerPlay (vtable 0xba795c) slot 2 is 0x436b40 and slot 4 is 0x436d60", X.u32(0xBA795C + 8) == 0x436B40 and X.u32(0xBA795C + 16) == 0x436D60, hex(vt))
+o435 = ops(0x435280)
+check("0x435280 gates its candidate loop on the player state (0x431a20), the wrong-way value (cmp [0xd04184], 1.0 against state+0xc) and the restriction bytes +4, +8, +0x10, +0x11",
+      in_order(o435, ["call 0x431a20", "mov cl, byte ptr [ebx + 4]", "cmp byte ptr [ebx + 8], 0", "cmp byte ptr [ebx + 0x10], 0", "cmp byte ptr [ebx + 0x11], 0", "cmp byte ptr [0xd04184], al", "comiss xmm0, dword ptr [edx + 0xc]"])
+      and "movss xmm0, dword ptr [0xba0b20]" in o435 and X.f32(0xBA0B20) == 1.0)
+check("0x431a20 answers yes for the states 1, 2, 3 and no for 0, 4, 5 (jump table 0x431a38)", [X.u32(0x431A38 + 4 * i) for i in range(6)] == [0x431A33, 0x431A30, 0x431A30, 0x431A30, 0x431A33, 0x431A33] and ops(0x431A20)[3:] == ["jmp dword ptr [eax*4 + 0x431a38]", "mov al, 1", "ret", "xor al, al", "ret"])
+check("0x435280 picks 0x791400 (route changers) when the byte +8 of the candidate has the value 4, else 0x7913e0; tests flag 0x10 (notActiveOnLastLap) against lap < laps - 1; skips the footbridge names in game mode 6 or 7 or with a count above 1 (+0x9c)",
+      in_order(o435, ["test byte ptr [edi + 8], 4", "call 0x791400", "call 0x7913e0", "test byte ptr [edi + 9], 0x10", "sub ecx, 1", "cmp dword ptr [eax + 8], ecx", "cmp ecx, 6", "cmp ecx, 7", "cmp dword ptr [eax + 0x9c], 1"]))
 check("0x436d60 runs 0x434ad0 (reset), then 0x435280 when the player input byte +0xc is set and +0xd clear, 0x4360f0 when both are clear, then 0x436cb0",
       in_order(calls(0x436D60), [0x434AD0, 0x435280, 0x4360F0, 0x436CB0]) and has(0x436D60, "cmp byte ptr [eax + 0xc], bl", "mov cl, byte ptr [eax + 0xd]"), [hex(x) for x in calls(0x436D60)])
 check("0x436580 sets the tweak defaults Enabled = 1 (0xd6ac74), Do Wrong Way Check = 1 (0xd04184), Powerplay Always Triggerable = 0 (0xd6ac75), Count Self Firing = 0 (0xd6ac76)",
@@ -137,17 +147,27 @@ check("0x436cb0: not automatic (bit 1 of the trigger flags) needs the table flag
       has(0x436CB0, "test byte ptr [esi - 0x67], 2", "test byte ptr [esi - 0x67], 4", "and dl, 1", "test ax, ax") and {0x436C40, 0x435060, 0x791A90} <= set(calls(0x436CB0)))
 check("0x543fd0 reads the request records (7 dwords) and calls 0x543300 with the delay; 0x543300 sets the owner (0x541c60) unless flag 8, starts every timeline of the trigger (0x543240) and handles FireBestChild (0x5432b0)",
       0x543300 in calls(0x543FD0) and has(0x543300, "test byte ptr [ebp + 0xc], 8") and {0x541C60, 0x543240, 0x5432B0, 0x543160} <= set(calls(0x543300)))
+check("0x543300 tests the trigger type (+8) against 1 (FireBestChild), and clears the trigger's enabled byte (+0x3f) only on that path", has(0x543300, "cmp dword ptr [ebp + 8], 1", "mov byte ptr [ebp + 0x3f], 0") and ops(0x543300).index("cmp dword ptr [ebp + 8], 1") < ops(0x543300).index("mov byte ptr [ebp + 0x3f], 0"))
+check("0x543fd0 gives a request with a positive delay max(delay - dt, 0) (comiss, subss of the frame time, comiss)", in_order(ops(0x543FD0), ["comiss xmm2, xmm1", "subss xmm0, dword ptr [esp + 0x5c]", "comiss xmm1, xmm0"]))
 check("0x543240 starts the timeline: state 1 (0xa1fb20), clock advanced by the delay (0xa1fa10), owner stored, the powerplay's fire count +0x1c0 incremented and its timer +0x58 cleared",
       in_order(calls(0x543240), [0xA9C730, 0xA1FB20, 0xA1FA10]) and has(0x543240, "add dword ptr [edi + 0x1c0], 1", "movss dword ptr [edi + 0x58], xmm0"))
 check("0x435280 adds the cost of the fired level to the player's block (+0x1914, a float) for the power module to take off the bar", has(0x435280, "addss xmm0, dword ptr [eax + 0x1914]", "movss dword ptr [eax + 0x1914], xmm0"))
 
 # ---------------------------------------------------------------- 5. targets
+pc = rng(0x5419D0, 0x541C60)
+check("the powerplay constructor 0x5419d0 copies the definition's rows +0x74, +0x84, +0x94, +0xa4 into +0xa4.. (the victim matrix 0x545c00 hands to 0x79c570) and +0xb4 into +0xe4 (the extent)",
+      in_order(pc, ["fld dword ptr [edi + 0x74]", "fstp dword ptr [esi + 0xa4]", "fld dword ptr [edi + 0xa4]", "fstp dword ptr [esi + 0xd4]", "fld dword ptr [edi + 0xb4]", "fstp dword ptr [esi + 0xe4]"])
+      and "lea eax, [esi + 0xa4]" in ops(0x545C00) and "lea edx, [esi + 0xe4]" in ops(0x545C00))
+check("the loader 0x546cd0 reads the XML names victimMtx and victimExtent and starts them from the identity and (1, 1, 1) (loads of 0xd1f880.., 0xd1f990..)",
+      all(w in exe for w in (b"victimMtx\x00", b"victimExtent\x00")) and all(f"movss xmm0, dword ptr [{a}]" in ops(0x546CD0) for a in ("0xd1f880", "0xd1f890", "0xd1f8a0", "0xd1f8b0", "0xd1f990")))
 check("0x434c30 tests a car against a box with the half extents scaled by 0.5 (0xba0ec4) and margins 40.0 (0xd04204) above and 0.1 (0xd04284) below on the third axis",
       X.f32(0xBA0EC4) == 0.5 and struct.unpack("<f", dat(0xD04204))[0] == 40.0 and abs(struct.unpack("<f", dat(0xD04284))[0] - 0.1) < 1e-6 and "mulss xmm0, xmm1" in ops(0x434C30))
 est = [struct.unpack("<f", dat(a))[0] for a in (0xD0DD3C, 0xD0DD44, 0xD0DD4C, 0xD0DD54)]
 check("the four position-estimation tweaks (names 0xba9bc8, 0xba9c10, 0xba9c58, 0xba9c94) start at 0.3, 0.1, 70, 120 and are read by 0x448fe0 (0xd0dd4c, 0xd0dd54)",
       [round(v, 3) for v in est] == [0.3, 0.1, 70.0, 120.0] and "fld dword ptr [0xd0dd4c]" in ops(0x448FE0) and "fld dword ptr [0xd0dd54]" in ops(0x448FE0)
       and X.cstr(0xBA9C10) == "Powerplays/Min curve angle to start decreasing speed on pos estimation" and X.cstr(0xBA9C58) == "Powerplays/Min speed for max curve angle on pos estimation")
+check("0x448fe0 keeps the zone of greatest weight (the product of two floats compared with the best so far, then the zone index stored)",
+      in_order(ops(0x448FE0), ["mulss xmm0, dword ptr [esp + 0x18]", "comiss xmm0, dword ptr [esp + 0x10]", "mov dword ptr [esp + 0x20], ebp", "movss dword ptr [esp + 0x10], xmm0"]))
 check("0x448fe0 walks the candidate's zones (count word +0xc74, stride 0x60), asks the route position 0x49be40 and the swept tests 0x448a10 / 0x4485f0, and keeps the best zone",
       {0x49BE40, 0x448A10, 0x4485F0} <= set(calls(0x448FE0)) and any("word ptr [edx + 0xc74]" in t for t in ops(0x448FE0)) and any(t.startswith("shl ecx, 5") for t in ops(0x448FE0)))
 check("the dynamic trigger config object (0x79d850) starts with the estimator off (+0x59 = 0); the tweak 'Use the new dynamic trigger system implementation' is registered at +0x59 (0x79e000)",
@@ -228,7 +248,7 @@ env = dict(os.environ, CARGO_TARGET_DIR=os.path.join(ROOT, "ss/target"), CARGO_B
 r = subprocess.run(["cargo", "test", "-j", "3", "-p", "ss-powerplay", "--lib", "--test", "run"], cwd=ROOT + "/ss", env=env, capture_output=True, text=True)
 out = r.stdout + r.stderr
 for t in ("decision::tests::costs_follow_the_levels", "decision::tests::eligibility_chain", "decision::tests::slots_keep_a_leaving_candidate_for_half_a_second", "decision::tests::zone_box_uses_scaled_axes",
-          "trigger_fires_girder", "leaving_candidate_lasts_half_a_second", "overlay_switches_and_automatic_firing", "effects_drive_world"):
+          "decision::tests::gates_before_the_loop_and_per_level", "trigger_fires_girder", "level_three_needs_the_second_button", "leaving_candidate_lasts_half_a_second", "overlay_switches_and_automatic_firing", "effects_drive_world"):
     check(f"cargo test {t}", re.search(rf"test {re.escape(t)} \.\.\. ok", out) is not None, out[-200:] if r.returncode else "")
 w = subprocess.run(["cargo", "check", "-j", "3", "--target", "wasm32-unknown-unknown", "-p", "ss-powerplay"], cwd=ROOT + "/ss", env=env, capture_output=True, text=True)
 check("ss-powerplay builds for wasm32-unknown-unknown", w.returncode == 0, w.stderr[-300:])
@@ -237,5 +257,7 @@ src = open(ROOT + "/ss/ss-powerplay/src/decision.rs").read()
 check("ss-powerplay forbids unsafe and decision.rs does no I/O", "#![forbid(unsafe_code)]" in lib and not re.search(r"std::(fs|net|io::)|\bFile::", src))
 check("the exe's cost, grace, slot and delay constants are the Rust ones", "EXE_COST: [f32; 3] = [35.0, 70.0, 100.0]" in src and "SHIPPED_COST: [f32; 3] = [33.0, 66.0, 100.0]" in src and "LEAVE_GRACE: f32 = 0.5" in src and "SLOTS: usize = 20" in src and "NO_DELAY: f32 = -1.0" in src)
 d46 = open(ROOT + "/docs/46-powerplays.md").read()
+sec5 = d46.split("## 5. ")[1].split("\n## 6.")[0]
+check("section 5 of docs/46 uses only the tags [obs], [inf] and [?]", not re.search(r"\[obs-dec\]", sec5))
 check("docs/46 describes the decision chain (section 5) and the correction of the trigger-event reading", "5.1 " in d46 and "decision" in d46.lower() and "0x436d60" in d46)
 done()
