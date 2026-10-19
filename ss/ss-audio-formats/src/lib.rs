@@ -3,6 +3,7 @@
 //! No I/O and no playback: every entry point takes bytes.
 #![forbid(unsafe_code)]
 
+mod bink_audio;
 mod bytes;
 mod decode;
 mod engine_states;
@@ -14,6 +15,7 @@ mod mp2_window;
 mod mpeg;
 mod tonic;
 
+pub use bink_audio::BinkAudio;
 pub use bytes::FormatError;
 pub use decode::{Decoded, decode_ima_adpcm_xbox, decode_mpeg, decode_pcm16, decode_pcm8};
 pub use engine_states::{AudioState, EngineStates, FloatParameter};

@@ -1865,6 +1865,7 @@ name = "ss-audio-formats"
 version = "0.1.0"
 dependencies = [
  "roxmltree",
+ "ss-gfx-formats",
 ]
 
 [[package]]
