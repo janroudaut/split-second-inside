@@ -65,6 +65,8 @@ The menus use the same format (`ui/frontend/flash/*.gfx`, 33 movies, plus the ty
 
 > **Update (Y3, `docs/47` sections 2.6, 5.2, 5.4):** the images fed by a video or a render target are the surfaces of the 3D page layers (`TextureSwap` records of `frontendmapv2.xml`: Flash movie or Bink video drawn on a model texture), the cards' videos come from the exe's per-class tables (`FE_MM_Generic` 1, 2, 3, 7, 8, 4, 5, 9, 6, 10 for the ten main-menu cards), and `ss-sandbox` draws a layer offscreen with the card video and the card movie as textures (`ss-native --fe-layer`). Of the 100 images in no bank, 36 references look like frames of the noise video `FE_MM_Static` **[inf]**, 6 are console glyphs, 5 track pictures and 53 backgrounds with no source found. The Bink audio is decoded (`ss_audio_formats::BinkAudio`, equal to FFmpeg). The in-race HUD movies use no video: their images are all in `hud.streamtex`.
 
+> **Update (B5, `docs/47` section 2.6):** the main-menu cards are no longer drawn flat when a 3D layer is behind: the card movie is the `FE_MediaModule03_Movie.gfx` surface of the 3D card, refilled in place when the selection moves, and only the prompt bar (`prompt_bar.gfx`) is drawn over the layer. The vehicle screen's images are the car's livery (composed for the race number) and the 21 generic-bank textures of the body, not Flash images.
+
 ## 7. Open **[?]**
 
 - Power ring initial state and placement (update above); the `DICT` offset semantics (solved, docs/47 section 4).
