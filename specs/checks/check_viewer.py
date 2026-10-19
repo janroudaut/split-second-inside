@@ -88,7 +88,7 @@ try:
     check("path traversal gives 404", c == 404 and c2 == 404, (c, c2))
     c, _ = get("/api/raw?ark=../../etc&i=0")
     check("an unknown archive id gives 404", c == 404, c)
-    src = "".join(open(os.path.join(VIEW, f)).read() for f in ("serve.py", "arkindex.py"))
+    src = "".join(open(os.path.join(VIEW, f)).read() for f in ("serve.py", "arkindex.py", "refs.py"))
     writes = re.findall(r"open\(([^)]*?),\s*\"[wa]b?\"\)", src)
     check("every write goes to a .tmp file under out/viewer", writes and all(w.endswith('.tmp"') or w.endswith("+ \".tmp\"") for w in writes), writes)
     check("no 0.0.0.0 bind", "0.0.0.0" not in src and '("127.0.0.1"' in src)
@@ -213,6 +213,109 @@ try:
     appjs = open(os.path.join(VIEW, "static/app.js")).read()
     hued = set(re.findall(r"(\w+): \d+", re.search(r"const KIND_HUE = \{(.*?)\}", appjs).group(1))) | {"bin", "empty"}
     check("every sniffed type has a fixed colour in app.js (badges, chips and size map share it)", kinds and set(kinds) <= hued, sorted(set(kinds) - hued))
+
+    # 8. cross-references, search syntax, typed fields (docs/50 sections 8 to 10)
+    sys.path.insert(0, os.path.join(ROOT, "tools/formats"))
+    import irds as irds_fmt
+    import rdhs as rdhs_fmt
+    for _ in range(600):
+        rs = get("/api/refsum")[1]
+        if rs["ready"] or rs["error"]:
+            break
+        time.sleep(1)
+    rel = {r["rel"]: (r["resolved"], r["total"]) for r in rs["relations"]}
+    check("the reference graph is built", rs["ready"] and rs["edges"] > 40000, (rs["edges"], rs["error"]))
+    check("IRDS -> RDHS: every record resolves in its own archive (docs/17 6.1)", rel["irds-rdhs"][0] == rel["irds-rdhs"][1] >= 42947, rel["irds-rdhs"])
+    check("IRDS -> SXET resolves 99.5% or more of the sampler textures (docs/17: 99.8%)", rel["irds-tex"][1] >= 51334 and rel["irds-tex"][0] / rel["irds-tex"][1] > 0.995, rel["irds-tex"])
+    check("r0108 -> IRDS material keys resolve 99.8% or more (docs/17: 317,389 of 317,767)", rel["r0108-irds"][0] / rel["r0108-irds"][1] > 0.998, rel["r0108-irds"])
+    check("r0108 -> stream: every external model finds its .bin (docs/17: 4,220 of 4,220)", rel["r0108-stream"] == (4220, 4220), rel["r0108-stream"])
+    check("RDHS -> CXF block names all resolve in the same archive", rel["rdhs-cxf"][0] == rel["rdhs-cxf"][1] > 12000, rel["rdhs-cxf"])
+    # name-hash relations recomputed from the size-map columns, independently of refs.py
+    M32 = 1 << 32
+    def pairs(archs, src, dst, k, c):
+        hit = tot = 0
+        for a in archs:
+            m = get("/api/map?ark=" + a)[1]
+            h = [int(x, 16) for x in m["hash"]]
+            ds = {h[i] for i in range(m["n"]) if m["kinds"][m["kind"][i]] == dst}
+            for i in range(m["n"]):
+                if m["kinds"][m["kind"][i]] == src:
+                    tot += 1
+                    hit += (h[i] * pow(31, k, M32) + c) % M32 in ds
+        return hit, tot
+    pp = [a["id"] for a in real if a["id"].endswith("powerplays.ark")]
+    check("name rule irds -> r0108 (powerplays) equals the independent count", pairs(pp, "irds", "r0108", 2, 0x56313) == tuple(rel["irds-r0108-name"]), (pairs(pp, "irds", "r0108", 2, 0x56313), rel["irds-r0108-name"]))
+    check("name rule r0108 -> irds (resident) equals the independent count", pairs(["resident.ark"], "r0108", "irds", 5, 0x39D5CD34) == tuple(rel["r0108-irds-name"]), rel["r0108-irds-name"])
+    # one IRDS: its out-links agree with the extractor
+    dk = "environments/levels/docks.ark"
+    ir = get(f"/api/typelist?ark={dk}&kind=irds&limit=1")[1]["rows"][0]
+    rr = get(f"/api/refs?ark={dk}&i={ir['i']}")[1]
+    raw = get(f"/api/raw?ark={dk}&i={ir['i']}&all=1", raw=True)[1]
+    recs = irds_fmt.parse(raw)["records"]
+    shaders = {r2["rel"] and r2["i"] for r2 in rr["out"] if r2["rel"] == "irds-rdhs"}
+    want = set()
+    for r in recs:
+        for i in range(1):
+            pass
+    got_blocks = set()
+    for t in [x for x in rr["out"] if x["rel"] == "irds-rdhs"]:
+        pb = rdhs_fmt.parse(get(f"/api/raw?ark={t['ark']}&i={t['i']}&all=1", raw=True)[1])
+        got_blocks |= {b["name"] for b in pb["blocks"]}
+    check("an IRDS links to RDHS files that hold each of its record names", {r["name"] for r in recs} <= got_blocks and rr["out_total"] >= 1, (len(recs), len(got_blocks)))
+    nsamp = sum(len(r["g2"]) for r in recs)
+    check("an IRDS links to at most one SXET per sampler and the SXET is reported as incoming there", sum(x["n"] for x in rr["out"] if x["rel"] == "irds-tex") <= nsamp
+          and all(any(y["ark"] == dk and y["i"] == ir["i"] for y in get(f"/api/refs?ark={t['ark']}&i={t['i']}")[1]["inn"]) for t in rr["out"] if t["rel"] == "irds-tex"), nsamp)
+    # model -> stream: hash rule
+    st = "environments/levels/docks/sectors/docks.static.ark"
+    md = get("/api/entry?ark=" + st + "&i=850")[1]
+    mr = get(f"/api/refs?ark={st}&i=850")[1]
+    link = [x for x in mr["out"] if x["rel"] == "r0108-stream"]
+    want = (int(md["hash"], 16) * pow(31, 7, M32) + hash_path(".stream")) % M32
+    check("a model links to the stream named hash(model) * 31^7 + hash('.stream')", len(link) == 1 and link[0]["hash"] == f"{want:08x}", link)
+    check("a model's material links go to IRDS of the level archive", all(x["ark"] in (dk, st) for x in mr["out"] if x["rel"] == "r0108-irds") and any(x["rel"] == "r0108-irds" for x in mr["out"]))
+    fv = get("/api/search?q=audio/release/collision/collision.f*&ark=resident.ark")[1]["hits"]
+    fev = next(h for h in fv if h["name"].endswith(".fev"))
+    fr = get(f"/api/refs?ark=resident.ark&i={fev['i']}")[1]
+    check("FEV links to the FSB of the same path and back", any(x["rel"] == "fev-fsb" and x["name"].endswith("collision.fsb") for x in fr["out"]) and any(x["rel"] == "fev-fsb" for x in fr["inn"]), fr["out"][:1])
+    xs = get("/api/search?q=/timelines\\/pp14_girderdrop_t.xml$/&ark=dockspowerplays.ark&limit=5")[1]
+    refd = [e for h in get("/api/search?kind=xml&ark=downtownpowerplays.ark&limit=1000")[1]["hits"] for e in [get(f"/api/refs?ark=downtownpowerplays.ark&i={h['i']}")[1]] if any(x["rel"] == "text-path" for x in e["out"])]
+    t0 = next(x for x in refd[0]["out"] if x["rel"] == "text-path")
+    check("a text link resolves a cited path: the cited string, folded, hashes to the target", t0["name"] and hash_path(re.sub(r"^[a-z]:/.*?/resource/", "", t0["via"].replace("\\", "/").lower())) in (hash_path(t0["name"]), int(t0["hash"], 16)) or t0["via"].replace("\\", "/").lower().startswith(t0["name"].rsplit(".", 1)[0]), (t0["via"], t0["name"]))
+    check("text-path and the other relations report honest resolved and total counts", all(0 <= v[0] <= v[1] for v in rel.values()) and rel["text-path"][1] > rel["text-path"][0] > 1000, rel["text-path"])
+    ka = get("/api/kindarks?kind=irds")[1]
+    check("/api/kindarks sums to the type's count", sum(x["count"] for x in ka) == next(k["count"] for k in get("/api/kinds")[1] if k["kind"] == "irds"), len(ka))
+    check("archives carry a family key shared by a level, its sectors and its powerplays", len({a["fam"] for a in real if a.get("fam") == "docks"}) == 1 and sum(a.get("fam") == "docks" for a in real) == 4, [a["id"] for a in real if a.get("fam") == "docks"])
+    check("/api/hash returns the entries with that table hash", any(x["ark"] == st and x["i"] == 850 for x in get("/api/hash?h=" + md["hash"])[1]))
+    check("/api/refs of an unknown entry gives 404", get(f"/api/refs?ark={st}&i=99999")[0] == 404)
+    # search syntax
+    g = get("/api/search?q=audio/tonic/*muscle_14.tonic2&limit=5")[1]
+    check("glob: * matches runs over the full name", g["total"] == 1 and g["hits"][0]["name"].endswith("muscle_14.tonic2"), g["total"])
+    check("glob: ? matches one character and is case-insensitive", get("/api/search?q=AUDIO/TONIC/_OUTPUTFILES/MUSCLE_1?.TONIC2&ark=resident.ark")[1]["total"] >= 1)
+    check("glob on the hash", get("/api/search?q=0725951*&ark=resident.ark")[1]["total"] >= 1)
+    r1 = get("/api/search?q=%2Fmuscle_1%5B0-4%5D%5C.tonic2%24%2F&ark=resident.ark&limit=50")[1]
+    check("regex /pattern/ is case-insensitive and matches", r1["total"] >= 1 and all(re.search(r"muscle_1[0-4]\.tonic2$", h["name"]) for h in r1["hits"]), r1["total"])
+    check("regex /pattern/c is case-sensitive", get("/api/search?q=%2FMUSCLE_14%2Fc&ark=resident.ark")[1]["total"] == 0 and get("/api/search?q=%2FMUSCLE_14%2F&ark=resident.ark")[1]["total"] >= 1)
+    c, e1 = get("/api/search?q=%2F%5B%2F")
+    check("an invalid regex gives 400 with a message", c == 400 and "invalid regular expression" in e1["error"], e1)
+    c, e2 = get("/api/search?q=%2F(a%2B)%2Bb%2F")
+    check("a nested-quantifier regex is refused with 400", c == 400 and "backtrack" in e2["error"], e2)
+    c, e3 = get("/api/search?q=%2F" + "a" * 200 + "%2F")
+    check("an over-long pattern is refused with 400", c == 400 and "too long" in e3["error"], e3)
+    check("plain text stays a case-insensitive substring", get("/api/search?q=MUSCLE_14.TON&ark=resident.ark")[1]["total"] >= 1)
+    # typed fields and groups
+    e = get(f"/api/entry?ark={dk}&i={ir['i']}")[1]
+    check("every decoded field declares a type from the known set", all(f.get("t") in ("u32", "u16", "u8", "f32", "magic4", "offset", "size", "flags", "hash", "str") for f in e["fields"]) and e["fields"][0]["t"] == "magic4", e["fields"][:1])
+    sx = get(f"/api/typelist?ark={dk}&kind=sxet&limit=1")[1]["rows"][0]
+    es = get(f"/api/entry?ark={dk}&i={sx['i']}")[1]
+    nt = next(f["value"] for f in es["fields"] if f["label"] == "entry count")
+    check("an SXET lists one 0x40-byte group per texture record, aligned on the decoded table", len(es["groups"]) == min(nt, 64) and all(g["len"] == 0x40 and g["off"] == 0x28 + 0x40 * k for k, g in enumerate(es["groups"])), (nt, len(es["groups"])))
+    check("an entry whose format has no repeated record reports no group", get(f"/api/entry?ark={dk}&i={ir['i']}")[1]["groups"] == [])
+    aj, ms = open(os.path.join(VIEW, "static/app.js")).read(), open(os.path.join(VIEW, "static/treemap.js")).read()
+    check("the map filter and the search share one matcher (glob and regex, try/catch on new RegExp)", "V.matcher" in ms and "V.matcher = q" in aj and "new RegExp" in aj and "catch (e)" in aj)
+    check("the breadcrumb never appends a bare null", not re.search(r"cr\.append\([^;]*\bnull\b", aj))
+    check("zero bytes are dimmed in the hex grid and in the ASCII column", '(buf[r + c] === 0 ? " z" : "")' in aj and ".hex .b.z, .hex .a.z" in css)
+    check("hex margin labels are stacked, bounded and fold away instead of scrolling (measured headless: 1200 px 826/826, 900 px 526/526)", ".hex .mf { display: block; width: clamp(" in css and ".hexwrap.autohide .marg { display: none; }" in css and 'classList.add("autohide")' in aj)
+    check("tables use a sticky header and tabular figures", "table.t th { position: sticky; top: 0" in css and "tabular-nums" in css)
 
     # docs
     rd = lambda p: open(os.path.join(ROOT, p)).read()

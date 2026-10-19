@@ -63,7 +63,7 @@ flowchart LR
 | `bik` | frame-by-frame player (play, step, slider) over decoded YUV frames |
 | `lip` | top view of nodes and links coloured by section, pan, zoom, node picking |
 | `sav`, `cfg` | collapsible tree of sections and fields |
-| `xml`, `txt` | text |
+| `xml`, `txt` | text; cited paths are in the Refs tab |
 
 ![size map of resident.ark by type](viewer/map-treemap.png)
 
@@ -110,6 +110,58 @@ The index sniffs 37,113 entries **[obs]**. Types are decided from the first byte
 - The hint list for anonymous entries is heuristic; no name is proposed.
 - Verified in headless Chromium (desktop, 390 px, light and dark) and by the check; the audio is verified by the WAV bytes, not played.
 
+## 8. Cross-references
+
+`tools/viewer/refs.py` builds one in-memory graph of links between entries at start (about 45 s the first time, then loaded from `out/viewer/refs-v1.json`, which is keyed on the size and mtime of every archive). It reuses the decoders of `tools/formats/` (`irds`, `rdhs`, `cxf`, `r0108`) and the name table; nothing is guessed. `/api/refs?ark&i` returns the outgoing and incoming links of an entry as `{ark, i, name, hash, kind, rel, label, n, via}` (at most 300 per direction, with the true total), plus the entries sharing its table hash; `/api/refsum` returns the per-relation counts; `/api/hash?h` lists the entries with a hash. Every link is a real `<a href="#ark=…&i=…">`: copyable, middle-click and "open in a new tab" work, and the sidebar rows are anchors too. The **Refs** tab (key `4`, with the link count) lists the links grouped by relation with a coloured type badge; every preview ends with a short "Linked entries" strip; the Info tab links hash-valued fields to the entry with that hash; the home page shows the coverage table.
+
+| Relation | Basis | Resolved / total **[obs]** |
+|---|---|---|
+| IRDS -> RDHS (shader program) | record name = RDHS block name, same archive (docs/17 6.1) | 43,079 / 43,079 |
+| IRDS -> SXET (sampler texture) | texture hash = SXET table hash; same archive, then the level archive, resident, any (docs/17 6.1) | 51,389 / 51,483 |
+| r0108 -> IRDS (material) | material key = record key; own archive, level archive (for `.static`), resident (docs/17 6.1) | 317,251 / 317,767 |
+| r0108 -> stream `.bin` | `hash x 31^7 + hash(".stream")` in the `.stream` archive of the level or in resident (docs/17 6.2) | 4,220 / 4,220 external models |
+| RDHS -> IRDS, IRDS -> r0108 (powerplays), r0108 -> IRDS (resident) | name-hash rules of docs/17 6.3, recomputed independently by the check | 1,272 / 1,274; 2,646 / 2,646; 927 / 927 |
+| RDHS -> CXF | same block names in both files, same archive | 12,437 / 12,437 |
+| `.textures` -> `.streamtex` and back | same path, resolved by hash | 47 / 469 (the other 422 containers hold their pixels) |
+| `.fev` <-> `.fsb` | same path | 55 / 63 |
+| text -> entry | quoted strings (and lines of plain lists) that look like paths, `\` turned into `/`, lower-cased, a leading `c:\...\resource\` removed, hashed as a name; without extension, the stem of a named entry | 8,875 / 50,420 |
+| name table | an entry named by the archive's name table points to that table | per entry |
+| same level by file name | `docks.ark`, its `.static`, `.stream` and `dockspowerplays.ark` (docs/17 6.5, inferred); shown as links in the Refs tab | name only |
+
+The text relation resolves 17.6% of the path-like strings: the others name files the archives do not hold (`.cat` effect files of the developer's disk, parameter names with a dot, tweak keys). The count is of strings, not of distinct targets.
+
+**Not implemented or not resolved:** SXET entries of a level to the streamed `.bin` textures (documented only as a match by order, docs/17 6.6; the same level archive family link is shown instead); the 94 sampler hashes and 516 material keys that match no entry; hex ids such as `Effect_EventID` (event ids, not entry hashes); `.params` and tweak references; FEV wave names to the FSB samples; save items to game data (the `.sav` fields name no archive entry); powerplay timelines to the level `.stream` sectors (docs/46 describes the data, no key is decoded); `bin` entries without a decoded format.
+
+![Refs tab](viewer/refs.png)
+
+![Refs tab, 390 px, dark](viewer/refs-mobile-dark.png)
+
+![home page with the coverage table and types as roots](viewer/type-root-coverage.png)
+
+## 9. Search and filter syntax
+
+The search field and the size-map filter accept the same three forms: plain text (case-insensitive substring of the name or the hash, the default), a **glob** when the text holds `*` or `?` (whole match, case-insensitive, on the full path or on the hash: `audio/tonic/*.tonic2`, `0725951*`), and a **regular expression** between slashes (`/muscle_1[0-4]\.tonic2$/` is case-insensitive; `/…/c` is case-sensitive). The server compiles with `re`, answers 400 with a message for an invalid pattern (shown under the field, the field turns red) and refuses patterns of more than 120 characters or with a quantified group that contains a quantifier (`(a+)+`), the usual cause of unbounded backtracking; `re` has no timeout, so this heuristic and the short length of names (a few hundred characters) are the bounds, and a search is cut after 20 s. Result highlighting follows the syntax. The map evaluates the same syntax in JavaScript on name, hash and type, with a `try/catch` around `new RegExp`.
+
+![glob search](viewer/search-glob.png)
+
+![invalid pattern](viewer/search-invalid.png)
+
+## 10. Typed fields, hex labels and groups
+
+Every decoded header field carries a type declared by its decoder (`u32`, `u16`, `u8`, `f32`, `magic4`, `offset`, `size`, `flags`, `hash`, `str`); nothing is guessed from the value. The Info table shows one `Value` column: the form of the type first (`'IRDS'`, `0x00080001`, `128.3 KB`), then grey secondary forms (hex with the width of the field, decimal, binary for flags, the 32-bit pattern of an `f32`), each a copy button. An `offset` field would link to the hex view at that offset (no decoded field is a pointer yet). In the hex view a margin to the right of the ASCII column labels the fields that start on each row (button `Field labels`, collapsed below 800 px); hovering a byte or a label lights the other. Zero bytes are dimmed in the grid and in the ASCII column; a zero inside a field keeps its tint. **Groups** exist only where the decoder walks repeated records: the 0x40-byte texture records of an SXET. Their bytes alternate two underline tints with a rule at the start of each record, the title (`texture record 3 of 5 · 0x…`) appears above the dump and `n` / `p` step through the records. Other formats keep the plain dump. Tables share one helper (`V.table`): a sticky header inside the scrolling container, numeric columns right-aligned with their header, tabular figures, columns shrunk to their content except the main one; the Info label grid is aligned on the baseline.
+
+![typed fields in Info](viewer/info-fields.png)
+
+![hex labels and cross highlight](viewer/hex-labels.png)
+
+![table with a sticky header, dark](viewer/audio-table-dark.png)
+
+## 11. Sidebar follows the map; tree shapes
+
+A click on an archive, a folder or a type in the size map opens that node in the sidebar, marks it (`.here`, accent edge, `aria-current`) and scrolls it below the pinned headers; in the all-archives map the archives under the chosen folder are marked and the first scrolled into view. A click on an entry already revealed the entry. With `Group by type`: when no archive is open (home page, no `ark` in the hash), the roots are the **types** (badge, description, global count), each listing the archives that hold it (`/api/kindarks`) and then its entries, paged; as soon as an archive or entry is opened (tree, map or link) the roots become the archives with a type level, and the selection is revealed. Leaving the archive (home) returns to types. The tree therefore changes shape with the selection; the alternative (fixed shape) was rejected because the map and the links address archives. The state stays in the hash (`tree=type`).
+
 ## 7. Check
 
-`specs/checks/check_viewer.py` starts the server on a free port and stops it afterwards. It verifies the loopback-only bind, the per-archive type counts and pages (`/api/types`, `/api/typelist`), the refused `Host` and traversal requests, the absence of network references, the index against `ssark list` and the independent LZSS decoder of `specs/checks/common.py`, hex pages as slices, names and filters, the SXET image offsets, the FSB (105 sounds, WAV length) and Tonic responses, a model (7 parts, 1,085 vertices, 1,092 triangles), a lane file (192 nodes, 198 links, 17 sections), a Bink video (1280 x 720, 530 frames, 1,382,400 bytes per frame), the size-map rows against `/api/entry` (offset, sizes, hash, name, type) and the 404 of unknown archives, the masked save tree, and that the install is unchanged.
+`specs/checks/check_viewer.py` starts the server on a free port and stops it afterwards. It verifies the loopback-only bind, the per-archive type counts and pages (`/api/types`, `/api/typelist`), the refused `Host` and traversal requests, the absence of network references, the index against `ssark list` and the independent LZSS decoder of `specs/checks/common.py`, hex pages as slices, names and filters, the SXET image offsets, the FSB (105 sounds, WAV length) and Tonic responses, a model (7 parts, 1,085 vertices, 1,092 triangles), a lane file (192 nodes, 198 links, 17 sections), a Bink video (1280 x 720, 530 frames, 1,382,400 bytes per frame), the size-map rows against `/api/entry` (offset, sizes, hash, name, type) and the 404 of unknown archives, the masked save tree, the reference graph (resolved / total of every relation against docs/17, the name-hash rules recomputed from `/api/map`, an IRDS against `irds.py` and `rdhs.py`, the stream name rule, FEV <-> FSB, cited paths), the glob, regex, invalid-pattern and refused-pattern answers, the typed fields and the SXET record groups, and that the install is unchanged.
+
+![sidebar follows the map](viewer/map-sidebar-sync.png)

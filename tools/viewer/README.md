@@ -25,13 +25,14 @@ The game folder is `/mnt/c/Program Files (x86)/Disney Interactive Studios/Split 
 
 ## Read-only guarantees
 
-Nothing is written under the install. Every write goes to `out/viewer/` (gitignored): `index-v3.json`, `dec/` (entries decoded for the command-line decoders), `yuv/` (decoded Bink frames). Deleting that folder is always safe. Password fields of a save are masked.
+Nothing is written under the install. Every write goes to `out/viewer/` (gitignored): `index-v3.json`, `refs-v1.json`, `dec/` (entries decoded for the command-line decoders), `yuv/` (decoded Bink frames). Deleting that folder is always safe. Password fields of a save are masked.
 
 ## Layout
 
 | File | Role |
 |---|---|
 | `serve.py` | HTTP server and JSON / binary API |
+| `refs.py` | cross-reference graph (IRDS, RDHS, CXF, SXET, r0108, streams, names, text paths), cached in `out/viewer/refs-v1.json` |
 | `arkindex.py` | archive tables, name resolution from `analysis/ark-names.tsv` and the archive's own name table, type sniffing, header field maps, hints for anonymous entries |
 | `static/app.js` | routing (the URL hash is the whole state), tree, search, hex view, info tab |
 | `static/treemap.js` | size map: squarified treemap and linear offset map on a canvas (`/api/map`, `/api/archives`) |
@@ -55,14 +56,18 @@ All routes are `GET`. `ark` is an archive id relative to `data/` (`resident.ark`
 | `/api/text`, `/api/tex`, `/api/mesh`, `/api/lip`, `/api/sav` | JSON for the previews |
 | `/api/audio`, `/api/wav?id` | sound list; WAV bytes |
 | `/api/video`, `/api/frames?start&count&max` | Bink header; YUV 4:2:0 frames |
+| `/api/refs?ark&i` | outgoing and incoming links of an entry, resolved to `{ark,i,name,hash,kind,rel,label,n,via}`, and the entries with the same hash |
+| `/api/refsum`, `/api/hash?h`, `/api/kindarks?kind` | resolved / total per relation; entries with a table hash; archives holding a type |
 
 ## URLs
 
 Every view has its own URL, for example `#ark=resident.ark&i=6&tab=hex&off=0&sel=16-20` (entry 6, hex tab, bytes 16 to 20 selected). Search state is in the same hash (`q`, `kind`, `grade`, `anon`, `scope`; `tree=type` groups each archive of the sidebar by type; map: `view=map`, `mode=lin`, `by=dir`, `sz=real`, `grp`, `mf`), so the browser's back and forward buttons walk through the views.
 
+Search and map filter: plain text, `*glob*` or `/regex/` (see `docs/50` section 9).
+
 ## Keys
 
-`m` size map, `/` search, `j` / `k` next / previous entry, `1` `2` `3` tabs, `g` go to a hex offset, `[` `]` hex pages, `t` theme, `?` help.
+`m` size map, `/` search, `j` / `k` next / previous entry, `1` `2` `3` `4` tabs (Preview, Hex, Info, Refs), `n` / `p` next / previous record group in the hex view, `g` go to a hex offset, `[` `]` hex pages, `t` theme, `?` help.
 
 ## Check
 
