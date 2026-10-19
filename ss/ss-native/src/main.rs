@@ -220,7 +220,7 @@ fn load_game(sb: &sandbox::Args, renderer: &Renderer, options: &ss_sandbox::Opti
     #[cfg(all(windows, feature = "audio"))]
     let audio = sb.game_dir().ok().and_then(|d| {
         let names = audio::pp_names(visual.powerplay.as_ref());
-        audio::NativeAudio::open(&d, &options.level, sb.music_track.unwrap_or(1), Some(ss_sandbox::audio::Feeder::new(&a, &options.car)), &names).map_err(|e| eprintln!("no sound: {e}")).ok()
+        audio::NativeAudio::open(&d, &options.level, sb.music_track.unwrap_or(1), Some(ss_sandbox::audio::Feeder::new(&a, &options.car)), Some(ss_sandbox::audio::event_bank(a.resident)), &names).map_err(|e| eprintln!("no sound: {e}")).ok()
     });
     #[cfg(all(windows, feature = "audio"))]
     if let Some(au) = &audio {

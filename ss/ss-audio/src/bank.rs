@@ -41,7 +41,7 @@ pub struct Catalog {
     pub fevs: Vec<Fev>,
 }
 
-fn walk<'a>(groups: &'a [EventGroup], parts: &[&str]) -> Option<&'a ss_audio_formats::Event> {
+pub(crate) fn walk<'a>(groups: &'a [EventGroup], parts: &[&str]) -> Option<&'a ss_audio_formats::Event> {
     let first = parts.first()?;
     let (g, rest) = (groups.iter().find(|g| g.name.eq_ignore_ascii_case(first))?, &parts[1..]);
     if rest.len() == 1 {
@@ -51,7 +51,7 @@ fn walk<'a>(groups: &'a [EventGroup], parts: &[&str]) -> Option<&'a ss_audio_for
     }
 }
 
-fn bare(project: &str) -> String {
+pub(crate) fn bare(project: &str) -> String {
     let p = project.to_ascii_lowercase();
     let p = p.trim_start_matches('_');
     p.strip_prefix("debug_").unwrap_or(p).to_owned()
@@ -60,6 +60,16 @@ fn bare(project: &str) -> String {
 impl Catalog {
     pub fn new(fevs: Vec<Fev>) -> Self {
         Catalog { fevs }
+    }
+
+    /// The event `Project/Group/.../Event` with the project it belongs to; the project name is compared as in [`Catalog::locate`].
+    pub fn event(&self, full: &str) -> Option<(&Fev, &ss_audio_formats::Event)> {
+        let (project, path) = full.split_once('/')?;
+        let parts: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+        if parts.len() < 2 {
+            return None;
+        }
+        self.fevs.iter().filter(|f| bare(&f.project) == bare(project)).find_map(|f| walk(&f.groups, &parts).map(|e| (f, e)))
     }
 
     /// The waves of the event's sound definitions, in definition order. `project` may be empty to search every project.

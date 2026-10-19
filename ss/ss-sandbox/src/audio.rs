@@ -6,6 +6,7 @@ use ss_audio::engine::{EngineModel, GearTable};
 use ss_audio::feed::{Cue, Feed, Impact, ImpactKind};
 use ss_audio::grain::{GrainEngine, Tuning};
 use ss_audio::spatial::Listener;
+use ss_audio::events::EventBank;
 use ss_audio_formats::EngineStates;
 
 /// Speed change of the car body in one tick (m/s) above which it counts as an impact. **[inf]**: the original asks the chassis callback
@@ -33,6 +34,28 @@ pub struct Feeder {
     /// Which engine files fed the gear table, for the report.
     pub sources: Vec<String>,
     last_vy: f32,
+}
+
+/// FMOD projects of `resident.ark` the director plays events from (`audio/release/<dir>/<project>.fev` and `.fsb`, docs/42 section 7): car collisions
+/// and landings, the scrape loop, the swooshes, the menu clicks and the generic power plays.
+pub const EVENT_PROJECTS: [&str; 8] = ["collision/collision", "scrapes/scrapes", "surface/surface", "genericpowerplays/generic_lfe", "swooshes/swooshes", "menu/menu", "collision/collisioneffects", "genericpowerplays/genericpowerplays"];
+
+/// The event bank of [`EVENT_PROJECTS`]; the projects the archive lacks are skipped (the returned notes say which).
+pub fn event_bank(resident: &dyn ss_assets::ark::ArkSource) -> (EventBank, Vec<String>) {
+    let mut bank = EventBank::new();
+    let mut notes = Vec::new();
+    for p in EVENT_PROJECTS {
+        let stem = p.rsplit('/').next().unwrap_or(p);
+        let (fev, fsb) = (entry(resident, &format!("audio/release/{p}.fev")), entry(resident, &format!("audio/release/{p}.fsb")));
+        match (fev, fsb) {
+            (Some(f), Some(b)) => match bank.add_project(&f).and_then(|_| bank.add_bank(stem, b)) {
+                Ok(()) => {}
+                Err(e) => notes.push(format!("{p}: {e}")),
+            },
+            _ => notes.push(format!("{p}: not in resident.ark")),
+        }
+    }
+    (bank, notes)
 }
 
 /// `Audio/Tonic/_CartypeSpecific/<Type>_States.xml` of a car: the type is the car name up to its number (`musclecar` is `Muscle`).
@@ -127,9 +150,14 @@ impl Feeder {
             let right = [1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y + z * w), 2.0 * (x * z - y * w)];
             let pan = if mag > 1e-3 { -(dv[0] * right[0] + dv[1] * right[1] + dv[2] * right[2]) / mag } else { 0.0 };
             if self.airborne > 10 && r.wheels_on_ground >= 2 && -self.last_vy > LANDING_VY {
-                impacts.push(Impact { kind: ImpactKind::Landing, strength: -self.last_vy, pan: 0.0 });
+                impacts.push(Impact { kind: ImpactKind::Landing, strength: -self.last_vy, slip: 0.0, pan: 0.0 });
             } else if mag > IMPACT_DV {
-                impacts.push(Impact { kind: ImpactKind::Hit, strength: mag, pan: pan.clamp(-1.0, 1.0) });
+                // [inf] normal = direction of the speed change; the tangential speed is what the car carried along the wall
+                let n = [dv[0] / mag, dv[1] / mag, dv[2] / mag];
+                let along = p[0] * n[0] + p[1] * n[1] + p[2] * n[2];
+                let t = [p[0] - along * n[0], p[1] - along * n[1], p[2] - along * n[2]];
+                let slip = (t[0] * t[0] + t[1] * t[1] + t[2] * t[2]).sqrt();
+                impacts.push(Impact { kind: ImpactKind::Hit, strength: mag, slip, pan: pan.clamp(-1.0, 1.0) });
             }
         }
         self.airborne = if r.wheels_on_ground == 0 { self.airborne + 1 } else { 0 };
@@ -162,6 +190,7 @@ impl Feeder {
             laps,
             lap_progress,
             place,
+            car_pos: [t.origin.x, t.origin.y, t.origin.z],
             impacts,
             cues,
         })

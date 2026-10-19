@@ -4,17 +4,43 @@ use crate::spatial::Listener;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ImpactKind {
-    /// Car against scenery or another car.
+    /// Car against scenery (contact class 0 of the original).
     Hit,
     /// Wheels back on the ground after a jump.
     Landing,
+    /// Car against another car (contact class 1).
+    CarHit,
+    /// Car against an object (contact class 2).
+    ObjectHit,
+}
+
+impl ImpactKind {
+    fn code(self) -> f32 {
+        match self {
+            ImpactKind::Hit => 0.0,
+            ImpactKind::Landing => 1.0,
+            ImpactKind::CarHit => 2.0,
+            ImpactKind::ObjectHit => 3.0,
+        }
+    }
+
+    fn from_code(c: f32) -> Self {
+        match c as u8 {
+            1 => ImpactKind::Landing,
+            2 => ImpactKind::CarHit,
+            3 => ImpactKind::ObjectHit,
+            _ => ImpactKind::Hit,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Impact {
     pub kind: ImpactKind,
-    /// Speed change of the car body in m/s along the impact.
+    /// Closing speed along the contact normal in m/s (the car's speed change in the slice, where contacts are not routed to the callback).
     pub strength: f32,
+    /// Tangential speed at the contact in m/s: the scrape value of the original.
+    pub slip: f32,
     /// -1 left .. +1 right of the car.
     pub pan: f32,
 }
@@ -53,6 +79,8 @@ pub struct Feed {
     /// Fraction of the current lap, 0..1.
     pub lap_progress: f32,
     pub place: u8,
+    /// The car's position (the listener is the camera).
+    pub car_pos: [f32; 3],
     pub impacts: Vec<Impact>,
     pub cues: Vec<Cue>,
 }
@@ -74,16 +102,17 @@ impl Default for Feed {
             laps: 3,
             lap_progress: 0.0,
             place: 1,
+            car_pos: [0.0; 3],
             impacts: Vec::new(),
             cues: Vec::new(),
         }
     }
 }
 
-const HEAD: usize = 22;
+const HEAD: usize = 25;
 
 impl Feed {
-    /// Fixed head of [`HEAD`] floats, then 3 per impact and 8 per cue (the id as two 16-bit halves: NaN payloads do not survive a typed array).
+    /// Fixed head of [`HEAD`] floats, then 4 per impact and 8 per cue (the id as two 16-bit halves: NaN payloads do not survive a typed array).
     pub fn pack(&self) -> Vec<f32> {
         let mut v = vec![
             self.dt,
@@ -107,10 +136,13 @@ impl Feed {
             self.laps as f32,
             self.lap_progress,
             self.place as f32,
+            self.car_pos[0],
+            self.car_pos[1],
+            self.car_pos[2],
             self.impacts.len() as f32,
         ];
         for i in &self.impacts {
-            v.extend([(i.kind == ImpactKind::Landing) as u8 as f32, i.strength, i.pan]);
+            v.extend([i.kind.code(), i.strength, i.slip, i.pan]);
         }
         v.push(self.cues.len() as f32);
         for c in &self.cues {
@@ -121,10 +153,10 @@ impl Feed {
 
     pub fn unpack(v: &[f32]) -> Option<Feed> {
         let h = v.get(..HEAD)?;
-        let n_imp = h[21] as usize;
-        let imp = v.get(HEAD..HEAD + 3 * n_imp)?;
-        let n_cue = *v.get(HEAD + 3 * n_imp)? as usize;
-        let cues = v.get(HEAD + 3 * n_imp + 1..HEAD + 3 * n_imp + 1 + 8 * n_cue)?;
+        let n_imp = h[24] as usize;
+        let imp = v.get(HEAD..HEAD + 4 * n_imp)?;
+        let n_cue = *v.get(HEAD + 4 * n_imp)? as usize;
+        let cues = v.get(HEAD + 4 * n_imp + 1..HEAD + 4 * n_imp + 1 + 8 * n_cue)?;
         let flags = h[16] as u8;
         Some(Feed {
             dt: h[0],
@@ -141,7 +173,8 @@ impl Feed {
             laps: h[18] as u8,
             lap_progress: h[19],
             place: h[20] as u8,
-            impacts: imp.chunks(3).map(|c| Impact { kind: if c[0] > 0.5 { ImpactKind::Landing } else { ImpactKind::Hit }, strength: c[1], pan: c[2] }).collect(),
+            car_pos: [h[21], h[22], h[23]],
+            impacts: imp.chunks(4).map(|c| Impact { kind: ImpactKind::from_code(c[0]), strength: c[1], slip: c[2], pan: c[3] }).collect(),
             cues: cues.chunks(8).map(|c| Cue { name_id: ((c[0] as u32) << 16) | c[1] as u32, pos: [c[2], c[3], c[4]], inner: c[5], outer: c[6] }).collect(),
         })
     }
@@ -158,7 +191,8 @@ mod tests {
             countdown: Some(2),
             racing: true,
             finished: true,
-            impacts: vec![Impact { kind: ImpactKind::Landing, strength: 6.5, pan: -0.25 }],
+            car_pos: [4.0, 5.0, 6.0],
+            impacts: vec![Impact { kind: ImpactKind::CarHit, strength: 6.5, slip: 2.5, pan: -0.25 }],
             cues: vec![Cue { name_id: name_id("GenericPowerPlays/EXPLOSIONS/FIRE_EXPL"), pos: [1.0, 2.0, 3.0], inner: 10.0, outer: 90.0 }],
             ..Feed::default()
         };

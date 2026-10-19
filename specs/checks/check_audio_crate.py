@@ -109,8 +109,10 @@ check("Music project: 109 events; 14 InGame_Track groups (01-12, 14, 15) of Race
 check("Survival_Track and Airstrike_Track: RaceSection01-07 + SuddenDeath + ResultScreen (9 events each)",
       all(sorted(e["event"] for e in music if e["group"] == g) == sorted(["RaceSection0%d" % i for i in range(1, 8)] + ["SuddenDeath", "ResultScreen"]) for g in ("/Survival_Track", "/Airstrike_Track")), "")
 params = sorted({(e["project"], e["params"]) for e in ev if e["params"]})
-check("the only event parameters in the shipped .fev files are speed/Speed (particles, tyres) and param00 (2 menu events): no RPM or load parameter in FMOD",
-      params == [("DEBUG_Surface", "Speed"), ("DEBUG_particles", "speed"), ("FrontEndMenu", "param00")], str(params))
+check("the event parameters of the 7 shipped .fev projects (exact tails, task A4): size, distance, Skid / WheelSpin / Speed / Lockup / Peel, density / speed / time / unused (particles), param00 (menu): no RPM or load parameter in FMOD",
+      params == [('DEBUG_Collision', 'size'), ('DEBUG_GenericPowerPlays', 'distance'), ('DEBUG_Surface', 'Skid,WheelSpin,Speed,Lockup,Peel'), ('DEBUG_Surface', 'size'), ('DEBUG_particles', 'density,speed'),
+                 ('DEBUG_particles', 'speed,density'), ('DEBUG_particles', 'time'), ('DEBUG_particles', 'time,density'), ('DEBUG_particles', 'unused,density,speed'), ('FrontEndMenu', 'param00'), ('Global_Streamed', 'size')]
+      and not any(re.search(r"rpm|load", p[1], re.I) for p in params), str(params))
 check("only two events mention engine, rpm or motor: StartGrid/EngineBlips and TELESCOPIC_CRANE/ENGINE (the crane power-play, which plays TruckEngine); no car engine event: the car engine is the Tonic engine",
       sorted([e["group"] + "/" + e["event"] for e in ev if re.search(r"engine|rpm|motor", e["group"] + e["event"], re.I)]) == ["/StartGrid/EngineBlips", "/TELESCOPIC_CRANE/ENGINE"], "")
 eng = [m for m in man if re.search(r"engine", m["name"], re.I)]

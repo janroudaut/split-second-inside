@@ -221,10 +221,10 @@ pub fn audio_demo_feed(t: f32) -> Vec<f32> {
     f.load = 1.0;
     f.skid = if (4.0..5.0).contains(&t) { 0.8 } else { 0.0 };
     if (6.0..6.02).contains(&t) {
-        f.impacts.push(Impact { kind: ImpactKind::Hit, strength: 12.0, pan: 0.3 });
+        f.impacts.push(Impact { kind: ImpactKind::Hit, strength: 12.0, slip: 8.0, pan: 0.3 });
     }
     if (7.0..7.02).contains(&t) {
-        f.impacts.push(Impact { kind: ImpactKind::Landing, strength: 6.0, pan: 0.0 });
+        f.impacts.push(Impact { kind: ImpactKind::Landing, strength: 6.0, slip: 0.0, pan: 0.0 });
     }
     let p = f.pack();
     let mut v = vec![1.0, p.len() as f32];

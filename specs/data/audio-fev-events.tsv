@@ -1,0 +1,916 @@
+hash	project	path	kind	category	volume	priority	max_playbacks	params	layers	sounds	envelopes	properties
+03ed4b39	airport	AFTERMATH/DISTANT_ALARMS	simple	HyperReal	1.000	128	1		0	/AFTERMATH/DISTANT_ALARMS[3xDistant_Alarms_01.wav@airport#0]		0
+03ed4b39	airport	EXPLODINGJETS/METALPANELS	simple	PowerPlays	0.126	128	5		0	/METALPANELS[3xMETALPANEL3.wav@airport#8]		0
+03ed4b39	airport	EXPLODINGJETS/EXPLODINGJETS	simple	PowerPlays	0.501	128	1		0	/EXPLODINGJETS[1xEXPLODINGJETS_V2.wav@airport#5]		0
+03ed4b39	airport	FALLINGWALKWAYS/FALLINGWALKWAYS	simple	PowerPlays	1.000	128	1		0	/FALLING_WALKWAYS/FallingWalkways[1xFallingWalkways.wav@airport#9]		0
+03ed4b39	airport	GENERIC/BRICK_LAND	simple	HyperReal	0.501	128	10		0	/GENERIC/BRICK_LAND[4xBrickLand_04.wav@airport#17]		0
+03ed4b39	airport	GENERIC/METAL_LAND	simple	HyperReal	1.000	128	10		0	/GENERIC/METAL_LAND[3xMetalLand_03.wav@airport#21]		0
+03ed4b39	airport	GENERIC/GEN_RUMBLE	simple	PowerPlays	0.501	128	10		0	/GENERIC/GEN_RUMBLE[1xRumble_01.wav@airport#22]		0
+03ed4b39	airport	GENERIC/BUILDING_EXPL	simple	PowerPlays	0.251	128	10		0	/PETROLSTATION/PETROL_EXPL[2xBigPetrolExplode_02.wav@airport#13]		0
+03ed4b39	airport	GENERIC/LIGHT_DEBRIS	simple	HyperReal	0.501	128	1		0	/GENERIC/LIGHT_DEBRIS[6xMETAL_DEBRIS_LIGHT_06.wav@airport#36]		0
+03ed4b39	airport	GENERIC/MED_DEBRIS	simple	HyperReal	0.355	128	1		0	/GENERIC/MED_DEBRIS[5xBIKE_DROP_05.wav@airport#28]		0
+03ed4b39	airport	GENERIC/HEAVY_DEBRIS	simple	HyperReal	0.251	128	1		0	/GENERIC/HEAVY_DEBRIS[2xCAR_DROP_02.wav@airport#30]		0
+03ed4b39	airport	GENERIC/DEEP_EXPLODE	complex	PowerPlays	1.000	128	5		1			0
+03ed4b39	airport	GENERIC/FIRE_EXPL2	simple	PowerPlays	1.000	128	5		0	/GENERIC/FIRE_EXPLODE_2[1xFIRE_EXPLODE_2.wav@airport#18]		0
+03ed4b39	airport	GENERIC/2ND_EXPL	simple	PowerPlays	0.708	128	4		0	/GENERIC/2ND_EXPL[2xBIG_EXPLODE_03.wav@airport#10]		0
+03ed4b39	airport	GENERIC/TRANSFORMER	simple	PowerPlays	1.000	128	1		0	/GENERIC/TRANSFORMER[1xTRANSFORMER.wav@airport#23]		0
+03ed4b39	airport	GENERIC/IMPLOSION	simple	HyperReal	1.000	128	1		0	/GENERIC/IMPLOSION[1ximplosion 2.wav@airport#40]		0
+03ed4b39	airport	GENERIC/GLASS_EXPLOSION	simple	PowerPlays	1.000	128	10		0	/GENERIC/GLASS_EXPLOSION[4xGLASSEXPLOSION1.wav@airport#1]		0
+03ed4b39	airport	HANGERWALKWAY/LIFT	simple	HyperReal	1.000	128	1		0	/FALLING_WALKWAYS/LIFT[1xLIFT.wav@airport#38]		0
+03ed4b39	airport	HANGERWALKWAY/SPARKS	simple	HyperReal	0.794	128	1		0	/FALLING_WALKWAYS/SPARKS[1xSPARKS.wav@airport#39]		0
+03ed4b39	airport	HANGERWALKWAY/IMPACT	complex	PowerPlays	1.000	128	1	distance:0..1	1	/FALLING_WALKWAYS/IMPACT[1xIMPACT.wav@airport#37]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+03ed4b39	airport	LANDINGPLANE/LANDINGPLANE	simple	PowerPlays	1.000	128	1		0	/LANDING_PLANE/LandingPlane[1xLandingPlane.wav@airport#43]		0
+03ed4b39	airport	LANDINGPLANE/PLANE_IMPLOSION	simple	HyperReal	1.000	128	1		0	/LANDING_PLANE/PLANE_IMPLOSION[1xplane implosion 5.wav@airport#51]		0
+03ed4b39	airport	LANDINGPLANE/PLANE_IMPACT	simple	HyperReal	1.000	128	1		0	/LANDING_PLANE/PLANE_IMPACT[1xplane_impact_beefy.wav@airport#52]		0
+03ed4b39	airport	LANDINGPLANE/PLANE_RUMBLE	simple	HyperReal	1.000	128	1		0	/LANDING_PLANE/PLANE_RUMBLE[1xPlaneRumble2.wav@airport#44]		0
+03ed4b39	airport	LANDINGPLANE/PLANE_EXPLOSION	simple	PowerPlays	1.000	128	1		0	/LANDING_PLANE/PLANE_EXPLOSION[1xplane explosion.wav@airport#50]		0
+03ed4b39	airport	LANDINGPLANE/ENGINE_BOUNCE1	simple	HyperReal	1.000	128	2		0	/LANDING_PLANE/ENGINE_BOUNCE1[1xengine bounce 1.wav@airport#46]		0
+03ed4b39	airport	LANDINGPLANE/ENGINE_BOUNCE2	simple	HyperReal	1.000	128	2		0	/LANDING_PLANE/ENGINE_BOUNCE2[1xengine bounce 2.wav@airport#47]		0
+03ed4b39	airport	LANDINGPLANE/ENGINE_BOUNCE3	simple	HyperReal	1.000	128	2		0	/LANDING_PLANE/ENGINE_BOUNCE3[1xengine bounce 3.wav@airport#48]		0
+03ed4b39	airport	LANDINGPLANE/ENGINE_BOUNCE4	simple	HyperReal	1.000	128	2		0	/LANDING_PLANE/ENGINE_BOUNCE4[1xengine bounce 4.wav@airport#49]		0
+03ed4b39	airport	LANDINGPLANE/SPARKS	simple	PowerPlays	1.000	128	1		0	/LANDING_PLANE/SPARKS[1xsparks1.wav@airport#53]		0
+03ed4b39	airport	LANDINGPLANE/RADIO	simple	HyperReal	0.667	128	1		0	/Plane_Radio_Chatter_01[1xPlane_Radio_Chatter_01.wav@airport#45]		0
+03ed4b39	airport	LANDINGPLANE/LF_HIT	simple	HyperReal	1.000	128	1		0	/LFHit[1xLFHit.wav@airport#42]		0
+03ed4b39	airport	LANDINGPLANE/IMPACT_LFE	simple	HyperReal	1.000	128	1		0	/LFE_LongBassdrop[1xLFE_LongBassdrop.wav@airport#41]		0
+03ed4b39	airport	MONORAIL/CARPARK	simple	PowerPlays	1.000	128	1		0	/CARPARK_EXPL[1xCARPARK_EXPL.wav@airport#54]		0
+03ed4b39	airport	PA6_RADARTOWER/DETONATE	simple	PowerPlays	0.708	128	1		0	/RADARTOWER/PA6_DETONATE[1xCLOSE_V3.wav@airport#55]		0
+03ed4b39	airport	PA6_RADARTOWER/DISH_BOUNCE1	simple	HyperReal	1.000	128	1		0	/RADARTOWER/DISH_BOUNCE1[1xdish bounce 1.wav@airport#56]		0
+03ed4b39	airport	PA6_RADARTOWER/DISH_BOUNCE2	simple	HyperReal	1.000	128	1		0	/RADARTOWER/DISH_BOUNCE2[1xdish bounce 2.wav@airport#57]		0
+03ed4b39	airport	PA6_RADARTOWER/DISH_BOUNCE3	simple	HyperReal	1.000	128	1		0	/RADARTOWER/DISH_BOUNCE3[1xdish bounce 3.wav@airport#58]		0
+03ed4b39	airport	PA6_RADARTOWER/DISH_BOUNCE4	simple	HyperReal	1.000	128	1		0	/RADARTOWER/DISH_BOUNCE4[1xdish bounce 4.wav@airport#59]		0
+03ed4b39	airport	PA6_RADARTOWER/DISH_THROUGH_FENCE	simple	PowerPlays	1.000	128	1		0	/RADARTOWER/DISH_THOUGH_FENCE[1xdish through fence.wav@airport#60]		0
+03ed4b39	airport	PA6_RADARTOWER/RUMBLE_SWOOSH	simple	HyperReal	1.000	128	1		0	/GENERIC/GEN_RUMBLE[1xRumble_01.wav@airport#22]		0
+03ed4b39	airport	PA6_RADARTOWER/EXPLOSION_TANKER	simple	PowerPlays	1.000	128	1		0	/RADARTOWER/EXPLOSION_TANKER[1xexplosion tanker.wav@airport#61]		0
+03ed4b39	airport	PED_WALK/METAL_HIT	simple	HyperReal	0.355	128	10		0	/PED_WALKWAY/METAL_HIT[4xMETAL_HIT_1.wav@airport#69]		0
+03ed4b39	airport	PED_WALK/METAL_SHAKE	simple	HyperReal	1.000	128	5		0	/PED_WALKWAY/METAL_SHAKE_01[1xMETAL_SHAKE_01.wav@airport#73]		0
+03ed4b39	airport	PED_WALK/DEBRIS	simple	HyperReal	1.000	128	5		0	/PED_WALKWAY/PED_WALK_DEBRIS[1xPED_WALK_DEBRIS.wav@airport#74]		0
+03ed4b39	airport	PED_WALK/EXP1	simple	PowerPlays	1.000	128	1		0	/PED_WALKWAY/Exp_1_01[1xExp_1_01.wav@airport#62]		0
+03ed4b39	airport	PED_WALK/EXP2	simple	PowerPlays	1.000	128	1		0	/PED_WALKWAY/Exp_2_01[1xExp_2_01.wav@airport#63]		0
+03ed4b39	airport	PED_WALK/EXP3	simple	PowerPlays	1.000	128	1		0	/PED_WALKWAY/Exp_3_01[1xExp_3_01.wav@airport#64]		0
+03ed4b39	airport	PED_WALK/EXP4	simple	PowerPlays	1.000	128	1		0	/PED_WALKWAY/Exp_4_01[1xExp_4_01.wav@airport#65]		0
+03ed4b39	airport	PED_WALK/IMP1	simple	PowerPlays	1.000	128	1		0	/PED_WALKWAY/Imp_1_01[1xImp_1_01.wav@airport#66]		0
+03ed4b39	airport	PED_WALK/IMP2	simple	PowerPlays	1.000	128	1		0	/PED_WALKWAY/Imp_2_01[1xImp_2_01.wav@airport#67]		0
+03ed4b39	airport	PED_WALK/LFE	simple	PowerPlays	1.000	128	1		0	/PED_WALKWAY/LFE[1xLFE.wav@airport#68]		0
+03ed4b39	airport	PETROLSTATION/PETROLSTATION	simple	PowerPlays	1.000	128	1		0	/PETROLSTATION/PetrolStation[1xPetrolStation.wav@airport#79]		0
+03ed4b39	airport	PETROLSTATION/DEBRIS	simple	HyperReal	0.501	128	1		0	/PETROLSTATION/Debris[1xDebris.wav@airport#78]		0
+03ed4b39	airport	PETROLSTATION/EXPLODE	simple	PowerPlays	1.000	128	1		0	/PETROL_STATION/PETROL_STATION_EXPLODE[1xPetrol_Station_01.wav@airport#75]		0
+03ed4b39	airport	PETROLSTATION/SIGN_ROLL	simple	HyperReal	1.000	128	1		0	/PETROL_STATION/SIGN_ROLL[1xPetrol_Station_Sign1.wav@airport#76]		0
+03ed4b39	airport	PETROLSTATION/SIGN_FALL	simple	HyperReal	1.000	128	1		0	/PETROL_STATION/SIGN_FALL[1xPetrol_Station_SignDrop.wav@airport#77]		0
+03ed4b39	airport	PILEDRIVER/PILEDRIVER	simple	PowerPlays	1.000	128	1		0	/PileDriver[1xPILEDRIVER_JAN22.wav@airport#80]		0
+03ed4b39	airport	RAMP/RAMP_UP	simple	PowerPlays	0.631	128	1		0	/RAMP_UP[1xRAMP_UP.wav@airport#82]		0
+03ed4b39	airport	RAMP/RAMP_DOWN	simple	PowerPlays	0.708	128	1		0	/RAMP_DOWN[1xRAMP_DOWN.wav@airport#81]		0
+03ed4b39	airport	RC2_CONTROLTOWER/INITIAL	simple	PowerPlays	1.000	128	1		0	/CONTROLTOWER/INITIAL[1xINITIAL.wav@airport#84]		0
+03ed4b39	airport	RC2_CONTROLTOWER/LONG_RISE	simple	PowerPlays	1.000	128	1		0	/CONTROLTOWER/LONG_RISE[1xLONG_RISE.wav@airport#85]		0
+03ed4b39	airport	RC2_CONTROLTOWER/PRE_EXPL	simple	PowerPlays	1.000	128	1		0	/CONTROLTOWER/PRE_EXPL[1xPRE_EXPL.wav@airport#86]		0
+03ed4b39	airport	RC2_CONTROLTOWER/IMPACT_DISTANT	simple	HyperReal	1.000	128	1		0	/CONTROLTOWER/IMPACT_DISTANT[1ximpact_distant.wav@airport#88]		0
+03ed4b39	airport	RC2_CONTROLTOWER/RUMBLE	simple	HyperReal	1.000	128	1		0	/CONTROLTOWER/RUMBLE[1xRUMBLE_loop4.wav@airport#83]		0
+03ed4b39	airport	RC2_CONTROLTOWER/IMPACT_CLOSE	simple	HyperReal	1.000	128	1		0	/CONTROLTOWER/IMPACT_CLOSE[1ximpact_close.wav@airport#87]		0
+03ed4b39	airport	RC2_CONTROLTOWER/IMPACT	complex	HyperReal	1.000	128	1	initial_distance:0..1	1	/CONTROLTOWER/IMPACT_CLOSE[1ximpact_close.wav@airport#87]		0
+03ed4b39	airport	RC2_CONTROLTOWER/IMPACT_REAL	simple	HyperReal	1.000	128	1		0	/CONTROLTOWER/IMPACT_DISTANT[1ximpact_distant.wav@airport#88]		0
+03ed4b39	airport	RC2_CONTROLTOWER/LF_HIT	simple	HyperReal	1.000	128	1		0	/LFHit[1xLFHit.wav@airport#42]		0
+03ed4b39	airport	STARTLINE/STARTLINE_EXPLOSION	simple	PowerPlays	1.000	128	8		0	/START_LINE_EXPLOSION[8xexplosion 1.wav@airport#89]		0
+03ed4b39	airport	TERMINAL_FACADE/FACADE	simple	PowerPlays	1.000	128	3		0	/TERMINAL_RC/TERMINAL_FACADE[1xTERMINAL_FACADE_Jan21.wav@airport#99]		0
+03ed4b39	airport	TERMINAL_FACADE/DEBRIS	simple	HyperReal	0.316	128	5		0	/TERMINAL_RC/debris_stereo[1xdebris_stereo.wav@airport#100]		0
+03ed4b39	airport	TERMINAL_FACADE/EXTRADEBRIS	simple	HyperReal	0.316	128	1		0	/TERMINAL_RC/FACADE_EXTRA_DEBRIS[1xFACADE_EXTRA_DEBRIS.wav@airport#97]		0
+03ed4b39	airport	TERMINAL_FACADE/HYPERREAL_WRONK	simple	HyperReal	1.000	128	3		0	/TERMINAL_RC/HYPERREAL_WRONK[1xHyperreal Wronk.wav@airport#98]		0
+03ed4b39	airport	TERMINAL_FACADE/HYPERREAL_MOAN	simple	HyperReal	1.000	128	3		0	/TERMINAL_RC/HYPERREAL_MOAN[1xhyperreal moan.wav@airport#101]		0
+03ed4b39	airport	TERMINAL_RC/WOODSIGN	simple	PowerPlays	1.000	128	4		0	/TERMINAL_RC/WoodSign[1xWoodSign.wav@airport#104]		0
+03ed4b39	airport	TERMINAL_RC/AVALANCHE	simple	PowerPlays	1.000	64	4		0	/TERMINAL_RC/Avalanche_Loop[1xTERMINAL_RC.wav@airport#103]		0
+03ed4b39	airport	TERMINAL_RC/COLLAPSE_HYPERREAL1	simple	PowerPlays	1.000	128	4		0	/TERMINAL_RC/Hyperreal_Collapse_1[1xRoad Collapse Hyperreal 4.wav@airport#102]		0
+03ed4b39	airport	TERMINAL_RC/COLLAPSE_HYPERREAL2	simple	PowerPlays	1.000	128	4		0	/TERMINAL_RC/Hyperreal_Collapse_2[1xRoad Collapse Hyperreal 4.wav@airport#102]		0
+05d5be97	airport_Streamed	GENERIC/START_FINNISH_LINE	simple	PowerPlays	0.708	128	1		0	/START_FINNISH_LINE[1xstart_finnish_line.wav@airport_Streamed#13]		0
+05d5be97	airport_Streamed	GENERIC/INTRO	simple	PowerPlays	1.000	128	2		0	/Intro_Airport[1xIntro_Airport.wav@airport_Streamed#11]		0
+05d5be97	airport_Streamed	GENERIC/EYE_OF_THE_STORM	simple	HyperReal	1.000	128	1		0	/EYE_OF_THE_STORM[1xeye_of_the_storm.wav@airport_Streamed#10]		0
+05d5be97	airport_Streamed	GENERIC/EXIT_EYE_OF_THE_STORM	simple	HyperReal	1.000	128	1		0	/EXIT_EYE_OF_THE_STORM[1xexit_eye_of_the_storm.wav@airport_Streamed#9]		0
+05d5be97	airport_Streamed	AMBIENCE/GENERAL_AMBIENCE_AFTERNOON	simple	Ambience	1.000	128	1		0	/Ambiences/GENERAL_AMBIENCE[1xairport general ambience afternoon.wav@airport_Streamed#0]		0
+05d5be97	airport_Streamed	AMBIENCE/PLANE_GARAGE	simple	Spot_Ambience	1.000	128	1		0	/Ambiences/PLANE_GARAGE[1xplane garage 1.wav@airport_Streamed#4]		0
+05d5be97	airport_Streamed	AMBIENCE/HELICOPTER	simple	Spot_Ambience	1.000	128	1		0	/Ambiences/HELICOPTER[1xhelicopter loop.wav@airport_Streamed#2]		0
+05d5be97	airport_Streamed	AMBIENCE/DUSTY_WIND	simple	Ambience	1.000	128	1		0	/Ambiences/DUSTY_WIND[1xdusty wind loop.wav@airport_Streamed#1]		0
+05d5be97	airport_Streamed	AMBIENCE/JET_ENGINE_IDLE	simple	Spot_Ambience	1.000	128	1		0	/Ambiences/JET_ENGINE_IDLE[1xjet engine idle loop.wav@airport_Streamed#3]		0
+05d5be97	airport_Streamed	AMBIENCE/WIND	simple	Ambience	1.000	128	1		0	/Ambiences/WIND[1xwind loop.wav@airport_Streamed#8]		0
+05d5be97	airport_Streamed	AMBIENCE/TUNNEL	simple	Spot_Ambience	1.000	128	1		0	/Ambiences/TUNNEL[1xtunnel ambience loop.wav@airport_Streamed#6]		0
+05d5be97	airport_Streamed	AMBIENCE/TUNNEL_HYPERREAL	simple	Spot_Ambience	1.000	128	1		0	/Ambiences/TUNNEL_HYPERREAL[1xtunnel hyperreal loop.wav@airport_Streamed#7]		0
+05d5be97	airport_Streamed	AMBIENCE/RUNWAY	simple	Spot_Ambience	1.000	128	1		0	/Ambiences/RUNWAY[1xrunway loop.wav@airport_Streamed#5]		0
+05d5be97	airport_Streamed	RC2_CONTROLTOWER/AMBIENCE	simple	PowerPlays	1.000	128	1		0	/RC2_CONTROLTOWER/AMBIENCE 1[1xambience 1.wav@airport_Streamed#12]		0
+0650b6a1	graveyard	BOULDER/LARGE_ROLL_LOOP	complex	PowerPlays	0.701	128	1	param00:0..1	1	/BOULDER/BOULDER_LARGE_LOOP[1xBoulder_Roll_Large_Loop_01-32K.wav@graveyard#14]	20:-:2pt:ctl0,12:-:2pt:ctl0	0
+0650b6a1	graveyard	BOULDER/LARGE_IMPACT	simple	PowerPlays	1.000	128	1		0	/BOULDER/BOULDER_LARGE_IMPACT[4xBoulder_Impact_01.wav@graveyard#10]		0
+0650b6a1	graveyard	BOULDER/LARGE_ROLL_TIMELINE	complex	HyperReal	1.000	128	1	time:0..1	1	/BOULDER/BOULDER_LARGE_LOOP[1xBoulder_Roll_Large_Loop_01-32K.wav@graveyard#14]	12:-:4pt:ctl0	0
+0650b6a1	graveyard	BRIDGE/1.1	simple	HyperReal	1.000	128	1		0	/BRIDGE/Canyon_Bridge_1.1[1xCanyon_Bridge_V2_1.1_02.wav@graveyard#16]		0
+0650b6a1	graveyard	BRIDGE/1.2	simple	HyperReal	1.000	128	1		0	/BRIDGE/Canyon_Bridge_1.2[1xCanyon_Bridge_V2_1.2_02.wav@graveyard#17]		0
+0650b6a1	graveyard	BRIDGE/2.1	simple	HyperReal	1.000	128	1		0	/BRIDGE/Canyon_Bridge_2.1[1xCanyon_Bridge_V2_2.1_02.wav@graveyard#19]		0
+0650b6a1	graveyard	BRIDGE/2.2	simple	HyperReal	1.000	128	1		0	/BRIDGE/Canyon_Bridge_2.2[1xCanyon_Bridge_V2_2.2_02.wav@graveyard#20]		0
+0650b6a1	graveyard	BRIDGE/3.1	simple	HyperReal	1.000	128	1		0	/BRIDGE/Canyon_Bridge_3.1[1xCanyon_Bridge_V2_3.1_02.wav@graveyard#21]		0
+0650b6a1	graveyard	BRIDGE/3.2	simple	HyperReal	1.000	128	1		0	/BRIDGE/Canyon_Bridge_3.2[1xCanyon_Bridge_V2_3.2_02.wav@graveyard#22]		0
+0650b6a1	graveyard	BRIDGE/3.3	simple	HyperReal	1.000	128	1		0	/BRIDGE/Canyon_Bridge_3.3[1xCanyon_Bridge_V2_3.3_02.wav@graveyard#23]		0
+0650b6a1	graveyard	BRIDGE/3.LFE	simple	HyperReal	1.000	128	1		0	/BRIDGE/Canyon_Bridge_3.LFE[1xCanyon_Bridge_3.LFE_01.wav@graveyard#15]		0
+0650b6a1	graveyard	BRIDGE/GIRDER_IMPACT_3	simple	HyperReal	1.000	128	1		0	/HELICOPTER/PLANE_NOSE_IMPACT[1xImpact_2_01.wav@graveyard#62]		0
+0650b6a1	graveyard	BRIDGE/GIRDER_IMPACT_4	simple	HyperReal	1.000	128	1		0	/HELICOPTER/PLANE_NOSE_IMPACT[1xImpact_2_01.wav@graveyard#62]		0
+0650b6a1	graveyard	BRIDGE/GIRDER_IMPACT_1	simple	HyperReal	1.000	128	1		0	/Metal_Impact_1[1xMetal_Impact_1.wav@graveyard#24]		0
+0650b6a1	graveyard	BRIDGE/GIRDER_IMPACT_2	simple	HyperReal	1.000	128	1		0	/Metal_Impact_2[1xMetal_Impact_2.wav@graveyard#25]		0
+0650b6a1	graveyard	BRIDGE/1.3	simple	HyperReal	1.000	128	1		0	/BRIDGE/Canyon_Bridge_1.3[1xCanyon_Bridge_V2_1.3_02.wav@graveyard#18]		0
+0650b6a1	graveyard	CARRIAGE/IMPACT	complex	HyperReal	0.701	128	1	param00:0..1	3	/PETROL_STATION/SIGN_FALL[1xPetrol_Station_SignDrop.wav@graveyard#74];/Metal_Impact_1[1xMetal_Impact_1.wav@graveyard#24];/GENERIC/ROCK_EXPLOSION[4xRock_Exp_Large_01.wav@graveyard#76]		0
+0650b6a1	graveyard	CARRIAGE/FLY_HYPER	simple	PowerPlays	1.000	128	1		0	/GENERIC/ROCK_EXPLOSION[4xRock_Exp_Large_01.wav@graveyard#76]		0
+0650b6a1	graveyard	CRANE_SHORTCUT/DROP	simple	HyperReal	1.000	128	1		0	/CRANE/Crane_Drop_01[1xCrane_Drop_01.wav@graveyard#26]		0
+0650b6a1	graveyard	CRANE_SHORTCUT/IMPACT	simple	PowerPlays	1.000	128	1		0	/CRANE/Crane_Impact_01[1xCrane_Impact_01.wav@graveyard#27]		0
+0650b6a1	graveyard	CRANE_SHORTCUT/LIFT_END	simple	HyperReal	1.000	128	1		0	/CRANE/Crane_LiftEnd_01[1xCrane_LiftEnd_01.wav@graveyard#28]		0
+0650b6a1	graveyard	CRANE_SHORTCUT/LIFT_START	simple	HyperReal	1.000	128	1		0	/CRANE/Crane_LiftStart_01[1xCrane_LiftStart_01.wav@graveyard#29]		0
+0650b6a1	graveyard	DAM_RUPTURE/ALARM	complex	HyperReal	0.793	128	1	time:0..1	1	/DAM_RUPTURE/ALARM[1xDam_Rupture_AlarmLoop.wav@graveyard#6]	12:-:5pt:ctl0	0
+0650b6a1	graveyard	DAM_RUPTURE/RUPTURE_LFE	simple	HyperReal	1.000	128	1		0	/DAM_RUPTURE/RUPTURE_LFE[1xDam_Rupture_LFE.wav@graveyard#7]		0
+0650b6a1	graveyard	DAM_RUPTURE/WATER_ROAR	simple	HyperReal	1.000	128	2		0	/DAM_RUPTURE/WATER_ROAR[1xDam_Rupture_WaterRoar_03.wav@graveyard#8]		0
+0650b6a1	graveyard	DAM_RUPTURE/LF_HIT	simple	HyperReal	1.000	128	1		0	/DAM_RUPTURE/LFHit[1xLFHit.wav@graveyard#9]		0
+0650b6a1	graveyard	DAM_RUPTURE/RUPTURE	simple	HyperReal	1.000	128	1		0	/DAM_RUPTURE/Dam_Rupture_NoRoar_03[1xDam_Rupture_Hyper_01.wav@graveyard#33]		0
+0650b6a1	graveyard	DAM_RUPTURE/RUBBLE_CLOSE	simple	HyperReal	1.000	128	1		0	/BOULDER/Close_Rubble_01[1xClose_Rubble_01.wav@graveyard#31]		0
+0650b6a1	graveyard	DAM_RUPTURE/CRASH	simple	HyperReal	1.000	128	1		0	/Dam_Crash[1xDam_Crash.wav@graveyard#32]		0
+0650b6a1	graveyard	DAM_RUPTURE/ALARM_BELL	simple	HyperReal	1.000	128	1		0	/DAM_RUPTURE/AlarmBell_loop_01[1xAlarmBell_loop_01.wav@graveyard#30]		0
+0650b6a1	graveyard	DAM_RUPTURE/WATER_LOOP	complex	HyperReal	0.632	128	2	time:0..1	1	/DAM_RUPTURE/Water_Loop_01[1xWater_Loop_01.wav@graveyard#34]	12:-:3pt:ctl0	0
+0650b6a1	graveyard	DAM_RUPTURE/WATER_WAVE	simple	HyperReal	1.000	128	1		0	/DAM_RUPTURE/Water_Wave[1xWater_Wave.wav@graveyard#35]		0
+0650b6a1	graveyard	DAM_TURBINE/IMAPCT	simple	PowerPlays	0.708	128	1		0	/HELICOPTER/PLANE_NOSE_IMPACT[1xImpact_2_01.wav@graveyard#62]		0
+0650b6a1	graveyard	GENERIC/EXPLOSION_BIG	simple	PowerPlays	1.000	128	1		0	/GENERIC/EXPL_1[2xEXPL_1.wav@graveyard#36]		0
+0650b6a1	graveyard	GENERIC/DEBRIS_HEAVY	complex	HyperReal	0.501	128	3	distance:0..1	1	/DEBRIS/DEBRIS_HEAVY[4xRock_Heavy_4.wav@graveyard#59]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+0650b6a1	graveyard	GENERIC/DUST	simple	HyperReal	0.355	128	3		0	/DEBRIS/DUST[1xDUST_MONO_1.wav@graveyard#60]		0
+0650b6a1	graveyard	GENERIC/DEBRIS_GLASS	simple	HyperReal	0.501	128	5		0	/DEBRIS/DEBRIS_GLASS[3xGlass_Debris_Burst_03.wav@graveyard#52]		0
+0650b6a1	graveyard	GENERIC/FIREBALL_WHOOSH	simple	PowerPlays	1.000	128	1		0	/GENERIC/FIREBALL_WHOOSH[3xFireball_Whoosh_03.wav@graveyard#40]		0
+0650b6a1	graveyard	GENERIC/DEBRIS_RUBBLE	simple	HyperReal	0.501	128	5		0	/DEBRIS/DEBRIS_ROCK[3xRock_Debris_Oneshot_01.wav@graveyard#53]		0
+0650b6a1	graveyard	GENERIC/THUNDER_ROLL	complex	HyperReal	1.000	128	1		1			0
+0650b6a1	graveyard	GENERIC/EXPLOSION_ROCk	simple	PowerPlays	1.000	128	6		0	/GENERIC/ROCK_EXPLOSION[4xRock_Exp_Large_01.wav@graveyard#76]		0
+0650b6a1	graveyard	GENERIC/EXPLOSION_HYPER	simple	PowerPlays	1.000	128	5		0	/BRIDGE/Explosion_Hyper[5xExplosion_Hyper_01.wav@graveyard#1]		0
+0650b6a1	graveyard	HELICOPTER/HELICOPTER_LOOP	complex	HyperReal	0.308	128	1	time:0..1	1	/HELICOPTER/HELICOPTER_LOOP[1xHelicopter_NuLoop_01.wav@graveyard#61]	4:BlackRock Flanger:5pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,20:-:5pt:ctl0,4:BlackRock BiQuadBandPass:1pt:ctl0,4:-:5pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,12:-:4pt:ctl0	0
+0650b6a1	graveyard	HELICOPTER/HELICOPTER_RADIO	simple	HyperReal	0.412	128	1		0	/HELICOPTER/HELICOPTER_RADIO[1xRadio_Chatter_01.wav@graveyard#63]		0
+0650b6a1	graveyard	HELICOPTER/PLANE_NOSE_IMPACT	simple	HyperReal	1.000	128	1		0	/HELICOPTER/PLANE_NOSE_IMPACT[1xImpact_2_01.wav@graveyard#62]		0
+0650b6a1	graveyard	HELICOPTER/PLANE_NOSE_DROP	simple	HyperReal	1.000	128	1		0	/HELICOPTER/Nose_Drop_Hyperreal[1xNose_Drop_Hyperreal2.wav@graveyard#75]		0
+0650b6a1	graveyard	HELICOPTER/PLANE_NOSE_ROLL	simple	HyperReal	1.000	128	1		0	/Oil_Drum_ASLoop_02[1xOil_Drum_ASLoop_02.wav@graveyard#0]		0
+0650b6a1	graveyard	JET_ENGINE/FIRE	simple	PowerPlays	1.000	128	1		0	/JET_ENGINE_FIRE[1xJet_Engine_Fire_01.wav@graveyard#64]		0
+0650b6a1	graveyard	PA6_RADARTOWER/DETONATE	simple	PowerPlays	0.708	128	1		0	/RADARTOWER/PA6_DETONATE[1xCLOSE_V3.wav@graveyard#65]		0
+0650b6a1	graveyard	PA6_RADARTOWER/DISH_BOUNCE1	simple	HyperReal	1.000	128	1		0	/RADARTOWER/DISH_BOUNCE1[1xdish bounce 1.wav@graveyard#66]		0
+0650b6a1	graveyard	PA6_RADARTOWER/DISH_BOUNCE2	simple	HyperReal	1.000	128	1		0	/RADARTOWER/DISH_BOUNCE2[1xdish bounce 2.wav@graveyard#67]		0
+0650b6a1	graveyard	PA6_RADARTOWER/DISH_BOUNCE3	simple	HyperReal	1.000	128	1		0	/RADARTOWER/DISH_BOUNCE3[1xdish bounce 3.wav@graveyard#68]		0
+0650b6a1	graveyard	PA6_RADARTOWER/DISH_BOUNCE4	simple	HyperReal	1.000	128	1		0	/RADARTOWER/DISH_BOUNCE4[1xdish bounce 4.wav@graveyard#69]		0
+0650b6a1	graveyard	PA6_RADARTOWER/DISH_THROUGH_FENCE	simple	PowerPlays	1.000	128	1		0	/RADARTOWER/DISH_THOUGH_FENCE[1xdish through fence.wav@graveyard#70]		0
+0650b6a1	graveyard	PA6_RADARTOWER/RUMBLE_SWOOSH	simple	HyperReal	1.000	128	1		0	/GENERIC/GEN_RUMBLE[1xRumble_01.wav@graveyard#49]		0
+0650b6a1	graveyard	PA6_RADARTOWER/EXPLOSION_TANKER	simple	PowerPlays	1.000	128	1		0	/RADARTOWER/EXPLOSION_TANKER[1xexplosion tanker.wav@graveyard#71]		0
+0650b6a1	graveyard	PETROL_STATION/EXPLODE	simple	PowerPlays	1.000	128	1		0	/PETROL_STATION/PETROL_STATION_EXPLODE[1xPetrol_Station_01.wav@graveyard#72]		0
+0650b6a1	graveyard	PETROL_STATION/SIGN_ROLL	simple	HyperReal	1.000	128	1		0	/PETROL_STATION/SIGN_ROLL[1xPetrol_Station_Sign1.wav@graveyard#73]		0
+0650b6a1	graveyard	PETROL_STATION/SIGN_FALL	simple	HyperReal	1.000	128	1		0	/PETROL_STATION/SIGN_FALL[1xPetrol_Station_SignDrop.wav@graveyard#74]		0
+0650b6a1	graveyard	SILO/FIRE	simple	PowerPlays	1.000	128	1		0	/GENERIC/METAL_FIRE_EXPLOSION[3xMetal_Fire_Exp_01.wav@graveyard#46]		0
+0650b6a1	graveyard	SILO/EXPLODE	complex	PowerPlays	1.000	128	4	time:0..5	2	/SILO/SILO_EXPLODE[3xSilo_New_3.1.wav@graveyard#80];/GENERIC/METAL_CRASH[5xMetal_Crash_01.wav@graveyard#41]		0
+0650b6a1	graveyard	TRANSFORMER/EXPLODE	simple	PowerPlays	0.841	128	1		0	/TRANSFORMER_EXPLODE[1xElectrical_Explosion_02.wav@graveyard#83]		0
+0650b6a1	graveyard	WRECKING_BALL/CRANE_MOVE	simple	HyperReal	0.708	128	1		0	/CRANE/Crane_Move[1xCrane_Move.wav@graveyard#84]		0
+0650b6a1	graveyard	WRECKING_BALL/IMPACT	simple	PowerPlays	0.708	128	1		0	/HELICOPTER/PLANE_NOSE_IMPACT[1xImpact_2_01.wav@graveyard#62]		0
+0650b6a1	graveyard	WRECKING_BALL/PULL	simple	HyperReal	1.000	128	1		0	/CRANE/Crane_LiftEnd_01[1xCrane_LiftEnd_01.wav@graveyard#28]		0
+0650b6a1	graveyard	WRECKING_BALL/SWING	simple	HyperReal	1.000	128	1		0	/CRANE/Crane_LiftStart_01[1xCrane_LiftStart_01.wav@graveyard#29]		0
+08e7ab77	end_Streamed	AMBIENCE/GENERAL_AMBIENCE_AFTERNOON	simple	Ambience	1.000	128	1		0	/AMBIENCE/GENERAL_AMBIENCE_AFTERNOON[1xnem general ambience afternoon.wav@end_Streamed#0]		0
+0a65138d	DEBUG_airport	_Template/Template	complex	master	1.000	128	1		1			0
+0a65138d	DEBUG_airport	_Template/BLANK	complex	master	1.000	128	1		1			0
+0a65138d	DEBUG_airport	HANGERWALKWAY/LIFT	simple	PowerPlays	1.000	128	1		0	/FALLING_WALKWAYS/LIFT[1xLIFT.wav@DEBUG_airport#33]		0
+0a65138d	DEBUG_airport	HANGERWALKWAY/SPARKS	simple	PowerPlays	0.794	128	1		0	/FALLING_WALKWAYS/SPARKS[1xSPARKS.wav@DEBUG_airport#34]		0
+0a65138d	DEBUG_airport	HANGERWALKWAY/IMPACT	complex	PowerPlays	1.000	128	1	distance:0..1	1	/FALLING_WALKWAYS/IMPACT[1xIMPACT.wav@DEBUG_airport#32]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+0a65138d	DEBUG_airport	RC2_CONTROLTOWER/INITIAL	simple	PowerPlays	1.000	128	1		0	/CONTROLTOWER/INITIAL[1xINITIAL.wav@DEBUG_airport#68]		0
+0a65138d	DEBUG_airport	RC2_CONTROLTOWER/LONG_RISE	simple	PowerPlays	1.000	128	1		0	/CONTROLTOWER/LONG_RISE[1xLONG_RISE.wav@DEBUG_airport#69]		0
+0a65138d	DEBUG_airport	RC2_CONTROLTOWER/PRE_EXPL	simple	PowerPlays	1.000	128	1		0	/CONTROLTOWER/PRE_EXPL[1xPRE_EXPL.wav@DEBUG_airport#70]		0
+0a65138d	DEBUG_airport	RC2_CONTROLTOWER/IMPACT_DISTANT	simple	HyperReal	1.000	128	1		0	/CONTROLTOWER/IMPACT_DISTANT[1ximpact_distant.wav@DEBUG_airport#72]		0
+0a65138d	DEBUG_airport	RC2_CONTROLTOWER/RUMBLE	simple	Rumble	1.000	128	1		0	/CONTROLTOWER/RUMBLE[1xRUMBLE_loop4.wav@DEBUG_airport#67]		0
+0a65138d	DEBUG_airport	RC2_CONTROLTOWER/IMPACT_CLOSE	simple	Rumble	1.000	128	1		0	/CONTROLTOWER/IMPACT_CLOSE[1ximpact_close.wav@DEBUG_airport#71]		0
+0a65138d	DEBUG_airport	RC2_CONTROLTOWER/IMPACT	complex	HyperReal	1.000	128	1	initial_distance:0..1	1	/CONTROLTOWER/IMPACT_DISTANT[1ximpact_distant.wav@DEBUG_airport#72];/CONTROLTOWER/IMPACT_CLOSE[1ximpact_close.wav@DEBUG_airport#71]		0
+0a65138d	DEBUG_airport	PA6_RADARTOWER/DETONATE	simple	PowerPlays	0.708	128	1		0	/RADARTOWER/PA6_DETONATE[1xCLOSE_V3.wav@DEBUG_airport#48]		0
+0a65138d	DEBUG_airport	PA6_RADARTOWER/DISH_BOUNCE1	simple	HyperReal	1.000	128	1		0	/RADARTOWER/DISH_BOUNCE1[1xdish bounce 1.wav@DEBUG_airport#49]		0
+0a65138d	DEBUG_airport	PA6_RADARTOWER/DISH_BOUNCE2	simple	HyperReal	1.000	128	1		0	/RADARTOWER/DISH_BOUNCE2[1xdish bounce 2.wav@DEBUG_airport#50]		0
+0a65138d	DEBUG_airport	PA6_RADARTOWER/DISH_BOUNCE3	simple	HyperReal	1.000	128	1		0	/RADARTOWER/DISH_BOUNCE3[1xdish bounce 3.wav@DEBUG_airport#51]		0
+0a65138d	DEBUG_airport	PA6_RADARTOWER/DISH_BOUNCE4	simple	HyperReal	1.000	128	1		0	/RADARTOWER/DISH_BOUNCE4[1xdish bounce 4.wav@DEBUG_airport#52]		0
+0a65138d	DEBUG_airport	PA6_RADARTOWER/DISH_THROUGH_FENCE	simple	PowerPlays	1.000	128	1		0	/RADARTOWER/DISH_THOUGH_FENCE[1xdish through fence.wav@DEBUG_airport#53]		0
+0a65138d	DEBUG_airport	PA6_RADARTOWER/RUMBLE_SWOOSH	simple	HyperReal	1.000	128	1		0	/GENERIC/GEN_RUMBLE[1xRumble_01.wav@DEBUG_airport#17]		0
+0a65138d	DEBUG_airport	PA6_RADARTOWER/EXPLOSION_TANKER	simple	PowerPlays	1.000	128	1		0	/RADARTOWER/EXPLOSION_TANKER[1xexplosion tanker.wav@DEBUG_airport#54]		0
+0a65138d	DEBUG_airport	GENERIC/BRICK_LAND	simple	PowerPlays	0.501	128	10		0	/GENERIC/BRICK_LAND[4xBrickLand_04.wav@DEBUG_airport#12]		0
+0a65138d	DEBUG_airport	GENERIC/METAL_LAND	simple	PowerPlays	1.000	128	10		0	/GENERIC/METAL_LAND[3xMetalLand_03.wav@DEBUG_airport#16]		0
+0a65138d	DEBUG_airport	GENERIC/GEN_RUMBLE	simple	PowerPlays	0.501	128	10		0	/GENERIC/GEN_RUMBLE[1xRumble_01.wav@DEBUG_airport#17]		0
+0a65138d	DEBUG_airport	GENERIC/BUILDING_EXPL	simple	PowerPlays	0.251	128	10		0	/PETROLSTATION/PETROL_EXPL[2xBigPetrolExplode_02.wav@DEBUG_airport#8]		0
+0a65138d	DEBUG_airport	GENERIC/LIGHT_DEBRIS	simple	PowerPlays	0.501	128	1		0	/GENERIC/LIGHT_DEBRIS[6xMETAL_DEBRIS_LIGHT_06.wav@DEBUG_airport#31]		0
+0a65138d	DEBUG_airport	GENERIC/MED_DEBRIS	simple	PowerPlays	0.355	128	1		0	/GENERIC/MED_DEBRIS[5xBIKE_DROP_05.wav@DEBUG_airport#23]		0
+0a65138d	DEBUG_airport	GENERIC/HEAVY_DEBRIS	simple	PowerPlays	0.251	128	1		0	/GENERIC/HEAVY_DEBRIS[2xCAR_DROP_02.wav@DEBUG_airport#25]		0
+0a65138d	DEBUG_airport	GENERIC/DEEP_EXPLODE	complex	PowerPlays	1.000	128	5		1			0
+0a65138d	DEBUG_airport	GENERIC/FIRE_EXPL2	simple	PowerPlays	1.000	128	5		0	/GENERIC/FIRE_EXPLODE_2[1xFIRE_EXPLODE_2.wav@DEBUG_airport#13]		0
+0a65138d	DEBUG_airport	GENERIC/2ND_EXPL	simple	PowerPlays	0.708	128	4		0	/GENERIC/2ND_EXPL[2xBIG_EXPLODE_03.wav@DEBUG_airport#5]		0
+0a65138d	DEBUG_airport	GENERIC/TRANSFORMER	simple	PowerPlays	1.000	128	1		0	/GENERIC/TRANSFORMER[1xTRANSFORMER.wav@DEBUG_airport#18]		0
+0a65138d	DEBUG_airport	GENERIC/IMPLOSION	simple	PowerPlays	1.000	128	1		0	/GENERIC/IMPLOSION[1ximplosion 1.wav@DEBUG_airport#35]		0
+0a65138d	DEBUG_airport	FALLINGWALKWAYS/FALLINGWALKWAYS	simple	PowerPlays	1.000	128	1		0	/FALLING_WALKWAYS/FallingWalkways[1xFallingWalkways.wav@DEBUG_airport#4]		0
+0a65138d	DEBUG_airport	PETROLSTATION/PETROLSTATION	simple	PowerPlays	0.794	128	1		0	/PETROLSTATION/PetrolStation[1xPetrolStation.wav@DEBUG_airport#63]		0
+0a65138d	DEBUG_airport	PETROLSTATION/DEBRIS	simple	PowerPlays	0.501	128	1		0	/PETROLSTATION/Debris[1xDebris.wav@DEBUG_airport#61]		0
+0a65138d	DEBUG_airport	PETROLSTATION/SIGN	simple	PowerPlays	0.794	128	1		0	/PETROLSTATION/PETROLSTATION_SIGN[1xPETROLSTATION_SIGN_21Jan.wav@DEBUG_airport#62]		0
+0a65138d	DEBUG_airport	EXPLODINGJETS/METALPANELS	simple	PowerPlays	0.126	128	5		0	/METALPANELS[3xMETALPANEL3.wav@DEBUG_airport#3]		0
+0a65138d	DEBUG_airport	EXPLODINGJETS/EXPLODINGJETS	simple	PowerPlays	0.501	128	1		0	/EXPLODINGJETS[1xEXPLODINGJETS_V2.wav@DEBUG_airport#0]		0
+0a65138d	DEBUG_airport	LANDINGPLANE/LANDINGPLANE	simple	PowerPlays	1.000	128	1		0	/LANDING_PLANE/LandingPlane[1xLandingPlane.wav@DEBUG_airport#36]		0
+0a65138d	DEBUG_airport	LANDINGPLANE/PLANE_IMPLOSION	simple	HyperReal	1.000	128	1		0	/LANDING_PLANE/PLANE_IMPLOSION[1xplane implosion 5.wav@DEBUG_airport#44]		0
+0a65138d	DEBUG_airport	LANDINGPLANE/PLANE_IMPACT	simple	HyperReal	1.000	128	1		0	/LANDING_PLANE/PLANE_IMPACT[1xplane impact.wav@DEBUG_airport#43]		0
+0a65138d	DEBUG_airport	LANDINGPLANE/PLANE_RUMBLE	simple	Rumble	1.000	128	1		0	/LANDING_PLANE/PLANE_RUMBLE[1xPlaneRumble2.wav@DEBUG_airport#37]		0
+0a65138d	DEBUG_airport	LANDINGPLANE/PLANE_EXPLOSION	simple	PowerPlays	1.000	128	1		0	/LANDING_PLANE/PLANE_EXPLOSION[1xplane explosion.wav@DEBUG_airport#42]		0
+0a65138d	DEBUG_airport	LANDINGPLANE/ENGINE_BOUNCE1	simple	HyperReal	1.000	128	2		0	/LANDING_PLANE/ENGINE_BOUNCE1[1xengine bounce 1.wav@DEBUG_airport#38]		0
+0a65138d	DEBUG_airport	LANDINGPLANE/ENGINE_BOUNCE2	simple	HyperReal	1.000	128	2		0	/LANDING_PLANE/ENGINE_BOUNCE2[1xengine bounce 2.wav@DEBUG_airport#39]		0
+0a65138d	DEBUG_airport	LANDINGPLANE/ENGINE_BOUNCE3	simple	HyperReal	1.000	128	2		0	/LANDING_PLANE/ENGINE_BOUNCE3[1xengine bounce 3.wav@DEBUG_airport#40]		0
+0a65138d	DEBUG_airport	LANDINGPLANE/ENGINE_BOUNCE4	simple	HyperReal	1.000	128	2		0	/LANDING_PLANE/ENGINE_BOUNCE4[1xengine bounce 4.wav@DEBUG_airport#41]		0
+0a65138d	DEBUG_airport	LANDINGPLANE/SPARKS	simple	PowerPlays	1.000	128	1		0	/LANDING_PLANE/SPARKS[1xsparks1.wav@DEBUG_airport#45]		0
+0a65138d	DEBUG_airport	PILEDRIVER/PILEDRIVER	simple	PowerPlays	1.000	128	1		0	/PileDriver[1xPILEDRIVER_JAN22.wav@DEBUG_airport#64]		0
+0a65138d	DEBUG_airport	MONORAIL/MONORAIL	simple	PowerPlays	1.000	128	1		0	/MONORAIL[1xmonorail.wav@DEBUG_airport#47]		0
+0a65138d	DEBUG_airport	MONORAIL/CARPARK	simple	PowerPlays	1.000	128	1		0	/CARPARK_EXPL[1xCARPARK_EXPL.wav@DEBUG_airport#46]		0
+0a65138d	DEBUG_airport	TERMINAL_FACADE/FACADE	simple	PowerPlays	1.000	128	3		0	/TERMINAL_RC/TERMINAL_FACADE[1xTERMINAL_FACADE_Jan21.wav@DEBUG_airport#82]		0
+0a65138d	DEBUG_airport	TERMINAL_FACADE/DEBRIS	simple	PowerPlays	0.316	128	5		0	/TERMINAL_RC/debris_stereo[1xdebris_stereo.wav@DEBUG_airport#83]		0
+0a65138d	DEBUG_airport	TERMINAL_FACADE/EXTRADEBRIS	simple	PowerPlays	0.316	128	1		0	/TERMINAL_RC/FACADE_EXTRA_DEBRIS[1xFACADE_EXTRA_DEBRIS.wav@DEBUG_airport#81]		0
+0a65138d	DEBUG_airport	RAMP/RAMP_UP	simple	PowerPlays	0.631	128	1		0	/RAMP_UP[1xRAMP_UP.wav@DEBUG_airport#66]		0
+0a65138d	DEBUG_airport	RAMP/RAMP_DOWN	simple	PowerPlays	0.708	128	1		0	/RAMP_DOWN[1xRAMP_DOWN.wav@DEBUG_airport#65]		0
+0a65138d	DEBUG_airport	PED_WALK/METAL_HIT	simple	PowerPlays	0.355	128	10		0	/PED_WALKWAY/METAL_HIT[4xMETAL_HIT_1.wav@DEBUG_airport#55]		0
+0a65138d	DEBUG_airport	PED_WALK/METAL_SHAKE	simple	PowerPlays	1.000	128	5		0	/PED_WALKWAY/METAL_SHAKE_01[1xMETAL_SHAKE_01.wav@DEBUG_airport#59]		0
+0a65138d	DEBUG_airport	PED_WALK/DEBRIS	simple	PowerPlays	1.000	128	5		0	/PED_WALKWAY/PED_WALK_DEBRIS[1xPED_WALK_DEBRIS.wav@DEBUG_airport#60]		0
+0a65138d	DEBUG_airport	TERMINAL_RC/WOODSIGN	simple	PowerPlays	0.708	128	4		0	/TERMINAL_RC/WoodSign[1xWoodSign.wav@DEBUG_airport#85]		0
+0a65138d	DEBUG_airport	TERMINAL_RC/AVALANCHE	simple	PowerPlays	1.000	64	4		0	/TERMINAL_RC/Avalanche_Loop[1xTERMINAL_RC.wav@DEBUG_airport#84]		0
+0a65138d	DEBUG_airport	STARTLINE/STARTLINE_EXPLOSION	simple	PowerPlays	1.000	128	8		0	/START_LINE_EXPLOSION[8xexplosion 1.wav@DEBUG_airport#73]		0
+12bb95af	downtown_Streamed	AMBIENCE/GENERAL_AMBIENCE_AFTERNOON	simple	Ambience	0.501	128	1		0	/AMBIENCE/GENERAL_AMBIENCE_AFTERNOON[1xdowntown general ambience afternoon.wav@downtown_Streamed#0]		0
+12bb95af	downtown_Streamed	AMBIENCE/TUNNEL_HYPERREAL	complex	Ambience	1.000	128	1		1			0
+12bb95af	downtown_Streamed	HELICOPTER_TUNNEL/INTRO	simple	HyperReal	1.000	128	1		0	/HELI_TUNNEL/INTRO[1xINTRO.wav@downtown_Streamed#1]		0
+12bb95af	downtown_Streamed	HELICOPTER_TUNNEL/TRUCK_SCRAPE	simple	Powerplays	1.000	128	1		0	/HELI_TUNNEL/TRUCK_SCRAPE[1xTRUCK_SCRAPE.wav@downtown_Streamed#3]		0
+12bb95af	downtown_Streamed	HELICOPTER_TUNNEL/TUNNEL_COLLAPSE	simple	Powerplays	1.000	128	1		0	/HELI_TUNNEL/TUNNEL_COLLAPSE[1xTunnel_Collapse.wav@downtown_Streamed#4]		0
+12bb95af	downtown_Streamed	HELICOPTER_TUNNEL/INTRO2	simple	HyperReal	1.000	128	1		0	/HELI_TUNNEL/INTRO2[1xINTRO2.wav@downtown_Streamed#2]		0
+12bb95af	downtown_Streamed	TRAIN_DERAIL/COLLAPSE	simple	HyperReal	1.000	128	1		0	/TRAIN_DERAIL/COLLAPSE[1xTrain_Derail_Streamed_01.wav@downtown_Streamed#5]		0
+163ae077	ReverbAndGroups	Test/Test	complex	PlayerEngine	1.000	128	1		1	/TestEngine[1xTestEngine.wav@ReverbAndGroups#0]		31
+17522321	Generic	TestSound/TestSound	complex	PlayerEngine	1.000	128	1		1	/gear_up_metal_01[1xgear_up_metal_01.wav@Generic#0]		31
+17522321	Generic	TestSound/ReverseGearWhine	complex	PlayerEngine	0.251	128	1	Speed:0..50	2	/transmission_whine2[1xtransmission_whine2.wav@Generic#1];/transmission_whine3[1xtransmission_whine3.wav@Generic#2]	20:-:2pt:ctl0,12:-:4pt:ctl0,20:-:4pt:ctl0,12:-:3pt:ctl0	31
+17be4bcf	nem_training_Streamed	AMBIENCE/GENERAL_AMBIENCE_AFTERNOON	simple	Ambience	1.000	128	1		0	/AMBIENCE/GENERAL_AMBIENCE_AFTERNOON[1xnem general ambience afternoon.wav@nem_training_Streamed#0]		0
+1bc112a1	powerplant	CEILING_COLLAPSE/METAL_CRASH	complex	HyperReal	1.000	128	12	time:0..10	2	/GENERIC/METAL_CRASH[5xMetal_Crash_05.wav@powerplant#7];/GENERIC/METAL_DEBRIS_SMALL[5xMetal_Debris_Small_01.wav@powerplant#8]	12:-:1pt:ctl0	0
+1bc112a1	powerplant	CEILING_COLLAPSE/INITIAL_EXPLOSION	simple	HyperReal	1.000	128	1		0	/SILO/Silo_Train_Land_02[1xSilo_Train_Land_02.wav@powerplant#80]		0
+1bc112a1	powerplant	CHIMNEY/CRASH	simple	HyperReal	1.000	128	1		0	/CHIMNEY/PP_Chimney_Crash_01[1xPP_Chimney_Crash_01.wav@powerplant#13]		0
+1bc112a1	powerplant	CHIMNEY/CRASH_ECHO	simple	HyperReal	1.000	128	1		0	/CHIMNEY/PP_Chimney_Crash_Echo_01[1xPP_Chimney_Crash_Echo_01.wav@powerplant#14]		0
+1bc112a1	powerplant	CHIMNEY/EXPLOSION	simple	Powerplays	1.000	128	1		0	/CHIMNEY/PP_Chimney_Explosion_D_01[1xPP_Chimney_Explosion_D_01.wav@powerplant#15]		0
+1bc112a1	powerplant	CHIMNEY/EXPLOSION_ECHO	simple	HyperReal	1.000	128	1		0	/CHIMNEY/PP_Chimney_Explosion_Echo_01[1xPP_Chimney_Explosion_Echo_01.wav@powerplant#16]		0
+1bc112a1	powerplant	CHIMNEY/TOPPLE	simple	HyperReal	1.000	128	1		0	/CHIMNEY/PP_Chimney_Falling_01[1xPP_Chimney_Falling_01.wav@powerplant#18]		0
+1bc112a1	powerplant	CHIMNEY/TOPPLE_HYPERREAL	simple	HyperReal	1.000	128	1		0	/CHIMNEY/PP_Chimney_HyperReal_01[1xPP_Chimney_HyperReal_01.wav@powerplant#19]		0
+1bc112a1	powerplant	CHIMNEY/TOPPLE_LFE	simple	HyperReal	1.000	128	1		0	/CHIMNEY/PP_Chimney_FallingLFE_01[1xPP_Chimney_FallingLFE_01.wav@powerplant#17]		0
+1bc112a1	powerplant	COOLING_TOWER/EXPLOSION_DISTANT_1	simple	Powerplays	1.000	128	1		0	/COOLING_TOWER/Explosion_Distant_01[1xPP_Cooling_Tower_Exp1_03.wav@powerplant#23]		0
+1bc112a1	powerplant	COOLING_TOWER/EXPLOSION_DISTANT_2	simple	Powerplays	1.000	128	1		0	/COOLING_TOWER/Explosion_Distant_02[1xPP_Cooling_Tower_Exp2_03.wav@powerplant#25]		0
+1bc112a1	powerplant	COOLING_TOWER/EXPLOSION_LFE_1	simple	Powerplays	1.000	128	1		0	/COOLING_TOWER/Explosion_LFE_1[1xPP_Cooling_Tower_Exp1_LFE.wav@powerplant#24]		0
+1bc112a1	powerplant	COOLING_TOWER/EXPLOSION_LFE_2	simple	Powerplays	1.000	128	1		0	/COOLING_TOWER/Explosion_LFE_2[1xPP_Cooling_Tower_Exp2_LFE.wav@powerplant#26]		0
+1bc112a1	powerplant	COOLING_TOWER/FALLING	simple	HyperReal	1.000	128	1		0	/COOLING_TOWER/Falling[1xPP_Cooling_Tower_Collapse_03.wav@powerplant#21]		0
+1bc112a1	powerplant	COOLING_TOWER/CRASH	simple	HyperReal	1.000	128	1		0	/COOLING_TOWER/CRASH_1[1xPP_Cooling_Tower_Crash_03.wav@powerplant#22]		0
+1bc112a1	powerplant	COOLING_TOWER/SIREN	simple	HyperReal	0.515	128	1		0	/AirRaidSiren_01[1xAirRaidSiren_01.wav@powerplant#20]		0
+1bc112a1	powerplant	GENERIC/EXPLOSION_BIG	simple	Powerplays	1.000	128	1		0	/GENERIC/EXPL_1[2xEXPL_1.wav@powerplant#28]		0
+1bc112a1	powerplant	GENERIC/DEBRIS_HEAVY	complex	Powerplays	1.000	128	3	distance:0..1	1	/GENERIC/DEBRIS_HEAVY[4xRock_Heavy_4.wav@powerplant#48]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+1bc112a1	powerplant	GENERIC/DUST	simple	HyperReal	1.000	128	1		0	/GENERIC/DUST[1xDUST_MONO_1.wav@powerplant#49]		0
+1bc112a1	powerplant	GENERIC/DEBRIS_GLASS	simple	HyperReal	1.000	128	1		0	/DEBRIS/DEBRIS_GLASS[3xGlass_Debris_Burst_03.wav@powerplant#41]		0
+1bc112a1	powerplant	GENERIC/FIREBALL_WHOOSH	simple	Powerplays	1.000	128	1		0	/GENERIC/FIREBALL_WHOOSH[3xFireball_Whoosh_03.wav@powerplant#34]		0
+1bc112a1	powerplant	GENERIC/DEBRIS_RUBBLE	simple	HyperReal	1.000	128	1		0	/DEBRIS/DEBRIS_ROCK[3xRock_Debris_Oneshot_01.wav@powerplant#42]		0
+1bc112a1	powerplant	GENERIC/THUNDER_ROLL	simple	Powerplays	1.000	128	1		0	/GENERIC/THUNDER_ROLL[1xDistant_Thunder.wav@powerplant#27]		0
+1bc112a1	powerplant	GENERIC/FIREY_EXPLOSION	simple	Powerplays	1.000	128	1		0	/GENERIC/FIREY_EXPLOSION[1xFirey_Explosion.wav@powerplant#35]		0
+1bc112a1	powerplant	GENERIC/PIPE_EXPLOSION	simple	Powerplays	0.632	128	4		0	/GENERIC/METAL_FIRE_EXPLOSION[3xMetal_Fire_Exp_01.wav@powerplant#36]		0
+1bc112a1	powerplant	GENERIC/METAL_CRASH	complex	HyperReal	1.000	128	12	time:0..10	1	/GENERIC/METAL_CRASH[5xMetal_Crash_05.wav@powerplant#7]		0
+1bc112a1	powerplant	GENERIC/METAL_DEBRIS	simple	HyperReal	1.000	128	1		0	/GENERIC/METAL_DEBRIS_SMALL[5xMetal_Debris_Small_01.wav@powerplant#8]		0
+1bc112a1	powerplant	GENERIC/EXPLOSION_SMALL_SPARK	simple	Powerplays	1.000	128	1		0	/GENERIC/SMALL_SPARK_EXP[2xEXP_SMALL_SPARK_02.wav@powerplant#31]		0
+1bc112a1	powerplant	GIRDER_DROP/IMPACT	simple	HyperReal	1.000	128	1		0	/TURBINE/IMPACT[1xImpact.wav@powerplant#85]		0
+1bc112a1	powerplant	GIRDER_DROP/LIFT	complex	HyperReal	0.400	128	1	time:0..4	3	/GIRDER_CRANE/GIRDER_LIFT[1xMetal_Crash_03.wav@powerplant#5];/GIRDER_CRANE/CRANE_ENGINE[1xCrane_LiftStart_01.wav@powerplant#1];/GIRDER_CRANE/CRANE2[1xCrane_Drop_01.wav@powerplant#0]		0
+1bc112a1	powerplant	GIRDER_DROP/DROP	complex	HyperReal	1.000	128	1		1			0
+1bc112a1	powerplant	HELICOPTER_BRIDGE/BRIDGE_IMPACT	simple	HyperReal	1.000	128	1		0	/HELICOPTER_BRIDGE/LF_BOOM[1xHeliBridge_LFBoom_03.wav@powerplant#52]		0
+1bc112a1	powerplant	HELICOPTER_BRIDGE/TRUCK_IMPACT1	simple	HyperReal	1.000	128	1		0	/HELICOPTER_BRIDGE/PLANE_NOSE_IMPACT[1xHeliBridge_Impact1_01.wav@powerplant#50]		0
+1bc112a1	powerplant	HELICOPTER_BRIDGE/TRUCK_IMPACT2	simple	HyperReal	1.000	128	1		0	/HELICOPTER_BRIDGE/IMPACT2[1xHeliBridge_Impact2_01.wav@powerplant#51]		0
+1bc112a1	powerplant	HELICOPTER_BRIDGE/BRIDGE_IMPACT_REAL	simple	Powerplays	1.000	128	1		0	/Rock_Exp_Large_01[1xRock_Exp_Large_01.wav@powerplant#54]		0
+1bc112a1	powerplant	HELICOPTER_BRIDGE/RADIO_SHORT	simple	HyperReal	0.706	128	1		0	/Radio_Chatter_02[1xRadio_Chatter_02.wav@powerplant#53]		0
+1bc112a1	powerplant	PETROCHEMICAL/ROAR	simple	Powerplays	1.000	128	1		0	/PETROCHEMICAL/PETRO_ROAR[1xPETRO_ROAR.wav@powerplant#60]		0
+1bc112a1	powerplant	PETROCHEMICAL/ROAR2	simple	Powerplays	1.000	128	1		0	/PETROCHEMICAL/PETRO_ROAR2[1xPETRO_ROAR2.wav@powerplant#61]		0
+1bc112a1	powerplant	PETROCHEMICAL/ROAR3	simple	Powerplays	1.000	128	1		0	/PETROCHEMICAL/PETRO_ROAR3[1xPETRO_ROAR3.wav@powerplant#62]		0
+1bc112a1	powerplant	PETROCHEMICAL/METAL_RIP1	simple	HyperReal	1.000	128	1		0	/PETROCHEMICAL/MTL_RIP1[1xMTL_RIP1.wav@powerplant#56]		0
+1bc112a1	powerplant	PETROCHEMICAL/METAL_RIP2	simple	HyperReal	1.000	128	1		0	/PETROCHEMICAL/MTL_RIP2[1xMTL_RIP2.wav@powerplant#57]		0
+1bc112a1	powerplant	PETROCHEMICAL/METAL_RIP3	simple	HyperReal	1.000	128	1		0	/PETROCHEMICAL/MTL_RIP3[1xMTL_RIP3.wav@powerplant#58]		0
+1bc112a1	powerplant	PETROCHEMICAL/ROCKET	simple	HyperReal	1.000	128	1		0	/PETROCHEMICAL/ROCKET1[1xROCKET1.wav@powerplant#64]		0
+1bc112a1	powerplant	PETROCHEMICAL/METAL_FALL	simple	HyperReal	1.000	128	1		0	/PETROCHEMICAL/MetalFalling[1xMetalFalling.wav@powerplant#59]		0
+1bc112a1	powerplant	PETROCHEMICAL/METAL_SHAKE	simple	HyperReal	1.000	128	1		0	/PETROCHEMICAL/Petro_MetalShake[1xPetro_MetalShake.wav@powerplant#63]		0
+1bc112a1	powerplant	PETROCHEMICAL/BOULDER	complex	Powerplays	1.000	128	5	distance:0..1	1	/PETROCHEMICAL/BOULDER1[1xBOULDER1.wav@powerplant#55]	4:FMOD Distortion:2pt:ctl0,4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+1bc112a1	powerplant	SILO/FIRE	simple	Powerplays	1.000	128	1		0	/GENERIC/METAL_FIRE_EXPLOSION[3xMetal_Fire_Exp_01.wav@powerplant#36]		0
+1bc112a1	powerplant	SILO/EXPLODE	complex	Powerplays	1.000	128	4	time:0..5	2	/SILO/SILO_EXPLODE[3xSilo_New_3.1.wav@powerplant#65];/GENERIC/METAL_CRASH[5xMetal_Crash_05.wav@powerplant#7]		0
+1bc112a1	powerplant	SILO/TRAIN_EXPLODE	simple	Powerplays	1.000	128	1		0	/SILO/Silo_Train_Explode_01[1xSilo_Train_Explode_01.wav@powerplant#76]		0
+1bc112a1	powerplant	SILO/TRAIN_LAND1	simple	HyperReal	1.000	128	1		0	/SILO/Silo_Train_Land_01[1xSilo_Train_Land_01.wav@powerplant#79]		0
+1bc112a1	powerplant	SILO/TRAIN_LAND2	simple	HyperReal	1.000	128	1		0	/SILO/Silo_Train_Land_02[1xSilo_Train_Land_02.wav@powerplant#80]		0
+1bc112a1	powerplant	SILO/CONTAINER_ROLL1	simple	HyperReal	1.000	128	1		0	/SILO/Silo_Container_Roll_01[1xSilo_Container_Roll_01.wav@powerplant#68]		0
+1bc112a1	powerplant	SILO/CONTAINER_ROLL2	simple	HyperReal	1.000	128	1		0	/SILO/Silo_Container_Roll_02[1xSilo_Container_Roll_02.wav@powerplant#69]		0
+1bc112a1	powerplant	SILO/CONTAINER_ROLL3	simple	HyperReal	1.000	128	1		0	/SILO/Silo_Container_Roll_03[1xSilo_Container_Roll_03.wav@powerplant#70]		0
+1bc112a1	powerplant	SILO/CONTAINER_ROLL4	simple	HyperReal	1.000	128	1		0	/SILO/Silo_Container_Roll_04[1xSilo_Container_Roll_04.wav@powerplant#71]		0
+1bc112a1	powerplant	SILO/SILO_ROLL1	simple	HyperReal	1.000	128	1		0	/SILO/Silo_Roll_01[1xSilo_Roll_01.wav@powerplant#72]		0
+1bc112a1	powerplant	SILO/SILO_ROLL2	simple	HyperReal	1.000	128	1		0	/SILO/Silo_Roll_02[1xSilo_Roll_02.wav@powerplant#73]		0
+1bc112a1	powerplant	SILO/SILO_ROLL3	simple	HyperReal	1.000	128	1		0	/SILO/Silo_Roll_03[1xSilo_Roll_03.wav@powerplant#74]		0
+1bc112a1	powerplant	SILO/SILO_ROLL4	simple	HyperReal	1.000	128	1		0	/SILO/Silo_Roll_04[1xSilo_Roll_04.wav@powerplant#75]		0
+1bc112a1	powerplant	SILO/TRAIN_HYPER	simple	HyperReal	1.000	128	1		0	/SILO/Silo_Train_Hyper[1xSilo_Train_Hyper_05.wav@powerplant#78]		0
+1bc112a1	powerplant	SILO/TRAIN_HYPER_LFE	simple	HyperReal	1.000	128	1		0	/SILO/Silo_Train_HyperLFE_01[1xSilo_Train_HyperLFE_01.wav@powerplant#77]		0
+1bc112a1	powerplant	SILO/TRAIN_HORN	simple	HyperReal	0.624	128	1		0	/Train_Horn_01[1xTrain_Horn_01.wav@powerplant#81]		0
+1bc112a1	powerplant	TRANSFORMER/EXPLODE	simple	Powerplays	1.000	128	1		0	/PETROCHEMICAL/TRANSFORMER_EXPLODE[1xElectrical_Explosion_02.wav@powerplant#82]		0
+1bc112a1	powerplant	TURBINE/IMAPCT	simple	HyperReal	1.000	128	1		0	/TURBINE/IMPACT[1xImpact.wav@powerplant#85]		0
+1bc112a1	powerplant	TURBINE/DEBRIS	complex	HyperReal	1.000	128	1	param00:0..10	1	/TURBINE/DEBRIS[1xDebris_Placeholder.wav@powerplant#84]		0
+1bc112a1	powerplant	TURBINE/TURBINE_ESCAPE	simple	HyperReal	1.000	128	1		0	/TURBINE/Turbines_Escape[1xTurbines_Escape.wav@powerplant#86]		0
+1bc112a1	powerplant	TURBINE/ALARM_BELL	simple	HyperReal	0.836	128	1		0	/AlarmBell_loop_01[1xAlarmBell_loop_01.wav@powerplant#83]		0
+1bc112a1	powerplant	Test_Sound/Test_Sound	complex	Powerplays	1.000	128	8		1	/Test_Sound/Test_Sound[1xTest_Sound.wav@powerplant#2]		31
+1fe9dcb3	Tonic	Tonic/Engine	complex	PlayerEngine	1.000	128	2	param00:0..1	1			31
+1fe9dcb3	Tonic	Tonic/Dummy	simple	PlayerEngine	1.000	128	1		0	/TestSound[1xTestSound.wav@Tonic#0]		0
+3128ef21	Supercar2_04	Tonic/Supercar2_04	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Supercar2_04_MR2_Flat4_v4[1xSupercar2_04_MR2_Flat4_v4.wav@Supercar2_04#0]		31
+316f64a6	Supercar2_09	Tonic/Supercar2_09	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Supercar2_09_Ferrari[1xSupercar2_09_Ferrari.wav@Supercar2_09#0]		31
+32a569bc	Supercar2_10	Tonic/Supercar2_10	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Supercar2_10_R32[1xSupercar2_10_R32.wav@Supercar2_10#0]		31
+356fa955	Hypercar_03	Tonic/Hypercar_03	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Hypercar_03_Skyline_v3[1xHypercar_03_Skyline_v3.wav@Hypercar_03#0]		31
+357dc0d6	Hypercar_04	Tonic/Hypercar_04	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Hypercar_04_AudiR8_v4[1xHypercar_04_AudiR8_v4.wav@Hypercar_04#0]		31
+3599efd8	Hypercar_06	Tonic/Hypercar_06	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Hypercar_06_Subaru_v1[1xHypercar_06_Subaru_v1.wav@Hypercar_06#0]		31
+35a80759	Hypercar_07	Tonic/Hypercar_07	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Hypercar_07_TVR[1xHypercar_07_TVR.wav@Hypercar_07#0]		31
+39a0711a	Muscle2_05	Tonic/Muscle2_05	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Muscle2_05_65_Mustang_v2[1xMuscle2_05_65_Mustang_v2.wav@Muscle2_05#0]		31
+3cfc0ad7	Muscle2_24	Tonic/Muscle2_24	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Muscle2_24_Corvette_OP_v6[1xMuscle2_24_Corvette_OP_v6.wav@Muscle2_24#0]		31
+3d0a2258	Muscle2_25	Tonic/Muscle2_25	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Muscle2_25_Monaro_Maloo[1xMuscle2_25_Monaro_Maloo.wav@Muscle2_25#0]		31
+417c9921	downtown	AFTERMATH/DISTANT_ALARMS	complex	HyperReal	1.000	128	1	param00:0..20	1	/AFTERMATH/DISTANT_ALARMS[1xDistant_Alarms_02_withloop.wav@downtown#1]		0
+417c9921	downtown	AFTERMATH/ALARM_BELL	simple	HyperReal	1.000	128	1		0	/AlarmBell_loop_01[4xAlarmBell_loop_01.wav@downtown#0]		0
+417c9921	downtown	BOULDER/LARGE_ROLL_LOOP	complex	HyperReal	0.701	128	1	param00:0..1	1	/BOULDER/BOULDER_LARGE_LOOP[1xBoulder_Roll_Large_Loop_02_Shorter.wav@downtown#2]	20:-:2pt:ctl0,12:-:2pt:ctl0	0
+417c9921	downtown	BOULDER/LARGE_ROLL_TIMELINE	complex	HyperReal	1.000	128	1	time:0..1	1	/BOULDER/BOULDER_LARGE_LOOP[1xBoulder_Roll_Large_Loop_02_Shorter.wav@downtown#2]	12:-:4pt:ctl0	0
+417c9921	downtown	BUILDING_BLAST/DEBRIS	simple	HyperReal	0.631	128	1		0	/ROCKFALL_PLACEHOLDER[1xROCKFALL_PLACEHOLDER.wav@downtown#3]		0
+417c9921	downtown	BUILDING_DEMO/EXPLODE_CLOSE	simple	PowerPlays	1.000	128	1		0	/BUILDINGS/BUILDING_EXPLODE[6xExploding_Building_01.wav@downtown#14]		0
+417c9921	downtown	BUILDING_DEMO/EXPLOSION_DISTANT_1	simple	PowerPlays	1.000	128	1		0	/BUILDING_DEMOLITION/Explosion_Distant_01[1xExplosion_Distant_01.2.wav@downtown#5]		0
+417c9921	downtown	BUILDING_DEMO/EXPLOSION_DISTANT_2	simple	PowerPlays	1.000	128	1		0	/BUILDING_DEMOLITION/Explosion_Distant_02[1xExplosion_Distant_02.2.wav@downtown#6]		0
+417c9921	downtown	BUILDING_DEMO/EXPLOSION_DISTANT_3	simple	PowerPlays	1.000	128	1		0	/BUILDING_DEMOLITION/Explosion_Distant_03[1xExplosion_Distant_03.2.wav@downtown#7]		0
+417c9921	downtown	BUILDING_DEMO/EXPLOSION_DISTANT_4	simple	PowerPlays	1.000	128	1		0	/BUILDING_DEMOLITION/Explosion_Distant_04[1xExplosion_Distant_04.2.wav@downtown#8]		0
+417c9921	downtown	BUILDING_DEMO/EXPLOSION_SNAP_1	simple	PowerPlays	0.797	128	1		0	/BUILDING_DEMOLITION/Explosion_Snap_01[1xExplosion_Snap_Glass_2_01.wav@downtown#9]		0
+417c9921	downtown	BUILDING_DEMO/EXPLOSION_SNAP_2	simple	PowerPlays	0.794	128	1		0	/BUILDING_DEMOLITION/Explosion_Snap_02[1xExplosion_Snap_Glass_2_02.wav@downtown#10]		0
+417c9921	downtown	BUILDING_DEMO/EXPLOSION_SNAP_3	simple	PowerPlays	0.794	128	1		0	/BUILDING_DEMOLITION/Explosion_Snap_03[1xExplosion_Snap_Glass_2_03.wav@downtown#11]		0
+417c9921	downtown	BUILDING_DEMO/EXPLOSION_SNAP_4	simple	PowerPlays	0.794	128	1		0	/BUILDING_DEMOLITION/Explosion_Snap_04[1xExplosion_Snap_Glass_2_04.wav@downtown#12]		0
+417c9921	downtown	BUILDING_DEMO/FALLING	simple	HyperReal	1.000	128	1		0	/BUILDING_DEMOLITION/Falling[1xFalling_2.wav@downtown#13]		0
+417c9921	downtown	BUILDING_DEMO/CRASH	simple	HyperReal	1.000	128	1		0	/BUILDING_DEMOLITION/CRASH_1[1xCRASH_2.wav@downtown#4]		0
+417c9921	downtown	BUILDING_EXPLODE/EXPLODE	simple	PowerPlays	1.000	128	4		0	/BUILDINGS/BUILDING_EXPLODE[6xExploding_Building_01.wav@downtown#14]		0
+417c9921	downtown	COLLAPSING_BUILDING/DEBRIS	simple	HyperReal	1.000	128	1		0	/BUILDINGS/COLLAPSING_BUILDING_DEBRIS[1xBuilding_Collapse_V1.1-Debris.wav@downtown#20]		0
+417c9921	downtown	COLLAPSING_BUILDING/EXPLODE	simple	PowerPlays	1.000	128	1		0	/BUILDINGS/COLLAPSING_BUILDING_EXPLODE[2xCOLLAPSING_BUILDING_SMASH.wav@downtown#22]		0
+417c9921	downtown	COLLAPSING_BUILDING/COLLAPSE	simple	PowerPlays	1.000	128	1		0	/BUILDINGS/COLLAPSE[1xCOLLAPSING_BUILDING_SMASH.wav@downtown#22]		0
+417c9921	downtown	CONSTRUCTION_COLLAPSE/1_Close_Primary	simple	HyperReal	1.000	128	1		0	/CONSTRUCTION_COLLAPSE/Construction_Collapse_1_Close_Primary_02[1xConstruction_Collapse_1_Close_Primary_02.wav@downtown#24]		0
+417c9921	downtown	CONSTRUCTION_COLLAPSE/1_Close_Secondary	simple	HyperReal	0.794	128	1		0	/CONSTRUCTION_COLLAPSE/Construction_Collapse_1_Close_Secondary_02[1xConstruction_Collapse_1_Close_Secondary_02.wav@downtown#25]		0
+417c9921	downtown	CONSTRUCTION_COLLAPSE/1_Distant_Primary	simple	HyperReal	1.000	128	1		0	/CONSTRUCTION_COLLAPSE/Construction_Collapse_1_Distant_Primary_02[1xConstruction_Collapse_1_Distant_Primary_02.wav@downtown#26]		0
+417c9921	downtown	CONSTRUCTION_COLLAPSE/1_Distant_Secondary	simple	HyperReal	1.000	128	1		0	/CONSTRUCTION_COLLAPSE/Construction_Collapse_1_Distant_Secondary_02[1xConstruction_Collapse_1_Distant_Secondary_02.wav@downtown#27]		0
+417c9921	downtown	CONSTRUCTION_COLLAPSE/1_LFE	simple	HyperReal	1.000	128	1		0	/CONSTRUCTION_COLLAPSE/Construction_Collapse_1_LFE_02[1xConstruction_Collapse_1_LFE_02.wav@downtown#28]		0
+417c9921	downtown	CONSTRUCTION_COLLAPSE/2_Close_Primary	simple	HyperReal	0.794	128	1		0	/CONSTRUCTION_COLLAPSE/Construction_Collapse_2_Close_Primary_02[1xConstruction_Collapse_2_Close_Primary_02.wav@downtown#29]		0
+417c9921	downtown	CONSTRUCTION_COLLAPSE/2_Close_Secondary	simple	HyperReal	0.794	128	1		0	/CONSTRUCTION_COLLAPSE/Construction_Collapse_2_Close_Secondary_02[1xConstruction_Collapse_2_Close_Secondary_02_Mono.wav@downtown#30]		0
+417c9921	downtown	CONSTRUCTION_COLLAPSE/2_Distant_Primary	simple	HyperReal	1.000	128	1		0	/CONSTRUCTION_COLLAPSE/Construction_Collapse_2_Distant_Primary_02[1xConstruction_Collapse_2_Distant_Primary_02.wav@downtown#31]		0
+417c9921	downtown	CONSTRUCTION_COLLAPSE/2_Distant_Secondary	simple	HyperReal	1.000	128	1		0	/CONSTRUCTION_COLLAPSE/Construction_Collapse_2_Distant_Secondary_02[1xConstruction_Collapse_2_Distant_Secondary_02.wav@downtown#32]		0
+417c9921	downtown	CONSTRUCTION_COLLAPSE/2_LFE	simple	HyperReal	1.000	128	1		0	/CONSTRUCTION_COLLAPSE/Construction_Collapse_2_LFE_02[1xConstruction_Collapse_2_LFE_02.wav@downtown#33]		0
+417c9921	downtown	CONSTRUCTION_COLLAPSE/3_Close_Primary	simple	HyperReal	1.000	128	1		0	/CONSTRUCTION_COLLAPSE/Construction_Collapse_3_Close_Primary_02[1xConstruction_Collapse_3_Close_Primary_02.wav@downtown#34]		0
+417c9921	downtown	CONSTRUCTION_COLLAPSE/3_Close_Secondary	simple	HyperReal	0.794	128	1		0	/CONSTRUCTION_COLLAPSE/Construction_Collapse_3_Close_Secondary_02[1xConstruction_Collapse_3_Close_Secondary_02_Mono.wav@downtown#35]		0
+417c9921	downtown	CONSTRUCTION_COLLAPSE/3_Distant_Primary	simple	HyperReal	1.000	128	1		0	/CONSTRUCTION_COLLAPSE/Construction_Collapse_3_Distant_Primary_02[1xConstruction_Collapse_3_Distant_Primary_02.wav@downtown#36]		0
+417c9921	downtown	CONSTRUCTION_COLLAPSE/3_Distant_Secondary	simple	HyperReal	1.000	128	1		0	/CONSTRUCTION_COLLAPSE/Construction_Collapse_3_Distant_Secondary_02[1xConstruction_Collapse_3_Distant_Secondary_02.wav@downtown#37]		0
+417c9921	downtown	CONSTRUCTION_COLLAPSE/3_LFE	simple	HyperReal	1.000	128	1		0	/CONSTRUCTION_COLLAPSE/Construction_Collapse_3_LFE_02[1xConstruction_Collapse_3_LFE_02.wav@downtown#38]		0
+417c9921	downtown	CONSTRUCTION_COLLAPSE/WRONK	simple	HyperReal	1.000	128	1		0	/SKYSCRAPER/Skyscraper_Wronk[1xSkyscraper_Wronk.wav@downtown#125]		0
+417c9921	downtown	EXPLODING_SHOPS/EXPLODE	complex	PowerPlays	1.000	128	1	distance:0..1	1	/BUILDINGS/SHOP_EXPLODE[1xEXPLODING_SHOP.wav@downtown#39]		0
+417c9921	downtown	EXPLODING_TANKS/EXPLODE	simple	PowerPlays	0.706	128	1		0	/EXP_METAL[3xMetal_Fire_Exp_01.wav@downtown#46]		0
+417c9921	downtown	FOOTBRIDGE/FOOTBRIDGE_L	simple	HyperReal	1.000	128	1		0	/FOOTBRIDGE_L[1xFOOTBRIDGE_V3.wav@downtown#40]		0
+417c9921	downtown	GENERIC/EXPLOSION_BIG	simple	PowerPlays	1.000	128	1		0	/EXPL_1[2xEXPL_1.wav@downtown#41]		0
+417c9921	downtown	GENERIC/DUST	simple	HyperReal	1.000	128	1		0	/DUST[1xDUST_MONO_1.wav@downtown#55]		0
+417c9921	downtown	GENERIC/DEBRIS_GLASS	simple	HyperReal	0.671	128	1		0	/DEBRIS/DEBRIS_GLASS[3xGlass_Debris_Burst_03.wav@downtown#51]		0
+417c9921	downtown	GENERIC/FIREBALL_WHOOSH	simple	PowerPlays	1.000	128	8		0	/FIREBALL_WHOOSH[3xFireball_Whoosh_03.wav@downtown#45]		0
+417c9921	downtown	GENERIC/DEBRIS_RUBBLE	simple	HyperReal	1.000	128	1		0	/DEBRIS/DEBRIS_ROCK[3xRock_Debris_Oneshot_01.wav@downtown#52]		0
+417c9921	downtown	GENERIC/THUNDER_ROLL	simple	HyperReal	1.000	128	1		0	/THUNDER_ROLL[1xDistant_Thunder.wav@downtown#127]		0
+417c9921	downtown	GENERIC/EXPLOSION_ROCk	simple	PowerPlays	1.000	128	6		0	/ROCK_EXPLOSION[4xRock_Exp_Large_01.wav@downtown#118]		0
+417c9921	downtown	GENERIC/EXPLOSION_ROCKGLASS	complex	PowerPlays	1.000	128	6	param00:0..1	2	/ROCK_EXPLOSION[4xRock_Exp_Large_01.wav@downtown#118];/BUILDINGS/GLASS_SMASH[3xGlass_Smash_01.wav@downtown#63]		0
+417c9921	downtown	GENERIC/GLASS_CRASH	complex	HyperReal	1.000	128	1	param00:0..1	2	/DEBRIS/DEBRIS_GLASS[3xGlass_Debris_Burst_03.wav@downtown#51];/BUILDINGS/GLASS_SMASH[3xGlass_Smash_01.wav@downtown#63]		0
+417c9921	downtown	GIRDER/GIRDER_PART_A	simple	HyperReal	1.000	128	1		0	/GIRDER_PART_A[1xGIRDER_PART_A.wav@downtown#57]		0
+417c9921	downtown	GIRDER/GIRDER_PART_B	simple	HyperReal	1.000	128	1		0	/GIRDER_PART_B[1xGIRDER_PART_B_V2.wav@downtown#58]		0
+417c9921	downtown	GIRDER/GIRDER_PART_C	complex	HyperReal	1.000	128	1	distance:0..1	1	/GIRDER_PART_C[1xGIRDER_PART_C.wav@downtown#59]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+417c9921	downtown	GIRDER/CHAIN	simple	HyperReal	1.000	128	1		0	/CHAIN[1xCHAIN.wav@downtown#56]		0
+417c9921	downtown	GIRDER/PIPES	simple	HyperReal	1.000	128	1		0	/PIPES[2xPIPES1.wav@downtown#60]		0
+417c9921	downtown	GIRDER/PIPE2	simple	HyperReal	1.000	128	1		0	/PIPE2[1xPIPE2.wav@downtown#23]		0
+417c9921	downtown	GIRDER/TRUCK	complex	HyperReal	1.000	128	1	distance:0..1	1	/ROAD_EXPLODE/TRUCK[1xTRUCK.wav@downtown#62]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+417c9921	downtown	HELICOPTER_TUNNEL/HELICOPTER_LOOP	complex	HyperReal	0.308	128	1	time:0..1	1	/TUNNEL_POWERPLAY/HELICOPTER_LOOP[1xHelicopter_NuLoop_02Short.wav@downtown#67]	4:BlackRock Flanger:5pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,20:-:5pt:ctl0,4:BlackRock BiQuadBandPass:1pt:ctl0,4:-:6pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,12:-:4pt:ctl0	0
+417c9921	downtown	HELICOPTER_TUNNEL/DEBRIS_1	simple	HyperReal	1.000	128	1		0	/TUNNEL_POWERPLAY/TUNNEL_DEBRIS_1[0x]		0
+417c9921	downtown	HELICOPTER_TUNNEL/DEBRIS_2	simple	HyperReal	1.000	128	1		0	/TUNNEL_POWERPLAY/TUNNEL_DEBRIS_2[0x]		0
+417c9921	downtown	HELICOPTER_TUNNEL/HELICOPTER_RADIO	simple	HyperReal	0.412	128	1		0	/TUNNEL_POWERPLAY/HELICOPTER_RADIO[1xRadio_Chatter_01.wav@downtown#71]		0
+417c9921	downtown	HELICOPTER_TUNNEL/IMPACT_1	simple	HyperReal	1.000	128	1		0	/TUNNEL_POWERPLAY/IMPACT_1[1xImpact_1_01.wav@downtown#68]		0
+417c9921	downtown	HELICOPTER_TUNNEL/IMPACT_2	simple	HyperReal	1.000	128	1		0	/TUNNEL_POWERPLAY/IMPACT_2[1xImpact_2_01.wav@downtown#69]		0
+417c9921	downtown	HELICOPTER_TUNNEL/IMPACT_3	simple	HyperReal	1.000	128	1		0	/TUNNEL_POWERPLAY/IMPACT_3[1xImpact_5.wav@downtown#70]		0
+417c9921	downtown	HELICOPTER_TUNNEL/HELI_CRASH	simple	HyperReal	1.000	128	1		0	/TUNNEL_POWERPLAY/HELI_CRASH[1xHELICOPTER_EXPLOSION 1.wav@downtown#66]		0
+417c9921	downtown	HELICOPTER_TUNNEL/TUNNEL_IMPACT	simple	HyperReal	1.000	128	1		0	/TUNNEL_POWERPLAY/TUNNEL_IMPACT[1xTunnel_Impact.wav@downtown#72]		0
+417c9921	downtown	HELICOPTER_TUNNEL/TUNNEL_RIP	simple	HyperReal	0.745	128	1		0	/TUNNEL_POWERPLAY/BigScrape[1xBigScrape.wav@downtown#73]		0
+417c9921	downtown	HELICOPTER_TUNNEL/COLLAPSE1	simple	HyperReal	1.000	128	1		0	/TUNNEL_POWERPLAY/Collapse_pt1[1xCollapse_pt1.wav@downtown#74]		0
+417c9921	downtown	HELICOPTER_TUNNEL/COLLAPSE2	simple	HyperReal	1.000	128	1		0	/TUNNEL_POWERPLAY/Collapse_pt2[1xCollapse_pt2.wav@downtown#75]		0
+417c9921	downtown	HELICOPTER_TUNNEL/COLLAPSE3	simple	HyperReal	1.000	128	1		0	/TUNNEL_POWERPLAY/Collapse_pt3[1xCollapse_pt3.wav@downtown#76]		0
+417c9921	downtown	HELICOPTER_TUNNEL/COLLAPSE4	simple	HyperReal	1.000	128	1		0	/TUNNEL_POWERPLAY/Collapse_pt4[1xCollapse_pt4.wav@downtown#77]		0
+417c9921	downtown	HELICOPTER_TUNNEL/HELICOPTER_LOOPC	complex	HyperReal	0.308	128	1	time:0..1	1	/TUNNEL_POWERPLAY/HELICOPTER_LOOP[1xHelicopter_NuLoop_02Short.wav@downtown#67]	4:BlackRock Flanger:5pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,20:-:2pt:ctl0,4:BlackRock BiQuadBandPass:1pt:ctl0,4:-:5pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,12:-:4pt:ctl0	0
+417c9921	downtown	PETROL_STATION/EXPLODE	simple	PowerPlays	1.000	128	1		0	/PETROL_STATION/PETROL_STATION_EXPLODE[1xPetrol_Station_01.wav@downtown#78]		0
+417c9921	downtown	PETROL_STATION/SIGN_ROLL	simple	HyperReal	1.000	128	1		0	/PETROL_STATION/SIGN_ROLL[1xPetrol_Station_Sign1_Mono.wav@downtown#79]		0
+417c9921	downtown	PETROL_STATION/SIGN_FALL	simple	HyperReal	1.000	128	1		0	/PETROL_STATION/SIGN_FALL[1xPetrol_Station_SignDrop_Mono.wav@downtown#80]		0
+417c9921	downtown	PIER_EXPLODE/EXPLO_DIST_01	simple	PowerPlays	1.000	128	1		0	/PIER_EXPLOSION/PIER_EXPL_DIST_01[1xPier_Expl_Mixed_01.wav@downtown#83]		0
+417c9921	downtown	PIER_EXPLODE/EXPLO_DIST_02	simple	PowerPlays	1.000	128	1		0	/PIER_EXPLOSION/PIER_EXPLO_DIST_02[1xPier_Expl_Mixed_02.wav@downtown#84]		0
+417c9921	downtown	PIER_EXPLODE/EXPLO_DIST_03	simple	PowerPlays	1.000	128	1		0	/PIER_EXPLOSION/PIER_EXPLO_DIST_03[1xPier_Expl_Mixed_03.wav@downtown#85]		0
+417c9921	downtown	PIER_EXPLODE/EXPLO_DIST_04	simple	PowerPlays	1.000	128	1		0	/PIER_EXPLOSION/PIER_EXPLO_DIST_04[1xPier_Expl_Mixed_04.wav@downtown#86]		0
+417c9921	downtown	PIER_EXPLODE/EXPLO_DIST_05	simple	PowerPlays	1.000	128	1		0	/PIER_EXPLOSION/PIER_EXPLO_DIST_05[1xPier_Expl_Mixed_05.wav@downtown#87]		0
+417c9921	downtown	PIER_EXPLODE/EXPLO_DIST_06	simple	PowerPlays	1.000	128	1		0	/PIER_EXPLOSION/PIER_EXPLO_DIST_06[1xPier_Expl_Mixed_06.wav@downtown#88]		0
+417c9921	downtown	PIER_EXPLODE/EXPLO_DIST_07	simple	PowerPlays	1.000	128	1		0	/PIER_EXPLOSION/PIER_EXPLO_DIST_07[1xPier_Expl_Mixed_07.wav@downtown#89]		0
+417c9921	downtown	PIER_EXPLODE/EXPLO_DIST_08	simple	PowerPlays	1.000	128	1		0	/PIER_EXPLOSION/PIER_EXPLO_DIST_08[1xPier_Expl_Mixed_08.wav@downtown#90]		0
+417c9921	downtown	PIER_EXPLODE/EXPLO_DIST_09	simple	PowerPlays	1.000	128	1		0	/PIER_EXPLOSION/PIER_EXPLO_DIST_09[1xPier_Expl_Mixed_09.wav@downtown#91]		0
+417c9921	downtown	PIER_EXPLODE/EXPLO_DIST_10	simple	PowerPlays	1.000	128	1		0	/PIER_EXPLOSION/PIER_EXPLO_DIST_10[1xPier_Expl_Distant_10.wav@downtown#82]		0
+417c9921	downtown	PIER_EXPLODE/EXPLO_DIST_FINAL	simple	PowerPlays	1.000	128	1		0	/PIER_EXPLOSION/PIER_EXPLO_DIST_FINAL[1xPier_Expl_Mixed_Final.wav@downtown#92]		0
+417c9921	downtown	PIER_EXPLODE/RUMBLE	simple	HyperReal	1.000	128	1		0	/PIER_EXPLOSION/Pier_ExplRumble[1xPier_ExplRumble.wav@downtown#81]		0
+417c9921	downtown	REVERSING_TRUCK/ENGINE_REVERSE	simple	HyperReal	1.000	128	1		0	/REVERSING_TRUCK/REVERSING_TRUCK_ENGINE_REV[1xTruck_Reverse_Engine_Mono.wav@downtown#96]		0
+417c9921	downtown	REVERSING_TRUCK/ENGINE_FORWARDS	simple	HyperReal	1.000	128	1		0	/REVERSING_TRUCK/REVERSING_TRUCK_ENGINE_FWD[1xTruck_Reverse_Engine_Forwards_Mono.wav@downtown#95]		0
+417c9921	downtown	REVERSING_TRUCK/TIP_UP	simple	HyperReal	1.000	128	1		0	/REVERSING_TRUCK/REVERSING_TRUCK_TIPUP[1xTruck_Tip_Up_Mono.wav@downtown#98]		0
+417c9921	downtown	REVERSING_TRUCK/TIP_DOWN	simple	HyperReal	1.000	128	1		0	/REVERSING_TRUCK/REVERSING_TRUCK_TIPDWN[1xTruck_Tip_Down_Mono.wav@downtown#97]		0
+417c9921	downtown	REVERSING_TRUCK/REVERSE_BEEP	simple	HyperReal	1.000	128	1		0	/REVERSING_TRUCK/REVERSING_TRUCK_BEEP[1xTruck_Reverse_Beep_Loop.wav@downtown#94]		0
+417c9921	downtown	REVERSING_TRUCK/OIL_DRUM_ASLOOP	simple	HyperReal	1.000	128	1		0	/REVERSING_TRUCK/OIL_DRUM_ASLOOP[1xOil_Drum_ASLoop_02.wav@downtown#93]		0
+417c9921	downtown	ROAD_EXPLODE/ROAD_HYPER_REAL	simple	HyperReal	1.000	128	1		0	/ROAD_EXPLODE/Road_Bending_New_HyperReal_01[1xRoad_Bending_New_HyperReal_02.wav@downtown#109]		0
+417c9921	downtown	ROAD_EXPLODE/ROAD_TAIL	simple	HyperReal	1.000	128	1		0	/ROAD_EXPLODE/TAIL[1xRoad_Explode_Tail_01.wav@downtown#111]		0
+417c9921	downtown	ROAD_EXPLODE/EXPLODE	simple	PowerPlays	1.000	128	1		0	/ROAD_EXPLODE/EXPLODE[1xRoad_Explode_InitialExplo_01.wav@downtown#110]		0
+417c9921	downtown	ROAD_EXPLODE/TRUCK1	simple	HyperReal	1.000	128	1		0	/ROAD_EXPLODE/TRUCK1[1xTRUCK1.wav@downtown#113]		0
+417c9921	downtown	ROAD_EXPLODE/TRUCK2	simple	HyperReal	1.000	128	1		0	/ROAD_EXPLODE/TRUCK2[1xTRUCK2.wav@downtown#114]		0
+417c9921	downtown	ROAD_EXPLODE/TRUCK_IMPACT	simple	HyperReal	1.000	128	4		0	/ROAD_EXPLODE/TRUCK_IMPACT[4xTruck_Land_01.wav@downtown#115]		0
+417c9921	downtown	ROAD_EXPLODE/TRUCK_IMPACT_HYPERREAL	simple	HyperReal	1.000	128	1		0	/ROAD_EXPLODE/TRUCK_IMPACT_HYPER_REAL[1xTruck_Land_HyperReal_01.wav@downtown#116]		0
+417c9921	downtown	ROAD_EXPLODE/TRUCK_IMPACT_HYPER_LFE	simple	HyperReal	1.000	128	1		0	/ROAD_EXPLODE/TRUCK_IMPACT_HYPER_LFE[1xTruck_Land_LFE_01.wav@downtown#117]		0
+417c9921	downtown	ROAD_EXPLODE/TRUCK_INCOMING	simple	HyperReal	1.000	128	1		0	/ROAD_EXPLODE/TRUCK_INCOMING[1xRoad_Explode_TruckIncoming_01.wav@downtown#112]		0
+417c9921	downtown	ROAD_EXPLODE/EXPLOSION_HYPER	simple	PowerPlays	1.000	128	10		0	/ROAD_EXPLODE/Explosion_Hyper_01[10xExplosion_Hyper_01.wav@downtown#99]		0
+417c9921	downtown	SKYSCRAPER/INITIAL_EXPLOSION	simple	HyperReal	0.708	128	1		0	/SKYSCRAPER/SKYSCRAPER_INITIAL_EXPLOSION[1xSkyscraper_Explosion_New_01.wav@downtown#123]		0
+417c9921	downtown	SKYSCRAPER/FALLING	simple	HyperReal	1.000	128	1		0	/SKYSCRAPER/SKYSCRAPER_FALLING[1xTower_Falling_V3.wav@downtown#126]		0
+417c9921	downtown	SKYSCRAPER/IMPACT	simple	HyperReal	1.000	128	1		0	/SKYSCRAPER/SKYSCRAPER_FALL[1xSkyscraper_Crash_New_02.wav@downtown#122]		0
+417c9921	downtown	SKYSCRAPER/WRONK	simple	HyperReal	1.000	128	1		0	/SKYSCRAPER/Skyscraper_Wronk[1xSkyscraper_Wronk.wav@downtown#125]		0
+417c9921	downtown	SKYSCRAPER/HYPERREAL	simple	HyperReal	1.000	128	1		0	/SKYSCRAPER/Skyscraper_HyperrealFall[1xSkyscraper_HyperrealFall.wav@downtown#124]		0
+417c9921	downtown	TRAIN_DERAILMENT/TRAIN_INCOMING	simple	HyperReal	1.000	128	1		0	/TRAIN_DERAIL/TRAIN_INCOMING[1xTrain_Incoming_All_01.wav@downtown#132]		0
+417c9921	downtown	TRAIN_DERAILMENT/BRIDGE_COLLAPSE_CLOSE	complex	HyperReal	1.000	128	1		1			0
+417c9921	downtown	TRAIN_DERAILMENT/BRIDGE_COLLAPSE_TAIL	complex	HyperReal	1.000	128	1		1			0
+417c9921	downtown	TRAIN_DERAILMENT/EXPLO_D1	simple	PowerPlays	1.000	128	1		0	/TRAIN_DERAIL/EXPLO_D_1[1xExplosion_Dist_01.wav@downtown#128]		0
+417c9921	downtown	TRAIN_DERAILMENT/EXPLO_D2	simple	PowerPlays	1.000	128	1		0	/TRAIN_DERAIL/EXPLO_D_2[1xExplosion_Dist_02.wav@downtown#129]		0
+417c9921	downtown	TRAIN_DERAILMENT/EXPLO_D3	simple	PowerPlays	1.000	128	1		0	/TRAIN_DERAIL/EXPLO_D_3[1xExplosion_Dist_03.wav@downtown#130]		0
+417c9921	downtown	TRAIN_DERAILMENT/EXPLO_D4	simple	PowerPlays	1.000	128	1		0	/TRAIN_DERAIL/EXPLO_D_1[1xExplosion_Dist_01.wav@downtown#128]		0
+417c9921	downtown	TRAIN_DERAILMENT/EXPLO_D5	simple	PowerPlays	1.000	128	1		0	/TRAIN_DERAIL/EXPLO_D_3[1xExplosion_Dist_03.wav@downtown#130]		0
+417c9921	downtown	TRAIN_DERAILMENT/LFE_WOBBLE	simple	HyperReal	1.000	128	1		0	/TRAIN_DERAIL/LFE_Wobble[1xLFE_Wobble.wav@downtown#131]		0
+417c9921	downtown	TRAIN_DERAILMENT/HYPER	simple	HyperReal	1.000	128	1		0	/TRAIN_DERAIL/Train_derailment_Hyper[1xTrain_derailment_Hyper.wav@downtown#133]		0
+417c9921	downtown	TRAIN_DERAILMENT/IMPACT2	simple	HyperReal	1.000	128	1		0	/GIRDER_PART_B[1xGIRDER_PART_B_V2.wav@downtown#58]		0
+417c9921	downtown	TRAIN_DERAILMENT/IMPACT3	complex	HyperReal	1.000	128	1	distance:0..1	1	/GIRDER_PART_C[1xGIRDER_PART_C.wav@downtown#59]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+417c9921	downtown	WRECKING_BALL/BUILDING_SMASH	simple	PowerPlays	1.000	128	1		0	/Building_Smash_Big_01[1xBuilding_Smash_Big_01.wav@downtown#134]		0
+417c9921	downtown	WRECKING_BALL/CRANE_MOVE	simple	HyperReal	1.000	128	1		0	/Crane_Move[1xCrane_Move.wav@downtown#135]		0
+46a9936d	docks_Streamed	GENERIC/INTRO	simple	Ambience	0.708	128	2		0	/Intro_Docks[1xIntro_Docks.wav@docks_Streamed#9]		0
+46a9936d	docks_Streamed	AMBIENCE/GENERAL_AMBIENCE_AFTERNOON	complex	Ambience	0.794	128	1	time:0..1	1	/AMBIENCE/GENERAL_AMBIENCE_AFTERNOON[1xdocks general ambience afternoon.wav@docks_Streamed#3]		0
+46a9936d	docks_Streamed	AMBIENCE/FERRY_ENGINE	simple	Spot_Ambience	1.000	128	1		0	/AMBIENCE/FERRY_ENGINE[1xferry engine loop.wav@docks_Streamed#4]		0
+46a9936d	docks_Streamed	AMBIENCE/WIND	simple	Spot_Ambience	1.000	128	1		0	/AMBIENCE/WIND[1xwind loop.wav@docks_Streamed#8]		0
+46a9936d	docks_Streamed	AMBIENCE/BOAT_CREAKING	simple	Spot_Ambience	1.000	128	1		0	/AMBIENCE/BOAT_CREAKING[1xboat creaking.wav@docks_Streamed#0]		0
+46a9936d	docks_Streamed	AMBIENCE/TUNNEL	simple	Spot_Ambience	1.000	128	1		0	/AMBIENCE/TUNNEL[1xtunnel ambience loop.wav@docks_Streamed#7]		0
+46a9936d	docks_Streamed	AMBIENCE/BOAT	simple	Spot_Ambience	1.000	128	1		0	/AMBIENCE/BOAT[1xboat.wav@docks_Streamed#1]		0
+46a9936d	docks_Streamed	AMBIENCE/BRIDGE_CREAKING	simple	Spot_Ambience	1.000	128	1		0	/AMBIENCE/BRIDGE_CREAKING[1xbridge creaking.wav@docks_Streamed#2]		0
+46a9936d	docks_Streamed	AMBIENCE/HELICOPTER1	simple	Spot_Ambience	1.000	128	1		0	/AMBIENCE/HELICOPTER1[1xhelicopter loop.wav@docks_Streamed#6]		0
+46a9936d	docks_Streamed	AMBIENCE/HELICOPTER2	simple	Spot_Ambience	1.000	128	1		0	/AMBIENCE/HELICOPTER2[1xhelicopter loop 2.wav@docks_Streamed#5]		0
+46a9936d	docks_Streamed	JUMP/JUMP	simple	HyperReal	1.000	128	1		0	/JUMP[1xjump4.wav@docks_Streamed#10]		0
+46a9936d	docks_Streamed	JUMP/LAND	complex	HyperReal	1.000	128	1	proximity:0..1	1	/LAND[1xland loop.wav@docks_Streamed#12]	12:-:3pt:ctl0,20:-:2pt:ctl0	0
+46a9936d	docks_Streamed	JUMP/JUMP_SMALL	simple	HyperReal	1.000	128	1		0	/JUMP_SMALL[1xjump4_small.wav@docks_Streamed#11]		0
+56962ed7	Scrapes	Looping/Sparks	complex	Collisions	0.708	128	1	Scrape:0..1	1	/Scrape_Loop_Bounced[1xScrape_Loop_Bounced.wav@Scrapes#0]	12:-:3pt:ctl0	35
+58685ccd	Generic_LFE	LFE/PLAYER_IMPACT	simple	Camera	1.000	128	1		0	/LFE/LFE_THUMP_SHORT[1xLFE_ShortThump.wav@Generic_LFE#6]		0
+58685ccd	Generic_LFE	LFE/PLAYER_LAND	simple	Collisions	1.000	128	1		0	/LFE/LFE_DEEP_HIT[2xLFE_VeryLowShortHit2.wav@Generic_LFE#10]		0
+58685ccd	Generic_LFE	LFE/PLAYER_CRASH	simple	Camera	1.000	128	1		0	/LFE/LFE_DROP_DEEP[1xLFE_VeryDeepBassdrop.wav@Generic_LFE#8]		0
+58685ccd	Generic_LFE	LFE/EXPLOSION_SMALL	simple	Powerplays	1.000	128	1		0	/LFE/LFE_SHORT_THUMP_EXP[1xLFE_ShortThump3.wav@Generic_LFE#7]		0
+58685ccd	Generic_LFE	LFE/EXPLOSION_MED	simple	Powerplays	1.000	128	1		0	/LFE/LFE_KICK[1xLFE_Kick.wav@Generic_LFE#1]		0
+58685ccd	Generic_LFE	LFE/EXPLOSION_BIG	simple	Powerplays	1.000	128	0		0	/LFE/LFE_DROP_MED[1xLFE_MedBassdrop.wav@Generic_LFE#3]		0
+58685ccd	Generic_LFE	LFE/EXPLOSION_VERYBIG	simple	Powerplays	1.000	128	1		0	/LFE/LFE_DeepExplosion[1xLFE_DeepExplosion2.wav@Generic_LFE#0]		0
+58685ccd	Generic_LFE	LFE/RUMBLE_LOOP	simple	Powerplays	1.000	128	1		0	/LFE/LFE_RumbleLoop[1xLFE_RumbleLoop.wav@Generic_LFE#5]		0
+58685ccd	Generic_LFE	LFE/WHOMP_SHORT	simple	Powerplays	1.000	128	1		0	/LFE/LFE_WHOMP[1xLFE_Whomp.wav@Generic_LFE#11]		0
+58685ccd	Generic_LFE	LFE/WHOMP_MED	simple	Powerplays	1.000	128	1		0	/LFE/LFE_WHOMP_MED[1xLFE_MedWhomp.wav@Generic_LFE#4]		0
+58685ccd	Generic_LFE	LFE/BASS_DROP_LONG	simple	Powerplays	1.000	128	1		0	/LFE/LFE_DROP_LONG[1xLFE_LongBassdrop.wav@Generic_LFE#2]		0
+58685ccd	Generic_LFE	LFE/BASS_DROP_TIMELINE	complex	HyperReal	1.000	128	1	time:0..1	1	/VLongBassDrop[1xVLongBassDrop.wav@Generic_LFE#12]	12:-:2pt:ctl0	0
+58685ccd	Generic_LFE	LFE/BASS_SINE_TIMELINE	complex	HyperReal	1.000	128	1	time:0..1	1	/Sine_70_0[1xosc70]	12:-:4pt:ctl0,20:-:2pt:ctl0	0
+6027cc2f	powerplant_Streamed	AMBIENCE/GENERAL_AMBIENCE_AFTERNOON	simple	Ambience	0.546	128	1		0	/AMBIENCE/GENERAL_AMBIENCE_AFTERNOON[1xPowerplantambienceloop.wav@powerplant_Streamed#0]		0
+6027cc2f	powerplant_Streamed	AMBIENCE/MACHINERY	simple	Spot_Ambience	1.000	128	1		0	/AMBIENCE/MACHINERY[1xmachinery.wav@powerplant_Streamed#1]		0
+6fe59a7d	Collision	Generic/Generic	complex	Collisions	1.000	128	5	size:0..1	2	/CAR_TO_ENVIRONMENT/CAR_TO_ENVIRONMENT_SMALL[5xNewSmall_01.wav@Collision#36];/CAR_TO_ENVIRONMENT/CAR_TO_ENVIRONMENT_MEDIUM[4xNewMedium_02.wav@Collision#33];/CAR_TO_ENVIRONMENT/CAR_TO_ENVIRONMENT_LARGE[5xlarge1.wav@Collision#42]	12:-:3pt:ctl0,12:-:3pt:ctl0	31
+6fe59a7d	Collision	Generic/ObjectHit	complex	Collisions	0.794	128	5	size:0..1	1	/CAR_TO_OBJECT/CAR_TO_OBJECT_GENERIC[4xgeneric_small 3.wav@Collision#46]		31
+6fe59a7d	Collision	Generic/CarHit	complex	Collisions	1.000	128	2	size:0..1	2	/CAR_TO_CAR/CAR_TO_CAR_SMALL[5xsmall1.wav@Collision#27];/CAR_TO_CAR/CAR_TO_CAR_LARGE[5xlarge1.wav@Collision#22];/CAR_TO_ENVIRONMENT/CAR_TO_ENVIRONMENT_SMALL[5xNewSmall_01.wav@Collision#36]	12:-:4pt:ctl0,12:-:2pt:ctl0	31
+6fe59a7d	Collision	GenericCrashCam/Generic	complex	Camera	0.841	128	5	size:0..1	1	/CRASHCAM/CRASH_COLLISION[3xCRASH_COLLISION_2.wav@Collision#51]		31
+6fe59a7d	Collision	GenericCrashCam/ObjectHit	complex	Camera	0.355	128	5	size:0..1	1	/CAR_TO_OBJECT/CAR_TO_OBJECT_GENERIC[4xgeneric_small 3.wav@Collision#46]	12:-:2pt:ctl0	31
+6fe59a7d	Collision	GenericCrashCam/CarHit	complex	Camera	1.000	128	2	size:0..1	1	/CAR_TO_CAR/CAR_TO_CAR_SMALL[5xsmall1.wav@Collision#27];/CAR_TO_CAR/CAR_TO_CAR_LARGE[5xlarge1.wav@Collision#22]	12:-:3pt:ctl0	31
+6fe59a7d	Collision	CPUCars/TakeDownCPUCar	complex	Camera	1.000	128	5	size:0..1	1	/Takedown/TAKEDOWN_1[1xTAKEDOWN_A.wav@Collision#53]		31
+6fe59a7d	Collision	Breakables/PLASTIC_CONE	simple	Collisions	0.708	128	10		0	/BREAKABLES/PLASTIC_CONE[4xplastic cone 1.wav@Collision#13]		0
+6fe59a7d	Collision	Breakables/METAL_POST	simple	Collisions	0.562	128	3		0	/BREAKABLES/METAL_POST[4xmetal lamp post 2.wav@Collision#6]		0
+6fe59a7d	Collision	Breakables/WOOD_LARGE	simple	Collisions	0.794	128	5		0	/BREAKABLES/WOOD_LARGE[3xwood large 1.wav@Collision#19]		0
+6fe59a7d	Collision	Breakables/WOOD_BARRIER	simple	Collisions	0.708	128	4		0	/BREAKABLES/WOOD_SMALL[2xwood barrier 1.wav@Collision#17]		0
+6fe59a7d	Collision	Breakables/METAL_FENCE	simple	Collisions	0.631	128	4		0	/BREAKABLES/METAL_FENCE[2xmetal fence 1.wav@Collision#4]		0
+6fe59a7d	Collision	Breakables/METAL_LARGE	simple	Collisions	0.708	128	5		0	/BREAKABLES/METAL_LARGE[1xmetal large 1.wav@Collision#10]		0
+6fe59a7d	Collision	Breakables/METAL_SMALL	simple	Collisions	0.794	128	5		0	/BREAKABLES/METAL_SMALL[2xmetal small 2.wav@Collision#11]		0
+6fe59a7d	Collision	Breakables/METAL_BARREL	simple	Collisions	0.501	128	5		0	/BREAKABLES/METAL_BARREL[2xmetal barrel 1.wav@Collision#0]		0
+6fe59a7d	Collision	Breakables/METAL_BIN	simple	Collisions	0.501	128	5		0	/BREAKABLES/METAL_BIN[2xmetal bin 1.wav@Collision#2]		0
+6fe59a7d	Collision	Breakables/WOOD_SMALL	simple	Collisions	0.794	128	5		0	/BREAKABLES/WOOD_SMALL[2xwood barrier 1.wav@Collision#17]		0
+7820a37f	Debug	Debug/OneShotSound	complex	music	1.000	128	2		1	/TestSound[1xTestSound.wav@Debug#0]		31
+7820a37f	Debug	Debug/LoopingSound	complex	music	1.000	128	2		1	/TestSound[1xTestSound.wav@Debug#0]		31
+7820a37f	Debug	Debug/3D Sound	complex	music	1.000	128	1		1	/Sine_440_0[1xosc440]		31
+82697a2c	Muscle_03	Tonic/Muscle_03	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Muscle_03_Bullitt[1xMuscle_03_Bullitt.wav@Muscle_03#0]		31
+8285a92e	Muscle_05	Tonic/Muscle_05	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Muscle_05_65_Mustang_v2[1xMuscle_05_65_Mustang_v2.wav@Muscle_05#0]		31
+82afefb1	Muscle_08	Tonic/Muscle_08	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Muscle_08_Corvette_C6_v3[1xMuscle_08_Corvette_C6_v3.wav@Muscle_08#0]		31
+842c6a4c	Muscle_14	Tonic/Muscle_14	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Muscle_14_Corvette_OP_v4[1xMuscle_14_Corvette_OP_v4.wav@Muscle_14#0]		31
+85c513e9	Muscle_22	Tonic/Muscle_22	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Muscle_22_Vantage_v4[1xMuscle_22_Vantage_v4.wav@Muscle_22#0]		31
+85e142eb	Muscle_24	Tonic/Muscle_24	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Muscle_24_Corvette_OP_v6[1xMuscle_24_Corvette_OP_v6.wav@Muscle_24#0]		31
+85ef5a6c	Muscle_25	Tonic/Muscle_25	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Muscle_25_Monaro_Maloo[1xMuscle_25_Monaro_Maloo.wav@Muscle_25#0]		31
+88c1c8b9	nem_helicopter	Helicopter/Helicopter	complex	HyperReal	0.224	128	2	distance:0..1	2	/Chopper_Loop_02[1xChopper_Loop_05.wav@nem_helicopter#0];/Helicopter very close[1xChopper_Loop_05_veryclose.wav@nem_helicopter#1]	12:-:3pt:ctl0,4:BlackRock Flanger:4pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,20:-:4pt:ctl0,4:FMOD Lowpass Simple:2pt:ctl0,4:BlackRock Saturator:1pt:ctl0,4:-:1pt:ctl0,4:-:3pt:ctl0,4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:4pt:ctl0,4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:3pt:ctl0,12:-:6pt:ctl0	31
+88c1c8b9	nem_helicopter	Helicopter/Missile_hit	simple	Powerplays	1.000	128	3		0	/Missile_hit[7xMissile_Explosion_05.wav@nem_helicopter#23]		0
+88c1c8b9	nem_helicopter	Helicopter/Missile_incoming	complex	Powerplays	0.501	128	5	param01:0..1	1	/Missile_incoming[6xmissile incoming 1.wav@nem_helicopter#8]	4:BlackRock Flanger:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0	0
+88c1c8b9	nem_helicopter	Helicopter/Helicopter_hit	complex	Powerplays	1.000	128	1		2	/HelicopterHit[1xhelicopter hit 3.wav@nem_helicopter#6];/HelicopterDestroy[1xhelicopter hit moan.wav@nem_helicopter#7]		0
+88c1c8b9	nem_helicopter	Helicopter/HelicopterDamageStates	complex	HyperReal	0.706	128	1	DamageState:0..1,distance:0..1	3	/damage loop 2[1xdamage loop 2.wav@nem_helicopter#3];/damage loop 3[1xdamage loop 3.wav@nem_helicopter#4];/damage loop 4[1xdamage loop 4.wav@nem_helicopter#5]	12:-:3pt:ctl0,12:-:3pt:ctl0,12:-:2pt:ctl1	0
+88c1c8b9	nem_helicopter	Helicopter/Helicopter_overhead	complex	HyperReal	1.000	128	1	time:0..10	1	/helicopter overhead[1xChopper_Passoverhead_02.wav@nem_helicopter#2]		0
+88c1c8b9	nem_helicopter	Helicopter/Missile_1_Return	complex	Powerplays	0.794	128	5	param01:0..1	1	/Missile_Return[1xmissile return.wav@nem_helicopter#16]		0
+88c1c8b9	nem_helicopter	Helicopter/Missile_4_Return	complex	Powerplays	0.794	128	5	param01:0..1	1	/Missile_Return[1xmissile return.wav@nem_helicopter#16]		0
+88c1c8b9	nem_helicopter	Helicopter/Helicopter_destroy	simple	Powerplays	1.000	128	1		0	/HelicopterDestroy[1xhelicopter hit moan.wav@nem_helicopter#7]		0
+88c1c8b9	nem_helicopter	HUD/missile_locking	simple	HUD	0.316	128	1		0	/locking[1xmissile locking.wav@nem_helicopter#15]		0
+88c1c8b9	nem_helicopter	HUD/missile_locked	simple	HUD	0.316	128	1		0	/locked[1xmissile locked.wav@nem_helicopter#14]		0
+89f36259	end	Truck/Horns	complex	HyperReal	1.000	128	8		1	/horns[1xhorn1.wav@end#3]		31
+89f36259	end	SILO/FIRE	simple	Powerplays	1.000	128	1		0	/GENERIC/METAL_FIRE_EXPLOSION[3xMetal_Fire_Exp_01.wav@end#0]		0
+89f36259	end	SILO/EXPLODE	complex	Powerplays	1.000	128	4	time:0..5	2	/SILO/SILO_EXPLODE[3xSilo_New_3.1.wav@end#6];/GENERIC/METAL_CRASH[2xMetal_Crash_01.wav@end#4]		0
+8a742b25	Supercar_04	Tonic/Supercar_04	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Supercar_04_MR2_Flat4_v4[1xSupercar_04_MR2_Flat4_v4.wav@Supercar_04#0]		31
+8a9e71a8	Supercar_07	Tonic/Supercar_07	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Supercar_07_Ferrari_v4[1xSupercar_07_Ferrari_v4.wav@Supercar_07#0]		31
+8aac8929	Supercar_08	Tonic/Supercar_08	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Supercar_08_Focus[1xSupercar_08_Focus.wav@Supercar_08#0]		31
+8abaa0aa	Supercar_09	Tonic/Supercar_09	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Supercar_09_Ferrari[1xSupercar_09_Ferrari.wav@Supercar_09#0]		31
+8bf0a5c0	Supercar_10	Tonic/Supercar_10	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Supercar_10_R32[1xSupercar_10_R32.wav@Supercar_10#0]		31
+8bfebd41	Supercar_11	Tonic/Supercar_11	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Supercar_11_Focus[1xSupercar_11_Focus.wav@Supercar_11#0]		31
+94d3a3b3	Surface	Gravel/Tyre_Right	complex	Surfaces	0.701	128	4	Skid:0..1,WheelSpin:0..1,Speed:0..150,Lockup:0..1,Peel:0..1	3	/GRAVEL/Gravel_Main_Right[1xgravel main loop_right.wav@Surface#10];/GRAVEL/Gravel_Skid_Right[1xgravel skid 2_right.wav@Surface#12];/GRAVEL/Gravel_Spray_Right[1xgravel spray 2_right.wav@Surface#14]	12:-:2pt:ctl0,12:-:2pt:ctl2,4:FMOD Highpass:2pt:ctl0,4:-:1pt:ctl0,20:-:2pt:ctl2,20:-:3pt:ctl0,12:-:2pt:ctl4,12:-:3pt:ctl0,20:-:2pt:ctl0,12:-:4pt:ctl2,12:-:2pt:ctl0,20:-:2pt:ctl0,12:-:3pt:ctl4,20:-:2pt:ctl4	31
+94d3a3b3	Surface	Gravel/Tyre_Left	complex	Surfaces	0.701	128	4	Skid:0..1,WheelSpin:0..1,Speed:0..150,Lockup:0..1,Peel:0..1	3	/GRAVEL/Gravel_Main_Left[1xgravel main loop_left.wav@Surface#9];/GRAVEL/Gravel_Skid_Left[1xgravel skid 2_left.wav@Surface#11];/GRAVEL/Gravel_Spray_Left[1xgravel spray 2_left.wav@Surface#13]	12:-:2pt:ctl0,12:-:2pt:ctl2,4:FMOD Highpass:2pt:ctl0,4:-:1pt:ctl0,20:-:2pt:ctl2,20:-:3pt:ctl0,12:-:2pt:ctl4,12:-:3pt:ctl0,20:-:2pt:ctl0,12:-:4pt:ctl2,12:-:2pt:ctl0,20:-:2pt:ctl0,12:-:3pt:ctl4,20:-:2pt:ctl4	31
+94d3a3b3	Surface	Gravel/Exit_Right	complex	Surfaces	1.000	128	1	speed:0..150	1	/GRAVEL/Exit_Gravel[7xexit gravel 1.wav@Surface#2]	12:-:2pt:ctl0	0
+94d3a3b3	Surface	Gravel/Exit_Left	complex	Surfaces	1.000	128	1	speed:0..150	1	/GRAVEL/Exit_Gravel[7xexit gravel 1.wav@Surface#2]	12:-:2pt:ctl0	0
+94d3a3b3	Surface	Water/Tyre_Right	complex	Surfaces	1.000	128	4	Skid:0..1,WheelSpin:0..1,Speed:0..150,Lockup:0..1,Peel:0..1	3	/WATER/Water_Main[1xwater_loop.wav@Surface#42];/WATER/Enter_Water[3xinto water 2.wav@Surface#38];/WATER/Water_Spray[1xspray loop.wav@Surface#41]	12:-:2pt:ctl0,12:-:2pt:ctl2,20:-:2pt:ctl2,20:-:2pt:ctl0,4:FMOD Highpass:2pt:ctl0,4:-:1pt:ctl0,12:-:3pt:ctl2,12:-:4pt:ctl2,12:-:3pt:ctl0	31
+94d3a3b3	Surface	Water/Tyre_Left	complex	Surfaces	1.000	128	4	Skid:0..1,WheelSpin:0..1,Speed:0..150,Lockup:0..1,Peel:0..1	3	/WATER/Water_Main[1xwater_loop.wav@Surface#42];/WATER/Enter_Water[3xinto water 2.wav@Surface#38];/WATER/Water_Spray[1xspray loop.wav@Surface#41]	12:-:2pt:ctl0,12:-:2pt:ctl2,20:-:2pt:ctl2,20:-:2pt:ctl0,4:FMOD Highpass:2pt:ctl0,4:-:1pt:ctl0,12:-:3pt:ctl2,12:-:4pt:ctl2,12:-:3pt:ctl0	31
+94d3a3b3	Surface	Water/Exit_Left	complex	Surfaces	1.000	128	1	speed:0..150	1		12:-:2pt:ctl0	0
+94d3a3b3	Surface	Water/Exit_Right	complex	Surfaces	1.000	128	1	speed:0..150	1		12:-:2pt:ctl0	0
+94d3a3b3	Surface	Tarmac/Tyre_Right	complex	Surfaces	0.473	0	4	Skid:0..1,WheelSpin:0..1,Speed:0..150,Lockup:0..1,Peel:0..1	3	/TARMAC/Skidloop_Med_03[1xSkidloop_Med_03.wav@Surface#1];/TARMAC/Long_Low_01[1xLong_Low_01.wav@Surface#23];/TARMAC/DryTarmac_WheelSpin1[1xDryTarmac_WheelSpin1.wav@Surface#24]	12:-:3pt:ctl4,20:-:2pt:ctl4,12:-:2pt:ctl0,12:-:3pt:ctl2,12:-:2pt:ctl0,20:-:2pt:ctl0,12:-:2pt:ctl2,4:FMOD Distortion:2pt:ctl0,12:-:4pt:ctl1,20:-:2pt:ctl1,12:-:2pt:ctl0	31
+94d3a3b3	Surface	Tarmac/Tyre_Left	complex	Surfaces	0.473	0	4	Skid:0..1,WheelSpin:0..1,Speed:0..150,Lockup:0..1,Peel:0..1	3	/TARMAC/Skidloop_Med_02[1xSkidloop_Med_02.wav@Surface#0];/TARMAC/Long_Low_01[1xLong_Low_01.wav@Surface#23];/TARMAC/DryTarmac_WheelSpin1[1xDryTarmac_WheelSpin1.wav@Surface#24]	12:-:3pt:ctl4,20:-:2pt:ctl4,12:-:2pt:ctl0,12:-:3pt:ctl2,12:-:2pt:ctl0,20:-:2pt:ctl0,12:-:2pt:ctl2,4:FMOD Distortion:2pt:ctl0,12:-:4pt:ctl1,20:-:2pt:ctl1,12:-:2pt:ctl0	31
+94d3a3b3	Surface	Landing/LandImpact	complex	Collisions	1.000	64	2	size:0..1	1	/Landing_Medium[4xLANDING_A.wav@Surface#15];/Landing_Large[4xLANDING_E.wav@Surface#19]	12:-:4pt:ctl0	31
+94d3a3b3	Surface	TRIGGER_SURFACES/METAL_BRIDGE	complex	Surfaces	0.631	128	1	velocity:0..1	1	/Trigger Surfaces/METAL_BRIDGE[1xmetal bridge 2.wav@Surface#35]	20:-:2pt:ctl0,12:-:2pt:ctl0	0
+94d3a3b3	Surface	TRIGGER_SURFACES/METAL_BOAT	complex	Surfaces	0.447	128	1	velocity:0..1	1	/Trigger Surfaces/METAL_BOAT[1xmetal boat 3.wav@Surface#33]	12:-:2pt:ctl0,20:-:2pt:ctl0	0
+94d3a3b3	Surface	TRIGGER_SURFACES/METAL_BOAT_2	complex	Surfaces	0.447	128	1	velocity:0..1	1	/Trigger Surfaces/METAL_BRIDGE[1xmetal bridge 2.wav@Surface#35]	12:-:2pt:ctl0,20:-:2pt:ctl0	0
+94d3a3b3	Surface	TRIGGER_SURFACES/METAL_BOAT_3	complex	Surfaces	0.708	128	1	velocity:0..1	1	/Trigger Surfaces/METAL_BOAT_3[1xmetal boat 4.wav@Surface#34]	12:-:2pt:ctl0,20:-:2pt:ctl0	0
+94d3a3b3	Surface	TRIGGER_SURFACES/BUMP_IN	simple	Surfaces	0.562	128	2		0	/Trigger Surfaces/BUMP_IN[4xbump in 1.wav@Surface#25]		0
+94d3a3b3	Surface	TRIGGER_SURFACES/BUMP_OUT	simple	Surfaces	0.316	128	2		0	/Trigger Surfaces/BUMP_OUT[4xbump out 1.wav@Surface#29]		0
+94d3a3b3	Surface	TRIGGER_SURFACES/BUMPY_TARMAC	complex	Surfaces	0.562	128	1	ghost:0..1	1	/Trigger Surfaces/BUMP_OUT[4xbump out 1.wav@Surface#29];/Trigger Surfaces/BUMP_OUT[4xbump out 1.wav@Surface#29];/Trigger Surfaces/BUMP_OUT[4xbump out 1.wav@Surface#29];/Trigger Surfaces/BUMP_OUT[4xbump out 1.wav@Surface#29]		0
+94d3a3b3	Surface	TRIGGER_SURFACES/WOOD	complex	Surfaces	0.447	128	1	velocity:0..1	1	/Trigger Surfaces/WOOD[1xwood.wav@Surface#37]	12:-:2pt:ctl0,20:-:2pt:ctl0	0
+94d3a3b3	Surface	TRIGGER_SURFACES/TRACKS	complex	Surfaces	0.891	128	1	velocity:0..1	1	/Trigger Surfaces/Railway_track[1xtyres_on_railtrack_loop2.wav@Surface#36]	12:-:2pt:ctl0,20:-:2pt:ctl0	0
+94d3a3b3	Surface	Sand/Tyre_Right	complex	Surfaces	0.701	128	4	Skid:0..1,WheelSpin:0..1,Speed:0..150,Lockup:0..1,Peel:0..1	3	/GRAVEL/Gravel_Main_Right[1xgravel main loop_right.wav@Surface#10];/GRAVEL/Gravel_Skid_Right[1xgravel skid 2_right.wav@Surface#12];/GRAVEL/Gravel_Spray_Right[1xgravel spray 2_right.wav@Surface#14]	12:-:2pt:ctl0,12:-:3pt:ctl2,4:FMOD Highpass:2pt:ctl0,4:-:1pt:ctl0,20:-:2pt:ctl2,20:-:3pt:ctl0,12:-:2pt:ctl4,12:-:3pt:ctl0,20:-:2pt:ctl0,12:-:4pt:ctl2,12:-:2pt:ctl0,20:-:2pt:ctl0,12:-:3pt:ctl4,20:-:2pt:ctl4	31
+94d3a3b3	Surface	Sand/Tyre_Left	complex	Surfaces	0.701	128	4	Skid:0..1,WheelSpin:0..1,Speed:0..150,Lockup:0..1,Peel:0..1	3	/GRAVEL/Gravel_Main_Left[1xgravel main loop_left.wav@Surface#9];/GRAVEL/Gravel_Skid_Left[1xgravel skid 2_left.wav@Surface#11];/GRAVEL/Gravel_Spray_Left[1xgravel spray 2_left.wav@Surface#13]	12:-:2pt:ctl0,12:-:2pt:ctl2,4:FMOD Highpass:2pt:ctl0,4:-:1pt:ctl0,20:-:2pt:ctl2,20:-:3pt:ctl0,12:-:2pt:ctl4,12:-:3pt:ctl0,20:-:2pt:ctl0,12:-:4pt:ctl2,12:-:2pt:ctl0,20:-:2pt:ctl0,12:-:3pt:ctl4,20:-:2pt:ctl4	31
+94d3a3b3	Surface	Sand/Exit_Right	complex	Surfaces	1.000	128	1	speed:0..150	1	/GRAVEL/Exit_Gravel[7xexit gravel 1.wav@Surface#2]	12:-:2pt:ctl0	0
+94d3a3b3	Surface	Sand/Exit_Left	complex	Surfaces	1.000	128	1	speed:0..150	1	/GRAVEL/Exit_Gravel[7xexit gravel 1.wav@Surface#2]	12:-:2pt:ctl0	0
+94d3a3b3	Surface	CPU/Skid	complex	Surfaces	0.562	128	1	Skid:0..1	1	/TARMAC/Skidloop_Med_02[1xSkidloop_Med_02.wav@Surface#0]	12:-:4pt:ctl0,20:-:2pt:ctl0	0
+96a1be2f	nem_truck	Truck/Horns	complex	HyperReal	1.000	128	8		1	/horns[7xhorn1.wav@nem_truck#2]		31
+96a1be2f	nem_truck	Truck/NemesisTruck	complex	HyperReal	1.000	128	8	distance:0..1	1	/layer1_Nemesis_engine[1xtruck_engine 2.wav@nem_truck#9]	4:BlackRock Saturator:4pt:ctl0,4:-:2pt:ctl0,4:-:1pt:ctl0	31
+96a1be2f	nem_truck	Truck/BarrelExplosion_Red	simple	Powerplays	0.853	128	10		0	/TruckBarrelExplosions_Red[10xExplosion_Metal_Stereo_01.wav@nem_truck#25]		0
+96a1be2f	nem_truck	Truck/BarrelCollision_Blue	complex	Powerplays	1.000	128	20	strength:0..1	1	/TruckBarrelCollisions_Blue[6xblue barrel 1.wav@nem_truck#11]	12:-:2pt:ctl0	0
+96a1be2f	nem_truck	Truck/BarrelCollision_Red	complex	Powerplays	1.000	128	20	strength:0..1	1	/TruckBarrelCollisions_Red[8xred barrel collision 1.wav@nem_truck#17]	12:-:2pt:ctl0	0
+96a1be2f	nem_truck	Truck/BarrelExplosion_Blue	simple	Powerplays	0.853	128	10		0	/TruckBarrelExplosions_Blue[4xblue barrel Steve_metal 5.wav@nem_truck#37]		0
+96a1be2f	nem_truck	Truck/BarrelTrail_Red	complex	Particles	1.000	128	2	density:0..1	1	/TruckBarrelBurning_Red[1xbarrel_burning red.wav@nem_truck#10]	12:-:2pt:ctl0	0
+96a1be2f	nem_truck	Truck/BarrelTrail_Blue	simple	Particles	1.000	128	2		0	/TruckBarrelBurning_Red[1xbarrel_burning red.wav@nem_truck#10]		0
+96a1be2f	nem_truck	Truck/BarrelSwoosh	simple	Swooshes	1.000	128	2		0	/BarrelSwoosh[1xbarrel_swoosh 2.wav@nem_truck#0]		0
+96a1be2f	nem_truck	Truck/StartRace	complex	HyperReal	1.000	128	8	param03:0..1	1			31
+96a1be2f	nem_truck	DroneCar/DroneCar	complex	CPUEngine	1.000	128	16	distance:0..1	1	/DroneCar[1xSound 2.wav@nem_truck#1]	4:BlackRock Saturator:2pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0	31
+a90e6737	DEBUG_docks	_Template/Template	complex	master	1.000	128	1		1			0
+a90e6737	DEBUG_docks	GENERIC/BIG_EXPLOSION_A	complex	POWERPLAYS	0.501	128	5	distance:0..1	2	/GENERIC/BIG_EXPLOSION_A[2xBIG_EXPLODE_01.wav@DEBUG_docks#14];/GENERIC/EXPLODE_DISTANT[1xEXPLODE_DISTANT_01.wav@DEBUG_docks#16]	12:-:3pt:ctl0,12:-:3pt:ctl0	0
+a90e6737	DEBUG_docks	GENERIC/SECONDARY_EXPL_A	simple	POWERPLAYS	0.708	128	5		0	/GENERIC/BIG_EXPLOSION_A[2xBIG_EXPLODE_01.wav@DEBUG_docks#14]		0
+a90e6737	DEBUG_docks	GENERIC/PLACEHOLDER	simple	POWERPLAYS	1.000	128	5		0	/GENERIC/PLACEHOLDER[1xPLACEHOLDER.wav@DEBUG_docks#20]		0
+a90e6737	DEBUG_docks	GENERIC/GRENADE	simple	POWERPLAYS	0.708	128	5		0	/GENERIC/GRENADE[2xGRENADE1.wav@DEBUG_docks#17]		0
+a90e6737	DEBUG_docks	GENERIC/METALWRONK	complex	POWERPLAYS	0.708	128	5	distance:0..1	1	/GENERIC/METALWRONK[3xWRONK4_wet.wav@DEBUG_docks#23]	4:FMOD Lowpass Simple:3pt:ctl0,4:FMOD Highpass:3pt:ctl0,4:-:1pt:ctl0	0
+a90e6737	DEBUG_docks	GENERIC/METALCRASH	simple	POWERPLAYS	1.000	128	1		0	/METALCRASH1[1xMETALCRASH1.wav@DEBUG_docks#19]		0
+a90e6737	DEBUG_docks	GENERIC/DEBRIS	simple	POWERPLAYS	1.000	128	5		0	/Rock_Heavy_1[4xRock_Heavy_1.wav@DEBUG_docks#24]		0
+a90e6737	DEBUG_docks	CHICANE_TOGGLE/CHICANE_TOGGLE	complex	POWERPLAYS	1.000	128	5	distance:0..1	1	/CHICANE_TOGGLE[1xCHICANE_TOGGLE.wav@DEBUG_docks#7]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+a90e6737	DEBUG_docks	WAREHOUSE_SHORTCUT/LIFT	simple	POWERPLAYS	0.708	128	5		0	/WAREHOUSE_CUT_LIFT[1xWAREHOUSE_CUT_LIFT.wav@DEBUG_docks#83]		0
+a90e6737	DEBUG_docks	WAREHOUSE_SHORTCUT/DROP	simple	POWERPLAYS	0.708	128	5		0	/WAREHOUSE_CUT_DROP[1xWAREHOUSE_CUT_DROP.wav@DEBUG_docks#82]		0
+a90e6737	DEBUG_docks	CRANE_ARM/CRANE	simple	POWERPLAYS	0.562	128	5		0	/CRANE_ARM[1xCRANE_ARM.wav@DEBUG_docks#12]		0
+a90e6737	DEBUG_docks	CRANE_ARM/SCRAPE	complex	POWERPLAYS	1.000	128	5	distance:0..1	1	/CRANE_SCRAPE[1xHEAVY_SCRAPE_01.wav@DEBUG_docks#13]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0,4:FMOD Highpass:4pt:ctl0,4:-:1pt:ctl0,4:FMOD Distortion:2pt:ctl0	0
+a90e6737	DEBUG_docks	RCA2_LISTING_SHIP/PLACEHOLDER	simple	POWERPLAYS	0.708	128	5		0	/RC2_listing_ship/PLACEHOLDER_CARPARK_EXPL[1xPLACEHOLDER_CARPARK_EXPL.wav@DEBUG_docks#52]		0
+a90e6737	DEBUG_docks	RCA2_LISTING_SHIP/BACKGROUND	simple	POWERPLAYS	1.000	128	5		0	/RC2_listing_ship/Background_Creaking[1xBackground_Creaking.wav@DEBUG_docks#46]		0
+a90e6737	DEBUG_docks	RCA2_LISTING_SHIP/CRANE1	simple	POWERPLAYS	1.000	128	5		0	/RC2_listing_ship/Crane1[1xCrane1.wav@DEBUG_docks#47]		0
+a90e6737	DEBUG_docks	RCA2_LISTING_SHIP/CRANE3	simple	POWERPLAYS	1.000	128	5		0	/RC2_listing_ship/Crane3[1xCrane3.wav@DEBUG_docks#48]		0
+a90e6737	DEBUG_docks	RCA2_LISTING_SHIP/GROAN	simple	POWERPLAYS	1.000	128	1		0	/MetalCreak1[1xMetalCreak1.wav@DEBUG_docks#51]		0
+a90e6737	DEBUG_docks	RCA2_LISTING_SHIP/DIST_EXPL	simple	POWERPLAYS	1.000	128	1		0	/ListingShip1[1xListingShip1_Loud.wav@DEBUG_docks#50]		0
+a90e6737	DEBUG_docks	RCA2_LISTING_SHIP/CRANE_FALL	complex	POWERPLAYS	1.000	128	1	distance:0..1	1	/FallingMetalCrane[1xFallingMetalCrane.wav@DEBUG_docks#49]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+a90e6737	DEBUG_docks	SHIP_LAUNCH/MTL_LAND_1	complex	POWERPLAYS	0.708	128	5	distance:0..1	1	/SHIP_LAUNCH/MTL_LAND_1[1xMTL_LAND_1.wav@DEBUG_docks#57]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0,4:FMOD Distortion:2pt:ctl0	0
+a90e6737	DEBUG_docks	SHIP_LAUNCH/MTL_LAND_2	simple	POWERPLAYS	0.708	128	5		0	/SHIP_LAUNCH/MTL_LAND_2[1xMTL_LAND_2.wav@DEBUG_docks#58]		0
+a90e6737	DEBUG_docks	SHIP_LAUNCH/DROP	simple	POWERPLAYS	0.708	128	5		0	/SHIP_LAUNCH/DROP[1xDROP.wav@DEBUG_docks#56]		0
+a90e6737	DEBUG_docks	SHIP_LAUNCH/CRANE_TUG	simple	POWERPLAYS	1.000	128	5		0	/SHIP_LAUNCH/CRANE_TUG[1xCRANE_TUG.wav@DEBUG_docks#54]		0
+a90e6737	DEBUG_docks	SHIP_LAUNCH/CRANE_LAND	simple	POWERPLAYS	1.000	128	5		0	/SHIP_LAUNCH/CRANE_LAND[1xCRANE_LAND.wav@DEBUG_docks#53]		0
+a90e6737	DEBUG_docks	SHIP_LAUNCH/SPLASH	simple	POWERPLAYS	0.708	128	5		0	/SHIP_LAUNCH/SPLASH[1xSPLASH.wav@DEBUG_docks#61]		0
+a90e6737	DEBUG_docks	SHIP_LAUNCH/SHIP_SLIDE	simple	POWERPLAYS	0.708	128	5		0	/SHIP_LAUNCH/SHIP_SLIDE[1xSHIP_SLIDE.wav@DEBUG_docks#60]		0
+a90e6737	DEBUG_docks	SHIP_LAUNCH/CRANE_TURN	simple	POWERPLAYS	0.708	128	5		0	/SHIP_LAUNCH/CRANE_TURN[1xCRANE_TURN.wav@DEBUG_docks#55]		0
+a90e6737	DEBUG_docks	SHIP_LAUNCH/DETONATE	simple	POWERPLAYS	1.000	128	1		0	/ShipLaunchA_Detonate[1xShipLaunchA_Detonate_Loud.wav@DEBUG_docks#64]		0
+a90e6737	DEBUG_docks	SHIP_LAUNCH/SLIDE	simple	POWERPLAYS	1.000	128	1		0	/ShipSlide[1xShipSlide.wav@DEBUG_docks#65]		0
+a90e6737	DEBUG_docks	SHIP_LAUNCH/SCAFFOLD1	simple	POWERPLAYS	1.000	128	1		0	/Scaffolding1[1xScaffolding1.wav@DEBUG_docks#62]		0
+a90e6737	DEBUG_docks	SHIP_LAUNCH/SCAFFOLD2	simple	POWERPLAYS	1.000	128	1		0	/Scaffolding2[1xScaffolding2.wav@DEBUG_docks#63]		0
+a90e6737	DEBUG_docks	SHIP_LAUNCH/RINGING	simple	POWERPLAYS	1.000	128	1		0	/Ringing[1xRinging.wav@DEBUG_docks#59]		0
+a90e6737	DEBUG_docks	STACKING_CRANES/PLACEHOLDER	simple	POWERPLAYS	0.708	128	5		0	/STACKING_PLACEHOLDER[1xPLACEHOLDER.wav@DEBUG_docks#81]		0
+a90e6737	DEBUG_docks	RADARTOWER/TANKER	simple	POWERPLAYS	0.708	128	5		0	/TANKER[1xRadarTower_Tanker_V2.wav@DEBUG_docks#45]		0
+a90e6737	DEBUG_docks	DELAY_TEST/DELAY_DEMO	complex	POWERPLAYS	1.000	128	1	distance:0..1	3	/GENERIC/BIG_EXPLOSION_A[2xBIG_EXPLODE_01.wav@DEBUG_docks#14];/GENERIC/BIG_EXPLOSION_A[2xBIG_EXPLODE_01.wav@DEBUG_docks#14];/GENERIC/BIG_EXPLOSION_A[2xBIG_EXPLODE_01.wav@DEBUG_docks#14]	4:FMOD Lowpass:2pt:ctl0,4:-:1pt:ctl0,12:-:3pt:ctl0,4:FMOD Delay:2pt:ctl0,4:-:2pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:FMOD Lowpass:2pt:ctl0,4:-:2pt:ctl0,12:-:4pt:ctl0,132:-:1pt:ctl0,132:-:1pt:ctl0,132:-:1pt:ctl0,4:FMOD Delay:2pt:ctl0,4:-:2pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:-:1pt:ctl0,4:FMOD Lowpass:2pt:ctl0,4:-:1pt:ctl0,12:-:4pt:ctl0,132:-:1pt:ctl0,132:-:1pt:ctl0,132:-:4pt:ctl0	0
+a90e6737	DEBUG_docks	SHIP_TO_SHORE_CRANE/Stage1	complex	POWERPLAYS	1.000	128	1	distance:0..1	1	/Stage1[1xStage1.wav@DEBUG_docks#73]	4:FMOD Lowpass Simple:2pt:ctl0	0
+a90e6737	DEBUG_docks	SHIP_TO_SHORE_CRANE/Stage2	complex	POWERPLAYS	1.000	128	1	distance:0..1	1	/Stage2[1xStage2.wav@DEBUG_docks#74]	4:FMOD Lowpass Simple:2pt:ctl0	0
+a90e6737	DEBUG_docks	SHIP_TO_SHORE_CRANE/Stage3	complex	POWERPLAYS	1.000	128	1	distance:0..1	1	/Stage3[1xStage3.wav@DEBUG_docks#75]	4:FMOD Lowpass Simple:2pt:ctl0	0
+a90e6737	DEBUG_docks	SHIP_TO_SHORE_CRANE/Stage4	complex	POWERPLAYS	1.000	128	1	distance:0..1	1	/Stage4[1xStage4.wav@DEBUG_docks#76]	4:FMOD Lowpass Simple:2pt:ctl0	0
+a90e6737	DEBUG_docks	SHIP_TO_SHORE_CRANE/ContainerLand	complex	POWERPLAYS	1.000	128	3	distance:0..1	2	/Scrape1[1xScrape1B.wav@DEBUG_docks#72];/Hit1_Close[2xHit1_Close.wav@DEBUG_docks#68]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0,4:FMOD Lowpass Simple:2pt:ctl0,4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0,12:-:3pt:ctl0	0
+a90e6737	DEBUG_docks	SHIP_TO_SHORE_CRANE/ContainerHit	complex	POWERPLAYS	1.000	128	1	distance:0..1	1	/Hit2_Close[1xHit2_Close.wav@DEBUG_docks#70]		0
+a90e6737	DEBUG_docks	SHIP_TO_SHORE_CRANE/Winch_Loop_High	complex	POWERPLAYS	0.316	128	1	distance:0..1	1	/WINCH_LOOP_01[1xWINCH_LOOP_01.wav@DEBUG_docks#77]	4:FMOD Lowpass Simple:3pt:ctl0,4:FMOD Highpass:3pt:ctl0,4:-:1pt:ctl0	0
+a90e6737	DEBUG_docks	SHIP_TO_SHORE_CRANE/Winch_Loop_Low	complex	POWERPLAYS	0.316	128	1	param00:0..1	1	/WINCH_LOOP_01[1xWINCH_LOOP_01.wav@DEBUG_docks#77]	4:FMOD Highpass:3pt:ctl0,4:-:1pt:ctl0	0
+a90e6737	DEBUG_docks	SHIP_TO_SHORE_CRANE/ContainerStop	complex	POWERPLAYS	1.000	128	1	distance:0..1	1	/Container_Imp_01[2xContainer_Imp_01.wav@DEBUG_docks#66]	4:FMOD Lowpass Simple:3pt:ctl0	0
+a90e6737	DEBUG_docks	SHIP_TO_SHORE_CRANE/HyperBuildup	simple	POWERPLAYS	1.000	128	1		0	/HyperBuildup[1xHyperBuildup.wav@DEBUG_docks#71]		0
+a90e6737	DEBUG_docks	SHIP_TO_SHORE_CRANE/HyperBuildupHigh	simple	POWERPLAYS	1.000	128	1		0	/HyperBuildup[1xHyperBuildup.wav@DEBUG_docks#71]		0
+a90e6737	DEBUG_docks	SIDEWAYS_SHIP_LAUNCH/LAUNCH	complex	POWERPLAYS	1.000	128	1	distance:0..1	2	/ShipLaunchClose[1xShipLaunchClose.wav@DEBUG_docks#78];/ShipLaunchDistant[1xShipLaunchDistant.wav@DEBUG_docks#79]	4:FMOD Lowpass Simple:2pt:ctl0,4:FMOD ParamEQ:2pt:ctl0,4:-:1pt:ctl0,4:-:3pt:ctl0	0
+a90e6737	DEBUG_docks	PB02_CRANE_DROP/CARGO_DROP	simple	POWERPLAYS	1.000	128	1		0	/PB02_CRANE_DROP/CARGO_DROP[1xball drop.wav@DEBUG_docks#31]		0
+a90e6737	DEBUG_docks	PB02_CRANE_DROP/CARGO_IMPACT	complex	POWERPLAYS	1.000	128	1	distance:0..1	1	/PB02_CRANE_DROP/CARGO_IMPACT[1xcargo impact.wav@DEBUG_docks#32]	4:FMOD Highpass:3pt:ctl0,4:-:1pt:ctl0	0
+a90e6737	DEBUG_docks	PB02_CRANE_DROP/INITIAL_RELEASE	simple	POWERPLAYS	1.000	128	1		0	/PB02_CRANE_DROP/INITIAL_RELEASE[1xinitial release close.wav@DEBUG_docks#33]		0
+a90e6737	DEBUG_docks	PB02_CRANE_DROP/HYPER_WIND	complex	HyperReal	1.000	128	1	time:0..1	1	/PB02_CRANE_DROP/HYPER_WIND[1xHyper_Wind_Loop.wav@DEBUG_docks#29]	12:-:5pt:ctl0	0
+a90e6737	DEBUG_docks	PB02_CRANE_DROP/CRANE_IMPACT	complex	POWERPLAYS	1.000	128	1	distance:0..1	1	/PB02_CRANE_DROP/CRANE_IMPACT[1xCraneImpact.wav@DEBUG_docks#28]	4:FMOD Highpass:3pt:ctl0,4:-:1pt:ctl0	0
+a90e6737	DEBUG_docks	PB02_CRANE_DROP/METAL_WRONK	simple	POWERPLAYS	1.000	128	1		0	/PB02_CRANE_DROP/METAL_WRONK[1xMetalWronk.wav@DEBUG_docks#30]		0
+a90e6737	DEBUG_docks	PB02_CRANE_DROP/BALL_RUMBLE_SWOOSH	simple	HyperReal	1.000	128	1		0	/PB02_CRANE_DROP/BALL_RUMBLE_SWOOSH[1xwindrumble.wav@DEBUG_docks#34]		0
+a90e6737	DEBUG_docks	CAR_FERRY/MAIN_EXPLOSION	simple	POWERPLAYS	1.000	128	1		0	/GENERIC/BIG_EXPLOSION_A[2xBIG_EXPLODE_01.wav@DEBUG_docks#14]		0
+a90e6737	DEBUG_docks	CAR_FERRY/SECONDARY_EXPLOSION	simple	POWERPLAYS	1.000	128	1		0	/GENERIC/PLACEHOLDER[1xPLACEHOLDER.wav@DEBUG_docks#20]		0
+a90e6737	DEBUG_docks	CAR_FERRY/GATE_HIT	simple	POWERPLAYS	1.000	128	1		0	/CAR_FERRY/GATE_HIT[1xgate hit.wav@DEBUG_docks#6]		0
+a90e6737	DEBUG_docks	CAR_FERRY/GATE_COLLAPSE	simple	POWERPLAYS	1.000	128	1		0	/CAR_FERRY/GATE_COLLAPSE[1xgate collapse.wav@DEBUG_docks#3]		0
+a90e6737	DEBUG_docks	CAR_FERRY/GATE_EXPLOSION	simple	POWERPLAYS	1.000	128	1		0	/CAR_FERRY/GATE_EXPLOSION[1xgate explosion.wav@DEBUG_docks#5]		0
+a90e6737	DEBUG_docks	CAR_FERRY/FIREBALL	simple	POWERPLAYS	1.000	128	5		0	/CAR_FERRY/FIREBALL[3xfire ball hit 2.wav@DEBUG_docks#1]		0
+a90e6737	DEBUG_docks	CAR_FERRY/GATE_CREAK	simple	POWERPLAYS	1.000	128	1		0	/CAR_FERRY/GATE_CREAK[1xgate creak.wav@DEBUG_docks#4]		0
+a90e6737	DEBUG_docks	WATERWAY_SHORTCUT/CRANE_MOVING	simple	POWERPLAYS	1.000	128	1		0	/WATERWAY_SHORTCUT/CRANE_MOVING[1xcrane moving.wav@DEBUG_docks#85]		0
+a90e6737	DEBUG_docks	WATERWAY_SHORTCUT/BARRIER_SMASH	simple	POWERPLAYS	1.000	128	1		0	/WATERWAY_SHORTCUT/BARRIER_SMASH[1xbarrier smash.wav@DEBUG_docks#84]		0
+a90e6737	DEBUG_docks	WATERWAY_SHORTCUT/PLATFORM_IMPACT	simple	POWERPLAYS	1.000	128	1		0	/WATERWAY_SHORTCUT/PLATFORM_IMPACT[1xplatform impact.wav@DEBUG_docks#86]		0
+a90e6737	DEBUG_docks	WATERWAY_SHORTCUT/SPARKS	simple	POWERPLAYS	1.000	128	1		0	/WATERWAY_SHORTCUT/SPARKS[1xsparks.wav@DEBUG_docks#87]		0
+a90e6737	DEBUG_docks	PETROCHEMICAL/ROAR	simple	POWERPLAYS	1.000	128	1		0	/PETRO_ROAR[1xPETRO_ROAR.wav@DEBUG_docks#40]		0
+a90e6737	DEBUG_docks	PETROCHEMICAL/ROAR2	simple	POWERPLAYS	1.000	128	1		0	/PETRO_ROAR2[1xPETRO_ROAR2.wav@DEBUG_docks#41]		0
+a90e6737	DEBUG_docks	PETROCHEMICAL/ROAR3	simple	POWERPLAYS	1.000	128	1		0	/PETRO_ROAR3[1xPETRO_ROAR3.wav@DEBUG_docks#42]		0
+a90e6737	DEBUG_docks	PETROCHEMICAL/METAL_RIP1	simple	POWERPLAYS	1.000	128	1		0	/MTL_RIP1[1xMTL_RIP1.wav@DEBUG_docks#36]		0
+a90e6737	DEBUG_docks	PETROCHEMICAL/METAL_RIP2	simple	POWERPLAYS	1.000	128	1		0	/MTL_RIP2[1xMTL_RIP2.wav@DEBUG_docks#37]		0
+a90e6737	DEBUG_docks	PETROCHEMICAL/METAL_RIP3	simple	POWERPLAYS	1.000	128	1		0	/MTL_RIP3[1xMTL_RIP3.wav@DEBUG_docks#38]		0
+a90e6737	DEBUG_docks	PETROCHEMICAL/ROCKET	simple	POWERPLAYS	1.000	128	1		0	/ROCKET1[1xROCKET1.wav@DEBUG_docks#44]		0
+a90e6737	DEBUG_docks	PETROCHEMICAL/METAL_FALL	simple	POWERPLAYS	1.000	128	1		0	/MetalFalling[1xMetalFalling.wav@DEBUG_docks#39]		0
+a90e6737	DEBUG_docks	PETROCHEMICAL/METAL_SHAKE	simple	POWERPLAYS	1.000	128	1		0	/Petro_MetalShake[1xPetro_MetalShake.wav@DEBUG_docks#43]		0
+a90e6737	DEBUG_docks	PETROCHEMICAL/BOULDER	complex	POWERPLAYS	1.000	128	5	distance:0..1	1	/BOULDER1[1xBOULDER1.wav@DEBUG_docks#35]	4:FMOD Distortion:2pt:ctl0,4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+a90e6737	DEBUG_docks	SILO_RUPTURE/DETONATE	simple	POWERPLAYS	1.000	128	5		0	/SiloRupture[1xSiloRupture.wav@DEBUG_docks#80]		0
+a90e6737	DEBUG_docks	CHIMNEY/1EXPLODE	simple	POWERPLAYS	1.000	128	1		0	/Chimney1[1xChimney1.wav@DEBUG_docks#8]		0
+a90e6737	DEBUG_docks	CHIMNEY/2FIRE	simple	POWERPLAYS	1.000	128	1		0	/Chimney2[1xChimney2.wav@DEBUG_docks#9]		0
+a90e6737	DEBUG_docks	CHIMNEY/3TOWER	simple	POWERPLAYS	1.000	128	1		0	/Chimney3[1xChimney3.wav@DEBUG_docks#10]		0
+a90e6737	DEBUG_docks	CHIMNEY/4SPLASH	simple	POWERPLAYS	1.000	128	1		0	/Chimney4[1xChimney4.wav@DEBUG_docks#11]		0
+b0944061	nem_truck_Streamed	AMBIENCE/GENERAL_AMBIENCE_AFTERNOON	simple	Ambience	1.000	128	1		0	/AMBIENCE/GENERAL_AMBIENCE_AFTERNOON[1xnem general ambience afternoon.wav@nem_truck_Streamed#0]		0
+b0944061	nem_truck_Streamed	Horror/Horror	simple	HyperReal	1.000	128	1		0	/Horror_bank[6xhorror01.wav@nem_truck_Streamed#1]		0
+b0b4445a	Truck_03	Tonic/Truck_03	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Truck_03_GTMustang_v3[1xTruck_03_GTMustang_v3.wav@Truck_03#0]		31
+b0de8add	Truck_06	Tonic/Truck_06	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Truck_06_Corvette_Stingray_v3[1xTruck_06_Corvette_Stingray_v3.wav@Truck_06#0]		31
+b0fab9df	Truck_08	Tonic/Truck_08	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Truck_08_Maserati_v4[1xTruck_08_Maserati_v4.wav@Truck_08#0]		31
+b108d160	Truck_09	Tonic/Truck_09	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Truck_09_Monaro_Charged[1xTruck_09_Monaro_Charged.wav@Truck_09#0]		31
+bc6b0db7	Swooshes	Swooshes/TunnelEnterLoop	complex	Swooshes	0.706	128	3	proximity:0..1,velocity:0..1	1	/TunnelEnterloop1[1xTunnelEnter_loop_combined_22k.wav@Swooshes#8]	12:-:2pt:ctl0,12:-:4pt:ctl1	31
+bc6b0db7	Swooshes	Swooshes/TunnelEnter	complex	Swooshes	0.794	128	1	velocity:0..1	2	/TunnelEnter1[1xTunnelEnter6.wav@Swooshes#7];/TunnelEnter1[1xTunnelEnter6.wav@Swooshes#7]	12:-:3pt:ctl0,12:-:3pt:ctl0	0
+bc6b0db7	Swooshes	Swooshes/OVERHEAD_GANTRY	complex	Swooshes	0.794	128	2	velocity:0..1	1	/OVERHEAD_GANTRY[1xoverhead gantry 7.wav@Swooshes#0]	12:-:3pt:ctl0	0
+bc6b0db7	Swooshes	Swooshes/OVERHEAD_LIGHT	complex	Swooshes	0.710	128	8	velocity:0..1	1	/OVERHEAD_LIGHT[3xoverhead light 3.wav@Swooshes#5]	12:-:3pt:ctl0	0
+bc6b0db7	Swooshes	Swooshes/OVERHEAD_MEDIUM	complex	Swooshes	1.000	128	5	velocity:0..1	1	/OVERHEAD_MEDIUM[1xoverhead medium 1.wav@Swooshes#6]	12:-:3pt:ctl0	0
+bc6b0db7	Swooshes	Swooshes/OVERHEAD_HEAVY	complex	Swooshes	1.000	128	3	velocity:0..1	1	/OVERHEAD_HEAVY[2xoverhead heavy 3.wav@Swooshes#1]	12:-:3pt:ctl0	0
+bc6b0db7	Swooshes	Swooshes/OVERHEAD_SIGN	complex	Swooshes	0.631	128	2	velocity:0..1	1	/OVERHEAD_SIGN[3xoverhead light 3.wav@Swooshes#5]	12:-:3pt:ctl0	0
+c20e7f01	nem_training	Truck/Horns	complex	HyperReal	1.000	128	8		1	/horns[1xhorn1.wav@nem_training#4]		31
+c20e7f01	nem_training	SILO/FIRE	simple	Powerplays	1.000	128	1		0	/GENERIC/METAL_FIRE_EXPLOSION[3xMetal_Fire_Exp_01.wav@nem_training#1]		0
+c20e7f01	nem_training	SILO/EXPLODE	complex	Powerplays	1.000	128	4	time:0..5	2	/SILO/SILO_EXPLODE[3xSilo_New_3.1.wav@nem_training#7];/GENERIC/METAL_CRASH[2xMetal_Crash_01.wav@nem_training#5]		0
+c20e7f01	nem_training	Intro/HelicopterIntro	complex	HyperReal	1.000	128	8		1	/Helicopter Intro[1xHelicopter Intro.wav@nem_training#0]		31
+cf6b488d	DEBUG_downtown	untitled/event00	complex	PowerPlays	1.000	128	1		1			0
+cf6b488d	DEBUG_downtown	BUILDING_DEMO/RUMBLE	complex	PowerPlays	0.355	128	1	time:0..1	1	/COLLAPSE_RUMBLE[1xCOLLAPSE_RUMBLE.wav@DEBUG_downtown#1]	20:-:2pt:ctl0	0
+cf6b488d	DEBUG_downtown	BUILDING_DEMO/CRASH	simple	PowerPlays	0.501	128	1		0	/CRASH_1[2xCRASH_1.wav@DEBUG_downtown#2]		0
+cf6b488d	DEBUG_downtown	GENERIC/EXPLOSION_BIG	simple	PowerPlays	1.000	128	1		0	/EXPL_1[2xEXPL_1.wav@DEBUG_downtown#10]		0
+cf6b488d	DEBUG_downtown	GENERIC/DEBRIS_HEAVY	complex	PowerPlays	1.000	128	3	distance:0..1	1	/DEBRIS_HEAVY[4xRock_Heavy_4.wav@DEBUG_downtown#15]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+cf6b488d	DEBUG_downtown	GENERIC/DUST	simple	PowerPlays	1.000	128	1		0	/DUST[1xDUST_MONO_1.wav@DEBUG_downtown#16]		0
+cf6b488d	DEBUG_downtown	BUILDING_BLAST/DEBRIS	simple	PowerPlays	0.631	128	1		0	/ROCKFALL_PLACEHOLDER[1xROCKFALL_PLACEHOLDER.wav@DEBUG_downtown#0]		0
+cf6b488d	DEBUG_downtown	EXPLODING_TANKS/EXPLODE	simple	PowerPlays	0.501	128	1		0	/TANK_EXPL_PLACEHOLDER[1xTANK_EXPL_PLACEHOLDER.wav@DEBUG_downtown#8]		0
+cf6b488d	DEBUG_downtown	PIER_EXPLODE/EXPLODE	simple	PowerPlays	0.501	128	1		0	/PierExplodePlaceholder[1xPierExplodePlaceholder.wav@DEBUG_downtown#24]		0
+cf6b488d	DEBUG_downtown	FOOTBRIDGE/FOOTBRIDGE_L	simple	PowerPlays	1.000	128	1		0	/FOOTBRIDGE_L[1xFOOTBRIDGE_V3.wav@DEBUG_downtown#9]		0
+cf6b488d	DEBUG_downtown	GIRDER/GIRDER_PART_A	simple	PowerPlays	1.000	128	1		0	/GIRDER_PART_A[1xGIRDER_PART_A.wav@DEBUG_downtown#18]		0
+cf6b488d	DEBUG_downtown	GIRDER/GIRDER_PART_B	simple	PowerPlays	1.000	128	1		0	/GIRDER_PART_B[1xGIRDER_PART_B_V2.wav@DEBUG_downtown#19]		0
+cf6b488d	DEBUG_downtown	GIRDER/GIRDER_PART_C	complex	PowerPlays	1.000	128	1	distance:0..1	1	/GIRDER_PART_C[1xGIRDER_PART_C.wav@DEBUG_downtown#20]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+cf6b488d	DEBUG_downtown	GIRDER/CHAIN	simple	PowerPlays	1.000	128	1		0	/CHAIN[1xCHAIN.wav@DEBUG_downtown#17]		0
+cf6b488d	DEBUG_downtown	GIRDER/PIPES	simple	PowerPlays	1.000	128	1		0	/PIPES[2xPIPES1.wav@DEBUG_downtown#21]		0
+cf6b488d	DEBUG_downtown	GIRDER/TRUCK	complex	PowerPlays	1.000	128	1	distance:0..1	1	/TRUCK[1xTRUCK.wav@DEBUG_downtown#23]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+cf6b488d	DEBUG_downtown	COLLAPSING_BUILDING/COLLAPSE	complex	PowerPlays	1.000	128	1	distance:0..1	1	/COLLAPSING_BUILDING_SMASH[1xCOLLAPSING_BUILDING_SMASH.wav@DEBUG_downtown#4]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:3pt:ctl0	0
+cf6b488d	DEBUG_downtown	COLLAPSING_BUILDING/PIPE1	simple	PowerPlays	1.000	128	1		0	/PIPE1[1xPIPE1.wav@DEBUG_downtown#5]		0
+cf6b488d	DEBUG_downtown	COLLAPSING_BUILDING/PIPE2	simple	PowerPlays	1.000	128	1		0	/PIPE2[1xPIPE2.wav@DEBUG_downtown#6]		0
+cf6b488d	DEBUG_downtown	EXPLODING_SHOPS/EXPLODE	complex	PowerPlays	1.000	128	1	distance:0..1	1	/SHOP_EXPLODE[1xEXPLODING_SHOP.wav@DEBUG_downtown#7]		0
+d492bdaa	Truck2_03	Tonic/Truck2_03	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Truck2_03_GTMustang_v3[1xTruck2_03_GTMustang_v3.wav@Truck2_03#0]		31
+d4d9332f	Truck2_08	Tonic/Truck2_08	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Truck2_08_Maserati_v4[1xTruck2_08_Maserati_v4.wav@Truck2_08#0]		31
+d579683b	GenericPowerPlays	AIRCRAFT/HelicopterLoop	simple	HyperReal	1.000	128	5		0	/Helicopter Loop[1xHelicopter Loop.wav@GenericPowerPlays#42]		0
+d579683b	GenericPowerPlays	AI_CAR/ROLL	complex	Collisions	1.000	128	2	rollspeed:0..1	1	/CARS/CAR_ROLL_LOOP[2xCar_Rolling_Loop_01.wav@GenericPowerPlays#9]	12:-:4pt:ctl0	2
+d579683b	GenericPowerPlays	AI_CAR/CRASH	complex	Collisions	1.000	128	2	velocity:0..1	1	/CARS/CRASH[4xai crash 1.wav@GenericPowerPlays#1]		2
+d579683b	GenericPowerPlays	AI_CAR/ROLL_TAKEDOWN	complex	Collisions	1.000	128	2	rollspeed:0..1	1	/CARS/CAR_ROLL_LOOP[2xCar_Rolling_Loop_01.wav@GenericPowerPlays#9]	12:-:4pt:ctl0	2
+d579683b	GenericPowerPlays	AI_CAR/CRASH_TAKEDOWN	complex	Collisions	1.000	128	2	velocity:0..1	1	/CARS/CRASH[4xai crash 1.wav@GenericPowerPlays#1]		2
+d579683b	GenericPowerPlays	CARS/CAR_ROLL	simple	HyperReal	0.708	128	10		0	/CARS/CAR_ROLL[4xCAR_ROLL_1.wav@GenericPowerPlays#5]		0
+d579683b	GenericPowerPlays	CARS/SQUEAL	simple	HyperReal	0.631	128	10		0	/CARS/TYRE_SQUEAL[4xTYRE_SQUEAL_1.wav@GenericPowerPlays#11]		0
+d579683b	GenericPowerPlays	CARS/EXPL	simple	Powerplays	1.000	128	5		0	/CARS/EXPL[4xCLOSE_EXPLODE.wav@GenericPowerPlays#34]		0
+d579683b	GenericPowerPlays	CARS/ROLL_LOOP_TIMELINE	complex	HyperReal	0.891	128	2	time:0..1	1	/CARS/CAR_ROLL_LOOP[2xCar_Rolling_Loop_01.wav@GenericPowerPlays#9]	12:-:4pt:ctl0	0
+d579683b	GenericPowerPlays	CARS/HORN	complex	HyperReal	1.000	128	2		1			0
+d579683b	GenericPowerPlays	EXPLOSIONS/ShortExpl	simple	Powerplays	1.000	128	5		0	/EXPLOSIONS/ShortExpl[4xShortExpl_01.wav@GenericPowerPlays#38]		0
+d579683b	GenericPowerPlays	EXPLOSIONS/BIG_EXPL	complex	Powerplays	1.000	128	1	distance:0..1	1	/EXPLOSIONS/BIG_EXPLODE_01[1xBIG_EXPLODE_01.wav@GenericPowerPlays#15]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+d579683b	GenericPowerPlays	EXPLOSIONS/FIRE_EXPL	simple	Powerplays	1.000	128	1		0	/EXPLOSIONS/FIRE_EXPLODE_01[1xFIRE_EXPLODE_1.wav@GenericPowerPlays#27]		0
+d579683b	GenericPowerPlays	EXPLOSIONS/LARGE_EXPLOSION_01	complex	Powerplays	0.501	128	5	distance:0..1	2	/EXPLOSIONS/CLOSE_EXPLOSIONS_02[2xBIG_EXPLODE_01.wav@GenericPowerPlays#15];/EXPLOSIONS/DISTANT_EXPLOSIONS_01[1xEXPLODE_DISTANT_01.wav@GenericPowerPlays#17]	12:-:3pt:ctl0,12:-:3pt:ctl0	0
+d579683b	GenericPowerPlays	EXPLOSIONS/EXPLOSION_CLOSE	simple	Powerplays	1.000	128	3		0	/EXPLOSIONS/EXPLOSION_CLOSE[3xExplosion_Plain_Stereo_03.wav@GenericPowerPlays#26]		0
+d579683b	GenericPowerPlays	EXPLOSIONS/EXPLOSION_CLOSE_METAL	simple	Powerplays	1.000	128	3		0	/EXPLOSIONS/EXPLOSION_CLOSE_METAL[3xExplosion_Metal_Stereo_01.wav@GenericPowerPlays#21]		0
+d579683b	GenericPowerPlays	EXPLOSIONS/EXPLOSION_CLOSE_BUILDING	simple	Powerplays	1.000	128	3		0	/EXPLOSIONS/EXPLOSION_CLOSE_BUILDING[3xExplosion_Metal_Glass_Stereo_03.wav@GenericPowerPlays#20]		0
+d579683b	GenericPowerPlays	EXPLOSIONS/EXPLOSION_HEAVY	simple	Powerplays	1.000	128	10		0	/EXPLOSIONS/EXPLOSION_HEAVY[6xHeavy_Explosion_V3_01.wav@GenericPowerPlays#28]		0
+d579683b	GenericPowerPlays	EXPLOSIONS/EXPLOSION_SPARKY	simple	Powerplays	0.891	128	4		0	/WRECKING_BALL/Wrecking_Ball_Explode_01[1xWrecking_Ball_Explode_01.wav@GenericPowerPlays#64]		0
+d579683b	GenericPowerPlays	JUMP/JUMP_SMALL	simple	HyperReal	0.888	128	1		0	/JUMP/JUMP_SMALL[2xjump_small 1.wav@GenericPowerPlays#44]		0
+d579683b	GenericPowerPlays	JUMP/JUMP_MEDIUM	simple	HyperReal	0.888	128	1		0	/JUMP/JUMP_MEDIUM[1xjump_medium.wav@GenericPowerPlays#43]		0
+d579683b	GenericPowerPlays	JUMP/LAND	complex	HyperReal	1.000	128	1	proximity:0..1	1	/JUMP/LAND[0x]	12:-:2pt:ctl0,20:-:2pt:ctl0	0
+d579683b	GenericPowerPlays	SCRAPE/METAL_SCRAPE	simple	HyperReal	1.000	128	1		0	/TELESCOPIC_CRANE/SCRAPE[1xHeavyMetalScrapeLoop_02.wav@GenericPowerPlays#0]		0
+d579683b	GenericPowerPlays	SCRAPE/METAL_SCRAPE_TIMELINE	complex	HyperReal	1.000	128	1	time:0..1	1	/TELESCOPIC_CRANE/SCRAPE[1xHeavyMetalScrapeLoop_02.wav@GenericPowerPlays#0]	12:-:4pt:ctl0	0
+d579683b	GenericPowerPlays	STARTLINE/IGNITE	simple	HyperReal	0.708	128	8		0	/STARTLINE_IGNITE[5xStartline_Ignite_01.wav@GenericPowerPlays#46]		0
+d579683b	GenericPowerPlays	STARTLINE/IGNITE_SMALL	simple	HyperReal	0.501	128	8		0	/STARTLINE_IGNITE[5xStartline_Ignite_01.wav@GenericPowerPlays#46]		0
+d579683b	GenericPowerPlays	SWOOSH/SWOOSH_LONG	complex	Swooshes	1.000	128	5	velocity:0..1,distance:0..1	1	/SWOOSH/SWOOSH_HEAVY[2xswoosh loop 1.wav@GenericPowerPlays#52]	12:-:3pt:ctl0,4:FMOD Distortion:2pt:ctl1,4:FMOD ParamEQ:1pt:ctl1,4:-:1pt:ctl1,4:-:2pt:ctl1	0
+d579683b	GenericPowerPlays	SWOOSH/RUMBLE_SWOOSH	simple	Swooshes	1.000	128	5		0	/SWOOSH/RUMBLE_SWOOSH[1xrumble swoosh.wav@GenericPowerPlays#51]		0
+d579683b	GenericPowerPlays	TANKER/TANKER	simple	Powerplays	1.000	128	1		0	/RadarTower_Tanker_V3[1xRadarTower_Tanker_V3.wav@GenericPowerPlays#54]		0
+d579683b	GenericPowerPlays	TELESCOPIC_CRANE/DETONATE	simple	Powerplays	1.000	128	1		0	/TELESCOPIC_CRANE/TelescopicCraneDetonate[1xTelescopicCraneDetonateMono.wav@GenericPowerPlays#58]		0
+d579683b	GenericPowerPlays	TELESCOPIC_CRANE/ENGINE	simple	HyperReal	1.000	128	1		0	/TELESCOPIC_CRANE/TruckEngine[1xTruckEngineShorter.wav@GenericPowerPlays#59]		0
+d579683b	GenericPowerPlays	TELESCOPIC_CRANE/BUCKET_LAND	simple	HyperReal	1.000	128	1		0	/TELESCOPIC_CRANE/BUCKET_LAND[1xBUCKET_LAND.wav@GenericPowerPlays#55]		0
+d579683b	GenericPowerPlays	TELESCOPIC_CRANE/SCRAPE	complex	HyperReal	1.000	128	1	distance:0..1	1	/TELESCOPIC_CRANE/SCRAPE[1xHeavyMetalScrapeLoop_02.wav@GenericPowerPlays#0]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0,4:FMOD Distortion:2pt:ctl0	0
+d579683b	GenericPowerPlays	TELESCOPIC_CRANE/LIFT	simple	HyperReal	1.000	128	1		0	/TELESCOPIC_CRANE/CraneMetalScrape[1xCraneMetalScrape.wav@GenericPowerPlays#56]		0
+d579683b	GenericPowerPlays	TELESCOPIC_CRANE/SQUEAK	simple	HyperReal	1.000	128	1		0	/TELESCOPIC_CRANE/MetalSqueakLoop[1xMetalSqueakLoop.wav@GenericPowerPlays#57]		0
+d579683b	GenericPowerPlays	WAREHOUSE_SHORTCUT/SHUT	simple	HyperReal	1.000	128	1		0	/Warehouse_Shortcut/Warehouse_Door_Shut[1xWarehouse_Door_Shut_Mono.wav@GenericPowerPlays#63]		0
+d579683b	GenericPowerPlays	WAREHOUSE_SHORTCUT/SLIDE	simple	HyperReal	1.000	128	1		0	/Warehouse_Shortcut/Warehouse_Door_Open[1xWarehouse_Door_OpenMono.wav@GenericPowerPlays#61]		0
+d579683b	GenericPowerPlays	WAREHOUSE_SHORTCUT/OPEN	simple	HyperReal	1.000	128	1		0	/Warehouse_Shortcut/Warehouse_Door_OpenStop[1xWarehouse_Door_OpenStopMono.wav@GenericPowerPlays#62]		0
+d579683b	GenericPowerPlays	WAREHOUSE_SHORTCUT/SLIDE_CLOSE	simple	HyperReal	1.000	128	1		0	/Warehouse_Shortcut/Warehouse_Door_CloseSlide[1xWarehouse_Door_CloseSlideMono.wav@GenericPowerPlays#60]		0
+d579683b	GenericPowerPlays	WRECKING_BALL/SWING	simple	HyperReal	1.000	128	1		0	/WRECKING_BALL/Wrecking_Ball_Swing[1xWrecking_Ball_Swing_Mono.wav@GenericPowerPlays#66]		0
+d579683b	GenericPowerPlays	WRECKING_BALL/IMPACT	simple	Powerplays	1.000	128	1		0	/WRECKING_BALL/Wrecking_Ball_Land_01[1xWrecking_Ball_Land_02_Short.wav@GenericPowerPlays#65]		0
+d579683b	GenericPowerPlays	_Template/Template	complex	Powerplays	1.000	128	1		1			0
+d96577b7	Menu	Menu/Menu_left	simple	HUD	0.793	128	2		0	/MENU/LR_toggle[1xLR_toggle.wav@Menu#16]		0
+d96577b7	Menu	Menu/Menu_right	simple	HUD	0.793	128	2		0	/MENU/LR_toggle[1xLR_toggle.wav@Menu#16]		0
+d96577b7	Menu	Menu/Menu_end	simple	HUD	1.000	128	1		0	/MENU/volume_slider[1xvolume_slider.wav@Menu#38]		0
+d96577b7	Menu	Menu/Menu_up	simple	HUD	0.706	128	1		0	/MENU/menu_up[1xmenu_up.wav@Menu#33]		0
+d96577b7	Menu	Menu/Menu_down	simple	HUD	0.585	128	1		0	/MENU/menu_down[1xmenu_down.wav@Menu#32]		0
+d96577b7	Menu	Menu/Pause	simple	HUD	1.000	128	1		0	/MENU/Pause[1xPause.wav@Menu#22]		0
+d96577b7	Menu	Menu/ResumeRace	simple	HUD	1.000	128	1		0	/MENU/Resume_Race[1xResume_Race.wav@Menu#26]		0
+d96577b7	Menu	Menu/PromptSelect	simple	HUD	1.000	128	1		0	/MENU/PromptSelect[1xPromptSelect.wav@Menu#25]		0
+d96577b7	Menu	Menu/PromptBack	simple	HUD	1.000	128	1		0	/MENU/PromptBack[1xPromptBack.wav@Menu#23]		0
+d96577b7	Menu	Menu/PromptConfirm	simple	HUD	1.000	128	1		0	/MENU/PromptConfirm[1xPromptConfirm.wav@Menu#24]		0
+d96577b7	Menu	Menu/Test_tone	simple	HUD	1.000	128	1		0	/MENU/Test_tone[1xtone.wav@Menu#37]		0
+d96577b7	Menu	Menu/Static	simple	HUD	1.000	128	1		0	/MENU/Static[1xstatic.wav@Menu#36]		0
+d96577b7	Menu	Menu/Unlock_generic	simple	HUD	1.000	128	3		0	/MENU/Unlock_generic[1xUnlock_generic.wav@Menu#28]		0
+d96577b7	Menu	Menu/Win	simple	HUD	1.000	128	1		0	/MENU/Win[1xeliminated.wav@Menu#2]		0
+d96577b7	Menu	Menu/Unlock_car1	simple	HUD	1.000	128	1		0	/MENU/Part1[1xPart1.wav@Menu#17]		0
+d96577b7	Menu	Menu/Unlock_car2	simple	HUD	1.000	128	1		0	/MENU/Part2[1xPart2.wav@Menu#18]		0
+d96577b7	Menu	Menu/Unlock_car3	simple	HUD	1.000	128	1		0	/MENU/Part3[1xPart3.wav@Menu#19]		0
+d96577b7	Menu	Menu/Unlock_car4	simple	HUD	1.000	128	1		0	/MENU/Part4[1xPart4.wav@Menu#20]		0
+d96577b7	Menu	Menu/Unlock_car5	simple	HUD	1.000	128	1		0	/MENU/Part5[1xPart5.wav@Menu#21]		0
+d96577b7	Menu	Menu/POWERBAR_STEP_1_PostRace	simple	HUD	1.000	128	1		0	/HUD/Powerbar_Step_1[1xpowerbar step 1.wav@Menu#11]		0
+d96577b7	Menu	Menu/POWERBAR_STEP_3_PostRace	simple	HUD	1.000	128	1		0	/HUD/Powerbar_Step_3[1xpowerbar step 3.wav@Menu#12]		0
+d96577b7	Menu	Menu/SCOREBAR_STEP_1_PostRace	simple	HUD	1.000	128	1		0	/HUD/scorebar[1xscorebar increment.wav@Menu#13]		0
+d96577b7	Menu	Menu/INFO_PostRace	simple	HUD	1.000	128	1		0	/HUD/info[1xinfo message.wav@Menu#7]		0
+d96577b7	Menu	Menu/POWERBAR_TRIGGER_SMALL_PostRace	simple	HUD	1.000	128	1		0	/HUD/power_bar_use_small[1xpower_bar_use.wav@Menu#10]		0
+d96577b7	Menu	Menu/Select_Muscle	simple	HUD	0.394	128	1		0	/MENU/Select_Muscle[1xSelect_Muscle.wav@Menu#27]		0
+d96577b7	Menu	Menu/score_add	simple	HUD	1.000	128	3		0	/MENU/score_add[1xscore_add.wav@Menu#34]		0
+d96577b7	Menu	Menu/score_tally	simple	HUD	1.000	128	1		0	/MENU/score_tally[1xscore_tally.wav@Menu#35]		0
+d96577b7	Menu	Menu/ingame_CarSelect_LR	simple	HUD	0.793	128	2		0	/MENU/LR_toggle[1xLR_toggle.wav@Menu#16]		0
+d96577b7	Menu	Menu/Misc1	simple	HUD	1.000	128	3		0	/MENU/score_add[1xscore_add.wav@Menu#34]		0
+d96577b7	Menu	Menu/Misc2	simple	HUD	1.000	128	3		0	/MENU/score_add[1xscore_add.wav@Menu#34]		0
+d96577b7	Menu	Menu/Misc3	simple	HUD	1.000	128	3		0	/MENU/score_add[1xscore_add.wav@Menu#34]		0
+d96577b7	Menu	Menu/Misc4	simple	HUD	1.000	128	3		0	/MENU/score_add[1xscore_add.wav@Menu#34]		0
+d96577b7	Menu	Menu/Misc5	simple	HUD	1.000	128	3		0	/MENU/score_add[1xscore_add.wav@Menu#34]		0
+d96577b7	Menu	Menu/Misc6	simple	HUD	1.000	128	3		0	/MENU/score_add[1xscore_add.wav@Menu#34]		0
+d96577b7	Menu	Menu/Miccs7	simple	HUD	1.000	128	3		0	/MENU/score_add[1xscore_add.wav@Menu#34]		0
+d96577b7	Menu	Menu/Misc8	simple	HUD	1.000	128	3		0	/MENU/score_add[1xscore_add.wav@Menu#34]		0
+d96577b7	Menu	Menu/Misc9	simple	HUD	1.000	128	3		0	/MENU/score_add[1xscore_add.wav@Menu#34]		0
+d96577b7	Menu	Menu/Misc10	simple	HUD	1.000	128	3		0	/MENU/score_add[1xscore_add.wav@Menu#34]		0
+d96577b7	Menu	Menu/locked	simple	HUD	1.000	128	2		0	/MENU/locked[1xexit.wav@Menu#30]		0
+d96577b7	Menu	Menu/Donk	simple	HUD	1.000	128	3		0	/MENU/Donk[1xDonk.wav@Menu#15]		0
+d96577b7	Menu	HUD/POWERBAR_STEP_1	simple	HUD	0.282	128	1		0	/HUD/Powerbar_Step_1[1xpowerbar step 1.wav@Menu#11]		0
+d96577b7	Menu	HUD/POWERBAR_STEP_2	simple	HUD	0.282	128	1		0	/HUD/Powerbar_Step_2[1xpowerbar step 1.wav@Menu#11]		0
+d96577b7	Menu	HUD/POWERBAR_STEP_3	simple	HUD	0.282	128	1		0	/HUD/Powerbar_Step_3[1xpowerbar step 3.wav@Menu#12]		0
+d96577b7	Menu	HUD/INFO	simple	HUD	1.000	128	1		0	/HUD/info[1xinfo message.wav@Menu#7]		0
+d96577b7	Menu	HUD/Nem_Sudden_Death	simple	HUD	1.000	128	1		0	/HUD/sudden death[1xsudden death.wav@Menu#14]		0
+d96577b7	Menu	HUD/POWERBAR_TRIGGER_SMALL	simple	HUD	0.398	128	1		0	/HUD/power_bar_use_small[1xpower_bar_use.wav@Menu#10]		0
+d96577b7	Menu	HUD/POWERBAR_TRIGGER_BIG	simple	HUD	0.398	128	1		0	/HUD/power_bar_use_big[1xpower_bar_use.wav@Menu#10]		0
+d96577b7	Menu	HUD/MAIN_MESSAGE_POSITIVE	simple	HUD	1.000	128	1		0	/Elimination/eliminated[1xeliminated.wav@Menu#2]		0
+d96577b7	Menu	HUD/MAIN_MESSAGE_NEUTRAL	simple	HUD	0.000	128	1		0	/HUD/main_message_neutral[0x]		0
+d96577b7	Menu	HUD/MAIN_MESSAGE_NEGATIVE	simple	HUD	0.000	128	1		0	/HUD/main_message_negative[0x]		0
+d96577b7	Menu	HUD/SCOREBAR_STEP_1	simple	HUD	0.794	128	1		0	/HUD/scorebar[1xscorebar increment.wav@Menu#13]		0
+d96577b7	Menu	HUD/SCOREBAR_STEP_2	simple	HUD	0.794	128	1		0	/HUD/scorebar[1xscorebar increment.wav@Menu#13]		0
+d96577b7	Menu	HUD/SCOREBAR_STEP_3	simple	HUD	0.794	128	1		0	/HUD/scorebar[1xscorebar increment.wav@Menu#13]		0
+d96577b7	Menu	HUD/MULTIPLIER_ADD	simple	HUD	1.000	128	1		0	/HUD/multiplier_add[1xmultiplier increment.wav@Menu#8]		0
+d96577b7	Menu	HUD/MULTIPLIER_LOST	simple	HUD	0.200	128	1		0	/HUD/multiplier_lost[1xmultiplier lost.wav@Menu#9]		0
+d96577b7	Menu	HUD/POWERBAR_STEP_1_PostRace	simple	HUD	1.000	128	1		0	/HUD/Powerbar_Step_1[1xpowerbar step 1.wav@Menu#11]		0
+d96577b7	Menu	HUD/POWERBAR_STEP_3_PostRace	simple	HUD	1.000	128	1		0	/HUD/Powerbar_Step_3[1xpowerbar step 3.wav@Menu#12]		0
+d96577b7	Menu	HUD/SCOREBAR_STEP_1_PostRace	simple	HUD	1.000	128	1		0	/HUD/scorebar[1xscorebar increment.wav@Menu#13]		0
+d96577b7	Menu	HUD/INFO_PostRace	simple	HUD	1.000	128	1		0	/HUD/info[1xinfo message.wav@Menu#7]		0
+d96577b7	Menu	HUD/POWERBAR_TRIGGER_SMALL_PostRace	simple	HUD	1.000	128	1		0	/HUD/power_bar_use_small[1xpower_bar_use.wav@Menu#10]		0
+d96577b7	Menu	HUD/FinalLap	complex	HUD	0.631	128	1		2	/HUD/final_lap[1xfinal lap1.wav@Menu#6];/HUD/final_lap[1xfinal lap1.wav@Menu#6]		0
+d96577b7	Menu	Loading_loop/Load_loop	simple	music	0.562	128	1		0	/Loading_loop/loading_loop[1xfront end loading loop.wav@Menu#31]		0
+d96577b7	Menu	Loading_loop/BuildUp	simple	HUD	0.708	128	1		0	/Loading_loop/build_up[1xbuild_up.wav@Menu#29]		0
+d96577b7	Menu	Elimination/counter	simple	HUD	1.000	128	1		0	/Elimination/counter[1xcounter.wav@Menu#0]		0
+d96577b7	Menu	Elimination/eliminated	simple	HUD	1.000	128	1		0	/Elimination/eliminated[1xeliminated.wav@Menu#2]		0
+d96577b7	Menu	Elimination/danger	simple	HUD	1.000	128	1		0	/Elimination/danger[1xdanger.wav@Menu#1]		0
+d96577b7	Menu	Elimination/warning_beep1	simple	HUD	1.000	128	1		0	/Elimination/warning_beep1[1xwarning_beep1.wav@Menu#3]		0
+d96577b7	Menu	Elimination/warning_beep2	simple	HUD	1.000	128	1		0	/Elimination/warning_beep2[1xwarning_beep2.wav@Menu#4]		0
+d96577b7	Menu	Elimination/warning_beep3	simple	HUD	1.000	128	1		0	/Elimination/warning_beep3[1xwarning_beep3.wav@Menu#5]		0
+dca268b3	particles	particles/fire	complex	Particles	0.447	128	1	speed:0..1,density:0..1	1	/Fire/fire[1xfire_loop.wav@particles#40]	12:-:3pt:ctl0,12:-:3pt:ctl1,4:BlackRock Saturator:1pt:ctl1,4:-:1pt:ctl1,4:-:3pt:ctl1	0
+dca268b3	particles	particles/smoke	complex	Particles	1.000	128	1	speed:0..1,density:0..1	1	/Smoke/smoke loop[1xsmoke loop 4_mono.wav@particles#41]	12:-:2pt:ctl0,12:-:3pt:ctl1	0
+dca268b3	particles	particles/debris	complex	Particles	0.355	128	1	unused:0..1,density:0..1,speed:0..1	3	/Debris/CarHits_light[7xcar hit 1.wav@particles#11];/Debris/CarHits_light[7xcar hit 1.wav@particles#11];/Debris/CarHits_light[7xcar hit 1.wav@particles#11];/Debris/CarHits_light[7xcar hit 1.wav@particles#11];/Debris/CarHits_light[7xcar hit 1.wav@particles#11];/Debris/CarHits_light[7xcar hit 1.wav@particles#11];/Debris/Bullets[11xbullets 1.wav@particles#0];/Debris/Bullets[11xbullets 1.wav@particles#0];/Debris/Bullets[11xbullets 1.wav@particles#0];/Debris/Bullets[11xbullets 1.wav@particles#0];/Debris/Bullets[11xbullets 1.wav@particles#0];/Debris/Bullets[11xbullets 1.wav@particles#0];/Debris/Bullets[11xbullets 1.wav@particles#0];/Debris/ReverseSounds[4xreverse sound 1.wav@particles#26];/Debris/ReverseSounds[4xreverse sound 1.wav@particles#26];/Debris/Hyperreal[8xmatches 1.wav@particles#21];/Debris/Hyperreal[8xmatches 1.wav@particles#21];/Debris/ReverseSounds[4xreverse sound 1.wav@particles#26]	12:-:3pt:ctl1,12:-:3pt:ctl2,12:-:3pt:ctl2,12:-:2pt:ctl1,12:-:3pt:ctl2,12:-:2pt:ctl1	0
+dca268b3	particles	particles/fire_hyperreal	complex	Particles	0.701	128	1	density:0..1,speed:0..1	3	/Fire/fire_hyperreal[1xfire hyperreal loop_mono.wav@particles#39];/Fire/fire_roar[4xenter fire 1.wav@particles#35];/Fire/LFE-Whomp[1xLFE_Whomp2.wav@particles#34]	12:-:3pt:ctl0,12:-:3pt:ctl1,12:-:2pt:ctl1,12:-:2pt:ctl0	0
+dca268b3	particles	particles/sparks	complex	Particles	0.355	128	1	time:0..1,density:0..1	2	/Sparks/Spark_loop[1xspark loop.wav@particles#48];/Sparks/Spark[6xsparks 11.wav@particles#50];/Sparks/Spark[6xsparks 11.wav@particles#50];/Sparks/Spark[6xsparks 11.wav@particles#50];/Sparks/Spark[6xsparks 11.wav@particles#50]	12:-:2pt:ctl1,12:-:12pt:ctl0,12:-:2pt:ctl1	0
+dca268b3	particles	particles/dust	complex	Particles	1.000	128	1	density:0..1,speed:0..1	1	/dust/dust[1xdust loop1.wav@particles#30]	12:-:2pt:ctl0,12:-:2pt:ctl1	0
+dca268b3	particles	particles/explosion	complex	Particles	0.562	128	1	density:0..1,speed:0..1	1	/explosion/explosion[3xexplosion1.wav@particles#31]	12:-:3pt:ctl1,12:-:2pt:ctl0	0
+dca268b3	particles	particles/sparks2	complex	Particles	0.355	128	1	time:0..1,density:0..1	2	/Sparks/Spark_loop[1xspark loop.wav@particles#48];/Sparks2/Spark2[5xspark 6.wav@particles#47];/Sparks2/Spark2[5xspark 6.wav@particles#47];/Sparks2/Spark2[5xspark 6.wav@particles#47]	12:-:2pt:ctl1,12:-:12pt:ctl0,12:-:2pt:ctl1	0
+e77c5613	Hypercar2_07	Tonic/Hypercar2_07	complex	CPUEngine	1.000	128	7	rpm:-300..7500,load:0..1	1	/Hypercar2_07_TVR[1xHypercar2_07_TVR.wav@Hypercar2_07#0]		31
+ef450057	CollisionEffects	CamRubberNeck/Start	simple	Camera	0.793	128	1		0	/RubberNeck/CamRubberNeck_Start[1xRubberneck_intro2.wav@CollisionEffects#8]		0
+ef450057	CollisionEffects	CamRubberNeck/Loop	complex	Camera	1.000	128	1	placeholder:0..1	4	/RubberNeck/CamRubberNeck_Loop[1xRubberneck_loop 4.wav@CollisionEffects#9];/RubberNeck/Car_take_out[3xRubberneck_car take out 1.wav@CollisionEffects#1];/RubberNeck/Car_take_out[3xRubberneck_car take out 1.wav@CollisionEffects#1];/RubberNeck/Swooshes[3xRubberneck_swoosh 1.wav@CollisionEffects#11];/RubberNeck/Car_in_air[4xRubberneck_car through air 6.wav@CollisionEffects#5];/RubberNeck/Car_in_air[4xRubberneck_car through air 6.wav@CollisionEffects#5];/RubberNeck/Swooshes[3xRubberneck_swoosh 1.wav@CollisionEffects#11];/RubberNeck/Glass[10xGlass_LongReverse_01.wav@CollisionEffects#19];/RubberNeck/Glass[10xGlass_LongReverse_01.wav@CollisionEffects#19];/RubberNeck/Glass[10xGlass_LongReverse_01.wav@CollisionEffects#19];/RubberNeck/Glass[10xGlass_LongReverse_01.wav@CollisionEffects#19]		0
+ef450057	CollisionEffects	CamRubberNeck/Stop	simple	Camera	0.793	128	1		0	/RubberNeck/CamRubberNeck_Stop[1xRubberneck_outro.wav@CollisionEffects#10]		0
+ef450057	CollisionEffects	CamRubberNeck/Loop_LFE	complex	Camera	1.000	128	1	param00:0..1	1	/RubberNeck/bass drop[2xLFE_MedBassdrop.wav@CollisionEffects#0]		0
+ef450057	CollisionEffects	CamReSpotCrash/Start	simple	Camera	1.000	128	1		0	/CRASHCAM/CRASHCAM_INTRO[1xCRASHCAM_INTRO.wav@CollisionEffects#14]		0
+ef450057	CollisionEffects	CamReSpotCrash/Stop	simple	Camera	0.562	128	1		0	/CRASHCAM/CRASHCAM_OUTRO[1xCRASHCAM_OUTRO.wav@CollisionEffects#15]		0
+ef450057	CollisionEffects	CamPowerPlayTakedown/Stop	simple	Camera	1.000	128	1		0	/RubberNeck/CamRubberNeck_Stop[1xRubberneck_outro.wav@CollisionEffects#10]		0
+ef450057	CollisionEffects	CamPowerPlayTakedown/Start	complex	Camera	1.000	128	1	param00:0..5	1	/Takedown/Start[1xstart.wav@CollisionEffects#31]		0
+ef450057	CollisionEffects	LOADING_SCREEN/LOADING_SCREEN_GLASS	complex	Camera	0.224	128	1	time:0..20	8	/HYPER_REAL_GLASS/LF_BOOM[1xLF_Boom.wav@CollisionEffects#30];/HYPER_REAL_GLASS/REVERSE-1.6[4xGlass_LongReverse_01.wav@CollisionEffects#19];/HYPER_REAL_GLASS/LONG_FORWARDS[3xGlass_LongForwards_01.wav@CollisionEffects#16];/HYPER_REAL_GLASS/LONG_FORWARDS[3xGlass_LongForwards_01.wav@CollisionEffects#16];/HF_Impact[1xHF_Impact.wav@CollisionEffects#29];/HYPER_REAL_GLASS/REVERSE-1[3xGlass_MedReverse_01.wav@CollisionEffects#23];/HYPER_REAL_GLASS/SHORT_DEBRIS[3xGlass_ShortDebris_03.wav@CollisionEffects#28];/HYPER_REAL_GLASS/REVERSE-1[3xGlass_MedReverse_01.wav@CollisionEffects#23];/HYPER_REAL_GLASS/SHORT_DEBRIS[3xGlass_ShortDebris_03.wav@CollisionEffects#28];/HYPER_REAL_GLASS/SHORT_DEBRIS[3xGlass_ShortDebris_03.wav@CollisionEffects#28];/HYPER_REAL_GLASS/REVERSE-1.6[4xGlass_LongReverse_01.wav@CollisionEffects#19];/HYPER_REAL_GLASS/REVERSE-1.6[4xGlass_LongReverse_01.wav@CollisionEffects#19];/HYPER_REAL_GLASS/LF_BOOM[1xLF_Boom.wav@CollisionEffects#30]		0
+f2f0a82f	graveyard_Streamed	AMBIENCE/GENERAL_AMBIENCE_AFTERNOON	simple	Ambience	0.251	128	1		0	/AMBIENCES/GENERAL_AMBIENCE_AFTERNOON[1xCanyonambiencemainloop.wav@graveyard_Streamed#0]		0
+f2f0a82f	graveyard_Streamed	AMBIENCE/WATERFALL	simple	Spot_Ambience	1.000	128	1		0	/AMBIENCES/WATERFALL[1xwaterfallspotloop.wav@graveyard_Streamed#5]		0
+f2f0a82f	graveyard_Streamed	AMBIENCE/MACHINERY	simple	Ambience	0.400	128	1		0	/AMBIENCES/MACHINERY[1xmachineryspotloop.wav@graveyard_Streamed#4]		0
+f2f0a82f	graveyard_Streamed	AMBIENCE/UNDER_WATERFALL	simple	Spot_Ambience	1.000	128	1		0	/AMBIENCES/UNDER_WATERFALL[1xUnderwaterfallloop.wav@graveyard_Streamed#1]		0
+f2f0a82f	graveyard_Streamed	AMBIENCE/DAM	simple	Spot_Ambience	1.000	128	1		0	/AMBIENCES/DAM[1xdamsoundloop.wav@graveyard_Streamed#3]		0
+f2f0a82f	graveyard_Streamed	AMBIENCE/DAM_SCARY	simple	Spot_Ambience	1.000	128	1		0	/AMBIENCES/DAM_SCARY[1xdam scary loop 2.wav@graveyard_Streamed#2]		0
+fb8c8da3	docks	GIRDER_DROP/IMPACT	simple	HyperReal	1.000	128	1		0	/GIRDER_DROP/IMPACT[1xImpact.wav@docks#51]		0
+fb8c8da3	docks	GIRDER_DROP/LIFT	complex	HyperReal	0.400	128	1	time:0..4	3	/GIRDER_CRANE/GIRDER_LIFT[1xMetal_Crash_03.wav@docks#52];/GIRDER_CRANE/CRANE_ENGINE[1xCrane_LiftStart_01.wav@docks#1];/GIRDER_CRANE/CRANE2[1xCrane_Drop_01.wav@docks#0]		0
+fb8c8da3	docks	GIRDER_DROP/DROP	complex	HyperReal	1.000	128	1		1			0
+fb8c8da3	docks	BRIDGE/BRIDGE_EXPLOSION	simple	POWERPLAYS	1.000	128	1		0	/Bridge Collapse/BRIDGE_EXPLOSION[1xbridge explosion.wav@docks#3]		0
+fb8c8da3	docks	BRIDGE/SUPPORT_SNAP	simple	HyperReal	1.000	128	1		0	/Bridge Collapse/SUPPORT_SNAP[1xsupport snap.wav@docks#12]		0
+fb8c8da3	docks	BRIDGE/SUPPORT_IMPACT	simple	HyperReal	1.000	128	1		0	/Bridge Collapse/SUPPORT_IMPACT[1xsupport impact.wav@docks#11]		0
+fb8c8da3	docks	BRIDGE/SUPPORT_FALL	simple	HyperReal	1.000	128	1		0	/Bridge Collapse/SUPPORT_FALL[1xsupport fall.wav@docks#10]		0
+fb8c8da3	docks	BRIDGE/BRIDGE_WAVE	simple	HyperReal	1.000	128	1		0	/Bridge Collapse/BRIDGE_WAVE[1xbridge wave.wav@docks#4]		0
+fb8c8da3	docks	BRIDGE/ROAD_COLLAPSE	simple	HyperReal	1.000	128	1		0	/Bridge Collapse/ROAD_COLLAPSE[1xroad collapse.wav@docks#9]		0
+fb8c8da3	docks	BRIDGE/CABLES	simple	HyperReal	1.000	128	1		0	/Bridge Collapse/CABLES[1xcables.wav@docks#8]		0
+fb8c8da3	docks	BRIDGE/EXP2	simple	POWERPLAYS	1.000	128	1		0	/Canyon_Bridge_V3_2[1xCanyon_Bridge_V3_2.2_02.wav@docks#2]		0
+fb8c8da3	docks	BRIDGE/CABLE_SNAP	simple	HyperReal	1.000	128	3		0	/Bridge Collapse/CABLE_SNAP[3xcable snap1.wav@docks#5]		0
+fb8c8da3	docks	CAR_FERRY/MAIN_EXPLOSION	simple	POWERPLAYS	1.000	128	1		0	/GENERIC/BIG_EXPLOSION_A[1xBIG_EXPLODE_01.wav@docks#36]		0
+fb8c8da3	docks	CAR_FERRY/SECONDARY_EXPLOSION	simple	POWERPLAYS	1.000	128	1		0	/GENERIC/PLACEHOLDER[1xPLACEHOLDER.wav@docks#43]		0
+fb8c8da3	docks	CAR_FERRY/GATE_HIT	simple	HyperReal	1.000	128	1		0	/CAR_FERRY/GATE_HIT[1xgate hit.wav@docks#19]		0
+fb8c8da3	docks	CAR_FERRY/GATE_COLLAPSE	simple	HyperReal	1.000	128	1		0	/CAR_FERRY/GATE_COLLAPSE[1xgate collapse.wav@docks#16]		0
+fb8c8da3	docks	CAR_FERRY/GATE_EXPLOSION	simple	POWERPLAYS	1.000	128	1		0	/CAR_FERRY/GATE_EXPLOSION[1xgate explosion.wav@docks#18]		0
+fb8c8da3	docks	CAR_FERRY/FIREBALL	simple	POWERPLAYS	1.000	128	5		0	/CAR_FERRY/FIREBALL[3xfire ball hit 2.wav@docks#14]		0
+fb8c8da3	docks	CAR_FERRY/GATE_CREAK	simple	HyperReal	1.000	128	1		0	/CAR_FERRY/GATE_CREAK[1xgate creak.wav@docks#17]		0
+fb8c8da3	docks	CAR_FERRY/JET_SKID	complex	HyperReal	1.000	128	1		1			0
+fb8c8da3	docks	CHICANE_TOGGLE/CHICANE_TOGGLE_MOVELOOP	complex	HyperReal	0.797	128	5	distance:0..1	1	/Chicane_toggle/Chicane_Toggle_Moveloop[1xChicane_Toggle_Moveloop.wav@docks#21]		0
+fb8c8da3	docks	CHICANE_TOGGLE/CHICANE_TOGGLE_IMPACT	simple	HyperReal	1.000	128	5		0	/Chicane_toggle/Chicane_Toggle_Impact[1xChicane_Toggle_Impact.wav@docks#20]		0
+fb8c8da3	docks	CHIMNEY/EXPLOSION_1	simple	HyperReal	1.000	128	1		0	/CHIMNEY/Chimney1[1xChimney1.wav@docks#22]		0
+fb8c8da3	docks	CHIMNEY/2FIRE	simple	HyperReal	0.793	128	1		0	/CHIMNEY/Chimney2[1xChimney2.wav@docks#23]		0
+fb8c8da3	docks	CHIMNEY/3TOWER	simple	HyperReal	0.710	128	1		0	/CHIMNEY/Chimney3[1xChimney3.wav@docks#24]		0
+fb8c8da3	docks	CHIMNEY/4SPLASH	simple	HyperReal	1.000	128	1		0	/CHIMNEY/Chimney4[1xPP_Chimney_Crash_01.wav@docks#25]		0
+fb8c8da3	docks	CHIMNEY/EXPLOSION_2	simple	HyperReal	1.000	128	1		0	/GENERIC/SECONDARY_EXPL_A[1xBIG_EXPLODE_04.wav@docks#37]		0
+fb8c8da3	docks	CHIMNEY/EXPLOSION_3	simple	HyperReal	1.000	128	1		0	/GENERIC/BIG_EXPLOSION_A[1xBIG_EXPLODE_01.wav@docks#36]		0
+fb8c8da3	docks	CRANE_ARM/CRANE	simple	HyperReal	0.562	128	5		0	/CRANE_ARM[1xCRANE_ARM.wav@docks#26]		0
+fb8c8da3	docks	CRANE_ARM/SCRAPE	complex	HyperReal	1.000	128	5	distance:0..1	1	/CRANE_SCRAPE[1xHEAVY_SCRAPE_01.wav@docks#27]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0,4:FMOD Highpass:4pt:ctl0,4:-:1pt:ctl0,4:FMOD Distortion:2pt:ctl0	0
+fb8c8da3	docks	CRUISE_LINER/GAP	simple	HyperReal	1.000	128	1		0	/CRUISE_LINER/Cruiseliner_Hyper_gap_bassdrop[1xCruiseliner_Hyper_gap_bassdrop_mono6k.wav@docks#28]		0
+fb8c8da3	docks	CRUISE_LINER/HORN	simple	HyperReal	1.000	128	1		0	/SHIP_HORN_01[1xSHIP_HORN_01.wav@docks#34]		0
+fb8c8da3	docks	CRUISE_LINER/IMPACT	simple	HyperReal	1.000	128	1		0	/CRUISE_LINER/Cruiseliner_impact01[1xCruiseliner_impact01.wav@docks#32]		0
+fb8c8da3	docks	CRUISE_LINER/IMPACT_HYPER	simple	HyperReal	1.000	128	1		0	/CRUISE_LINER/Cruiseliner_Hyper_post_screams[1xCruiseliner_Hyper_post_screams.wav@docks#29]		0
+fb8c8da3	docks	CRUISE_LINER/PRE_IMPACT	simple	POWERPLAYS	1.000	128	1		0	/CRUISE_LINER/Cruiseliner_build_up[1xCruiseliner_build_up.wav@docks#31]		0
+fb8c8da3	docks	CRUISE_LINER/PRE_IMPACT_HYPER	simple	HyperReal	1.000	128	1		0	/CRUISE_LINER/Cruiseliner_Hyper_pre_impact[1xCruiseliner_Hyper_pre_impact.wav@docks#30]		0
+fb8c8da3	docks	CRUISE_LINER/RUBBLE	simple	HyperReal	1.000	128	1		0	/RUBBLE[1xRUBBLE.wav@docks#33]		0
+fb8c8da3	docks	CRUISE_LINER/SHIP	simple	HyperReal	1.000	128	1		0	/SHIP_LOOP[1xSHIP_LOOP.wav@docks#35]		0
+fb8c8da3	docks	GENERIC/BIG_EXPLOSION_A	simple	POWERPLAYS	0.501	128	5		0	/GENERIC/BIG_EXPLOSION_A[1xBIG_EXPLODE_01.wav@docks#36]		0
+fb8c8da3	docks	GENERIC/SECONDARY_EXPL_A	simple	POWERPLAYS	0.708	128	5		0	/GENERIC/BIG_EXPLOSION_A[1xBIG_EXPLODE_01.wav@docks#36]		0
+fb8c8da3	docks	GENERIC/PLACEHOLDER	simple	POWERPLAYS	1.000	128	5		0	/GENERIC/PLACEHOLDER[1xPLACEHOLDER.wav@docks#43]		0
+fb8c8da3	docks	GENERIC/GRENADE	simple	POWERPLAYS	0.708	128	5		0	/GENERIC/GRENADE[1xGRENADE1.wav@docks#38]		0
+fb8c8da3	docks	GENERIC/METALWRONK	complex	HyperReal	0.708	128	5	distance:0..1	1	/GENERIC/METALWRONK[3xWRONK4_wet.wav@docks#46]	4:FMOD Highpass:3pt:ctl0,4:-:1pt:ctl0	0
+fb8c8da3	docks	GENERIC/METALCRASH	simple	HyperReal	1.000	128	1		0	/METALCRASH1[1xMETALCRASH1.wav@docks#39]		0
+fb8c8da3	docks	GENERIC/DEBRIS	simple	HyperReal	1.000	128	5		0	/Rock_Heavy_1[4xRock_Heavy_1.wav@docks#47]		0
+fb8c8da3	docks	PB02_CRANE_DROP/CARGO_DROP	simple	HyperReal	1.000	128	1		0	/PB02_CRANE_DROP/CARGO_DROP[1xball drop.wav@docks#56]		0
+fb8c8da3	docks	PB02_CRANE_DROP/CARGO_IMPACT	complex	HyperReal	1.000	128	1	distance:0..1	1	/PB02_CRANE_DROP/CARGO_IMPACT[1xcargo impact.wav@docks#57]		0
+fb8c8da3	docks	PB02_CRANE_DROP/INITIAL_RELEASE	simple	HyperReal	1.000	128	1		0	/PB02_CRANE_DROP/INITIAL_RELEASE[1xinitial release close.wav@docks#58]		0
+fb8c8da3	docks	PB02_CRANE_DROP/HYPER_WIND	complex	HyperReal	1.000	128	1	time:0..1	1	/PB02_CRANE_DROP/HYPER_WIND[1xHyper_Wind_Loop.wav@docks#54]	12:-:5pt:ctl0	0
+fb8c8da3	docks	PB02_CRANE_DROP/CRANE_IMPACT	complex	HyperReal	1.000	128	1	distance:0..1	1	/PB02_CRANE_DROP/CRANE_IMPACT[1xCraneImpact.wav@docks#53]		0
+fb8c8da3	docks	PB02_CRANE_DROP/METAL_WRONK	simple	HyperReal	1.000	128	1		0	/PB02_CRANE_DROP/METAL_WRONK[1xMetalWronk.wav@docks#55]		0
+fb8c8da3	docks	PB02_CRANE_DROP/BALL_RUMBLE_SWOOSH	simple	HyperReal	1.000	128	1		0	/PB02_CRANE_DROP/BALL_RUMBLE_SWOOSH[1xwindrumble_mono.wav@docks#59]		0
+fb8c8da3	docks	PETROCHEMICAL/ROAR	simple	POWERPLAYS	1.000	128	1		0	/PETRO_ROAR[1xPETRO_ROAR.wav@docks#65]		0
+fb8c8da3	docks	PETROCHEMICAL/ROAR2	simple	POWERPLAYS	1.000	128	1		0	/PETRO_ROAR2[1xPETRO_ROAR2.wav@docks#66]		0
+fb8c8da3	docks	PETROCHEMICAL/ROAR3	simple	POWERPLAYS	1.000	128	1		0	/PETRO_ROAR3[1xPETRO_ROAR3.wav@docks#67]		0
+fb8c8da3	docks	PETROCHEMICAL/METAL_RIP1	simple	HyperReal	1.000	128	1		0	/MTL_RIP1[1xMTL_RIP1.wav@docks#61]		0
+fb8c8da3	docks	PETROCHEMICAL/METAL_RIP2	simple	HyperReal	1.000	128	1		0	/MTL_RIP2[1xMTL_RIP2.wav@docks#62]		0
+fb8c8da3	docks	PETROCHEMICAL/METAL_RIP3	simple	HyperReal	1.000	128	1		0	/MTL_RIP3[1xMTL_RIP3.wav@docks#63]		0
+fb8c8da3	docks	PETROCHEMICAL/ROCKET	simple	HyperReal	1.000	128	1		0	/ROCKET1[1xROCKET1.wav@docks#69]		0
+fb8c8da3	docks	PETROCHEMICAL/METAL_FALL	simple	HyperReal	1.000	128	1		0	/MetalFalling[1xMetalFalling.wav@docks#64]		0
+fb8c8da3	docks	PETROCHEMICAL/METAL_SHAKE	simple	HyperReal	1.000	128	1		0	/Petro_MetalShake[1xPetro_MetalShake.wav@docks#68]		0
+fb8c8da3	docks	PETROCHEMICAL/BOULDER	complex	HyperReal	1.000	128	5	distance:0..1	1	/BOULDER1[1xBOULDER1.wav@docks#60]	4:FMOD Distortion:2pt:ctl0,4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+fb8c8da3	docks	RADARTOWER/TANKER	simple	POWERPLAYS	0.708	128	5		0	/TANKER[1xRadarTower_Tanker_V2.wav@docks#70]		0
+fb8c8da3	docks	RCA2_LISTING_SHIP/PLACEHOLDER	simple	HyperReal	0.708	128	5		0	/RC2_listing_ship/PLACEHOLDER_CARPARK_EXPL[1xPLACEHOLDER_CARPARK_EXPL.wav@docks#77]		0
+fb8c8da3	docks	RCA2_LISTING_SHIP/BACKGROUND	simple	HyperReal	1.000	128	5		0	/RC2_listing_ship/Background_Creaking[1xBackground_Creaking.wav@docks#71]		0
+fb8c8da3	docks	RCA2_LISTING_SHIP/CRANE1	simple	HyperReal	1.000	128	5		0	/RC2_listing_ship/Crane1[1xCrane1.wav@docks#72]		0
+fb8c8da3	docks	RCA2_LISTING_SHIP/CRANE3	simple	HyperReal	1.000	128	5		0	/RC2_listing_ship/Crane3[1xCrane3.wav@docks#73]		0
+fb8c8da3	docks	RCA2_LISTING_SHIP/GROAN	simple	HyperReal	1.000	128	1		0	/MetalCreak1[1xMetalCreak1.wav@docks#76]		0
+fb8c8da3	docks	RCA2_LISTING_SHIP/DIST_EXPL	simple	POWERPLAYS	1.000	128	1		0	/ListingShip1[1xListingShip1_Loud.wav@docks#75]		0
+fb8c8da3	docks	RCA2_LISTING_SHIP/CRANE_FALL	complex	HyperReal	1.000	128	1	distance:0..1	1	/FallingMetalCrane[1xFallingMetalCrane.wav@docks#74]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0	0
+fb8c8da3	docks	SHIP_LAUNCH/MTL_LAND_1	complex	HyperReal	0.708	128	5	distance:0..1	1	/SHIP_LAUNCH/MTL_LAND_1[1xMTL_LAND_1.wav@docks#82]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0,4:FMOD Distortion:2pt:ctl0	0
+fb8c8da3	docks	SHIP_LAUNCH/MTL_LAND_2	simple	HyperReal	0.708	128	5		0	/SHIP_LAUNCH/MTL_LAND_2[1xMTL_LAND_2.wav@docks#83]		0
+fb8c8da3	docks	SHIP_LAUNCH/DROP	simple	HyperReal	0.708	128	5		0	/SHIP_LAUNCH/DROP[1xDROP.wav@docks#81]		0
+fb8c8da3	docks	SHIP_LAUNCH/CRANE_TUG	simple	HyperReal	1.000	128	5		0	/SHIP_LAUNCH/CRANE_TUG[1xCRANE_TUG.wav@docks#79]		0
+fb8c8da3	docks	SHIP_LAUNCH/CRANE_LAND	simple	HyperReal	1.000	128	5		0	/SHIP_LAUNCH/CRANE_LAND[1xCRANE_LAND.wav@docks#78]		0
+fb8c8da3	docks	SHIP_LAUNCH/SPLASH	simple	HyperReal	1.000	128	5		0	/SHIP_LAUNCH/SPLASH[1xSPLASH3.wav@docks#87]		0
+fb8c8da3	docks	SHIP_LAUNCH/SHIP_SLIDE	simple	HyperReal	0.708	128	5		0	/SHIP_LAUNCH/SHIP_SLIDE[1xSHIP_SLIDE.wav@docks#86]		0
+fb8c8da3	docks	SHIP_LAUNCH/CRANE_TURN	simple	HyperReal	0.708	128	5		0	/SHIP_LAUNCH/CRANE_TURN[1xCRANE_TURN.wav@docks#80]		0
+fb8c8da3	docks	SHIP_LAUNCH/DETONATE	simple	HyperReal	1.000	128	1		0	/SHIP_LAUNCH/ShipLaunchA_Detonate[1xShip_Launch_Detonate_01.wav@docks#91]		0
+fb8c8da3	docks	SHIP_LAUNCH/SLIDE	simple	HyperReal	1.000	128	1		0	/ShipSlide[1xShipSlide.wav@docks#90]		0
+fb8c8da3	docks	SHIP_LAUNCH/SCAFFOLD1	simple	HyperReal	1.000	128	1		0	/Scaffolding1[1xScaffolding1.wav@docks#88]		0
+fb8c8da3	docks	SHIP_LAUNCH/SCAFFOLD2	simple	HyperReal	1.000	128	1		0	/Scaffolding2[1xScaffolding2.wav@docks#89]		0
+fb8c8da3	docks	SHIP_LAUNCH/RINGING	simple	HyperReal	1.000	128	1		0	/Ringing[1xRinging.wav@docks#85]		0
+fb8c8da3	docks	SHIP_LAUNCH/FALL_HYPER	simple	HyperReal	1.000	128	1		0	/SHIP_LAUNCH/Ship_Launch_HyperReal_01[1xShip_Launch_HyperReal_01.wav@docks#92]		0
+fb8c8da3	docks	SHIP_LAUNCH/FALL_LFE	simple	HyperReal	1.000	128	1		0	/Ship_Launch_LFE[1xShip_Launch_LFE.wav@docks#93]		0
+fb8c8da3	docks	SHIP_LAUNCH/PROPELLER	simple	HyperReal	1.000	128	1		0	/Propeller[1xPropeller.wav@docks#84]		0
+fb8c8da3	docks	SHIP_TO_SHORE_CRANE/Stage1	simple	HyperReal	1.000	128	1		0	/Stage1[1xStage1.wav@docks#101]		0
+fb8c8da3	docks	SHIP_TO_SHORE_CRANE/Stage2	simple	HyperReal	1.000	128	1		0	/Stage2[1xStage2.wav@docks#102]		0
+fb8c8da3	docks	SHIP_TO_SHORE_CRANE/Stage3	simple	HyperReal	1.000	128	1		0	/Stage3[1xStage3.wav@docks#103]		0
+fb8c8da3	docks	SHIP_TO_SHORE_CRANE/Stage4	simple	HyperReal	1.000	128	1		0	/Stage4[1xStage4.wav@docks#104]		0
+fb8c8da3	docks	SHIP_TO_SHORE_CRANE/ContainerLand	complex	HyperReal	1.000	128	3	distance:0..1	2	/Scrape1[1xScrape1B.wav@docks#100];/Hit1_Close[2xHit1_Close.wav@docks#96]	4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0,4:FMOD ParamEQ:1pt:ctl0,4:-:1pt:ctl0,4:-:2pt:ctl0,12:-:3pt:ctl0	0
+fb8c8da3	docks	SHIP_TO_SHORE_CRANE/ContainerHit	complex	HyperReal	1.000	128	1	distance:0..1	1	/Hit2_Close[1xHit2_Close.wav@docks#98]		0
+fb8c8da3	docks	SHIP_TO_SHORE_CRANE/Winch_Loop_High	complex	HyperReal	0.316	128	1	distance:0..1	1	/WINCH_LOOP_01[1xWINCH_LOOP_01.wav@docks#105]		0
+fb8c8da3	docks	SHIP_TO_SHORE_CRANE/Winch_Loop_Low	complex	HyperReal	0.316	128	1	param00:0..1	1	/WINCH_LOOP_01[1xWINCH_LOOP_01.wav@docks#105]		0
+fb8c8da3	docks	SHIP_TO_SHORE_CRANE/ContainerStop	complex	HyperReal	1.000	128	1	distance:0..1	1	/Container_Imp_01[2xContainer_Imp_01.wav@docks#94]		0
+fb8c8da3	docks	SHIP_TO_SHORE_CRANE/HyperBuildup	simple	HyperReal	1.000	128	1		0	/HyperBuildup[1xHyperBuildup.wav@docks#99]		0
+fb8c8da3	docks	SHIP_TO_SHORE_CRANE/HyperBuildupHigh	simple	HyperReal	1.000	128	1		0	/HyperBuildup[1xHyperBuildup.wav@docks#99]		0
+fb8c8da3	docks	SIDEWAYS_SHIP_LAUNCH/LAUNCH	complex	HyperReal	1.000	128	1	distance:0..1	2	/ShipLaunchClose[1xShipLaunchClose.wav@docks#106];/ShipLaunchDistant[1xShipLaunchDistant.wav@docks#107]	4:FMOD ParamEQ:2pt:ctl0,4:-:1pt:ctl0,4:-:3pt:ctl0	0
+fb8c8da3	docks	SIDEWAYS_SHIP_LAUNCH/TOPPLE	simple	HyperReal	1.000	128	1		0	/SIDEWAYS_SHIP_LAUNCH/TOPPLE[1xWRONK3_wet.wav@docks#45]		0
+fb8c8da3	docks	SIDEWAYS_SHIP_LAUNCH/SPLASH	simple	HyperReal	1.000	128	1		0	/SIDEWAYS_SHIP_LAUNCH/shiplaunch_impact[1xshiplaunch_impact.wav@docks#110]		0
+fb8c8da3	docks	SIDEWAYS_SHIP_LAUNCH/SPLASH_HYPER	simple	HyperReal	1.000	128	1		0	/SIDEWAYS_SHIP_LAUNCH/shiplaunch_impact_Hyper[1xshiplaunch_impact_Hyper.wav@docks#111]		0
+fb8c8da3	docks	SIDEWAYS_SHIP_LAUNCH/SLIDE	simple	HyperReal	1.000	128	1		0	/SIDEWAYS_SHIP_LAUNCH/shiplaunch_buildup[1xshiplaunch_buildup.wav@docks#108]		0
+fb8c8da3	docks	SIDEWAYS_SHIP_LAUNCH/SLIDE_HYPER	simple	HyperReal	1.000	128	1		0	/SIDEWAYS_SHIP_LAUNCH/shiplaunch_buildup_Hyper[1xshiplaunch_buildup_Hyper.wav@docks#109]		0
+fb8c8da3	docks	SIDEWAYS_SHIP_LAUNCH/SPLASH_TAKEDOWN	simple	HyperReal	1.000	128	1		0	/SIDEWAYS_SHIP_LAUNCH/TAKEDOWN_SPLASH[1xtakedown splash.wav@docks#112]		0
+fb8c8da3	docks	SILO/FIRE	simple	POWERPLAYS	1.000	128	1		0	/GENERIC/METAL_FIRE_EXPLOSION[3xMetal_Fire_Exp_01.wav@docks#40]		0
+fb8c8da3	docks	SILO/EXPLODE	complex	POWERPLAYS	1.000	128	4	time:0..5	1	/SILO/SILO_EXPLODE[2xSilo_New_3.1.wav@docks#113]		0
+fb8c8da3	docks	STACKING_CRANES/LIFT	simple	HyperReal	1.000	128	1		0	/STACKING_CRANE/LIFT[1xlift.wav@docks#117]		0
+fb8c8da3	docks	STACKING_CRANES/DROP	simple	HyperReal	1.000	128	1		0	/STACKING_CRANE/DROP[1xdrop.wav@docks#115]		0
+fb8c8da3	docks	STACKING_CRANES/IMPACT	complex	HyperReal	1.000	128	1		2	/STACKING_CRANE/IMPACT[1ximpact.wav@docks#116];/METALCRASH1[1xMETALCRASH1.wav@docks#39]		0
+fb8c8da3	docks	WAREHOUSE_SHORTCUT/LIFT	simple	HyperReal	0.708	128	5		0	/WAREHOUSE_CUT_LIFT[1xWAREHOUSE_CUT_LIFT.wav@docks#119]		0
+fb8c8da3	docks	WAREHOUSE_SHORTCUT/DROP	simple	HyperReal	0.708	128	5		0	/WAREHOUSE_CUT_DROP[1xWAREHOUSE_CUT_DROP.wav@docks#118]		0
+fb8c8da3	docks	WATERWAY_SHORTCUT/CRANE_MOVING	simple	HyperReal	1.000	128	1		0	/WATERWAY_SHORTCUT/CRANE_MOVING[1xcrane moving.wav@docks#121]		0
+fb8c8da3	docks	WATERWAY_SHORTCUT/BARRIER_SMASH	simple	HyperReal	1.000	128	1		0	/WATERWAY_SHORTCUT/BARRIER_SMASH[1xbarrier smash.wav@docks#120]		0
+fb8c8da3	docks	WATERWAY_SHORTCUT/PLATFORM_IMPACT	simple	HyperReal	1.000	128	1		0	/WATERWAY_SHORTCUT/PLATFORM_IMPACT[1xplatform impact.wav@docks#122]		0
+fb8c8da3	docks	WATERWAY_SHORTCUT/SPARKS	simple	HyperReal	1.000	128	1		0	/WATERWAY_SHORTCUT/SPARKS[1xsparks.wav@docks#123]		0

@@ -5,9 +5,12 @@
 
 pub mod backend;
 pub mod bank;
+pub mod carfx;
 pub mod engine;
+pub mod events;
 pub mod event;
 pub mod feed;
+pub mod fevplay;
 pub mod game;
 pub mod grain;
 pub mod mixer;

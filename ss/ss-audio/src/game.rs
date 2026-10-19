@@ -1,8 +1,10 @@
 //! The sound director: turns the per-tick [`Feed`] of the simulation into voices on a [`Mixer`]. Every sound is looked up in a
 //! [`SoundSet`]; a recording from the install wins, a synthesised stand-in ([`crate::synth`]) fills the rest, and each clip says which it is
 //! ([`Origin`]) so the report of a run can list the stand-ins (docs/42 section 5).
+use crate::carfx::{CarAudio, CarEvent, CarFrame, Contact, SCRAPE_EVENT};
 use crate::engine::{engine_event, EngineVoiceMap};
 use crate::event::EventInstance;
+use crate::events::EventBank;
 use crate::feed::{Cue, Feed, Impact, ImpactKind};
 use crate::grain::GrainEngine;
 use crate::mixer::{Clip, Mixer, VoiceId, VoiceParams};
@@ -119,6 +121,30 @@ pub struct GameAudio {
     last_countdown: Option<u8>,
     last_racing: bool,
     variant: u32,
+    /// The shipped collision, scrape and landing events (docs/42 section 7); without it the stand-in thumps play.
+    events: Option<EventBank>,
+    carfx: CarAudio,
+    scrape: Option<ScrapeVoices>,
+    pub event_log: Option<Vec<EventLogEntry>>,
+}
+
+/// What one started event played (a record kept only when [`GameAudio::event_log`] is `Some`): for the offline checks of the render.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EventLogEntry {
+    pub tick: u64,
+    pub path: String,
+    pub size: f32,
+    /// `(bank, index in the bank, file, gain given to the mixer, pitch, pan)` of each recording started.
+    pub shots: Vec<(String, usize, String, f32, f32, f32)>,
+}
+
+/// The running `Scrapes/Looping/Sparks` event: its looped voices, the time since it started and, once stopped, the fade-out left.
+struct ScrapeVoices {
+    voices: HashMap<(String, usize), VoiceId>,
+    age: f32,
+    fade_out: Option<f32>,
+    value: f32,
+    pos: [f32; 3],
 }
 
 const MASTER: f32 = 0.8;
@@ -139,6 +165,10 @@ impl GameAudio {
             last_countdown: None,
             last_racing: false,
             variant: 0,
+            events: None,
+            carfx: CarAudio::default(),
+            scrape: None,
+            event_log: None,
         };
         g.start_loops();
         g
@@ -160,6 +190,15 @@ impl GameAudio {
         }
     }
 
+    /// Collisions, landings and scrapes then play the recordings of the original's events instead of the stand-ins.
+    pub fn use_event_bank(&mut self, bank: EventBank) {
+        self.events = Some(bank);
+    }
+
+    pub fn event_bank(&self) -> Option<&EventBank> {
+        self.events.as_ref()
+    }
+
     fn start_loops(&mut self) {
         let Ok(mut m) = self.mixer.lock() else { return };
         for (sfx, gain) in [(Sfx::Engine, 0.0), (Sfx::Wind, 0.0), (Sfx::Skid, 0.0), (Sfx::Ambience, 0.35)] {
@@ -172,6 +211,103 @@ impl GameAudio {
 
     fn count(&mut self, what: &str) {
         *self.stats.played.entry(what.to_owned()).or_default() += 1;
+    }
+
+    /// The car's events of this tick (`carfx`), started on the event bank: one-shots as `(clip, params, stat name)`, the scrape loop updated in place.
+    fn car_events(&mut self, f: &Feed) -> Vec<(Clip, VoiceParams, Option<String>)> {
+        let strongest = |kind: fn(ImpactKind) -> bool| {
+            f.impacts
+                .iter()
+                .filter(|i| kind(i.kind))
+                .max_by(|a, b| a.strength.total_cmp(&b.strength))
+                .map(|i| Contact { closing: i.strength, slip: i.slip, pos: f.car_pos })
+        };
+        let frame = CarFrame {
+            crash_cam: false,
+            env: strongest(|k| k == ImpactKind::Hit),
+            car: strongest(|k| k == ImpactKind::CarHit),
+            object: strongest(|k| k == ImpactKind::ObjectHit),
+            airborne: f.wheels_down == 0,
+            pos: f.car_pos,
+        };
+        let mut shots = Vec::new();
+        let evs = self.carfx.update(&frame, f.dt);
+        let Some(bank) = self.events.as_mut() else { return shots };
+        for e in evs {
+            match e {
+                CarEvent::OneShot { path, size, pos, radii } => {
+                    let tag = path.rsplit('/').next().unwrap_or(path).to_ascii_lowercase();
+                    let min_max = radii.or_else(|| bank.plan(path).map(|p| (p.min_distance, p.max_distance))).unwrap_or((1.0, 10000.0));
+                    let mut entry = EventLogEntry { tick: self.stats.updates, path: path.to_owned(), size, shots: Vec::new() };
+                    for (i, (shot, clip)) in bank.start(path, &[("size", size)]).into_iter().enumerate() {
+                        let sp = spatialize(&f.listener, &Emitter { pos, vel: [0.0; 3], inner_radius: min_max.0, outer_radius: min_max.1 }, 0.0);
+                        let p = VoiceParams { gain: shot.gain * sp.gain, pan: sp.pan, pitch: shot.pitch };
+                        entry.shots.push((shot.wave.bank.clone(), shot.wave.index, shot.wave.file.clone(), p.gain, p.pitch, p.pan));
+                        shots.push((clip, p, (i == 0).then(|| format!("event_{tag}"))));
+                    }
+                    if let Some(log) = self.event_log.as_mut() {
+                        log.push(entry);
+                    }
+                }
+                CarEvent::ScrapeStart { pos } => self.scrape = Some(ScrapeVoices { voices: HashMap::new(), age: 0.0, fade_out: None, value: 0.0, pos }),
+                CarEvent::ScrapeSet { value, pos } => {
+                    if let Some(sv) = self.scrape.as_mut() {
+                        sv.value = value;
+                        sv.pos = pos;
+                    }
+                }
+                CarEvent::ScrapeStop => {
+                    if let Some(sv) = self.scrape.as_mut() {
+                        sv.fade_out = Some(1.0);
+                    }
+                }
+            }
+        }
+        shots
+    }
+
+    /// Drives the voices of the scrape loop from its parameter value and fades (the event's own `fade_in` / `fade_out`, 500 ms).
+    fn update_scrape(&mut self, f: &Feed) {
+        let (Some(sv), Some(bank)) = (self.scrape.as_mut(), self.events.as_mut()) else { return };
+        sv.age += f.dt;
+        let (fade_in, fade_out, min_max) = bank.plan(SCRAPE_EVENT).map_or((0.5, 0.5, (1.0, 10000.0)), |p| (p.fade_in_ms as f32 / 1000.0, p.fade_out_ms as f32 / 1000.0, (p.min_distance, p.max_distance)));
+        let mut out_gain = 1.0;
+        if let Some(rest) = sv.fade_out.as_mut() {
+            *rest -= f.dt / fade_out.max(1e-3);
+            out_gain = rest.max(0.0);
+        }
+        let in_gain = if fade_in > 0.0 { (sv.age / fade_in).min(1.0) } else { 1.0 };
+        let sp = spatialize(&f.listener, &Emitter { pos: sv.pos, vel: [0.0; 3], inner_radius: min_max.0, outer_radius: min_max.1 }, 0.0);
+        let mut live = Vec::new();
+        let mut entry = EventLogEntry { tick: self.stats.updates, path: format!("{SCRAPE_EVENT}#tick"), size: sv.value, shots: Vec::new() };
+        for (shot, clip) in bank.start_fixed(SCRAPE_EVENT, &[("Scrape", sv.value)]) {
+            let key = (shot.wave.bank.clone(), shot.wave.index);
+            let p = VoiceParams { gain: shot.gain * in_gain * out_gain * sp.gain, pan: sp.pan, pitch: shot.pitch };
+            entry.shots.push((shot.wave.bank.clone(), shot.wave.index, shot.wave.file.clone(), p.gain, p.pitch, p.pan));
+            let Ok(mut m) = self.mixer.lock() else { return };
+            match sv.voices.get(&key) {
+                Some(&id) => m.set(id, p),
+                None => {
+                    let id = m.play(clip, p, true);
+                    sv.voices.insert(key.clone(), id);
+                }
+            }
+            live.push(key);
+        }
+        if let Some(log) = self.event_log.as_mut() {
+            log.push(entry);
+        }
+        if let Ok(mut m) = self.mixer.lock() {
+            for (k, &id) in &sv.voices {
+                if !live.contains(k) {
+                    m.set(id, VoiceParams { gain: 0.0, pan: 0.0, pitch: 1.0 });
+                }
+            }
+            if sv.fade_out.is_some_and(|r| r <= 0.0) {
+                sv.voices.values().for_each(|&id| m.stop(id));
+                self.scrape = None;
+            }
+        }
     }
 
     /// One tick: loops follow the vehicle state, one-shots fire on the edges and events of the feed.
@@ -202,13 +338,14 @@ impl GameAudio {
         if go_edge {
             shots.push((Sfx::GoBeep, VoiceParams::default(), "go_beep"));
         }
-        for Impact { kind, strength, pan } in &f.impacts {
+        let car_events = if self.events.as_ref().is_some_and(|b| b.has_event(crate::carfx::ENV_EVENTS[0])) { Some(self.car_events(f)) } else { None };
+        for Impact { kind, strength, pan, .. } in f.impacts.iter().filter(|_| car_events.is_none()) {
             let gain = (strength / 15.0).clamp(0.15, 1.0);
             let p = VoiceParams { gain, pan: *pan, pitch: 1.0 };
             shots.push(match kind {
                 ImpactKind::Landing => (Sfx::Landing, p, "landing"),
-                ImpactKind::Hit if *strength > 8.0 => (Sfx::ImpactLarge, p, "impact_large"),
-                ImpactKind::Hit => (Sfx::ImpactSmall, p, "impact_small"),
+                ImpactKind::Hit | ImpactKind::CarHit | ImpactKind::ObjectHit if *strength > 8.0 => (Sfx::ImpactLarge, p, "impact_large"),
+                ImpactKind::Hit | ImpactKind::CarHit | ImpactKind::ObjectHit => (Sfx::ImpactSmall, p, "impact_small"),
             });
         }
         for Cue { name_id, pos, inner, outer } in &f.cues {
@@ -242,11 +379,19 @@ impl GameAudio {
                 self.count(name);
             }
         }
+        for (clip, p, tag) in car_events.into_iter().flatten() {
+            m.play(clip, p, false);
+            if let Some(tag) = tag {
+                self.count(&tag);
+            }
+        }
         for (clip, p, stand_in) in named {
             m.play(clip, p, false);
             self.count(if stand_in { "powerplay_cue_stand_in" } else { "powerplay_cue" });
         }
         self.music.update(&mut m, f);
+        drop(m);
+        self.update_scrape(f);
     }
 }
 
@@ -279,7 +424,7 @@ mod tests {
         f.racing = true;
         run(&mut g, &f, 5);
         assert_eq!((g.stats.played["countdown_beep"], g.stats.played["go_beep"]), (2, 1));
-        f.impacts = vec![Impact { kind: ImpactKind::Hit, strength: 12.0, pan: 0.0 }];
+        f.impacts = vec![Impact { kind: ImpactKind::Hit, strength: 12.0, slip: 0.0, pan: 0.0 }];
         run(&mut g, &f, 1);
         assert_eq!(g.stats.played["impact_large"], 1);
     }

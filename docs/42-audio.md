@@ -3,7 +3,7 @@
 Phase 2, task P8a. [Chapter 9](review/09-audio.md) answered *how the executable talks to FMOD* (92 of 1,114 functions, a command queue, a studio mixer);
 [doc 28](28-audio-and-gfx-format-crates.md) decoded the file formats. This document adds three things: **what is in the banks and the event projects**
 (measured end to end: every sample decoded), **how the engine sound is designed** (it is not an FMOD event), and the **playback core** `ss-audio` with an output
-backend; section 6 (task R7) finds and decodes the engine recordings the first four sections could not locate; section 5 (task P19) wires all of it into the first-lap slice, the Windows window and the browser. Marks: **[obs]** measured by [`specs/checks/check_audio_crate.py`](../specs/checks/check_audio_crate.py) (about 3.5 min, decodes the 2 GB of audio); **[inf]**
+backend; section 6 (task R7) finds and decodes the engine recordings the first four sections could not locate; section 5 (task P19) wires all of it into the first-lap slice, the Windows window and the browser; section 7 (task A4) reads the 63 FMOD projects of `resident.ark` completely and the controller with which the game starts collision, landing and scrape sounds, and section 8 the Tonic trigger chain and the filters after the grains. Marks: **[obs]** measured by [`specs/checks/check_audio_crate.py`](../specs/checks/check_audio_crate.py) (about 3.5 min, decodes the 2 GB of audio); **[inf]**
 inferred; **[?]** open. Nobody listened to anything: every statement about sound is a number measured on a rendered file.
 
 ## 1. What the game plays
@@ -50,7 +50,7 @@ Music structure (**[obs]**, the Music project): `InGame_Track_01..12, 14, 15` (1
 
 The only parameter names in the seven projects are **`speed` / `Speed`** (particles `fire`, `smoke`, `debris`, `fire_hyperreal`, `dust`, `explosion`; surface `Tyre_Left`,
 `Tyre_Right`) and `param00` (the menu events `Vehicle_toggle`, `Music_Level_5`). Their ranges and curves are in the undecoded event tails ([doc 28](28-audio-and-gfx-format-crates.md) §1.3).
-**No FMOD event has an RPM, load or gear parameter.** Only two event names mention an engine: `StartGrid/EngineBlips` (the start-grid engine revving, one stereo mix) and
+**No FMOD event of these seven projects has an RPM, load or gear parameter** (the vehicle projects of `resident.ark` do, section 7.2). Only two event names mention an engine: `StartGrid/EngineBlips` (the start-grid engine revving, one stereo mix) and
 `TELESCOPIC_CRANE/ENGINE`, the crane power play, which plays `TruckEngine.wav`.
 
 ### 1.4 The engine sound is the Tonic engine, not an event
@@ -145,7 +145,7 @@ turns into a fall of about 0.2 to 0.4 s.
 ## 4. Open items
 
 - **[obs]** The source of the car engine grains is found and decoded (section 6); the `Tonic` and `Vehicles/Generic` FMOD projects are indeed absent. The loaders now hand the car's `.tonic` file to `GameAudio::use_grain_engine` (section 6.8); the synthesised stand-in (section 5.1) plays only when the archive has no readable bank for the car. The grain scheduler is decoded and verified against the executable (sections 6.4, 6.7, 6.9).
-- **[?]** FEV event tails (layers, parameter ranges, envelopes): `EventDef` is hand-built; `speed` curves of the particle and tyre events are the first candidates.
+- **[obs]** FEV event tails (layers, parameters, envelopes) are decoded for all 63 projects (section 7.1); `EventDef` of the engine stays hand-built, the collision, scrape and landing events use the decoded `EventPlan` (section 7.5). Open: the tyre and particle events (`Speed` curves) are not wired.
 - **[?]** 132 samples where ffmpeg disagrees on the frame count; the crate's count equals the FSB length for all 422.
 - **[inf]** radius law, Doppler scale, constant-power pan law, loop cross-fade length.
 - Not ported: the `DynamicMixer` groups and presets, the 18 home-made DSPs, reverb zones, the 52-command queue (a plain function call replaces it), speech language selection. The rest of section 5.8 lists what P19 left open.
@@ -226,9 +226,9 @@ The game's selection code (`0x83d1e0`, strings `Music/%s/RaceSection0%d`, tweaks
 
 ### 5.7 Collisions and powerplay events
 
-**Collisions.** The original starts the impact sound from the chassis collision callback's filter and response (`0x8c67f0`, `0x8c6e10`; the filter queues a spark record with `0x8da530` / `0x8da980` / `0x8da8b0` and the per-frame effects manager `0x8dbcf0` merges and plays them, [`docs/review/06b`](review/06b-vehicle-update.md) section 13.11; `0x575140` is a matrix inverse, not an emitter). The slice does not route the contacts to the callback (`Car::enable_contacts` is off in the sandbox; it replaces the world's listener with `ChassisListener`, whose filter and response write the friction, restitution and rejection of contact points, so turning it on would change the car's physics by construction **[inf]**: no replay with contacts enabled was compared with the current one), so there is no event record to read and **collision sounds from the chassis callback were not done**: the feed derives an impact from the speed change of the car body in one tick (3 m/s, large above 8 m/s, pan from the direction in the car's frame) **[inf]**. In the 30 s test drive 7 impacts were heard (3 large, 4 small) when the car met the first barrier and walls. When the contacts are wired, the event's `collision_type` and `impulse` replace that estimate at the one place that builds `Impact`.
+**Collisions.** The original starts the impact sound from the chassis collision callback's filter and response (`0x8c67f0`, `0x8c6e10`; the filter queues a spark record with `0x8da530` / `0x8da980` / `0x8da8b0` and the per-frame effects manager `0x8dbcf0` merges and plays them, [`docs/review/06b`](review/06b-vehicle-update.md) section 13.11; `0x575140` is a matrix inverse, not an emitter). The slice does not route the contacts to the callback (`Car::enable_contacts` is off in the sandbox; it replaces the world's listener with `ChassisListener`, whose filter and response write the friction, restitution and rejection of contact points, so turning it on would change the car's physics by construction **[inf]**: no replay with contacts enabled was compared with the current one), so there is no event record to read: the feed derives an impact from the speed change of the car body in one tick (3 m/s, pan from the direction in the car's frame) **[inf]**. The path that makes the sound is not the spark path (section 7.4: the event records of the callback ranked per class, the controller `0x840160`), and with the event bank loaded that estimate drives it (section 7.5); without the bank the large (above 8 m/s) and small stand-in thumps play. In the 30 s test drive 7 impacts were heard (3 large, 4 small) when the car met the first barrier and walls. When the contacts are wired, the event's `collision_type` and `impulse` replace that estimate at the one place that builds `Impact`.
 
-**Powerplay audio.** A timeline entry of kind 8 carries an `Audio` node: `sound_name` (`GenericPowerPlays/EXPLOSIONS/FIRE_EXPL`), `inner_radius`, `outer_radius`, flags such as `is_looping_sound`, and a transform. `Layer::tick` collects the entries that start into `Layer::audio`; `GameAudio` spatialises each against the camera with `spatialize` and plays the recording named by `Catalog::locate`. Over all levels and subtracks **[obs]**: 2,251 audio entries, 439 distinct names; 15 are events of a shipped project with a decoded sound definition (`GenericPowerPlays/CARS/CAR_ROLL` is `CAR_ROLL_1.wav`), 40 are events of a shipped project whose layers the FEV reader does not decode and are matched to a sample of the project's bank by name (`BIG_EXPL` finds `BIG_EXPLODE_01`, **[inf]**), and **384 name events of projects that are not in the install** (`locale/BRIDGE/...`, `docks/...`, `nem_truck/...`, like `Tonic`). Those play the **STAND-IN** noise burst (peak 0.7), counted as `powerplay_cue_stand_in`. Running the downtown definitions for 20 s each produced 45 cues; the director played five of them with finite gains.
+**Powerplay audio.** A timeline entry of kind 8 carries an `Audio` node: `sound_name` (`GenericPowerPlays/EXPLOSIONS/FIRE_EXPL`), `inner_radius`, `outer_radius`, flags such as `is_looping_sound`, and a transform. `Layer::tick` collects the entries that start into `Layer::audio`; `GameAudio` spatialises each against the camera with `spatialize` and plays the recording named by `Catalog::locate`. Over all levels and subtracks **[obs]**: 2,251 audio entries, 439 distinct names; 18 are events of a shipped project with a decoded sound definition (`GenericPowerPlays/CARS/CAR_ROLL` is `CAR_ROLL_1.wav`; since section 7.1 the layers of `BIG_EXPL` decode too), 37 are events of a shipped project that have no decoded layer and are matched to a sample of the project's bank by name **[inf]**, and **384 name events of projects that are not in the install** (`locale/BRIDGE/...`, `docks/...`, `nem_truck/...`, like `Tonic`). Those play the **STAND-IN** noise burst (peak 0.7), counted as `powerplay_cue_stand_in`. Running the downtown definitions for 20 s each produced 45 cues; the director played five of them with finite gains.
 
 ### 5.8 Not verified, remaining
 
@@ -305,7 +305,7 @@ The player (`Audio::Tonic::Grain::Playback::cPlaybackEnginePlayer`; its debug ca
 - Per sweep the scheduler `0x8a2d70` takes the grain whose smoothed length is nearest the target, but stays on the recording: inside a window of 5 grains each side of the successor of the grain just played (the setting `SettingsTonicGrainWindow` **[inf]**; the code's own default is 1) it plays the successor, so a steady climb reads the recorded run forward. It jumps (with a gain
   cross-fade) when the target leaves the window, or at once when the sweep is almost inaudible. While the same grain keeps being asked it also adds randomised cross-faded neighbours (a pair of jobs picked 1 to 3 grains away) and two "voices" that loop a short stretch of the recording with a cross-fade, which is what keeps a held rpm from sounding like one grain repeated.
 - Every scheduled piece is a job per grain channel (`GrainJob`: `fadeStart`, `fadeEnd`, `isReversed`). The block length is the sum over the sweeps of `mix * length of the chosen grain`, and each job is stretched to that length by linear interpolation under a linear gain ramp. The `isReversed` flag exists in the job and in the debug print but none of the functions read sets it (the job constructor clears it) **[obs]**: no grain is played backwards on this path.
-- The two grain channels are the exhaust (channel 0) and the engine (channel 1) **[inf]**, each with its own volume; everything is summed into one buffer and then goes through low-pass, band-pass and saturation filters and a spread over six speakers (the `Audio/Tonic/MultiChannel/Speaker Gain` tweak variables). The filters and the spread are not ported.
+- The two grain channels are the exhaust (channel 0) and the engine (channel 1) **[inf]**, each with its own volume; everything is summed into one buffer and then goes through low-pass, band-pass and saturation filters and a spread over six speakers (the `Audio/Tonic/MultiChannel/Speaker Gain` tweak variables). The filters and the spread are read in section 8.2 and not ported.
 
 ### 6.5 What the port does
 
@@ -319,15 +319,14 @@ The player (`Audio::Tonic::Grain::Playback::cPlaybackEnginePlayer`; its debug ca
 ### 6.6 The FMOD projects inside `resident.ark` **[obs]**
 
 The 4,377 entries that were anonymous at the time hold more than the engine banks: `resident.ark` contains **63 `FEV1` and 55 `FSB4` files** (the 118 `audio/release` rows of `ark-names-r7.tsv`), the projects the code loads at start
-through `Audio(noassert)|Audio/%s/%s.fev` and `%s.fsb`, i.e. exactly the ones the disk lacks: `Tonic/Tonic` (events `Tonic/Engine`, `Tonic/Dummy`, one 17,280-frame `TestSound`), `Vehicles/Generic/Generic`
+through `Audio(noassert)|Audio/%s/%s.fev` and `%s.fsb`, i.e. exactly the ones the disk lacks: `Tonic/Tonic` (events `Tonic/Engine`, parameter `param00`, and `Tonic/Dummy`, one 17,280-frame `TestSound`), `Vehicles/Generic/Generic`
 (`TestSound`, `ReverseGearWhine`, 3 samples), `Global/ReverbAndGroups`, `Menu`, `Swooshes`, `Scrapes`, `Collision`, `CollisionEffects`, `Surface`, `Particles`, `Debug`, `GenericPowerPlays`, `Generic_LFE`, and the 32 per-level
 files (`locales/<level>/<level>`, `_streamed`, `debug_<level>`, `nem_helicopter`, `nem_truck`, `nem_training`, `end`). Of the 55 banks, 54 decode with the existing Layer II decoder: **1,157 samples, 132,360,192 frames
-(about 50 min at 44.1 kHz), all Layer II, none left over**. Five FEV files (`airport`, `downtown`, `Generic_LFE`, `Debug`, `CollisionEffects`) and one FSB (`Swooshes`, "256 unexplained bytes after the sync points") are not read by the
-current parsers (variants of the header, not studied) **[?]**.
+(about 50 min at 44.1 kHz), all Layer II, none left over**. The five FEV files the first parsers refused (`airport`, `downtown`, `Generic_LFE`, `Debug`, `CollisionEffects`: silent and oscillator waves, reverb presets) and the FSB with a labelled sync point (`Swooshes`) are read since task A4 (section 7.1); all 63 FEV projects parse to the last byte.
 
-The 30 vehicle projects `audio/release/vehicles/cpu/<car>.fev` each have one event `Tonic/<car>` (the format `%s/Tonic/%s` of the exe) and one 7.4 to 10.1 s mono 44.1 kHz recording
+The 30 vehicle projects `audio/release/vehicles/cpu/<car>.fev` each have one event `Tonic/<car>` (the format `%s/Tonic/%s` of the exe) with parameters `rpm` (-300..7500) and `load` (0..1) and one 7.4 to 10.1 s mono 44.1 kHz recording
 `tonic_source/<Car>_<Model>.wav` (`Supercar_04_MR2_Flat4_v4`, `Supercar_09_Ferrari`, `Hypercar_04_AudiR8_v4`, `Muscle_05_65_Mustang_v2`, `Truck_08_Maserati_v4`, ...). They are whole engine recordings,
-not grain banks; the file names give the real car each studio recording came from. That AI cars play these events and player cars the grain banks is **[inf]** (chapter 9 §6 reads `Vehicles/CPU/%s` and `%s/Tonic/%s` for the AI cars).
+not grain banks; the file names give the real car each studio recording came from. That AI cars play these events and player cars the grain banks is **[inf]**, now with the event's `rpm` and `load` parameters as evidence (chapter 9 §6 reads `Vehicles/CPU/%s` and `%s/Tonic/%s` for the AI cars).
 The 7.4 to 10.1 s of these recordings and the 23.4 s + 14.9 s of the sweeps are different takes: the grain banks do not reproduce them **[obs]** (lengths).
 
 So a faithful port has, for each of the 30 cars, both the recorded run the player hears (grains) and a looped recording for the AI cars; the "no car recording" limit stated up to section 5 is lifted. What was open and is settled since: the choice of bank per vehicle (section 6.8: the `AudioFile` of the vehicle database) and the grain scheduler of `FUN_008a2d70` (section 6.7). What stays open is in section 6.10.
@@ -440,8 +439,8 @@ The Rust unit tests `scheduler_matches_the_executable` and `engine_update_matche
 
 - The inputs the original's audio state machine owns: how rpm 0..1 is derived (the port maps 1000..6000 rpm linearly and filters nothing before the player), the real values of the rpm and load rate limits (`+0x04`, `+0x18`: the defaults 0.01 and 0.1 are only the start values, the port uses 1.0, i.e. no limit), the initial state of the filters (the port primes them with the first input; the executable's start value is not known), and the pitch input.
 - The pairing of the settings with the state fields (exhaust and engine, the three type gains, the grain window) is read from the order of `0x8560e0` and the defaults, not from the code that copies them **[inf]**.
-- The DSP chain after the sum (low-pass, band-pass and saturation per aggression band, the camera-dependent volumes and filter scalers `Setting*_Camera_n`, the six-speaker spread, `SettingMasterVolumePostDSP`) is not ported.
-- Who triggers the one-shots and when (gear changes with their random timers, backfire, pops, the rev limiter, boost), the kinds 8 and 9, and the six speaker gains of a trigger. The port has the choice rule and a mono player (`trigger`) and nothing calls it.
+- The DSP chain after the sum is read (section 8.2: low-pass and band-pass biquads and a saturator, the speaker gains in dB) but not ported; its per-band settings and the camera-dependent scalers `Setting*_Camera_n` are named, not applied.
+- Who triggers the one-shots and when: the ten named sequences and their kinds are read (section 8.1: `Pop`, the four gear events, `Backfire`, the three boost events, `Thumper`), the state handlers that start them are not transcribed. The port has the choice rule and a mono player (`trigger`) and nothing calls it.
 - The loops: which of the two is exhaust and which engine, and what they are exactly (the idle layer plays them at their own rate and never changes their pitch).
 - Whether it sounds like the original. The original may be run, but no sound was captured from it and none was played here.
 
@@ -454,3 +453,132 @@ The Rust unit tests `scheduler_matches_the_executable` and `engine_update_matche
 5. **First thresholds of `check_grain.py` were mine and wrong in two places**: the block length is the raw length of the chosen grain, not the smoothed one (3.2 % off at one setting, not 3 %), and the recording's own fundamental is 4.0 to 4.2 times the grain rate, not 4.00 +-0.1 (a window of eight grains of unequal length). The claims were rewritten with the reason, not loosened to pass.
 6. **The examples clipped** (peak 2.45) because two channels at gain 1 were summed; the examples set the master to 0.4 and the loaders use the car's settings.
 7. **A parallel session's unfinished `ss-ai` change broke the build of `ss-sandbox`** in the shared working tree; the loaders were built and tested in a throwaway worktree of `HEAD` with only the W1 files copied in, then brought back.
+
+## 7. The FMOD projects of `resident.ark` and the events the game triggers (task A4)
+
+Marks: **[obs]** measured by [`specs/checks/check_audio_events.py`](../specs/checks/check_audio_events.py) (about 2 min: an independent Python reader of the 63 projects, the executable on disk, offline renders); **[inf]** inferred; **[?]** open. Nothing was played on a speaker.
+
+### 7.1 The FEV1 grammar, read to the last byte **[obs]**
+
+The reader of section 1.2 located the category of an event by searching for its name and left the layers, envelopes and parameters undecoded; five of the 63 projects of `resident.ark` (`airport`, `downtown`, `Generic_LFE`, `Debug`, `CollisionEffects`) did not parse. `ss-audio-formats::Fev` now follows a grammar with no search (packet diagram in the module): after the project header, banks and the category tree come the groups of events,
+then 64-byte records, the sound definitions, the reverb presets and the chunks to the end of the file. Two independent readers (Rust `Fev::parse`, and the one in the check) consume all 63 files exactly and agree on name, events, sound definitions, bank waves, reverbs and records of each.
+
+| Level | Content |
+|---|---|
+| event | kind 8 (complex, 213) or `0x10` (simple, 702); name; GUID; 34 property words (volume, pitch in octaves, priority, maximum playbacks, 3D distances, fades in ms; the last is the number of layers); simple events then hold one 58-byte sound instance, complex ones layers and parameters; a word 1; the category |
+| layer | `2`, priority, the controlling parameter (`0xffff` none), sound count, envelope count; sound instances; envelopes |
+| sound instance | sound-definition index (u16) and 56 bytes: `start` and `length` along the parameter's normalised range (0 and 1 for 892 and 876 of 999), a loop word (0 for the looping events, 1 one-shot, 2 four times), a fine tune (0.7756 in the 30 vehicle events), volume, two cross-fade lengths (-1 none), two words equal to 2 |
+| envelope | DSP id (-1 starts a DSP), DSP name (empty for the layer itself), DSP parameter, `target`, point count, points `(x, y, shape)`, controlling parameter, flags. `target` 12 is the layer volume (146 envelopes), 20 the pitch (49), 4 a DSP parameter (234: `FMOD ParamEQ` 32, `FMOD Highpass`, `FMOD Distortion`, `FMOD Lowpass Simple`, the `BlackRock` units), 132 six times **[inf]**; `x` is the position along the controlling parameter's range, 0..1; `shape` is 1 in 847 of 918 points, 2 in 65, 4 and 8 in 6 |
+| parameter | name, velocity, min, max, flags, a seek speed, a count, 0 |
+| property | name, 1, value: the 3D and cone defaults (`InnerRadius`, `OuterRadius`, `VolumeFalloffResponse`, ...), 0 entries in 145 complex events, 31 in 63, 2 in 4, 35 in 1 |
+| sound definition | name, play mode, waves of type 0 (bank sample: file, bank, index in the FSB, length in ms; 1,252), 1 (oscillator: waveform, frequency: a 440 Hz sine in `Debug`, 70 Hz in `Generic_LFE`) or 2 (silent: airport 2, downtown 3, `CollisionEffects` 1) |
+| trailer | 11 reverb presets (name and 33 words: room -1000, room HF -100, decay 1.49 s for `HANGER` in the I3DL2 order **[inf]**; `ReverbAndGroups` holds 7), then one `comp` chunk (size, tag, a `sett` chunk of two floats) |
+
+`Swooshes.fsb` was the one bank the reader of section 1.1 refused: its sample 8 (`TunnelEnter_loop_combined_22k`) has a sync block with a 256-byte label (`Loop Start`, position 0), which `FsbSample::sync_labels` now holds; the other 54 banks of the install and of `resident.ark` are as before.
+The 64-byte records after the groups (1 to 7 per file, first word 2, 3, 5 or 6 in the files examined) stay unexplained **[?]**, and so do the two header words after the version.
+
+### 7.2 What the 63 projects hold **[obs]**
+
+915 events: 30 vehicle projects of one event each, 13 shared projects (199 events) and 20 level projects (686 events: the level, its `_Streamed` and `DEBUG_` variants, `nem_*`, `end`).
+
+| Project | Events | What the game triggers from it |
+|---|---|---|
+| `Collision` | 17 | `Generic/{Generic, ObjectHit, CarHit}` and `GenericCrashCam/{Generic, ObjectHit, CarHit}` (parameter `size` 0..1), `CPUCars/TakeDownCPUCar`, 10 `Breakables/*` (simple) |
+| `CollisionEffects` | 9 | `CamRubberNeck`, `CamReSpotCrash`, `CamPowerPlayTakedown` start / loop / stop, `LOADING_SCREEN/LOADING_SCREEN_GLASS` |
+| `Scrapes` | 1 | `Looping/Sparks` (parameter `Scrape` 0..1, 500 ms fades, volume 0.708) |
+| `Surface` | 25 | per surface (Gravel, Water, Tarmac, Sand) `Tyre_Left/Right` (parameters `Skid`, `WheelSpin`, `Speed` 0..150, `Lockup`, `Peel`) and `Exit_*` (`speed`); `Landing/LandImpact` (`size`); `TRIGGER_SURFACES/*` (`velocity`); `CPU/Skid` |
+| `Swooshes` | 7 | `TunnelEnterLoop` (`proximity`, `velocity`), `TunnelEnter`, `OVERHEAD_{GANTRY, LIGHT, MEDIUM, HEAVY, SIGN}` (`velocity`) |
+| `Menu` | 69 | clicks, prompts, unlocks, `HUD/*` powerbar and scorebar steps, `Elimination/*`, `Loading_loop/*` |
+| `GenericPowerPlays`, `Generic_LFE` | 42, 13 | the power-play one-shots, and the LFE (bass) layers of the player's crash and landing |
+| `particles`, `Debug`, `Generic`, `Tonic`, `ReverbAndGroups` | 8, 3, 2, 2, 1 | particle sounds (`speed`), test tones, `TestSound` and `ReverseGearWhine`, `Tonic/Engine` (parameter `param00`, category `PlayerEngine`) and `Tonic/Dummy`, the 7 reverb presets |
+
+**The earlier statement that no event takes an RPM holds for the seven projects on the disk only.** The 30 vehicle projects of `audio/release/vehicles/cpu` each hold `Tonic/<car>` (category `CPUEngine`) with parameters **`rpm` -300..7500 and `load` 0..1**, one layer, one recording, no envelope: the format string `%s/Tonic/%s` of the executable (section 6.6) plays them for the AI cars. The envelope-driven events are in `Surface` (the tyre events: several envelopes on each of 3 layers, over speed, slip and peel), `Collision/Generic/*` (volume over `size`) and `Scrapes`.
+
+The strings of the executable name 38 `Menu/<group>/<event>` events, 37 of which exist (`Menu/Menu/hud_line_pass_lap_03` does not), and the names it uses in the other resident projects all resolve except `CollisionEffects/CamReSpotCrash/Loop` (the event is in `Global_Streamed`), `Swooshes/Swooshes/IncomingSwoosh` and `GenericPowerPlays/LFE/PLAYER_CRASH` (in `Generic_LFE`).
+
+### 7.3 Evaluating an event **[obs]** (structure) **[inf]** (shapes, pitch scale)
+
+A layer is driven by one parameter. Its sound instances lie along that parameter's normalised range, each over `[start, start + length]` with a linear fade of its cross-fade length at either end: in `Collision/Generic/Generic` layer 0 holds two instances over 0..0.512 and 0.511..1 (the small and medium recordings, volumes 0.652 and 1.0) and layer 1 one instance (the large recording) under a volume curve `(0, 0), (0.708, 0), (1, 1)`: the three recordings are chosen and cross-faded by `size`. Volume envelopes multiply, each evaluated at the normalised value of **its own** controlling parameter;
+the event's volume and the instance's volume multiply as well. A sound definition with several waves plays one, picked by weight. `ss_audio::fevplay::EventPlan` implements this (point shapes other than 1 are read as linear, the pitch envelope as `(y - 0.5) * 4` octaves, DSP envelopes are ignored **[?]**); two unit tests pin the `size` selection and the weighted pick.
+
+### 7.4 The car's audio controller **[obs]**
+
+The game does not start these sounds from the physics code. Each tick the vehicle's contact events (the records built by the chassis callback `0x8c7570`) are ranked per class by `0x8c0670`, the message builder `0x4bc300` posts the strongest record of each class to the audio thread (message `UpdateCar`, `0x15c` bytes), and the controller `0x840160` of each car turns it into FMOD events.
+
+```mermaid
+flowchart LR
+  CB["chassis callback 0x8c7570<br/>event record per contact"] --> RK["0x8c0670: class by contact type,<br/>3 strongest records per class (0xdc bytes each)"]
+  RK --> MB["message builder 0x4bc300<br/>best record x class scale"]
+  MB --> CT["controller 0x840160"]
+  CT --> CO["0x840040 collisions<br/>env / object / car"]
+  CT --> LA["0x83f2d0 landing"]
+  CT --> SC["0x83f600 scrape"]
+  CO --> EV["FMOD events with parameter size"]
+  LA --> EV
+  SC --> EV2["loop Scrapes/Looping/Sparks<br/>parameter Scrape"]
+```
+
+- **Classes** (table `0x8c0a08` indexed by the chassis contact type of [doc 19](19-vehicle-collisions.md) section 3): type 2 is *environment* (class 0), types 1 and 9 *car* (class 1), types 3 to 8 and 10 *object* (class 2), anything else class 3 (not reported). The scenery types 5 and 10 of doc 19 therefore sound as objects.
+- **Record** (`0x8bbbb0`): `+0x70` is the contact speed along the normal (a difference of the two bodies' point velocities, in m/s **[inf]**), `+0x78` that speed times `0xc35268` = 0.018645 (1 / 53.6), `+0x74` the length of the tangential part of the same difference and `+0x7c` that length times 0.018645. The builder reads `+0x78` of the best record of each class and multiplies it by the tweak variable `Scale Env / Car / Object Collision` (**3.0 / 3.5 / 0.4**); the scrape value is the largest `+0x7c` of the environment class. A closing speed `v` therefore gives the section strength `v x 0.018645 x scale`.
+- **Collision** (`0x840040`, one call per class, event names in the pairs at `0xd41a28..0xd41a3c` for the normal camera and the crash camera): a timer per class grows by the tick; when it exceeds the class's minimum interval (**0.5 s environment, 0.2 s object, 0.13 s car**) and the strength exceeds `Collision Threshold` (**0.1**), the event is started with parameter `size` = strength and the timer reset. The threshold therefore corresponds to a closing speed of 1.79 m/s against scenery, 1.53 m/s against a car and 13.4 m/s against an object, and `size` reaches 1 at 17.9, 15.3 and 134 m/s. An environment event also needs a flag that is set at construction and at the end of every scrape update and cleared when an environment event starts, so that at most one starts per tick. The car call also keeps a decaying sum, `aggression = (aggression + strength) x 0.95` each tick (`this+0x1b4`), which is passed back as the call's last argument, where `0x83fc90` does not use it.
+- **Start** (`0x83fc90`): attributes volume 1.0, the position (the contact point moved by 5 x ((point - car position) . d) d, with `d` the vector at message `+0xf0`, the car's direction or velocity **[?]**), that vector, three boolean attributes, attributes 8 and 9 = **20 and 50** (collisions) or 5 and 50 (the LFE landing event) **[inf: the inner and outer radius of the game's own 3D law]**, then the parameter `size`.
+- **Landing** (`0x83f2d0`): the "no wheel on the ground" flag arms it; on the first tick with a wheel down, `size = air time / 2 + fall height / 10` (`Landing Impact Scale Time` 2 s, `Height` 10 m, the height measured from the highest point of the jump); above 0.1 it starts `Surface/Landing/LandImpact`, above 0.75 `Generic_LFE/LFE/PLAYER_LAND` as well.
+- **Scrape** (`0x83f600`): `acc += scrape value`; `x = clamp((acc - 0.31) x 1.0, 0, 1)`; `acc x= 0.75` each tick. Above 0.1 (and not in the crash camera) it starts `Scrapes/Looping/Sparks` and sets `Scrape = x` each tick; the loop stops once `x < 0.05` (always in the crash camera) and 0.5 s passed since the last update. For a constant tangential speed `s` the sum settles at `0.0746 s`, so the scrape starts at 5.5 m/s and saturates at 17.6 m/s.
+
+**Link with the spark constants of R3** ([`docs/review/06b`](review/06b-vehicle-update.md) section 13.11): the 2000 kg gate, the 1 cm merge, the 0.001 speed and the 50 degree cone act on the **spark particles** (records queued by the filter `0x8c67f0`, consumed by the effects manager `0x8dbcf0`). The sounds above do not read those records: they read the event records of the callback `0x8c7570` through `0x8c0670`, with their own constants. A light object can be heard without sparks, and sparks without a sound below the 1.79 m/s threshold **[inf]**.
+The controller also branches on the car kind: the AI cars take `0x83f030` (`GenericPowerPlays/AI_CAR/{ROLL, CRASH, ROLL_TAKEDOWN, CRASH_TAKEDOWN}`), not decoded further **[?]**. The tyre sounds are `0x85bda0` / `0x861040` (`Surface/<surface>/Tyre_*` with `Skid`, `WheelSpin`, `Lockup`, `Peel` and `Speed`, the four `Audio/Car/Surface/*` tweaks at 1.0, `Generic/TestSound/ReverseGearWhine` with `speed`), not ported.
+
+### 7.5 What the port does
+
+- `ss_audio::carfx` transcribes the controller of section 7.4: `Tweaks` holds the 13 defaults read from the executable, `CarAudio::update(&CarFrame, dt)` returns `CarEvent`s (`OneShot`, `ScrapeStart/Set/Stop`); 4 unit tests (thresholds and intervals, the crash camera and the car and object classes, the scrape accumulator and its stop, the landing sum). `ss_audio::events::EventBank` holds FEV and FSB bytes (the sandbox reads the eight projects `EVENT_PROJECTS` from `resident.ark`) and decodes the recordings on first use.
+- `GameAudio::use_event_bank` switches the impacts from the stand-in thumps to these events: `Impact` now carries the contact class (`Hit` environment, `CarHit`, `ObjectHit`, `Landing`) and the tangential speed, `Feed` the car's position. The sandbox feeder still has no contacts (section 5.7), so it supplies the **[inf]** estimate: the car's speed change in one tick as the closing speed, and as tangential speed the part of the previous velocity perpendicular to that change; everything after that is the original's. Nothing in the slice produces `CarHit` or `ObjectHit` yet.
+- `NativeAudio::open` takes the event bank (`ss_sandbox::audio::event_bank`); the browser build keeps the stand-ins (the page receives only the engine bank).
+- The recordings are the shipped ones: `NewSmall_*`, `NewMedium_*`, `large*` for the environment, `small*` / `large*` / `NewSmall_*` for cars, `generic_small 7` for objects, `LANDING_*` and the 16 kHz bass hit for landings, `Scrape_Loop_Bounced` (48 kHz, looped end to start by the event) for scrapes. The stand-ins of section 5.1 play when no bank is loaded.
+
+### 7.6 Swooshes and menu sounds **[obs]** names, **[inf]** use
+
+- The level files `audio/locales/<level>/<level>_audio_swooshes.xml` (9 in `resident.ark`) hold 407 `AudioSwoosh` boxes (`fmod_event_name`, `inner_radius`, `outer_radius`, `volume`, `trigger_fmod_event`, `transform`); 404 name one of the five `Swooshes/Swooshes/OVERHEAD_*` events (152 light, 104 medium, 66 heavy, 58 sign, 24 gantry), the others an empty name, a misspelt `xSwooshes/...` and `SwooshHigh`, which the bank lacks. The tweaks of `0x8590b0` give the box its law: velocity range 24 to 45.7 (`Audio/Swoosh/Swoosh Box/Velocity Range`), volume at the range ends, projection angle multiplier 1.5 **[inf]**: the event's `velocity` parameter (0..1) is then the car's speed through that range. The car-to-car swoosh (`APPROACHING`, `FINISHING`, `DEPARTING`, projected relative speed 3 to 8, event `Swooshes/Swooshes/IncomingSwoosh`) names an event the bank does not hold. The nemesis vehicles have their own swoosh voices (inner / outer radius 8 / 18 battle car, 30 / 60 helicopter, 20 / 40 truck, 2 / 10 for debris; Doppler range 4; relative speed 2 to 50, helicopter 2 to 14; pitch modifier -12 semitones for the helicopter and -6 for the truck, the battle car's is set elsewhere).
+- The menu and HUD sounds are plain one-shots by event name (`Menu/Menu/Menu_left`, `PromptSelect`, `PromptConfirm`, `Locked`, `Menu/HUD/POWERBAR_STEP_1..3`, `SCOREBAR_STEP_*`, `MULTIPLIER_ADD/LOST`, `FinalLap`, `Menu/Elimination/warning_beep1..3`, `Menu/Loading_loop/*`); the `FrontEndMenu` project of the disk (28 events) serves the front-end screens. None of them is wired to the port's menus yet.
+
+### 7.7 Verification **[obs]**
+
+`ss-sandbox/tests/audio_events.rs` renders the director offline (`out/audio-events/*.wav`, 44.1 kHz, no output device); `check_audio_events.py` then recomputes each render from the source recordings (dumped as raw floats), the logged gains and the mixer's law (constant-power pan, linear resampling, master 0.8, clamp):
+
+| Render | Result |
+|---|---|
+| environment sweep, closing speeds 1.5, 2.5, 4, 6, 9, 13, 18, 30 m/s, one hit every 1.5 s | the 1.5 m/s hit is silent (below the threshold), the seven others start `Generic` with `size` 0.14, 0.22, 0.34, 0.50, 0.73, 1.0, 1.7; peaks 0.41, 0.51, 0.54, 0.57, 0.94, 1.0, 1.0; small recordings up to 0.5, a `NewMedium` at 0.73, the `large` layer joining above 0.71; difference from the recomputed mix below 1e-4 |
+| car sweep (1, 3, 8, 20 m/s) and object sweep (5, 14, 25, 40 m/s) | 3 events each (1 m/s is under 1.53, 5 m/s under 13.4), two layers for cars; recomputed mix equal to 1e-4 |
+| landings (0.4 s / 1 m, 1.0 s / 5 m, 1.6 s / 12 m) | sizes 0.3, 1.0, 2.0; the LFE event (16 kHz mono, resampled) twice; 0.20 of the energy below 120 Hz in the second after the plain landing, 0.79 and 0.87 after the two with the bass layer |
+| scrape (14 m/s for 2 s, then free air) | starts at the 32nd tick, `Scrape` settles at 0.734 (predicted 0.7345), the loop equals the recomputed one (48 kHz stereo looped, gain ramped per block), silent after the 500 ms fade-out, no step larger than the recording's own |
+
+The decoded recordings exceed full scale before the mixer (peaks 0.96 to 1.58 over the sources used), so the largest hits clip at the clamp (0.09 % of the samples of the environment sweep): that is the data, summed by three layers; no limiter of the original was found **[?]**.
+
+## 8. The Tonic trigger chain and the DSP after the grains (task A4)
+
+### 8.1 The ten trigger sequences **[obs]** (names, order), **[inf]** (kind assignment)
+
+The state engine (`0x8560e0`, the parser of `Engine_States.xml` into its settings object) parses ten named trigger structs of `0x28` bytes from `+0x4b0` with `0x853dc0` (Front, Rear and LFE sends, ducker gain and release, random volume low and high, engine mix send): **`Pop`, `UpGearExit`, `UpGearEngage`, `DownGearExit`, `DownGearEngage`, `Backfire`, `EnterBoost`, `Boost`, `ExitBoost`, `Thumper`**. The player's ten trigger slots (section 6.7) are in the same order with the kinds 5, 0, 1, 2, 3, 4, 6, 7, 8, 9; the 60 banks (30 cars at 44.1 and 21 kHz) hold one-shots of these kinds:
+
+| Slot | Sequence | Kind | In the 60 banks |
+|---|---|---|---|
+| 0 | `Pop` | 5 | every bank, always 9 recordings of 142..593 ms |
+| 1, 2 | `UpGearExit`, `UpGearEngage` | 0, 1 | every bank, 3 recordings each, 380..1397 ms |
+| 3, 4 | `DownGearExit`, `DownGearEngage` | 2, 3 | every bank, 1 to 3 recordings, 327..1127 ms |
+| 5 | `Backfire` | 4 | none |
+| 6, 7, 8 | `EnterBoost`, `Boost`, `ExitBoost` | 6, 7, 8 | 4, 34 and 4 banks, one recording each (593, 54 and 800 ms) |
+| 9 | `Thumper` | 9 | every bank, one recording of 57..60 ms |
+
+The player polls slots 0 to 5 and 9 each update (`0x8a0ef0`); the three boost slots are not polled there. The nine-recording kind is the one a random pick makes sense for, which is why `Pop` is slot 0; the assignment of the other kinds rests on the order alone. The table `0xd47af8` of section 6.4 (`UpGearExit` ... `Pop` from index 2 to 7) is thus the order of a debug print, not the kind numbers **[inf]**.
+The state engine's own states are `/NormalDriving` and its children `GearUpWobble`, `GearChangeDown`, `GearChangeUp`, `Skidding`, `RevLimiter` (registered by `0x857500`); `Setting*` values are looked up by name (over a hundred names: gear change timing, wobble scales, pop chance and volume by rpm, rev limiter, skid, lost-gear rpm moves, per-camera scalers) with the bundle's XML as the source; the state handlers sit in `0x85d610..0x85f5b0`, one function per sub-state, and were not transcribed **[?]**.
+Which event the player's engine is: `Tonic/Tonic/Engine`, created by `0x85c170` (category `PlayerEngine`, one parameter `param00` 0..1), with the grain player attached through `0x89f4a0`; the AI cars create `Vehicles/CPU/<name>` and the event `<name>/Tonic/<name>` with `rpm` and `load` (section 7.2).
+
+### 8.2 After the grain sum **[obs]** (structure and constants), **[inf]** (filter forms)
+
+The block summed by the player goes through, in `0x8a1400` (every update): a low-pass biquad (`0x8b22d0`: cutoff, Q; mix `0x8b0760`; a clamp to 0..1 `0x8b2280`), a band-pass biquad (`0x8b2500`, same two setters) and a saturator (`0xb21d10`, `0x7793b0`, `0xb21d60`: three parameters clamped to 0..1). The cutoff is `min(largest grain length / block length x base, rate / 2 - 30)` (the block length is the pitch of section 6.4, so the filters follow the engine speed); bases, Q and mixes come from the bundle (`SettingsLowPassFreq_n`, `...Q_n`, `...Wet_n`, `SettingsBandPass*_n`, `SettingsSaturationMix_n`, `...Amount_n` per aggression band, `n` up to `SettingsAggressionBandCount`).
+The biquads are the RBJ cookbook forms (`w0 = 2 pi f / rate` with `2 pi` at `0xba0c10`, `alpha = sin w0 / (2 Q)`, `-2.0` at `0xbb8300`).
+`0x8a1300` then converts six speaker gains from decibels (`0xa08100`) into the render object: **front left / right -4 dB, centre 0, LFE 0, rear left / right -60 dB**, and **-7, -7, 0, 0, -5, -5** for the bumper camera; `Audio/Tonic/Master Volume` is **0.5** (`SettingMasterVolume` and `SettingMasterVolumePostDSP` of the bundle apply on top). No limiter was found in this chain; the clamp of the final 16-bit conversion is FMOD's **[?]**.
+Not ported: the three units, the speaker spread, the camera-dependent scalers.
+
+### 8.3 Inputs of the engine **[obs]** names, **[?]** values
+
+The player block takes the normalised `rpm`, `load` and a pitch in semitones from the state engine; a setting named `SettingsUseTonicInput` exists, its use was not traced. How the car's speed, throttle and gear become `rpm` and `load` is the state engine's job and stays modelled by `ss_audio::engine` (section 2.3). The rpm range of the AI event (-300..7500) is the only rpm scale found in the data.

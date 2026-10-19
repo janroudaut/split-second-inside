@@ -268,7 +268,7 @@ pub struct NativeAudio {
 
 impl NativeAudio {
     /// `feeder` is `None` for the device self-test, which supplies its own feeds.
-    pub fn open(game_dir: &Path, level: &str, track: u32, feeder: Option<Feeder>, pp_names: &[String]) -> Result<Self, String> {
+    pub fn open(game_dir: &Path, level: &str, track: u32, feeder: Option<Feeder>, events: Option<(ss_audio::events::EventBank, Vec<String>)>, pp_names: &[String]) -> Result<Self, String> {
         let mut backend = CpalBackend::new()?;
         let l = load(game_dir, level, backend.sample_rate(), track, pp_names);
         let mut game = GameAudio::new(backend.sample_rate(), l.sounds, l.music);
@@ -282,6 +282,12 @@ impl NativeAudio {
             Some((None, _)) => "engine: no Tonic bank for the car in resident.ark, stand-in".to_owned(),
             None => "engine: no feeder, stand-in".to_owned(),
         };
+        let mut notes_events = Vec::new();
+        if let Some((bank, n)) = events {
+            notes_events.push(format!("events: {} projects from resident.ark ({})", bank.projects().len(), bank.projects().join(", ")));
+            notes_events.extend(n);
+            game.use_event_bank(bank);
+        }
         let mixer = game.mixer.clone();
         backend.start(Box::new(move |out| match mixer.lock() {
             Ok(mut m) => m.render(out),
@@ -290,6 +296,7 @@ impl NativeAudio {
         let mut notes = l.notes;
         notes.insert(0, format!("loaded in {} ms; device {}", l.load_ms, backend.describe()));
         notes.insert(1, engine_note);
+        notes.extend(notes_events);
         notes.extend(game.sounds.report().into_iter().map(|s| format!("sound {s}")));
         Ok(NativeAudio { game, feeder, backend, started: Instant::now(), notes })
     }
@@ -331,7 +338,7 @@ impl Drop for NativeAudio {
 /// `--audio-test <seconds>`: drives the director with a scripted feed in real time and prints the device counters. No window, no level.
 pub fn self_test(game_dir: &Path, level: &str, secs: f32) -> Result<(), String> {
     use ss_audio::feed::{Impact, ImpactKind};
-    let mut a = NativeAudio::open(game_dir, level, 1, None, &[])?;
+    let mut a = NativeAudio::open(game_dir, level, 1, None, None, &[])?;
     for n in &a.notes {
         println!("{n}");
     }
@@ -348,10 +355,10 @@ pub fn self_test(game_dir: &Path, level: &str, secs: f32) -> Result<(), String> 
         f.load = 1.0;
         f.skid = if (4.0..5.0).contains(&t) { 0.8 } else { 0.0 };
         if k == 60 * 6 {
-            f.impacts.push(Impact { kind: ImpactKind::Hit, strength: 12.0, pan: 0.3 });
+            f.impacts.push(Impact { kind: ImpactKind::Hit, strength: 12.0, slip: 8.0, pan: 0.3 });
         }
         if k == 60 * 7 {
-            f.impacts.push(Impact { kind: ImpactKind::Landing, strength: 6.0, pan: 0.0 });
+            f.impacts.push(Impact { kind: ImpactKind::Landing, strength: 6.0, slip: 0.0, pan: 0.0 });
         }
         a.update(&f);
         k += 1;
