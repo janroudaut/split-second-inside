@@ -13,6 +13,9 @@ pub const MAP: u32 = 1024;
 pub const CASCADES: usize = 3;
 /// Distance from the sphere that holds a cascade back along the light, so that casters outside the view still shade it.
 const BEHIND: f32 = 300.0;
+/// Receiver depth bias in texels. The caster pass of the exe has a polygon offset (docs/40 section 12.4) that `ss-scene` pipelines do not carry; 1.5 texels
+/// left acne on curved, sun-grazing panels (the car body), 6 removes it with no visible detachment of the shadows **[inf]**.
+const RECEIVER_BIAS_TEXELS: f32 = 6.0;
 const PASSES: [Pass; 2] = [Pass::ShadowOpaque, Pass::ShadowAlphaTest];
 
 /// Settings of `Lighting/sun shadow/single player`.
@@ -111,7 +114,7 @@ pub fn constants(cam: &Camera, cascades: &[Cascade; CASCADES], rig: &ShadowRig) 
     for (k, c) in cascades.iter().enumerate() {
         let m = &c.view_proj;
         let col = |j: usize| [m[j], m[4 + j], m[8 + j], m[12 + j]];
-        let bias = 1.5 * (2.0 * c.radius / MAP as f32) / c.length;
+        let bias = RECEIVER_BIAS_TEXELS * (2.0 * c.radius / MAP as f32) / c.length;
         let (x, y, z) = (col(0), col(1), col(2));
         let base = 41 + 4 * k;
         out.push((base, [0.5 * x[0], 0.5 * x[1], 0.5 * x[2], 0.5 * x[3] + 0.5]));

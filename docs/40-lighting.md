@@ -434,3 +434,30 @@ Not retuned: bloom, toe, shoulder, exposure. The toe was tried (with the file's 
 4. **A ray test with filter `0xffffffff` returned no hit**: the filter word is a collision-filter info, 0 sees every body. Found by running the same scan with 0.
 5. **Debug prints removed with a slice that took the vertex-buffer insertion with it.** The crate still compiled; the diff review caught it before any run. Fix: restored, and the diff of `scene.rs` read hunk by hunk.
 6. **A 1.4 GB extraction of `resident.ark` and 70 MB of the level archive** into `scratchpad/A1` to find a dictionary key: a hash probe of the names would have been enough.
+
+## 23. B3: the white speckle is shadow acne, and what the lavender body is not
+
+Code `ss/ss-scene/src/shadow.rs` (`RECEIVER_BIAS_TEXELS`), check `specs/checks/check_b3_launch_shadow.py`. Same camera as 22.6 (`--level airport_test_03 --car truck_03 --slot 1`, `SS_SPAWN_AHEAD=5`, 1280x800, tick 180). Frames in `scratchpad/B3/` (git-ignored): `r_base`, `r_fin`, `r_nosh`, `car_cmp.png`, `fin_cmp.png`. Marks as in section 22.
+
+### 23.1 The white noise **[obs]**, the bias value **[inf]**
+
+With `SS_NO_SHADOW=1` the speckle on the body and the road is gone; with the shadow on and the receiver bias raised from 1.5 to 4, 6 and 8 texels it falls and vanishes on the body while the penumbra noise of the rotated 8-tap filter stays at the shadow edges. So the speckle is self-shadowing (acne) of curved, sun-grazing panels, not the Poisson taps or the rotation noise. The exe's caster pass carries a polygon offset (the `bias0..2` and `slope` of the `ps3` group, section 12.4) that the pipelines of `ss-scene` do not; the receiver-side constant stands in for it. Measured as the mean absolute Laplacian of luma on two crops of the body (rear deck 560-740 x 420-450; bumper 560-740 x 455-475): 31.2 and 37.9 with 1.5 texels, 13.2 and 25.9 with 6, 11.8 and 22.0 with no shadow at all. The exe's own values are in the level rig (`Lighting/sun shadow/single player`, tweaks registered at `0x84d850` and `0x84eef0`): per cascade a depth `bias0/1/2` of -0.00004, -0.00008, -0.00016 with `slope0/1/2` 2.5 in the `ps3` group (-0.00002, -0.00004, -0.00008 with slopes 3.5, 1.5, 1.5 in the other group), i.e. a polygon offset of the caster pass in depth units; `ss-scene` has no per-pass polygon offset on the shadow pipelines, so the receiver constant stands in and was sized by eye. Changed: 1.5 to 6 texels **[inf]**; applying the exe's offset and slope on the caster pipelines is the exact fix and is not done. Looked at: `fin_cmp.png` (before left, after right): the body and the road are smooth, the car's own shadow on the road is kept with the same shape.
+
+### 23.2 What the lavender is not **[obs]**, cause **[?]**
+
+The pixel shader of the body (`truck_03_high.fxc`, 4,308 bytes) writes the G-buffer: `oC0.xyz` = square root of the albedo, `oC1` the normal, `oC2.xyz` = `x / (x + c63.x)` where `x` = ambient hemisphere term times albedo plus the reflection (`env x (1 + alpha x c63.y)` weighted by a lacquer brightness and a vertex occlusion factor), `oC0.w` = 0.5 and `oC2.w` the specular brightness over 64. Experiments with the same frame:
+
+| Change | Body (upper panel) |
+|---|---|
+| `reflectionConstants.y` 0, 30, 300 (alpha boost of the map) | unchanged: lavender |
+| reflection map replaced by black (analytic map scaled by 0, then 0.3) | unchanged: lavender |
+| `SS_GRADE_OFF=1`, `SS_NO_POST=1` | unchanged: lavender (not the colour cube) |
+| rig index 1 (other sector rig) | other sky, body still pale blue-lilac |
+
+So the paler body is neither the reflection map (the 768 x 384 8-bit map, its alpha scale or Fresnel factor), nor the post chain: it comes from the light terms of the G-buffer (ambient hemisphere times albedo, sun diffuse and specular). Facts that remain: the palette entry 00 of `Truck_03` is paint 0.084 / 0.127 / 0.290, lacquer 0.108 / 0.130 / 0.290 and a light blue flake 0.218 / 0.420 / 0.647, so any share of the flake mask (`v0.z`) or of the specular brightness turns the navy light; the constants the shader reads that the sandbox does not feed are `sslighting_constants2` (c62), `ambient_occlusion_color_2_AO_adjust` and `_color_adjust` (c123, c124) and `VehiclePaintAndDamage_dirtLevel` (c46) (all 0 in the port); they make the port darker, not lighter, so they do not explain the colour. Not done: reading the specular and flake terms (the rig's `Lighting/sun/specular` and the vertex mask), a banded reflection was not separated from the facet shading **[?]**. No colour or reflection constant was changed.
+
+### 23.3 Mistakes of this task
+
+1. **A launch from rest assumed from `A1drive`.** The frames show a rolling start; fixed by comparing with `--flying-start` (docs/38 B3).
+2. **`ss-native` without `--level` is downtown.** A first set of port frames showed a viaduct and red lines instead of the airport gantry; caught by looking at the sheet.
+3. **An automatic edge-correlation match** of original frames to port ticks gave scores of 0.2 to 0.3 and random ticks; discarded for matching by eye.
