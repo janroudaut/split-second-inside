@@ -29,7 +29,7 @@ pub struct Fire {
 }
 
 /// The overlay file of the level (`RaceSetupOverlay/AI/PowerplayChances`) whose entries best fit the powerplays of `lib` (entries that name a powerplay minus
-/// entries that name none; two files tie on the airport and the first is taken **[inf]**), and the race setup of a plain race (`Type = Race`) with its
+/// entries that name none; two files tie on the airport and the first is taken), and the race setup of a plain race (`Type = Race`) with its
 /// `RaceSetup/Scoring` group. A powerplay is named by its `NiceName`, or by the last part of its path when it has none.
 pub fn setup_texts(resident: &dyn ArkSource, lib: &Library) -> (Option<String>, Option<String>) {
     let names: std::collections::HashSet<String> = lib.defs.iter().map(|d| if d.nice_name.is_empty() { d.name.rsplit('\\').next().unwrap_or("") } else { &d.nice_name }.to_ascii_lowercase()).collect();

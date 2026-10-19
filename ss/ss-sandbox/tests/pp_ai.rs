@@ -52,6 +52,9 @@ fn run(level: &str, sub: char, seconds: u32, rest: Option<&str>, full: bool, see
                 println!("DEF nice={:?} name={:?} id={:?} ai_can={} repeatable={} level={}", d.nice_name, d.name.rsplit('\\').next().unwrap_or(""), d.id, d.ai_can_trigger, d.repeatable, d.power_level);
             }
         }
+        if std::env::var_os("PP_NOAI").is_some() {
+            pr.pp.decider.ai = None;
+        }
         if let Some(ai) = pr.pp.decider.ai.as_mut() {
             ai.trace = std::env::var_os("PP_LOG").is_some();
         }

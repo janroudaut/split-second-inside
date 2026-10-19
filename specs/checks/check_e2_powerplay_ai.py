@@ -180,7 +180,7 @@ check("ss-powerplay forbids unsafe and its new modules do no I/O", "#![forbid(un
 sb = open(ROOT + "/ss/ss-sandbox/src/lib.rs").read()
 check("ss-sandbox forbids unsafe and pp_race.rs does no I/O", "#![forbid(unsafe_code)]" in sb and not re.search(r"std::(fs|net|io::)|\bFile::", open(ROOT + "/ss/ss-sandbox/src/pp_race.rs").read()))
 dec = open(ROOT + "/ss/ss-powerplay/src/decision.rs").read()
-check("the AI and self-firing starters are off by default (Decider::ai and Decider::self_fire are Options, the replay files and first-lap frames of the previous commit are unchanged)",
+check("the AI and self-firing starters are off by default (Decider::ai and Decider::self_fire are Options, the identity of the replay files and first-lap frames with the previous commit was measured by hand, docs/46 section 8)",
       "pub ai: Option<crate::ai::AiLogic>" in dec and "pub self_fire: Option<crate::selffire::Starter>" in dec and "derive(Default)]\npub struct Decider" in dec)
 
 # ---------------------------------------------------------------- 5. docs
