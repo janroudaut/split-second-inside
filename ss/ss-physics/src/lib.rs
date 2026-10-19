@@ -25,6 +25,7 @@ pub mod query;
 pub mod shape;
 pub mod single_step;
 pub mod solver;
+pub mod solver_info;
 pub mod tables;
 pub mod toi;
 pub mod world;
