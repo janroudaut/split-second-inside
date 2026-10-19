@@ -57,3 +57,39 @@ fn rest_height_slide_and_landing() {
     report("landing from 2 m", &a, &b);
     assert!(b.y.iter().all(|y| y.is_finite() && *y > 0.0));
 }
+
+#[test]
+fn the_unmeasured_inputs_move_the_figures() {
+    use ss_physics::exe_solve::ExeParams;
+    let go = |p: ExeParams| {
+        let cfg = WorldConfig { exe_solver: true, exe_params: p, ..WorldConfig::default() };
+        let mut w = World::new(cfg, CollisionFilter::shipped());
+        ground(&mut w);
+        let car = w.add_body(BodyDesc::dynamic(Shape::cuboid(1.0, 0.5, 2.2), Tf::at(v3(0.0, 0.7, 0.0)), 1400.0).layer(filter::info(2, 0)).damping(0.05, 0.05));
+        w.set_velocity(car, v3(0.0, 0.0, 12.0), v3(0.0, 0.3, 0.0));
+        let mut stop = -1;
+        for i in 0..240 {
+            w.step();
+            let v = w.body(car).lin_vel;
+            if stop < 0 && v3(v.x, 0.0, v.z).len() < 0.05 {
+                stop = i;
+            }
+        }
+        (w.body(car).tf.pos.y, stop, w.body(car).tf.pos.z)
+    };
+    let base = ExeParams::default();
+    let weight = 1400.0 * 9.81 / 60.0 / 8.0 / 4.0;
+    for (name, p) in [
+        ("default", base.clone()),
+        ("rhs scale x0.5", ExeParams { rhs_scale: Some(0.5 * 0.9 * 60.0), ..base.clone() }),
+        ("rhs scale x2", ExeParams { rhs_scale: Some(2.0 * 0.9 * 60.0), ..base.clone() }),
+        ("friction impulse x0.5", ExeParams { friction_scale: Some(0.5 * weight), ..base.clone() }),
+        ("friction impulse x2", ExeParams { friction_scale: Some(2.0 * weight), ..base.clone() }),
+        ("mass numerator x0.5", ExeParams { mass_numerator: 0.5, ..base.clone() }),
+        ("mass numerator x2", ExeParams { mass_numerator: 2.0, ..base.clone() }),
+    ] {
+        let (y, stop, z) = go(p);
+        eprintln!("{name}: rest y {y:.4}, slide stops at step {stop}, final z {z:.3}");
+        assert!(y.is_finite());
+    }
+}
