@@ -8,6 +8,8 @@ Tooling in `tools/ref/` observes the unmodified original from outside (guardrail
 |---|---|
 | `tools/ref/ref.sh <action>` | wrapper: runs `ref.ps1` through `powershell.exe`, output to `scratchpad/ref/` (`REF_OUT` to change) |
 | `tools/ref/ref.ps1` | actions `launch` (start, wait for the window titled `Split/Second`), `stop`, `shot` (client area PNG), `burst` (PNGs at a fixed interval), `cadence` (fast grabs of a small region, one hash per grab), `keys` / `walk` (scancode input, `walk` takes a screenshot after each step); `burst` and `cadence` accept `-Hold up,left` (keys held for the whole capture) and `burst` accepts `-Region`, `snapshot` (file listing), `backupsaves`, `film` (timestamped client-area frames kept in memory and written after the run, downscaled by `-Scale`; `-Schedule` replays key events at `ms` from the first grab or `g<ms>` from the go detector; stops and releases every key when the game loses the foreground; driven by `tools/ref/go.py`) |
+| `tools/ref/ref.sh film` | timestamped frames kept in memory (saving never stretches the interval), scaled by `-Scale`, keys on a `-Schedule` (`ms:key:down|up|press`, or `g<ms>` from the go detector); every key is refused unless the game window is in the foreground, the film stops if it loses it and every scheduled key is released |
+| `tools/ref/go.py <name>` | repeatable run: launch, closed-loop walk to the briefing, one `film`, game stopped at the end; go = the top letterbox band turns from black to picture for 1.5 s |
 | `tools/ref/to_race.py` (`to_race.sh`) | closed loop from the intro to the race: screenshot, classify the screen (`screens.py`), send Enter only on a recognised screen |
 | `tools/ref/screens.py` | screen classifier: bright-pixel masks of a text band, templates cut from game screenshots stay in `scratchpad/ref/tpl/` |
 | `tools/ref/flow.py` | frame changes and phase-correlation scroll between consecutive frames of a region burst |
@@ -54,6 +56,18 @@ Comparison with `ss-driving` (docs/36: 51 mph at 5 s, 14.1 mph per second peak, 
 | steering symmetric, plus and minus 51.3 degrees | left and right inputs give mirrored yaw and drift (qualitative) | symmetry agrees, magnitude not measured |
 | 60 Hz step | 30 Hz distinct frames while driving | presentation rate only; step rate unknown |
 | a car with no input stands still (the port) | the original car drove itself without input in one run | discrepancy to explain before replaying a start |
+
+## Start flow and launch (P9c)
+
+Tags: `[film]` = `go.py` / `ref.sh film` frames with timestamps (640x400 reductions, frame interval 60 to 110 ms, so event times carry about plus or minus 0.1 s). Values in `tools/ref/measurements.tsv`.
+
+- `[film]` Letterbox end (go) comes 5.05 s after the Enter that leaves the second briefing page (5.01 to 5.12 s, 4 runs): this is the 5.0 s `startline_p` sequence. No 3-2-1 and no GO text appear in any of 8 runs. The cars launch with tyre smoke during the sequence, about 2.5 s before go; the HUD (8E /8, TR 1/3) shows after go; the gap message to 7th place appears about 11 s after go.
+- `[film]` The race is live while the player idles: with no key the car coasts to a stop on the yellow plate 8 to 10 s after go and the gap message grows. Control is the player's from about go (steering held from before the launch is ignored until go-0.7 to go+0.2 s).
+- `[film]` The earlier reports of a car that drove itself (P7c, P9b) are explained by traffic: a parked car stayed 120 s after go, then the AI pack lapped it, one car touched it and it drifted forward (label DERAPAGE). It is not an assist, an autopilot or a pending "press to go". P7c's 49 s was not recomputed and was not reproduced in P9c (four idle runs, none moved before contact).
+- Port against this: the sandbox's 3 s countdown with locked controls does not exist in the original, which uses a rolling start inside the sequence and gives the player the car at go. The player starts 8th of 8: slot 8, 68 m behind the lap line in the level data.
+- `[film]` Launch from rest on the plate (Up held, `L1`): the start gantry leaves the top of the frame 3.58 plus or minus 0.1 s after the key. The port (`ss-native --camtrace`, Musclecar_01, full throttle) needs 4.50 s from slot 1; the plate is 10.6 plus or minus 1.5 m ahead of slot 1 (gantry post-to-post width 236 px at rest in the original, 184 px in the port, port gantry fitted at 17.98 m wide and 48.1 m away from the slot-1 camera, rms 1.7 px), which gives 3.86 plus or minus 0.2 s from the plate: ratio original / port 0.93 plus or minus 0.06. Radar tower and plane tail passes agree to within about 0.3 s after the same offset correction. Read: consistent with the port's launch within the error bar; no tuning is made.
+- Not usable: a fit of the gantry width over time gives a time scale of the port's launch between 0.96 and 1.32 depending on the FoV law assumed for the original; the original's FoV against speed is not measured. A numeric speed curve (0-100 km/h, top speed) and a car-body match were not obtained. The car is inferred to be Musclecar_01 (only unlocked car, first in the select order), not read from the game.
+- Not done: sustained left/right steering and yaw rate on the original (the last run was refused by the permission classifier); the port-side steering response is in docs/36.
 
 ## Comparison opportunities
 

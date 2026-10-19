@@ -16,7 +16,7 @@ def rd(p):
     return open(os.path.join(ROOT, p), encoding="utf-8").read()
 
 
-for f in ("ref.sh", "ref.ps1", "to_race.sh", "cadence.py", "diff_snapshots.py", "measurements.tsv", "to_race.py", "screens.py", "flow.py"):
+for f in ("ref.sh", "ref.ps1", "to_race.sh", "cadence.py", "diff_snapshots.py", "measurements.tsv", "to_race.py", "screens.py", "flow.py", "go.py"):
     check(f"tools/ref/{f} exists", os.path.isfile(os.path.join(ROOT, "tools/ref", f)))
 ps, doc = rd("tools/ref/ref.ps1"), rd("docs/38-reference-captures.md")
 m = {r["key"]: r for r in csv.DictReader(open(os.path.join(ROOT, "tools/ref/measurements.tsv"), encoding="utf-8"), delimiter="\t")}
@@ -36,6 +36,11 @@ for k, shown in (("cadence_drive_centre", "29.9"), ("cadence_drive_gap_median", 
                  ("speed_curve_from_motion", "No speed curve")):
     check(f"driving measurement {k} present and quoted in docs/38", k in m and shown in doc)
 check("driving cadence is between 27 and 31 changes/s", all(27 <= float(m[k]["value"]) <= 31 for k in m if k.startswith("cadence_drive_c") or k == "cadence_drive_strip"))
+for k, shown in (("start_go_after_enter", "5.05 s"), ("start_countdown_digits", "No 3-2-1"), ("idle_takeover", "lapped"), ("launch_event_gantry_exit", "3.58"),
+                 ("launch_ratio", "0.93"), ("steering_response", "Not done")):
+    check(f"start/launch measurement {k} present and quoted in docs/38", k in m and shown in doc)
+check("film refuses keys outside the game window and releases scheduled keys", "Assert-Game" in ps and "Down ($held -join ',') $true" in ps)
+check("go.py always stops the game", 'ref("stop")' in rd("tools/ref/go.py") and "finally" in rd("tools/ref/go.py"))
 check("closed loop only presses keys on recognised screens or in the intro", "ENTER" in rd("tools/ref/to_race.py") and "post" in rd("tools/ref/to_race.py"))
 check("Down() does not shadow the scancode table", "$kc = $SC[" in ps and "$sc = $SC[$key.ToLower()]; if (-not $sc) { throw \"unknown key $key\" }\n    $f = 8 +" not in ps)
 check("install folder untouched is recorded", m["install_folder_writes"]["value"] == "0" and "212 files" in doc)
