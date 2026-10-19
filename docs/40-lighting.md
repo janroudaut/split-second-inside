@@ -537,3 +537,54 @@ The exe's offset replaces about half of the eye bias at equal measure (3 texels 
 6. **The packing constant changed without the powerplay scenes** (`powerplay.rs` still fed 1 while the light pass unpacked with 0.1): the car crops and the check boxes would not have shown it; found by review before the merge, fixed with `Layer::set_packing`.
 7. **`check_a1_visuals.py` failed after the paint change** (underbody with and without livery: 20.3 against 15): the livery's base layer holds opaque carbon panels, so with a navy paint the two renders differ for a real reason; the check's two renders now hold the paint at the stored palette, which gives 8.2 (the documented 7.8).
 8. **Two runs of the checks without `TMPDIR`** wrote `/tmp/c1_paint` and `/tmp/b3_launch.tsv` (the checks fall back to `/tmp`); both removed, every later run passed `TMPDIR` under `scratchpad/C1`.
+
+## 25. E1: where the exe reads and writes sRGB, and what the port does with it
+
+Code `ss/ss-sandbox/src/{visual,envmap}.rs` (`LIVERY_FORMAT`, `EnvMap::view`), `ss/ss-render/src/{post.wgsl,post.rs}` (`srgb_encode`), check `specs/checks/check_e1_srgb.py`. Same camera and rig as section 24 (`SS_RIG=midday`, `SS_SPAWN_AHEAD=5`, truck_03, slot 1, 1280x800, tick 180) against `scratchpad/A1/orig_idle.png`; frames in `scratchpad/E1/` (git-ignored), offscreen only. Marks as in section 22.
+
+### 25.1 Which textures are read as sRGB **[obs]**
+
+The switch `game_setup/enable_srgb` (`0xd722a4`) does not make albedo textures sRGB. Two flags exist and both default to 0:
+
+- the sampler block's `+0x58` (`SRGBTEXTURE`), applied by `0x516a80` / `0x516ce0` only when `0xd722a4` is set; the block constructor `0x506780` clears it and the setter `0x506800` (case 11) writes it. The loader of data samplers (`0x514fe4`) maps the IRDS keys (`0 1 2 4 5 6 7 9`, never 10) to `D3DSAMP` types, so **no material texture of the levels or the models carries the flag**: they are read as `UNORM`, which is what the port does;
+- the texture object's byte `+0x80`, set by `SetSRGB` (`0x510f30`, vtable slot 13 of `cTextureDynamic`) and applied by `0x511100` / `0x511490` on every bind (`0x5114e0` writes 0).
+
+The flag is set in four places only:
+
+| Site | What | Under `0xd722a4` |
+|---|---|---|
+| `0xac26a0`, `0xac2704`, `0xac2769`, `0xac27ce` (constructor `0xac13d0` of the vehicle material) | four sampler blocks of the vehicle's engine-fed samplers, one anisotropic 4 (`vehicle_diffuseMap`, the livery) | no (type 11 = 1) |
+| `0x7a27f0` / `0x7a3660` (`DynamicReflection`) | the reflection render target: flag 0 while it is rendered (`0x7a3660`, called from `0x4b7bb0`), 1 when it is read (`0x7a27f0`) | yes |
+| `0x776bb6` (`cRenderTexture` constructor `0x776a90`) | the UI render texture (A8R8G8B8) | yes |
+| `0x9202d7` | Scaleform image creation | not traced |
+
+The other `SetSamplerState(.., 11, ..)` writers (`0x535be6`, `0x535da5`, `0x5114e0`, `0x844067`, `0xad53ca`) write 0. **[?]** The assignment of the four vehicle blocks to samplers: by the order of the constructor and the names it registers they are `vehicle_diffuseMap`, `vehicle_damageMap` and the paraboloid map(s); only the first is fed by the port as a named view, the damage map is not modelled. The G-buffer, the lighting stage inputs and every other post target are read as `UNORM`.
+
+### 25.2 Where it is written as sRGB **[obs]**
+
+`SRGBWRITEENABLE` (state `0xc2`) is enabled by `0x50a4b0` (value 1 when its argument and `0xd722a4` are set), and that function has one caller: `0x493050` in `0x492f50`, a method of `cSSBloomEffect` (vtable `0xbb3678`). `0x492f50` runs the bloom passes, then enables the state, draws one pass (`0x491f10`) and pops the state (`0x50a670`). The G-buffer, the lighting pass and the reflection target are written linearly. The shader combos named by the class are `SSToneMapper`, `SSFilmicToneMapper`, `SSBloomAdd`, none with a gamma token, and the bytecode holds the 1/2.2 power as a constant (`c0.w`, 0 or 0.454545; `check_render_chain.py`). **[inf]** With `enable_srgb` on the power is off and the hardware curve (piecewise sRGB) takes its place in the final pass; the alternative (the shader power and the hardware curve together) would give a much brighter picture than the original. **[?]** Whether the final pass is the tone-mapper draw itself or a later one was not traced (the class is selected by the render path `Deferred` when `enable_srgb` is 1, `DeferredNoGamma` otherwise: `0x402a10`).
+
+### 25.3 What the port does now, and the measure **[obs]** figures
+
+- the livery (`vehicle_diffuseMap`) is an `Rgba8UnormSrgb` texture (`LIVERY_FORMAT`);
+- the reflection map (`EnvMap::view`) is sampled through an `Rgba8UnormSrgb` view of its `Rgba8Unorm` target (the render and the mip blits still write `Unorm`, as the exe writes it without the write flag);
+- the final pass encodes with the piecewise sRGB curve instead of `pow(c, 0.454545)` (`GAMMA` override of `fs_tonemap`, `srgb_encode` in the CPU reference). The G-buffer packing and the palette conversion (section 24) are unchanged.
+
+| Frame (`midday`) | saturation | EMD | luma percentiles 0/5/25/50/75/95/99.9 | sky | road |
+|---|---|---|---|---|---|
+| original | 0.428 | | 0 / 5 / 60 / 111 / 160 / 242 / 254 | 45 96 97 | 144 124 100 |
+| section 24 (power 1/2.2) | 0.381 | 0.051 | 0 / 18 / 73 / 122 / 179 / 231 / 254 | 52 94 96 | 137 112 83 |
+| livery and reflection map sRGB, power | 0.380 | 0.050 | not kept | 52 94 96 | 137 112 83 |
+| plus the piecewise sRGB final pass | 0.391 | 0.050 | 0 / 12 / 72 / 123 / 180 / 232 / 254 | 49 95 97 | 137 113 83 |
+
+The first two changes are small: livery and reflection map change the whole frame by about 1 and 0.5 levels on average and the body crop looks the same in `scratchpad/E1/cmp_car.png` and `cmp_env.png` (the livery is mostly near-black carbon and near-white panels, where the decode moves little; the reflection term is faint at this angle). The sRGB final pass brings the darks, the saturation and the sky closer (5th percentile 18 to 12 against 5, saturation 0.381 to 0.391 against 0.428, sky within 4 levels); the road and the percentiles above the median are still 10 to 20 levels bright, and the rail 55 58 46 against 34 37 35.
+
+Looked at: `scratchpad/E1/cmp_final.png` (original, `midday`, default rig). The sunrise rig is still the default (section 24.1) and its frame stays violet and dark.
+
+**Bloom, toe, shoulder and exposure not retuned [obs].** The remaining differences are in regions the curve does not own: the rail and the road differ by light and shadow (the sun azimuth and the gantry shadow, section 24.3), the camera framing differs, and the original frame carries the HUD. Changing the curve to match the global percentiles would be fitting to those. A1's settings stay.
+
+### 25.4 Mistakes of this task
+
+1. **Premise "colour textures are sRGB, normals and masks are not"** (the brief): the data never sets the flag, so there is no such split; found by reading the sampler block constructor and the loader, not by guessing from names.
+2. **A first scan for the block's writers** matched thousands of unrelated `+0x58` stores; the useful key was the constructor `0x506780` and the setter `0x506800`.
+3. **A check claim "one variable-type caller of `0x506800`"** was false (several callers pass a register); replaced by the list of constant type-11 sites.
