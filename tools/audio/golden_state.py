@@ -219,6 +219,8 @@ def callback_rows(r, blocks, per=40, only=None):
 
 # ----------------------------------------------------------------------------------------------------------------- machine
 M_ADDR = 0x43000000
+INP = 0x42100000
+PLAYER = 0x42200000
 G_ADDR = 0x46000000
 STATE_NAMES = ("NormalDriving", "Skidding", "RevLimiter", "GearUpWobble", "GearChangeUp", "GearChangeDown")
 VTABLES = (0xC29E78, 0xC29ED8, 0xC29EA8, 0xC29F68, 0xC29F08, 0xC29F38)
@@ -232,8 +234,9 @@ def st_addr(i):
     return 0x44000000 + i * 0x200
 
 
-def fab_machine(e):
+def fab_machine(e, machine=None):
     """The tree `0x8aa000` builds from Engine_States.xml, laid out in memory by hand, with the first state entered by the executable's own code."""
+    M_ADDR = machine if machine is not None else globals()["M_ADDR"]
     e.w32(M_ADDR + 0x24, 1)
     e.w32(M_ADDR + 0x28, 0x43001000)
     e.w32(0x43001000, 0)
@@ -323,11 +326,94 @@ def machine_rows(r, blocks, seqs=16, frames=50):
     return out
 
 
+# ----------------------------------------------------------------------------------------------------------------- full frame
+def update_rows(r, blocks, seqs=8, frames=50):
+    """0x8576e0 itself: intake, player status, machine, block build, on a hand-laid owner object, frame after frame."""
+    out = []
+    ctor = S.SEmu()
+    ctor.call(0x89FA30, ecx=0x50000000)
+    default_block = words(ctor.rb(0x50000000, 0x260))
+    for q in range(seqs):
+        car = CARS[q % 3]
+        base = blocks[car][0]
+        e = Tracked()
+        e.set_block(struct.pack("<%dI" % len(base), *base))
+        for n, a in RNG_ADDR.items():
+            e.w32(a, 0)
+        rngs = {n: r.randrange(1, 1 << 30) for n in RNG_ADDR}
+        for n, a in RNG_ADDR.items():
+            e.w32(a, rngs[n])
+        owner = S.OWNER
+        doubled = int(r.random() < 0.25)
+        e.wb(owner, bytes([doubled]))
+        e.wb(owner + 0x188, b"\x01")
+        e.wb(owner + 0x189, b"\x01")
+        e.w32(owner + 0x18C, 0)
+        fab_machine(e, machine=owner + 0xA4)
+        dts = []
+        e.hook(0x406400, lambda x: None)
+        e.hook(0x406420, lambda x: None)
+        e.hook(0x40E3B0, lambda x: None)
+        e.hook(0x89FD90, lambda x: None)
+        e.hook(0x405430, lambda x: x.st.insert(0, dts[-1]))
+        status = []
+        e.hook(0x89F870, lambda x: x.wf(x.arg(0), status[-1]), pops=4)
+        blockbuf = []
+        e.hook(0x89F860, lambda x: blockbuf.append(x.rb(x.arg(0), 0x260)), pops=4)
+        out.append("useq %d %s | doubled %d | rng %s | slot %s" % (q, car, doubled, ",".join(h(rngs[n]) for n in RNG_ADDR), " ".join(h(w) for w in base[:0])))
+        phase, turns = r.uniform(0, 6.28), r.choice([1, 2])
+        prev_slot = words(e.block())
+        prev_owner = words(e.rb(owner, 0xA4))
+        rpm_u = 0.0
+        for f in range(frames):
+            speed = max(0.0, 70 + 75 * math.sin(phase + 6.2832 * turns * f / frames))
+            inp = {
+                0x00: r.choice([0, 0, 0, 1, 2]),
+                0x04: bits(f32(r.choice([0.0, 0.2, r.random(), 1.0, 1.0]))),
+                0x08: bits(f32(r.choice([0.0, 0.0, 0.0, r.random()]))),
+                0x0C: bits(f32(r.uniform(-1, 1))),
+                0x10: bits(f32(speed)),
+                0x14: bits(200.0), 0x18: 0, 0x1C: bits(130.0),
+                0x20: bits(f32(r.choice([0.0, 0.0, r.random()]))),
+                0x24: bits(f32(r.choice([0.5, r.random()]))),
+                0x28: bits(f32(r.choice([0.0, 0.0, 0.0, 1.0]))),
+                0x2C: bits(f32(r.random())),
+                0x30: bits(f32(r.choice([0.0, 0.0, 0.0, 1.0]))),
+                0x3C: bits(0.5),
+            }
+            if f == 0:
+                inp[0x14] = bits(200.0)
+            bytes_ = {0x38: int(r.random() < 0.05), 0x39: r.choice([0, 0, 1]), 0x3A: int(r.random() < 0.1), 0x40: 0}
+            for off, v in inp.items():
+                e.w32(INP + off, v)
+            for off, v in bytes_.items():
+                e.wb(INP + off, bytes([v]))
+            dt = f32(r.uniform(0.02, 0.1))
+            dts.append(dt)
+            status.append(f32(min(1.0, max(0.0, rpm_u + r.uniform(-0.05, 0.05)))))
+            e.call(0x8576E0, ecx=owner, args=[INP, PLAYER, 0], ret_n=0xC)
+            slot_now = words(e.block())
+            owner_now = words(e.rb(owner, 0xA4))
+            blk = words(blockbuf[-1])
+            rpm_u = struct.unpack("<f", struct.pack("<I", blk[0]))[0]
+            act, flags = machine_state(e)
+            sd = {i * 4: slot_now[i] for i in range(len(slot_now)) if slot_now[i] != prev_slot[i]}
+            od = {i * 4: owner_now[i] for i in range(len(owner_now)) if owner_now[i] != prev_owner[i]}
+            bd = {i * 4: blk[i] for i in range(len(blk)) if blk[i] != default_block[i]}
+            fmt = lambda d: ",".join("%x=%s" % (o, h(v)) for o, v in sorted(d.items()))
+            out.append("uframe %d %d | in %s | bytes %s | dt %s | rpm %s | slot %s | owner %s | block %s | active %s | flags %s | rng %s" % (
+                q, f, fmt(inp), ",".join("%x=%d" % (o, v) for o, v in sorted(bytes_.items())), h(bits(dt)), h(bits(status[-1])), fmt(sd), fmt(od), fmt(bd),
+                ",".join(map(str, act)), "".join(str(x) for x in flags), ",".join(h(e.r32(a)) for a in RNG_ADDR.values())))
+            prev_slot, prev_owner = slot_now, owner_now
+    return out
+
+
 def main():
     rows, blocks = bases()
     rows += leaves(random.Random(5))
     rows += callback_rows(random.Random(6), blocks, only=set(sys.argv[2:]) or None)
     rows += machine_rows(random.Random(7), blocks)
+    rows += update_rows(random.Random(8), blocks)
     open(sys.argv[1], "w").write("\n".join(rows) + "\n")
     print(len(rows), "rows")
 

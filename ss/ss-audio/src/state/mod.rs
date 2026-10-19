@@ -3,9 +3,11 @@
 //! the six callbacks of the `AudioStateMachine` (`0x85d610 .. 0x85f5b0`) and the per-frame update `0x8576e0`.
 
 mod defaults;
+mod block_defaults;
 pub mod callbacks;
 pub mod machine;
 pub mod slot;
+pub mod update;
 
 pub use slot::Slot;
 
@@ -277,6 +279,88 @@ mod tests {
         }
         assert_eq!(frames, 800);
         assert!(seen.iter().all(|&b| b), "{seen:?}");
+    }
+
+    /// The whole frame `0x8576e0` on a hand-laid owner object: intake, machine and block, eight driving sequences of fifty frames.
+    #[test]
+    fn frame_matches_the_executable() {
+        use update::{Engine, Input};
+        let base_of = |c: &str| -> Vec<u32> { GOLDEN.lines().find(|l| l.starts_with(&format!("base {c} "))).unwrap().split(' ').skip(2).map(hx).collect() };
+        let pairs = |s: &str| -> Vec<(usize, u32)> { s.split_once(' ').unwrap().1.split(',').filter(|x| !x.is_empty()).map(|kv| kv.split_once('=').unwrap()).map(|(k, v)| (usize::from_str_radix(k, 16).unwrap(), if v.len() == 8 { hx(v) } else { v.parse().unwrap() })).collect() };
+        let mut engine = update::Engine::new(Slot::default());
+        let (mut want_slot, mut want_owner, mut frames) = (Slot::default(), [0u32; 0xa4 / 4], 0);
+        let _ = Engine::new;
+        for l in GOLDEN.lines().filter(|l| l.starts_with("useq ") || l.starts_with("uframe ")) {
+            let p: Vec<&str> = l.split(" | ").collect();
+            if l.starts_with("useq ") {
+                let car = p[0].split(' ').nth(2).unwrap();
+                let mut slot = Slot::default();
+                slot.w.copy_from_slice(&base_of(car));
+                want_slot = slot.clone();
+                engine = Engine::new(slot);
+                engine.owner.doubled = p[1] == "doubled 1";
+                let s: Vec<u32> = p[2].strip_prefix("rng ").unwrap().split(',').map(hx).collect();
+                engine.rng = Rngs { gear: Lcg(s[0]), pop: Lcg(s[1]), limiter: Lcg(s[2]), trigger: Lcg(s[3]) };
+                want_owner = [0; 0xa4 / 4];
+                want_owner[0] = engine.owner.doubled as u32;
+                continue;
+            }
+            let mut inp = Input::default();
+            for (off, v) in pairs(p[1]) {
+                let f = f32::from_bits(v);
+                match off {
+                    0x00 => inp.camera = v,
+                    0x04 => inp.gas = f,
+                    0x08 => inp.brake = f,
+                    0x0c => inp.steer = f,
+                    0x10 => inp.speed_mph = f,
+                    0x14 => inp.f14 = f,
+                    0x18 => inp.f18 = f,
+                    0x1c => inp.speed_scale = f,
+                    0x20 => inp.slip = f,
+                    0x24 => inp.grip = f,
+                    0x28 => inp.boost = f,
+                    0x2c => inp.coast = f,
+                    0x30 => inp.reverse = f,
+                    0x3c => inp.forced_aggression = f,
+                    other => panic!("{other:#x}"),
+                }
+            }
+            for (off, v) in pairs(p[2].replace("bytes ", "bytes ").as_str()) {
+                match off {
+                    0x38 => inp.silent = v != 0,
+                    0x39 => inp.kind = v as u8,
+                    0x3a => inp.no_rear = v != 0,
+                    _ => {}
+                }
+            }
+            let dt = f(p[3].strip_prefix("dt ").unwrap());
+            let rpm = f(p[4].strip_prefix("rpm ").unwrap());
+            for (off, v) in pairs(p[5]) {
+                want_slot.w[off / 4] = v;
+            }
+            for (off, v) in pairs(p[6]) {
+                want_owner[off / 4] = v;
+            }
+            let mut want_block = update::Block::default();
+            for (off, v) in pairs(p[7]) {
+                want_block.w[off / 4] = v;
+            }
+            engine.update(&inp, dt, rpm);
+            let diff: Vec<String> = engine.slot.w.iter().zip(&want_slot.w).enumerate().filter(|(_, (a, b))| a != b).map(|(i, (a, b))| format!("{:#x}: got {a:08x} want {b:08x}", i * 4)).collect();
+            assert!(diff.is_empty(), "{}: slot {diff:?}", &l[..14]);
+            let got = engine.owner.words();
+            let diff: Vec<String> = got.iter().zip(&want_owner).enumerate().filter(|(_, (a, b))| a != b).map(|(i, (a, b))| format!("{:#x}: got {a:08x} want {b:08x}", i * 4)).collect();
+            assert!(diff.is_empty(), "{}: owner {diff:?}", &l[..14]);
+            let diff: Vec<String> = engine.block.w.iter().zip(&want_block.w).enumerate().filter(|(_, (a, b))| a != b).map(|(i, (a, b))| format!("{:#x}: got {a:08x} want {b:08x}", i * 4)).collect();
+            assert!(diff.is_empty(), "{}: block {diff:?}", &l[..14]);
+            let active: Vec<usize> = engine.machine.active.iter().map(|&s| s as usize).collect();
+            assert_eq!(active, p[8].strip_prefix("active ").unwrap().split(',').map(|x| x.parse::<usize>().unwrap()).collect::<Vec<_>>(), "{}", &l[..14]);
+            let states = vec![engine.rng.gear.0, engine.rng.pop.0, engine.rng.limiter.0, engine.rng.trigger.0];
+            assert_eq!(states, p[10].strip_prefix("rng ").unwrap().split(',').map(hx).collect::<Vec<_>>(), "{}", &l[..14]);
+            frames += 1;
+        }
+        assert_eq!(frames, 400);
     }
 
     /// The block the executable's parser builds from a car's bundle equals the transcription's, word for word.

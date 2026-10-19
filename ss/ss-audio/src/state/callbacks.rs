@@ -38,14 +38,15 @@ pub mod w {
     pub const AGGRESSION: usize = 0x658;
     pub const EXHAUST_MIX: usize = 0x65c;
     pub const ENGINE_MIX: usize = 0x660;
-    pub const THUMPER_MIX: usize = 0x664;
-    pub const BOOST_MIX: usize = 0x668;
-    pub const LP_FREQ_MIX: usize = 0x66c;
-    pub const LP_WET_MIX: usize = 0x670;
-    pub const LP_Q_MIX: usize = 0x674;
-    pub const BP_FREQ_MIX: usize = 0x678;
-    pub const BP_WET_MIX: usize = 0x67c;
-    pub const BP_Q_MIX: usize = 0x680;
+    /// the aggression band blend (`0x85de70`): low-pass base frequency, gain and Q, band-pass base, gain and Q, saturation amount and gain
+    pub const LP_FREQ_MIX: usize = 0x664;
+    pub const LP_WET_MIX: usize = 0x668;
+    pub const LP_Q_MIX: usize = 0x66c;
+    pub const BP_FREQ_MIX: usize = 0x670;
+    pub const BP_WET_MIX: usize = 0x674;
+    pub const BP_Q_MIX: usize = 0x678;
+    pub const SAT_AMOUNT_MIX: usize = 0x67c;
+    pub const SAT_MIX_MIX: usize = 0x680;
     pub const RPM: usize = 0x684;
     pub const SPEED_PREV: usize = 0x688;
     pub const GAS_PREV2: usize = 0x68c;
@@ -93,6 +94,8 @@ pub mod w {
     pub const FAKE_SPEED_B: usize = 0x750;
     pub const SPEED_SCALE: usize = 0x754;
     pub const WOBBLE_PATTERN: usize = 0x7c4;
+    pub const FAKE_SPEED_OFFSET: usize = 0x7ac;
+    pub const SPEED_NUM: usize = 0x758;
 }
 
 use w::*;
@@ -405,7 +408,7 @@ impl Ctx<'_> {
         self.set(o::THUMPER + trigger::LEVEL, v);
         let v = mix(self, 0x10) * self.f(o::BOOST + trigger::LEVEL);
         self.set(o::BOOST + trigger::LEVEL, v);
-        for (field, dst) in [(4, EXHAUST_MIX), (8, ENGINE_MIX), (0x14, THUMPER_MIX), (0x18, BOOST_MIX), (0x1c, LP_FREQ_MIX), (0x20, LP_WET_MIX), (0x24, LP_Q_MIX), (0x28, BP_FREQ_MIX), (0x2c, BP_WET_MIX), (0x30, BP_Q_MIX)] {
+        for (field, dst) in [(4, EXHAUST_MIX), (8, ENGINE_MIX), (0x14, LP_FREQ_MIX), (0x18, LP_WET_MIX), (0x1c, LP_Q_MIX), (0x20, BP_FREQ_MIX), (0x24, BP_WET_MIX), (0x28, BP_Q_MIX), (0x2c, SAT_AMOUNT_MIX), (0x30, SAT_MIX_MIX)] {
             let v = mix(self, field);
             self.set(dst, v);
         }
