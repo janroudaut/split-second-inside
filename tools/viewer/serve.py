@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import arkindex as ai  # noqa: E402
 import refs as refmod  # noqa: E402
+import sections as SX  # noqa: E402
 
 PORT = 8137
 STATIC = os.path.join(HERE, "static")
@@ -365,6 +366,23 @@ def api_raw(q, h):
     return entry_range(ark, i, off, n)
 
 
+_sec_cache = {}
+
+
+def api_sections(q):
+    ark, i = q["ark"], int(q["i"])
+    r = entry_row(ark, i)
+    key = (ark, i)
+    if key not in _sec_cache:
+        sec = []
+        if 0 < r["size"] <= 64 << 20 and r["kind"] in SX.BUILDERS and (ark in A.arks or r["size"] <= 64 << 20):
+            sec = SX.sections(r["kind"], entry_bytes(ark, i))
+        if len(_sec_cache) > 2000:
+            _sec_cache.clear()
+        _sec_cache[key] = dict(size=r["size"], sections=sec, covered=sum(x["len"] for x in sec))
+    return _sec_cache[key]
+
+
 def api_text(q):
     ark, i = q["ark"], int(q["i"])
     b = entry_range(ark, i, 0, 512 << 10)
@@ -597,7 +615,7 @@ def api_sav(q):
 
 ROUTES = {"/api/archives": lambda q: api_archives(), "/api/ls": api_ls, "/api/search": api_search, "/api/types": api_types, "/api/typelist": api_typelist, "/api/map": api_map, "/api/kinds": lambda q: api_kinds(),
           "/api/entry": api_entry, "/api/text": api_text, "/api/tex": api_tex, "/api/mesh": api_mesh, "/api/audio": api_audio,
-          "/api/video": api_video, "/api/refs": api_refs, "/api/refsum": api_refsum, "/api/kindarks": api_kindarks, "/api/hash": api_hash, "/api/lip": api_lip, "/api/sav": api_sav}
+          "/api/video": api_video, "/api/refs": api_refs, "/api/refsum": api_refsum, "/api/kindarks": api_kindarks, "/api/hash": api_hash, "/api/lip": api_lip, "/api/sections": api_sections, "/api/sav": api_sav}
 BINARY = {"/api/raw": (api_raw, "application/octet-stream"), "/api/wav": (api_wav, "audio/wav"), "/api/frames": (api_frames, "application/octet-stream")}
 CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'self'"
 
