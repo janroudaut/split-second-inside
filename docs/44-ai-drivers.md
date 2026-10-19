@@ -156,10 +156,25 @@ Earlier stand-in figures (144.8 s on graveyard, powerplant stalling at 2.3 to 2.
 turn-speed code, limit 100 mph). Powerplant completes the lap; its respawns come from the ground gaps of its optional branches (sections 22 to 27 of subtrack b, 15, 16, 22 to 25 of a). The
 arrival orders of graveyard A and docks A are pinned by `check_ai_race.py`.
 
+### 5b. Standing powerplay systems (task B2)
+
+The 15 to 60 links without ground per track (section 6) are, for a part of them, the road of powerplays: the animated models and the keyframed bodies of the powerplays stand in the original before the powerplay starts (docs/46 section 6.1). `Sim::new_with_rest` puts them in the physics world before the AI is built (`AI_REST=1` every definition, `AI_REST=<name part>` those that match, in `tests/ai.rs`; the lane check `close_groundless_branches` then sees them). Same runs as above (skill 0.8, rubber banding on, `AI_KEEP` 200, one lap, 8 cars, subtrack a), without / with the systems of every definition; first and last finisher in seconds, respawns summed over the eight cars; links of the lane without ground (`ground_under_the_lane`) in the same order:
+
+| Level (subtrack a) | Links without ground | Without | With every definition |
+|---|---|---|---|
+| airport_test_03 | 46 of 473 / 45 | 133.4 / 147.6 s, 17 | 125.8 / 141.3 s, 12 |
+| docks | 36 of 328 / 14 | 116.9 / 133.1 s, 1 | 142.1 / 161.8 s, 32 |
+| powerplant | 13 of 316 / 0 | 108.2 / 137.0 s, 50 | 120.6 / 148.2 s, 22 |
+| graveyard | 15 of 341 / 0 | 110.1 / 121.7 s, 3 | 143.1 / 187.3 s, 58 |
+| downtown | 18 of 318 / 14 | 130.1 / 145.7 s, 4 | 141.0 / 158.1 s, 15 |
+| nem_training, nem_graveyard, nem_downtown, nem_storm, nem_warehouse | 0 to 1 / unchanged | unchanged | unchanged |
+
+**[obs]** The airport improves (the cars no longer fall at the span: with the terminal's systems alone the figures are the same 125.8 / 141.3 s and 12 respawns) and the powerplant halves its respawns; docks, graveyard and downtown get worse, because the collision proxies that close routes and end lanes stand as well (`Exitblockage` and `EntryRamp` on graveyard, `Collision_route_close_collision2`, `RCA1_LaneEndColl_I` and `ground_collision_I` on docks, `PP08_Sky_Fswap3_A|Coll_1` on downtown meet the lane at car height: `blocked_links` test). The rule is therefore not applied by default except to the airport's terminal (docs/46 section 6.1). **[inf]** The proxies are inactive until a script switches them in the original; what separates them from the deck's own proxies (`Stage1Col_I`, `Stage2Col_I`) is not in the data. `end_sequence` stays at 60 of 103 links without ground (its gaps are not carried by animated systems) and cannot be raced. The figures without the systems are unchanged by the ray fix of docs/46 section 6.1 (the table of section 5 reproduced to the digit on airport, docks, graveyard and downtown).
+
 ## 6. Open problems found on the way
 
 - Fixed: `World::step` did not return with a car at rest on downtown (step 238) and airport_test_03 (within 20 steps). Cause: in `ss-physics` `epa` (`gjk.rs`), a degenerate hull-cylinder pair left the horizon of the polytope open, so the face count multiplied at every iteration (4 faces at iteration 0, 10^3 at 23, 7 x 10^5 at 45; each pass is quadratic in it). Bisect between `6837e96` (good) and `9329c02`: first bad commit in {`ca7a4c7`, `311c328`, `0b82d34`} (the intermediate commits do not build for the probe), that is the R3 integration step changing the poses that reach the pair; the EPA code itself dates from the crate's first commit. `EPA_MAX_FACES` (1024) now ends the expansion with the best face so far; a healthy run holds a few hundred. Regression test `rest_ticks_return` (60 ticks at rest on airport_test_03 under a 300 s watchdog), `check_physics_crate.py`. The replay TSVs (`replay`, `race-replay`) differ from the pre-R3 baselines from tick 26 / 16 (last digit of a quaternion component), before the first cap hit at step 238: that drift is the R3 integration step, not this change, and the baselines predate it. `native_replay` is written by `ss-native` and was not regenerated.
-- The ground diagnostic (`ground_under_the_lane` test): 15 to 60 links per track have no ground in the physics world.
+- The ground diagnostic (`ground_under_the_lane` test): 15 to 60 links per track have no ground in the physics world; the standing powerplay systems close part of them (section 5b).
 
 ## 7. Mistakes (also in the R4b report)
 

@@ -6,8 +6,8 @@ Claims:
   2. Port, livery: in `truck_03_high` the engine-fed samplers sit on different units per shader (`vehicle_diffuseMap` 10, the paraboloid map
      10 / 11 / 12) and 19 materials have their own texture on unit 10; `visual.rs` binds the two by name (`set_named_view`) and no longer forces
      unit 10; the rear underbody is the same with and without the livery (mean difference under 15 levels, 48.8 before the fix).
-  3. Port, airport span: the main route is level at 8.3 to 8.5 m over a 79 m link while the collision world falls under it; the four
-     `RCA00_AT_road*` slabs are 93.7 m long; pinned by `ss-sandbox/tests/airport_route.rs` (to be inverted when the slabs are placed).
+  3. Port, airport span: the main route is level at 8.3 to 8.5 m over a 79 m link while the collision world falls under it; pinned by
+     `ss-sandbox/tests/airport_route.rs` (inverted by B2, `check_b2_powerplay_rest.py`: the deck is `roadanim2`, stood with its bodies).
   4. Same-camera pair: the port frame (`--car truck_03 --slot 1`, `SS_SPAWN_AHEAD=5`, free drive) against the statistics of the original's idle
      frame kept in `tools/ref/measurements.tsv`: saturation 0.26 to 0.35 (0.43 in the original, 0.23 before the `Morning` cube alias of the sunrise
      rig), histogram distance at most 0.08 (0.082 before); the remaining gap is stated, not hidden.
@@ -106,9 +106,9 @@ if have_game:
 
     run(["-p", "ss-sandbox", "--test", "car_samplers"])
     run(["-p", "ss-sandbox", "--test", "airport_route"])
-    check("airport span: 4 or more of 15 samples of the main link have no deck 3 m under the route, the slabs total 93.7 m against a 79.0 m link",
-          int(fig["airport.route_samples_without_deck"].split("/")[0]) >= 4 and fig["airport.slab_length_m"] == "93.7" and fig["airport.route_link_m"] == "79.0",
-          (fig.get("airport.route_samples_without_deck"), fig.get("airport.slab_length_m"), fig.get("airport.route_link_m")))
+    check("airport span: 4 or more of 15 samples of the main link have no deck 1.5 m under the route in the level world alone, over a 79.0 m link",
+          int(fig["airport.route_samples_without_deck"].split("/")[0]) >= 4 and fig["airport.route_link_m"] == "79.0",
+          (fig.get("airport.route_samples_without_deck"), fig.get("airport.route_link_m")))
 
     import numpy as np
     from PIL import Image
