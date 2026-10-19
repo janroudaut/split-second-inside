@@ -42,7 +42,7 @@ fn the_menu_draws_on_the_gpu_and_reaches_a_race() {
     });
     let view = tex.create_view(&Default::default());
     let lit = |layer: &mut MenuLayer| {
-        layer.draw(&device, &queue, &view);
+        layer.draw(&device, &queue, &view, (w, h), 0.0);
         let buf = device.create_buffer(&wgpu::BufferDescriptor { label: None, size: u64::from(w * h * 4), usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
         let mut enc = device.create_command_encoder(&Default::default());
         enc.copy_texture_to_buffer(

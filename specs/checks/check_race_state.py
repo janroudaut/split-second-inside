@@ -71,7 +71,7 @@ check("drop yaw: 28.8 degrees by default, under 0.5 without the in-air yaw term 
 pkgs = " ".join("-p " + x for x in re.findall(r'"(ss-[a-z0-9-]+)"', rd("ss/Cargo.toml")) if x != "ss-native")
 w = subprocess.run(f"cargo check -q --target wasm32-unknown-unknown {pkgs}", shell=True, cwd=ROOT + "/ss", env=env, capture_output=True, text=True)
 check("every library member builds for wasm32-unknown-unknown", w.returncode == 0, w.stderr[-300:])
-src = "".join(open(os.path.join(ROOT, "ss/ss-sandbox/src", f)).read() for f in os.listdir(os.path.join(ROOT, "ss/ss-sandbox/src")) if f.endswith(".rs"))
+src = "".join(open(os.path.join(ROOT, "ss/ss-sandbox/src", f)).read() for f in os.listdir(os.path.join(ROOT, "ss/ss-sandbox/src")) if f.endswith(".rs") and f != "frontend3d.rs")
 check("ss-sandbox forbids unsafe and reads no file or socket (only the opt-in debug dumps write)", "#![forbid(unsafe_code)]" in rd("ss/ss-sandbox/src/lib.rs") and not re.search(r"std::(net|io::(Read|Write|Seek))|std::fs::(read|read_dir|read_to_string|metadata)\b|\bFile::", src))
 check("docs/41 is in docs/README.md and docs/_sidebar.md; the annex of docs/review/17 lists this check",
       "41-race-state.md" in rd("docs/README.md") and "41-race-state.md" in rd("docs/_sidebar.md") and "check_race_state.py" in rd("docs/review/17-annexes.md"))

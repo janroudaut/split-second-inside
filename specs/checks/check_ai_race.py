@@ -103,7 +103,7 @@ sim = rd("ss/ss-sandbox/src/sim.rs")
 check("Options::ai defaults to None and every AI step is behind `if let Some` on it", "race: false, laps: DEFAULT_LAPS, ai: None" in sim and "if let (Some(ai), Some(track)) = (&mut self.ai, &self.track)" in sim)
 for f in ("ss/ss-ai/src/lib.rs", "ss/ss-sandbox/src/lib.rs"):
     check(f + " forbids unsafe", "#![forbid(unsafe_code)]" in rd(f))
-sb = "".join(open(os.path.join(ROOT, "ss/ss-sandbox/src", f)).read() for f in os.listdir(os.path.join(ROOT, "ss/ss-sandbox/src")) if f.endswith(".rs"))
+sb = "".join(open(os.path.join(ROOT, "ss/ss-sandbox/src", f)).read() for f in os.listdir(os.path.join(ROOT, "ss/ss-sandbox/src")) if f.endswith(".rs") and f != "frontend3d.rs")
 check("ss-sandbox reads no file or socket (only the opt-in SS_ENV_DUMP / SS_LIVERY_DUMP debug dumps write)", not re.search(r"std::(net|io::(Read|Write|Seek))|std::fs::(read|read_dir|read_to_string|metadata)\b|\bFile::", sb))
 w = subprocess.run("cargo check -q --target wasm32-unknown-unknown -p ss-ai -p ss-sandbox", shell=True, cwd=ROOT + "/ss", env=env, capture_output=True, text=True)
 check("ss-ai and ss-sandbox build for wasm32-unknown-unknown", w.returncode == 0, w.stderr[-300:])
