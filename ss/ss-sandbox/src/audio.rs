@@ -29,6 +29,7 @@ pub struct Feeder {
     /// `None` when the archive has no bank for the car: the stand-in engine stays.
     pub tonic: Option<TonicFile>,
     pub tuning: Tuning,
+    slot: ss_audio::state::slot::Slot,
     prev_vel: Option<[f32; 3]>,
     airborne: u32,
     /// Which engine files fed the gear table, for the report.
@@ -121,7 +122,8 @@ impl Feeder {
         let get = |n: &str| settings.iter().rev().find(|(k, _)| k == n).map(|x| x.1);
         let table = GearTable::from_settings(get).unwrap_or_else(fallback_table);
         let tuning = Tuning::from_settings(get);
-        Feeder { model: EngineModel::new(table), tonic: tonic_file(a, car, split_screen), tuning, prev_vel: None, airborne: 0, sources, last_vy: 0.0 }
+        let slot = ss_audio::state::slot::Slot::parse(get);
+        Feeder { model: EngineModel::new(table), tonic: tonic_file(a, car, split_screen), tuning, slot, prev_vel: None, airborne: 0, sources, last_vy: 0.0 }
     }
 
     /// The granular engine of the car at `out_rate`, or `None` (no bank, unreadable bank) so that the caller keeps the stand-in.
@@ -130,6 +132,11 @@ impl Feeder {
         let mut e = GrainEngine::from_tonic_bytes(&f.bytes, out_rate)?;
         e.tuning = self.tuning.clone();
         Some(e)
+    }
+
+    /// The state engine of the car (docs/42 section 8) for [`ss_audio::game::GameAudio::use_state_engine`].
+    pub fn state_engine(&self) -> ss_audio::state::update::Engine {
+        ss_audio::state::update::Engine::new(self.slot.clone())
     }
 
     /// `throttle` is the driver's input of this tick; `cues` are the powerplay audio entries started since the last feed.
@@ -191,6 +198,15 @@ impl Feeder {
             lap_progress,
             place,
             car_pos: [t.origin.x, t.origin.y, t.origin.z],
+            gas: throttle,
+            brake: sim.car.sim.input.p18,
+            steer: sim.car.sim.input.steer,
+            reverse: r.forward_mph < -1.0,
+            camera: match s.chase.kind {
+                ss_camera::camera_set::PlayerCameraKind::Chase => 0,
+                ss_camera::camera_set::PlayerCameraKind::Bumper => 1,
+                ss_camera::camera_set::PlayerCameraKind::Bonnet => 2,
+            },
             impacts,
             cues,
         })

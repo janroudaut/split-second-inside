@@ -242,6 +242,55 @@ impl Block {
         *word = (*word & !(0xff << sh)) | (u32::from(v) << sh);
     }
 
+    /// The block as the player reads it (`0x8a0ed0`).
+    pub fn player_params(&self) -> crate::grain::PlayerParams {
+        use crate::grain::{PlayerParams, Trigger};
+        let pair = |o: usize| [self.f(o), self.f(o + 4)];
+        let triggers = std::array::from_fn(|k| {
+            let t = self.trigger(k);
+            Trigger {
+                armed: self.byte(t) != 0,
+                strength: self.f(t + 4),
+                random: self.byte(t + 8) != 0,
+                fraction: self.f(t + 0xc),
+                kind: self.w[(t + 0x10) >> 2],
+                front: self.f(t + 0x14),
+                send: self.f(t + 0x2c),
+            }
+        });
+        PlayerParams {
+            rpm: self.f(bo::RPM),
+            rpm_rate: self.f(bo::RPM_RATE),
+            load: self.f(bo::LOAD),
+            load_rate: self.f(bo::LOAD_RATE),
+            exhaust: self.f(bo::EXHAUST),
+            engine: self.f(bo::ENGINE),
+            master: self.f(bo::MASTER),
+            pitch: self.f(bo::PITCH),
+            pitch_rate: self.f(bo::PITCH_RATE),
+            accel: pair(bo::ACCEL),
+            over_run: pair(bo::OVER_RUN),
+            idle: pair(bo::IDLE),
+            window: self.w[bo::WINDOW >> 2] as i32,
+            dsp: crate::tonic_dsp::DspSettings {
+                lp_gain: self.f(bo::LP_GAIN),
+                lp_dry: self.f(bo::LP_DRY),
+                lp_q: self.f(bo::LP_Q),
+                lp_base: self.f(bo::LP_BASE),
+                bp_gain: self.f(bo::BP_GAIN),
+                bp_dry: self.f(bo::BP_DRY),
+                bp_q: self.f(bo::BP_Q),
+                bp_base: self.f(bo::BP_BASE),
+                sat_gain: self.f(bo::SAT_GAIN),
+                sat_mix: self.f(bo::SAT_MIX),
+                sat_amount: self.f(bo::SAT_AMOUNT),
+            },
+            master_post: self.f(bo::MASTER_POST),
+            bumper: self.byte(bo::BUMPER) != 0,
+            triggers,
+        }
+    }
+
     pub fn trigger(&self, k: usize) -> usize {
         bo::TRIGGERS + k * bo::TRIGGER_SIZE
     }

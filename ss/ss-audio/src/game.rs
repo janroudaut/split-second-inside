@@ -115,7 +115,9 @@ pub struct GameAudio {
     pub stats: Stats,
     engine: EventInstance,
     /// `(rpm 0..1, load)` read by the Tonic grain source once [`GameAudio::use_grain_engine`] is called.
-    grain_params: Arc<Mutex<(f32, f32)>>,
+    grain_params: Arc<Mutex<GrainLink>>,
+    /// The state engine that drives the grains once [`GameAudio::use_state_engine`] is called.
+    state: Option<crate::state::update::Engine>,
     grain: bool,
     voices: HashMap<Sfx, VoiceId>,
     last_countdown: Option<u8>,
@@ -147,6 +149,18 @@ struct ScrapeVoices {
     pos: [f32; 3],
 }
 
+/// Shared between the update tick and the mixer's grain source.
+#[derive(Default)]
+struct GrainLink {
+    rpm: f32,
+    load: f32,
+    /// Parameters of the next state frame; taken by the source so the one-shots fire once.
+    params: Option<crate::grain::PlayerParams>,
+    /// The player's filtered rpm, 0..1, read back by the next state frame.
+    player_rpm: f32,
+    driven: bool,
+}
+
 const MASTER: f32 = 0.8;
 
 impl GameAudio {
@@ -159,7 +173,8 @@ impl GameAudio {
             music,
             stats: Stats::default(),
             engine: EventInstance::new(engine_event(&engine_map(1000.0))),
-            grain_params: Arc::new(Mutex::new((0.0, 0.0))),
+            grain_params: Arc::new(Mutex::new(GrainLink::default())),
+            state: None,
             grain: false,
             voices: HashMap::new(),
             last_countdown: None,
@@ -180,13 +195,29 @@ impl GameAudio {
         let p = self.grain_params.clone();
         if let Ok(mut m) = self.mixer.lock() {
             m.add_source(Box::new(move |out| {
-                let (rpm, load) = p.lock().map(|g| *g).unwrap_or_default();
-                e.render(rpm, load, out);
+                let Ok(mut g) = p.lock() else { return };
+                if let Some(params) = g.params.take() {
+                    e.drive(&params);
+                }
+                if g.driven {
+                    e.render_driven(out);
+                } else {
+                    e.render(g.rpm, g.load, out);
+                }
+                g.player_rpm = e.player_rpm();
             }));
             self.grain = true;
         }
         if let Some(s) = self.sounds.sounds.get_mut(&Sfx::Engine) {
             s.variants.iter_mut().for_each(|v| v.1 = Origin::Bank { bank: label.to_owned(), index: 0, name: "granular engine".to_owned() });
+        }
+    }
+
+    /// The engine sound follows the Tonic state machine (docs/42 section 8) instead of the plain rpm and load of the feed.
+    pub fn use_state_engine(&mut self, e: crate::state::update::Engine) {
+        self.state = Some(e);
+        if let Ok(mut g) = self.grain_params.lock() {
+            g.driven = true;
         }
     }
 
@@ -321,7 +352,26 @@ impl GameAudio {
         let (eg, ep) = (self.engine.volume(), self.engine.pitch());
         if self.grain {
             if let Ok(mut p) = self.grain_params.lock() {
-                *p = (((f.rpm - 1000.0) / 5000.0).clamp(0.0, 1.0), f.load);
+                p.rpm = ((f.rpm - 1000.0) / 5000.0).clamp(0.0, 1.0);
+                p.load = f.load;
+                if let Some(st) = self.state.as_mut() {
+                    use crate::state::update::Input;
+                    let silent = !f.racing && f.countdown.is_none();
+                    let input = Input {
+                        camera: f.camera as u32,
+                        gas: f.gas,
+                        brake: f.brake,
+                        steer: f.steer,
+                        speed_mph: f.speed_mph.abs(),
+                        slip: f.skid,
+                        grip: 1.0 - 0.5 * f.skid,
+                        reverse: f.reverse as u8 as f32,
+                        silent,
+                        ..Input::default()
+                    };
+                    let player_rpm = p.player_rpm;
+                    p.params = Some(st.update(&input, f.dt, player_rpm).player_params());
+                }
             }
         }
         let eg = if self.grain { 0.0 } else { eg };

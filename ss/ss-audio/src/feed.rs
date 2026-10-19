@@ -81,6 +81,12 @@ pub struct Feed {
     pub place: u8,
     /// The car's position (the listener is the camera).
     pub car_pos: [f32; 3],
+    /// Driver inputs read by the state engine (`Input` of docs/42 section 8): gas, brake, steering -1..1, reversing, chase/bumper/third camera.
+    pub gas: f32,
+    pub brake: f32,
+    pub steer: f32,
+    pub reverse: bool,
+    pub camera: u8,
     pub impacts: Vec<Impact>,
     pub cues: Vec<Cue>,
 }
@@ -103,13 +109,18 @@ impl Default for Feed {
             lap_progress: 0.0,
             place: 1,
             car_pos: [0.0; 3],
+            gas: 0.0,
+            brake: 0.0,
+            steer: 0.0,
+            reverse: false,
+            camera: 0,
             impacts: Vec::new(),
             cues: Vec::new(),
         }
     }
 }
 
-const HEAD: usize = 25;
+const HEAD: usize = 29;
 
 impl Feed {
     /// Fixed head of [`HEAD`] floats, then 4 per impact and 8 per cue (the id as two 16-bit halves: NaN payloads do not survive a typed array).
@@ -139,6 +150,10 @@ impl Feed {
             self.car_pos[0],
             self.car_pos[1],
             self.car_pos[2],
+            self.gas,
+            self.brake,
+            self.steer,
+            self.reverse as u8 as f32 + 2.0 * self.camera as f32,
             self.impacts.len() as f32,
         ];
         for i in &self.impacts {
@@ -153,7 +168,7 @@ impl Feed {
 
     pub fn unpack(v: &[f32]) -> Option<Feed> {
         let h = v.get(..HEAD)?;
-        let n_imp = h[24] as usize;
+        let n_imp = h[HEAD - 1] as usize;
         let imp = v.get(HEAD..HEAD + 4 * n_imp)?;
         let n_cue = *v.get(HEAD + 4 * n_imp)? as usize;
         let cues = v.get(HEAD + 4 * n_imp + 1..HEAD + 4 * n_imp + 1 + 8 * n_cue)?;
@@ -174,6 +189,11 @@ impl Feed {
             lap_progress: h[19],
             place: h[20] as u8,
             car_pos: [h[21], h[22], h[23]],
+            gas: h[24],
+            brake: h[25],
+            steer: h[26],
+            reverse: h[27] as u8 & 1 != 0,
+            camera: (h[27] as u8) >> 1,
             impacts: imp.chunks(4).map(|c| Impact { kind: ImpactKind::from_code(c[0]), strength: c[1], slip: c[2], pan: c[3] }).collect(),
             cues: cues.chunks(8).map(|c| Cue { name_id: ((c[0] as u32) << 16) | c[1] as u32, pos: [c[2], c[3], c[4]], inner: c[5], outer: c[6] }).collect(),
         })
@@ -192,12 +212,17 @@ mod tests {
             racing: true,
             finished: true,
             car_pos: [4.0, 5.0, 6.0],
+            gas: 0.5,
+            brake: 0.25,
+            steer: -0.5,
+            reverse: true,
+            camera: 1,
             impacts: vec![Impact { kind: ImpactKind::CarHit, strength: 6.5, slip: 2.5, pan: -0.25 }],
             cues: vec![Cue { name_id: name_id("GenericPowerPlays/EXPLOSIONS/FIRE_EXPL"), pos: [1.0, 2.0, 3.0], inner: 10.0, outer: 90.0 }],
             ..Feed::default()
         };
         assert_eq!(Feed::unpack(&f.pack()).unwrap(), f);
-        assert!(Feed::unpack(&f.pack()[..30]).is_none());
+        assert!(Feed::unpack(&f.pack()[..28]).is_none());
     }
 
     #[test]

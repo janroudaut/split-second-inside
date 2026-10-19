@@ -6,7 +6,7 @@
 //! interpolation under a linear gain ramp, so the pitch follows the grain lengths the rpm asks for. Channel 0 of a
 //! grain is the exhaust and channel 1 the engine **[inf]**; the original sums them with the other jobs into one buffer
 //! that its DSP chain (`tonic_dsp`) filters before the speaker spread.
-use crate::tonic_dsp::{DspSettings, EngineDsp};
+use crate::tonic_dsp::{DspSettings, EngineDsp, Speakers};
 use ss_audio_formats::TonicBank;
 
 const MAX_JOBS: usize = 32;
@@ -321,7 +321,43 @@ struct Update {
 struct Shot {
     pcm: Vec<f32>,
     pos: usize,
-    gain: f32,
+    /// gain on the front speakers (added after the filters) and send to the engine bus (through them)
+    direct: f32,
+    send: f32,
+}
+
+/// One of the ten trigger structures of the player's parameter block (docs/42 section 8.4).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Trigger {
+    pub armed: bool,
+    pub strength: f32,
+    pub random: bool,
+    pub fraction: f32,
+    pub kind: u32,
+    pub front: f32,
+    pub send: f32,
+}
+
+/// What the state engine hands the player each frame (the parameter block `0x8a0ed0` copies, docs/42 section 8.4).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlayerParams {
+    pub rpm: f32,
+    pub rpm_rate: f32,
+    pub load: f32,
+    pub load_rate: f32,
+    pub exhaust: f32,
+    pub engine: f32,
+    pub master: f32,
+    pub pitch: f32,
+    pub pitch_rate: f32,
+    pub accel: [f32; 2],
+    pub over_run: [f32; 2],
+    pub idle: [f32; 2],
+    pub window: i32,
+    pub dsp: DspSettings,
+    pub master_post: f32,
+    pub bumper: bool,
+    pub triggers: [Trigger; 10],
 }
 
 pub struct GrainEngine {
@@ -350,6 +386,10 @@ pub struct GrainEngine {
     pub last_len: usize,
     pub gain: f32,
     dsp: Option<(EngineDsp, DspSettings)>,
+    /// targets of the rpm and load filters once [`GrainEngine::drive`] is used
+    driven: Option<(f32, f32)>,
+    speakers: Speakers,
+    master_post: f32,
 }
 
 impl GrainEngine {
@@ -409,6 +449,9 @@ impl GrainEngine {
             last_len: 0,
             gain: 1.0,
             dsp: None,
+            driven: None,
+            speakers: Speakers::new(false),
+            master_post: 1.0,
         })
     }
 
@@ -427,6 +470,11 @@ impl GrainEngine {
 
     /// Starts the one-shot `index` of `kind` (0..=9, docs/42 6.4) at `gain`; at most 16 play at once.
     pub fn trigger(&mut self, kind: u32, pick: Pick, gain: f32) -> bool {
+        self.trigger_voice(kind, pick, gain, 0.0)
+    }
+
+    /// Like [`GrainEngine::trigger`] with the two paths of the original's voice: `direct` on the front speakers, `send` through the filters.
+    pub fn trigger_voice(&mut self, kind: u32, pick: Pick, direct: f32, send: f32) -> bool {
         let idx: Vec<usize> = self.shots.iter().enumerate().filter(|(_, s)| s.0 == kind).map(|(i, _)| i).collect();
         if idx.is_empty() || self.playing.len() >= MAX_SHOTS {
             return false;
@@ -435,14 +483,14 @@ impl GrainEngine {
         let k = if n > 1 {
             match pick {
                 Pick::Fraction(f) => (n as f32 * f) as i32,
-                Pick::Random => self.rng.below(n),
+                Pick::Random => self.rng.below(n - 1),
             }
             .min(n - 1)
             .max(0)
         } else {
             0
         };
-        self.playing.push(Shot { pcm: self.shots[idx[k as usize]].1.clone(), pos: 0, gain });
+        self.playing.push(Shot { pcm: self.shots[idx[k as usize]].1.clone(), pos: 0, direct, send });
         true
     }
 
@@ -570,12 +618,14 @@ impl GrainEngine {
                 self.idle_cur[c] = idle[c];
             }
         }
+        let mut direct = vec![0.0f32; n];
         self.playing.retain_mut(|s| {
-            for o in out.iter_mut() {
+            for (o, d) in out.iter_mut().zip(direct.iter_mut()) {
                 if s.pos >= s.pcm.len() {
                     return false;
                 }
-                *o += s.gain * s.pcm[s.pos];
+                *o += s.send * s.pcm[s.pos];
+                *d += s.direct * s.pcm[s.pos];
                 s.pos += 1;
             }
             s.pos < s.pcm.len()
@@ -584,7 +634,51 @@ impl GrainEngine {
             dsp.configure(settings, self.largest, n as i32, self.rate);
             dsp.process(&mut out);
         }
+        if self.driven.is_some() {
+            let front = self.speakers.step()[0] * self.master_post;
+            for (o, d) in out.iter_mut().zip(&direct) {
+                *o = *o * front + *d * self.master_post;
+            }
+        } else {
+            out.iter_mut().zip(&direct).for_each(|(o, d)| *o += d);
+        }
         out
+    }
+
+    /// The state engine's parameter block for the next blocks (`0x8a0ed0`): the rpm and load targets, the gains, the filter settings
+    /// and the one-shots that were triggered since the last call.
+    pub fn drive(&mut self, p: &PlayerParams) {
+        self.driven = Some((p.rpm, p.load));
+        let t = &mut self.tuning;
+        t.rpm_rate = p.rpm_rate;
+        t.load_rate = p.load_rate;
+        t.exhaust = p.exhaust;
+        t.engine = p.engine;
+        t.master = p.master;
+        t.pitch = p.pitch;
+        t.pitch_rate = p.pitch_rate;
+        t.accel = p.accel;
+        t.over_run = p.over_run;
+        t.idle = p.idle;
+        t.window = p.window;
+        self.set_dsp(Some(p.dsp));
+        self.master_post = p.master_post;
+        self.speakers.set_camera(p.bumper);
+        for tr in p.triggers.iter().filter(|t| t.armed && t.strength > 0.0) {
+            let pick = if tr.random { Pick::Random } else { Pick::Fraction(tr.fraction) };
+            self.trigger_voice(tr.kind, pick, tr.strength * tr.front, tr.strength * tr.send);
+        }
+    }
+
+    /// The rpm the player is playing, 0..1 (`0x89f870`), which the state engine reads back each frame.
+    pub fn player_rpm(&self) -> f32 {
+        self.rpm_cur
+    }
+
+    /// [`GrainEngine::render`] with the targets of the last [`GrainEngine::drive`].
+    pub fn render_driven(&mut self, out: &mut [f32]) {
+        let (rpm, load) = self.driven.unwrap_or((0.0, 0.0));
+        self.render(rpm, load, out);
     }
 
     /// `rpm` in 0..1 from idle to the limiter, `load` in 0..1; both are the targets of the updates that fall inside this

@@ -276,6 +276,9 @@ impl NativeAudio {
             Some((Some(t), Some(e))) => {
                 let note = format!("engine: Tonic bank {} ({} Hz)", t.path, e.bank_rate());
                 game.use_grain_engine(e, &t.path);
+                if let Some(f) = feeder.as_ref() {
+                    game.use_state_engine(f.state_engine());
+                }
                 note
             }
             Some((Some(t), None)) => format!("engine: {} cannot be read, stand-in", t.path),
