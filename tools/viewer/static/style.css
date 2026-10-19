@@ -117,3 +117,16 @@ dialog td { padding: 3px 12px 3px 0; }
 a.btn { text-decoration: none; color: inherit; display: inline-flex; align-items: center; }
 a { color: var(--accent); }
 .card h3 { margin: 0 0 8px; font-size: 15px; }
+/* size map */
+.mapbar { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.mapbar .seg { display: inline-flex; } .mapbar .seg .btn { border-radius: 0; } .mapbar .seg .btn:first-child { border-radius: 6px 0 0 6px; } .mapbar .seg .btn:last-child { border-radius: 0 6px 6px 0; }
+.mapbar input[type=text] { flex: 1 1 140px; min-width: 120px; max-width: 280px; }
+.mapcrumbs { font-size: 13px; margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: center; }
+.mapcrumbs button { background: none; border: 0; padding: 0 2px; color: var(--accent); cursor: pointer; text-decoration: underline; }
+.mapcrumbs b { font-weight: 600; }
+.mapbox { position: relative; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
+.mapbox canvas { display: block; width: 100%; cursor: pointer; }
+.maptip { position: absolute; pointer-events: none; background: var(--text); color: var(--bg); border-radius: 6px; padding: 5px 9px; font: 12px/1.4 var(--mono); white-space: pre; z-index: 5; max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
+.maplegend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: 12px; }
+.maplegend button { background: none; border: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; color: var(--text); }
+.mapinfo { color: var(--muted); font-size: 12px; margin: 6px 0; }

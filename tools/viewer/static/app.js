@@ -1,7 +1,7 @@
 "use strict";
 /* Split/Second data viewer: shell (routing, tree, search, hex, info). Previews live in previews.js. */
 const V = {
-  S: { ark: "", i: -1, tab: "", off: 0, sel: "", q: "", kind: "", grade: "", anon: "", scope: "", frames: "" },
+  S: { ark: "", i: -1, tab: "", off: 0, sel: "", q: "", kind: "", grade: "", anon: "", scope: "", frames: "", view: "", mode: "", by: "", grp: "", mf: "", sz: "" },
   meta: null, archives: [], previews: {}, dirEls: {}, listCtx: [], seq: 0,
 };
 const $ = (s, r = document) => r.querySelector(s);
@@ -50,7 +50,7 @@ V.copy = async text => {
 /* ---- routing: the hash is the whole state -------------------------------------------------------------------- */
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
-  const S = { ark: "", i: -1, tab: "", off: 0, sel: "", q: "", kind: "", grade: "", anon: "", scope: "", frames: "" };
+  const S = { ark: "", i: -1, tab: "", off: 0, sel: "", q: "", kind: "", grade: "", anon: "", scope: "", frames: "", view: "", mode: "", by: "", grp: "", mf: "", sz: "" };
   for (const k of Object.keys(S)) if (p.has(k)) S[k] = p.get(k);
   S.i = p.has("i") ? parseInt(p.get("i"), 10) : -1;
   S.off = p.has("off") ? parseInt(p.get("off"), 10) || 0 : 0;
@@ -91,7 +91,7 @@ function buildStats(arks, kinds) {
   const total = real.reduce((s, a) => s + a.entries, 0), named = real.reduce((s, a) => s + a.named, 0);
   const st = $("#stats");
   const card = (b, s, f) => h("button", { class: "stat", onclick: f }, h("b", { text: b }), h("span", { text: s }));
-  st.append(card(real.length, "archives", () => { }), card(total.toLocaleString(), "entries", () => { }),
+  st.append(card("Size map", "treemap of archives and entries", () => V.go({ view: "map", ark: "", i: -1, grp: "" })), card(real.length, "archives", () => { }), card(total.toLocaleString(), "entries", () => { }),
     card(named.toLocaleString(), "with a resolved name", () => { }),
     card((total - named).toLocaleString(), "anonymous (show)", () => V.go({ anon: "1", q: "", i: -1, ark: "" })));
   kinds.slice(0, 8).forEach(k => st.append(card(k.count.toLocaleString(), k.kind, () => V.go({ kind: k.kind, q: "", anon: "", i: -1, ark: "" }))));
@@ -203,6 +203,8 @@ V.apply = async function () {
     const key = [S.q, S.kind, S.grade, S.anon, S.scope].join("|");
     if (key !== lastSearchKey) { lastSearchKey = key; runSearch(false); } else markSelected();
   } else { lastSearchKey = ""; $("#sidehead").textContent = `${V.archives.length} sources`; }
+  $("#mapview").hidden = !(S.view === "map" && S.i < 0);
+  if (S.view === "map" && S.i < 0) { $("#entry").hidden = true; $("#welcome").hidden = true; document.title = "Size map · Split/Second Data Viewer"; V.showMap(); return; }
   if (S.ark && S.i >= 0) await showEntry(); else { $("#entry").hidden = true; $("#welcome").hidden = false; document.title = "Split/Second Data Viewer"; }
 };
 
@@ -409,6 +411,7 @@ function wireUi() {
   });
   $("#prev").addEventListener("click", () => V.step(-1)); $("#next").addEventListener("click", () => V.step(1));
   $("#theme").addEventListener("click", toggleTheme);
+  $("#mapbtn").addEventListener("click", () => V.go({ view: "map", i: -1, grp: "" }));
   $("#help").addEventListener("click", () => $("#helpdlg").showModal());
   $("#menu").addEventListener("click", () => { const o = document.body.classList.toggle("menu-open"); $("#menu").setAttribute("aria-expanded", o); });
   $("#main").addEventListener("click", () => document.body.classList.remove("menu-open"));
@@ -421,6 +424,7 @@ function wireUi() {
     else if (e.key === "k" || (e.key === "ArrowLeft" && e.target === document.body)) V.step(-1);
     else if (e.key === "1") V.go({ tab: "preview" }); else if (e.key === "2") V.go({ tab: "hex" }); else if (e.key === "3") V.go({ tab: "info" });
     else if (e.key === "t") toggleTheme();
+    else if (e.key === "m") V.go({ view: "map", i: -1, grp: "" });
     else if (e.key === "?") $("#helpdlg").showModal();
     else if (e.key === "g" && V.S.tab === "hex") { e.preventDefault(); $("#goto")?.focus(); }
     else if (e.key === "[" && V.S.tab === "hex") V.go({ off: Math.max(0, V.S.off - PAGE), sel: "" });

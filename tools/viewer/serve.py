@@ -171,6 +171,19 @@ def api_ls(q):
     return dict(dirs=[dict(name=k, count=v) for k, v in sorted(subs.items())], files=rows[:2000], more=max(0, len(rows) - 2000))
 
 
+def api_map(q):
+    """Column arrays of one archive's table for the size map (offset, stored and decoded sizes, type, name, hash)."""
+    ark = q["ark"]
+    need(ark in A.arks, 404, "no such archive")
+    a = A.arks[ark]
+    kinds = sorted(set(a["kinds"]))
+    kx = {k: j for j, k in enumerate(kinds)}
+    n = len(a["table"])
+    return dict(ark=ark, size=a["size"], n=n, kinds=kinds, kind=[kx[k] for k in a["kinds"]],
+                off=[r[1] for r in a["table"]], stored=[r[2] for r in a["table"]], real=a["real"],
+                name=[(a["name"].get(i) or ("",))[0] for i in range(n)], hash=[f"{r[4]:08x}" for r in a["table"]])
+
+
 def api_search(q):
     s = q.get("q", "").strip().lower()
     kind, anon, grade, limit, off = q.get("kind", ""), q.get("anon") == "1", q.get("grade", ""), min(int(q.get("limit", 200)), 1000), int(q.get("offset", 0))
@@ -477,7 +490,7 @@ def api_sav(q):
     return dict(tree=root, size=len(raw), named=sum(1 for _ in names))
 
 
-ROUTES = {"/api/archives": lambda q: api_archives(), "/api/ls": api_ls, "/api/search": api_search, "/api/kinds": lambda q: api_kinds(),
+ROUTES = {"/api/archives": lambda q: api_archives(), "/api/ls": api_ls, "/api/search": api_search, "/api/map": api_map, "/api/kinds": lambda q: api_kinds(),
           "/api/entry": api_entry, "/api/text": api_text, "/api/tex": api_tex, "/api/mesh": api_mesh, "/api/audio": api_audio,
           "/api/video": api_video, "/api/lip": api_lip, "/api/sav": api_sav}
 BINARY = {"/api/raw": (api_raw, "application/octet-stream"), "/api/wav": (api_wav, "audio/wav"), "/api/frames": (api_frames, "application/octet-stream")}

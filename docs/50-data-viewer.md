@@ -50,6 +50,7 @@ flowchart LR
 - **Search**: name or hash substring, type, anonymous only, name grade (A exe string or rule, B derived, C template, L legacy table, T archive name table), one archive or all. The result list replaces the tree and supports the same navigation keys.
 - **Entry header**: type, size, compression method (`stored` or `LZSS`), hash, grade or "anonymous", previous and next buttons.
 - **Preview**, **Hex**, **Info** tabs. The hex tab pages 4 KiB at a time over a range request, highlights decoded fields in six colours with a legend of the fields on the page, selects bytes by click, drag or shift-click (offset, u8 to u32, i32 and f32 shown, copy as hex, text or link) and jumps to an offset. The Info tab lists every decoded field (a click opens it in the hex tab), the same hash in other archives and, for anonymous entries, clues.
+- **Size map** (`Map` button, key `m`, or the first card of the home page): a treemap of the `.ark` files of the install, grouped by folder, area = file size; a click on an archive opens its map. Inside an archive the entries are drawn with area proportional to the stored size (or the decoded size, switch `Stored` / `Decoded`), grouped **by type** or **by folder** (resolved name; entries without a name sit in `anonymous`), coloured by type. A click on a group drills into it (breadcrumb above the map, one URL per level), a click on an entry opens it in the Preview / Hex / Info view, and hovering shows name, type, index, offset and sizes. The filter box dims every block that does not match a name, hash or type (the legend entries set it too) and reports the match count and size. `Linear map` switches to the file laid out from offset 0 in rows (each row covers `size / rows` bytes, 0x-offset at the left): one coloured span per entry, uncovered bytes (the table, padding, unreferenced data) left as the background, hover and click resolve the entry under the pointer by offset; the header line counts the gaps and their total. The layout (squarified) is computed in `static/treemap.js` on a canvas from `/api/map` (column arrays of the table) and `/api/archives`; a 6,851-entry archive redraws in about 50 ms.
 - State lives in the URL hash, so links, reloads and the back and forward buttons work; the theme follows the system and can be toggled; below 800 px the tree becomes a drawer.
 
 | Type | Preview |
@@ -61,6 +62,14 @@ flowchart LR
 | `lip` | top view of nodes and links coloured by section, pan, zoom, node picking |
 | `sav`, `cfg` | collapsible tree of sections and fields |
 | `xml`, `txt` | text |
+
+![size map of resident.ark by type](viewer/map-treemap.png)
+
+![size map by folder](viewer/map-folders.png)
+
+![linear map of resident.ark](viewer/map-linear.png)
+
+![linear map, narrow screen, dark](viewer/map-mobile-dark.png)
 
 ![hex](viewer/hex.png)
 
@@ -91,9 +100,10 @@ The index sniffs 37,113 entries **[obs]**. Types are decided from the first byte
 - The Bink player decodes the first 120 frames and offers 120 more per click; one 1280 x 720 frame is 1.3 MB of YUV, so the cache under `out/viewer/yuv/` grows with it. Audio tracks of the videos are not decoded.
 - Models: variant B of `r0108` (961 files) is refused with an explanation, because the reference parser draws variant A only (docs/17); only positions are drawn, with flat shading from the triangle normals, no materials or textures.
 - Textures: DXT2 is decoded as DXT3, DXT4 as DXT5, with no un-premultiplying; cube maps show one face at a time; other FourCCs are reported.
+- Size map: the largest archive is `resident.ark` (6,851 entries); blocks under 0.4 px are not drawn and blocks narrower than 46 px carry no label; entries of size 0 (23 in `resident.ark`) are not drawn in the treemap. Overlapping entries (12 in `resident.ark`) share bytes in the linear map and the hover returns one of them. Only archives have a map (install and save files have no offsets). Verified in headless Chromium through the DevTools protocol (hover tooltip, folder drill, leaf click, back button, linear hover and click) and by screenshots.
 - The hint list for anonymous entries is heuristic; no name is proposed.
 - Verified in headless Chromium (desktop, 390 px, light and dark) and by the check; the audio is verified by the WAV bytes, not played.
 
 ## 7. Check
 
-`specs/checks/check_viewer.py` starts the server on a free port and stops it afterwards. It verifies the loopback-only bind, the refused `Host` and traversal requests, the absence of network references, the index against `ssark list` and the independent LZSS decoder of `specs/checks/common.py`, hex pages as slices, names and filters, the SXET image offsets, the FSB (105 sounds, WAV length) and Tonic responses, a model (7 parts, 1,085 vertices, 1,092 triangles), a lane file (192 nodes, 198 links, 17 sections), a Bink video (1280 x 720, 530 frames, 1,382,400 bytes per frame), the masked save tree, and that the install is unchanged.
+`specs/checks/check_viewer.py` starts the server on a free port and stops it afterwards. It verifies the loopback-only bind, the refused `Host` and traversal requests, the absence of network references, the index against `ssark list` and the independent LZSS decoder of `specs/checks/common.py`, hex pages as slices, names and filters, the SXET image offsets, the FSB (105 sounds, WAV length) and Tonic responses, a model (7 parts, 1,085 vertices, 1,092 triangles), a lane file (192 nodes, 198 links, 17 sections), a Bink video (1280 x 720, 530 frames, 1,382,400 bytes per frame), the size-map rows against `/api/entry` (offset, sizes, hash, name, type) and the 404 of unknown archives, the masked save tree, and that the install is unchanged.

@@ -6,7 +6,8 @@ Claims, measured by starting the server on a free port and calling its API:
   2. The index agrees with the archives: 42 archives, 37,113 entries, the table of `resident.ark` equals `ssark list`, an entry's bytes equal
      the independent LZSS decoder of `common.py`, hex pages are slices of the same bytes, and the install is unchanged afterwards.
   3. Names: at least 31,612 entries carry a resolved name, a hash search finds the entry, and the anonymous filter returns only unnamed rows.
-  4. Previews: the SXET of `supercar_13.textures` lists 4 DDS images at the right offsets; the `.fsb` bank of `airport` lists 105 sounds and a
+  4. Size map: `/api/map` returns one row per entry that equals `/api/entry` (offset, stored and decoded size, hash, name, type), read-only.
+  5. Previews: the SXET of `supercar_13.textures` lists 4 DDS images at the right offsets; the `.fsb` bank of `airport` lists 105 sounds and a
      decoded WAV has exactly the PCM length of the header; a Tonic bank decodes a stereo sweep; a model gives 7 parts, 1,085 vertices, 1,092 triangles;
      a `.lip` gives 192 nodes, 198 links, 17 sections; a Bink video reports 1280x720, 530 frames and a frame of 1,382,400 bytes; the `.sav` tree
      hides password fields.
@@ -95,7 +96,7 @@ try:
     urls = [u for u in re.findall(r"https?://[^\s\"')]+", pages) if "w3.org" not in u]
     check("no network reference in the pages or scripts", not urls, urls)
     if subprocess.run(["which", "node"], capture_output=True).returncode == 0:
-        ok = all(subprocess.run(["node", "--check", os.path.join(VIEW, "static", f)]).returncode == 0 for f in ("app.js", "previews.js", "boot.js"))
+        ok = all(subprocess.run(["node", "--check", os.path.join(VIEW, "static", f)]).returncode == 0 for f in ("app.js", "previews.js", "treemap.js", "boot.js"))
         check("the scripts parse (node --check)", ok)
 
     # 2. index
@@ -176,6 +177,22 @@ try:
             c, tree = get(f"/api/sav?ark=@saves&i={sf[0]['i']}")
             flat = json.dumps(tree)
             check("save tree decodes and hides password fields", c == 200 and tree["tree"]["children"][0]["name"] == "Root" and not re.search(r'"[^"]*pass[^"]*", "(?!\(hidden\))', flat.lower()), c)
+
+    # size map
+    c, mp = get("/api/map?ark=resident.ark")
+    cols = ("kind", "off", "stored", "real", "name", "hash")
+    ra = next(a for a in real if a["id"] == "resident.ark")
+    check("size map: one value per entry in every column, entry count and archive size match /api/archives", c == 200 and mp["n"] == ra["entries"] and all(len(mp[k]) == mp["n"] for k in cols) and mp["size"] == ra["size"], (c, mp.get("n")))
+    ok = True
+    for i in (0, 100, mp["n"] - 1):
+        c, e = get(f"/api/entry?ark=resident.ark&i={i}")
+        ok &= (e["offset_in_archive"], e["stored"], e["size"], e["hash"], e["name"] or "", e["kind"]) == (mp["off"][i], mp["stored"][i], mp["real"][i], mp["hash"][i], mp["name"][i], mp["kinds"][mp["kind"][i]])
+    check("size map rows equal /api/entry (offset, stored and decoded sizes, hash, name, type)", ok)
+    ext = sorted((o, o + z) for o, z in zip(mp["off"], mp["stored"]) if z)
+    check("every entry lies inside the archive; the table region before the first entry is a gap", ext[-1][1] <= mp["size"] and ext[0][0] > 0x18 + 20 * mp["n"] - 1, (ext[0], ext[-1], mp["size"]))
+    check("size map of an unknown archive and of @install give 404", get("/api/map?ark=nope.ark")[0] == 404 and get("/api/map?ark=@install")[0] == 404)
+    html = open(os.path.join(VIEW, "static/index.html")).read()
+    check("the page loads treemap.js and has the map container", 'src="treemap.js"' in html and 'id="mapview"' in html)
 
     # docs
     rd = lambda p: open(os.path.join(ROOT, p)).read()

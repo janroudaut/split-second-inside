@@ -34,6 +34,7 @@ Nothing is written under the install. Every write goes to `out/viewer/` (gitigno
 | `serve.py` | HTTP server and JSON / binary API |
 | `arkindex.py` | archive tables, name resolution from `analysis/ark-names.tsv` and the archive's own name table, type sniffing, header field maps, hints for anonymous entries |
 | `static/app.js` | routing (the URL hash is the whole state), tree, search, hex view, info tab |
+| `static/treemap.js` | size map: squarified treemap and linear offset map on a canvas (`/api/map`, `/api/archives`) |
 | `static/previews.js` | text, DDS textures (decoded in JavaScript), WebGL model, audio, Bink, lane map, save tree |
 | `static/style.css` | CSS tokens, light and dark themes, responsive layout |
 
@@ -46,6 +47,7 @@ All routes are `GET`. `ark` is an archive id relative to `data/` (`resident.ark`
 | `/api/archives`, `/api/kinds` | sources with counts; sniffed types with counts |
 | `/api/ls?ark&dir` | directories and files under a path |
 | `/api/search?q&kind&grade&anon&ark&limit&offset` | matches on name or hash |
+| `/api/map?ark` | column arrays of one archive table (offset, stored and decoded size, type, name, hash) for the size map |
 | `/api/entry?ark&i` | name, hash, type, sizes, method, grade, decoded header fields, hints |
 | `/api/raw?ark&i&off&len` (`all=1`) | bytes of the decoded entry |
 | `/api/text`, `/api/tex`, `/api/mesh`, `/api/lip`, `/api/sav` | JSON for the previews |
@@ -54,11 +56,11 @@ All routes are `GET`. `ark` is an archive id relative to `data/` (`resident.ark`
 
 ## URLs
 
-Every view has its own URL, for example `#ark=resident.ark&i=6&tab=hex&off=0&sel=16-20` (entry 6, hex tab, bytes 16 to 20 selected). Search state is in the same hash (`q`, `kind`, `grade`, `anon`, `scope`), so the browser's back and forward buttons walk through the views.
+Every view has its own URL, for example `#ark=resident.ark&i=6&tab=hex&off=0&sel=16-20` (entry 6, hex tab, bytes 16 to 20 selected). Search state is in the same hash (`q`, `kind`, `grade`, `anon`, `scope`; map: `view=map`, `mode=lin`, `by=dir`, `sz=real`, `grp`, `mf`), so the browser's back and forward buttons walk through the views.
 
 ## Keys
 
-`/` search, `j` / `k` next / previous entry, `1` `2` `3` tabs, `g` go to a hex offset, `[` `]` hex pages, `t` theme, `?` help.
+`m` size map, `/` search, `j` / `k` next / previous entry, `1` `2` `3` tabs, `g` go to a hex offset, `[` `]` hex pages, `t` theme, `?` help.
 
 ## Check
 
