@@ -869,3 +869,12 @@ Chronological. Format: *what happened → cause → fix*.
 747. **C22 first exposure ablation misread (C22)**: old stand-in compared with the new one-step priming gave frames 70 levels darker (its fixed point is not reached in one step); recomputed with the 90-step priming, identical percentiles.
 748. **C22 stale binary after a wrap-mode experiment (C22)**: shader restored but `ss-native` not rebuilt; EMD 0.035 instead of 0.026 on two runs; all figures re-run.
 749. **C22 x87 annotation printed a double as a float, 'filmic always on' asserted from one byte store, and check byte windows truncated (C22)**: decoded properly, callers read, windows fixed.
+750. **'No writer of the class records' (B1, docs/25 17.4)**: the scan looked for a displacement `[reg+0x204..]`; the write is indexed (`lea ecx,[esi+eax*4+0x204]`) in the world constructor 0x62c5c0 (six 28-byte records); corrected (B22).
+751. **Solver context numerator assumed 1.0 (B1)**: `0x637d40` gives +0x1c = 392.7, +0x20 = D = 1.1; corrected (B22).
+752. **B22 commit d7d9fbf swept another agent's annex line (C22) because the shared file's diff was not read before staging**; not undone.
+753. **B22 wrote `/tmp/x.log` outside the scratchpad**: removed.
+754. **check_y2 broke on a test count when B22 added hksolve tests**: corrected (4 passed, f0eb768).
+755. **shipped_cinfo replayed 0x634190 alone (4 iterations instead of 8) (B22)**: now replays entry 8 of the table 0x63416c.
+756. **First exe_solve wiring made every contact point new at each step (B22)**: the box never stopped (friction about 0); points recreated within 2 cm of a previous point inherit its property words [inf].
+757. **Golden generator errors (B22)**: random float used as the type-24 selector, export result array of 12 instead of 16, `UnboundLocal inp` in golden_contact.py; fixed.
+758. **Shared tool bugs found by B22**: `emu.py` divided by -0 like +0 on the x87 path (no existing golden changes); `ssa.py` lost the symbolic value of a float copied by integer `mov`.
