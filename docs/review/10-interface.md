@@ -470,12 +470,12 @@ Not traced **[?]**: the producer of the 10-byte record (DirectInput actions to b
 **[obs]** A movie's `ExternalImage` names `<stem>.tga`; the bank holds `<stem>_DXT5`, `_DXT1` or `_RAW`. Stripping the suffix and comparing in lower case resolves **425 of the 525** external images of the 33 front-end movies and
 the boot and in-game movies (388 in embedded banks, 37 in doubled ones); 100 (60 distinct names) are in no resident bank, cause **[inf]**. The install has **94 Bink 1 videos** (revision `i`, 2.44 GB, 57,446 frames), of which 62
 are 256 to 640 pixel texture sources for the **menu cards** rather than cut-scenes; `Blink::cMovie` (`0x57b720`) registers the engine's own frame buffers (`BinkRegisterFrameBuffers`), so the YUV planes are textures and the colour
-conversion is a shader **[inf]**. `ss-gfx-formats` decodes the video (YUV 4:2:0, equal to FFmpeg on all 94 files) but not the Bink audio, and the 3D card the video is mapped on is not drawn.
+conversion is a shader **[inf]**. `ss-gfx-formats` decodes the video (YUV 4:2:0, equal to FFmpeg on all 94 files) and `ss-audio-formats` decodes the Bink audio (DCT tracks, equal to FFmpeg to float rounding). The 3D card the video is mapped on is drawn offscreen from `frontendmapv2.xml` (`docs/47` section 2.6): models, camera, the video and the card movie as textures, unlit.
 
 ### 11.6 What was drawn, and what was not
 
-Compared with original screenshots: the title line, the main-menu title, the help line and the two prompt-bar buttons carry the original strings in the five languages and sit where the original puts them. Not reproduced **[obs]**: the 3D layer behind
-the menus (logo, glass shards, podium, projected cards), the camera moves between screens, the original options and controls screens (the port uses a native settings screen, `split-second-port.ini`, rows for rate, adapter, resolution, touch and
+Compared with original screenshots: the title line, the main-menu title, the help line and the two prompt-bar buttons carry the original strings in the five languages and sit where the original puts them. Not reproduced **[obs]**: the glass shards, particles, reflection and lighting of the 3D layer behind
+the menus (the logo, podium, cards and car are drawn offscreen, `docs/47` section 2.6), the camera moves between screens, the original options and controls screens (the port uses a native settings screen, `split-second-port.ini`, rows for rate, adapter, resolution, touch and
 per-pad rebinding with a learn mode, written as data; the original `config_ss.cfg`, 65 bytes, and the `.sav` profiles are never written by it). The `hud.gfx` 2D messages measure their text through `textWidth`, which the host now answers; whether they render correctly in the sandbox was not re-verified **[?]**. The power-play prompts,
 timers and split-screen sections are not fed. The countdown is not in the HUD movies: the red and green lights are in the level.
 

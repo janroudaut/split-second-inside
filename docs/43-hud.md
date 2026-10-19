@@ -63,6 +63,8 @@ flowchart LR
 
 The menus use the same format (`ui/frontend/flash/*.gfx`, 33 movies, plus the typed `as...` commands of review/10 §4); they need the pieces of this crate plus: the missing movie features of docs/31 §8 (`textWidth`, `_width`, `loadMovie`, several movies), the bitmaps of `FE_*` texture banks (`8ffc02ac`, `b51ef6db`: the latter holds `_RAW` images with pixels), keyboard focus and the `FSCommand` handlers. Navigation is a later task.
 
+> **Update (Y3, `docs/47` sections 2.6, 5.2, 5.4):** the images fed by a video or a render target are the surfaces of the 3D page layers (`TextureSwap` records of `frontendmapv2.xml`: Flash movie or Bink video drawn on a model texture), the cards' videos come from the exe's per-class tables (`FE_MM_Generic` 1, 2, 3, 7, 8, 4, 5, 9, 6, 10 for the ten main-menu cards), and `ss-sandbox` draws a layer offscreen with the card video and the card movie as textures (`ss-native --fe-layer`). Of the 100 images in no bank, 36 references look like frames of the noise video `FE_MM_Static` **[inf]**, 6 are console glyphs, 5 track pictures and 53 backgrounds with no source found. The Bink audio is decoded (`ss_audio_formats::BinkAudio`, equal to FFmpeg). The in-race HUD movies use no video: their images are all in `hud.streamtex`.
+
 ## 7. Open **[?]**
 
 - Power ring initial state and placement (update above); the `DICT` offset semantics (solved, docs/47 section 4).
