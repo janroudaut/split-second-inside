@@ -61,9 +61,10 @@ exe_names = [cstr(at(0xD3E428 + 4 * k, "<I")) for k in range(22)]
 check("the table at 0xd3e428 holds the 22 recording names, in the order of ss_audio::ai_engine::AI_NAMES", exe_names == rust_names and len(set(exe_names)) == 22, exe_names)
 check("the strings the preload builds: 'Vehicles/CPU/%s' (0xc1dadc), '%s/Tonic/%s' (0xc1dac8), group 'CPUCar' (0xc1dad4)",
       (cstr(0xC1DADC), cstr(0xC1DAC8), cstr(0xC1DAD4)) == ("Vehicles/CPU/%s", "%s/Tonic/%s", "CPUCar"))
-check("the generator: seed 123456789 (0xd3db98), multiplier 31415821 (0xd3db9c), modulus 2^30 (0xbd335c), shift 15 (0xbd3354); 0x7f30c0 is the only reader of the seed",
+seed_refs = [0x401000 + m_.start() for m_ in re.finditer(re.escape(struct.pack("<I", 0xD3DB98)), exe[0x1000:0x79B000])]
+check("the generator: state 123456789 (0xd3db98), multiplier 31415821 (0xd3db9c), modulus 2^30 (0xbd335c), shift 15 (0xbd3354); a dword scan of the code finds the state only in the two reads of 0x7f30c0, so the picks are deterministic and the grain generator (0xd47ae4) is another variable",
       (at(0xD3DB98, "<I"), at(0xD3DB9C, "<I"), at(0xBD335C, "<I"), at(0xBD3354, "<I")) == (123456789, 31415821, 1 << 30, 15)
-      and {r[0] for r in db.execute("select x.src from xrefs x where x.dst=? ", (0xD3DB98,))} <= set(range(0x7F3200, 0x7F3270)))
+      and len(seed_refs) == 2 and all(0x7F30C0 <= a < 0x7F33F3 for a in seed_refs) and sum(1 for _ in re.finditer(re.escape(struct.pack("<I", 0xD47AE4)), exe[0x1000:0x79B000])) >= 3, [hex(a) for a in seed_refs])
 pre = dis(0x7F30C0, 0x7F33F3)
 cl = [int(o, 16) for _, m, o in pre if m == "call" and o.startswith("0x")]
 check("0x7f30c0 draws with 0x576500, scales by 22 (imul 0x16), probes by one past 22, compares the name with both human cars (0x530880 twice), then formats the project and event names and hands them to 0x7f2fa0 and 0x8359a0",
@@ -174,7 +175,7 @@ out = r.stdout + r.stderr
 check("the sandbox tests of the AI audio pass", r.returncode == 0 and "7 passed" in out, out[-400:])
 listed = {l.split("\t")[1].split("/")[-1][:-4] for l in open(ROOT + "/analysis/ark-names-r7.tsv") if "vehicles/cpu/" in l and l.split("\t")[1].endswith(".fev")}
 in_list = [n.lower() for n in exe_names]
-check(f"resident.ark holds {len(listed)} CPU projects; 21 of the 22 recordings of the table are among them, Truck_07 is not (a car that picks it gets no event and stays silent)",
+check(f"resident.ark holds {len(listed)} CPU projects; 21 of the 22 recordings of the table are among them, Truck_07 is not (that car cannot load its project; its silence is inferred)",
       len(listed) == 30 and sum(n in listed for n in in_list) == 21 and "truck_07" not in listed and "truck_07" in in_list, sorted(set(in_list) - listed))
 m = re.search(r"FIG ai.events=(\S+)", out)
 check("the 21 events 'Tonic/<name>' exist in their projects; their voice properties are InnerRadius 5, OuterRadius 50, VolumeFalloffResponse 1, volume 1 -> 0, omni 0.5 -> 0, DopplerShiftRange 0 (asserted per event by the test)",
