@@ -11,6 +11,8 @@ Claims, measured by starting the server on a free port and calling its API:
      decoded WAV has exactly the PCM length of the header; a Tonic bank decodes a stereo sweep; a model gives 7 parts, 1,085 vertices, 1,092 triangles;
      a `.lip` gives 192 nodes, 198 links, 17 sections; a Bink video reports 1280x720, 530 frames and a frame of 1,382,400 bytes; the `.sav` tree
      hides password fields.
+  6. Hex view: fixed-height rows, virtualised dump, selection, copy, search, inspector, bookmarks and minimap are present in the pages (static promises);
+     `/api/sections` gives non-overlapping sections inside the file whose counts equal those of the format decoders (lip, sxet, fsb, irds, rdhs, cxf, r0108).
 """
 import hashlib
 import json
@@ -310,14 +312,82 @@ try:
     nt = next(f["value"] for f in es["fields"] if f["label"] == "entry count")
     check("an SXET lists one 0x40-byte group per texture record, aligned on the decoded table", len(es["groups"]) == min(nt, 64) and all(g["len"] == 0x40 and g["off"] == 0x28 + 0x40 * k for k, g in enumerate(es["groups"])), (nt, len(es["groups"])))
     check("an entry whose format has no repeated record reports no group", get(f"/api/entry?ark={dk}&i={ir['i']}")[1]["groups"] == [])
+    # logical sections
+    import irds as irds_f, rdhs as rdhs_f, cxf as cxf_f, sxet as sxet_f, r0108 as r0108_f
+    cov = {}
+    def sections_of(ark, i):
+        return get(f"/api/sections?ark={ark}&i={i}")[1]
+    def well_formed(sj):
+        e, ok = 0, True
+        for k, x in enumerate(sj["sections"]):
+            ok &= x["id"] == k and x["off"] >= e and x["len"] > 0 and x["off"] + x["len"] <= sj["size"]
+            e = x["off"] + x["len"]
+            c_end = x["off"]
+            for ch in x.get("children", []):
+                ok &= ch["off"] >= c_end and ch["off"] + ch["len"] <= x["off"] + x["len"]
+                c_end = ch["off"] + ch["len"]
+            if "stride" in x:
+                ok &= x["len"] == x["n"] * x["stride"]
+            if "recs" in x:
+                ok &= len(x["recs"]) == x["n"] and all(x["off"] <= r[0] and r[0] + r[1] <= x["off"] + x["len"] for r in x["recs"])
+        return ok
+    bad = []
+    for kind, ext in (("lip", None), ("sxet", None), ("fsb", None), ("irds", None), ("rdhs", None), ("cxf", None), ("r0108", None)):
+        for row in get(f"/api/typelist?ark={dk}&kind={kind}&limit=40")[1]["rows"]:
+            if row["size"] > 8 << 20:
+                continue
+            sj = sections_of(dk, row["i"])
+            if sj["sections"] and not well_formed(sj):
+                bad.append((kind, row["i"]))
+            c = cov.setdefault(kind, [0, 0, 0, 0])
+            c[0] += 1
+            if sj["sections"]:
+                c[1] += 1; c[2] += len(sj["sections"]); c[3] += sj["covered"] * 1000 // max(sj["size"], 1)
+    check("sections of every sampled entry (lip, sxet, fsb, irds, rdhs, cxf, r0108) stay inside the file, never overlap, children stay inside their parent, record counts times stride equal the length", not bad and all(v[1] > 0 for v in cov.values()), (bad[:3], cov))
+    li_i = get(f"/api/search?q=tracklogic/b/track.lip&ark={dk}")[1]["hits"][0]["i"]
+    lj = sections_of(dk, li_i)
+    check("a .lip splits into header, nodes, links, sections and three extras with the counts of its header and covers 100% of the bytes", [x["title"] for x in lj["sections"]] == ["header", "nodes", "links", "sections", "node extras", "link extras", "section extras"] and [x.get("n") for x in lj["sections"][1:4]] == [len(lip["nodes"]), len(lip["links"]), len(lip["sections"])] and lj["covered"] == lj["size"] and [x["rtitle"] for x in lj["sections"][1:4]] == ["node", "link", "section"], lj["covered"])
+    sj6 = sections_of("resident.ark", 6)
+    check("an SXET gives its header, one 0x40-byte texture table of the decoded count and one section per DDS image", sj6["sections"][0]["title"] == "header" and sj6["sections"][1]["n"] == next(f["value"] for f in get("/api/entry?ark=resident.ark&i=6")[1]["fields"] if f["label"] == "entry count") and sj6["sections"][1]["stride"] == 0x40 and len([x for x in sj6["sections"] if x["title"].startswith("image")]) == len(sxet_f.dds_offsets(get("/api/raw?ark=resident.ark&i=6&all=1", raw=True)[1])), [x["title"] for x in sj6["sections"]])
+    ir_raw = get(f"/api/raw?ark={dk}&i={ir['i']}&all=1", raw=True)[1]
+    isj = sections_of(dk, ir["i"])
+    check("an IRDS gives one record per material (the decoder's count), each with its own byte range and name", [x for x in isj["sections"] if x["title"] == "material records"][0]["n"] == len(irds_f.parse(ir_raw)["records"]) and all(l for l in [x for x in isj["sections"] if x["title"] == "material records"][0]["labels"]))
+    rd_row = get(f"/api/typelist?ark={dk}&kind=rdhs&limit=1")[1]["rows"][0]
+    cx_row = get(f"/api/typelist?ark={dk}&kind=cxf&limit=1")[1]["rows"][0]
+    rsj, csj = sections_of(dk, rd_row["i"]), sections_of(dk, cx_row["i"])
+    check("RDHS and CXF blocks match their decoders' counts and cover every byte", [x for x in rsj["sections"] if x["title"] == "shader blocks"][0]["n"] == len(rdhs_f.parse(get(f"/api/raw?ark={dk}&i={rd_row['i']}&all=1", raw=True)[1])["blocks"]) and rsj["covered"] == rsj["size"] and csj["covered"] == csj["size"] and csj["sections"][1]["n"] == len(cxf_f.parse(get(f"/api/raw?ark={dk}&i={cx_row['i']}&all=1", raw=True)[1])["blocks"]))
+    fs_row = get("/api/typelist?ark=resident.ark&kind=fsb&limit=1")[1]["rows"][0]
+    fsj = sections_of("resident.ark", fs_row["i"])
+    check("an FSB gives header, sample headers (sample count of the header) and sample data, covering the file", [x["title"] for x in fsj["sections"]][0] == "header" and fsj["covered"] == fsj["size"] and fsj["sections"][1]["n"] == next(f["value"] for f in get(f"/api/entry?ark=resident.ark&i={fs_row['i']}")[1]["fields"] if f["label"] == "samples"))
+    md = get("/api/typelist?ark=resident.ark&kind=r0108&limit=200")[1]["rows"]
+    mrow = next(r for r in md if r["size"] < 2 << 20 and sections_of("resident.ark", r["i"])["sections"])
+    mraw = get(f"/api/raw?ark=resident.ark&i={mrow['i']}&all=1", raw=True)[1]
+    msj = sections_of("resident.ark", mrow["i"])
+    check("an r0108 model's node table has the decoder's node count", [x for x in msj["sections"] if x["title"] == "nodes"][0]["n"] == len(r0108_f.parse(mraw)["nodes"]))
+    tx = get("/api/typelist?ark=resident.ark&kind=txt&limit=1")[1]["rows"][0]
+    check("an entry without a decoder has no section (one raw dump, no section navigation)", sections_of("resident.ark", tx["i"])["sections"] == [])
     aj, ms = open(os.path.join(VIEW, "static/app.js")).read(), open(os.path.join(VIEW, "static/treemap.js")).read()
     check("the map filter and the search share one matcher (glob and regex, try/catch on new RegExp)", "V.matcher" in ms and "V.matcher = q" in aj and "new RegExp" in aj and "catch (e)" in aj)
     check("the breadcrumb never appends a bare null", not re.search(r"cr\.append\([^;]*\bnull\b", aj))
-    check("zero bytes are dimmed in the hex grid and in the ASCII column", '(buf[r + c] === 0 ? " z" : "")' in aj and ".hex .b.z, .hex .a.z" in css)
-    check("hex margin labels are stacked, bounded and fold away instead of scrolling (measured headless: 1200 px 826/826, 900 px 526/526)", ".hex .mf { display: block; width: clamp(" in css and ".hexwrap.autohide .marg { display: none; }" in css and 'classList.add("autohide")' in aj)
-    check("the window never scrolls: html and body are 100dvh with overflow hidden, the panel and the sidebar scroll inside", "html, body { height: 100dvh; margin: 0; overflow: hidden; }" in css and "#panel { flex: 1; min-height: 0; overflow: auto; }" in css and "#panel.fill .hexwrap { max-height: none; }" in css)
-    check("hex keyboard: arrows, PageUp/PageDown, Home/End, Ctrl+Home/End, Shift extends, Esc clears, page crossing keeps focus", all(x in aj for x in ('k === "PageDown"', 'k === "ArrowUp"', 'e.ctrlKey ? 0 : c - (c % 16)', "V.refocusHex = true", 'k === "Escape"', "extend")) and "tabindex: \"0\", role: \"group\"" in aj)
-    check("the hex status bar has a fixed height and fixed-width cells", ".selinfo { display: flex; align-items: flex-start; gap: 12px; height: 64px;" in css and "style: `width:${w}px`" in aj)
+    hj = {n: open(os.path.join(VIEW, "static", n)).read() for n in ("hex.js", "hexfind.js", "hexbm.js", "hexsec.js")}
+    hx = hj["hex.js"]
+    check("hex rows have one fixed height: absolutely positioned 20 px rows, annotations in a separate absolutely positioned margin column", ".hr { position: absolute; left: 0; height: 20px; line-height: 20px;" in css and ".ms { position: absolute; height: 20px;" in css and "const RH = 20" in hx and "<table" not in hx)
+    check("annotations never push the dump: stacking onto at most MAXDROP following rows, several chips per line, tooltip on every chip", "MAXDROP" in hx and "used.get(s)" in hx and "title: it.title" in hx and ".ma { flex: 0 1 auto; min-width: 22px; height: 18px;" in css)
+    check("multi-row fields get a vertical bar and every field a connector line in the colour of its bytes", 'class: "mb"' in hx and 'class: "ml"' in hx and "var(--f${(it.c % 6) + 1})" in hx)
+    check("the dump is virtualised: 64 KiB chunks fetched on demand, scroll mapped onto at most 8,000,000 px", "CHUNK = 1 << 16" in hx and "MAXH = 8e6" in hx and "/api/raw" in hx and "ensure(start, end)" in hx)
+    check("zero bytes are dimmed in the grid and in the ASCII column", '(v === 0 ? " z" : "")' in hx and ".hb.z, .ha.z" in css)
+    check("the window never scrolls: html and body are 100dvh with overflow hidden, the panel and the sidebar scroll inside", "html, body { height: 100dvh; margin: 0; overflow: hidden; }" in css and "#panel { flex: 1; min-height: 0; overflow: auto; }" in css and "#panel.fill > .hexbody, #panel.fill > .fillbox { flex: 1 1 0; min-height: 0; }" in css)
+    check("hex keyboard: arrows, PageUp/PageDown, Home/End, Ctrl+Home/End, Shift extends, Esc clears, Ctrl+A, focus ring", all(x in hx for x in ('k === "PageDown"', 'k === "ArrowUp"', "e.ctrlKey ? 0 : c - (c % W)", 'k === "Escape"', "extend")) and 'tabindex: "0", role: "group"' in hx and ".hexwrap:focus-visible" in css)
+    check("mouse selection: click, drag with edge auto-scroll, Shift-click, row click on the offset, double-click on a field, context menu", all(x in hx for x in ("dragTick", "e.shiftKey && anchor >= 0", "data-r", '"dblclick"', '"contextmenu"')))
+    check("copy: Ctrl+C hex, Ctrl+Shift+C text, and the formats hex, compact hex, C array, Rust array, Base64, ASCII (capped at 4 MiB)", all(x in hx for x in ('copySel(e.shiftKey ? "ascii" : "hex")', '"hexc"', '"c"', '"rust"', '"b64"', "MAXCOPY = 4 << 20")))
+    check("go to accepts hex, decimal, relative +N / -N and field or bookmark names", all(x in hx for x in ("parseNum", "rel[1]", "f.label.toLowerCase()", "extra.findName")))
+    check("search covers hex with ?? wildcards and nibbles, ASCII, UTF-16LE, u16, u32, f32 on the whole entry, with counter, next / previous and all occurrences highlighted", all(x in hj["hexfind.js"] for x in ('["utf16"', '["f32"', "mask", "HIT_CAP", "A.readRange", "Shift+Enter")) and ".hb.mh" in css and ".hb.mc" in css)
+    check("inspector: fixed height, u8 to u64, i8 to i64, f32, f64, ASCII, UTF-16, RGBA, time, little and big endian", ".selinfo { display: flex; align-items: flex-start; gap: 12px; height: 96px;" in css and all(x in hx for x in ('["u64"', '["i64"', '["f64"', '["u16s"', '["rgba"', '["time"', "prefs.be")))
+    check("view options: bytes per row (auto, 8, 16, 32), grouping 4 or 8, runs of 0xFF and text, labels switch; no range slider", all(x in hx for x in ('"Bytes/row"', '"Group"', "runClasses", '"Runs"', '"Labels"')) and "type: \"range\"" not in hx)
+    check("bookmarks: named, per entry, in localStorage and in the hash (bm)", all(x in hj["hexbm.js"] for x in ("ssv-hexbm", "patch.bm", "V.S.bm")))
+    check("sections: navigation with [ ] , . keys, record number input, Sections menu, delimiting rule and current-section bar", all(x in hj["hexsec.js"] for x in ('e.key === "]"', 'e.key === ","', "Record number", "Sections ▾", "/api/sections")) and ".hr.sec0" in css and ".hr.secin" in css)
+    check("minimap: whole-entry density, sections, search matches, bookmarks, visible window, click and drag", all(x in hj["hexsec.js"] for x in ("scanDensity", "drawMini", "extra.find.hits", "extra.bookmarks", "setPointerCapture")) and ".hexmini" in css)
+    check("the duplicated legend under the dump is gone", "legend" not in hx and ".legend" not in css)
     check("tables use a sticky header and tabular figures", "table.t th { position: sticky; top: 0" in css and "tabular-nums" in css)
 
     # docs
