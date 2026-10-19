@@ -834,3 +834,11 @@ Chronological. Format: *what happened → cause → fix*.
 712. **Stale search count after clearing a filter (V4, found by user)**: the no-filter branch of `V.apply` did not bump `V.seq`, so a late `runSearch` rewrote `#sidecount` ("12 361 matches") over the normal tree; `V.seq++` added (V5).
 713. **V5 first repro scenarios had no effect (V5)**: sticky-node filter aimed at the wrong zone, scroll too small (150 px), then a 120 ms pause let the search finish; scroll 520 px and a 30 ms double click.
 714. **`.lip` described as lip-sync data in the viewer's type descriptions (V2/V3, noted by the user)**: the `.lip` is the AI track geometry (`SSAITrack::cTrack`: nodes, links, sections; docs/34 section 5); `KIND_DESC` corrected.
+715. **'No writer of `0xd6c260`' (docs/46, from A3, repeated by E2 briefs)**: cross-references were read as readers only; the writer is `0x4481ce` inside `0x448160`. Corrected in docs/46.
+716. **First self-fire golden rows used link 0 for every route distance (E2)**: `lane_emu.py` leaves the link index at `+8` at 0; the golden script now stores it as the loader `0xae8930` does.
+717. **A seed set on the starter's `Rng` did nothing (E2)**: overwritten each tick by the shared one; seed `sim.ai.shared.rng`.
+718. **Chance table keyed by the last path part instead of NiceName (E2)**: every lookup took the defaults (downtown 2 starts became 1 once fixed); key by NiceName, else the last part.
+719. **Overlay file chosen by raw match count (E2)**: generic Nemesis entries won and the airport got a non-airport table; score = entries naming a level powerplay minus entries naming none.
+720. **`PP_REST=""` stood every powerplay's systems in the downtown world (E2)**: variable unset instead.
+721. **Headless run used 1 lap and the offscreen run 3 (E2)**: different powerplays fired; `--laps` added.
+722. **Airport respawn comparison with docs/44 section 5b confounded (E2)**: 5b used `new_with_rest`, E2 used `attach_rest`; baselines re-measured under one construction (4 downtown, 10 airport).
