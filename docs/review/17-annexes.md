@@ -294,7 +294,7 @@ list below is built from the docstrings of the files themselves and lists the 12
 | `check_vehicle_tree_b.py` | the second vehicle-settings tree has no reader, the 32 collision layers have names, the role of the chassis ray-reject listener | 6 |
 | `check_vehicle_registrars.py` | the 17 sibling registrars of `0x8df100` and the settings table they define (227 lines) | 6 |
 | `check_vehicle_registry.py` | the Chassis registrar `0x8df100`: 2,053 occurrences in the registered group, data ranges equal code ranges, nine mass slots | 6 |
-| `check_viewer.py` | the local data viewer `tools/viewer/` (docs/50): loopback-only bind, foreign Host and path traversal refused, no network reference, writes only under `out/viewer/`; the index equals `ssark list` and an independent LZSS decode, hex pages are slices, names and filters, SXET image offsets, FSB / Tonic WAV lengths, model, lane, Bink and save-tree responses, the install unchanged | — |
+| `check_viewer.py` | the local data viewer `tools/viewer/` (docs/50): loopback-only bind, foreign Host and path traversal refused, no network reference, writes only under `out/viewer/`; the index equals `ssark list` and an independent LZSS decode, hex pages are slices, names and filters, SXET image offsets, FSB / Tonic WAV lengths, model, lane, Bink and save-tree responses, the size-map rows (`/api/map`) against `/api/entry`, the install unchanged | — |
 
 ---
 
