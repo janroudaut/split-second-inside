@@ -11,6 +11,7 @@ pub mod config;
 pub mod constraint;
 pub mod contact;
 pub mod exe_solve;
+pub mod export;
 pub mod filter;
 pub mod gjk;
 pub mod havok_key;

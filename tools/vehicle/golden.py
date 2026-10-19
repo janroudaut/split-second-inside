@@ -544,6 +544,7 @@ FILES["jacobian-post"] = lambda: render(__import__("golden_jacobian").post())
 FILES["havok-key"] = lambda: render(__import__("golden_jacobian").gate())
 FILES["step-context"] = lambda: render(__import__("golden_class").step_context())
 FILES["new-points"] = lambda: render(__import__("golden_contact").new_points())
+FILES["export-rows"] = lambda: render(__import__("golden_export").export_rows())
 FILES["class-records"] = lambda: render(__import__("golden_class").class_records())
 FILES.update({"crashyawroll": _handlers("yawroll"), "crashroll": _handlers("roll"), "crashcorner2": _handlers("cornerroll"), "crashmachine2": _handlers("machine2"), "draftfeed": _handlers("draft_feed"), "boxpush": _handlers("box_push")})
 
