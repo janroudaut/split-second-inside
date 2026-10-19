@@ -106,8 +106,8 @@ check("16 per-console shadow tweak names: 12 sun-shadow single-player (ps3|xenon
 FILES = ("resident/_unnamed/62ff8ccc.txt", "resident/_unnamed/abd932e2.txt", "resident/_unnamed/1b2a49d5.txt")
 ps3 = {k: rg_count("VoiceOverPS3", f"{OUT}/{k}") for k in FILES}
 xen = {k: rg_count("VoiceOverXenon", f"{OUT}/{k}") for k in FILES}
-check("VoiceOverPS3 and VoiceOverXenon: 259 occurrences each over all of out/, in 3 files, always paired",
-      rg_count("VoiceOverPS3", OUT) == 259 == rg_count("VoiceOverXenon", OUT) and ps3 == xen and sum(ps3.values()) == 259,
+check("VoiceOverPS3 and VoiceOverXenon: 259 occurrences each over out/resident, in 3 files, always paired",
+      rg_count("VoiceOverPS3", f"{OUT}/resident") == 259 == rg_count("VoiceOverXenon", f"{OUT}/resident") and ps3 == xen and sum(ps3.values()) == 259,
       f"{ps3}")
 pairs = nonempty = same = 0
 for k in FILES:

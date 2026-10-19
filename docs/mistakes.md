@@ -857,3 +857,9 @@ Chronological. Format: *what happened → cause → fix*.
 735. **SXET section check compared the count of one SXET with the `nt` of another (V7)**: corrected.
 736. **Fractional row translation gave 19.99997 px heights (V7)**: rounded to the pixel.
 737. **check_renderer_core kept decision C3 after E1 replaced `pow(1/2.2)` by the piecewise sRGB curve (supervisor)**: the full suite (run-full16) failed on two assertions; the check now asserts the piecewise constants and docs/29 carries the supersession note. E1 should have run the renderer checks.
+738. **Standing-start gap 3.58 s vs 4.23 s (ratio 0.85, A1) came from the port-side measurement (A22)**: the from-rest runs start the car 0.5 m above the road (wheels in the air for ticks 1-14, `mph` +0.366 per tick = g/60), so B3 item (6) "contact before 0.1 s" was wrong; with the car settled first the Tornado covers 1.56 / 6.52 / 15.36 m after 1 / 2 / 3 s.
+739. **The 10.6 m plate offset (tagged ±1.5 m) was off by about 7 m (A22)**: it came from the Musclecar_01 camera (P9c) and was reused for the truck; refit on six port frames (`width*tan(fov/2) = K/D`, K = 6091) puts the plate about 18 m ahead of slot 1.
+740. **Distance doubled by an inconsistent calibration (A22)**: focal length 492 px with W = 17.98 m from the old docs gave twice the port's distance; recalibrated on port frames.
+741. **Gantry width read at 640 px scale against numbers quoted at 1280 (A22)**: redone at 1280 with a ruler.
+742. **First check_a22 had a sign error in the fit and sloppy byte asserts (A22)**: exact bytes, sign fixed.
+743. **A count over all of `out/` in check_chapters_0_15_16_17 broke when `out/preview/` (generated docs preview, ignored by git) appeared (supervisor)**: scope restricted to `out/resident`.
