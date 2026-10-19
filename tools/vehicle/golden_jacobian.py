@@ -1,0 +1,138 @@
+"""Golden vectors for the contact Jacobian builder 0x6dbee0(constraint, context, header, &cursor) of the Havok island solve (docs/25 section 17).
+
+The images are synthetic; the bytes are the executable's. Outputs: the stream the builder wrote (words from the cursor start), the new cursor, and the constraint image
+(the builder writes back into it)."""
+import math
+import random
+
+from emu import f32
+from golden import rnd_f
+from vmem import Env
+
+C = 0x28100000          # constraint: 0x30-byte header, 32-byte points, then the property records
+CTX = 0x28200000        # builder context
+A = 0x28300000          # solver bodies
+B = 0x28400000
+OUT = 0x28500000        # stream
+CUR = 0x28600000        # the cursor variable
+CWORDS = 0x50           # constraint words (0x140 bytes)
+XWORDS = 0x18           # context words (0x60 bytes)
+BWORDS = 0x20           # solver body words (0x80 bytes)
+OWORDS = 0xA0           # stream words compared (0x280 bytes); the cursor starts at byte 0x40 so the rows before it exist
+CAP = 4                 # capacity word [c+6]: the property records start at c + 0x30 + 32 * CAP
+
+
+def _crt_sqrt(e):
+    x = e.st[0]
+    e.st[0] = math.sqrt(x) if x >= 0 else float("nan") if x == x else x
+
+
+def _body(e, base, r, flag):
+    e.wb(base + 1, bytes([flag]))
+    inv = [rnd_f(r, 0.0, 3.0), rnd_f(r, 0.0, 3.0), rnd_f(r, 0.0, 3.0), rnd_f(r, 0.0, 1.0)]
+    if r.random() < 0.2:
+        inv = [0.0] * 4
+    e.setf(base, 0x30, inv)
+    e.setf(base, 0x40, [rnd_f(r, -5, 5), rnd_f(r, -5, 5), rnd_f(r, -5, 5), 0.0])
+    for row in range(3):
+        e.setf(base, 0x50 + 0x10 * row, [rnd_f(r, -1, 1), rnd_f(r, -1, 1), rnd_f(r, -1, 1), 0.0])
+    return inv
+
+
+def _vec(r, mag=1.0):
+    return [rnd_f(r, -1, 1) * mag for _ in range(3)]
+
+
+def case(r, n=None, hdr=None, fa=None, fb=None, flags=None, normal=None, avg_small=False, same_pos=False):
+    e = Env()
+    e.call(0xB77B20)
+    e.hook(0x75BBE0, _crt_sqrt, pops=0)
+    inp = []
+    n = n or r.choice([1, 1, 2, 2, 3, 4])
+    hdr = r.randrange(2) if hdr is None else hdr
+    fa = r.randrange(2) if fa is None else fa
+    fb = r.randrange(2) if fb is None else fb
+    stride = r.choice([0x14, 0x18, 0x20])
+    e.wb(OUT, bytes([0xA5]) * (OWORDS * 4 + 0x100))
+    e.w32(CUR, OUT + 0x40)
+    e.w32(CTX + 0x30, A)
+    e.w32(CTX + 0x34, B)
+    _body(e, A, r, fa)
+    _body(e, B, r, fb)
+    cx = [rnd_f(r, -1, 1), r.choice([-0.5, 0.0, 0.05, 1.0, rnd_f(r, -3, 3)]), rnd_f(r, 0.1, 2.0), rnd_f(r, 0.5, 2.0), rnd_f(r, 0.0, 1.0), rnd_f(r, 0.1, 1.0)]
+    e.wf(CTX + 0x0C, cx[1])
+    e.wf(CTX + 0x18, cx[2])
+    e.wf(CTX + 0x1C, cx[3])
+    e.wf(CTX + 0x20, cx[4] + 0.5)
+    e.wf(CTX + 0x24, cx[5])
+    e.w32(CTX + 0x48, r.getrandbits(32))
+    e.w32(CTX + 0x50, r.getrandbits(32))
+    e.w32(CTX + 0x54, r.getrandbits(32))
+    e.wb(C, bytes(0x30))
+    e.wb(C + 4, n.to_bytes(2, "little"))
+    e.wb(C + 6, CAP.to_bytes(2, "little"))
+    e.wb(C + 0xA, bytes([stride]))
+    axis = r.randrange(3)
+    e.wb(C + 0x12, axis.to_bytes(2, "little"))
+    cflags = 4 if same_pos else r.choice([0, 4, 4, 0x24, 1])
+    e.wb(C + 0x10, cflags.to_bytes(2, "little"))
+    e.wf(C + 0x14, r.choice([0.0, 0.5, 2.0]))
+    e.setf(C, 0x1C, [rnd_f(r, -1, 1)])
+    e.setf(C, 0x24, [rnd_f(r, 0.1, 2.0)])
+    e.setf(C, 0x2C, [rnd_f(r, 0.1, 2.0)])
+    base_n = normal or _vec(r)
+    pos0 = _vec(r, 3.0)
+    for k in range(n):
+        pos = pos0 if same_pos else _vec(r, 3.0)
+        nrm = base_n if r.random() < 0.7 else [f32(x + rnd_f(r, -0.2, 0.2)) for x in base_n]
+        if avg_small:
+            nrm = [f32(x * (-1) ** k) for x in base_n]
+        dist = r.choice([rnd_f(r, -0.05, 0.05), rnd_f(r, -0.5, 0.5), 0.0])
+        e.setf(C, 0x30 + 32 * k, pos)
+        e.setf(C, 0x40 + 32 * k, nrm + [dist])
+    props = []
+    for k in range(n):
+        pb = C + 0x30 + 32 * CAP + stride * k
+        fl = r.choice([0, 0, 1, 2, 3]) if flags is None else flags[k]
+        if k == 0:
+            fl &= ~2
+        idx = r.randrange(256)
+        lim = r.choice([0, 0, 1, 5, 20, 63])
+        p = r.choice([0.0, rnd_f(r, -1, 1), rnd_f(r, 0, 3), -0.02])
+        q = r.choice([rnd_f(r, -1, 1), 0.0, rnd_f(r, 0, 0.5)])
+        s = rnd_f(r, 0, 2)
+        e.setf(pb, 0, [s])
+        e.setf(pb, 4, [q])
+        e.wb(pb + 0xC, bytes([idx, 0, lim, fl]))
+        e.setf(pb, 0x10, [p])
+        props.append([s, q, p, idx | lim << 16 | fl << 24])
+    inp.append(("ihdr", hdr))
+    inp.append(("xin", [e.r32(CTX + 4 * k) for k in range(XWORDS)]))
+    inp.append(("ain", [e.r32(A + 4 * k) for k in range(BWORDS)]))
+    inp.append(("bin", [e.r32(B + 4 * k) for k in range(BWORDS)]))
+    inp.append(("cin", [e.r32(C + 4 * k) for k in range(CWORDS)]))
+    e.run_fn(0x6DBEE0, args=(C, CTX, hdr, CUR))
+    cur = e.r32(CUR)
+    out = [("cur", cur - OUT)]
+    out += [("c%02x" % (4 * k), e.r32(C + 4 * k)) for k in range(CWORDS)]
+    out += [("o%03x" % (4 * k), e.r32(OUT + 4 * k)) for k in range(OWORDS)]
+    return inp, out
+
+
+def contact(seed=911, n=700):
+    r = random.Random(seed)
+    rows = [case(r) for _ in range(n)]
+    for npts in (1, 2, 3):
+        for fa in (0, 1):
+            for fb in (0, 1):
+                for hdr in (0, 1):
+                    rows.append(case(r, n=npts, hdr=hdr, fa=fa, fb=fb))
+    for axis_n in ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, 0.0], [0.6, -0.8, 0.0], [0.0, 0.6, -0.8], [0.3, 0.2, 0.9]):
+        for _ in range(8):
+            rows.append(case(r, normal=axis_n))
+    for _ in range(40):
+        rows.append(case(r, n=2, avg_small=True))
+    for npts in (2, 3):
+        for _ in range(6):
+            rows.append(case(r, n=npts, same_pos=True))
+    return rows

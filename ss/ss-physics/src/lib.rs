@@ -14,6 +14,7 @@ pub mod filter;
 pub mod gjk;
 pub mod hksolve;
 pub mod island;
+pub mod jacobian;
 pub mod math;
 pub mod motion_step;
 pub mod narrow;

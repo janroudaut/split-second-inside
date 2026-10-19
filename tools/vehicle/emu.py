@@ -457,6 +457,11 @@ class Emu:
             raise Halt("unsupported %s %s at %x" % (mn, i.op_str, i.address))
         return nxt
 
+    def rfm(self, op):
+        """Float memory operand of an x87 instruction: binary64 for `qword ptr`, binary32 otherwise."""
+        a = self.ea(op)
+        return struct.unpack("<d", self.rb(a, 8))[0] if op.size == 8 else self.rf(a)
+
     def fpu(self, i, mn, ops):
         txt = [s.strip() for s in i.op_str.split(",")] if i.op_str else []
         mem = bool(ops) and ops[0].type == X.X86_OP_MEM
@@ -520,7 +525,7 @@ class Emu:
             self.st[0] = r
         elif mn in ("fcom", "fcomp", "fucom", "fucomp", "fcompp", "fucompp"):
             flags = (self.zf, self.pf, self.cf)
-            self.fcmp(self.st[0], self.rf(self.ea(ops[0])) if mem else self.st[self.fi(txt[0]) if txt else 1])
+            self.fcmp(self.st[0], self.rfm(ops[0]) if mem else self.st[self.fi(txt[0]) if txt else 1])
             self.fsw = self.cf << 8 | self.pf << 10 | self.zf << 14      # C0, C2, C3: the x87 status word is not EFLAGS
             self.zf, self.pf, self.cf = flags
             if mn.endswith("p"):
@@ -541,7 +546,7 @@ class Emu:
             rev = mn[4:5] == "r"
             pop = mn.endswith("p")
             if mem:
-                a, b, dest = self.st[0], self.rf(self.ea(ops[0])), 0
+                a, b, dest = self.st[0], self.rfm(ops[0]), 0
             elif len(txt) == 2:
                 dest = self.fi(txt[0])
                 a, b = self.st[dest], self.st[self.fi(txt[1])]
