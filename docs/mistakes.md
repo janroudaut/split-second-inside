@@ -842,3 +842,10 @@ Chronological. Format: *what happened → cause → fix*.
 720. **`PP_REST=""` stood every powerplay's systems in the downtown world (E2)**: variable unset instead.
 721. **Headless run used 1 lap and the offscreen run 3 (E2)**: different powerplays fired; `--laps` added.
 722. **Airport respawn comparison with docs/44 section 5b confounded (E2)**: 5b used `new_with_rest`, E2 used `attach_rest`; baselines re-measured under one construction (4 downtown, 10 airport).
+723. **Breadcrumb printed the text 'null' (V6, found by user)**: `cr.append(..., cond ? span : null, ...)` wrote "null" when 'Group by type' was off or during a search; fixed with a check promise.
+724. **Nested array passed to `h()` printed raw URLs (V6)**: `h()` flattens one level only; `flatMap`.
+725. **Hex annotation margin caused horizontal scroll (V6, found by user)**: `white-space: nowrap` in an auto-layout table cell widened the column; bounded `clamp()` labels, automatic collapse, dump compaction under 1100 px.
+726. **First `tex-sibling` link at 0 resolved (V6)**: lookup by name while `.streamtex` entries are anonymous; resolved through the name hash.
+727. **`r0108 -> .stream` at 4,220 / 4,246 (V6)**: models without buffers counted as external; condition `r["buffers"]`.
+728. **A glob test returning 0 hits was not a bug (V6)**: the glob matches the whole path (`*muscle_14*`, not `muscle_14*`).
+729. **Hex panel rule `#panel.fill > div` stretched every div (V6)**: status bar and group title included; replaced by `#panel.fill > * { flex: none }` plus `.hexwrap` and `.fillbox` as `flex: 1 1 0`. Double scrollbar came from the dump's `max-height: 68vh` nested in the main pane scroll.
