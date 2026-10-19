@@ -41,7 +41,7 @@
     if (!S.ark) {
       for (const a of V.archives) if (!a.id.startsWith("@")) {
         const p = a.id.split("/");
-        out.push({ label: p.pop(), path: p, size: a.size, kind: "ark", key: a.id.toLowerCase(), tip: [a.id, `${fmtSize(a.size)} · ${a.entries.toLocaleString()} entries (${a.named.toLocaleString()} named)`],
+        out.push({ label: p.pop(), path: p, size: a.size, kind: "ark", key: [a.id], tip: [a.id, `${fmtSize(a.size)} · ${a.entries.toLocaleString()} entries (${a.named.toLocaleString()} named)`],
           act: () => V.go({ ark: a.id, grp: "", mf: "", mode: S.mode }) });
       }
       return out;
@@ -52,7 +52,7 @@
       if (size <= 0) continue;
       const kind = d.kinds[d.kind[i]], name = d.name[i];
       out.push({ label: name ? name.split("/").pop() : d.hash[i], path: S.by === "dir" ? (name ? name.split("/").slice(0, -1) : ["anonymous"]) : [kind], size, kind,
-        key: `${name} ${d.hash[i]} ${kind}`.toLowerCase(), i,
+        key: [name, d.hash[i], kind], i,
         tip: [name || `anonymous ${d.hash[i]}`, `${kind} · #${i}`, `offset 0x${hex(d.off[i])}  (${d.off[i].toLocaleString()})`, `stored ${d.stored[i].toLocaleString()} B · decoded ${d.real[i].toLocaleString()} B`],
         act: () => V.go({ ark: S.ark, i, off: 0, sel: "", tab: "" }) });
     }
@@ -61,7 +61,7 @@
   function buildTree(leaves, f) {
     const root = { name: "", kids: new Map(), leaves: [], size: 0, count: 0, hit: 0, hitSize: 0 };
     for (const l of leaves) {
-      l.hit = !f || l.key.includes(f);
+      l.hit = !f || f.test(l.key);
       let n = root; n.size += l.size; n.count++;
       for (const p of l.path) {
         let c = n.kids.get(p);
@@ -86,7 +86,7 @@
   function linearModel(d, f) {
     const idx = []; for (let i = 0; i < d.n; i++) if (d.stored[i] > 0) idx.push(i);
     idx.sort((a, b) => d.off[a] - d.off[b]);
-    const hit = i => !f || `${d.name[i]} ${d.hash[i]} ${d.kinds[d.kind[i]]}`.toLowerCase().includes(f);
+    const hit = i => !f || f.test([d.name[i], d.hash[i], d.kinds[d.kind[i]]]);
     let end = 0, gaps = 0, gapBytes = 0;
     for (const i of idx) {
       if (d.off[i] > end) { gaps++; gapBytes += d.off[i] - end; }
@@ -119,7 +119,7 @@
     const leaves = leavesOf({ ...S, sz }, d);
     const seg = (label, k, cur, opts) => h("span", { class: "seg", role: "group", "aria-label": label }, opts.map(([v, t]) =>
       h("button", { class: "btn" + (cur === v ? " on" : ""), "aria-pressed": cur === v, onclick: () => V.go({ [k]: v }) }, t)));
-    const filter = h("input", { type: "text", placeholder: "Filter by name, hash or type", "aria-label": "Filter the map", value: S.mf });
+    const filter = h("input", { type: "text", placeholder: "Filter: text, *glob* or /regex/", "aria-label": "Filter the map", value: S.mf });
     const bar = h("div", { class: "mapbar" });
     if (S.ark) bar.append(seg("Layout", "mode", mode, [["tree", "Treemap"], ["lin", "Linear map"]]));
     if (S.ark && mode === "tree") bar.append(seg("Group by", "by", by, [["kind", "By type"], ["dir", "By folder"]]));
@@ -140,7 +140,8 @@
     const Ws = () => Math.max(280, Math.floor(wrap.clientWidth));
 
     function draw() {
-      const f = (V.S.mf || "").toLowerCase();
+      const fs = V.S.mf || "", f = V.matcher(fs);
+      filter.classList.toggle("bad", !!f?.err); filter.title = f?.err || V.MATCH_HINT;
       const W = Ws(), dpr = window.devicePixelRatio || 1;
       let H;
       if (mode === "lin") {
@@ -158,7 +159,7 @@
       g.font = "11px system-ui, sans-serif"; g.textBaseline = "top";
       const text = dark() ? "#f2f2ee" : "#161614";
       legend.textContent = "";
-      const bump = (acc) => [...acc].sort((a, b) => b[1] - a[1]).slice(0, 16).forEach(([k, v]) => legend.append(h("button", { title: `Filter on ${k}`, onclick: () => setFilter(f === k.toLowerCase() ? "" : k) },
+      const bump = (acc) => [...acc].sort((a, b) => b[1] - a[1]).slice(0, 16).forEach(([k, v]) => legend.append(h("button", { title: `Filter on ${k}`, onclick: () => setFilter(fs.toLowerCase() === k.toLowerCase() ? "" : k) },
         h("span", { class: "swatch", style: `background:${kindColor(k)}` }), `${k} ${fmtSize(v)}`)));
       if (mode === "lin") {
         rects = [];
@@ -202,7 +203,7 @@
       bump(kindTotals(cur, new Map()));
       const skipped = d ? d.n - leaves.length : 0;
       info.textContent = `${cur.count.toLocaleString()} item${cur.count === 1 ? "" : "s"} · ${fmtSize(cur.size)}` + (skipped && !parts.length ? ` · ${skipped.toLocaleString()} empty entries not drawn` : "") +
-        (f ? ` · ${cur.hit.toLocaleString()} match "${f}" (${fmtSize(cur.hitSize)})` : "") + " · click a block to open it, a folder to drill in";
+        (f?.err ? ` · ${f.err}` : f ? ` · ${cur.hit.toLocaleString()} match "${fs}" (${fmtSize(cur.hitSize)})` : "") + " · click a block to open it, a folder to drill in";
     }
 
     function setFilter(v) { filter.value = v; V.go({ mf: v }, true); }

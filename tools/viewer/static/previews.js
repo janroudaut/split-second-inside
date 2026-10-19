@@ -92,8 +92,8 @@
     if (!t.images.length) {
       box.append(h("div", { class: "card" }, h("p", { text: "This container holds texture descriptions only; the pixels are stored separately." }),
         t.sibling ? h("a", { class: "btn", href: "#" + new URLSearchParams({ ark: t.sibling.ark, i: t.sibling.i }), text: "Open " + t.sibling.name }) : null,
-        t.entries.length ? h("table", { class: "t" }, h("tr", {}, ["hash", "format", "size", "mips"].map(x => h("th", { text: x }))),
-          t.entries.slice(0, 200).map(e => h("tr", {}, h("td", { text: e.hash }), h("td", { text: e.fmt }), h("td", { text: `${e.w}×${e.h}` }), h("td", { text: e.mips })))) : null));
+        t.entries.length ? V.table([{ h: "hash" }, { h: "format", num: 1 }, { h: "size", num: 1 }, { h: "mips", num: 1, grow: 1 }],
+          t.entries.slice(0, 200).map(e => [e.hash, String(e.fmt), `${e.w}×${e.h}`, String(e.mips)])) : null));
       return;
     }
     let cur = 0, mip = 0, face = 0, chan = "rgba", zoom = "fit", base = null, info = null;
@@ -291,10 +291,12 @@
     const info = h("div", { class: "muted" }), tbody = h("tbody");
     let url = null, peaks = null, cur = -1;
     const secs = s => s.rate ? (s.length / s.rate) : null;
+    const hasCodec = a.sounds.some(s => s.codec);
     a.sounds.forEach((s, k) => tbody.append(h("tr", { class: "click", tabindex: "0", "data-k": k, onclick: () => pick(k), onkeydown: e => { if (e.key === "Enter") pick(k); } },
-      h("td", { class: "num", text: s.id }), h("td", { text: s.name }), h("td", { class: "num", text: s.rate ? s.rate + " Hz" : "" }), h("td", { class: "num", text: s.channels || "" }),
-      h("td", { class: "num", text: secs(s) != null ? secs(s).toFixed(2) + " s" : "" }), h("td", { text: s.codec || "" }))));
-    const tbl = h("table", { class: "t" }, h("thead", {}, h("tr", {}, ["id", "name", "rate", "ch", "length", "codec"].map(x => h("th", { text: x })))), tbody);
+      h("td", { class: "num fit", text: s.id }), h("td", { text: s.name }), h("td", { class: "num fit", text: s.rate ? s.rate + " Hz" : "" }), h("td", { class: "num fit", text: s.channels || "" }),
+      h("td", { class: "num fit" + (hasCodec ? "" : " last"), text: secs(s) != null ? secs(s).toFixed(2) + " s" : "" }), hasCodec ? h("td", { class: "fit", text: s.codec || "" }) : null)));
+    const heads = [["id", "num fit"], ["name", ""], ["rate", "num fit"], ["ch", "num fit"], ["length", "num fit"]].concat(hasCodec ? [["codec", "fit"]] : []);
+    const tbl = h("table", { class: "t" }, h("thead", {}, h("tr", {}, heads.map(([x, c]) => h("th", { class: c, text: x })))), tbody);
     const dl = h("a", { class: "btn", text: "Download WAV", hidden: true });
     box.append(h("div", { class: "card", style: "max-height:34vh;overflow:auto;padding:4px" }, tbl), h("div", { class: "tool" }, dl), wave, audio, info);
     function draw(pos) {

@@ -29,6 +29,7 @@
   <nav id="side" aria-label="Archives and entries">
     <div id="sidehead" class="sidehead"><span id="sidecount"></span><button id="grouptype" class="sw" role="switch" aria-checked="false" title="List entries by type instead of by archive"><i></i>Group by type</button></div>
     <div id="tree" role="tree" aria-label="Archive tree"></div>
+    <div id="typeroot" role="tree" aria-label="Types" hidden></div>
     <div id="typetree" role="tree" aria-label="Entries by type" hidden></div>
     <div id="results" hidden></div>
   </nav>
@@ -54,6 +55,7 @@
           <button role="tab" id="tab-preview" data-tab="preview">Preview</button>
           <button role="tab" id="tab-hex" data-tab="hex">Hex</button>
           <button role="tab" id="tab-info" data-tab="info">Info</button>
+          <button role="tab" id="tab-refs" data-tab="refs">Refs</button>
         </div>
       </div>
       <section id="panel" role="tabpanel" aria-live="polite"></section>
@@ -64,9 +66,9 @@
 <dialog id="helpdlg">
   <h2>Keyboard shortcuts</h2>
   <table>
-    <tr><td><kbd>/</kbd></td><td>focus search</td></tr>
+    <tr><td><kbd>/</kbd></td><td>focus search: text, <code>*glob*</code> (<code>*</code> any run, <code>?</code> one character, whole name or hash) or <code>/regex/</code> (<code>/re/c</code> case-sensitive); same syntax in the map filter</td></tr>
     <tr><td><kbd>j</kbd> <kbd>k</kbd></td><td>next / previous entry in the list</td></tr>
-    <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Preview / Hex / Info</td></tr>
+    <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></td><td>Preview / Hex / Info / Refs</td></tr>
     <tr><td><kbd>g</kbd></td><td>go to hex offset</td></tr>
     <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>previous / next hex page</td></tr>
     <tr><td><kbd>m</kbd></td><td>size map (treemap / linear map)</td></tr>
