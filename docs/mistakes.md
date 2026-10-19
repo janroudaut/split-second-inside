@@ -815,3 +815,6 @@ Chronological. Format: *what happened → cause → fix*.
 693. **A Chrome that had exited was taken for a hung page (E3)**: a run outlived the foreground tool timeout, exit cause not established; explicit timeouts and a `/json/version` probe before each run.
 694. **Race-capture autocorrelation read as rpm evidence (E3)**: shift one-shots dominate a window (correlation 0.56, fundamental unstable); the steady `audio_probe` render carries the frequency claim (wasm within 3 % of docs/42 table at rpm 0, 0.2, 0.4, 1.0; 0.6 picks the half of the 4x line, 0.8 draws another recording).
 695. **Transient classifier outage refused Edit/Bash calls (E3)**: tooling, not code; retried.
+696. **Signatures of `light_of` and `Rig::load` changed without checking callers (G1)**: `powerplay.rs` (dirty with E2 work) and the lighting tests call them; old 3-argument functions kept as wrappers beside new `*_requested` variants.
+697. **0x77b360 and 0x486c90 read as the rig getter (G1)**: 0x77b360 is another class (level name at +0x988); settled by tracing 0x414050 -> 0x772ab0 -> 0x775350 to Event `+0x9c` (`LightRigName`).
+698. **Two sloppy byte assertions in the first draft of check_g1_rig_choice (G1)**: `cmp [esp+0x14], esi` encoding and a garbled tail-call test; fixed against the real bytes.
