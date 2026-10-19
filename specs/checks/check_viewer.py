@@ -205,6 +205,9 @@ try:
     check("size map of an unknown archive and of @install give 404", get("/api/map?ark=nope.ark")[0] == 404 and get("/api/map?ark=@install")[0] == 404)
     html = open(os.path.join(VIEW, "static/index.html")).read()
     check("an active home filter card toggles off", 'c.classList.toggle("on", on)' in open(os.path.join(VIEW, "static/app.js")).read())
+    css = open(os.path.join(VIEW, "static/style.css")).read()
+    check("the side header stacks above the pinned folder rows and a stale search cannot rewrite it",
+          int(re.search(r"\.sidehead \{[^}]*z-index: (\d+)", css).group(1)) > 20 and "lastSearchKey = \"\"; V.seq++;" in open(os.path.join(VIEW, "static/app.js")).read())
     check("the page loads treemap.js and has the map container", 'src="treemap.js"' in html and 'id="mapview"' in html)
     kinds = [k["kind"] for k in get("/api/kinds")[1]]
     appjs = open(os.path.join(VIEW, "static/app.js")).read()

@@ -315,7 +315,7 @@ V.apply = async function () {
   if (f) {
     const key = [S.q, S.kind, S.grade, S.anon, S.scope].join("|");
     if (key !== lastSearchKey) { lastSearchKey = key; runSearch(false); } else markSelected();
-  } else { lastSearchKey = ""; $("#sidecount").textContent = `${V.archives.length} sources`; }
+  } else { lastSearchKey = ""; V.seq++; $("#sidecount").textContent = `${V.archives.length} sources`; }
   $("#mapview").hidden = !(S.view === "map" && S.i < 0);
   if (S.view === "map" && S.i < 0) { $("#entry").hidden = true; $("#welcome").hidden = true; document.title = "Size map · Split/Second Data Viewer"; V.showMap(); return; }
   if (S.ark && S.i >= 0) await showEntry(); else { $("#entry").hidden = true; $("#welcome").hidden = false; document.title = "Split/Second Data Viewer"; }

@@ -37,7 +37,9 @@ input[type=search], select, input[type=text] { background: var(--bg); border: 1p
 .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .layout { flex: 1; display: flex; min-height: 0; }
 #side { width: 340px; flex: none; background: var(--panel); border-right: 1px solid var(--line); overflow: auto; font-size: 13px; }
-.sidehead { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; height: 34px; padding: 8px 12px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 2; }
+.sidehead { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; height: 34px; padding: 8px 12px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 30; }
+#sidecount { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidehead .sw { flex: none; }
 main { flex: 1; min-width: 0; overflow: auto; padding: 16px; }
 .only-narrow { display: none; }
 .node { display: flex; align-items: center; gap: 6px; padding: 3px 8px; cursor: pointer; border-radius: 4px; margin: 0 4px; white-space: nowrap; }
