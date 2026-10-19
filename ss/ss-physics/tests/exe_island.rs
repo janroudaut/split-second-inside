@@ -23,10 +23,18 @@ fn run(exe: bool, steps: usize) -> Vec<(V3, V3, V3)> {
 fn car_on_the_ground_both_orders_agree_to_the_millimetre() {
     let (a, b) = (run(false, 240), run(true, 240));
     let mut worst = (0.0f32, 0.0f32);
-    for (x, y) in a.iter().zip(&b) {
-        worst.0 = worst.0.max((x.0 - y.0).len());
-        worst.1 = worst.1.max((x.1 - y.1).len());
+    let mut at = (0, 0);
+    for (i, (x, y)) in a.iter().zip(&b).enumerate() {
+        if (x.0 - y.0).len() > worst.0 {
+            worst.0 = (x.0 - y.0).len();
+            at.0 = i;
+        }
+        if (x.1 - y.1).len() > worst.1 {
+            worst.1 = (x.1 - y.1).len();
+            at.1 = i;
+        }
     }
+    eprintln!("worst position difference at step {}, worst velocity difference at step {}", at.0, at.1);
     let (ea, eb) = (a.last().unwrap(), b.last().unwrap());
     eprintln!("final default pos {:?} lin {:?}", ea.0, ea.1);
     eprintln!("final exe     pos {:?} lin {:?}", eb.0, eb.1);
