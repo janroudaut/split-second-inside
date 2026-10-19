@@ -4,6 +4,7 @@
 
 mod defaults;
 pub mod callbacks;
+pub mod machine;
 pub mod slot;
 
 pub use slot::Slot;
@@ -231,6 +232,51 @@ mod tests {
         }
         assert_eq!(counts.len(), 23, "{counts:?}");
         assert!(counts.values().all(|&n| n >= 40), "{counts:?}");
+    }
+
+    /// The machine over 16 driving sequences: the executable's own passes on a hand-laid tree against the transcription, frame by frame.
+    #[test]
+    fn machine_matches_the_executable_frame_by_frame() {
+        use callbacks::Ctx;
+        let pairs = |s: &str| -> Vec<(usize, u32)> { s.split_once(' ').unwrap().1.split(',').filter(|x| !x.is_empty()).map(|kv| kv.split_once('=').unwrap()).map(|(k, v)| (usize::from_str_radix(k, 16).unwrap(), hx(v))).collect() };
+        let base_of = |c: &str| -> Vec<u32> { GOLDEN.lines().find(|l| l.starts_with(&format!("base {c} "))).unwrap().split(' ').skip(2).map(hx).collect() };
+        let (mut frames, mut seen) = (0, [false; 6]);
+        let mut slot = Slot::default();
+        let (mut rng, mut machine) = (Rngs::default(), machine::Machine::default());
+        for l in GOLDEN.lines().filter(|l| l.starts_with("seq ") || l.starts_with("frame ")) {
+            let p: Vec<&str> = l.split(" | ").collect();
+            if l.starts_with("seq ") {
+                slot.w.copy_from_slice(&base_of(p[0].split(' ').nth(2).unwrap()));
+                for (off, v) in pairs(p[1]) {
+                    slot.w[off / 4] = v;
+                }
+                let s: Vec<u32> = p[2].strip_prefix("rng ").unwrap().split(',').map(hx).collect();
+                rng = Rngs { gear: Lcg(s[0]), pop: Lcg(s[1]), limiter: Lcg(s[2]), trigger: Lcg(s[3]) };
+                machine = machine::Machine::default();
+                continue;
+            }
+            for (off, v) in pairs(p[1]) {
+                slot.w[off / 4] = v;
+            }
+            let mut want = slot.clone();
+            for (off, v) in pairs(p[2]) {
+                want.w[off / 4] = v;
+            }
+            machine.frame(&mut Ctx { s: &mut slot, rng: &mut rng });
+            let diff: Vec<String> = slot.w.iter().zip(&want.w).enumerate().filter(|(_, (a, b))| a != b).map(|(i, (a, b))| format!("{:#x}: got {a:08x} want {b:08x}", i * 4)).collect();
+            assert!(diff.is_empty(), "{}: {diff:?}", &l[..20]);
+            let active: Vec<usize> = machine.active.iter().map(|&s| s as usize).collect();
+            let want_active: Vec<usize> = p[3].strip_prefix("active ").unwrap().split(',').map(|x| x.parse().unwrap()).collect();
+            assert_eq!(active, want_active, "{}", &l[..20]);
+            let flags: String = machine.flag.iter().map(|&b| if b { '1' } else { '0' }).collect();
+            assert_eq!(flags, p[4].strip_prefix("flags ").unwrap(), "{}", &l[..20]);
+            let states: Vec<u32> = vec![rng.gear.0, rng.pop.0, rng.limiter.0, rng.trigger.0];
+            assert_eq!(states, p[5].strip_prefix("rng ").unwrap().split(',').map(hx).collect::<Vec<_>>(), "{}", &l[..20]);
+            active.iter().for_each(|&a| seen[a] = true);
+            frames += 1;
+        }
+        assert_eq!(frames, 800);
+        assert!(seen.iter().all(|&b| b), "{seen:?}");
     }
 
     /// The block the executable's parser builds from a car's bundle equals the transcription's, word for word.
