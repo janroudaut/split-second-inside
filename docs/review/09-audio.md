@@ -380,7 +380,7 @@ directory the identifiers did not carry), **118 entries resolve** as 63 `FEV1` a
 | per level (32 files) | `locales/<level>/<level>`, `_streamed`, `debug_<level>`, `nem_helicopter`, `nem_truck`, `nem_training`, `end` |
 | vehicles (60 files) | `vehicles/cpu/<car>.fev` and `.fsb`, see §6 |
 
-Of the 55 banks, 54 decode with the Layer II decoder of `ss-audio-formats`: **1,157 samples, 132,360,192 frames (about 50 minutes at 44.1 kHz), all Layer II**; the 15 banks of the disk give 422
+All 55 banks decode with the Layer II decoder of `ss-audio-formats`: **1,166 samples, 132,844,032 frames (about 50 minutes at 44.1 kHz), all Layer II**; the 15 banks of the disk give 422
 samples and 12,606 s, again all Layer II (`docs/42` section 1.1). Five `FEV1` files (`airport`, `downtown`, `Generic_LFE`, `Debug`, `CollisionEffects`) and one `FSB4` (`Swooshes`, 256 unexplained bytes
 after the sync points) are not read by the current parsers **[?]**. So the picture of §7.1 ("22 files on disk") is the disk only; with the resident archive the code finds all 15 projects.
 

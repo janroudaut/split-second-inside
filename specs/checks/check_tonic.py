@@ -186,12 +186,12 @@ check("resident_banks runs over the extracted resident.ark", r.returncode == 0, 
 rb = [l.split("\t") for l in open(OUT + "/resident_banks.tsv").read().split("\n")[1:] if l]
 fev = [r for r in rb if r[0] == "fev"]
 fsb = [r for r in rb if r[0] == "fsb"]
-check("resident.ark holds 63 FEV1 and 55 FSB4 entries (118, all named by the 118 audio/release rows); the existing parsers read 58 of 63 FEV and 54 of 55 FSB",
+check("resident.ark holds 63 FEV1 and 55 FSB4 entries (118, all named by the 118 audio/release rows); the parsers read all 63 FEV and all 55 FSB (A4)",
       (len(fev), len(fsb)) == (63, 55) and {r[1] for r in rb} == {r[0] for r in names if r[1].startswith("audio/release/")}
-      and sum(r[2] == "PARSE ERROR" for r in fev) == 5 and sum(r[2] == "PARSE ERROR" for r in fsb) == 1, (len(fev), len(fsb)))
+      and sum(r[2] == "PARSE ERROR" for r in fev) == 0 and sum(r[2] == "PARSE ERROR" for r in fsb) == 0, (len(fev), len(fsb)))
 ok = [r for r in fsb if r[2] != "PARSE ERROR"]
-check("every sample of the 54 readable FSBs is Layer II and decodes: 1,157 samples, 132,360,192 frames",
-      (sum(int(r[3]) for r in ok), sum(int(r[4]) for r in ok), sum(int(r[5]) for r in ok), {r[6] for r in ok}) == (1157, 1157, 132360192, {"MpegLayer2"}))
+check("every sample of the 55 FSBs is Layer II and decodes: 1,166 samples, 132,844,032 frames",
+      (sum(int(r[3]) for r in ok), sum(int(r[4]) for r in ok), sum(int(r[5]) for r in ok), {r[6] for r in ok}) == (1166, 1166, 132844032, {"MpegLayer2"}))
 cpu = [r for r in fev if "tonic_source/" in r[7]]
 check("30 per-car projects, one event `Tonic/<car>` and one sample `tonic_source/<car>_<model>.wav` each (327,168 to 446,976 frames, 7.4 to 10.1 s mono 44.1 kHz)",
       len(cpu) == 30 and all(f"events Tonic/{r[2]}" in r[7] for r in cpu)
