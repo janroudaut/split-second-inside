@@ -55,6 +55,9 @@ struct Host {
     game: Option<Game>,
     /// Front-end menus (`--menu`) until a race is picked.
     menu: Option<ss_sandbox::menu::MenuLayer>,
+    /// `resident.ark`, kept open for the 3D layers of the menu.
+    resident: Option<crate::sandbox::FileArk>,
+    frame_at: Instant,
     /// The menu layer kept for the result hook while a season event is raced.
     career: Option<(ss_sandbox::menu::MenuLayer, (usize, usize))>,
     router: pads::PadRouter,
@@ -161,7 +164,13 @@ impl DisplayHost for Host {
 
     fn render(&mut self, alpha: f32) {
         if let Some(m) = &mut self.menu {
-            self.renderer.render_with(|d, q, view| m.draw(d, q, view));
+            let size = self.renderer.size();
+            let dt = self.frame_at.elapsed().as_secs_f32().min(0.1);
+            self.frame_at = Instant::now();
+            if let Some(r) = &self.resident {
+                pollster::block_on(m.prepare(self.renderer.device(), self.renderer.queue(), r, size));
+            }
+            self.renderer.render_with(|d, q, view| m.draw(d, q, view, size, dt));
             return;
         }
         match &self.game {
@@ -343,6 +352,7 @@ impl ApplicationHandler for App {
         println!("GPU initialisé : {:?}, surface {}x{}", renderer.adapter_info, size.width, size.height);
         let env = ss_settings::Env { caps: caps.clone(), adapters: descs.clone(), pads: Vec::new(), ..menu_env(&renderer) };
         let mut menu = None;
+        let mut resident_ark = None;
         let game = if self.sandbox.menu {
             let r = self.sandbox.resident().and_then(|resident| {
                 let lang = ss_frontend::screens::Language::from_lang(std::env::var("SS_LANG").ok().and_then(|v| v.parse().ok()).unwrap_or(1));
@@ -350,8 +360,13 @@ impl ApplicationHandler for App {
                 let storage: Box<dyn ss_settings::Storage> = Box::new(config_storage());
                 let mut layer = ss_sandbox::menu::MenuLayer::new(renderer.device(), renderer.format(), &resident, lang, self.router.settings.clone(), env, storage)?;
                 let original = std::env::var_os("SS_IMPORT_SAVE").and_then(|p| std::fs::read(p).ok());
+                if std::env::var_os("SS_FE_FLAT").is_none() {
+                    let movies = self.sandbox.game_dir()?.join("data/movies");
+                    layer.attach_backdrop(&resident, movies, renderer.format())?;
+                }
                 layer.attach_career(&resident, Box::new(profile_storage()), original.as_deref()).map(|w| w.iter().for_each(|w| eprintln!("profile: {w}"))).map(|_| layer)
             });
+            resident_ark = self.sandbox.resident().ok();
             match r {
                 Ok(m) => menu = Some(m),
                 Err(e) => {
@@ -380,7 +395,7 @@ impl ApplicationHandler for App {
             input.push(PadEvent::Connected(KEYBOARD_PAD));
         }
         let router = std::mem::replace(&mut self.router, pads::PadRouter::new(Default::default()));
-        self.host = Some(Host { game, menu, career: None, router, env, sandbox: self.sandbox.clone(), renderer, gilrs, input, state: InputState::default(), ticks: 0, pad_debug: self.sandbox.pad_debug.then(Instant::now) });
+        self.host = Some(Host { game, menu, resident: resident_ark, frame_at: Instant::now(), career: None, router, env, sandbox: self.sandbox.clone(), renderer, gilrs, input, state: InputState::default(), ticks: 0, pad_debug: self.sandbox.pad_debug.then(Instant::now) });
         self.t0 = Instant::now();
         window.request_redraw();
         self.window = Some(window);

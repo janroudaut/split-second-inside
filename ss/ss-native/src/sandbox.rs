@@ -133,6 +133,9 @@ pub struct Args {
     pub fe_layer: Option<String>,
     pub fe_camera: Option<String>,
     pub fe_frame: Option<u32>,
+    /// `--menu-shots <dir> [--menu-keys enter,down,...]`: the live menu path (3D backdrop included) drawn offscreen, one `menu_<n>.png` after each key.
+    pub menu_shots: Option<PathBuf>,
+    pub menu_keys: Option<String>,
 }
 
 impl Args {
@@ -170,6 +173,8 @@ impl Args {
                 self.pp_cam = Some((yaw, dist, height));
             }
             "--menu" => self.menu = true,
+            "--menu-shots" => self.menu_shots = Some(value()?.into()),
+            "--menu-keys" => self.menu_keys = Some(value()?),
             "--fe-layer" => self.fe_layer = Some(value()?),
             "--fe-camera" => self.fe_camera = Some(value()?),
             "--fe-frame" => self.fe_frame = Some(num(value()?)? as u32),
@@ -231,15 +236,27 @@ pub fn headless(args: &Args, pref: &Pref) -> Option<Result<(), String>> {
     if let Some(path) = &args.camtrace {
         return Some(camtrace_file(args, path));
     }
+    if let Some(dir) = &args.menu_shots {
+        return Some(menu_shots(args, dir, pref));
+    }
     if let Some(layer) = &args.fe_layer {
         return Some(frontend_png(args, layer, pref));
     }
     args.png.map(|frames| offscreen_png(args, frames, pref))
 }
 
+/// `SS_REST=1` (every powerplay) or `SS_REST=<name>`: the animated systems stand in the world before their powerplay starts.
+pub fn attach_rest(sim: &mut ss_sandbox::Sim, files: &Files, o: &ss_sandbox::Options) -> Result<(), String> {
+    match std::env::var("SS_REST") {
+        Ok(v) if !v.is_empty() => sim.attach_rest(&files.archives(), &files.powerplay_archives(), o, (v != "1").then_some(v.as_str())),
+        _ => Ok(()),
+    }
+}
+
 fn replay_file(args: &Args, path: &Path) -> Result<(), String> {
     let files = args.files()?;
     let mut sim = ss_sandbox::Sim::new(&files.archives(), &args.options())?;
+    attach_rest(&mut sim, &files, &args.options())?;
     let ticks = args.ticks.unwrap_or(720);
     let tsv = replay::run(&mut sim, &args.script()?, ticks, DisplayRate::Hz60, 60.0);
     std::fs::write(path, tsv).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -252,6 +269,7 @@ fn camtrace_file(args: &Args, path: &Path) -> Result<(), String> {
     let mut session = ss_sandbox::session::Session::new(&files.archives(), &args.options())?;
     let script = args.script()?;
     let o = args.options();
+    attach_rest(&mut session.sim, &files, &o)?;
     let track = ss_sandbox::race::Track::load(&files.archives(), &o.level, o.subtrack).ok();
     let mut tsv = String::from("tick\tline_car\tline_cam\tmph\tcar_x\tcar_y\tcar_z\tcam_x\tcam_y\tcam_z\tfwd_x\tfwd_y\tfwd_z\tup_x\tup_y\tup_z\tfov_deg\n");
     for tick in 0..args.ticks.unwrap_or(720) {
@@ -299,6 +317,67 @@ fn frontend_png(args: &Args, layer: &str, pref: &Pref) -> Result<(), String> {
     let p = dir.join(format!("fe_{}.png", layer.to_ascii_lowercase()));
     std::fs::write(&p, &shot.png).map_err(|e| format!("{}: {e}", p.display()))?;
     println!("{} ({:.1} s)", p.display(), t0.elapsed().as_secs_f32());
+    Ok(())
+}
+
+/// `--menu-shots`: the menu session as the window path runs it, drawn at `--size` into a texture, a picture after the start and after each key.
+fn menu_shots(args: &Args, dir: &Path, pref: &Pref) -> Result<(), String> {
+    use ss_frontend::flow::Key;
+    let resident = args.resident()?;
+    let movies = args.game_dir()?.join("data/movies");
+    let (device, queue) = gpu(pref)?;
+    let size = args.size.unwrap_or((1280, 720));
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let storage: Box<dyn ss_settings::Storage> = Box::new(ss_settings::storage::MemoryStorage::default());
+    let lang = ss_frontend::screens::Language::from_lang(std::env::var("SS_LANG").ok().and_then(|v| v.parse().ok()).unwrap_or(1));
+    let mut layer = ss_sandbox::menu::MenuLayer::new(&device, format, &resident, lang, Default::default(), Default::default(), storage)?;
+    if std::env::var_os("SS_FE_FLAT").is_none() {
+        layer.attach_backdrop(&resident, movies, format)?;
+    }
+    layer.attach_career(&resident, Box::new(ss_settings::storage::MemoryStorage::default()), None)?;
+    let out = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("menu"),
+        size: wgpu::Extent3d { width: size.0, height: size.1, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+        view_formats: &[],
+    });
+    let view = out.create_view(&Default::default());
+    let keys = args.menu_keys.clone().unwrap_or_default();
+    let mut steps: Vec<Option<Key>> = vec![None];
+    for k in keys.split(',').filter(|k| !k.is_empty()) {
+        steps.push(Some(match k {
+            "up" => Key::Up,
+            "down" => Key::Down,
+            "left" => Key::Left,
+            "right" => Key::Right,
+            "enter" => Key::Accept,
+            "esc" => Key::Back,
+            other => return Err(format!("--menu-keys: unknown key {other}")),
+        }));
+    }
+    let t0 = std::time::Instant::now();
+    for (n, k) in steps.iter().enumerate() {
+        if let Some(k) = k {
+            layer.menu.key(*k);
+        }
+        for f in 0..args.fe_frame.unwrap_or(75) {
+            layer.menu.update(1.0 / 30.0);
+            pollster::block_on(layer.prepare(&device, &queue, &resident, size));
+            layer.draw(&device, &queue, &view, size, 1.0 / 30.0);
+            if f == 0 && n == 0 {
+                println!("first frame {:.1} s", t0.elapsed().as_secs_f32());
+            }
+        }
+        let rgba = ss_sandbox::png::read_rgba(&device, &queue, &out);
+        let p = dir.join(format!("menu_{n:02}.png"));
+        std::fs::write(&p, ss_sandbox::png::encode(size.0, size.1, &rgba)).map_err(|e| format!("{}: {e}", p.display()))?;
+        println!("{} stage {:?} ({:.1} s)", p.display(), layer.menu.flow.stage, t0.elapsed().as_secs_f32());
+    }
     Ok(())
 }
 

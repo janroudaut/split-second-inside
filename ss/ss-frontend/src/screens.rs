@@ -220,6 +220,17 @@ impl MainMenu {
         self.bar.set("TEXT_MAIN_MENU", if self.dict.get(help).is_some() { help } else { "" });
     }
 
+    /// Number `n` of `FE_MM_Generic<n>.bik` of card `i` (the card's key in [`MAIN_MENU_CARDS`]).
+    pub fn video_index(&self, i: usize) -> Option<u32> {
+        let key = self.keys.get(i)?.0;
+        MAIN_MENU_CARDS.iter().find(|c| c.0 == key).map(|c| c.2)
+    }
+
+    /// Only the prompt bar: the cards are the 3D models of the layer.
+    pub fn draw_bar(&self, c: &mut Canvas) {
+        self.bar.draw(c);
+    }
+
     pub fn select(&mut self, i: usize) {
         self.selected = i.min(self.cards.len() - 1);
         self.apply();

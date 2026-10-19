@@ -287,6 +287,17 @@ impl Scene {
         Scene::with_tweaks(device, queue, Tweaks::default())
     }
 
+    /// Rewrites the base level of the loaded texture `hash` with `bgra` (same size, one mip level, uncompressed B8G8R8A8); false when it does not fit.
+    pub fn overwrite_texture(&self, queue: &wgpu::Queue, hash: u32, width: u32, height: u32, bgra: &[u8]) -> bool {
+        let Some(Some(t)) = self.textures.get(&hash) else { return false };
+        let tex = &t.texture;
+        if tex.width() != width || tex.height() != height || tex.mip_level_count() != 1 || tex.format() != wgpu::TextureFormat::Bgra8Unorm || bgra.len() != (width * height * 4) as usize {
+            return false;
+        }
+        queue.write_texture(tex.as_image_copy(), bgra, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(width * 4), rows_per_image: Some(height) }, tex.size());
+        true
+    }
+
     /// Swaps the translated-shader cache with `cache`, so that scenes built one after the other translate each bytecode once.
     pub fn swap_shader_cache(&mut self, cache: &mut ShaderCache) {
         std::mem::swap(&mut self.cache, cache);

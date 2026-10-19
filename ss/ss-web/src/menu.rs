@@ -82,7 +82,8 @@ impl DisplayHost for MenuHost {
     fn render(&mut self, _alpha: f32) {
         self.frames += 1;
         let m = &mut self.menu;
-        self.renderer.render_with(|d, q, view| m.draw(d, q, view));
+        let size = self.renderer.size();
+        self.renderer.render_with(|d, q, view| m.draw(d, q, view, size, 0.0));
     }
 }
 

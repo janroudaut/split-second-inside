@@ -59,6 +59,8 @@ const SIZE: (usize, usize) = (1280, 720);
 pub struct MenuLayer {
     pub menu: Menu,
     overlay: Overlay,
+    backdrop: Option<crate::frontend3d::Backdrop>,
+    lit: bool,
 }
 
 impl MenuLayer {
@@ -72,7 +74,23 @@ impl MenuLayer {
         let mut data = menu_data(resident);
         data.tracks.retain(|t| keep(&t.0));
         let menu = Menu::new(&ResidentSource(resident), lang, data, settings, env, storage).ok_or("the front-end movies or string table are missing from resident.ark")?;
-        Ok(MenuLayer { menu, overlay: Overlay::new(device, format) })
+        Ok(MenuLayer { menu, overlay: Overlay::new(device, format), backdrop: None, lit: false })
+    }
+
+    /// Draws the front-end 3D layers behind the menus (native GPU path); `movies` is `data/movies` of the game folder.
+    pub fn attach_backdrop(&mut self, resident: &dyn ArkSource, movies: std::path::PathBuf, format: wgpu::TextureFormat) -> Result<(), String> {
+        self.backdrop = Some(crate::frontend3d::Backdrop::new(resident, movies, format)?);
+        Ok(())
+    }
+
+    /// Loads the layer of the current screen when it is new; call once per frame before [`MenuLayer::draw`].
+    pub async fn prepare(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, size: (u32, u32)) {
+        if let Some(b) = &mut self.backdrop {
+            b.prepare(device, queue, resident, self.menu.flow.stage, self.menu.main_menu(), size).await;
+            for l in b.log.drain(..) {
+                eprintln!("{l}");
+            }
+        }
     }
 
     /// Attaches the season (docs/49). `store` holds the port profile; when it is empty, `original` (the bytes of an original `.sav`, read only) is imported
@@ -102,13 +120,16 @@ impl MenuLayer {
         self.menu.record_outcome(event, outcome)
     }
 
-    pub fn draw(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, view: &wgpu::TextureView) {
+    /// `size` and `dt` (seconds) feed the 3D backdrop, when there is one.
+    pub fn draw(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, view: &wgpu::TextureView, size: (u32, u32), dt: f32) {
+        self.lit = self.backdrop.as_mut().is_some_and(|b| b.render(device, queue, view, size, dt));
         let mut canvas = Canvas::new(SIZE.0, SIZE.1);
-        self.menu.draw(&mut canvas);
+        self.menu.draw_over(&mut canvas, self.lit);
         let (over, add) = canvas.to_overlay();
         self.overlay.upload(queue, SIZE.0 as u32, SIZE.1 as u32, &over, &add);
         let mut enc = device.create_command_encoder(&Default::default());
-        drop(enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+        if !self.lit {
+            drop(enc.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("menu_clear"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view,
@@ -120,7 +141,8 @@ impl MenuLayer {
             timestamp_writes: None,
             occlusion_query_set: None,
             multiview_mask: None,
-        }));
+            }));
+        }
         self.overlay.draw(&mut enc, view);
         queue.submit([enc.finish()]);
     }

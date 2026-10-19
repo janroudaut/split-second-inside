@@ -186,9 +186,19 @@ impl Menu {
         }
     }
 
+    pub fn main_menu(&self) -> &MainMenu {
+        &self.main
+    }
+
     pub fn draw(&self, c: &mut Canvas) {
+        self.draw_over(c, false);
+    }
+
+    /// `layer3d`: a 3D layer is drawn behind, so the main menu's cards are not drawn flat.
+    pub fn draw_over(&self, c: &mut Canvas, layer3d: bool) {
         match self.flow.stage {
             Stage::Title => self.title.draw(c),
+            Stage::MainMenu if layer3d => self.main.draw_bar(c),
             Stage::MainMenu => self.main.draw(c),
             Stage::Mode => {
                 let items: Vec<String> = self.data.modes.iter().map(|k| self.assets.dict.text(k).to_string()).collect();

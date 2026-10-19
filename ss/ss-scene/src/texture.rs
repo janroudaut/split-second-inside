@@ -10,6 +10,7 @@ pub trait TextureLoader {
 }
 
 pub struct GpuTexture {
+    pub texture: wgpu::Texture,
     pub view: wgpu::TextureView,
     pub kind: SamplerKind,
 }
@@ -50,14 +51,14 @@ pub async fn upload(device: &wgpu::Device, queue: &wgpu::Queue, d: &Dds<'_>) -> 
             sample_count: 1,
             dimension,
             format: if cpu { wgpu::TextureFormat::Rgba8Unorm } else { format(d.format) },
-            usage: wgpu::TextureUsages::TEXTURE_BINDING,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
         },
         wgpu::util::TextureDataOrder::LayerMajor,
         decoded.as_deref().unwrap_or(d.payload),
     );
     let view = t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(view_dim), ..Default::default() });
-    scope.pop().await.is_none().then_some(GpuTexture { view, kind })
+    scope.pop().await.is_none().then_some(GpuTexture { texture: t, view, kind })
 }
 
 /// Every (layer, mip) of `d` as RGBA8, in the `LayerMajor` order of `create_texture_with_data`.
