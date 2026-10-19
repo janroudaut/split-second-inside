@@ -752,3 +752,8 @@ Chronological. Format: *what happened → cause → fix*.
 631. **Annex edit lost silently (V1)**: a concurrent agent had changed the count text, so the first replace matched nothing; file re-read and count set again.
 632. **`go.py` second-briefing-page check failed once on a single shot 3 s after Enter (P9c)**: transient timing; retry loop of up to 6 shots.
 633. **S1 right-turn phase unusable (P9c)**: a keyboard full lock held 1.5 s at about 38 mph made the original spin out; a shorter tap is needed.
+634. **Powerplay 'trigger-box events' and '0.75 m ahead of the car' (P16, inherited by Y1)**: decompiler argument names were read as car queries. `0x544430` tests cars against hit boxes (`cPowerplayHitBoxEntry` volumes), no timeline has a type 16 entry; the 0.75 m of `0x545c00` is an offset on a moving-asset matrix. docs/46 section 5 rewritten.
+635. **Powerplay cost 35/70/100 taken as final (Y1)**: the exe image holds 35/70/100, the race setups override it with 33/66/100; both stored (`EXE_COST`, `SHIPPED_COST`).
+636. **Powerplay timeline started on the request tick (Y1)**: requests are applied one frame later (`0x543fd0` -> `0x543300` -> `0x543240` before the candidates of the current frame); test and docs corrected after an advisor review.
+637. **`or True` placeholder assertions in the first `check_powerplay_decision` draft (Y1)**: replaced by instruction assertions.
+638. **Stale `ss-native` binary rendered after a failed edit (Y1)**: a classifier failure left an edit unapplied; re-applied and re-rendered.
