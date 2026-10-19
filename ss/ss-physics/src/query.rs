@@ -80,7 +80,7 @@ fn ray_convex(c: &Convex, from: V3, dir: V3, tmax: f32) -> Option<Hit> {
         if d <= 1e-4 {
             return (t > 0.0 || d > -1e-4).then_some((t, -normal, 0)).filter(|_| dir.dot(normal) > 0.0);
         }
-        t += d / len;
+        t += d * 0.98 / len;
         if t > tmax {
             return None;
         }
