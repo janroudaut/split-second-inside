@@ -119,7 +119,8 @@ fn fs_tonemap(in: VsOut) -> @location(0) vec4<f32> {
         c = c * (1.0 - clamp(q, vec3<f32>(0.0), vec3<f32>(1.0))) + q;
     }
     if GAMMA {
-        c = pow(c, vec3<f32>(0.454545));
+        let k = clamp(c, vec3<f32>(0.0), vec3<f32>(1.0));
+        c = select(1.055 * pow(k, vec3<f32>(1.0 / 2.4)) - 0.055, 12.92 * k, k <= vec3<f32>(0.0031308));
     }
     return vec4<f32>(c, v.a);
 }

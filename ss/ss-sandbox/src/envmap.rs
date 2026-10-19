@@ -165,7 +165,7 @@ impl EnvMap {
             dimension: wgpu::TextureDimension::D2,
             format: wgpu::TextureFormat::Rgba8Unorm,
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
-            view_formats: &[],
+            view_formats: &[wgpu::TextureFormat::Rgba8UnormSrgb],
         });
         let depth = device
             .create_texture(&wgpu::TextureDescriptor {
@@ -195,9 +195,9 @@ impl EnvMap {
         Some(EnvMap { env, sky, sun, rig: r.clone(), target, depth, blit, sampler })
     }
 
-    /// The whole chain, for the car's sampler.
+    /// The whole chain, for the car's sampler, read as sRGB like the exe's reflection target (`0x7a27f0`, docs/40 section 25).
     pub fn view(&self) -> wgpu::TextureView {
-        self.target.create_view(&Default::default())
+        self.target.create_view(&wgpu::TextureViewDescriptor { format: Some(wgpu::TextureFormat::Rgba8UnormSrgb), ..Default::default() })
     }
 
     /// Renders both disks around the car (`0x7a3660`): the camera sits `CAM_OFFSET_Y` above the car and takes its three axes from the car matrix `car`

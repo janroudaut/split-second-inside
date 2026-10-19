@@ -149,6 +149,9 @@ async fn add_sectors(scene: &mut Scene, device: &wgpu::Device, queue: &wgpu::Que
     boxes
 }
 
+/// The sampler block of `vehicle_diffuseMap` carries `SRGBTEXTURE` 1 in the exe (`0xac13d0`, docs/40 section 25).
+const LIVERY_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
+
 /// Body model of the car on the grid (docs/40 section 2): `vehicles/bodies/<car>/<car>_high.model` with the cage points of `<car>.deform`,
 /// paint colours of palette entry 0.
 #[allow(clippy::too_many_arguments)]
@@ -176,7 +179,7 @@ async fn load_car(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, 
                 mip_level_count: levels.len() as u32,
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
-                format: wgpu::TextureFormat::Rgba8Unorm,
+                format: LIVERY_FORMAT,
                 usage: wgpu::TextureUsages::TEXTURE_BINDING,
                 view_formats: &[],
             }, wgpu::util::TextureDataOrder::LayerMajor, &data);
@@ -222,7 +225,7 @@ pub(crate) fn car_look(scene: &mut Scene, device: &wgpu::Device, queue: &wgpu::Q
             mip_level_count: levels.len() as u32,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Rgba8Unorm,
+            format: LIVERY_FORMAT,
             usage: wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
         }, wgpu::util::TextureDataOrder::LayerMajor, &data);

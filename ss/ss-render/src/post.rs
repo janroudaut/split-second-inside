@@ -5,7 +5,12 @@ use wgpu::util::DeviceExt;
 
 pub const LUM_WEIGHTS: [f32; 3] = [0.2125, 0.7154, 0.0721];
 pub const LOG_BIAS: f32 = 9.21034;
-pub const GAMMA: f32 = 0.454545;
+
+/// The final pass is written with `SRGBWRITEENABLE` in the exe (`0x492f50`, docs/40 section 25): the piecewise sRGB encoding, `GAMMA` in `post.wgsl`.
+pub fn srgb_encode(x: f32) -> f32 {
+    let x = x.clamp(0.0, 1.0);
+    if x <= 0.003_130_8 { 12.92 * x } else { 1.055 * x.powf(1.0 / 2.4) - 0.055 }
+}
 
 /// 16 vec4 registers, the layout every fragment entry of `post.wgsl` reads (`u.c[i]`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -209,7 +214,7 @@ pub mod reference {
             }
         }
         if t.gamma {
-            c = c.map(|x| x.powf(GAMMA));
+            c = c.map(srgb_encode);
         }
         c
     }
@@ -438,7 +443,7 @@ impl PostChain {
 
 /// The output must not be an sRGB format: the conversion is written in the shader (decision C3).
 pub fn check_output_format(format: wgpu::TextureFormat) -> Result<(), RenderError> {
-    if format.is_srgb() { Err(RenderError(format!("{format:?} is sRGB: the tone mapper already applies pow(1/2.2)"))) } else { Ok(()) }
+    if format.is_srgb() { Err(RenderError(format!("{format:?} is sRGB: the tone mapper already applies the sRGB encoding"))) } else { Ok(()) }
 }
 
 #[cfg(test)]
