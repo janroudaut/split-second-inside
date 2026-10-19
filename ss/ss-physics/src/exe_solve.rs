@@ -263,3 +263,26 @@ impl World {
         done
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::config::WorldConfig;
+    use crate::filter::{self, CollisionFilter};
+    use crate::math::{v3, Tf};
+    use crate::{BodyDesc, Shape, World};
+
+    /// At rest the stored normal impulses of the four points carry the weight of one step, `m g dt`: the carried property word `+0` of 18.3.
+    #[test]
+    fn resting_box_carries_its_weight_in_the_property_words() {
+        let mut w = World::new(WorldConfig { exe_solver: true, ..WorldConfig::default() }, CollisionFilter::shipped());
+        w.add_body(BodyDesc::fixed(Shape::cuboid(100.0, 1.0, 100.0), Tf::at(v3(0.0, -1.0, 0.0))).layer(filter::info(9, 0)));
+        let car = w.add_body(BodyDesc::dynamic(Shape::cuboid(1.0, 0.5, 2.2), Tf::at(v3(0.0, 0.52, 0.0)), 1400.0).layer(filter::info(2, 0)).damping(0.05, 0.05));
+        for _ in 0..60 {
+            w.step();
+        }
+        let total: f32 = w.exe_state.values().flat_map(|s| s.p.values().map(|p| p[0])).sum();
+        let weight = 1400.0 * 16.0 / 60.0;
+        assert!((total - weight).abs() < 0.02 * weight, "sum of the carried impulses {total}, weight of a step {weight}");
+        assert!(w.body(car).lin_vel.len() < 1e-3);
+    }
+}

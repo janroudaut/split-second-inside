@@ -390,7 +390,7 @@ Check: `specs/checks/check_b22_solver.py`. Code: `ss/ss-physics/src/solver_info.
 
 ### 18.4 The joint rows 5 to 14 and the element types 23 and 24
 
-**[obs]** Ten handlers lifted from the executable by symbolic execution of `0x6bf460` on one element at a time (`tools/vehicle/lift_rows.py`: the interpreter `emu.py` with symbolic accumulators, element, results and solver info; every compare of a symbolic value forks into the outcomes greater, less, equal and unordered; `gen_joint_rs.py` writes `hksolve_joint.rs` with one block per path and a `match` on the compare outcome). 800 vectors (80 per type, one to three elements) replay bit for bit, and they execute every instruction of the ten handlers but one alignment `lea`.
+**[obs]** Ten handlers lifted from the executable by symbolic execution of `0x6bf460` on one element at a time (`tools/vehicle/lift_rows.py`: the interpreter `emu.py` with symbolic accumulators, element, results and solver info; every compare of a symbolic value forks into the outcomes greater, less, equal and unordered; `gen_joint_rs.py` writes `hksolve_joint.rs` with one block per path and a `match` on the compare outcome). 800 vectors (80 per type, one to three elements) replay bit for bit, and they execute every instruction of the ten handlers but two alignment `lea esp, [esp]` (`0x6c33b9`, `0x6c241a`). The row column below is the reading of the lifted arithmetic **[inf]**; the arithmetic itself is **[obs]**.
 
 | Type | Size / results | Row |
 |---|---|---|
@@ -422,7 +422,7 @@ Check: `specs/checks/check_b22_solver.py`. Code: `ss/ss-physics/src/solver_info.
 | same: distance travelled | 8.36 m | 7.49 m |
 | dropped from 2 m: lowest height | 0.4516 m | 0.4499 m |
 | same: sideways drift when it lands | 0 | 0.023 m |
-| sum of the four normal impulses at rest | | 373 (= weight x step: 1,400 x 16 / 60) |
+| sum of the carried normal impulses after 60 steps at rest (unit test `exe_solve::tests`) | | within 2 % of 373 (= weight x step: 1,400 x 16 / 60) |
 
 The classes 0 to 5 change the slide by one step and 1 mm, so the open class of the rigid-body constructor does not matter for these figures. **[inf]** The exe chain holds the box on the ground at the nominal height and carries the full Coulomb limit; the crate's own solver sags 0.9 mm and stops the slide 6 steps later. Neither is shown to be closer to the original: no reference trajectory of the original exists at this level.
 
@@ -440,6 +440,6 @@ The classes 0 to 5 change the slide by one step and 1 mm, so the open class of t
 
 `specs/checks/check_x2_havok_step.py` (section 15, task X2): the simulation constructor switch and the vtable slots, the 16-entry job table, the call order of `0x6544f0`, the solver-info stores and reads, the accumulator and single-object jump tables, the callers of `0x655040` / `0x655670` / `0x656de0`, the mass-changer atom and its processor, the golden vectors of `0x655670` regenerated from the executable bytes, `cargo test -p ss-physics --lib single_step` and the wasm32 build.
 
-`specs/checks/check_b1_jacobian.py` (section 17, task B1): the call site and sizes of the builders, the double and float constants and the absence of writers of the writable ones, the three golden files regenerated with instruction coverage, the licence key arithmetic, the joint builder's atom table, the world constructor's silence about the class records, `cargo test` of the replays and the exe solver scenarios, the default of the option, the wasm32 build.
+`specs/checks/check_b1_jacobian.py` (section 17, task B1): the call site and sizes of the builders, the double and float constants and the absence of writers of the writable ones, the three golden files regenerated with instruction coverage, the licence key arithmetic, the joint builder's atom table, the world constructor's silence about the class records (superseded: the records are written through an indexed `lea`, section 18.1), `cargo test` of the replays and the exe solver scenarios, the default of the option, the wasm32 build.
 
 `specs/checks/check_b22_solver.py` (section 18, task B22): the world constructor's class-record loop and the step context constructor, the constants of `0x65bbd0`, the export jump table and the element size table, the dispatch of the joint rows, the six golden files regenerated with instruction coverage, `cargo test` of the replays and the exe solver scenarios, the default of the option, the wasm32 build.

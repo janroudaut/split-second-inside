@@ -162,6 +162,7 @@ for pkg_args, what in ((["test", "-j", "3", "-p", "ss-physics", "--lib", "solver
                        (["test", "-j", "3", "-p", "ss-physics", "--lib", "new_points"], "new-point replay"),
                        (["test", "-j", "3", "-p", "ss-physics", "--lib", "export"], "export replay"),
                        (["test", "-j", "3", "-p", "ss-physics", "--lib", "hksolve"], "solver replays (contact, joint and step rows)"),
+                       (["test", "-j", "3", "-p", "ss-physics", "--lib", "exe_solve"], "carried normal impulses at rest"),
                        (["test", "-j", "3", "-p", "ss-physics", "--test", "exe_solver"], "exe solver scenarios"),
                        (["check", "-j", "3", "-p", "ss-physics", "--target", "wasm32-unknown-unknown"], "wasm32 build")):
     r = subprocess.run(["cargo"] + pkg_args, cwd=os.path.join(ROOT, "ss"), capture_output=True, text=True, timeout=1500)
