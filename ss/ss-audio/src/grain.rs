@@ -5,7 +5,8 @@
 //! length of its chosen grain times its mix to `n`, and each scheduled grain channel is stretched to `n` samples by linear
 //! interpolation under a linear gain ramp, so the pitch follows the grain lengths the rpm asks for. Channel 0 of a
 //! grain is the exhaust and channel 1 the engine **[inf]**; the original sums them with the other jobs into one buffer
-//! that its DSP chain (not ported) spreads over six speakers.
+//! that its DSP chain (`tonic_dsp`) filters before the speaker spread.
+use crate::tonic_dsp::{DspSettings, EngineDsp};
 use ss_audio_formats::TonicBank;
 
 const MAX_JOBS: usize = 32;
@@ -348,6 +349,7 @@ pub struct GrainEngine {
     pub last_jobs: Vec<Job>,
     pub last_len: usize,
     pub gain: f32,
+    dsp: Option<(EngineDsp, DspSettings)>,
 }
 
 impl GrainEngine {
@@ -406,11 +408,21 @@ impl GrainEngine {
             last_jobs: Vec::new(),
             last_len: 0,
             gain: 1.0,
+            dsp: None,
         })
     }
 
     pub fn bank_rate(&self) -> u32 {
         self.rate
+    }
+
+    /// Runs the post-sum filters (`tonic_dsp`) on every block with these settings; `None` keeps the dry sum.
+    pub fn set_dsp(&mut self, settings: Option<DspSettings>) {
+        match (&mut self.dsp, settings) {
+            (Some((_, s)), Some(new)) => *s = new,
+            (slot, Some(new)) => *slot = Some((EngineDsp::default(), new)),
+            (slot, None) => *slot = None,
+        }
     }
 
     /// Starts the one-shot `index` of `kind` (0..=9, docs/42 6.4) at `gain`; at most 16 play at once.
@@ -568,6 +580,10 @@ impl GrainEngine {
             }
             s.pos < s.pcm.len()
         });
+        if let Some((dsp, settings)) = &mut self.dsp {
+            dsp.configure(settings, self.largest, n as i32, self.rate);
+            dsp.process(&mut out);
+        }
         out
     }
 

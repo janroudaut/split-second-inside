@@ -17,4 +17,5 @@ pub mod mixer;
 pub mod music;
 pub mod spatial;
 pub mod synth;
+pub mod tonic_dsp;
 pub mod wav;
