@@ -476,6 +476,7 @@ impl Visual {
     fn place(&self, queue: &wgpu::Queue, cam: &ss_scene::Camera, car: &CarPlacement, class: usize) {
         self.level.set_camera_for(queue, cam, &ss_scene::scene::IDENTITY, class);
         if let Some(l) = &self.powerplay {
+            l.set_packing(self.lighting.as_ref().map_or(1.0, |(_, r)| r.light.packing));
             l.place(queue, cam);
         }
         if let Some(b) = &self.car_body {

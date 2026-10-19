@@ -127,7 +127,9 @@ if have_game:
         check(f"offscreen render {name}", r.returncode == 0 and os.path.exists(f), r.stderr[-200:])
         return np.asarray(Image.open(f).convert("RGB"), dtype=np.float64)
 
-    orbit = {"SS_ORBIT": "180,4.2,1.0"}
+    # The livery's carbon panels are opaque in the base layer: the underbody differs by about 20 levels between the two renders once the paint is the exe's navy
+    # (docs/40 section 24), so the sampler-binding proxy holds the paint at the stored (display) palette, the feed of the 7.8 figure.
+    orbit = {"SS_ORBIT": "180,4.2,1.0", "SS_PAINT": "0.084214,0.126953,0.290196,0.1081119,0.1299619,0.290196,0.218224,0.420019,0.647059"}
     liv = render("rear_livery", 60, orbit, ["--slot", "8"])
     nol = render("rear_nolivery", 60, dict(orbit, SS_NO_LIVERY="1"), ["--slot", "8"])
     diff = float(np.abs(liv[600:780, 300:980] - nol[600:780, 300:980]).mean())

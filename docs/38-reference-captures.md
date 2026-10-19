@@ -91,7 +91,7 @@ Tags: `[film]` = `go.py` / `ref.sh film` frames with timestamps (640x400 reducti
 
 ### Follow-up (C1): the original's light on the airport
 
-- `[run]` Against the rest frame of A1 the port's sky, road and rail match the `midday` light rig (sky 51 92 95 against 45 96 97 in the original) and not the default `sunrise` (93 96 116); the selector of the time of day in the original was not found (docs/40 section 24.1). The body's navy comes from the exe's `pow(colour, 2.2)` on the palette (section 24.2).
+- Against the rest frame of A1 the port's sky, road and rail match the `midday` light rig (sky 51 92 95 against 45 96 97 in the original) and not the default `sunrise` (93 96 116); the selector of the time of day in the original was not found (docs/40 section 24.1). The body's navy comes from the exe's `pow(colour, 2.2)` on the palette (section 24.2).
 
 ## Comparison opportunities
 

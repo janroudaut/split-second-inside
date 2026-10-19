@@ -108,7 +108,7 @@ else:
 sh, st, lt, vis, rig = (rd(p) for p in ("ss/ss-scene/src/shadow.rs", "ss/ss-scene/src/state.rs", "ss/ss-scene/src/lighting.rs", "ss/ss-sandbox/src/visual.rs", "ss/ss-sandbox/src/rig.rs"))
 check("state.rs: shadow passes carry slope 2.5", "pub const SHADOW_SLOPE_BIAS: f32 = 2.5;" in st and "depth_bias: Some((0.0, SHADOW_SLOPE_BIAS))" in st)
 check("shadow.rs: receiver bias 3 texels plus the rig's bias0/1/2", "const RECEIVER_BIAS_TEXELS: f32 = 3.0;" in sh and "+ rig.bias[k]" in sh)
-check("the packing constant is the rig's Sigmoid offset in the light pass and the material constants", "ps[26] = [rig.packing" in lt and "r.light.packing" in vis and '"Lighting/Unlit", "Sigmoid offset"' in rig)
+check("the packing constant is the rig's Sigmoid offset in the light pass and the material constants", "ps[26] = [rig.packing" in lt and "r.light.packing" in vis and '"Lighting/Unlit", "Sigmoid offset"' in rig and "l.set_packing(" in vis and "pub fn set_packing" in rd("ss/ss-sandbox/src/powerplay.rs"))
 env = dict(os.environ, CARGO_TARGET_DIR=ss + "/target", CARGO_BUILD_JOBS="3", SS_GAME_DIR=GAME)
 r = subprocess.run(["cargo", "test", "--release", "-j", "3", "-p", "ss-scene", "-p", "ss-sandbox", "--lib", "--test", "lighting"], cwd=ss, env=env, capture_output=True, text=True)
 check("cargo test -p ss-scene -p ss-sandbox (lib, lighting) passes", r.returncode == 0, (r.stdout[-200:] + r.stderr[-200:]).replace("\n", " | "))

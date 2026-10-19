@@ -277,6 +277,13 @@ impl Layer {
         }
     }
 
+    /// Feeds the packing constant of the rig's lighting stage to every model of the layer (the layer is loaded before the rig is known to it).
+    pub fn set_packing(&self, k: f32) {
+        for d in self.draws.values().chain(self.placed.iter().map(|p| &p.draw)).chain(self.rest.iter().flat_map(|r| r.1.iter().map(|x| &x.1))) {
+            d.scene.set_engine_constant("sslighting_reflectionConstants", &[[k, 1.0, 0.0, 0.0]]);
+        }
+    }
+
     pub fn place(&self, queue: &wgpu::Queue, cam: &Camera) {
         for d in self.draws.values().chain(self.placed.iter().map(|p| &p.draw)).chain(self.rest.iter().flat_map(|r| r.1.iter().map(|x| &x.1))).filter(|d| d.visible) {
             d.scene.set_camera_model(queue, cam, &d.model);
