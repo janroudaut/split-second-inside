@@ -27,8 +27,9 @@
 </header>
 <div class="layout">
   <nav id="side" aria-label="Archives and entries">
-    <div id="sidehead" class="sidehead"></div>
+    <div id="sidehead" class="sidehead"><span id="sidecount"></span><button id="grouptype" class="sw" role="switch" aria-checked="false" title="List entries by type instead of by archive"><i></i>Group by type</button></div>
     <div id="tree" role="tree" aria-label="Archive tree"></div>
+    <div id="typetree" role="tree" aria-label="Entries by type" hidden></div>
     <div id="results" hidden></div>
   </nav>
   <main id="main" tabindex="-1">

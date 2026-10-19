@@ -3,20 +3,20 @@
   --accent: #c2410c; --accent-fg: #ffffff; --accent-soft: #fbe3d6; --sel: #cfe3ff; --ok: #2f7d32; --err: #b3261e;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   --f1: #fde7a8; --f2: #c9e8c4; --f3: #bfdcf7; --f4: #f2c9e6; --f5: #ffd3b8; --f6: #d6d0f5;
-  --check1: #ffffff; --check2: #e4e4e0;
+  --check1: #ffffff; --check2: #e4e4e0; --kbg: 90%; --kfg: 22%; --kbd: 66%;
 }
 :root[data-theme="dark"] {
   --bg: #151514; --panel: #1d1d1b; --panel2: #262624; --line: #3a3a36; --text: #e8e8e3; --muted: #9a9a92;
   --accent: #fb923c; --accent-fg: #1a1209; --accent-soft: #3a2314; --sel: #234a7a; --ok: #7bd17f; --err: #ff8a80;
   --f1: #6b5a1c; --f2: #2f5a2b; --f3: #24507a; --f4: #6b2f5b; --f5: #6b3b1f; --f6: #433a7a;
-  --check1: #2a2a28; --check2: #1f1f1d;
+  --check1: #2a2a28; --check2: #1f1f1d; --kbg: 22%; --kfg: 82%; --kbd: 38%;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #151514; --panel: #1d1d1b; --panel2: #262624; --line: #3a3a36; --text: #e8e8e3; --muted: #9a9a92;
     --accent: #fb923c; --accent-fg: #1a1209; --accent-soft: #3a2314; --sel: #234a7a; --ok: #7bd17f; --err: #ff8a80;
     --f1: #6b5a1c; --f2: #2f5a2b; --f3: #24507a; --f4: #6b2f5b; --f5: #6b3b1f; --f6: #433a7a;
-    --check1: #2a2a28; --check2: #1f1f1d;
+    --check1: #2a2a28; --check2: #1f1f1d; --kbg: 22%; --kfg: 82%; --kbd: 38%;
   }
 }
 * { box-sizing: border-box; }
@@ -37,7 +37,7 @@ input[type=search], select, input[type=text] { background: var(--bg); border: 1p
 .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .layout { flex: 1; display: flex; min-height: 0; }
 #side { width: 340px; flex: none; background: var(--panel); border-right: 1px solid var(--line); overflow: auto; font-size: 13px; }
-.sidehead { padding: 8px 12px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 2; }
+.sidehead { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; height: 34px; padding: 8px 12px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 2; }
 main { flex: 1; min-width: 0; overflow: auto; padding: 16px; }
 .only-narrow { display: none; }
 .node { display: flex; align-items: center; gap: 6px; padding: 3px 8px; cursor: pointer; border-radius: 4px; margin: 0 4px; white-space: nowrap; }
@@ -136,3 +136,18 @@ a { color: var(--accent); }
 .maplegend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: 12px; }
 .maplegend button { background: none; border: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; color: var(--text); }
 .mapinfo { color: var(--muted); font-size: 12px; margin: 6px 0; }
+
+/* open folders stay pinned under the header while their children scroll */
+.node[aria-expanded=true] { position: sticky; top: calc(34px + var(--d, 0) * 26px); z-index: calc(20 - var(--d, 0)); background: var(--panel); height: 26px; box-sizing: border-box; border-radius: 0; margin: 0; padding: 3px 12px; box-shadow: 0 1px 0 var(--line); }
+.node[aria-expanded=true]:hover { background: var(--panel2); }
+
+/* type colours: --kh hue and --ks saturation factor come from V.kindStyle */
+.kc { background: hsl(var(--kh) calc(var(--ks) * 60%) var(--kbg)); color: hsl(var(--kh) calc(var(--ks) * 55%) var(--kfg)); border-color: hsl(var(--kh) calc(var(--ks) * 40%) var(--kbd)); }
+.kcard { border-left: 5px solid hsl(var(--kh) calc(var(--ks) * 55%) 52%); }
+.sw { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 2px 0 2px 6px; cursor: pointer; font-size: 12px; color: var(--muted); }
+.sw i { width: 26px; height: 14px; border-radius: 7px; background: var(--line); position: relative; transition: background .15s; }
+.sw i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--panel); transition: transform .15s; }
+.sw[aria-checked=true] { color: var(--text); } .sw[aria-checked=true] i { background: var(--accent); } .sw[aria-checked=true] i::after { transform: translateX(12px); }
+.sw[disabled] { opacity: .4; cursor: default; }
+mark { background: var(--accent-soft); color: inherit; border-radius: 2px; text-decoration: underline var(--accent); }
+button.chip { cursor: copy; color: inherit; font: inherit; font-size: 12px; } button.chip:hover { border-color: var(--accent); }

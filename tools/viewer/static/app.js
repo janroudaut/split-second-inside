@@ -1,7 +1,7 @@
 "use strict";
 /* Split/Second data viewer: shell (routing, tree, search, hex, info). Previews live in previews.js. */
 const V = {
-  S: { ark: "", i: -1, tab: "", off: 0, sel: "", q: "", kind: "", grade: "", anon: "", scope: "", frames: "", view: "", mode: "", by: "", grp: "", mf: "", sz: "" },
+  S: { ark: "", i: -1, tab: "", off: 0, sel: "", q: "", kind: "", grade: "", anon: "", scope: "", frames: "", view: "", mode: "", by: "", grp: "", mf: "", sz: "", tree: "" },
   meta: null, archives: [], previews: {}, dirEls: {}, listCtx: [], seq: 0,
 };
 const $ = (s, r = document) => r.querySelector(s);
@@ -23,6 +23,13 @@ V.h = h; V.$ = $;
 const fmtSize = n => n < 1024 ? n + " B" : n < 1 << 20 ? (n / 1024).toFixed(1) + " KB" : n < 1 << 30 ? (n / (1 << 20)).toFixed(1) + " MB" : (n / (1 << 30)).toFixed(2) + " GB";
 const hex = (n, w = 8) => n.toString(16).padStart(w, "0");
 V.fmtSize = fmtSize; V.hex = hex;
+
+/* one hue per known type, shared by badges, chips, cards and the size map; hue 0 saturation 0 = neutral */
+const KIND_HUE = { r0108: 225, streamtex: 125, sxet: 185, stream: 28, irds: 275, txt: 48, xml: 72, rdhs: 320, cxf: 350, w57: 10, gfx: 160, fev: 250, tonic: 100, fsb: 298, lip: 205, bik: 0, cfg: 110 };
+const KIND_NEUTRAL = new Set(["bin", "empty"]);
+V.kindHue = k => { if (k in KIND_HUE) return KIND_HUE[k]; let x = 7; for (const c of String(k)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x % 360; };
+V.kindStyle = k => `--kh:${V.kindHue(k)};--ks:${KIND_NEUTRAL.has(k) ? 0 : 1}`;
+V.kindSat = k => KIND_NEUTRAL.has(k) ? 0 : 1;
 
 V.api = async function (path, params, kind = "json", signal) {
   const u = path + (params ? "?" + new URLSearchParams(params) : "");
@@ -50,7 +57,7 @@ V.copy = async text => {
 /* ---- routing: the hash is the whole state -------------------------------------------------------------------- */
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
-  const S = { ark: "", i: -1, tab: "", off: 0, sel: "", q: "", kind: "", grade: "", anon: "", scope: "", frames: "", view: "", mode: "", by: "", grp: "", mf: "", sz: "" };
+  const S = { ark: "", i: -1, tab: "", off: 0, sel: "", q: "", kind: "", grade: "", anon: "", scope: "", frames: "", view: "", mode: "", by: "", grp: "", mf: "", sz: "", tree: "" };
   for (const k of Object.keys(S)) if (p.has(k)) S[k] = p.get(k);
   S.i = p.has("i") ? parseInt(p.get("i"), 10) : -1;
   S.off = p.has("off") ? parseInt(p.get("off"), 10) || 0 : 0;
@@ -85,7 +92,7 @@ V.start = async function () {
   initTheme();
   try {
     const [arks, kinds] = await Promise.all([V.api("/api/archives"), V.api("/api/kinds")]);
-    V.archives = arks;
+    V.archives = arks; V.kinds = kinds;
     const ks = $("#kind"); kinds.forEach(k => ks.append(h("option", { value: k.kind, text: `${k.kind} (${k.count})${k.desc ? " - " + k.desc : ""}`, title: k.desc })));
     const sc = $("#scope"); arks.forEach(a => sc.append(h("option", { value: a.id, text: a.label || a.id })));
     buildStats(arks, kinds);
@@ -104,6 +111,7 @@ function buildStats(arks, kinds) {
     const c = h(f ? "button" : "div", { class: "stat" + (f ? " act" : ""), onclick: f || null }, h("b", { text: b }), h("span", { text: s }));
     if (tag) c.append(h("i", { class: "tag", text: tag }));
     if (spec) c._spec = spec;
+    if (spec?.kind) { c.classList.add("kcard"); c.style.cssText = V.kindStyle(spec.kind); }
     return c;
   };
   st.append(card("Size map", "treemap of archives and entries", () => V.go({ view: "map", ark: "", i: -1, grp: "" }), "opens the map"), card(real.length, "archives"), card(total.toLocaleString(), "entries"),
@@ -127,7 +135,7 @@ function dirNode(ark, dir, label, count, size) {
   const key = ark + "|" + dir;
   const kids = h("div", { class: "children", role: "group", hidden: true });
   const tw = h("span", { class: "twisty", text: "▸" });
-  const node = h("div", { class: "node", role: "treeitem", tabindex: "-1", "aria-expanded": "false", "data-key": key },
+  const node = h("div", { class: "node", role: "treeitem", tabindex: "-1", "aria-expanded": "false", "data-key": key, style: `--d:${dir ? dir.split("/").length : 0}` },
     tw, h("span", { class: "lbl", text: label, title: dir === "" ? ark : label }), h("span", { class: "cnt", text: dir === "" && size ? fmtSize(size) + " · " + count.toLocaleString() : count.toLocaleString() }));
   const wrap = h("div", {}, node, kids);
   const rec = { node, kids, wrap, loaded: false, open: false, ark, dir };
@@ -154,16 +162,18 @@ function dirNode(ark, dir, label, count, size) {
 function fileNode(ark, f) {
   const base = f.name ? f.name.split("/").pop() : f.hash;
   const n = h("div", { class: "node file" + (f.name ? "" : " anon"), role: "treeitem", tabindex: "-1", "data-ark": ark, "data-i": f.i, title: f.name || f.hash },
-    h("span", { class: "twisty" }), h("span", { class: "lbl", text: base }), h("span", { class: "badge", text: f.kind }));
+    h("span", { class: "twisty" }), h("span", { class: "lbl", text: base }), h("span", { class: "badge kc", style: V.kindStyle(f.kind), text: f.kind }));
   n.addEventListener("click", () => { document.body.classList.remove("menu-open"); V.go({ ark, i: f.i, off: 0, sel: "" }); });
   return n;
 }
 function treeKeys(e) {
-  const vis = [...$("#tree").querySelectorAll(".node")].filter(n => !n.closest("[hidden]"));
+  const vis = [...e.currentTarget.querySelectorAll(".node")].filter(n => !n.closest("[hidden]"));
   const cur = document.activeElement.closest(".node"); if (!cur) return;
   const k = vis.indexOf(cur);
   if (e.key === "ArrowDown") { (vis[k + 1] || cur).focus(); e.preventDefault(); }
   else if (e.key === "ArrowUp") { (vis[k - 1] || cur).focus(); e.preventDefault(); }
+  else if (e.key === "ArrowRight" && cur.toggle) { cur.toggle(true); e.preventDefault(); }
+  else if (e.key === "ArrowLeft" && cur.toggle) { cur.toggle(false); e.preventDefault(); }
   else if (e.key === "ArrowRight" && cur.dataset.key) { V.dirEls[cur.dataset.key].toggle(true); e.preventDefault(); }
   else if (e.key === "ArrowLeft" && cur.dataset.key) { V.dirEls[cur.dataset.key].toggle(false); e.preventDefault(); }
   else if (e.key === "Enter" || e.key === " ") { cur.click(); e.preventDefault(); }
@@ -182,11 +192,56 @@ async function reveal(ark, name) {
 function markSelected() {
   document.querySelectorAll('.node[aria-selected="true"]').forEach(n => n.removeAttribute("aria-selected"));
   const n = document.querySelector(`.node[data-ark="${CSS.escape(V.S.ark)}"][data-i="${V.S.i}"]`);
-  if (n) { n.setAttribute("aria-selected", "true"); n.scrollIntoView({ block: "nearest" }); }
+  if (n) {
+    let d = 0; for (let p = n.parentElement; p && p.id !== "side"; p = p.parentElement) if (p.classList.contains("children")) d++;
+    $("#side").style.scrollPaddingTop = 34 + d * 26 + 4 + "px";
+    n.setAttribute("aria-selected", "true"); n.scrollIntoView({ block: "nearest" });
+  }
 }
 
 /* ---- search -------------------------------------------------------------------------------------------------- */
 const filtering = S => !!(S.q || S.kind || S.grade || S.anon);
+function hl(text, q) {
+  const k = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  return k < 0 ? text : [text.slice(0, k), h("mark", { text: text.slice(k, k + q.length) }), text.slice(k + q.length)];
+}
+function resNode(x) {
+  const n = h("div", { class: "node res file" + (x.name ? "" : " anon"), role: "treeitem", tabindex: "-1", "data-ark": x.ark, "data-i": x.i },
+    h("span", { class: "lbl" }, hl(x.name || x.hash || "?", V.S.q), h("small", { class: "sub", text: `${x.ark} · #${x.i} · ${fmtSize(x.size)}${x.name && x.hash ? " · " + x.hash : ""}` })),
+    h("span", { class: "badge kc", style: V.kindStyle(x.kind), text: x.kind }));
+  n.addEventListener("click", () => { document.body.classList.remove("menu-open"); V.go({ ark: x.ark, i: x.i, off: 0, sel: "" }); });
+  return n;
+}
+/* "group by type" tree: one root per sniffed type, its entries listed through /api/search?kind= */
+function typeNode(k) {
+  const kids = h("div", { class: "children", role: "group", hidden: true });
+  const tw = h("span", { class: "twisty", text: "▸" });
+  const node = h("div", { class: "node", role: "treeitem", tabindex: "-1", "aria-expanded": "false", title: k.desc || k.kind },
+    tw, h("span", { class: "badge kc", style: V.kindStyle(k.kind), text: k.kind }), h("span", { class: "lbl muted", text: k.desc || "" }), h("span", { class: "cnt", text: k.count.toLocaleString() }));
+  let n = 0, open = false;
+  const more = async () => {
+    kids.querySelector(".more")?.remove();
+    const ld = h("div", { class: "loading", text: "Loading…" }); kids.append(ld);
+    try {
+      const r = await V.api("/api/search", { kind: k.kind, limit: 200, offset: n });
+      ld.remove(); r.hits.forEach(x => kids.append(resNode(x))); n += r.hits.length;
+      if (n < r.total) kids.append(h("button", { class: "btn more", text: `Show more (${(r.total - n).toLocaleString()} left)`, onclick: more }));
+      markSelected();
+    } catch (e) { ld.remove(); kids.append(h("div", { class: "err more", text: e.message })); }
+  };
+  node.toggle = force => {
+    open = force == null ? !open : force;
+    node.setAttribute("aria-expanded", open); tw.textContent = open ? "▾" : "▸"; kids.hidden = !open;
+    if (open && !n) more();
+  };
+  node.addEventListener("click", () => node.toggle());
+  return h("div", {}, node, kids);
+}
+function buildTypes() {
+  const t = $("#typetree"); if (t.firstChild) return;
+  V.kinds.forEach(k => t.append(typeNode(k)));
+  t.addEventListener("keydown", treeKeys);
+}
 async function runSearch(more) {
   const S = V.S, box = $("#results"), my = ++V.seq;
   if (!more) { box.textContent = ""; V.listCtx = []; V.searchTotal = 0; }
@@ -199,13 +254,10 @@ async function runSearch(more) {
   V.searchTotal = r.total;
   for (const x of r.hits) {
     V.listCtx.push({ ark: x.ark, i: x.i });
-    const n = h("div", { class: "node res file" + (x.name ? "" : " anon"), role: "treeitem", tabindex: "-1", "data-ark": x.ark, "data-i": x.i },
-      h("span", { class: "lbl" }, x.name || x.hash || "?", h("small", { class: "sub", text: `${x.ark} · #${x.i} · ${fmtSize(x.size)}${x.name && x.hash ? " · " + x.hash : ""}` })),
-      h("span", { class: "badge", text: x.kind }));
-    n.addEventListener("click", () => { document.body.classList.remove("menu-open"); V.go({ ark: x.ark, i: x.i, off: 0, sel: "" }); });
-    box.append(n);
+    box.append(resNode(x));
   }
-  $("#sidehead").textContent = `${r.total.toLocaleString()} match${r.total === 1 ? "" : "es"}` + (r.total > V.listCtx.length ? ` · showing ${V.listCtx.length}` : "");
+  if (!r.total) box.append(h("p", { class: "muted more", text: "No entry matches. Try fewer words, a hash prefix, or clear the filters (Esc)." }));
+  $("#sidecount").textContent = `${r.total.toLocaleString()} match${r.total === 1 ? "" : "es"}` + (r.total > V.listCtx.length ? ` · showing ${V.listCtx.length}` : "");
   box.querySelector(".more.btn")?.remove();
   if (r.total > V.listCtx.length) box.append(h("button", { class: "btn more", text: "Show more", onclick: () => runSearch(true) }));
   box.onkeydown = treeKeys;
@@ -219,11 +271,14 @@ V.apply = async function () {
   $("#q").value = S.q; $("#kind").value = S.kind; $("#grade").value = S.grade; $("#anon").checked = !!S.anon; $("#scope").value = S.scope;
   const f = filtering(S);
   markStats();
-  $("#results").hidden = !f; $("#tree").hidden = f;
+  const tt = S.tree === "type" && !f;
+  $("#results").hidden = !f; $("#tree").hidden = f || tt; $("#typetree").hidden = !tt;
+  const sw = $("#grouptype"); sw.setAttribute("aria-checked", S.tree === "type"); sw.disabled = f;
+  if (tt) buildTypes();
   if (f) {
     const key = [S.q, S.kind, S.grade, S.anon, S.scope].join("|");
     if (key !== lastSearchKey) { lastSearchKey = key; runSearch(false); } else markSelected();
-  } else { lastSearchKey = ""; $("#sidehead").textContent = `${V.archives.length} sources`; }
+  } else { lastSearchKey = ""; $("#sidecount").textContent = tt ? `${V.kinds.length} types` : `${V.archives.length} sources`; }
   $("#mapview").hidden = !(S.view === "map" && S.i < 0);
   if (S.view === "map" && S.i < 0) { $("#entry").hidden = true; $("#welcome").hidden = true; document.title = "Size map · Split/Second Data Viewer"; V.showMap(); return; }
   if (S.ark && S.i >= 0) await showEntry(); else { $("#entry").hidden = true; $("#welcome").hidden = false; document.title = "Split/Second Data Viewer"; }
@@ -251,8 +306,8 @@ async function showEntry() {
   const toMap = (patch) => () => V.go(Object.assign({ view: "map", i: -1, grp: "", tab: "", off: 0, sel: "" }, patch));
   cr.append(h("button", { onclick: toMap({ ark: "" }) }, "All archives"), ...V.pathCrumbs(m.ark, toMap, false), " › ", h("b", { text: `#${m.i}` }));
   const chips = $("#chips"); chips.textContent = "";
-  chips.append(h("span", { class: "chip", text: m.kind }), h("span", { class: "chip", text: fmtSize(m.size) }), h("span", { class: "chip", text: m.method }));
-  if (m.hash) chips.append(h("span", { class: "chip", text: m.hash }));
+  chips.append(h("span", { class: "chip kc", style: V.kindStyle(m.kind), text: m.kind }), h("span", { class: "chip", text: fmtSize(m.size) }), h("span", { class: "chip", text: m.method }));
+  if (m.hash) chips.append(h("button", { class: "chip", title: "Copy hash", onclick: () => V.copy(m.hash), text: m.hash }));
   chips.append(m.name ? h("span", { class: "chip good", text: m.grade ? "name grade " + m.grade : "name known" }) : h("span", { class: "chip anon", text: "anonymous" }));
   const hasPrev = V.neighbour(-1), hasNext = V.neighbour(1);
   $("#prev").disabled = !hasPrev; $("#next").disabled = !hasNext;
@@ -304,7 +359,7 @@ function renderInfo(panel, m) {
     ["Size", `${m.size.toLocaleString()} bytes (${fmtSize(m.size)})`], ["Stored", `${m.stored.toLocaleString()} bytes, ${m.method}`]];
   if (m.offset_in_archive != null) rows.push(["Offset in archive", "0x" + m.offset_in_archive.toString(16)]);
   if (m.grade) rows.push(["Name grade", `${m.grade}: ${m.grade_text || ""}`], ["Name group", m.group || "-"], ["Name method", m.name_method || "-"]);
-  panel.append(h("div", { class: "card" }, h("dl", { class: "kv" }, rows.flatMap(([k, v]) => [h("dt", { text: k }), h("dd", { text: v })]))));
+  panel.append(h("div", { class: "card" }, h("dl", { class: "kv" }, rows.flatMap(([k, v]) => [h("dt", { text: k }), h("dd", { text: v, title: "Click to copy", style: "cursor:copy", onclick: () => V.copy(String(v)) })]))));
   const acts = h("div", { class: "tool" },
     h("a", { class: "btn", href: `/api/raw?${new URLSearchParams({ ark: m.ark, i: m.i, all: 1 })}`, download: (m.name || m.hash || "entry").split("/").pop() }, "Download decoded bytes"),
     h("button", { class: "btn", onclick: () => V.copy(location.href) }, "Copy link to this view"));
@@ -433,6 +488,7 @@ function wireUi() {
     const n = bs[(k + (e.key === "ArrowRight" ? 1 : bs.length - 1)) % bs.length]; n.focus(); n.click();
   });
   $("#prev").addEventListener("click", () => V.step(-1)); $("#next").addEventListener("click", () => V.step(1));
+  $("#grouptype").addEventListener("click", () => V.go({ tree: V.S.tree === "type" ? "" : "type" }));
   $("#theme").addEventListener("click", toggleTheme);
   $("#mapbtn").addEventListener("click", () => V.go({ view: "map", i: -1, grp: "" }));
   $("#help").addEventListener("click", () => $("#helpdlg").showModal());

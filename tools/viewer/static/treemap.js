@@ -7,16 +7,9 @@
   let seq = 0, built = "", ui = null, ro = null;
 
   const dark = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  const colors = {};
-  const kindOrder = [];
   function kindColor(k) {
-    const key = k + dark();
-    if (!colors[key]) {
-      let x = kindOrder.indexOf(k);
-      if (x < 0) { x = 7; for (const c of k) x = (x * 31 + c.charCodeAt(0)) >>> 0; }
-      colors[key] = `hsl(${(x * 137.508) % 360} ${dark() ? 45 : 55}% ${dark() ? 36 : 70}%)`;
-    }
-    return colors[key];
+    const d = dark(), s = V.kindSat(k);
+    return `hsl(${V.kindHue(k)} ${s * (d ? 45 : 55)}% ${d ? 36 : 70}%)`;
   }
   const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
@@ -120,7 +113,7 @@
       try { d = cache[S.ark] || (cache[S.ark] = await V.api("/api/map", { ark: S.ark })); } catch (e) { if (my === seq) { box.textContent = ""; box.append(h("p", { class: "err", text: e.message })); } return; }
       if (my !== seq) return;
       box.textContent = "";
-      for (const k of d.kinds) if (!kindOrder.includes(k)) { kindOrder.push(k); for (const key of Object.keys(colors)) delete colors[key]; }
+     
     }
     const mode = S.ark && S.mode === "lin" ? "lin" : "tree", by = S.by === "dir" ? "dir" : "kind", sz = S.sz === "real" ? "real" : "stored";
     const leaves = leavesOf({ ...S, sz }, d);

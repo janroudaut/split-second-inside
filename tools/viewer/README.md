@@ -56,7 +56,7 @@ All routes are `GET`. `ark` is an archive id relative to `data/` (`resident.ark`
 
 ## URLs
 
-Every view has its own URL, for example `#ark=resident.ark&i=6&tab=hex&off=0&sel=16-20` (entry 6, hex tab, bytes 16 to 20 selected). Search state is in the same hash (`q`, `kind`, `grade`, `anon`, `scope`; map: `view=map`, `mode=lin`, `by=dir`, `sz=real`, `grp`, `mf`), so the browser's back and forward buttons walk through the views.
+Every view has its own URL, for example `#ark=resident.ark&i=6&tab=hex&off=0&sel=16-20` (entry 6, hex tab, bytes 16 to 20 selected). Search state is in the same hash (`q`, `kind`, `grade`, `anon`, `scope`; `tree=type` groups the sidebar by type; map: `view=map`, `mode=lin`, `by=dir`, `sz=real`, `grp`, `mf`), so the browser's back and forward buttons walk through the views.
 
 ## Keys
 

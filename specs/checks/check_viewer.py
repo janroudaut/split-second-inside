@@ -193,6 +193,10 @@ try:
     check("size map of an unknown archive and of @install give 404", get("/api/map?ark=nope.ark")[0] == 404 and get("/api/map?ark=@install")[0] == 404)
     html = open(os.path.join(VIEW, "static/index.html")).read()
     check("the page loads treemap.js and has the map container", 'src="treemap.js"' in html and 'id="mapview"' in html)
+    kinds = [k["kind"] for k in get("/api/kinds")[1]]
+    appjs = open(os.path.join(VIEW, "static/app.js")).read()
+    hued = set(re.findall(r"(\w+): \d+", re.search(r"const KIND_HUE = \{(.*?)\}", appjs).group(1))) | {"bin", "empty"}
+    check("every sniffed type has a fixed colour in app.js (badges, chips and size map share it)", kinds and set(kinds) <= hued, sorted(set(kinds) - hued))
 
     # docs
     rd = lambda p: open(os.path.join(ROOT, p)).read()

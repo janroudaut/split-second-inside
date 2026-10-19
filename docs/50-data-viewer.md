@@ -50,6 +50,8 @@ flowchart LR
 - **Search**: name or hash substring, type, anonymous only, name grade (A exe string or rule, B derived, C template, L legacy table, T archive name table), one archive or all. The result list replaces the tree and supports the same navigation keys.
 - **Entry header**: type, size, compression method (`stored` or `LZSS`), hash, grade or "anonymous", previous and next buttons.
 - **Preview**, **Hex**, **Info** tabs. The hex tab pages 4 KiB at a time over a range request, highlights decoded fields in six colours with a legend of the fields on the page, selects bytes by click, drag or shift-click (offset, u8 to u32, i32 and f32 shown, copy as hex, text or link) and jumps to an offset. The Info tab lists every decoded field (a click opens it in the hex tab), the same hash in other archives and, for anonymous entries, clues.
+- **Sidebar tree**: open folders stay pinned under the `N sources` header while their children scroll, stacked by depth, so the path to the visible rows is always in view; the selected entry is scrolled into view below the pinned headers. The `Group by type` switch (keyboard accessible, URL `tree=type`) replaces the archive tree by one root per sniffed type (count, description), each listing its entries page by page through `/api/search?kind=`. Search results highlight the matched text and an empty result says so.
+- **Type colours**: every type has one fixed hue (`KIND_HUE` in `static/app.js`; `bin` and `empty` are neutral, unknown types get a hash-derived hue), used by the badges of the tree and of the results, the type chip of an entry, the left edge of the home page type cards and the blocks and legend of the size map, in both themes (lightness set by the `--kbg`, `--kfg`, `--kbd` tokens, light text on dark chips and the reverse). The colour of a type no longer depends on the archive. The hash chip of an entry and the values of the Info tab copy on click.
 - **Size map** (`Map` button, key `m`, or the first card of the home page): a treemap of the `.ark` files of the install, grouped by folder, area = file size; a click on an archive opens its map. Inside an archive the entries are drawn with area proportional to the stored size (or the decoded size, switch `Stored` / `Decoded`), grouped **by type** or **by folder** (resolved name; entries without a name sit in `anonymous`), coloured by type. A click on a group drills into it (breadcrumb above the map, one URL per level), a click on an entry opens it in the Preview / Hex / Info view, and hovering shows name, type, index, offset and sizes. The filter box dims every block that does not match a name, hash or type (the legend entries set it too) and reports the match count and size. `Linear map` switches to the file laid out from offset 0 in rows (each row covers `size / rows` bytes, 0x-offset at the left): one coloured span per entry, uncovered bytes (the table, padding, unreferenced data) left as the background, hover and click resolve the entry under the pointer by offset; the header line counts the gaps and their total. The layout (squarified) is computed in `static/treemap.js` on a canvas from `/api/map` (column arrays of the table) and `/api/archives`; a 6,851-entry archive redraws in about 50 ms.
 - State lives in the URL hash, so links, reloads and the back and forward buttons work; the theme follows the system and can be toggled; below 800 px the tree becomes a drawer.
 
@@ -64,6 +66,10 @@ flowchart LR
 | `xml`, `txt` | text |
 
 ![size map of resident.ark by type](viewer/map-treemap.png)
+
+![sidebar grouped by type](viewer/tree-by-type.png)
+
+![sticky tree headers](viewer/tree-sticky.png)
 
 ![size map by folder](viewer/map-folders.png)
 
