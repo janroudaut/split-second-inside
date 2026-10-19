@@ -116,7 +116,8 @@ flowchart TB
 - Which bodies the exe's list holds at the start of a race **[?]**. The list has the layout `0x7a7730` fills (a count word at `+0x400`, up to 256 pointers, from the vehicle manager `0xd82554`), nothing found
   says whether the cars waiting on the grid are in it, nor that the car's own body is excluded. With every car in it (the sandbox), the side-by-side start produces the effects of section 5.
 - Drift, hold-formation and turn-around actions; the other states of the stuck monitor; the per-level `AI_<level>.params`. The powerplay action is section 5c.
-- The speed multiplier curve of the skill (`veh+0x114`) has no consumer in `ss-driving`: it scales the destination speed here **[inf]**.
+- The speed multiplier curve of the skill acts in the sandbox as the engine's `veh+0x548` for every AI car (F23, section 6b, **[obs]** in the exe). The older scaling of the destination speed by the
+  same curve stays, so the sandbox applies the curve twice **[inf]**; no such scaling of the target speed was found in the exe **[?]**, and removing it changes the pace of every car (section 6b).
 - Seeds of the shared generator are the constructor defaults **[inf]**; the powerplay starter draws from the same object (`0xd11b64`, docs/46 section 5.12).
 
 ## 5. Measured: AI cars alone, one lap, 8 cars
@@ -193,6 +194,24 @@ Not done, in addition to section 4: the exe's order of the starter against the p
 
 - Fixed: `World::step` did not return with a car at rest on downtown (step 238) and airport_test_03 (within 20 steps). Cause: in `ss-physics` `epa` (`gjk.rs`), a degenerate hull-cylinder pair left the horizon of the polytope open, so the face count multiplied at every iteration (4 faces at iteration 0, 10^3 at 23, 7 x 10^5 at 45; each pass is quadratic in it). Bisect between `6837e96` (good) and `9329c02`: first bad commit in {`ca7a4c7`, `311c328`, `0b82d34`} (the intermediate commits do not build for the probe), that is the R3 integration step changing the poses that reach the pair; the EPA code itself dates from the crate's first commit. `EPA_MAX_FACES` (1024) now ends the expansion with the best face so far; a healthy run holds a few hundred. Regression test `rest_ticks_return` (60 ticks at rest on airport_test_03 under a 300 s watchdog), `check_physics_crate.py`. The replay TSVs (`replay`, `race-replay`) differ from the pre-R3 baselines from tick 26 / 16 (last digit of a quaternion component), before the first cap hit at step 238: that drift is the R3 integration step, not this change, and the baselines predate it. `native_replay` is written by `ss-native` and was not regenerated.
 - The ground diagnostic (`ground_under_the_lane` test): 15 to 60 links per track have no ground in the physics world; the standing powerplay systems close part of them (section 5b).
+
+## 6b. F23: the engine speed factor of the AI cars
+
+- **[obs]** `0x4bee50` stores `curve(skill)` at `veh+0x548` for a car that is not a local human's, and `veh+0x548` divides the wheel speed given to the engine's acceleration curve (docs/30 section 4, docs/38 A22). `ss-ai` carries `DifficultySetting::engine_speed_factor`; `ss-sandbox::ai::Ai::update` writes it into `car.sim.f.v548` of every AI car before the car's step, from the pilot's current skill (0.6 to 1.0 in the default file). The player's car, driven by the pilot or by the user, keeps 1.0. Nothing changes without `--ai`.
+- **[obs]** Golden rows: `tools/vehicle/golden_aifactor.py` replays `0x579220` (400 rows: 2 to 16 samples, scale, arguments below, inside and above the range) and the tail of `0x4bee50` from `0x4bef56` to the store (600 rows: skill from -inf to inf, human flag, `+0x169e`, component replacement) in `tools/vehicle/emu.py`; `ss/ss-ai/tests/speed_factor.rs` compares every output bit for bit.
+- **[obs]** Replays of the default path: `race-replay.tsv` (700 ticks, 19 columns) and a 720-tick `--replay` of the truck on airport_test_03 are byte-identical before and after.
+- **[obs]** AI-only races (`probe`, skill 0.8, `001Default`, rubber banding on, one lap, 8 cars, release), first / last finisher and mean lap of the finishers, in seconds; "factor" is this change, "factor without target scaling" is the change with the destination-speed scaling removed:
+
+| Level (subtrack a) | Before | Factor | Factor without target scaling |
+|---|---|---|---|
+| graveyard | 110.1 / 121.7, mean 116.3, 3 respawns | 110.1 / 121.9, mean 116.3, 3 | 100.0 / 130.1, mean 110.4, 8 |
+| docks | 116.9 / 133.1, mean 125.9, 1 | 116.8 / 129.1, mean 124.5, 1 | 97.8 / 110.5, mean 104.1, 0 |
+| nem_downtown | 51.4 / 60.8, mean 56.0, 0 | 51.4 / 59.9, mean 55.6, 0 | 47.7 / 66.0, mean 52.7, 1 |
+| nem_training | 45.2 / 60.8, mean 50.8, 3 | 46.2 / 61.0, mean 51.1, 2 | 44.0 / 62.3, mean 53.3, 6 |
+
+- **[obs]** With the target scaling kept, the factor moves the first finisher by at most 1.0 s and the mean lap by at most 1.4 s, and reorders the pack (the finishing order differs on all four circuits). Without it every car is faster on the open tracks (docks mean 104.1 s against 125.9 s) and the stuck monitor fires more (graveyard 8 respawns, nem_training 6): the target scaling is what holds the sandbox's pace today. The factor alone therefore does not show the harder low-speed acceleration at 0.6 as a pace change; a pace comparison needs the exe's own target speed, which is unknown **[?]**. No AI-only timing of the original exists to arbitrate.
+- **[?]** The component replacement of `0x4bf008` (slot `0xd02928`, flag `+4`) has no source in the sandbox; the network condition behind `0xab8b50` is not modelled (every sandbox AI car is a non-human).
+- Check `specs/checks/check_f23_ai_speed_factor.py`.
 
 ## 7. Mistakes (also in the R4b report)
 

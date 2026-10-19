@@ -113,8 +113,11 @@ Skill is a float in `[0, 1]` stored in the player (`+0x24`). [obs] `0x4bee50` co
 `veh+0x548` to `veh+0x114` (`0x8c1a64..0x8c1a79`). The factor stays 1.0 when `0x78e270(i) != -1` or `0xab8b50()` is true (a car owned
 by a local human or a condition of the network layer [?]); the skill itself is read as 1.0 for cars with `+0x169e` set, and a component
 (`0xd02928` slot, flag `+4`) can replace the factor by its own `+0x18` (`0x4bf021`). **This is a fourth channel besides steering,
-throttle and brake**: a speed factor between 0.6 and 1.0 in the default file, flat 1.0 in the hardest. [?] Where `veh+0x114` is consumed
-belongs to ss-vehicle.
+throttle and brake**: a speed factor between 0.6 and 1.0 in the default file, flat 1.0 in the hardest. [obs] `veh+0x548` is the divisor of the wheel-speed argument of the engine's acceleration curve (`ss-vehicle` `engine.rs`, `speed_scale`).
+F23 ports the store of `0x4bee50` as `DifficultySetting::engine_speed_factor` (human 1.0; otherwise the speed-multiplier curve at the skill clamped to `[0, 1]`,
+the skill read as 1.0 when `veh+0x169e` is set, the component replacement as an optional input that the sandbox leaves empty [?]); the sandbox applies it to its
+AI cars every tick. It matches the exe bit for bit on 600 golden rows (`specs/data/vehicle-golden-ai-speed-factor.tsv`), and the curve evaluator `0x579220` on 400
+(`vehicle-golden-ai-curve.tsv`), docs/44 section 6b.
 
 **Initial skill** (`0x51c990` -> `0x78d0e0`): the sum, in `addss` order, of the profile term, the event term, the vehicle term and the
 track-circuit term (logged as "DCB Player Profile", "DCB Modifier Event", "DCB Modifier Vehicle", "Track Circuit DCB Modifier"). The
