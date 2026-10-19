@@ -100,11 +100,21 @@ function buildStats(arks, kinds) {
   const real = arks.filter(a => !a.id.startsWith("@"));
   const total = real.reduce((s, a) => s + a.entries, 0), named = real.reduce((s, a) => s + a.named, 0);
   const st = $("#stats");
-  const card = (b, s, f) => h("button", { class: "stat", onclick: f }, h("b", { text: b }), h("span", { text: s }));
-  st.append(card("Size map", "treemap of archives and entries", () => V.go({ view: "map", ark: "", i: -1, grp: "" })), card(real.length, "archives", () => { }), card(total.toLocaleString(), "entries", () => { }),
-    card(named.toLocaleString(), "with a resolved name", () => { }),
-    card((total - named).toLocaleString(), "anonymous (show)", () => V.go({ anon: "1", q: "", i: -1, ark: "" })));
-  kinds.slice(0, 8).forEach(k => st.append(card(k.count.toLocaleString(), k.kind, () => V.go({ kind: k.kind, q: "", anon: "", i: -1, ark: "" }))));
+  const card = (b, s, f, tag, spec) => {
+    const c = h(f ? "button" : "div", { class: "stat" + (f ? " act" : ""), onclick: f || null }, h("b", { text: b }), h("span", { text: s }));
+    if (tag) c.append(h("i", { class: "tag", text: tag }));
+    if (spec) c._spec = spec;
+    return c;
+  };
+  st.append(card("Size map", "treemap of archives and entries", () => V.go({ view: "map", ark: "", i: -1, grp: "" }), "opens the map"), card(real.length, "archives"), card(total.toLocaleString(), "entries"),
+    card(named.toLocaleString(), "with a resolved name"),
+    card((total - named).toLocaleString(), "anonymous", () => V.go({ anon: "1", q: "", i: -1, ark: "" }), "filter", { anon: "1" }));
+  kinds.slice(0, 8).forEach(k => st.append(card(k.count.toLocaleString(), k.kind, () => V.go({ kind: k.kind, q: "", anon: "", i: -1, ark: "" }), "filter", { kind: k.kind })));
+  if (V.S) markStats();
+}
+function markStats() {
+  const S = V.S;
+  for (const c of $("#stats").children) if (c._spec) c.classList.toggle("on", Object.entries(c._spec).every(([k, v]) => S[k] === v));
 }
 
 /* ---- tree ---------------------------------------------------------------------------------------------------- */
@@ -208,6 +218,7 @@ V.apply = async function () {
   const S = V.S = readHash();
   $("#q").value = S.q; $("#kind").value = S.kind; $("#grade").value = S.grade; $("#anon").checked = !!S.anon; $("#scope").value = S.scope;
   const f = filtering(S);
+  markStats();
   $("#results").hidden = !f; $("#tree").hidden = f;
   if (f) {
     const key = [S.q, S.kind, S.grade, S.anon, S.scope].join("|");
