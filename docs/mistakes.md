@@ -900,3 +900,10 @@ Chronological. Format: *what happened → cause → fix*.
 759. **F23 golden for 0x4bee50 first returned an unchanged `veh+0x548`**: the pointer cell read at 0x4befe6 was filled with garbage, but the function overwrites its saved `veh` pointer with that cell's content; the cell now holds `VEH`.
 760. **F23 first check had the end of 0x579220 at 0x57929F instead of 0x5792A1**: fixed on the first run.
 761. **F23 first planned to remove the sandbox destination-speed scaling as the 'faithful' reading (F23)**: measured, reverted (stuck-car respawns up to 8 on graveyard); the curve is currently applied twice (placeholder in ss-sandbox ai.rs line 189 plus the exe factor); both variants in docs/44 section 6b.
+762. **The Nemesis audio manager taken for the opponents' (G23)**: `0x838f10` formats `%s/Tonic/%s` with `Muscle_xx` names (battle car, truck, helicopter); opponents go through `0x7f30c0`, StartCar `0x7f1a50`, constructor `0x85c170`, controller `0x840160`.
+763. **Hook arguments read one word too far (G23)**: the interpreter pops the return address before the hook; read at `[esp]`.
+764. **`fld st(1)` taken for an 80-bit load (G23)**: handler limited to memory operands; distance rows 0 and 60 m no longer stop.
+765. **Assumed all 22 table names have a CPU project (G23)**: `Truck_07` has none in resident.ark (21 of 22); silence of that car is [inf].
+766. **Speed test compared different windows of the loop (G23)**: recording level varies; one director per case, same portion.
+767. **Creation check demanded three immediate pushes (G23)**: the third goes through a zero register; the check verifies the call sequence.
+768. **docs/42 section 9.2 said picks depend on all draws while the check said the opposite (G23)**: picks are deterministic; corrected.
