@@ -137,7 +137,7 @@ flowchart LR
            u32 pre   u32 subtrack mask }
 ```
 
-**[obs]** 340 models in 6 files (86 in docks). The floats are big-endian while the integers are little-endian (the file keeps the byte order of a console exporter **[inf]**). `pre` is 1 for `_mpr`/`_pre` models (visible before the powerplay), 0 for `_mpo`/`post` (340 of 340). The mask has bit i for subtrack `a + i`; bits of subtracks that do not ship occur (graveyard has masks 4 to 6), so it is a subtrack bit set of the authoring data, not bounded by the shipped subtracks. The authored name ends in `.cat` (the asset); the archive entry `<stem>.model` resolves for few records (section 4.8).
+**[obs]** 340 models in 6 files (86 in docks). The floats are big-endian while the integers are little-endian (the file keeps the byte order of a console exporter **[inf]**). `pre` is 1 for `_mpr`/`_pre` models (visible before the powerplay), 0 for `_mpo`/`post` (340 of 340). The mask has bit i for subtrack `a + i`; bits of subtracks that do not ship occur (graveyard has masks 4 to 6), so it is a subtrack bit set of the authoring data, not bounded by the shipped subtracks. The authored name ends in `.cat` (the asset); the archive entry `<stem>.model` resolves for few records (section 4.8); `<stem><k>.model`, `k` the light rig index, resolves 223 more (docs/46 section 5.9).
 
 ### 4.6 Timelines
 
