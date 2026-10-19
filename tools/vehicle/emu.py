@@ -567,7 +567,7 @@ class Emu:
             elif base == "fmul":
                 r = a * b
             else:
-                r = (a / b) if b != 0 else (math.copysign(math.inf, a) if a != 0 else math.nan)
+                r = (a / b) if b != 0 else (math.copysign(math.inf, a) * math.copysign(1, b) if a != 0 and a == a else math.nan)
             self.st[dest] = f32(r)
             if pop:
                 self.fpop()

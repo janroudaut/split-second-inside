@@ -5,6 +5,7 @@
 //! Ported here: the first pass over the accumulators, the sweep loop, the end-of-step pass of the three accumulator kinds (full, keyframed or fixed, character). The row
 //! handlers are in [`rows`](self) as far as `rows_done` in docs/25 section 16.4 says.
 
+use crate::hksolve_joint as joint;
 use crate::island::{Acc, SolverInfo, RESET_VEC};
 
 /// `0xd7a680`: four words no code of the exe writes (BSS, so zero **[inf]**), added to the linear velocities of the keyframed and character accumulators at the end of a
@@ -95,7 +96,11 @@ fn blend(a: &mut Acc, k: f32, last: bool, scale: f32, lin_add: [f32; 4]) {
 /// Number of result floats an element of each type advances the cursor by (the byte table at `0xd2f590`; 255 for the types that never occur).
 pub const RESULT_COUNT: [u8; 29] = [255, 255, 255, 255, 255, 1, 1, 1, 2, 3, 1, 1, 1, 2, 3, 1, 1, 1, 1, 2, 2, 3, 4, 0, 0, 255, 255, 255, 255];
 
-fn ef(s: &[u8], p: usize, k: usize) -> f32 {
+fn ew(s: &[u8], p: usize, k: usize) -> u32 {
+    u32::from_le_bytes([s[p + 4 * k], s[p + 4 * k + 1], s[p + 4 * k + 2], s[p + 4 * k + 3]])
+}
+
+pub(crate) fn ef(s: &[u8], p: usize, k: usize) -> f32 {
     f32::from_le_bytes([s[p + 4 * k], s[p + 4 * k + 1], s[p + 4 * k + 2], s[p + 4 * k + 3]])
 }
 
@@ -258,7 +263,7 @@ fn row_normal(accs: &mut [Acc], (a, b): (usize, usize), s: &[u8], p: usize, res:
 }
 
 /// One sweep over the stream (`0x6bf5e0`): a header (type 1) selects the pair of accumulators, the elements follow, type 0 ends the sweep.
-fn sweep(accs: &mut [Acc], stream: &[u8], res: &mut [f32]) {
+fn sweep(si: &SolverInfo, step: usize, accs: &mut [Acc], stream: &[u8], res: &mut [f32]) {
     let (mut p, mut r) = (0usize, 0usize);
     let mut pair = (0usize, 0usize);
     if stream[0] == 0 {
@@ -295,6 +300,46 @@ fn sweep(accs: &mut [Acc], stream: &[u8], res: &mut [f32]) {
                 p += 0x90;
                 r += RESULT_COUNT[ty as usize] as usize;
             }
+            5..=14 => {
+                match ty {
+                    5 => joint::row_5(accs, pair, stream, p, res, r, si),
+                    6 => joint::row_6(accs, pair, stream, p, res, r, si),
+                    7 => joint::row_7(accs, pair, stream, p, res, r, si),
+                    8 => joint::row_8(accs, pair, stream, p, res, r, si),
+                    9 => joint::row_9(accs, pair, stream, p, res, r, si),
+                    10 => joint::row_10(accs, pair, stream, p, res, r, si),
+                    11 => joint::row_11(accs, pair, stream, p, res, r, si),
+                    12 => joint::row_12(accs, pair, stream, p, res, r, si),
+                    13 => joint::row_13(accs, pair, stream, p, res, r, si),
+                    _ => joint::row_14(accs, pair, stream, p, res, r, si),
+                }
+                p += crate::export::ELEMENT_SIZE[ty as usize] as usize;
+                r += RESULT_COUNT[ty as usize] as usize;
+            }
+            23 => {
+                for (k, off) in [0x30, 0x34, 0x38, 0x3c].into_iter().enumerate() {
+                    accs[pair.0].set(off, ef(stream, p, k));
+                    accs[pair.1].set(off, ef(stream, p, 4 + k));
+                }
+                p += 0x20;
+            }
+            24 => {
+                let sel = if ew(stream, p, 4) != 0 { pair.1 } else { pair.0 };
+                let sc = si.f(0x30) * step as f32;
+                let w = [ef(stream, p, 0), ef(stream, p, 1), ef(stream, p, 2), ef(stream, p, 3)];
+                let kick = [w[0] * sc, sc * w[1], w[2] * sc, sc * w[3]];
+                let a = &mut accs[sel];
+                for k in 0..4 {
+                    a.set(0x10 + 4 * k, w[k] + a.f(0x10 + 4 * k));
+                }
+                for k in 0..4 {
+                    a.set(0x10 + 4 * k, kick[k] + a.f(0x10 + 4 * k));
+                }
+                for k in 0..4 {
+                    a.set(0x40 + 4 * k, kick[k] + a.f(0x40 + 4 * k));
+                }
+                p += 0x20;
+            }
             _ => panic!("element type {ty:#x}: not ported"),
         }
     }
@@ -329,7 +374,7 @@ pub fn solve(si: &SolverInfo, accs: &mut [Acc], stream: &[u8], res: &mut [f32]) 
     let k = si.f(0x30);
     for step in 0..steps {
         for _ in 0..micro.max(1) {
-            sweep(accs, stream, res);
+            sweep(si, step as usize, accs, stream, res);
         }
         let last = step == steps - 1;
         for a in accs.iter_mut() {
@@ -433,7 +478,20 @@ mod tests {
 
     #[test]
     fn rows_replay_the_executable() {
-        let text = include_str!("../../../specs/data/vehicle-golden-solve-rows.tsv");
+        replay_rows(include_str!("../../../specs/data/vehicle-golden-solve-rows.tsv"));
+    }
+
+    #[test]
+    fn joint_rows_replay_the_executable() {
+        replay_rows(include_str!("../../../specs/data/vehicle-golden-solve-joints.tsv"));
+    }
+
+    #[test]
+    fn step_rows_replay_the_executable() {
+        replay_rows(include_str!("../../../specs/data/vehicle-golden-solve-steps.tsv"));
+    }
+
+    fn replay_rows(text: &str) {
         let mut bad = 0;
         let mut applied = 0;
         for (n, l) in text.lines().enumerate() {

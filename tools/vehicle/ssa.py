@@ -64,6 +64,12 @@ E.f32 = f32
 _orig_sqrt, _orig_sin, _orig_cos, _orig_atan2 = math.sqrt, math.sin, math.cos, math.atan2
 
 
+class NeedDecision(RuntimeError):
+    def __init__(self, a, b):
+        super().__init__("branch needs a --path decision: compare %s ? %s" % (show(lift(a)), show(lift(b))))
+        self.a, self.b = lift(a), lift(b)
+
+
 class SymEmu(E.Emu):
     def __init__(self, regions, path=()):
         super().__init__()
@@ -118,23 +124,62 @@ class SymEmu(E.Emu):
     def fcmp(self, a, b):
         if isinstance(a, Ex) or isinstance(b, Ex):
             if not self.path:
-                raise RuntimeError("branch needs a --path decision: compare %s ? %s" % (show(lift(a)), show(lift(b))))
+                raise NeedDecision(a, b)
             d = self.path.pop(0)
             self.decisions.append((show(lift(a)), show(lift(b)), d))
+            self.__dict__.setdefault("dec_ex", []).append((lift(a), lift(b), d))
             # decision d=1 means the *fall-through-or-taken* is chosen by the caller of the jcc; encode as an ordering
             if d == 0:
                 self.zf = self.pf = self.cf = 0     # a > b
             elif d == 1:
                 self.zf = self.pf = 0               # a < b
                 self.cf = 1
-            else:
+            elif d == 2:
                 self.zf = 1
                 self.pf = self.cf = 0
+            else:                                   # unordered
+                self.zf = self.pf = self.cf = 1
             return
         super().fcmp(a, b)
 
+    def _int_mov(self, i):
+        """32-bit `mov` between registers and symbolic float cells keeps the cell symbolic (register copies of a float: the solver copies accumulator words that way)."""
+        rs = self.__dict__.setdefault("_rsym", {})
+        o = i.operands
+        if len(o) != 2 or o[0].size != 4:
+            return False
+        d, s = o
+        if d.type == E.X.X86_OP_REG and s.type == E.X.X86_OP_MEM:
+            a = self.ea(s)
+            nm = self.md.reg_name(d.reg)
+            if a in self.sym or self.region_of(a):
+                rs[nm] = self.rf(a)
+            else:
+                rs.pop(nm, None)
+            return False  # still execute the concrete load
+        if d.type == E.X.X86_OP_MEM and s.type == E.X.X86_OP_REG:
+            nm = self.md.reg_name(s.reg)
+            a = self.ea(d)
+            if nm in rs:
+                self.wf(a, rs[nm])
+            else:
+                self.sym.pop(a, None)
+            return False
+        if d.type == E.X.X86_OP_REG and s.type == E.X.X86_OP_REG:
+            nm, sn = self.md.reg_name(d.reg), self.md.reg_name(s.reg)
+            if sn in rs:
+                rs[nm] = rs[sn]
+            else:
+                rs.pop(nm, None)
+        return False
+
     def step(self, i, eip):
         mn = i.mnemonic
+        rs = self.__dict__.setdefault("_rsym", {})
+        if mn == "mov":
+            self._int_mov(i)
+        elif rs and i.operands and i.operands[0].type == E.X.X86_OP_REG and mn not in ("cmp", "test", "push"):
+            rs.pop(self.md.reg_name(i.operands[0].reg), None)
         # xmm register copies (movaps/movss reg,reg) keep symbolic lane 0
         if mn in ("movaps", "movss", "movups") and len(i.operands) == 2 and all(o.type == E.X.X86_OP_REG for o in i.operands):
             d, s = (self.md.reg_name(o.reg) for o in i.operands)

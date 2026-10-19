@@ -340,6 +340,8 @@ def _row_case(r, tys):
         vals = _elem(r, ty)
         raw = bytearray(b"".join(struct.pack("<f", x) for x in vals))
         raw[0] = ty
+        if ty == 24:
+            raw[0x10:0x14] = r.choice([0, 1]).to_bytes(4, "little")  # the accumulator selector is a 0 / 1 flag
         stream += raw
         inp.append(("el%d" % n, [int.from_bytes(raw[k:k + 4], "little") for k in range(0, len(raw), 4)]))
     stream += bytes(16)

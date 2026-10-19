@@ -16,6 +16,7 @@ pub mod filter;
 pub mod gjk;
 pub mod havok_key;
 pub mod hksolve;
+pub mod hksolve_joint;
 pub mod island;
 pub mod jacobian;
 pub mod math;
