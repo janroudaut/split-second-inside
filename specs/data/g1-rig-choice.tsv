@@ -1,0 +1,94 @@
+episode	event	type	game_mode	level	subtrack	rig_requested	line_index	rig_chosen	first_line_rig	same_as_first_line
+1	1	Qualifier	QuickRace	airport_test_03	A	midday	1	midday	sunrise	no
+1	2	Qualifier	QuickRace	downtown	A	midday	0	midday	midday	yes
+1	3	Qualifier	Elimination	downtown	C	sunrise	2	sunrise	sunrise	yes
+1	4	Qualifier	Elimination	downtown	A	sunset_02	3	sunset_02	midday	no
+1	5	Extra	TimeTrial	airport_test_03	A	sunrise	0	sunrise	sunrise	yes
+1	6	Championship	ChampRace	downtown	C	midday_03	5	midday_03	sunrise	no
+2	1	Qualifier	QuickRace	docks	C	midday_03	5	midday_03	sunset	no
+2	2	Qualifier	QuickRace	docks	B	midday_02	4	midday_02	sunrise	no
+2	3	Qualifier	HelicopterSurvival	airport_test_03	A	sunrise	0	sunrise	sunrise	yes
+2	4	Qualifier	Elimination	docks	B	sunrise	1	sunrise	sunrise	yes
+2	5	Extra	HelicopterSurvival	docks	C	sunset	2	sunset	sunset	yes
+2	6	Championship	ChampRace	airport_test_03	A	midday	1	midday	sunrise	no
+3	1	Qualifier	QuickRace	graveyard	B	midday_02	3	midday_02	sunset	no
+3	2	Qualifier	Nemesis	nem_storm	A	midday_v02	0	midday_v02	midday_v02	yes
+3	3	Qualifier	QuickRace	docks	C	sunset	2	sunset	sunset	yes
+3	4	Qualifier	TimeTrial	graveyard	B	sunset	2	sunset	sunset	yes
+3	5	Extra	HelicopterSurvival	downtown	A	midday	0	midday	midday	yes
+3	6	Championship	ChampRace	docks	B	midday_02	4	midday_02	sunrise	no
+4	1	Qualifier	Elimination	docks	A	sunset_02	3	sunset_02	midday	no
+4	2	Qualifier	TimeTrial	docks	C	sunset	2	sunset	sunset	yes
+4	3	Qualifier	QuickRace	downtown	C	sunrise	2	sunrise	sunrise	yes
+4	4	Qualifier	QuickRace	docks	B	sunrise	1	sunrise	sunrise	yes
+4	5	Extra	TimeTrial	docks	A	sunset_02	3	sunset_02	midday	no
+4	6	Championship	ChampRace	docks	C	sunset	2	sunset	sunset	yes
+5	1	Qualifier	QuickRace	downtown	B	midday_02	4	midday_02	sunset	no
+5	2	Qualifier	Nemesis	nem_downtown	A	midday_v01	0	midday_v01	midday_v01	yes
+5	3	Qualifier	QuickRace	docks	A	midday	0	midday	midday	yes
+5	4	Qualifier	HelicopterSurvival	graveyard	B	sunset	2	sunset	sunset	yes
+5	5	Extra	TimeTrial	downtown	B	sunset	1	sunset	sunset	yes
+5	6	Championship	ChampRace	downtown	A	sunset_02	3	sunset_02	midday	no
+6	1	Qualifier	QuickRace	powerplant	A	sunset	1	sunset	twilight	no
+6	2	Qualifier	HelicopterRevenge	docks	C	midday_03	5	midday_03	sunset	no
+6	3	Qualifier	QuickRace	downtown	C	midday_03	5	midday_03	sunrise	no
+6	4	Qualifier	Nemesis	nem_warehouse	A	sunset	0	sunset	sunset	yes
+6	5	Extra	TimeTrial	powerplant	A	twilight	0	twilight	twilight	yes
+6	6	Championship	ChampRace	docks	A	midday	0	midday	midday	yes
+7	1	Qualifier	QuickRace	powerplant	B	midday	2	midday	midday	yes
+7	2	Qualifier	HelicopterRevenge	downtown	A	midday	0	midday	midday	yes
+7	3	Qualifier	QuickRace	graveyard	B	midday_02	3	midday_02	sunset	no
+7	4	Qualifier	TimeTrial	downtown	C	sunrise	2	sunrise	sunrise	yes
+7	5	Extra	Elimination	airport_test_03	A	sunrise	0	sunrise	sunrise	yes
+7	6	Championship	ChampRace	downtown	B	sunset	1	sunset	sunset	yes
+8	1	Qualifier	QuickRace	powerplant	B	twilight_02	3	twilight_02	midday	no
+8	2	Qualifier	QuickRace	powerplant	A	sunset	1	sunset	twilight	no
+8	3	Qualifier	Elimination	docks	C	sunset	2	sunset	sunset	yes
+8	4	Qualifier	HelicopterRevenge	airport_test_03	A	midday	1	midday	sunrise	no
+8	5	Extra	TimeTrial	powerplant	B	midday	2	midday	midday	yes
+8	6	Championship	ChampRace	powerplant	A	twilight	0	twilight	twilight	yes
+9	1	Qualifier	QuickRace	docks	A	sunset_02	3	sunset_02	midday	no
+9	2	Qualifier	HelicopterRevenge	powerplant	B	twilight_02	3	twilight_02	midday	no
+9	3	Qualifier	QuickRace	downtown	B	midday_02	4	midday_02	sunset	no
+9	4	Qualifier	Nemesis	nem_warehouse	A	sunset	0	sunset	sunset	yes
+9	5	Extra	TimeTrial	docks	B	midday_02	4	midday_02	sunrise	no
+9	6	Championship	ChampRace	graveyard	B	sunset	2	sunset	sunset	yes
+10	1	Qualifier	QuickRace	graveyard	A	midday	0	midday	midday	yes
+10	2	Qualifier	Elimination	powerplant	A	sunset	1	sunset	twilight	no
+10	3	Qualifier	Nemesis	nem_graveyard	A	sunset	0	sunset	sunset	yes
+10	4	Qualifier	TimeTrial	downtown	A	sunset_02	3	sunset_02	midday	no
+10	5	Extra	Elimination	graveyard	A	sunrise	1	sunrise	midday	no
+10	6	Championship	ChampRace	powerplant	B	midday	2	midday	midday	yes
+11	1	Qualifier	Elimination	powerplant	B	twilight_02	3	twilight_02	midday	no
+11	2	Qualifier	QuickRace	airport_test_03	A	sunrise	0	sunrise	sunrise	yes
+11	3	Qualifier	Nemesis	nem_downtown	A	midday_v01	0	midday_v01	midday_v01	yes
+11	4	Qualifier	Elimination	graveyard	B	midday_02	3	midday_02	sunset	no
+11	5	Extra	Nemesis	nem_graveyard	A	sunset	0	sunset	sunset	yes
+11	6	Championship	ChampRace	graveyard	A	sunrise	1	sunrise	midday	no
+12	1	Qualifier	Elimination	downtown	B	sunset	1	sunset	sunset	yes
+12	2	Qualifier	QuickRace	graveyard	A	midday	0	midday	midday	yes
+12	3	Qualifier	Nemesis	nem_storm	A	midday_v02	0	midday_v02	midday_v02	yes
+12	4	Qualifier	TimeTrial	graveyard	A	sunrise	1	sunrise	midday	no
+12	5	Extra	HelicopterRevenge	graveyard	B	sunset	2	sunset	sunset	yes
+12	6	Championship	FinalChampRace	downtown	A	midday	0	midday	midday	yes
+
+level	subtrack	quick_play_rig	quick_play_line	lines_of_subtrack
+airport_test_03	A	sunrise	0	sunrise,midday
+docks	A	midday	0	midday,sunset_02
+docks	B	sunrise	1	sunrise,midday_02
+docks	C	sunset	2	sunset,midday_03
+downtown	A	midday	0	midday,sunset_02
+downtown	B	sunset	1	sunset,midday_02
+downtown	C	sunrise	2	sunrise,midday_03
+powerplant	A	twilight	0	twilight,sunset
+powerplant	B	midday	2	midday,twilight_02
+graveyard	A	midday	0	midday,sunrise
+graveyard	B	sunset	2	sunset,midday_02
+nem_downtown	A	midday_v01	0	midday_v01
+nem_graveyard	A	sunset	0	sunset
+nem_storm	A	midday_v02	0	midday_v02
+nem_training	A	midday_v02	0	midday_v02
+nem_warehouse	A	sunset	0	sunset
+end_sequence	A	midday	0	midday
+scale_track_01	A	test	0	test
+mlr_fastload	A	green	0	green

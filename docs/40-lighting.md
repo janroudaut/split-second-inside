@@ -54,6 +54,18 @@ The texture holds the points of `<Resident>|<dir>/<name>/<name>.deform` (`0xad63
 
 Downtown subtrack A is `midday` (sky `Skydome_Midday`, rotation 247, sun rotation -0.361, elevation 0.402, specular 0.987/0.698/0.464).
 
+### 3.1 Which rig a race uses **[obs]**
+
+`subtracklightrigs.txt` lists several lines per subtrack (`airport_test_03:A:sunrise`, `airport_test_03:A:midday`); the line is a time of day, chosen by the season event, not by the level.
+
+- **Resolver `0x790950(database, &subtrack, &rig)`**: walks the lines of the environment (stride 0x50) with two byte-exact compares (`0x530880`, no case folding). A line matching the subtrack and the rig name wins; else the first line of the subtrack; else line 0. It writes the line's names back and returns the **line index among all lines of the level**, which is the `k` of the sector models `<sector>_rig<k>` (docs/37 section 7). Callers: the game setup `0x4133e0`, the auto-cycle driver `0x415e90` and the environment loader `0x4ae930`, which feeds it the race setup fields `+0x1e0` (subtrack) and `+0x2f0` (rig name) and stores the index at `+0x2ec`.
+- **Season race**: `0x414050` reads the rig name of the current (episode, event) with `0x772ab0` -> `0x775350`, i.e. the `LightRigName` attribute of the `Event` in `ui/logic/season.xml` (field `+0x9c`, registered by the event reader `0x77a020`), and stores it at `+0x2f0` of the race setup. The same event supplies the track and the subtrack.
+- **No event (quick play, command line)**: the tweaks `game_setup/sub_track` and `game_setup/light_rig` default to `A` and `default` (`0x412fc0`); no line is named `default`, so the first line of the subtrack is taken (`sunrise` on airport_test_03 A).
+
+All 72 events of the season name a (subtrack, rig) pair that is a line of their level; 30 of them are not the first line of the subtrack (for example airport_test_03 A `midday` x3 of the 7 events on that subtrack, downtown A `sunset_02`, docks C `midday_03`). Per-event table and per-level quick-play defaults: `specs/data/g1-rig-choice.tsv`. The first event of episode 1 is airport_test_03 A `midday`: this is the event of every original capture of A1/C1 (section 24.1). **[?]** The lookup of the environment by name (`0x7902e0`, a keyed map) was not traced; the port compares level names without case, as the season writes `Downtown` and the file `downtown`.
+
+Port: `Rig::pick` (rule above), `Rig::index_requested` / `load_requested` (`SS_RIG` still overrides), `Options::light_rig`, `Season::rig_request` (subtrack letter and rig name of an event); `ss-native` passes both when a season event starts. Check `specs/checks/check_g1_rig_choice.py`.
+
 ## 4. The lighting stage `0x88c180`
 
 ### 4.1 Which shader **[obs]**
@@ -466,9 +478,9 @@ So the paler body is neither the reflection map (the 768 x 384 8-bit map, its al
 
 Code `ss/ss-sandbox/src/{rig,visual,frontend3d}.rs` (`palette`, `surface_colours`, `SRGB_EXPONENT`, `reflection`), `ss/ss-scene/src/{state,shadow,lighting}.rs` (`SHADOW_SLOPE_BIAS`, `RECEIVER_BIAS_TEXELS`, `LightRig::packing`), test `ss-sandbox/tests/lighting.rs` (`the_car_colours_are_linearised_like_the_exe`), check `specs/checks/check_c1_paint_shadow.py`. Same camera as 22.6 (`--level airport_test_03 --car truck_03 --slot 1`, `SS_SPAWN_AHEAD=5`, 1280x800, tick 180); the original is `scratchpad/A1/orig_idle.png`. Frames in `scratchpad/C1/` (git-ignored). Marks as in section 22.
 
-### 24.1 The original's frame is lit with the `midday` rig **[obs]**, the selector **[?]**
+### 24.1 The original's frame is lit with the `midday` rig **[obs]**, the selector is the event (section 3.1)
 
-The default rig of `airport_test_03` is the first line of `subtracklightrigs.txt`, `sunrise`; the file lists `sunrise` and `midday`. Mean colour of three patches of the original frame and of the port with each rig (same paint feed):
+The no-event default rig of `airport_test_03` is the first line of its subtrack in `subtracklightrigs.txt`, `sunrise`; the file lists `sunrise` and `midday`. Mean colour of three patches of the original frame and of the port with each rig (same paint feed):
 
 | Patch (columns x rows) | original | port `midday` | port `sunrise` |
 |---|---|---|---|
@@ -476,7 +488,7 @@ The default rig of `airport_test_03` is the first line of `subtracklightrigs.txt
 | road, left foreground (100-300 x 560-600) | 144 124 100 | 135 110 81 | 194 136 117 |
 | rail, left (100-300 x 360-380) | 34 37 35 | 57 61 48 | 143 107 86 |
 
-The original's sky is the teal of the midday dome; the sunrise sky is violet and the sunrise road is red by 50 levels. `compare_look.py` against the whole frame: saturation 0.428 original, 0.294 port before this task (sunrise), 0.381 now (midday); histogram EMD 0.060 to 0.050; the mean red is still 19 levels high. The time of day of an event (how the original picks the line) was not found; the default of the port is unchanged and `SS_RIG=midday` gives the original's light on this level.
+The original's sky is the teal of the midday dome; the sunrise sky is violet and the sunrise road is red by 50 levels. `compare_look.py` against the whole frame: saturation 0.428 original, 0.294 port before this task (sunrise), 0.381 now (midday); histogram EMD 0.060 to 0.050; the mean red is still 19 levels high. The original was in the first season event, which names `midday` (section 3.1): the rule is the event's `LightRigName`, the first line of the subtrack is only the no-event default, so the port keeps `sunrise` for a bare `--level airport_test_03` and takes `midday` through the event (`SS_RIG=midday` still forces it).
 
 ### 24.2 Why the body was lavender **[obs]**
 
@@ -579,7 +591,7 @@ The other `SetSamplerState(.., 11, ..)` writers (`0x535be6`, `0x535da5`, `0x5114
 
 The first two changes are small: livery and reflection map change the whole frame by about 1 and 0.5 levels on average and the body crop looks the same in `scratchpad/E1/cmp_car.png` and `cmp_env.png` (the livery is mostly near-black carbon and near-white panels, where the decode moves little; the reflection term is faint at this angle). The sRGB final pass brings the darks, the saturation and the sky closer (5th percentile 18 to 12 against 5, saturation 0.381 to 0.391 against 0.428, sky within 4 levels); the road and the percentiles above the median are still 10 to 20 levels bright, and the rail 55 58 46 against 34 37 35.
 
-Looked at: `scratchpad/E1/cmp_final.png` (original, `midday`, default rig). The sunrise rig is still the default (section 24.1) and its frame stays violet and dark.
+Looked at: `scratchpad/E1/cmp_final.png` (original, `midday`, default rig). The sunrise rig is still the no-event default; the season event picks `midday` (sections 3.1, 24.1) and its frame stays violet and dark.
 
 **Bloom, toe, shoulder and exposure not retuned [obs].** The remaining differences are in regions the curve does not own: the rail and the road differ by light and shadow (the sun azimuth and the gantry shadow, section 24.3), the camera framing differs, and the original frame carries the HUD. Changing the curve to match the global percentiles would be fitting to those. A1's settings stay.
 
