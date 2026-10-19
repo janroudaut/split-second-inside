@@ -186,6 +186,11 @@ impl Menu {
         }
     }
 
+    /// Id of the vehicle row under the cursor.
+    pub fn selected_car(&self) -> Option<&str> {
+        self.data.cars.get(self.flow.car).map(|c| c.0.as_str())
+    }
+
     pub fn main_menu(&self) -> &MainMenu {
         &self.main
     }

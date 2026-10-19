@@ -652,18 +652,24 @@ impl Backdrop {
     }
 
     /// Makes the layer of `stage` the active one, loading it when it is new (`size`: the window), and moves the cards to the menu's selection.
-    pub async fn prepare(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, stage: ss_frontend::flow::Stage, menu: &ss_frontend::screens::MainMenu, size: (u32, u32)) {
-        let Some(name) = layer_of(stage) else { return };
-        if self.active.as_deref() != Some(name) {
+    pub async fn prepare(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, stage: ss_frontend::flow::Stage, menu: &ss_frontend::screens::MainMenu, car: Option<&str>, size: (u32, u32)) {
+        let Some(layer_name) = layer_of(stage) else { return };
+        let key = match (layer_name, car) {
+            ("FE_vehicle_select", Some(c)) => format!("{layer_name}/{c}"),
+            _ => layer_name.to_string(),
+        };
+        let name = layer_name;
+        if self.active.as_deref() != Some(key.as_str()) {
             let Some(layer) = self.map.layer(name).cloned() else { return };
             let Some(vp) = layer.viewpoints.first().map(|v| v.name.clone()) else { return };
             let Some(to) = viewpoint_pose(resident, &layer, &vp) else { return };
-            if !self.layers.contains_key(name) {
+            if !self.layers.contains_key(&key) {
+                self.layers.retain(|k, _| !k.starts_with("FE_vehicle_select/") || !key.starts_with("FE_vehicle_select/"));
                 let t0 = std::time::Instant::now();
                 self.selected = menu.selected;
                 let mut insts = instances(&layer, menu.cards.len().max(1), self.selected);
-                if name == "FE_vehicle_select" {
-                    insts.extend(car_instance(&layer, "musclecar_01"));
+                if let (true, Some(c)) = (name == "FE_vehicle_select", car) {
+                    insts.extend(car_instance(&layer, c));
                 }
                 let dir = self.movies.clone();
                 let mv = move |p: &str| std::fs::read(dir.join(p)).ok();
@@ -676,12 +682,12 @@ impl Backdrop {
                 let loaded = Layer3d::load(device, queue, resident, &mut loader, &insts, size, self.format, &*feed).await;
                 self.loader = Some(loader);
                 self.log.push(format!("layer {name}: {} models, {} draws, {} missing textures, {:.1} s", loaded.stats.models, loaded.stats.draws, loaded.stats.missing_textures, t0.elapsed().as_secs_f32()));
-                self.layers.insert(name.to_string(), loaded);
+                self.layers.insert(key.clone(), loaded);
             }
             self.from = self.to.take().or_else(|| Some(to.clone()));
             self.to = Some(to);
             self.blend = if self.active.is_some() { 0.0 } else { 1.0 };
-            self.active = Some(name.to_string());
+            self.active = Some(key.clone());
         }
         if name == "FE_main_menu" && menu.selected != self.selected {
             self.selected = menu.selected;

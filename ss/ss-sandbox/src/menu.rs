@@ -86,7 +86,7 @@ impl MenuLayer {
     /// Loads the layer of the current screen when it is new; call once per frame before [`MenuLayer::draw`].
     pub async fn prepare(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, size: (u32, u32)) {
         if let Some(b) = &mut self.backdrop {
-            b.prepare(device, queue, resident, self.menu.flow.stage, self.menu.main_menu(), size).await;
+            b.prepare(device, queue, resident, self.menu.flow.stage, self.menu.main_menu(), self.menu.selected_car(), size).await;
             for l in b.log.drain(..) {
                 eprintln!("{l}");
             }
