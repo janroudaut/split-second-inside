@@ -830,3 +830,6 @@ Chronological. Format: *what happened → cause → fix*.
 708. **Tree reveal only fired on an entry change (V4)**: toggling the switch with an entry open missed it; reveal key `tree|ark|i`.
 709. **First screenshot of the by-type tree showed the tree scrolled to the top (V4)**: not the expanded archive; retaken scrolled to the selected entry.
 710. **V4 committed in one commit (35e71e4)**, the filter-card toggle included, instead of separate slices.
+711. **Sidehead z-index below the pinned folder rows (V3/V4, found by user)**: `.sidehead` z-index 2 against sticky rows at 20 minus depth; a row pushed up by its container end drew over the header. Now 30 (V5).
+712. **Stale search count after clearing a filter (V4, found by user)**: the no-filter branch of `V.apply` did not bump `V.seq`, so a late `runSearch` rewrote `#sidecount` ("12 361 matches") over the normal tree; `V.seq++` added (V5).
+713. **V5 first repro scenarios had no effect (V5)**: sticky-node filter aimed at the wrong zone, scroll too small (150 px), then a 120 ms pause let the search finish; scroll 520 px and a 30 ms double click.
