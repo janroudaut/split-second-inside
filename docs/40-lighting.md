@@ -441,7 +441,7 @@ Code `ss/ss-scene/src/shadow.rs` (`RECEIVER_BIAS_TEXELS`), check `specs/checks/c
 
 ### 23.1 The white noise **[obs]**, the bias value **[inf]**
 
-With `SS_NO_SHADOW=1` the speckle on the body and the road is gone; with the shadow on and the receiver bias raised from 1.5 to 4, 6 and 8 texels it falls and vanishes on the body while the penumbra noise of the rotated 8-tap filter stays at the shadow edges. So the speckle is self-shadowing (acne) of curved, sun-grazing panels, not the Poisson taps or the rotation noise. The exe's caster pass carries a polygon offset (the `bias0..2` and `slope` of the `ps3` group, section 12.4) that the pipelines of `ss-scene` do not; the receiver-side constant stands in for it. Measured as the mean absolute Laplacian of luma on two crops of the body (rear deck 560-740 x 420-450; bumper 560-740 x 455-475): 31.2 and 37.9 with 1.5 texels, 13.2 and 25.9 with 6, 11.8 and 22.0 with no shadow at all. The exe's own values are in the level rig (`Lighting/sun shadow/single player`, tweaks registered at `0x84d850` and `0x84eef0`): per cascade a depth `bias0/1/2` of -0.00004, -0.00008, -0.00016 with `slope0/1/2` 2.5 in the `ps3` group (-0.00002, -0.00004, -0.00008 with slopes 3.5, 1.5, 1.5 in the other group), i.e. a polygon offset of the caster pass in depth units; `ss-scene` has no per-pass polygon offset on the shadow pipelines, so the receiver constant stands in and was sized by eye. Changed: 1.5 to 6 texels **[inf]**; applying the exe's offset and slope on the caster pipelines is the exact fix and is not done. Looked at: `fin_cmp.png` (before left, after right): the body and the road are smooth, the car's own shadow on the road is kept with the same shape.
+With `SS_NO_SHADOW=1` the speckle on the body and the road is gone; with the shadow on and the receiver bias raised from 1.5 to 4, 6 and 8 texels it falls and vanishes on the body while the penumbra noise of the rotated 8-tap filter stays at the shadow edges. So the speckle is self-shadowing (acne) of curved, sun-grazing panels, not the Poisson taps or the rotation noise. The exe's caster pass carries a polygon offset (the `bias0..2` and `slope` of the `ps3` group, section 12.4) that the pipelines of `ss-scene` do not; the receiver-side constant stands in for it. Measured as the mean absolute Laplacian of luma on two crops of the body (rear deck 560-740 x 420-450; bumper 560-740 x 455-475): 31.2 and 37.9 with 1.5 texels, 13.2 and 25.9 with 6, 11.8 and 22.0 with no shadow at all. The exe's own values are in the level rig (`Lighting/sun shadow/single player`, tweaks registered at `0x84d850` and `0x84eef0`): per cascade a depth `bias0/1/2` of -0.00004, -0.00008, -0.00016 with `slope0/1/2` 2.5 in the `ps3` group (-0.00002, -0.00004, -0.00008 with slopes 3.5, 1.5, 1.5 in the other group), i.e. a polygon offset of the caster pass in depth units; `ss-scene` has no per-pass polygon offset on the shadow pipelines, so the receiver constant stands in and was sized by eye. Changed: 1.5 to 6 texels **[inf]**; applying the exe's offset and slope on the caster pipelines is the exact fix and is not done (done in section 24.3: slope 2.5, receiver bias 3 texels). Looked at: `fin_cmp.png` (before left, after right): the body and the road are smooth, the car's own shadow on the road is kept with the same shape.
 
 ### 23.2 What the lavender is not **[obs]**, cause **[?]**
 
@@ -454,10 +454,81 @@ The pixel shader of the body (`truck_03_high.fxc`, 4,308 bytes) writes the G-buf
 | `SS_GRADE_OFF=1`, `SS_NO_POST=1` | unchanged: lavender (not the colour cube) |
 | rig index 1 (other sector rig) | other sky, body still pale blue-lilac |
 
-So the paler body is neither the reflection map (the 768 x 384 8-bit map, its alpha scale or Fresnel factor), nor the post chain: it comes from the light terms of the G-buffer (ambient hemisphere times albedo, sun diffuse and specular). Facts that remain: the palette entry 00 of `Truck_03` is paint 0.084 / 0.127 / 0.290, lacquer 0.108 / 0.130 / 0.290 and a light blue flake 0.218 / 0.420 / 0.647, so any share of the flake mask (`v0.z`) or of the specular brightness turns the navy light; the constants the shader reads that the sandbox does not feed are `sslighting_constants2` (c62), `ambient_occlusion_color_2_AO_adjust` and `_color_adjust` (c123, c124) and `VehiclePaintAndDamage_dirtLevel` (c46) (all 0 in the port); they make the port darker, not lighter, so they do not explain the colour. Not done: reading the specular and flake terms (the rig's `Lighting/sun/specular` and the vertex mask), a banded reflection was not separated from the facet shading **[?]**. No colour or reflection constant was changed.
+So the paler body is neither the reflection map (the 768 x 384 8-bit map, its alpha scale or Fresnel factor), nor the post chain: it comes from the light terms of the G-buffer (ambient hemisphere times albedo, sun diffuse and specular). Facts that remain: the palette entry 00 of `Truck_03` is paint 0.084 / 0.127 / 0.290, lacquer 0.108 / 0.130 / 0.290 and a light blue flake 0.218 / 0.420 / 0.647, so any share of the flake mask (`v0.z`) or of the specular brightness turns the navy light; the constants the shader reads that the sandbox does not feed are `sslighting_constants2` (c62), `ambient_occlusion_color_2_AO_adjust` and `_color_adjust` (c123, c124) and `VehiclePaintAndDamage_dirtLevel` (c46) (all 0 in the port); they make the port darker, not lighter, so they do not explain the colour. Not done: reading the specular and flake terms (the rig's `Lighting/sun/specular` and the vertex mask), a banded reflection was not separated from the facet shading **[?]**. No colour or reflection constant was changed. Resolved in section 24: the palette was fed unconverted.
 
 ### 23.3 Mistakes of this task
 
 1. **A launch from rest assumed from `A1drive`.** The frames show a rolling start; fixed by comparing with `--flying-start` (docs/38 B3).
 2. **`ss-native` without `--level` is downtown.** A first set of port frames showed a viaduct and red lines instead of the airport gantry; caught by looking at the sheet.
 3. **An automatic edge-correlation match** of original frames to port ticks gave scores of 0.2 to 0.3 and random ticks; discarded for matching by eye.
+
+## 24. C1: the lavender body is a missing `pow(c, 2.2)`, the shadow offset, the packing constant
+
+Code `ss/ss-sandbox/src/{rig,visual,frontend3d}.rs` (`palette`, `surface_colours`, `SRGB_EXPONENT`, `reflection`), `ss/ss-scene/src/{state,shadow,lighting}.rs` (`SHADOW_SLOPE_BIAS`, `RECEIVER_BIAS_TEXELS`, `LightRig::packing`), test `ss-sandbox/tests/lighting.rs` (`the_car_colours_are_linearised_like_the_exe`), check `specs/checks/check_c1_paint_shadow.py`. Same camera as 22.6 (`--level airport_test_03 --car truck_03 --slot 1`, `SS_SPAWN_AHEAD=5`, 1280x800, tick 180); the original is `scratchpad/A1/orig_idle.png`. Frames in `scratchpad/C1/` (git-ignored). Marks as in section 22.
+
+### 24.1 The original's frame is lit with the `midday` rig **[obs]**, the selector **[?]**
+
+The default rig of `airport_test_03` is the first line of `subtracklightrigs.txt`, `sunrise`; the file lists `sunrise` and `midday`. Mean colour of three patches of the original frame and of the port with each rig (same paint feed):
+
+| Patch (columns x rows) | original | port `midday` | port `sunrise` |
+|---|---|---|---|
+| sky (500-800 x 20-120) | 45 96 97 | 51 92 95 | 93 96 116 |
+| road, left foreground (100-300 x 560-600) | 144 124 100 | 135 110 81 | 194 136 117 |
+| rail, left (100-300 x 360-380) | 34 37 35 | 57 61 48 | 143 107 86 |
+
+The original's sky is the teal of the midday dome; the sunrise sky is violet and the sunrise road is red by 50 levels. `compare_look.py` against the whole frame: saturation 0.428 original, 0.294 port before this task (sunrise), 0.381 now (midday); histogram EMD 0.060 to 0.050; the mean red is still 19 levels high. The time of day of an event (how the original picks the line) was not found; the default of the port is unchanged and `SS_RIG=midday` gives the original's light on this level.
+
+### 24.2 Why the body was lavender **[obs]**
+
+The exe never feeds a palette colour raw to a shader. `0x484b50` (the vehicle's render data) reads the palette entry (`0x41e5e0`: paint at `+0x00`, lacquer `+0x10`, flake `+0x20`) and passes each through `0xac2c40`, which stores the three components and, when the byte `0xd722a4` is set, raises each to the double at `0xc15670`, **2.2**. The byte is the tweak `game_setup/enable_srgb` (registered by `0xb6fe90`), loaded by `0x402a10` from `[0xcf71ac]`, which is 1 in the file. `0xac5070` does the same for three more colours (nine `pow` sites: the tweaks at `+0x00`, `+0x30`, `+0x60` of its object are converted into `+0x20`, `+0x50`, `+0x80`, then copied into the shader state); the render data of `0x484b50` is what the per-frame writer `0xac09c0` copies to the shader handles (**[inf]**: the offsets of that structure were not matched field by field). The port fed the values of `vehiclecolors.params` as they are stored: paint 0.084 / 0.127 / 0.290 is a display colour (a navy of 21, 32, 74 on 255), not the linear albedo that the shader squares-roots into RT0. Squared by 2.2 it is 0.0043 / 0.0107 / 0.0658.
+
+The same writer's other three colours were not fed at all (zero): `VehiclePaintAndDamage_dirtColor` (c100), `_undercoatColor` (c101), `_baseMetalColor` (c102), the tweaks `Dirt color`, `Undercoat color`, `Base metal color` of `/Vehicles/SurfaceDamage/Common` in `vehicles/generic/surfacedamagecommon.params` (0.133 / 0.074 / 0.045, 0.671 grey, 0.5 grey; registered by `0xad2030` in that order), converted the same way. **[inf]** The pairing of the three objects with the three handles follows the read order of `0xad2030` and the names; the handle offsets in `0xac13d0` were not traced one by one. The body shader reads them where `vehicle_damageMap` or the livery alpha selects the undercoat or the base metal.
+
+`rig::palette` and `rig::surface_colours` now return the converted colours (`SRGB_EXPONENT` 2.2) and `car_constants` feeds all six. Deck of the Tornado (columns 540-740, rows 448-470 in the port; 540-740 x 505-540 in the original, whose camera sits lower):
+
+| Frame | R G B | note |
+|---|---|---|
+| original | 21 52 97 | navy |
+| port, raw palette, `sunrise` (before) | 151 133 163 | lavender |
+| port, raw palette, `midday` | 127 123 135 | pale grey-violet |
+| port, converted palette, `sunrise` | 47 53 85 | navy, red high by the sunrise sun |
+| port, converted palette, `midday` | 30 57 80 | navy |
+
+Looked at: `scratchpad/C1/cmp3.png` (before the rig finding) and `cmp4.png`: the wing and the deck are deep blue, the lower body panels read white-silver, the grey of the fins is salmon in the port (the sun at the rig's colour). Not the cause, as section 23.2 found: the reflection map, the cube, the post chain. Closed here: `sslighting_constants2` (c62) is `(1 - occlusion factor, 1 - occlusion reflection factor, ...)` and both factors are 1.0 in the rigs of the level (`ambience_vehicle`), so c62.xy = 0 as in the sandbox. Still unfed: `ambient_occlusion_color_2_AO_adjust` / `_color_adjust` (c123, c124; the writer was not found) and `dirtLevel` (c46, 0 at the start of a race).
+
+### 24.3 The shadow offset **[inf]**, the eye bias **[obs]** 6 to 3 texels
+
+What the rig holds: `Lighting/sun shadow/single player/ps3` and `.../xenon` (console groups) with `bias0..2` (negative, normalised depth) and `slope0..2`; the `ps3` group has slope 2.5 on all three cascades in 41 of the 43 rig files of the 11 levels (the others 4.9 and 6.3 on the first cascade), `bias0 > bias1 > bias2` in 41 (airport: -0.00004, -0.00008, -0.00016; two graveyard rigs have the order reversed). The loader `0x84d850` / `0x84eef0` registers them at `+0x114..+0x140` of the rig; **[?]** the consumer was not found (no caller of `DepthBias` `0x50a1a0` reads them, the `shadow_opaque` tables write no state, and the readers of those offsets that were found are structure copies), and which of the two groups the PC build uses is unknown: `ps3` is taken.
+
+Applied: the shadow passes carry `SLOPESCALEDEPTHBIAS` 2.5 (`Pass::state`, `SHADOW_SLOPE_BIAS`); a pipeline cannot vary by cascade, so the constant part `bias0/1/2` goes on the receiver row (`z[3] - bias - rig.bias[k]`): moving the casters by `c` is the same comparison as moving the receiver by `-c`. In the port's normalised depth the three values are 1.5, 3.8 and 16 cm on the three cascades (lengths 373, 474 and 1,014 m), i.e. 0.21, 0.22 and 0.23 texel: a constant in texels, which supports the reading as the exe's depth range being about the port's.
+
+Measurement (mean absolute Laplacian of luma, bumper crop 560-740 x 455-475, `midday`, car 40 m ahead of the plate where no gantry shadow falls on it; shadow off 12.3):
+
+| Setting | bumper |
+|---|---|
+| receiver 0 texel, no offset | 46.7 |
+| receiver 1.5 texel (before B3) | 41.1 |
+| receiver 6 texels (B3) | 28.2 |
+| slope 2.5 only | 34.2 |
+| slope 2.5 and receiver 3 texels | 27.9 |
+| slope 2.5 and receiver 6 texels | 19.6 |
+
+(In these runs the constant -0.00004 was on the pipeline; the final build puts `bias0/1/2` on the receiver and reads 27.2 with 3 texels.)
+
+The exe's offset replaces about half of the eye bias at equal measure (3 texels = 21 cm on the first cascade, against 43 cm): `RECEIVER_BIAS_TEXELS` is 3. It cannot be removed: slope 2.5 alone leaves the grazing, sun-turned-away panels at 34 against 12 without shadows. At the plate-camera of section 22.6 the bumper reads 37.2 (6 texels) then 27.9 (now), the deck 22.4 then 22.0; with the default rig 18.9 (deck) and 13.2 (bumper) against 16.4 and 10.8 with the shadow off, i.e. no visible acne.
+
+**Correction to section 23.1 [obs]**: not all the grain of the body is acne. With the rig `midday` the car at 5 m sits in the lattice shadow of the start gantry (with `filter scale` 0 the shadow is a set of hard diagonal stripes on the bumper and the road; with the car removed from the caster passes the grain stays; with only the alpha-test casters it is gone; a receiver bias of 60 texels (2.3 m) leaves it and 2,000 removes every shadow). That part is a true shadow with the soft 8-tap rotated filter, and the original's car shows none at the same place **[?]** (the gantry's casters or the sun azimuth differ).
+
+### 24.4 The packing constant and the reflection **[obs]** feed, **[?]** banding
+
+`sslighting_reflectionConstants.x` is `Lighting/Unlit/Sigmoid offset` (0.1 in all 43 rig files), the `k` of `x / (x + k)` in RT2 for the material shaders and `c26.x` of the lighting stage (section 5 said it cancels and fed 1; it cancels in value, not in the 8-bit quantisation of `A8R8G8B8`). `LightRig::packing` now carries it to the light pass and `visual.rs` feeds it to the level, the wheels and the car. The front-end keeps 1 (`frontend3d.rs`: its `SS_FE_K` was tuned by eye against a unit packing). Measured effect on the deck: 86 distinct colours in the 100 x 25 crop against 83: none to speak of.
+
+The body no longer reads as a mirror once the albedo is the exe's: the reflection term (`env x (1 + alpha x c63.y) x lacquerEnvMapBrightness 0.8`, `c63.y` 300) is the same as before and is now in proportion to a dark paint. What remains of the bands: the deck is three or four panels of different normals in both frames (the same model), so the steps between panels exist in the original too; the original grades smoothly inside a panel where the port has dither (the shadow grain above) and the alpha of the map is 8-bit and multiplied by 300 (one step of alpha is a factor of about 2.2 in brightness) **[?]** whether that makes visible steps was not isolated.
+
+### 24.5 Mistakes of this task
+
+1. **The palette read as linear albedo (docs/40 section 22.2: "the palette is dark enough").** The first reading of `0xac13d0` / `0xac09c0` saw a straight copy; the conversion is one level up (`0x484b50`, `0xac2c40`). Found by squaring the three colours by hand, which turned the deck navy, then looking for the `pow` in the exe.
+2. **`SS_GRADE_OFF=1` produces a pixel-identical frame** (the grade struct is dropped but the cube stays set), so the "unchanged" of section 23.2 for that switch says nothing; `SS_NO_POST=1` does change the picture.
+3. **A Laplacian over the body mixed acne with real shadows**: the first variants all looked equal because the gantry's shadow dominated at 5 m; the series was redone at 40 m, and the receiver-bias sweep to 60 texels found the shadow was not acne.
+4. **Debug hooks in `scene.rs`, `shadow.rs`, `state.rs` and `visual.rs`** (`SS_DBG_BIND`, `SS_SHB`, `SS_FS`, `SS_SHADOW_DUMP`, `SS_SHADOW_NOCAR`) were added for the measurements and removed before the commit.
+5. **A wrapper that ended with `tail -3`** swallowed the stderr that the next command grepped for; the log is now written to a file.

@@ -7,7 +7,7 @@ Claims:
      drag (`aero.rs`) and the car-car contact friction (`collision.rs`) read its result: it cannot change a launch.
   3. Port (needs the game folder): the Tornado from rest at full throttle on `airport_test_03` reaches about 4.7, 12.4 and 21.2 mph after 1, 2 and 3 s (the numbers
      of docs/38 B3).
-  4. Shadow: the receiver bias is 6 texels (`RECEIVER_BIAS_TEXELS`), the exe's caster polygon offset not being read; the unit tests of ss-scene pass; wasm32 builds.
+  4. Shadow: the receiver bias was 6 texels before task C1 (3 now, with the exe slope offset, check_c1_paint_shadow.py); the unit tests of ss-scene pass; wasm32 builds.
   5. Docs and annex row.
 """
 import os
@@ -54,7 +54,7 @@ else:
     print("SKIP game folder or release ss-native absent (claim 3)")
 
 sh = rd("ss/ss-scene/src/shadow.rs")
-check("shadow.rs: receiver bias 6 texels", re.search(r"const RECEIVER_BIAS_TEXELS: f32 = 6\.0;", sh) is not None and "RECEIVER_BIAS_TEXELS * (2.0 * c.radius" in sh)
+check("shadow.rs: receiver bias 3 texels (6 before C1)", re.search(r"const RECEIVER_BIAS_TEXELS: f32 = 3\.0;", sh) is not None and "RECEIVER_BIAS_TEXELS * (2.0 * c.radius" in sh)
 r = subprocess.run(["cargo", "test", "--release", "-p", "ss-scene", "shadow"], cwd=ss, env=env, capture_output=True, text=True)
 check("cargo test -p ss-scene shadow passes", r.returncode == 0, (r.stdout[-200:] + r.stderr[-200:]).replace("\n", " | "))
 r = subprocess.run(["cargo", "check", "--target", "wasm32-unknown-unknown", "-p", "ss-scene"], cwd=ss, env=env, capture_output=True, text=True)
