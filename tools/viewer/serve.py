@@ -217,9 +217,17 @@ def api_search(q):
     return dict(total=total, hits=hits)
 
 
+KIND_DESC = {
+    "r0108": "3D model: meshes, vertex and index buffers", "streamtex": "streamed texture (mip chain)", "stream": "level data: sector layout, triggers, placement",
+    "irds": "material instance: shader parameter values", "bin": "unrecognised binary", "txt": "plain text", "xml": "XML configuration or database",
+    "rdhs": "shader program schema: parameters, samplers", "cxf": "compiled shader (D3D9 vs_3_0 / ps_3_0)", "sxet": "texture (DDS-like image with mips)",
+    "w57": "Havok packfile: collision, MOPP bytecode", "gfx": "Scaleform GFX user-interface movie", "fev": "FMOD event project", "tonic": "engine sound bank (Tonic)",
+    "fsb": "FMOD sound bank (audio samples)", "empty": "zero-size entry", "lip": "lip-sync data", "bik": "Bink video"}
+
+
 def api_kinds():
     c = collections.Counter(k for a in A.arks.values() for k in a["kinds"])
-    return [dict(kind=k, count=v) for k, v in c.most_common()]
+    return [dict(kind=k, count=v, desc=KIND_DESC.get(k, "")) for k, v in c.most_common()]
 
 
 def api_entry(q):

@@ -76,7 +76,7 @@ V.start = async function () {
   try {
     const [arks, kinds] = await Promise.all([V.api("/api/archives"), V.api("/api/kinds")]);
     V.archives = arks;
-    const ks = $("#kind"); kinds.forEach(k => ks.append(h("option", { value: k.kind, text: `${k.kind} (${k.count})` })));
+    const ks = $("#kind"); kinds.forEach(k => ks.append(h("option", { value: k.kind, text: `${k.kind}${k.desc ? " — " + k.desc : ""} (${k.count})`, title: k.desc })));
     const sc = $("#scope"); arks.forEach(a => sc.append(h("option", { value: a.id, text: a.label || a.id })));
     buildStats(arks, kinds);
     buildRoots();
