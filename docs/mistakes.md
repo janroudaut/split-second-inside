@@ -741,3 +741,8 @@ Chronological. Format: *what happened → cause → fix*.
 620. **Wrong camtrace column index for FoV (P9c)**: caught by an absurd fit.
 621. **Idle-car runs first read as an inactivity timer (P9b, P7c, P9c)**: it is AI lap traffic (the pack laps the parked car after about 120 s and one car touches it).
 622. **'The port should use a 3 s locked countdown' (earlier port start)**: the original has no 3-2-1; the start is a 5.0 s scripted sequence with a rolling start (cars launch with smoke about 2.5 s before go). Port start to align.
+623. **Python SXET names scan gave 441 'missing' images (Y3)**: names are not NUL-terminated; they are the `MN2C` tail of (hash, length, name). The `check_frontend.py` parser gives 100 missing in 26 movies (an early draft said 29 movies).
+624. **`frontend3d.rs` came out with duplicated sections (Y3)**: a script cut between two markers in the wrong order; second copy removed.
+625. **First Bink audio attempts failed (Y3)**: bits are LSB-first with a 2-bit skip at the block start, not MSB-first; the output then equals FFmpeg's `binkaudio_dct` to float rounding.
+626. **Wrong figures in the first `check_frontend_3d` draft (Y3)**: '29 movies' and 'all 63 .model' were guesses; measured 26 movies and 62 models.
+627. **`python3 -I` on an existing check failed (Y3)**: isolated mode hides the check's folder (`common` not importable); run checks without `-I`.
