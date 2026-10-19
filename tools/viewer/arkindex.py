@@ -248,17 +248,21 @@ class Archives:
                     size=a["real"][i], stored=stored, method="LZSS" if flag else "stored")
 
 
+FIELD_TYPES = ("u32", "u16", "u8", "f32", "magic4", "offset", "size", "flags", "hash", "str")
+
+
 def fields(kind, b):
-    """Decoded header fields of a known format: [(offset, length, label, value)]."""
+    """Decoded header fields of a known format: dicts (off, len, label, value, t); `t` is the declared type in FIELD_TYPES, never guessed
+    from the value. f32 fields also carry `raw`, the 32-bit pattern."""
     f = []
-    def u(o, label, n=4):
+    def u(o, label, n=4, t=None):
         if o + n <= len(b):
-            f.append((o, n, label, int.from_bytes(b[o:o + n], "little")))
+            f.append((o, n, label, int.from_bytes(b[o:o + n], "little"), t or ("hash" if "hash" in label else "size" if label.endswith("size") or label.endswith("size - 8") or label == "largest frame" else {1: "u8", 2: "u16"}.get(n, "u32"))))
     def fl(o, label):
         if o + 4 <= len(b):
-            f.append((o, 4, label, round(struct.unpack_from("<f", b, o)[0], 5)))
+            f.append((o, 4, label, round(struct.unpack_from("<f", b, o)[0], 5), "f32"))
     if kind == "sxet":
-        f.append((0, 4, "magic", "SXET"))
+        f.append((0, 4, "magic", "SXET", "magic4"))
         u(0x10, "entry count")
         n = min(struct.unpack_from("<I", b, 0x10)[0], 64) if len(b) > 0x14 else 0
         for k in range(n):
@@ -266,19 +270,19 @@ def fields(kind, b):
             for d, lab in ((4, "hash"), (0xC, "format"), (0x10, "faces"), (0x14, "mips"), (0x18, "width"), (0x1C, "height")):
                 u(o + d, f"tex[{k}] {lab}")
     elif kind == "dds":
-        f.append((0, 4, "magic", "DDS "))
+        f.append((0, 4, "magic", "DDS ", "magic4"))
         for o, lab in ((12, "height"), (16, "width"), (28, "mips")):
             u(o, lab)
         if len(b) >= 88:
-            f.append((84, 4, "fourcc", b[84:88].decode("latin1")))
+            f.append((84, 4, "fourcc", b[84:88].decode("latin1"), "magic4"))
     elif kind == "streamtex":
         u(0, "image size")
         for o, lab in ((16, "height"), (20, "width")):
             u(o, lab)
     elif kind == "fsb":
-        f.append((0, 4, "magic", "FSB4"))
+        f.append((0, 4, "magic", "FSB4", "magic4"))
         for o, lab in ((4, "samples"), (8, "sample headers size"), (12, "data size"), (16, "version"), (20, "mode")):
-            u(o, lab)
+            u(o, lab, t="flags" if lab == "mode" else None)
     elif kind == "tonic":
         for o, lab in ((0, "version"), (8, "sweeps"), (12, "one-shots"), (16, "loops"), (20, "sample rate")):
             u(o, lab)
@@ -286,22 +290,34 @@ def fields(kind, b):
         for k, lab in enumerate(("node size", "link size", "section size", "node extra size", "link extra size", "section extra size", "nodes", "links", "sections")):
             u(4 * k, lab)
     elif kind == "r0108":
-        u(0, "magic/version")
-        u(4, "variant word (0x10 = A)")
+        u(0, "magic/version", t="flags")
+        u(4, "variant word (0x10 = A)", t="flags")
         u(0x18, "declarations")
     elif kind == "w57":
-        f.append((0, 8, "magic", "57e0e057 10c0c010"))
+        f.append((0, 8, "magic", "57e0e057 10c0c010", "str"))
         u(8, "user tag")
         u(12, "version")
     elif kind == "bik":
-        f.append((0, 4, "magic", b[:4].decode("latin1")))
+        f.append((0, 4, "magic", b[:4].decode("latin1"), "magic4"))
         for o, lab in ((4, "size - 8"), (8, "frames"), (12, "largest frame"), (20, "width"), (24, "height"), (28, "fps numerator"), (32, "fps denominator"), (36, "video flags")):
-            u(o, lab)
+            u(o, lab, t="flags" if lab == "video flags" else None)
     elif kind in ("irds", "rdhs", "cxf"):
-        f.append((0, 4, "magic", kind.upper()))
+        f.append((0, 4, "magic", kind.upper(), "magic4"))
         u(4, "word 1")
         u(8, "word 2")
-    return [dict(off=o, len=n, label=l, value=v) for o, n, l, v in f]
+    out = [dict(off=o, len=n, label=l, value=v, t=t) for o, n, l, v, t in f]
+    for x in out:
+        if x["t"] == "f32":
+            x["raw"] = struct.unpack_from("<I", b, x["off"])[0]
+    return out
+
+
+def field_groups(kind, b):
+    """Repeated records the decoder really walks: [(off, len, title)]. Only SXET texture records (0x40 bytes each, `fields` caps them at 64)."""
+    if kind != "sxet" or len(b) <= 0x14:
+        return []
+    n = min(struct.unpack_from("<I", b, 0x10)[0], 64)
+    return [dict(off=0x28 + 0x40 * k, len=0x40, title=f"texture record {k} of {n}") for k in range(n) if 0x28 + 0x40 * (k + 1) <= len(b)]
 
 
 def suggestions(A, rel, i, kind, b):

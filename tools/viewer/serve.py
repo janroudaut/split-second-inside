@@ -2,6 +2,9 @@
 """Local read-only viewer for the binary data of Split/Second. `python3 tools/viewer/serve.py [--port N]`; binds 127.0.0.1 only."""
 import base64
 import collections
+import fnmatch
+import re
+import time
 import json
 import os
 import struct
@@ -14,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import arkindex as ai  # noqa: E402
+import refs as refmod  # noqa: E402
 
 PORT = 8137
 STATIC = os.path.join(HERE, "static")
@@ -24,6 +28,7 @@ RAW_PAGE_MAX = 16 << 20
 CACHE_BUDGET = 256 << 20
 
 A = None
+R = None
 _lru, _lru_size, _lock = collections.OrderedDict(), 0, threading.Lock()
 _tool_lock = threading.Lock()
 
@@ -188,7 +193,7 @@ def api_archives():
     out = []
     for rel, a in sorted(A.arks.items()):
         n = len(a["table"])
-        out.append(dict(id=rel, size=a["size"], entries=n, named=len(a["name"]), empty=a["kinds"].count("empty")))
+        out.append(dict(id=rel, size=a["size"], entries=n, named=len(a["name"]), empty=a["kinds"].count("empty"), fam=refmod.family(rel)))
     out.append(dict(id=ai.INSTALL, size=sum(s for _, s in A.install), entries=len(A.install), named=len(A.install), empty=0, label="Install files (non-archive)"))
     if A.saves:
         out.append(dict(id=ai.SAVES, size=sum(s for _, s in A.saves), entries=len(A.saves), named=len(A.saves), empty=0, label="Saves and settings (read only)"))
@@ -216,14 +221,42 @@ def api_map(q):
                 name=[(a["name"].get(i) or ("",))[0] for i in range(n)], hash=[f"{r[4]:08x}" for r in a["table"]])
 
 
+MAX_PATTERN = 120
+NESTED_QUANT = re.compile(r"\([^)]*[+*][^)]*\)\s*[+*{]|\([^)]*\{\d*,\d*\}[^)]*\)\s*[+*{]")
+SEARCH_BUDGET_S = 20.0
+
+
+def make_matcher(s):
+    """Substring by default, glob when the text holds * or ? (whole name or hash), regex for /pattern/ (case-insensitive) or /pattern/c.
+    Python's `re` has no timeout: patterns over 120 characters or with a quantified group that itself holds a quantifier are refused, the
+    names scanned are at most a few hundred characters, and a whole search is bounded in time."""
+    need(len(s) <= MAX_PATTERN, 400, f"pattern too long (max {MAX_PATTERN} characters)")
+    m = re.fullmatch(r"/(.+)/(c?)", s)
+    try:
+        if m:
+            need(not NESTED_QUANT.search(m.group(1)), 400, "pattern refused: a quantified group that contains a quantifier can backtrack without bound")
+            rx = re.compile(m.group(1), 0 if m.group(2) else re.I)
+            return lambda t: rx.search(t) is not None
+    except re.error as e:
+        raise Err(400, f"invalid regular expression: {e}")
+    if "*" in s or "?" in s:
+        rx = re.compile(fnmatch.translate(s), re.I | re.S)
+        return lambda t: rx.match(t) is not None
+    low = s.lower()
+    return lambda t: low in t.lower()
+
+
 def api_search(q):
-    s = q.get("q", "").strip().lower()
+    s = q.get("q", "").strip()
     kind, anon, grade, limit, off = q.get("kind", ""), q.get("anon") == "1", q.get("grade", ""), min(int(q.get("limit", 200)), 1000), int(q.get("offset", 0))
+    match = make_matcher(s) if s else None
+    deadline = time.monotonic() + SEARCH_BUDGET_S
     arks = [q["ark"]] if q.get("ark") else sorted(A.arks) + [ai.INSTALL]
     hits, total = [], 0
     for ark in arks:
         if ark not in A.arks and ark not in (ai.INSTALL, ai.SAVES):
             continue
+        need(time.monotonic() < deadline, 400, "search too slow: narrow it down")
         a = A.arks.get(ark)
         for i, n in all_rows(ark):
             if anon and n:
@@ -241,7 +274,7 @@ def api_search(q):
                 if grade or anon:
                     continue
                 hx = ""
-            if s and not (n and s in n.lower()) and not (hx and s in hx):
+            if match and not ((n and match(n)) or (hx and match(hx))):
                 continue
             total += 1
             if total > off and len(hits) < limit:
@@ -284,9 +317,41 @@ def api_entry(q):
         except Err:
             b = b""
         out["fields"] = ai.fields(kind, b[:4096] if len(b) > 4096 and kind != "sxet" else b[:1 << 16])
+        out["groups"] = ai.field_groups(kind, b[:1 << 16])
+        for f in out["fields"]:
+            if ark in A.arks and "hash" in f["label"] and isinstance(f["value"], int):
+                t = [x for x in A.by_hash.get(f["value"], ()) if x != (ark, i)]
+                if t:
+                    f["link"] = dict(ark=t[0][0], i=t[0][1], n=len(t))
         if r["name"] is None and ark in A.arks:
             out["suggestions"] = ai.suggestions(A, ark, i, kind, b[:4096])
     return out
+
+
+def api_refs(q):
+    ark, i = q["ark"], int(q["i"])
+    need(ark in A.arks, 404, "no such archive")
+    need(0 <= i < len(A.arks[ark]["table"]), 404, "no such entry")
+    if not R.ready:
+        return dict(ready=False, error=R.error)
+    return R.entry(ark, i)
+
+
+def api_kindarks(q):
+    """Archives holding a type, with the count in each."""
+    k = q["kind"]
+    rows = [dict(id=rel, count=a["kinds"].count(k), size=a["size"]) for rel, a in sorted(A.arks.items())]
+    return [r for r in rows if r["count"]]
+
+
+def api_refsum(q):
+    return R.summary()
+
+
+def api_hash(q):
+    """Entries whose table hash equals `h` (8 hex digits)."""
+    h = int(q["h"], 16)
+    return [dict(ark=a, i=j, name=(A.arks[a]["name"].get(j) or (None,))[0], kind=A.arks[a]["kinds"][j]) for a, j in A.by_hash.get(h, ())][:200]
 
 
 def api_raw(q, h):
@@ -532,7 +597,7 @@ def api_sav(q):
 
 ROUTES = {"/api/archives": lambda q: api_archives(), "/api/ls": api_ls, "/api/search": api_search, "/api/types": api_types, "/api/typelist": api_typelist, "/api/map": api_map, "/api/kinds": lambda q: api_kinds(),
           "/api/entry": api_entry, "/api/text": api_text, "/api/tex": api_tex, "/api/mesh": api_mesh, "/api/audio": api_audio,
-          "/api/video": api_video, "/api/lip": api_lip, "/api/sav": api_sav}
+          "/api/video": api_video, "/api/refs": api_refs, "/api/refsum": api_refsum, "/api/kindarks": api_kindarks, "/api/hash": api_hash, "/api/lip": api_lip, "/api/sav": api_sav}
 BINARY = {"/api/raw": (api_raw, "application/octet-stream"), "/api/wav": (api_wav, "audio/wav"), "/api/frames": (api_frames, "application/octet-stream")}
 CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'self'"
 
@@ -585,9 +650,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    global A
+    global A, R
     port = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else PORT
     A = ai.Archives()
+    R = refmod.Refs(A)
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     print(f"viewer on http://127.0.0.1:{srv.server_address[1]}/  ({len(A.arks)} archives)", flush=True)
     try:
