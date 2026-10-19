@@ -912,3 +912,9 @@ Chronological. Format: *what happened → cause → fix*.
 771. **I24 check first pinned 160 tracks all at 44.1 kHz and a 1.0-frame bound**: measured 146 tracks, 8 at 48 kHz (the four tutorial shots), 1.24 frames (the last block adds up to 40 ms); docs/47 'all 44.1 kHz' corrected.
 772. **I24 check bugs**: WAV length divided by 2 instead of 4, file names matched against full paths.
 773. **I24 patch staging for files shared with other sessions**: wrong paths for the saved 'before' copies and context-diff patches failing against adjacent edits; zero-context patches worked.
+774. **'Best results of ordinary modes' sought as an event field (brief, X3)**: the store is the local cache of the online leaderboards, `TrackRecords` of the .sav (`cPlayerProfileDataTrackRecords`, serialiser `0x41a0c0`, 100 records of 0x1660 bytes, saved only `LH<n>` and `RS<n>`); the writer of Event `+0xf0/+0xf4/+0xf8` stays unfound (H24).
+775. **H24 brief said the sample save 'contains these data'**: all 200 record values are zero; non-empty cases rest on interpreter rows and an in-memory round trip.
+776. **H24 killed its own shell with `pkill -f golden_records.py`** (pattern matched the bash command line); timeouts used afterwards.
+777. **H24 emulator hook with wrong stack cleanup (`0xa12250` hooked with pops=0, a thiscall with one argument)**: return address clobbered, run looped; pops=4.
+778. **H24 expected counts written before measuring (46 hash rows, '40 of 85')**: 47 and 68; a golden score of 2^64 overflowed (masked to 64 bits).
+779. **H24 scratch scripts written with heredocs and a file outside the scratchpad; first check draft had placeholder `or True` byte assertions; a `std::fs` golden test inside `src/records.rs` broke 'ss-career has no I/O'**: moved to `tests/records.rs`, exact byte strings read from the exe.
