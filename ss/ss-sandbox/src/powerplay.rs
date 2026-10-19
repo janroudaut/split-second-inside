@@ -41,6 +41,7 @@ fn rows(palette: &[Affine], bones: usize) -> Vec<[f32; 4]> {
 pub struct View {
     pub at_tick: u64,
     pub yaw: f32,
+    /// 0 keeps the car's own camera.
     pub dist: f32,
     pub height: f32,
 }
@@ -70,6 +71,10 @@ pub struct Layer {
     pub audio: Vec<ss_audio::feed::Cue>,
     /// `SS_PP_DRIVE=<tick>` (offscreen): from that tick a car sits in the trigger volume of the definition, so the powerplay starts through the decision chain; before it the car is 500 m away.
     pub drive: Option<u64>,
+    /// Systems standing before their powerplay starts (docs/46 section 9), with the draw of each; a model whose timeline plays is released.
+    rest: Option<(ss_powerplay::rest::Rest, Vec<(String, Draw)>, bool)>,
+    /// Only the standing systems: no trigger, no timeline (a race that wants the deck and not the powerplays).
+    pub passive: bool,
 }
 
 fn find_any(pps: &[&dyn ArkSource], path: &str) -> bool {
@@ -172,7 +177,31 @@ impl Layer {
         }
         let mut pp = Powerplays::new(lib);
         pp.decider.switches.always_triggerable = true;
-        Ok(Layer { pp, draws, parts, placed, swapped: BTreeSet::new(), def, site: w, started: false, missing_models: missing, audio: Vec::new(), drive: std::env::var("SS_PP_DRIVE").ok().and_then(|v| v.parse().ok()), fx: if crate::fx::Fx::from_env() { crate::fx::PpFx::new(a, crate::fx::light_of(a, level, subtrack)) } else { None } })
+        Ok(Layer { pp, draws, parts, placed, swapped: BTreeSet::new(), def, site: w, started: false, missing_models: missing, audio: Vec::new(), drive: std::env::var("SS_PP_DRIVE").ok().and_then(|v| v.parse().ok()), rest: None, passive: false, fx: if crate::fx::Fx::from_env() { crate::fx::PpFx::new(a, crate::fx::light_of(a, level, subtrack)) } else { None } })
+    }
+
+    /// Stands the animated systems of the powerplays (all, or those whose name contains `only`) in the race: drawn at the first pose of their clips, their
+    /// bodies added to the world at the first tick, released when their timeline plays (docs/46 section 9).
+    pub async fn load_rest(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, pps: &[&dyn ArkSource], level: &str, subtrack: char, only: Option<&str>) {
+        let lib = self.pp.lib.clone();
+        let needle = only.map(str::to_ascii_lowercase);
+        let rest = ss_powerplay::rest::Rest::pieces(&lib, (0..lib.defs.len()).filter(|&i| needle.as_ref().is_none_or(|n| lib.defs[i].name.to_ascii_lowercase().contains(n))));
+        let tex = Textures::new(a);
+        let rig = crate::rig::Rig::index_for(a, level, subtrack.to_ascii_uppercase()).unwrap_or(0);
+        let mut mats: HashMap<usize, Materials> = HashMap::new();
+        let mut draws = Vec::new();
+        for p in &rest.pieces {
+            let stem = p.model.strip_suffix(".model").unwrap_or(&p.model);
+            let Some(key) = [p.model.clone(), format!("{stem}{rig}.model")].into_iter().find(|k| find_any(pps, k)) else { continue };
+            let Some(mut draw) = load_draw(device, queue, pps, &tex, &mut mats, &lib, &key).await else { continue };
+            draw.model = p.placement.to_row_major_4x4();
+            if draw.bones > 0 {
+                draw.scene.write_deform_points(queue, &rows(&p.palette, draw.bones));
+            }
+            draw.visible = true;
+            draws.push((p.model.clone(), draw));
+        }
+        self.rest = Some((rest, draws, false));
     }
 
     pub fn draws_len(&self) -> usize {
@@ -199,6 +228,13 @@ impl Layer {
 
     /// One fixed tick on `world`; the animated models are posed for the render that follows.
     pub fn tick(&mut self, queue: &wgpu::Queue, world: &mut World, vehicles: &[Vehicle], dynamic: &[BodyId]) {
+        if self.passive {
+            if let Some((rest, _, added)) = self.rest.as_mut().filter(|r| !r.2) {
+                rest.add_bodies(world, &self.pp.lib);
+                *added = true;
+            }
+            return;
+        }
         let out = self.pp.step(world, vehicles, dynamic);
         if std::env::var_os("SS_PP_LOG").is_some() {
             for f in &out.fired {
@@ -215,6 +251,16 @@ impl Layer {
             d.visible = false;
         }
         self.swapped.extend(out.pieces.iter().map(|p| p.model.clone()));
+        if let Some((rest, draws, added)) = &mut self.rest {
+            if !*added {
+                rest.add_bodies(world, &self.pp.lib);
+                *added = true;
+            }
+            for p in &out.pieces {
+                rest.release(world, &p.model);
+                draws.retain(|(m, _)| *m != p.model);
+            }
+        }
         for p in &mut self.placed {
             p.draw.visible = !self.swapped.contains(&p.model);
         }
@@ -224,21 +270,21 @@ impl Layer {
                 let Some(d) = self.draws.get_mut(k) else { continue };
                 d.visible = true;
                 d.model = p.placement.to_row_major_4x4();
-                if !p.palette.is_empty() && d.bones > 0 {
-                    d.scene.write_deform_points(queue, &rows(&p.palette, d.bones));
+                if !p.skin.is_empty() && d.bones > 0 {
+                    d.scene.write_deform_points(queue, &rows(&p.skin, d.bones));
                 }
             }
         }
     }
 
     pub fn place(&self, queue: &wgpu::Queue, cam: &Camera) {
-        for d in self.draws.values().chain(self.placed.iter().map(|p| &p.draw)).filter(|d| d.visible) {
+        for d in self.draws.values().chain(self.placed.iter().map(|p| &p.draw)).chain(self.rest.iter().flat_map(|r| r.1.iter().map(|x| &x.1))).filter(|d| d.visible) {
             d.scene.set_camera_model(queue, cam, &d.model);
         }
     }
 
     pub fn scenes<'a>(&'a self, cam: &'a Camera) -> impl Iterator<Item = (&'a Scene, &'a Camera)> {
-        self.draws.values().chain(self.placed.iter().map(|p| &p.draw)).filter(|d| d.visible).map(move |d| (&d.scene, cam))
+        self.draws.values().chain(self.placed.iter().map(|p| &p.draw)).chain(self.rest.iter().flat_map(|r| r.1.iter().map(|x| &x.1))).filter(|d| d.visible).map(move |d| (&d.scene, cam))
     }
 
     /// The player's car as the decision sees it. Stand-ins: the race has no power bar and no trigger buttons yet, so the bar is full and both buttons are held;
@@ -274,7 +320,8 @@ impl Layer {
     /// A camera 45 m from the site looking at it, for inspecting the powerplay (offscreen frames).
     pub fn camera(&self, base: &ss_camera::Camera, yaw_deg: f32, dist: f32, height: f32) -> ss_camera::Camera {
         let (s, c) = yaw_deg.to_radians().sin_cos();
-        let target = [self.site[0], self.site[1] + 8.0, self.site[2]];
+        let at = std::env::var("SS_PP_AT").ok().and_then(|v| v.split(',').map(|x| x.trim().parse::<f32>().ok()).collect::<Option<Vec<_>>>()).filter(|v| v.len() == 3);
+        let target = at.map_or([self.site[0], self.site[1] + 8.0, self.site[2]], |v| [v[0], v[1], v[2]]);
         let eye = [target[0] + dist * s, target[1] + height, target[2] + dist * c];
         let mut f = [target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]];
         let n = f.iter().map(|x| x * x).sum::<f32>().sqrt();

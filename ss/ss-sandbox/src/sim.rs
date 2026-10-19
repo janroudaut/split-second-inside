@@ -69,12 +69,23 @@ pub struct Sim {
     /// Tick at which the player's race ended.
     pub finished_at: Option<u64>,
     pub rewind: CarRewind,
+    /// Animated systems standing before their powerplay starts ([`Sim::attach_rest`]).
+    pub rest: Option<ss_powerplay::rest::Rest>,
     buttons: Buttons,
     last_report: Report,
 }
 
 impl Sim {
     pub fn new(a: &Archives, o: &Options) -> Result<Sim, String> {
+        Self::build(a, o, None)
+    }
+
+    /// As [`Sim::new`] with the powerplay systems standing in the world first (see [`Sim::attach_rest`]), so that the AI lane is checked against them.
+    pub fn new_with_rest(a: &Archives, o: &Options, pps: &[&dyn ss_assets::ark::ArkSource], only: Option<&str>) -> Result<Sim, String> {
+        Self::build(a, o, Some((pps, only)))
+    }
+
+    fn build(a: &Archives, o: &Options, rest: Option<(&[&dyn ss_assets::ark::ArkSource], Option<&str>)>) -> Result<Sim, String> {
         let cfg = entry(a.resident, &format!("vehicles/handling/configs/{}.params", o.car)).ok_or_else(|| format!("no car {}", o.car))?;
         let rdata = entry(a.resident, &format!("vehicles/handling/configs/{}.rdata", o.car));
         let params = TextParams::parse(&String::from_utf8_lossy(&cfg)).ok_or("car params")?;
@@ -91,6 +102,7 @@ impl Sim {
         let files = LevelFiles { world: world.as_deref(), track: track.iter().map(Vec::as_slice).collect(), props: props.iter().map(Vec::as_slice).collect() };
         let crop = o.crop.map(|r| ([p[0] - r, p[1] - r, p[2] - r], [p[0] + r, p[1] + r, p[2] + r]));
         let mut level = build(&files, crop).map_err(|e| format!("collision: {e:?}"))?;
+        let rest = rest.map(|(pps, only)| bind_rest(&mut level.world, a, o, pps, only)).transpose()?;
         let r = slot.rotation;
         let q = frame_from_forward_up(v3(r[0][0], r[0][1], r[0][2]), v3(r[1][0], r[1][1], r[1][2]));
         let ahead = std::env::var("SS_SPAWN_AHEAD").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0);
@@ -101,7 +113,14 @@ impl Sim {
             (Some(ao), Some(t)) => Some(Ai::new(a, ao, lv, o.subtrack, o.laps, o.slot, &o.car, &car.spec, t, &mut level.world)?),
             _ => None,
         };
-        Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, finished_at: None, rewind: CarRewind::default(), buttons: Buttons::default(), last_report: Report::default() })
+        Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, finished_at: None, rewind: CarRewind::default(), rest, buttons: Buttons::default(), last_report: Report::default() })
+    }
+
+    /// Puts the animated systems of the powerplays (all, or those whose name contains `only`) in the world at the first pose of their clips, with their
+    /// bodies (docs/46 section 9). Off by default: without it the world is the level's alone.
+    pub fn attach_rest(&mut self, a: &Archives, pps: &[&dyn ss_assets::ark::ArkSource], o: &Options, only: Option<&str>) -> Result<(), String> {
+        self.rest = Some(bind_rest(&mut self.level.world, a, o, pps, only)?);
+        Ok(())
     }
 
     pub fn tick(&mut self, c: &Controls) -> Tick {
@@ -203,4 +222,12 @@ impl Sim {
         let place = ai.standings(track, (self.finished_at, race.distance(track))).iter().position(|s| s.racer == 0)? as u32 + 1;
         Some(race.hud(ai.cars.len(), place))
     }
+}
+
+fn bind_rest(world: &mut ss_physics::World, a: &Archives, o: &Options, pps: &[&dyn ss_assets::ark::ArkSource], only: Option<&str>) -> Result<ss_powerplay::rest::Rest, String> {
+    let la = ss_level::description::LevelArchives { name: &o.level, main: a.main, stream: a.stream, powerplays: pps.to_vec(), resident: Some(a.resident) };
+    let lib = ss_powerplay::library::Library::build(&la, o.subtrack)?;
+    let needle = only.map(str::to_ascii_lowercase);
+    let defs = (0..lib.defs.len()).filter(|&i| needle.as_ref().is_none_or(|n| lib.defs[i].name.to_ascii_lowercase().contains(n)));
+    Ok(ss_powerplay::rest::Rest::bind(world, &lib, defs))
 }

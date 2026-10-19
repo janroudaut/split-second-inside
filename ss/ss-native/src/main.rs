@@ -222,8 +222,13 @@ fn load_game(sb: &sandbox::Args, renderer: &Renderer, options: &ss_sandbox::Opti
     let a = files.archives();
     let session = ss_sandbox::Session::new(&a, options)?;
     let mut visual = pollster::block_on(ss_sandbox::visual::Visual::new(renderer.device(), renderer.queue(), &a, renderer.size(), renderer.format(), options));
-    if let Some(name) = &sb.powerplay {
-        let layer = pollster::block_on(ss_sandbox::powerplay::Layer::load(renderer.device(), renderer.queue(), &a, &files.powerplay_archives(), &options.level, options.subtrack, name))?;
+    let rest = sandbox::rest_filter(&options.level);
+    if let Some(name) = sb.powerplay.as_deref().or(rest.is_some().then_some("")) {
+        let mut layer = pollster::block_on(ss_sandbox::powerplay::Layer::load(renderer.device(), renderer.queue(), &a, &files.powerplay_archives(), &options.level, options.subtrack, name))?;
+        layer.passive = sb.powerplay.is_none();
+        if let Some(only) = &rest {
+            pollster::block_on(layer.load_rest(renderer.device(), renderer.queue(), &a, &files.powerplay_archives(), &options.level, options.subtrack, only.as_deref()));
+        }
         visual.powerplay = Some(layer);
     }
     #[cfg(all(windows, feature = "audio"))]

@@ -90,7 +90,7 @@ impl DisplayHost for Host<'_> {
             return;
         }
         let (mut cam, mut car) = self.session.frame(alpha);
-        if let (Some(l), Some(v)) = (&self.visual.powerplay, self.pp_view) {
+        if let (Some(l), Some(v)) = (&self.visual.powerplay, self.pp_view.filter(|v| v.dist > 0.0)) {
             cam = l.camera(&cam, v.yaw, v.dist, v.height);
         }
         let view = self.target.create_view(&Default::default());

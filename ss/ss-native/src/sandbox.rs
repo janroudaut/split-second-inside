@@ -245,11 +245,21 @@ pub fn headless(args: &Args, pref: &Pref) -> Option<Result<(), String>> {
     args.png.map(|frames| offscreen_png(args, frames, pref))
 }
 
-/// `SS_REST=1` (every powerplay) or `SS_REST=<name>`: the animated systems stand in the world before their powerplay starts.
-pub fn attach_rest(sim: &mut ss_sandbox::Sim, files: &Files, o: &ss_sandbox::Options) -> Result<(), String> {
+/// The powerplay systems that stand in the world before their powerplay starts (docs/46 section 9): `None` none, `Some(None)` every powerplay, `Some(Some(name))` those
+/// whose name contains it. `SS_REST` sets it (`0` none, `1` every powerplay, else a name part); by default only the airport's terminal (`rca00`), the one level where
+/// the original's standing deck was measured. Other levels lose AI races to their blocking proxies (docs/44 section 5).
+pub fn rest_filter(level: &str) -> Option<Option<String>> {
     match std::env::var("SS_REST") {
-        Ok(v) if !v.is_empty() => sim.attach_rest(&files.archives(), &files.powerplay_archives(), o, (v != "1").then_some(v.as_str())),
-        _ => Ok(()),
+        Ok(v) if !v.is_empty() => (v != "0").then(|| (v != "1").then_some(v)),
+        _ => (level == "airport_test_03").then(|| Some("rca00".to_owned())),
+    }
+}
+
+/// [`rest_filter`] for a sim without a powerplay layer (replay and camera trace files).
+pub fn attach_rest(sim: &mut ss_sandbox::Sim, files: &Files, o: &ss_sandbox::Options) -> Result<(), String> {
+    match rest_filter(&o.level) {
+        Some(only) => sim.attach_rest(&files.archives(), &files.powerplay_archives(), o, only.as_deref()),
+        None => Ok(()),
     }
 }
 
@@ -393,9 +403,22 @@ fn offscreen_png(args: &Args, frames: u32, pref: &Pref) -> Result<(), String> {
             let l = pollster::block_on(ss_sandbox::powerplay::Layer::load(&device, &queue, &a, &files.powerplay_archives(), &o.level, o.subtrack, name))?;
             println!("powerplay {} at {:?}: {} models drawable, {} not found", l.pp.lib.defs[l.def].name, l.site, l.draws_len(), l.missing_models.len());
             let (yaw, dist, height) = args.pp_cam.unwrap_or((30.0, 60.0, 20.0));
+            let mut l = l;
+            if let Some(only) = rest_filter(&o.level) {
+                pollster::block_on(l.load_rest(&device, &queue, &a, &files.powerplay_archives(), &o.level, o.subtrack, only.as_deref()));
+            }
             Some((l, ss_sandbox::powerplay::View { at_tick: args.pp_at.unwrap_or(30), yaw, dist, height }))
         }
-        None => None,
+        None => match rest_filter(&args.options().level) {
+            Some(only) => {
+                let o = args.options();
+                let mut l = pollster::block_on(ss_sandbox::powerplay::Layer::load(&device, &queue, &a, &files.powerplay_archives(), &o.level, o.subtrack, ""))?;
+                l.passive = true;
+                pollster::block_on(l.load_rest(&device, &queue, &a, &files.powerplay_archives(), &o.level, o.subtrack, only.as_deref()));
+                Some((l, ss_sandbox::powerplay::View { at_tick: u64::MAX, yaw: 0.0, dist: 0.0, height: 0.0 }))
+            }
+            None => None,
+        },
     };
     let out = pollster::block_on(offscreen::run_with(&device, &queue, &a, &args.options(), &args.script()?, &cfg, layer))?;
     let s = &out.stats;

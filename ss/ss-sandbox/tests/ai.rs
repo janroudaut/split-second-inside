@@ -103,6 +103,18 @@ fn the_two_points_of_a_link_are_a_box_around_its_end_nodes() {
     }
 }
 
+/// `AI_REST=1` (every powerplay) or `AI_REST=<name>`: the animated systems stand in the world before the AI is built (docs/46 section 9).
+fn sim(a: &Archives, o: &Options) -> Sim {
+    match std::env::var("AI_REST") {
+        Ok(v) if !v.is_empty() => {
+            let pps = common::powerplays(&common::game_data().unwrap());
+            let pps: Vec<&dyn ArkSource> = pps.iter().map(|p| p as &dyn ArkSource).collect();
+            Sim::new_with_rest(a, o, &pps, (v != "1").then_some(v.as_str())).unwrap()
+        }
+        _ => Sim::new(a, o).unwrap(),
+    }
+}
+
 struct Result {
     /// Finish time of each racer in seconds from the go (`None` = not finished); racer 0 is the car of slot 1.
     finish: Vec<Option<f32>>,
@@ -125,15 +137,26 @@ fn race(a: &Archives, level: &str, sub: char, file: usize, skill: f32, rubber_ba
         ai: Some(AiOptions { count, file, skill, drive_player: true, rubber_band, close_groundless: true, keep_lane_m: std::env::var("AI_KEEP").ok().and_then(|v| v.parse().ok()).unwrap_or(200.0) }),
         ..Options::default()
     };
-    let mut s = Sim::new(a, &o).unwrap();
+    let mut s = sim(a, &o);
     let all = |s: &Sim| s.finished_at.is_some() && s.ai.as_ref().unwrap().cars.iter().all(|c| c.finished_at.is_some());
     // AI_TRACE=step,from,to in ticks (default every 120 ticks)
     let trace_range: Option<(u32, u32, u32)> = std::env::var("AI_TRACE").ok().map(|v| {
         let p: Vec<u32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
         (p.first().copied().unwrap_or(120), p.get(1).copied().unwrap_or(0), p.get(2).copied().unwrap_or(u32::MAX))
     });
+    let mut seen = vec![0u32; 8];
     for t in 0..60 * max_s + 180 {
         s.tick(&Controls::default());
+        if std::env::var_os("AI_RESPAWNS").is_some() {
+            let ai = s.ai.as_ref().unwrap();
+            for (k, (c, p)) in std::iter::once((&s.car, ai.player.as_ref().unwrap())).chain(ai.cars.iter().map(|c| (&c.car, &c.pilot))).enumerate() {
+                if p.respawns != seen[k] {
+                    seen[k] = p.respawns;
+                    let o = c.origin(&s.level.world);
+                    println!("RESPAWN t={:.1}s racer {k} #{} at ({:.0},{:.1},{:.0})", t as f32 / 60.0, p.respawns, o.x, o.y, o.z);
+                }
+            }
+        }
         if trace_range.is_some_and(|(step, from, to)| t % step == 0 && t >= from && t < to) {
             let ai = s.ai.as_ref().unwrap();
             let w = &s.level.world;
@@ -217,7 +240,7 @@ fn ground_under_the_lane() {
         let level = level.to_string();
         with_archives(&level, |a| {
         let o = Options { level: level.clone(), subtrack: sub, race: true, ..Options::default() };
-        let mut s = Sim::new(a, &o).unwrap();
+        let mut s = sim(a, &o);
         let lane = Ai::load_lane(a, &level, sub).unwrap();
         let mut added = 0;
         if std::env::var("AI_PP").is_ok() {
@@ -240,6 +263,12 @@ fn ground_under_the_lane() {
             let hit = s.level.world.cast_ray(from, to, ss_physics::filter::info(ss_physics::filter::LAYER_CARWHEELS, 0), None);
             if hit.is_none() {
                 bad.entry(l.section).or_default().push(i);
+            }
+        }
+        if std::env::var_os("AI_SHOW").is_some() {
+            for (sec, ls) in &bad {
+                let p = |i: usize| lane.nodes[lane.links[i].start].pos;
+                println!("  section {sec}: first ({:.0},{:.0},{:.0}) last ({:.0},{:.0},{:.0})", p(ls[0])[0], p(ls[0])[1], p(ls[0])[2], p(ls[ls.len() - 1])[0], p(ls[ls.len() - 1])[1], p(ls[ls.len() - 1])[2]);
             }
         }
         println!("{level} {sub}: +{added} bodies, no ground under {} of {} links; by section: {:?}", bad.values().map(Vec::len).sum::<usize>(), lane.links.len(), bad);
@@ -322,5 +351,42 @@ fn ticks_without_ai() {
                 eprintln!("tick {t} {:?}", t0.elapsed());
             }
         }
+    });
+}
+
+/// Lane links whose centre line (0.8 m above the road) meets a body of the standing powerplay systems: `AI_LEVEL AI_SUB AI_REST`.
+#[test]
+#[ignore]
+fn blocked_links() {
+    let (level, sub) = (std::env::var("AI_LEVEL").unwrap_or("airport_test_03".into()), std::env::var("AI_SUB").unwrap_or("a".into()).chars().next().unwrap());
+    with_archives(&level, |a| {
+        let o = Options { level: level.clone(), subtrack: sub, race: true, ..Options::default() };
+        let s = sim(a, &o);
+        let lane = Ai::load_lane(a, &level, sub).unwrap();
+        let rest = s.rest.as_ref().expect("AI_REST");
+        println!("rest pieces {} bodies {}", rest.pieces.len(), rest.bodies());
+        if std::env::var_os("AI_BOXES").is_some() {
+            for (id, n) in &rest.names {
+                let b = s.level.world.aabb_of(*id);
+                println!("BODY {n}: ({:.1},{:.1},{:.1})..({:.1},{:.1},{:.1})", b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z);
+                let body = s.level.world.body(*id);
+                match &body.shape {
+                    ss_physics::Shape::Hull(h) if n.contains("stage2") => println!("HULL {n}: {:?}", h.verts.iter().map(|v| { let w = body.tf.apply(*v); (w.x as i32, (w.y * 10.0) as i32, w.z as i32) }).collect::<Vec<_>>()),
+                    ss_physics::Shape::Box { half } if n.contains("stage") => println!("BOXSHAPE {n}: half {:?}", half),
+                    _ => {}
+                }
+            }
+        }
+        let mut n = 0;
+        for (i, l) in lane.links.iter().enumerate() {
+            let (p, q) = (lane.nodes[l.start].pos, lane.nodes[l.end].pos);
+            if let Some(h) = s.level.world.cast_ray(v3(p[0], p[1] + 0.8, p[2]), v3(q[0], q[1] + 0.8, q[2]), 0, None)
+                && !s.level.statics.contains(&h.body)
+            {
+                n += 1;
+                println!("link {i} section {} at ({:.1},{:.1},{:.1}) frac {:.2} body {:?}", l.section, h.position.x, h.position.y, h.position.z, h.fraction, rest.names.get(&h.body));
+            }
+        }
+        println!("{n} links blocked");
     });
 }
