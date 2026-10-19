@@ -124,6 +124,8 @@ struct MaterialGpu {
     live: Vec<(bool, u64, String, usize)>,
     /// Pixel samplers fed by the record: (register, texture hash, sampler).
     samplers: Vec<(u32, u32, Rc<wgpu::Sampler>)>,
+    /// Pixel samplers the engine feeds: (register, name).
+    engine_samplers: Vec<(u32, String)>,
 }
 
 #[derive(Default)]
@@ -193,6 +195,7 @@ pub struct Scene {
     placeholders: Placeholders,
     /// 2D pixel-stage textures standing in, per sampler unit, for a texture that is missing (instead of the white placeholder).
     missing: HashMap<u32, (wgpu::TextureView, bool)>,
+    named: HashMap<String, wgpu::TextureView>,
     tweaks: Tweaks,
     model: Cell<[f32; 16]>,
     textures: HashMap<u32, Option<Rc<GpuTexture>>>,
@@ -318,6 +321,7 @@ impl Scene {
             levels: std::cell::RefCell::new(Vec::new()),
             placeholders,
             missing: HashMap::new(),
+            named: HashMap::new(),
             tweaks,
             model: Cell::new(IDENTITY),
             textures: HashMap::new(),
@@ -376,6 +380,12 @@ impl Scene {
     /// [`Scene::set_missing_texture`] with a texture of the caller's (the paraboloid environment map of a car).
     pub fn set_missing_view(&mut self, unit: u32, view: wgpu::TextureView) {
         self.missing.insert(unit, (view, false));
+    }
+
+    /// A texture of the caller's for the engine-fed 2D pixel sampler of that name (`vehicle_diffuseMap`, `ParaboloidEnvMap_paraboloidEnvMapFront`),
+    /// whatever unit each shader puts it on; call before adding models.
+    pub fn set_named_view(&mut self, name: &str, view: wgpu::TextureView) {
+        self.named.insert(name.to_owned(), view);
     }
 
     /// A texture of the caller's for the 2D pixel sampler `unit`, used even when the material has its own (a car's composed `vehicle_diffuseMap`).
@@ -646,7 +656,13 @@ impl Scene {
                 Some(t) => &t.view,
                 None => match s.kind {
                     ss_shader::SamplerKind::Dim2 if !pixel => self.deform.as_ref().map_or(&self.placeholders.vertex_d2, |d| &d.0),
-                    ss_shader::SamplerKind::Dim2 => self.missing.get(&s.unit).map_or(&self.placeholders.d2, |m| &m.0),
+                    ss_shader::SamplerKind::Dim2 => m
+                        .engine_samplers
+                        .iter()
+                        .find(|e| e.0 == s.unit)
+                        .and_then(|e| self.named.get(&e.1))
+                        .or_else(|| self.missing.get(&s.unit).map(|m| &m.0))
+                        .unwrap_or(&self.placeholders.d2),
                     ss_shader::SamplerKind::Cube => &self.placeholders.cube,
                     ss_shader::SamplerKind::Volume => &self.placeholders.d3,
                 },
@@ -908,8 +924,12 @@ impl Scene {
     let mut ps = vec![[0f32; 4]; 224];
     let mut live = Vec::new();
     let mut samplers = Vec::new();
+    let mut engine_samplers = Vec::new();
     for b in m.bindings().unwrap_or_default() {
         if b.kind == SAMPLER {
+            if let (Source::Engine, ss_shader::Stage::Pixel) = (b.source, b.stage) {
+                engine_samplers.push((b.code_register(), b.name.to_owned()));
+            }
             if let (Source::Sampler(s), ss_shader::Stage::Pixel) = (b.source, b.stage) {
                 let st = SamplerStates::of(s);
                 let key: [u32; 8] = std::array::from_fn(|i| s.states[i].1);
@@ -954,6 +974,6 @@ impl Scene {
     let (vs_off, ps_off) = (arena.len(), arena.len() + VS_BANK);
     arena.extend(f(&vs));
     arena.extend(f(&ps));
-    MaterialGpu { vs_off, ps_off, class, ints: buf("int consts", vec![0; 256]), bools: buf("bool consts", vec![0; 128]), live, samplers }
+    MaterialGpu { vs_off, ps_off, class, ints: buf("int consts", vec![0; 256]), bools: buf("bool consts", vec![0; 128]), live, samplers, engine_samplers }
     }
 }

@@ -160,7 +160,7 @@ async fn load_car(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, 
     let points = ss_assets::deform::points(&crate::archives::entry(a.resident, &format!("vehicles/bodies/{car}/{car}.deform"))?).ok()?;
     let mut scene = Scene::new(device, queue);
     scene.set_deform_points(device, queue, &points);
-    scene.set_missing_texture(device, queue, 10, 0, true);
+    scene.set_missing_texture(device, queue, 10, 0, false);
     if std::env::var_os("SS_NO_LIVERY").is_none() {
         let number = std::env::var("SS_NUMBER").ok().and_then(|v| v.parse().ok()).unwrap_or(o.slot as i32);
         let stages = std::env::var("SS_LIVERY_STAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(0usize);
@@ -180,7 +180,7 @@ async fn load_car(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, 
                 usage: wgpu::TextureUsages::TEXTURE_BINDING,
                 view_formats: &[],
             }, wgpu::util::TextureDataOrder::LayerMajor, &data);
-            scene.set_forced_view(10, t.create_view(&Default::default()));
+            scene.set_named_view("vehicle_diffuseMap", t.create_view(&Default::default()));
         }
     }
     if let Some(r) = rig {
@@ -195,7 +195,7 @@ async fn load_car(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, 
             usage: wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
         }, wgpu::util::TextureDataOrder::LayerMajor, &crate::envmap::build(r));
-        scene.set_missing_view(12, env.map_or_else(|| analytic.create_view(&Default::default()), |e| e.view()));
+        scene.set_named_view("ParaboloidEnvMap_paraboloidEnvMapFront", env.map_or_else(|| analytic.create_view(&Default::default()), |e| e.view()));
         scene.set_engine_constant("ParaboloidEnvMap_paraboloidBasis", &crate::envmap::BASIS);
     }
     let scoped = tex.scoped(&format!("vehicles/bodies/{car}/{car}.textures"));
