@@ -825,3 +825,8 @@ Chronological. Format: *what happened → cause → fix*.
 703. **Type hues chosen without a side-by-side look (V3)**: `sxet` (170), `streamtex` (140), `tonic` (100) were confusable on the size map; hues spread apart (`sxet` 185, `streamtex` 125, `r0108` 225). `tonic`/`streamtex` and `xml`/`txt` remain close.
 704. **Search highlight drawn with `box-shadow` (V3)**: broke on wrapped lines; replaced by an underline.
 705. **V3 committed in one large commit (129fa9e)** instead of the small slices asked for.
+706. **Unreadable sort key in `type_index` (V4)**: `n or a[...][4:5] and ...` mis-ordered anonymous entries; fixed before any test by computing `hx` then `(n or hx).lower()`.
+707. **Type badge printed as `[object HTMLButtonElement],` in the breadcrumb (V4)**: a nested array was passed to `append`; wrapped in a `span`.
+708. **Tree reveal only fired on an entry change (V4)**: toggling the switch with an entry open missed it; reveal key `tree|ark|i`.
+709. **First screenshot of the by-type tree showed the tree scrolled to the top (V4)**: not the expanded archive; retaken scrolled to the selected entry.
+710. **V4 committed in one commit (35e71e4)**, the filter-card toggle included, instead of separate slices.
