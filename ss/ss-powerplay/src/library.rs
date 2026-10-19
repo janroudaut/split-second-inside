@@ -41,7 +41,7 @@ impl Library {
         }
         if let Some(b) = a.file(&LevelFile::PowerplayBodies(subtrack)) {
             lib.pack = anim::read(&b).map_err(|e| e.to_string())?;
-            lib.bodies = ss_driving::props::parse_bodies(&b).map_err(|e| e.0.to_string())?;
+            lib.bodies = ss_driving::props::parse_bodies_meshes(&b).map_err(|e| e.0.to_string())?;
             lib.parts = ss_level::collision::powerplay_parts(&b).map_err(|e| e.to_string())?;
         }
         lib.splines = lib.pack.systems.iter().map(|s| s.clips.first().and_then(|c| c.decode().ok())).collect();

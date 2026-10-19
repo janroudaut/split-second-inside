@@ -70,9 +70,56 @@ fn real(v: Option<&Value>) -> f32 {
     }
 }
 
-fn convert(pf: &Packfile, refl: &Reflection, at: hkx::Ref, class: &str) -> Option<Shape> {
+/// `hkpMoppBvTreeShape` over a `hkpStorageExtendedMeshShape`: the triangles sit in the shape's own storage (vertices scaled by `scaling`,
+/// four index words per triangle, the first three being the corners; the fourth is not read).
+fn storage_mesh(pf: &Packfile, refl: &Reflection, mopp: &hkx::Value) -> Option<Shape> {
+    let child = match mopp.field("child").and_then(|c| c.field("childShape")) {
+        Some(Value::Ptr(Some(r))) => *r,
+        _ => return None,
+    };
+    if pf.objects.iter().find(|x| x.at == child)?.class != "hkpStorageExtendedMeshShape" {
+        return None;
+    }
+    let ext = refl.decode_object(pf, child, "hkpStorageExtendedMeshShape").ok()?;
+    let k = floats(ext.field("scaling"));
+    let k = if k.len() >= 3 { [k[0], k[1], k[2]] } else { [1.0; 3] };
+    let (Some(Value::Array(subparts)), Some(Value::Array(storage))) = (ext.field("trianglesSubparts"), ext.field("meshstorage")) else { return None };
+    let (mut verts, mut tris) = (Vec::new(), Vec::new());
+    for (sp, st) in subparts.iter().zip(storage) {
+        let Value::Ptr(Some(r)) = st else { return None };
+        let st = refl.decode_object(pf, *r, "hkpStorageExtendedMeshShapeMeshSubpartStorage").ok()?;
+        let base = verts.len() as u32;
+        let Some(Value::Array(vs)) = st.field("vertices") else { return None };
+        for v in vs {
+            let f = floats(Some(v));
+            if f.len() < 3 {
+                return None;
+            }
+            verts.push(v3(f[0] * k[0], f[1] * k[1], f[2] * k[2]));
+        }
+        let n = match sp.field("numTriangleShapes") {
+            Some(Value::Int(n)) => *n as usize,
+            _ => 0,
+        };
+        let idx = |name: &str| match st.field(name) {
+            Some(Value::Array(a)) => a.iter().map(|i| if let Value::Int(i) = i { *i as u32 } else { 0 }).collect::<Vec<_>>(),
+            _ => Vec::new(),
+        };
+        let words = if idx("indices32").is_empty() { idx("indices16") } else { idx("indices32") };
+        for t in words.chunks_exact(4).take(n) {
+            if t[..3].iter().any(|&i| i as usize >= vs.len()) {
+                return None;
+            }
+            tris.push([base + t[0], base + t[1], base + t[2]]);
+        }
+    }
+    (!tris.is_empty()).then(|| Shape::Mesh(std::sync::Arc::new(ss_physics::shape::Mesh::new(verts, tris))))
+}
+
+fn convert(pf: &Packfile, refl: &Reflection, at: hkx::Ref, class: &str, meshes: bool) -> Option<Shape> {
     let s = refl.decode_object(pf, at, class).ok()?;
     match class {
+        "hkpMoppBvTreeShape" if meshes => storage_mesh(pf, refl, &s),
         "hkpBoxShape" => {
             let h = floats(s.field("halfExtents"));
             (h.len() >= 3).then(|| Shape::cuboid(h[0], h[1], h[2]))
@@ -107,6 +154,15 @@ fn convert(pf: &Packfile, refl: &Reflection, at: hkx::Ref, class: &str) -> Optio
 }
 
 pub fn parse_bodies(d: &[u8]) -> Result<Vec<PropBody>, Error> {
+    parse_bodies_with(d, false)
+}
+
+/// As [`parse_bodies`], also reading the MOPP-wrapped storage meshes (the powerplay packfiles; in the level props the MOPP body is the world mesh, read by `mesh`).
+pub fn parse_bodies_meshes(d: &[u8]) -> Result<Vec<PropBody>, Error> {
+    parse_bodies_with(d, true)
+}
+
+fn parse_bodies_with(d: &[u8], meshes: bool) -> Result<Vec<PropBody>, Error> {
     let pf = Packfile::parse(d).map_err(|_| Error("not a Havok packfile"))?;
     let refl = Reflection::from_packfile(&pf).map_err(|_| Error("no reflection data"))?;
     let mut out = Vec::new();
@@ -122,7 +178,7 @@ pub fn parse_bodies(d: &[u8]) -> Result<Vec<PropBody>, Error> {
         let (shape, skipped_shape) = match b.field("collidable").and_then(|c| c.field("shape")) {
             Some(Value::Ptr(Some(r))) => {
                 let class = pf.objects.iter().find(|x| x.at == *r).map(|x| x.class.clone()).unwrap_or_default();
-                match convert(&pf, &refl, *r, &class) {
+                match convert(&pf, &refl, *r, &class, meshes) {
                     Some(s) => (Some(s), None),
                     None => (None, Some(class)),
                 }
