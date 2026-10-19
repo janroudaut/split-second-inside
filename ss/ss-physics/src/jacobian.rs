@@ -345,6 +345,113 @@ fn friction(c: &mut Constraint, x: &Context, a: &SolverBody, b: &SolverBody, c_a
     r0 + 0x90
 }
 
+
+/// `min(max(t, 0), 1)` as the code compares it: a NaN passes through.
+fn clamp01(t: f32) -> f32 {
+    if t < 0.0 {
+        0.0
+    } else if 1.0 < t {
+        1.0
+    } else {
+        t
+    }
+}
+
+/// `0x65e520(row, atom)`: rebuilds the angular Jacobians and the effective mass of the row at byte `row` of `out` for point `k`, with the lever arm of body A scaled by the first
+/// byte of the modifier atom and the one of body B by the second (both through the table of `0x665a10`, clamped to `[0, 1]`).
+fn modifier_row(c: &Constraint, x: &Context, a: &SolverBody, b: &SolverBody, out: &mut [u32], row: usize, k: usize, ia: u8, ib: u8) {
+    let pt = 0x30 + 32 * k;
+    let pos = [c.f(pt), c.f(pt + 4), c.f(pt + 8)];
+    let n = [c.f(pt + 0x10), c.f(pt + 0x14), c.f(pt + 0x18)];
+    let (ra, rb) = (sub3(pos, a), sub3(pos, b));
+    let (sa, sb) = (clamp01(FRICTION_DECODE[ia as usize]), clamp01(FRICTION_DECODE[ib as usize]));
+    let r = [ra[0] * sa, ra[1] * sa, sa * ra[2]];
+    let (px, py, pz) = ((r[1] * n[2]) - (r[2] * n[1]), (r[2] * n[0]) - (r[0] * n[2]), (r[0] * n[1]) - (r[1] * n[0]));
+    let ja = if a.byte(1) != 0 {
+        [px, py, pz]
+    } else {
+        [((a.f(0x70) * pz) + (a.f(0x60) * py)) + (a.f(0x50) * px), ((a.f(0x74) * pz) + (a.f(0x64) * py)) + (a.f(0x54) * px), (px * a.f(0x58)) + ((py * a.f(0x68)) + (pz * a.f(0x78)))]
+    };
+    let q = [rb[0] * sb, rb[1] * sb, sb * rb[2]];
+    let (u, v, w) = ((n[1] * q[2]) - (n[2] * q[1]), (n[2] * q[0]) - (q[2] * n[0]), (q[1] * n[0]) - (q[0] * n[1]));
+    let jb = if b.byte(1) != 0 {
+        [u, v, w]
+    } else {
+        [((b.f(0x70) * w) + (b.f(0x60) * v)) + (b.f(0x50) * u), ((b.f(0x74) * w) + (b.f(0x64) * v)) + (b.f(0x54) * u), (u * b.f(0x58)) + ((v * b.f(0x68)) + (w * b.f(0x78)))]
+    };
+    for i in 0..3 {
+        put(out, row + 0x10 + 4 * i, ja[i]);
+        put(out, row + 0x20 + 4 * i, jb[i]);
+    }
+    let t = |i: usize| ((ja[i] * ja[i]) * a.f(0x30 + 4 * i)) + ((jb[i] * jb[i]) * b.f(0x30 + 4 * i));
+    let d = (t(0) + (t(1) + (t(2) + (a.f(0x3c) + b.f(0x3c))))) + EPS;
+    put(out, row + 0x2c, d);
+    put(out, row + 0x1c, x.f(0x20) / d);
+}
+
+/// `0x65e760(constraint, context, stream, end)`: walks the leading single rows (types 0xf, 0x10) and flagged pairs (0x13, 0x14) after the 16-byte header, applies the
+/// modifier atoms of the points (`atom(pointer)` returns the bytes `+4`, `+5`, `+6` of the atom a property record points to) and forms the 2 x 2 inverse of every pair again. It stops at
+/// the first other type (0x11, 0x12 and the friction groups included). A property record whose atom pointer is null does not advance the record cursor.
+pub fn postprocess(c: &Constraint, x: &Context, a: &SolverBody, b: &SolverBody, atom: &dyn Fn(u32) -> [u8; 3], out: &mut [u32], start: usize, end: usize) {
+    let n = half(c, 4) as usize;
+    let props = 0x30 + 32 * half(c, 6) as usize;
+    let stride = (c.0[0xa / 4] >> 16) as u8 as usize;
+    let mut m = vec![None::<(u8, u8)>; n.max(8)];
+    let mut any = false;
+    let mut pb = props + 8;
+    for k in 0..n {
+        let p = c.0[pb / 4];
+        if p != 0 {
+            let at = atom(p);
+            if at[0] != 0 {
+                m[k] = Some((at[1], at[2]));
+                any = true;
+            }
+            pb += stride;
+        }
+    }
+    if !any {
+        return;
+    }
+    let mut row = start + 0x10;
+    let mut idx = 0;
+    while row < end {
+        match (out[row / 4] & 0xff) as u8 as i8 as i32 {
+            0xf | 0x10 => {
+                if let Some((ia, ib)) = m.get(idx).copied().flatten() {
+                    modifier_row(c, x, a, b, out, row, idx, ia, ib);
+                }
+                idx += 1;
+                row += 0x30;
+            }
+            0x13 | 0x14 => {
+                for j in 0..2 {
+                    if let Some((ia, ib)) = m.get(idx).copied().flatten() {
+                        modifier_row(c, x, a, b, out, row + 0x30 * j, idx, ia, ib);
+                    }
+                    idx += 1;
+                }
+                let l: Vec<f32> = (0..3).map(|i| get(out, row + 0x30 + 4 * i) * get(out, row + 4 * i)).collect();
+                let aa: Vec<f32> = (0..3).map(|i| (get(out, row + 0x40 + 4 * i) * get(out, row + 0x10 + 4 * i)) * a.f(0x30 + 4 * i)).collect();
+                let bb: Vec<f32> = (0..3).map(|i| (get(out, row + 0x50 + 4 * i) * get(out, row + 0x20 + 4 * i)) * b.f(0x30 + 4 * i)).collect();
+                let la: Vec<f32> = (0..3).map(|i| a.f(0x3c) * l[i]).collect();
+                let lb: Vec<f32> = (0..3).map(|i| l[i] * b.f(0x3c)).collect();
+                let zt = (aa[2] + bb[2]) + (lb[2] + la[2]);
+                let yt = (la[1] + lb[1]) + (aa[1] + bb[1]);
+                let xt = (lb[0] + la[0]) + (aa[0] + bb[0]);
+                let e = (zt + (yt + xt)) * 0.99f32;
+                let (pd, cd) = (get(out, row + 0x2c), get(out, row + 0x5c));
+                let inv = x.f(0x20) / ((cd * pd) - (e * e));
+                put(out, row + 0x2c, cd * inv);
+                put(out, row + 0x5c, pd * inv);
+                put(out, row + 0x60, -(e * inv));
+                row += 0x70;
+            }
+            _ => return,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -385,6 +492,37 @@ mod tests {
                 } else {
                     out[usize::from_str_radix(&k[1..], 16).unwrap() / 4]
                 };
+                if !same(got, *want) {
+                    bad += 1;
+                    if bad < 30 {
+                        eprintln!("row {n} {k}: got {got:08x} want {want:08x}");
+                    }
+                }
+            }
+        }
+        assert_eq!(bad, 0);
+    }
+
+    #[test]
+    fn postprocess_replays_the_executable() {
+        let text = include_str!("../../../specs/data/vehicle-golden-jacobian-post.tsv");
+        let mut bad = 0;
+        for (n, l) in text.lines().enumerate() {
+            let (i, o) = parse(l);
+            let c: Constraint = words(&i, "cin");
+            let x: Context = words(&i, "xin");
+            let a: SolverBody = words(&i, "ain");
+            let b: SolverBody = words(&i, "bin");
+            let atoms: Vec<u32> = (0..32).map(|k| i[&format!("atm.{k}")]).collect();
+            let atom = |p: u32| {
+                let off = (p - 0x2870_0000) as usize;
+                let w = atoms[off / 4 + 1];
+                [w as u8, (w >> 8) as u8, (w >> 16) as u8]
+            };
+            let mut out: Vec<u32> = (0..0x60 + 0x40).map(|k| if k < 0x60 { i[&format!("sin.{k}")] } else { 0xA5A5_A5A5 }).collect();
+            postprocess(&c, &x, &a, &b, &atom, &mut out, 0, i["send"] as usize);
+            for (k, want) in &o {
+                let got = out[usize::from_str_radix(&k[1..], 16).unwrap() / 4];
                 if !same(got, *want) {
                     bad += 1;
                     if bad < 30 {

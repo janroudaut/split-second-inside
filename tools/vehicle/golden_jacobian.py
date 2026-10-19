@@ -136,3 +136,73 @@ def contact(seed=911, n=700):
         for _ in range(6):
             rows.append(case(r, n=npts, same_pos=True))
     return rows
+
+
+# ---------------------------------------------------------------- the post-processing 0x65e760 (modifier atoms, 2 x 2 blocks)
+ATOM = 0x28700000
+STREAM_ROW = {0x0F: 0x30, 0x10: 0x30, 0x11: 0x30, 0x12: 0x30, 0x13: 0x70, 0x14: 0x70, 0x15: 0x70}
+SWORDS = 0x60           # stream words compared (the header, up to four rows)
+
+
+def post_case(r, kinds=None):
+    """A constraint of n points with modifier atoms, a stream of rows of the given types after a 16-byte header, then the post-processing."""
+    e = Env()
+    e.call(0xB77B20)
+    e.w32(CTX + 0x30, A)
+    e.w32(CTX + 0x34, B)
+    _body(e, A, r, r.randrange(2))
+    _body(e, B, r, r.randrange(2))
+    e.wf(CTX + 0x20, rnd_f(r, 0.3, 1.5))
+    n = r.choice([2, 3, 4])
+    stride = r.choice([0x14, 0x18, 0x20])
+    e.wb(C, bytes(0x30))
+    e.wb(C + 4, n.to_bytes(2, "little"))
+    e.wb(C + 6, CAP.to_bytes(2, "little"))
+    e.wb(C + 0xA, bytes([stride]))
+    mode = r.choice(["all", "all", "all", "none", "mixed"])
+    for k in range(n):
+        pos = _vec(r, 3.0)
+        nrm = _vec(r)
+        e.setf(C, 0x30 + 32 * k, pos)
+        e.setf(C, 0x40 + 32 * k, nrm + [rnd_f(r, -0.2, 0.2)])
+    atoms = []
+    j = 0
+    for k in range(n):
+        ptr = 0 if mode == "none" or (mode == "mixed" and r.random() < 0.4) else ATOM + 0x20 * k
+        e.w32(C + 0x30 + 32 * CAP + stride * j + 8, ptr)
+        if ptr:
+            j += 1
+        en = 0 if r.random() < 0.2 else 1
+        e.wb(ATOM + 0x20 * k, bytes([0, 0, 0, 0, en, r.choice([0, r.randrange(64)]), r.choice([0, r.randrange(64), 255])]))
+    if mode == "mixed":
+        pass
+    kinds = kinds or r.choice([[0x0F], [0x0F, 0x0F], [0x13], [0x0F, 0x13], [0x13, 0x0F], [0x0F, 0x0F, 0x0F], [0x10, 0x13], [0x0F, 0x11, 0x0F], [0x13, 0x13], [0x15], [0x0F, 0x14]])
+    e.wb(OUT, bytes([0xA5]) * (SWORDS * 4 + 0x100))
+    off = 0x10
+    for t in kinds:
+        vals = [rnd_f(r, -2, 2) for _ in range(STREAM_ROW[t] // 4)]
+        for k in range(len(vals)):
+            e.wf(OUT + off + 4 * k, vals[k])
+        e.wb(OUT + off, bytes([t]))
+        off += STREAM_ROW[t]
+    end = OUT + off
+    inp = [("ihdr", mode == "mixed")]
+    inp.append(("xin", [e.r32(CTX + 4 * k) for k in range(XWORDS)]))
+    inp.append(("ain", [e.r32(A + 4 * k) for k in range(BWORDS)]))
+    inp.append(("bin", [e.r32(B + 4 * k) for k in range(BWORDS)]))
+    inp.append(("cin", [e.r32(C + 4 * k) for k in range(CWORDS)]))
+    inp.append(("atm", [e.r32(ATOM + 4 * k) for k in range(8 * 4)]))
+    inp.append(("sin", [e.r32(OUT + 4 * k) for k in range(SWORDS)]))
+    inp.append(("send", end - OUT))
+    e.run_fn(0x65E760, args=(C, CTX, OUT, end))
+    out = [("s%03x" % (4 * k), e.r32(OUT + 4 * k)) for k in range(SWORDS)]
+    return inp, out
+
+
+def post(seed=912, n=500):
+    r = random.Random(seed)
+    rows = [post_case(r) for _ in range(n)]
+    for kinds in ([0x0F, 0x0F], [0x13], [0x14], [0x0F, 0x13], [0x13, 0x0F]):
+        for _ in range(20):
+            rows.append(post_case(r, kinds=kinds))
+    return rows

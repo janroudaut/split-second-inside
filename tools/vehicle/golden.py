@@ -540,6 +540,7 @@ FILES["solve-skeleton"] = lambda: render(__import__("golden_island").solve_skele
 FILES["solve-rows"] = lambda: render(__import__("golden_island").solve_rows())
 FILES["accumulators"] = lambda: render(__import__("golden_island").accumulators())
 FILES["jacobian-contact"] = lambda: render(__import__("golden_jacobian").contact())
+FILES["jacobian-post"] = lambda: render(__import__("golden_jacobian").post())
 FILES.update({"crashyawroll": _handlers("yawroll"), "crashroll": _handlers("roll"), "crashcorner2": _handlers("cornerroll"), "crashmachine2": _handlers("machine2"), "draftfeed": _handlers("draft_feed"), "boxpush": _handlers("box_push")})
 
 
