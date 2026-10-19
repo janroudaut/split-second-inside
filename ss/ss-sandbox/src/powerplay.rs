@@ -42,9 +42,20 @@ pub struct View {
     pub height: f32,
 }
 
+/// A pre model of the info file: shown from the start, replaced for good once a timeline entry draws the same model.
+struct Placed {
+    draw: Draw,
+    model: String,
+}
+
 pub struct Layer {
     pub pp: Powerplays,
     draws: HashMap<String, Draw>,
+    /// Draw keys of each model path: a static pre or post model is stored once per light rig (`<stem><k>.model`), the rig of the race being `k`.
+    parts: HashMap<String, Vec<String>>,
+    /// Pre models of `<level>_powerplayInfo.dat` at the site of the definition (subtrack bit set), one scene per record.
+    placed: Vec<Placed>,
+    swapped: BTreeSet<String>,
     /// Definition run by [`Layer::trigger`].
     pub def: usize,
     pub site: [f32; 3],
@@ -56,6 +67,35 @@ pub struct Layer {
     pub audio: Vec<ss_audio::feed::Cue>,
     /// `SS_PP_DRIVE=<tick>` (offscreen): from that tick a car sits in the trigger volume of the definition, so the powerplay starts through the decision chain; before it the car is 500 m away.
     pub drive: Option<u64>,
+}
+
+fn find_any(pps: &[&dyn ArkSource], path: &str) -> bool {
+    let h = ss_level::names::hash(path);
+    pps.iter().any(|p| find(p.entries(), h).is_some_and(|e| e.stored > 0))
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn load_draw(device: &wgpu::Device, queue: &wgpu::Queue, pps: &[&dyn ArkSource], tex: &Textures<'_>, mats: &mut HashMap<usize, Materials>, lib: &Library, path: &str) -> Option<Draw> {
+    let h = ss_level::names::hash(path);
+    let (ai, e) = pps.iter().enumerate().find_map(|(i, p)| find(p.entries(), h).filter(|e| e.stored > 0).map(|e| (i, e)))?;
+    let d = pps[ai].read(e)?;
+    let m = Model::parse(&d).ok()?;
+    let StreamLoc::Internal(s) = m.stream_loc(&d) else { return None };
+    let lib_m = mats.entry(ai).or_insert_with(|| Materials::from_ark(pps[ai]));
+    let mut scene = Scene::new(device, queue);
+    let bones = lib.system_for_model(path).and_then(|i| lib.pack.systems[i].skeleton.as_ref()).map_or(0, |k| k.bones.len());
+    if bones > 0 {
+        scene.set_deform_points(device, queue, &vec![[0.0; 4]; 3 * bones]);
+    }
+    scene.set_engine_constant("gbuffer_MotionID", &[[1.0, 0.0, 0.0, 0.0]]);
+    scene.set_engine_constant("sslighting_reflectionConstants", &[[1.0, 1.0, 0.0, 0.0]]);
+    let rep = scene.add_model_textured(device, Some((queue, tex)), &m, &d[s..], &[lib_m], 1).await;
+    if rep.draws == 0 {
+        return None;
+    }
+    scene.finish();
+    scene.no_cull = true;
+    Some(Draw { scene, bones, model: ss_scene::scene::IDENTITY, visible: false })
 }
 
 fn models_of(lib: &Library, timeline: &str, out: &mut BTreeSet<String>, seen: &mut BTreeSet<String>) {
@@ -94,38 +134,42 @@ impl Layer {
             models_of(&lib, &timeline_path(&t.name), &mut paths, &mut seen);
         }
         let tex = Textures::new(a);
+        let rig = crate::rig::Rig::index_for(a, level, subtrack.to_ascii_uppercase()).unwrap_or(0);
         let mut mats: HashMap<usize, Materials> = HashMap::new();
         let mut draws = HashMap::new();
         let mut missing = Vec::new();
+        let mut parts: HashMap<String, Vec<String>> = HashMap::new();
         for path in paths {
-            let h = ss_level::names::hash(&path);
-            let Some((ai, e)) = pps.iter().enumerate().find_map(|(i, p)| find(p.entries(), h).filter(|e| e.stored > 0).map(|e| (i, e))) else {
+            let stem = path.strip_suffix(".model").unwrap_or(&path);
+            let found: Vec<String> = [path.clone(), format!("{stem}{rig}.model")].into_iter().filter(|p| find_any(pps, p)).take(1).collect();
+            if found.is_empty() {
                 missing.push(path);
                 continue;
-            };
-            let Some(d) = pps[ai].read(e) else { continue };
-            let Ok(m) = Model::parse(&d) else { continue };
-            let StreamLoc::Internal(s) = m.stream_loc(&d) else { continue };
-            let lib_m = mats.entry(ai).or_insert_with(|| Materials::from_ark(pps[ai]));
-            let mut scene = Scene::new(device, queue);
-            let bones = lib.system_for_model(&path).and_then(|i| lib.pack.systems[i].skeleton.as_ref()).map_or(0, |k| k.bones.len());
-            if bones > 0 {
-                scene.set_deform_points(device, queue, &vec![[0.0; 4]; 3 * bones]);
             }
-            scene.set_engine_constant("gbuffer_MotionID", &[[1.0, 0.0, 0.0, 0.0]]);
-            scene.set_engine_constant("sslighting_reflectionConstants", &[[1.0, 1.0, 0.0, 0.0]]);
-            let rep = scene.add_model_textured(device, Some((queue, &tex)), &m, &d[s..], &[lib_m], 1).await;
-            if rep.draws == 0 {
-                continue;
+            for key in found {
+                let Some(draw) = load_draw(device, queue, pps, &tex, &mut mats, &lib, &key).await else { continue };
+                parts.entry(path.clone()).or_default().push(key.clone());
+                draws.insert(key, draw);
             }
-            scene.finish();
-            scene.no_cull = true;
-            draws.insert(path, Draw { scene, bones, model: ss_scene::scene::IDENTITY, visible: false });
         }
         let w = lib.defs[def].world[3];
+        let mut placed = Vec::new();
+        for m in la.file(&ss_level::names::LevelFile::PowerplayInfo).and_then(|b| ss_level::powerplay::parse_info(&b).ok()).unwrap_or_default() {
+            let at_site = (0..3).all(|k| (m.position[k] - w[k]).abs() < 1.0);
+            if !m.pre || !at_site || m.subtrack_mask >> (subtrack as u32 - 'a' as u32) & 1 == 0 {
+                continue;
+            }
+            let stem = format!("powerplays/animations/{level}/pre/{}", m.stem().to_ascii_lowercase());
+            for k in [format!("{stem}.model"), format!("{stem}{rig}.model")].into_iter().filter(|p| find_any(pps, p)).take(1) {
+                let Some(mut draw) = load_draw(device, queue, pps, &tex, &mut mats, &lib, &k).await else { continue };
+                let r = m.rotation;
+                draw.model = [r[0][0], r[0][1], r[0][2], 0.0, r[1][0], r[1][1], r[1][2], 0.0, r[2][0], r[2][1], r[2][2], 0.0, m.position[0], m.position[1], m.position[2], 1.0];
+                placed.push(Placed { draw, model: format!("{stem}.model") });
+            }
+        }
         let mut pp = Powerplays::new(lib);
         pp.decider.switches.always_triggerable = true;
-        Ok(Layer { pp, draws, def, site: w, started: false, missing_models: missing, audio: Vec::new(), drive: std::env::var("SS_PP_DRIVE").ok().and_then(|v| v.parse().ok()), fx: if crate::fx::Fx::from_env() { crate::fx::PpFx::new(a, crate::fx::light_of(a, level, subtrack)) } else { None } })
+        Ok(Layer { pp, draws, parts, placed, swapped: BTreeSet::new(), def, site: w, started: false, missing_models: missing, audio: Vec::new(), drive: std::env::var("SS_PP_DRIVE").ok().and_then(|v| v.parse().ok()), fx: if crate::fx::Fx::from_env() { crate::fx::PpFx::new(a, crate::fx::light_of(a, level, subtrack)) } else { None } })
     }
 
     pub fn draws_len(&self) -> usize {
@@ -167,24 +211,31 @@ impl Layer {
         for d in self.draws.values_mut() {
             d.visible = false;
         }
+        self.swapped.extend(out.pieces.iter().map(|p| p.model.clone()));
+        for p in &mut self.placed {
+            p.draw.visible = !self.swapped.contains(&p.model);
+        }
         for p in out.pieces.iter().filter(|p| p.visible) {
-            let Some(d) = self.draws.get_mut(&p.model) else { continue };
-            d.visible = true;
-            d.model = p.placement.to_row_major_4x4();
-            if !p.palette.is_empty() && d.bones > 0 {
-                d.scene.write_deform_points(queue, &rows(&p.palette, d.bones));
+            let Some(keys) = self.parts.get(&p.model) else { continue };
+            for k in keys {
+                let Some(d) = self.draws.get_mut(k) else { continue };
+                d.visible = true;
+                d.model = p.placement.to_row_major_4x4();
+                if !p.palette.is_empty() && d.bones > 0 {
+                    d.scene.write_deform_points(queue, &rows(&p.palette, d.bones));
+                }
             }
         }
     }
 
     pub fn place(&self, queue: &wgpu::Queue, cam: &Camera) {
-        for d in self.draws.values().filter(|d| d.visible) {
+        for d in self.draws.values().chain(self.placed.iter().map(|p| &p.draw)).filter(|d| d.visible) {
             d.scene.set_camera_model(queue, cam, &d.model);
         }
     }
 
     pub fn scenes<'a>(&'a self, cam: &'a Camera) -> impl Iterator<Item = (&'a Scene, &'a Camera)> {
-        self.draws.values().filter(|d| d.visible).map(move |d| (&d.scene, cam))
+        self.draws.values().chain(self.placed.iter().map(|p| &p.draw)).filter(|d| d.visible).map(move |d| (&d.scene, cam))
     }
 
     /// The player's car as the decision sees it. Stand-ins: the race has no power bar and no trigger buttons yet, so the bar is full and both buttons are held;
