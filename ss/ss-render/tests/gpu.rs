@@ -130,13 +130,14 @@ fn gaussian_of_a_flat_image_is_flat() {
 fn params(tone: Tone) -> PostParams {
     let e = Exposure { a: 0.8, b: 0.6 };
     PostParams {
-        log: LogLum { taps: [[0.0; 2]; 4], lo: 0.001, hi: 3.0 },
+        log: LogLum { taps: [[0.0; 2]; 4], lo: 0.001, hi: 3.0, rect: [0.0, 0.0, 1.0, 1.0] },
         exp: ExpLum { rate: 0.5, mix: 0.7, mul: 1.1, add: 0.05 },
         bright: Bright { exposure: e, threshold: 0.1, tone: [0.8, 0.9, 1.0] },
         tone,
         grade: None,
         blur_passes: 1,
         blur_sigma: 2.0,
+        lum_blur_passes: 2,
     }
 }
 
@@ -218,25 +219,54 @@ fn settled_exposure_follows_key_over_average() {
     let out = texture(&g, wgpu::TextureFormat::Rgba8Unorm, 8, 8);
     let ov = out.create_view(&Default::default());
     let (key, hi) = (0.19, 5.0);
-    let exposure = Exposure { a: key / hi, b: 1.0 };
+    let exposure = Exposure { a: key, b: 1.0 };
     let p = PostParams {
-        log: LogLum { taps: [[-0.015, -0.015], [0.015, -0.015], [-0.015, 0.015], [0.015, 0.015]], lo: 0.045, hi },
-        exp: ExpLum { rate: 0.1, mix: 1.0, mul: hi.powf(-0.1), add: 0.0 },
+        log: LogLum { taps: [[-0.015, -0.015], [0.015, -0.015], [-0.015, 0.015], [0.015, 0.015]], lo: 0.045, hi, rect: [0.0, 0.0, 1.0, 1.0] },
+        exp: ExpLum { rate: 0.1, mix: 1.0, mul: 1.0, add: 0.0 },
         bright: Bright { exposure, threshold: 10.0, tone: [1.0; 3] },
         tone: Tone { exposure, curve: Curve::Reinhard { white: 1e9 }, bloom_curve: None, gamma: false },
         grade: None,
         blur_passes: 1,
         blur_sigma: 1.0,
+        lum_blur_passes: 8,
     };
     clear(&g, rt.view(T::Scene), [0.8, 0.8, 0.8, 1.0]);
     clear(&g, rt.view(T::LastAvgLuminance), [0.0; 4]);
     submit(&g, |e| post.adapt(e, &rt, &p, 90));
     submit(&g, |e| post.frame(e, &rt, &p, &ov, wgpu::TextureFormat::Rgba8Unorm).unwrap());
     let l = f32s(&read(&g, rt.texture(T::AlOne), 4))[0];
-    let want = hi / 0.8;
+    let want = 1.0 / 0.8;
     assert!((l - want).abs() < 0.05 * want, "luminance texel {l}, expected {want}");
     let got = read(&g, &out, 4)[0] as f32 / 255.0;
     assert!((got - key / (1.0 + key)).abs() < 0.01, "grey 0.8 must come out at the key through the curve: {got}");
+}
+
+#[test]
+fn luminance_above_one_is_clamped_so_the_exposure_stops_at_the_key() {
+    let Some(g) = gpu() else { return };
+    let rt = RenderTargets::new(&g.device, g.caps, 64, 64).unwrap();
+    let mut post = PostChain::new(&g.device);
+    let out = texture(&g, wgpu::TextureFormat::Rgba8Unorm, 8, 8);
+    let ov = out.create_view(&Default::default());
+    let exposure = Exposure { a: 0.19, b: 1.0 };
+    let p = PostParams {
+        log: LogLum { taps: [[-1.0 / 32.0, -1.0 / 32.0], [1.0 / 32.0, -1.0 / 32.0], [-1.0 / 32.0, 1.0 / 32.0], [1.0 / 32.0, 1.0 / 32.0]], lo: 0.045, hi: 5.0, rect: [1.0 / 16.0, 1.0 / 16.0, 0.875, 0.875] },
+        exp: ExpLum { rate: 1.0, mix: 1.0, mul: 1.0, add: 0.0 },
+        bright: Bright { exposure, threshold: 10.0, tone: [1.0; 3] },
+        tone: Tone { exposure, curve: Curve::Reinhard { white: 1e9 }, bloom_curve: None, gamma: false },
+        grade: None,
+        blur_passes: 1,
+        blur_sigma: 1.0,
+        lum_blur_passes: 8,
+    };
+    clear(&g, rt.view(T::Scene), [3.0, 3.0, 3.0, 1.0]);
+    clear(&g, rt.view(T::LastAvgLuminance), [0.0; 4]);
+    submit(&g, |e| post.frame(e, &rt, &p, &ov, wgpu::TextureFormat::Rgba8Unorm).unwrap());
+    let l = f32s(&read(&g, rt.texture(T::AlOne), 4))[0];
+    assert!((l - 1.0).abs() < 1e-3, "the stored luminance saturates at 1 (MulAdd = 1, 0): {l}");
+    let x = 3.0 * 0.19;
+    let got = read(&g, &out, 4)[0] as f32 / 255.0;
+    assert!((got - x / (1.0 + x)).abs() < 0.01, "exposure is the key itself above 1: {got}");
 }
 
 fn grade(blend: f32) -> ss_render::post::Grade {

@@ -32,6 +32,8 @@ pub struct LogLum {
     pub taps: [[f32; 2]; 4],
     pub lo: f32,
     pub hi: f32,
+    /// Source rectangle (x, y, w, h) of the 16 x 16 grid in the 1/8 target: the frame inset by one grid cell (`0x491e83`, `0x491e70`).
+    pub rect: [f32; 4],
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -122,8 +124,16 @@ impl LogLum {
         u.0[0] = [t[0][0], t[0][1], t[1][0], t[1][1]];
         u.0[1] = [t[2][0], t[2][1], t[3][0], t[3][1]];
         u.0[2] = [self.lo, self.hi, 0.0, 0.0];
+        u.0[3] = self.rect;
         u
     }
+}
+
+/// One direction of the 13-tap box blur of the 16 x 16 log-luminance target (`GaussianFilter` with sigma 0, `0xae1b8c`).
+pub fn lum_box(dir: [f32; 2]) -> Uniforms {
+    let mut u = Uniforms::default();
+    u.0[0] = [dir[0], dir[1], 0.0, 0.0];
+    u
 }
 
 impl ExpLum {
@@ -164,9 +174,9 @@ impl Tone {
     }
 }
 
-/// 13 weighted taps along `dir` (in texels of `texel` size). Weights are a normalised Gaussian: the exe fills them elsewhere [?].
+/// 13 weighted taps along `dir` (in texels of `texel` size): the normalised Gaussian `exp(-x^2 / 2 sigma^2)` of `0xae0250`, equal weights for sigma 0.
 pub fn gaussian(texel: [f32; 2], dir: [f32; 2], sigma: f32) -> Uniforms {
-    let w: Vec<f32> = (-6..=6).map(|i| (-((i * i) as f32) / (2.0 * sigma * sigma)).exp()).collect();
+    let w: Vec<f32> = (-6..=6).map(|i| if sigma == 0.0 { 1.0 } else { (-((i * i) as f32) / (2.0 * sigma * sigma)).exp() }).collect();
     let sum: f32 = w.iter().sum();
     let mut u = Uniforms::default();
     for (i, k) in (-6..=6).enumerate() {
@@ -246,7 +256,7 @@ pub enum Pass {
     Copy { unpack: bool },
     Gauss,
     LogLum,
-    LumMean,
+    LumBox,
     ExpLum,
     Bright,
     Tonemap(Tone),
@@ -260,7 +270,7 @@ impl Pass {
             Pass::Copy { .. } => "fs_copy",
             Pass::Gauss => "fs_gauss",
             Pass::LogLum => "fs_log_lum",
-            Pass::LumMean => "fs_lum_mean",
+            Pass::LumBox => "fs_lum_box",
             Pass::ExpLum => "fs_exp_lum",
             Pass::Bright => "fs_bright",
             Pass::Tonemap(_) => "fs_tonemap",
@@ -457,8 +467,8 @@ mod tests {
         assert_eq!((u[0], u[1][0], u[2][0]), ([1.0, 2.0, 3.0, 4.0], 5.0, 6.0));
         let r = Tone { curve: Curve::Reinhard { white: 7.0 }, ..t }.pack().0;
         assert_eq!(r[0], [1.0, 2.0, 7.0, 0.0]);
-        let l = LogLum { taps: [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0], [7.0, 8.0]], lo: 9.0, hi: 10.0 }.pack().0;
-        assert_eq!((l[0], l[1], l[2][..2].to_vec()), ([1.0, 2.0, 3.0, 4.0], [5.0, 6.0, 7.0, 8.0], vec![9.0, 10.0]));
+        let l = LogLum { taps: [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0], [7.0, 8.0]], lo: 9.0, hi: 10.0, rect: [11.0, 12.0, 13.0, 14.0] }.pack().0;
+        assert_eq!((l[0], l[1], l[2][..2].to_vec(), l[3]), ([1.0, 2.0, 3.0, 4.0], [5.0, 6.0, 7.0, 8.0], vec![9.0, 10.0], [11.0, 12.0, 13.0, 14.0]));
         assert_eq!(&t.pack().bytes()[4..8], &2.0f32.to_le_bytes());
     }
 
@@ -471,5 +481,15 @@ mod tests {
         assert!((reference::log_luminance([1.0; 3], 0.0, 9.0) - (1.0001f32.ln() + LOG_BIAS)).abs() < 1e-6);
         let adapted = reference::exp_luminance(LOG_BIAS, 1.0, &ExpLum { rate: 0.0, mix: 1.0, mul: 1.0, add: 0.0 });
         assert!((adapted - 1.0).abs() < 1e-6, "rate 0 keeps the previous value");
+    }
+
+    #[test]
+    fn gaussian_sums_to_one_and_sigma_zero_is_a_box() {
+        for sigma in [0.0, 0.5, 3.58] {
+            let u = gaussian([0.1, 0.1], [1.0, 0.0], sigma).0;
+            assert!((u[..13].iter().map(|t| t[2]).sum::<f32>() - 1.0).abs() < 1e-5);
+            assert!((u[12][0] - 0.6).abs() < 1e-6);
+        }
+        assert!(gaussian([1.0; 2], [1.0, 0.0], 0.0).0[..13].iter().all(|t| (t[2] - 1.0 / 13.0).abs() < 1e-6));
     }
 }

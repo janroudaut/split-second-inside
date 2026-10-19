@@ -54,22 +54,23 @@ fn fs_gauss(in: VsOut) -> @location(0) vec4<f32> {
 
 @fragment
 fn fs_log_lum(in: VsOut) -> @location(0) vec4<f32> {
-    let s = tap(tex_a, in.uv + u.c[0].xy) + tap(tex_a, in.uv + u.c[0].zw)
-        + tap(tex_a, in.uv + u.c[1].xy) + tap(tex_a, in.uv + u.c[1].zw);
+    let uv = u.c[3].xy + in.uv * u.c[3].zw;
+    let s = tap(tex_a, uv + u.c[0].xy) + tap(tex_a, uv + u.c[0].zw)
+        + tap(tex_a, uv + u.c[1].xy) + tap(tex_a, uv + u.c[1].zw);
     let y = clamp(dot(s.rgb * 0.25, LW), u.c[2].x, u.c[2].y);
     return vec4<f32>(log(y + 0.0001) + LOG_BIAS, 0.0, 0.0, 1.0);
 }
 
 @fragment
-fn fs_lum_mean(in: VsOut) -> @location(0) vec4<f32> {
-    let n = textureDimensions(lum_a);
+fn fs_lum_box(in: VsOut) -> @location(0) vec4<f32> {
+    let px = vec2<i32>(in.pos.xy);
+    let hi = vec2<i32>(textureDimensions(lum_a)) - vec2<i32>(1);
+    let d = vec2<i32>(u.c[0].xy);
     var acc = 0.0;
-    for (var y = 0u; y < n.y; y++) {
-        for (var x = 0u; x < n.x; x++) {
-            acc += textureLoad(lum_a, vec2<i32>(i32(x), i32(y)), 0).x;
-        }
+    for (var i = -6; i <= 6; i++) {
+        acc += textureLoad(lum_a, clamp(px + d * i, vec2<i32>(0), hi), 0).x;
     }
-    return vec4<f32>(acc / f32(n.x * n.y), 0.0, 0.0, 1.0);
+    return vec4<f32>(acc / 13.0, 0.0, 0.0, 1.0);
 }
 
 @fragment

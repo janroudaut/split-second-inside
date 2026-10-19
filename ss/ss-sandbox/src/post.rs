@@ -1,5 +1,5 @@
 //! The post chain of the sandbox view (docs/40 section 7): `ss_render::PostChain` on the lit `color` target, with the settings of the rig's
-//! `PostProcess_<Level>_<Rig>.params`. The mapping of the settings onto the shader registers is an inference (docs/29 section 4, docs/40).
+//! `PostProcess_<Level>_<Rig>.params`. The mapping of the settings onto the shader registers is read from `0x48d8f0`, `0x491b10` and `0xae0f80` (docs/40 section 26).
 use crate::archives::{entry, Archives};
 use crate::rig::{get, Rig};
 use ss_assets::params::{parse, Params, Value};
@@ -7,9 +7,6 @@ use ss_assets::texture::Sxet;
 use ss_render::graph::PostParams;
 use ss_render::post::{Bright, Curve, ExpLum, Exposure, Grade, LogLum, PostChain, Tone};
 use ss_render::targets::{Caps, RenderTargets, TargetId};
-
-/// Frames of adaptation run before the first picture, so that a still frame shows the settled exposure.
-const PRIME_FRAMES: u32 = 90;
 
 pub struct Post {
     chain: PostChain,
@@ -271,16 +268,6 @@ impl Src<'_> {
     fn colour(&self, group: &str, overwrite: &str, base: &str) -> Option<[f32; 3]> {
         Some(["r", "g", "b"].map(|c| self.get(group, overwrite, &format!("{base}_{c}")).unwrap_or(0.0)))
     }
-
-    /// Booleans are ORed (`0x54e5c0`); the level files do not set `Filmic Enabled`, which takes the filmic curve [inf].
-    fn filmic(&self) -> bool {
-        let base = self.base.entries.iter().find(|e| e.group == "PostProcess/SSToneMapper" && e.name.ends_with("Filmic Enabled")).is_none_or(|e| e.value != Value::Bool(false));
-        base || self.states.iter().any(|&(s, f)| {
-            f > 0.0
-                && self.overwrites(s, TONE)
-                && self.db.is_some_and(|db| db.entries.iter().any(|e| e.group == format!("PostProcessDatabase/{s}/SSToneMapper") && e.name.ends_with("Filmic Enabled") && e.value == Value::Bool(true)))
-        })
-    }
 }
 
 const TONE: &str = "Tone Mapping Configuration";
@@ -304,14 +291,11 @@ pub fn blended(base: &Params, db: Option<&Params>, states: &[(&str, f32)], skip:
     let b = |n: &str| src.get("SSBloom", BLOOM, n);
     let (key, scale, speed) = (t("c; Exposure Key")?, t("e; Exposure Scale")?, t("d; Exposure Speed")?);
     let (lo, hi, white) = (t("f; Min Average Luminance")?, t("g; Max Average Luminance")?, t("b; White Luminance")?);
-    // Filmic curve: with White Luminance 1 the extended Reinhard curve is the identity [inf]; toe is g, shoulder is w, K maps `white` to 1.
     let (g, w) = (t("j; Filmic Toe").unwrap_or(1.0), t("k; Filmic Shoulder").unwrap_or(1.0));
     let k = (white.powf(g) + w) / white.powf(g);
-    // ExpLuminance feeds its previous texel back as a log luminance, so its fixed point is mul^(1/rate) times the average: mul = Max^-rate maps
-    // the average range [0, Max Average Luminance] onto the [0, 1] clamp and a = key / Max keeps the exposure at key / average [inf].
-    let exposure = Exposure { a: key / hi, b: scale };
-    let q = 1.0 / 64.0;
-    let curve = if src.filmic() { Curve::Filmic { g, w, k } } else { Curve::Reinhard { white } };
+    let exposure = Exposure { a: key, b: scale };
+    let q = 1.0 / 32.0;
+    let curve = Curve::Filmic { g, w, k };
     let c = |n: &str| src.get("ColorCube", CUBE, n);
     let gr = |n: &str| src.get("Gradient", GRAD, n).unwrap_or(0.0);
     let vg = |n: &str| src.get("Vignette", VIG, n).unwrap_or(0.0);
@@ -325,13 +309,14 @@ pub fn blended(base: &Params, db: Option<&Params>, states: &[(&str, f32)], skip:
         vignette: [vg("a; Vignette U Scale"), vg("a; Vignette V Scale"), vg("a; Vignette Inner Distance"), vg("a; Vignette Outer Distance")],
     };
     Some(PostParams {
-        log: LogLum { taps: [[-q, -q], [q, -q], [-q, q], [q, q]], lo, hi },
-        exp: ExpLum { rate: speed, mix: 1.0, mul: hi.powf(-speed), add: 0.0 },
+        log: LogLum { taps: [[-q, -q], [q, -q], [-q, q], [q, q]], lo, hi, rect: [1.0 / 16.0, 1.0 / 16.0, 0.875, 0.875] },
+        exp: ExpLum { rate: speed, mix: scale, mul: 1.0, add: 0.0 },
         bright: Bright { exposure: Exposure { a: exposure.a, b: b("g; Exposure Scale").unwrap_or(1.0) }, threshold: b("b; Threshold")?, tone: [b("c; Tone_r")?, b("c; Tone_g")?, b("c; Tone_b")?] },
-        tone: Tone { exposure, curve, bloom_curve: Some(b("f; Curve")?), gamma: true },
+        tone: Tone { exposure, curve, bloom_curve: Some(b("f; Curve")?.max(1.0)), gamma: true },
         grade: Some(grade),
         blur_passes: src.get_int("SSBloom", BLOOM, "d; Blur Passes")? as u32,
-        blur_sigma: b("e; Blur Amount")? * 0.5,
+        blur_sigma: b("e; Blur Amount")?,
+        lum_blur_passes: src.get_int("SSToneMapper", TONE, "h; Average Luminance Blur Passes").unwrap_or(4.0) as u32,
     })
 }
 
@@ -458,7 +443,8 @@ impl Post {
         let (w, h) = self.rt.size;
         enc.copy_texture_to_texture(hdr.as_image_copy(), self.rt.texture(TargetId::Scene).as_image_copy(), wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 });
         if !self.primed {
-            self.chain.adapt(enc, &self.rt, &self.params, PRIME_FRAMES);
+            let first = PostParams { exp: ExpLum { rate: 1.0, ..self.params.exp }, ..self.params };
+            self.chain.adapt(enc, &self.rt, &first, 1);
             self.primed = true;
         }
         self.chain.frame(enc, &self.rt, &self.params, out, format).map_err(|e| e.0)

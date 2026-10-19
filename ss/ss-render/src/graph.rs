@@ -1,6 +1,6 @@
 //! Pass list of the post-processing chain. Order is the data-dependency order of the shader inputs [inf]:
 //! chapter 3 section 6.1 shows that the update never draws, so the exe's own draw order is not established.
-use crate::post::{Grade, Bright, ExpLum, Inputs, LogLum, Pass, PostChain, Tone, gaussian};
+use crate::post::{Grade, Bright, ExpLum, Inputs, LogLum, Pass, PostChain, Tone, gaussian, lum_box};
 use crate::targets::{RenderTargets, TargetId as T};
 use crate::{RenderError, post};
 
@@ -10,7 +10,7 @@ pub enum PassId {
     DownQuart,
     DownEight,
     LogLum,
-    LumMean,
+    LumBlur,
     ExpLum,
     CopyLast,
     Bright,
@@ -42,13 +42,13 @@ pub const SLOTS: [Slot; 14] = [
     Slot::Pass(PassSpec { id: PassId::DownQuart, shader: "DownSample2x2", reads: &[T::HalfHdr], writes: T::QuartHdr }),
     Slot::Pass(PassSpec { id: PassId::DownEight, shader: "DownSample2x2", reads: &[T::QuartHdr], writes: T::EightHdr }),
     Slot::Pass(PassSpec { id: PassId::LogLum, shader: "LogLuminance", reads: &[T::EightHdr], writes: T::AlZero }),
-    Slot::Pass(PassSpec { id: PassId::LumMean, shader: "(mean of the 16x16 texels)", reads: &[T::AlZero], writes: T::AlTwo }),
-    Slot::Pass(PassSpec { id: PassId::ExpLum, shader: "ExpLuminance", reads: &[T::AlTwo, T::LastAvgLuminance], writes: T::AlOne }),
+    Slot::Pass(PassSpec { id: PassId::LumBlur, shader: "GaussianFilter (13-tap box), H+V pairs in place on the 16x16 target via AL_Two_", reads: &[T::AlZero], writes: T::AlTwo }),
+    Slot::Pass(PassSpec { id: PassId::ExpLum, shader: "ExpLuminance", reads: &[T::AlZero, T::LastAvgLuminance], writes: T::AlOne }),
     Slot::Pass(PassSpec { id: PassId::CopyLast, shader: "(texture copy)", reads: &[T::AlOne], writes: T::LastAvgLuminance }),
-    Slot::Pass(PassSpec { id: PassId::Bright, shader: "SSBloomBrightPassExp", reads: &[T::QuartHdr, T::AlOne], writes: T::EightHdr }),
-    Slot::Pass(PassSpec { id: PassId::Blur, shader: "GaussianFilter", reads: &[T::EightHdr], writes: T::EightHdr }),
+    Slot::Pass(PassSpec { id: PassId::Bright, shader: "SSBloomBrightPassExp", reads: &[T::EightHdr, T::AlOne], writes: T::EightHdr1 }),
+    Slot::Pass(PassSpec { id: PassId::Blur, shader: "GaussianFilter", reads: &[T::EightHdr1], writes: T::EightHdr1 }),
     Slot::Todo("optional effects between scene and tone mapper: depth of field, motion blur, lens flare, light shafts, colour cube (order [?])"),
-    Slot::Pass(PassSpec { id: PassId::ToneMap, shader: "SSToneMapper / SSFilmicToneMapper", reads: &[T::Scene, T::AlOne, T::EightHdr], writes: T::FullScreenPingPong }),
+    Slot::Pass(PassSpec { id: PassId::ToneMap, shader: "SSToneMapper / SSFilmicToneMapper", reads: &[T::Scene, T::AlOne, T::EightHdr1], writes: T::FullScreenPingPong }),
     Slot::Todo("overlays after the tone mapper: letterbox, vignette, colour gradient, sprites, interface (order [?])"),
     Slot::Todo("present: back buffer is A8R8G8B8 + D24S8 (chapter 4 section 3.5)"),
 ];
@@ -80,9 +80,11 @@ pub struct PostParams {
     pub tone: Tone,
     /// Colour cube, gradient and vignette after the tone mapper; `None` writes the tone mapper straight to the output.
     pub grade: Option<Grade>,
-    /// Horizontal+vertical Gaussian pairs ("Blur Passes" in the data, default unknown [?]).
+    /// Horizontal+vertical Gaussian pairs of the bloom (`SSBloom/Blur Passes`).
     pub blur_passes: u32,
     pub blur_sigma: f32,
+    /// Horizontal+vertical box pairs on the 16 x 16 log-luminance target (`SSToneMapper/Average Luminance Blur Passes`).
+    pub lum_blur_passes: u32,
 }
 
 impl PostChain {
@@ -117,11 +119,15 @@ impl PostChain {
                 PassId::LogLum => {
                     self.draw(enc, Pass::LogLum, &p.log.pack(), &Inputs { a: v(T::EightHdr), ..Default::default() }, rt.view(T::AlZero), rt.format(T::AlZero));
                 }
-                PassId::LumMean => {
-                    self.draw(enc, Pass::LumMean, &none, &Inputs { lum_a: v(T::AlZero), ..Default::default() }, rt.view(T::AlTwo), rt.format(T::AlTwo));
+                PassId::LumBlur => {
+                    for _ in 0..p.lum_blur_passes {
+                        for (dir, from, to) in [([1.0, 0.0], T::AlZero, T::AlTwo), ([0.0, 1.0], T::AlTwo, T::AlZero)] {
+                            self.draw(enc, Pass::LumBox, &lum_box(dir), &Inputs { lum_a: v(from), ..Default::default() }, rt.view(to), rt.format(to));
+                        }
+                    }
                 }
                 PassId::ExpLum => {
-                    let inp = Inputs { lum_a: v(T::AlTwo), lum_b: v(T::LastAvgLuminance), ..Default::default() };
+                    let inp = Inputs { lum_a: v(T::AlZero), lum_b: v(T::LastAvgLuminance), ..Default::default() };
                     self.draw(enc, Pass::ExpLum, &p.exp.pack(), &inp, rt.view(T::AlOne), rt.format(T::AlOne));
                 }
                 PassId::CopyLast => {
@@ -130,20 +136,20 @@ impl PostChain {
                 }
                 PassId::Bright | PassId::Blur | PassId::ToneMap if out.is_none() => {}
                 PassId::Bright => {
-                    let inp = Inputs { a: v(T::QuartHdr), lum_a: v(T::AlOne), ..Default::default() };
-                    self.draw(enc, Pass::Bright, &p.bright.pack(), &inp, rt.view(T::EightHdr), rt.format(T::EightHdr));
+                    let inp = Inputs { a: v(T::EightHdr), lum_a: v(T::AlOne), ..Default::default() };
+                    self.draw(enc, Pass::Bright, &p.bright.pack(), &inp, rt.view(T::EightHdr1), rt.format(T::EightHdr1));
                 }
                 PassId::Blur => {
-                    let t = texel(T::EightHdr);
+                    let t = texel(T::EightHdr1);
                     for _ in 0..p.blur_passes {
-                        for (dir, from, to) in [([1.0, 0.0], T::EightHdr, T::EightHdr1), ([0.0, 1.0], T::EightHdr1, T::EightHdr)] {
+                        for (dir, from, to) in [([1.0, 0.0], T::EightHdr1, T::EightHdr), ([0.0, 1.0], T::EightHdr, T::EightHdr1)] {
                             self.draw(enc, Pass::Gauss, &gaussian(t, dir, p.blur_sigma), &Inputs { a: v(from), ..Default::default() }, rt.view(to), rt.format(to));
                         }
                     }
                 }
                 PassId::ToneMap => {
                     let (out, out_format) = out.expect("guarded above");
-                    let inp = Inputs { a: v(T::Scene), b: v(T::EightHdr), lum_a: v(T::AlOne), ..Default::default() };
+                    let inp = Inputs { a: v(T::Scene), b: v(T::EightHdr1), lum_a: v(T::AlOne), ..Default::default() };
                     let Some(g) = p.grade else {
                         self.draw(enc, Pass::Tonemap(p.tone), &p.tone.pack(), &inp, out, out_format);
                         continue;
