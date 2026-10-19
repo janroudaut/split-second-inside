@@ -62,7 +62,7 @@ h2 { margin: 0; font-size: 18px; word-break: break-all; }
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
 .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 7px 14px; cursor: pointer; color: var(--muted); }
 .tabs button[aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
-.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 8px; margin-top: 16px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 8px; margin-top: 16px; }
 .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; text-align: left; }
 .stat { position: relative; cursor: default; }
 .stat.act { cursor: pointer; transition: border-color .12s, box-shadow .12s, transform .12s; }
@@ -223,10 +223,27 @@ main:has(#entry:not([hidden])) { overflow: hidden; display: flex; flex-direction
 .selinfo { display: flex; align-items: flex-start; gap: 12px; height: 96px; margin: 6px 0 0; flex: none; font: 12.5px var(--mono); color: var(--text); overflow: hidden; }
 .selvals { flex: 1; min-width: 0; }
 .selfield { height: 20px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px system-ui, sans-serif; }
-.selgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); grid-template-rows: repeat(3, 24px); grid-auto-rows: 0; overflow: hidden; gap: 0 8px; }
+.selgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); grid-template-rows: repeat(3, 24px); grid-auto-rows: 0; overflow: hidden; gap: 0 8px; }
 .sc { display: flex; align-items: baseline; gap: 6px; min-width: 0; height: 24px; background: none; border: 0; border-radius: 4px; padding: 0 4px; cursor: copy; text-align: left; font: inherit; font-variant-numeric: tabular-nums; }
 .sc:hover { background: var(--panel2); }
-.sc small { color: var(--muted); font-size: 10.5px; width: 38px; flex: none; } .sc .val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; display: inline-flex; align-items: center; }
+.sc small { color: var(--muted); font-size: 10.5px; width: 34px; flex: none; } .sc .val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; display: inline-flex; align-items: center; }
 .sc .swatch { width: 12px; height: 12px; border: 1px solid var(--line); flex: none; }
 .selact { flex: none; display: flex; flex-direction: column; gap: 6px; width: 104px; } .selact .btn { min-height: 28px; padding: 2px 8px; }
 #panel.fill > .hexbody, #panel.fill > .fillbox { flex: 1 1 0; min-height: 0; }
+.hb.rc, .ha.rc { background-color: color-mix(in srgb, var(--accent) 9%, transparent); }
+.hb.rs { box-shadow: inset 2px 0 0 var(--accent); }
+.hr.s0 { box-shadow: inset 0 1px 0 var(--accent); } .hr.sc .ho { box-shadow: inset 3px 0 0 var(--accent); color: var(--text); }
+.ho.bm::after { content: "\2605"; color: var(--accent); margin-left: 3px; font-size: 10px; }
+.hexmenu { max-height: 70vh; overflow: auto; }
+.hexmini { flex: none; width: 46px; position: relative; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; cursor: pointer; touch-action: none; }
+.hexmini canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hexnav { display: flex; gap: 8px; align-items: center; flex: none; height: 30px; font-size: 12.5px; overflow: hidden; white-space: nowrap; }
+.hexnav .nt { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hexnav input[type=text] { width: 64px; min-height: 26px; padding: 1px 6px; text-align: right; font-variant-numeric: tabular-nums; }
+.hexnav .btn { min-height: 26px; padding: 1px 8px; }
+.hexfind { display: inline-flex; gap: 4px; align-items: center; }
+.hexfind input[type=text] { width: 190px; } .hexfind .cnt { font-size: 12px; color: var(--muted); min-width: 64px; font-variant-numeric: tabular-nums; }
+.hexpop { position: fixed; z-index: 70; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 24px #0005; padding: 8px; width: 330px; max-height: 60vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.hexpop .bmrow { display: flex; gap: 4px; align-items: center; } .hexpop .bmrow input { flex: 1; min-width: 0; min-height: 26px; } .hexpop .bmrow .btn { min-height: 26px; padding: 1px 8px; }
+.hexpop .bmrow .go { font-family: var(--mono); font-size: 12px; width: 84px; text-align: left; }
+.hextool select, .hextool input[type=text] { min-height: 28px; padding-top: 2px; padding-bottom: 2px; font-size: 13px; }

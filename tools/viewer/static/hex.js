@@ -150,7 +150,9 @@ V.renderHex = async function (panel, m, token) {
   /* ---- state ---- */
   let a = -1, b = -1, anchor = -1, cursor = -1, hlk = -1, hovO = -1, curHits = null;
   let hits = null, hitLen = 0, hitIdx = -1;
-  const extra = { bookmarks: [] };
+  const extra = { bookmarks: [] }, hooks = {};
+  extra.hook = (n, f) => (hooks[n] ||= []).push(f);
+  const call = (n, ...x) => (hooks[n] || []).forEach(f => f(...x)), any = (n, ...x) => (hooks[n] || []).some(f => f(...x));
   const rebuildItems = () => {
     items = fields.map(f => ({ kind: "f", off: f.off, len: f.len, text: f.text, k: f.k, c: f.c, title: `${f.text} (0x${f.off.toString(16)}, ${f.len} B)` }));
     groups.forEach((g, k) => items.push({ kind: "g", off: g.off, len: g.len, text: g.title, k: -1 - k, c: 0, title: `${g.title} (0x${g.off.toString(16)}, ${g.len} B)` }));
@@ -201,6 +203,7 @@ V.renderHex = async function (panel, m, token) {
         else if (runs && runs[o - rs]) cls += runs[o - rs] === 1 ? " rf" : " rt";
         const gk = gm[j];
         if (gk >= 0) cls += " g" + (gk & 1) + (groups[gk].off === o ? " gs" : "");
+        if (extra.rec && o >= extra.rec[0] && o < extra.rec[1]) cls += o === extra.rec[0] ? " rc rs" : " rc";
         if (o >= a && o < b) cls += " sel";
         if (mk[j]) cls += mk[j] === 2 ? " mc" : " mh";
         if (o === cursor) cls += " cur";
@@ -212,7 +215,7 @@ V.renderHex = async function (panel, m, token) {
     rowsEl.innerHTML = html;
     rowsEl.style.transform = `translateY(${-Math.round((f - r0) * RH)}px)`;
     drawMargin(f, r0, nr);
-    extra.onRender?.(f, r0, nr);
+    call("render", f, r0, nr);
     if (hovO >= 0) hoverText(hovO);
     stateTimer();
   }
@@ -284,18 +287,18 @@ V.renderHex = async function (panel, m, token) {
     pushTimer = setTimeout(() => {
       if (!V.alive(token)) return;
       const patch = { sel: a >= 0 ? `${a}-${b}` : "", off: Math.floor(firstF()) * W, w: prefs.w || "" };
+      call("hash", patch);
       Object.assign(V.S, patch);
-      extra.hashPatch?.(patch);
       history.replaceState(null, "", V.href(Object.assign({ ark: m.ark, i: m.i, tab: "hex" }, patch)));
     }, 150);
   }
   function select(anc, cur, scroll = true) {
     anchor = anc; cursor = cur; a = Math.min(anc, cur); b = Math.max(anc, cur) + 1;
     if (scroll) ensureVisible(cur);
-    schedule(); paintInspector(); extra.onSelect?.();
+    schedule(); paintInspector(); call("select");
   }
   const selectRange = (x, y, c = true) => { select(x, y); if (c) center(x); };
-  const clearSel = () => { a = b = anchor = cursor = -1; schedule(); paintInspector(); extra.onSelect?.(); };
+  const clearSel = () => { a = b = anchor = cursor = -1; schedule(); paintInspector(); call("select"); };
 
   /* ---- inspector ---- */
   const CELLS = [["off", "Offset"], ["len", "Size"], ["u8", "u8"], ["u16", "u16"], ["u32", "u32"], ["u64", "u64"], ["f32", "f32"], ["f64", "f64"], ["chr", "ASCII"], ["u16s", "UTF-16"], ["rgba", "RGBA"], ["time", "time"], ["i8", "i8"], ["i16", "i16"], ["i32", "i32"], ["i64", "i64"]];
@@ -319,7 +322,7 @@ V.renderHex = async function (panel, m, token) {
     if (my !== inspSeq || !V.alive(token)) return;
     const le = !prefs.be, dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.length), L = bytes.length;
     const rd = (min, fn) => L >= min ? String(fn()) : "–";
-    setC("off", `0x${hex(a, 8)} · ${a}`); setC("len", n === 1 ? "1 B" : `${n} B · 0x${n.toString(16)}`);
+    setC("off", `0x${a.toString(16)} · ${a}`, `0x${hex(a, 8)} · ${a}`); setC("len", n === 1 ? "1 B" : `${n} B · 0x${n.toString(16)}`);
     setC("u8", rd(1, () => dv.getUint8(0))); setC("i8", rd(1, () => dv.getInt8(0)));
     setC("u16", rd(2, () => dv.getUint16(0, le))); setC("i16", rd(2, () => dv.getInt16(0, le)));
     setC("u32", rd(4, () => dv.getUint32(0, le)), rd(4, () => `${dv.getUint32(0, le)} (0x${hex(dv.getUint32(0, le))})`)); setC("i32", rd(4, () => dv.getInt32(0, le)));
@@ -441,7 +444,7 @@ V.renderHex = async function (panel, m, token) {
     if ((e.ctrlKey) && (k === "c" || k === "C")) { e.preventDefault(); e.stopPropagation(); copySel(e.shiftKey ? "ascii" : "hex"); return; }
     if (e.ctrlKey && (k === "a" || k === "A")) { e.preventDefault(); select(0, total - 1, false); return; }
     if ((k === "Escape" || k === "Enter") && a >= 0) { e.preventDefault(); e.stopPropagation(); clearSel(); return; }
-    if (extra.key?.(e)) return;
+    if (any("key", e)) return;
     const c = cursor >= 0 ? cursor : a >= 0 ? a : Math.floor(firstF()) * W, page = Math.max(1, Math.floor(clientH() / RH) - 1) * W;
     let to = null;
     if (k === "ArrowLeft") to = c - 1; else if (k === "ArrowRight") to = c + 1; else if (k === "ArrowUp") to = c - W; else if (k === "ArrowDown") to = c + W;
@@ -499,7 +502,7 @@ V.renderHex = async function (panel, m, token) {
   };
   const ro = new ResizeObserver(() => { if (V.alive(token)) { layout(true); schedule(); } });
   ro.observe(scroller);
-  extra.api = { scroller, tool, body, panel, token, total, m, fields, groups, prefs, savePrefs, get W() { return W; }, get rows() { return rows; }, firstF, scrollToRowF, center, ensureVisible, select, selectRange, clearSel, schedule, readRange, readSmall, byteAt, relayout, rebuildItems, place, openMenu, closeMenu, jump, goInput, copySel, paintInspector, cleanups, stateTimer, get sel() { return [a, b, anchor, cursor]; }, setHits(x, len, idx) { hits = x; hitLen = len; hitIdx = idx; schedule(); }, hex, h, store, cw: () => cw, dumpW: () => dumpW, margOn: () => margOn };
+  extra.api = { call, any, scroller, tool, body, panel, token, total, m, fields, groups, prefs, savePrefs, get W() { return W; }, get rows() { return rows; }, firstF, scrollToRowF, center, ensureVisible, select, selectRange, clearSel, schedule, readRange, readSmall, byteAt, relayout, rebuildItems, place, openMenu, closeMenu, jump, goInput, copySel, paintInspector, cleanups, stateTimer, get sel() { return [a, b, anchor, cursor]; }, setHits(x, len, idx) { hits = x; hitLen = len; hitIdx = idx; schedule(); }, hex, h, store, cw: () => cw, dumpW: () => dumpW, margOn: () => margOn };
   const stepGroup = d => {
     if (!groups.length) return false;
     const cur = a >= 0 ? groups.findIndex(g => a >= g.off && a < g.off + g.len) : -1;
@@ -509,12 +512,12 @@ V.renderHex = async function (panel, m, token) {
   };
   V.hexKey = e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return false;
-    if (extra.hexKey?.(e)) return true;
+    if (any("hexKey", e)) return true;
     if (e.key === "n" || e.key === "p") return stepGroup(e.key === "n" ? 1 : -1);
     if (e.key === "g") { goInput.focus(); goInput.select(); return true; }
     return false;
   };
-  V.hexExtra?.(extra);
+  (V.hexExtras || []).forEach(f => f(extra));
   rebuildItems();
   layout(false);
   const sl = S.sel ? S.sel.split("-").map(Number) : null;
@@ -522,6 +525,6 @@ V.renderHex = async function (panel, m, token) {
   render();
   await loadChunk(Math.floor(firstF() * W / CHUNK));
   if (V.alive(token)) schedule();
-  extra.afterStart?.();
+  call("start");
 };
 })();
