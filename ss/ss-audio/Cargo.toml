@@ -5,3 +5,4 @@ edition.workspace = true
 
 [dependencies]
 ss-audio-formats = { path = "../ss-audio-formats" }
+ss-gfx-formats = { path = "../ss-gfx-formats" }

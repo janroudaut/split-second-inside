@@ -163,27 +163,53 @@ impl BinkAudio {
         }
     }
 
-    /// `(2 / N) * sum_n x[n] cos(pi (2k + 1) n / 2N)` (coefficient 0 at full weight).
-    // ponytail: O(N^2) per block per channel (4 M multiply-adds at N = 2048); a split-radix DCT-III when playback must run live.
+    /// `(2 / N) * sum_n x[n] cos(pi (2k + 1) n / 2N)` (coefficient 0 at full weight), as the real part of a zero-padded 2N-point inverse DFT.
     fn dct3(&self, x: &[f64]) -> Vec<f64> {
         let n = self.frame_len;
-        let m = 4 * n;
+        let m = 2 * n;
+        let mut re = vec![0.0f64; m];
+        let mut im = vec![0.0f64; m];
+        for (i, &c) in x.iter().enumerate() {
+            re[i] = c * self.cos[i];
+            im[i] = c * self.cos[(i + 3 * n) % (4 * n)];
+        }
+        fft_inverse(&mut re, &mut im);
         let scale = 2.0 / n as f64;
-        (0..n)
-            .map(|k| {
-                let step = 2 * k + 1;
-                let mut idx = 0usize;
-                let mut s = 0.0;
-                for &c in x {
-                    s += c * self.cos[idx];
-                    idx += step;
-                    if idx >= m {
-                        idx -= m;
-                    }
-                }
-                s * scale
-            })
-            .collect()
+        re.truncate(n);
+        re.iter_mut().for_each(|v| *v *= scale);
+        re
+    }
+}
+
+/// In-place unnormalised radix-2 transform with kernel `e^{+2 pi i jk / n}`; `n` is a power of two.
+fn fft_inverse(re: &mut [f64], im: &mut [f64]) {
+    let n = re.len();
+    let mut j = 0;
+    for i in 1..n {
+        let mut bit = n >> 1;
+        while j & bit != 0 {
+            j ^= bit;
+            bit >>= 1;
+        }
+        j |= bit;
+        if i < j {
+            re.swap(i, j);
+            im.swap(i, j);
+        }
+    }
+    let mut len = 2;
+    while len <= n {
+        let ang = 2.0 * std::f64::consts::PI / len as f64;
+        for start in (0..n).step_by(len) {
+            for k in 0..len / 2 {
+                let (wr, wi) = ((ang * k as f64).cos(), (ang * k as f64).sin());
+                let (a, b) = (start + k, start + k + len / 2);
+                let (tr, ti) = (re[b] * wr - im[b] * wi, re[b] * wi + im[b] * wr);
+                (re[b], im[b]) = (re[a] - tr, im[a] - ti);
+                (re[a], im[a]) = (re[a] + tr, im[a] + ti);
+            }
+        }
+        len <<= 1;
     }
 }
 
@@ -202,5 +228,17 @@ mod tests {
         assert!(pcm.len() >= 2 * 1920 && pcm.iter().all(|s| *s == 0.0));
         assert!(BinkAudio::new(44100, 0x4000).is_none());
         assert_eq!(BinkAudio::new(11025, DCT).unwrap().block_samples(), 480);
+    }
+
+    #[test]
+    fn the_fast_transform_equals_the_direct_sum() {
+        let a = BinkAudio::new(44100, DCT).unwrap();
+        let n = a.frame_len;
+        let x: Vec<f64> = (0..n).map(|i| ((i * 7919 % 211) as f64 - 105.0) / 37.0).collect();
+        let fast = a.dct3(&x);
+        for k in (0..n).step_by(37) {
+            let direct: f64 = (0..n).map(|i| x[i] * a.cos[(i * (2 * k + 1)) % (4 * n)]).sum::<f64>() * 2.0 / n as f64;
+            assert!((fast[k] - direct).abs() < 1e-9, "{k}: {} {direct}", fast[k]);
+        }
     }
 }

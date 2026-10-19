@@ -15,6 +15,7 @@ pub mod fevplay;
 pub mod game;
 pub mod grain;
 pub mod mixer;
+pub mod movie;
 pub mod music;
 pub mod spatial;
 pub mod state;
