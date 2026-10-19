@@ -18,6 +18,19 @@ use std::rc::Rc;
 const CARD_MOVE_S: f32 = 0.25;
 
 /// Directory of the models and their texture banks (`Resident|UI/Frontend/Models/`, exe `0x458990`).
+/// Wall-clock timer for the load logs; `Instant::now` panics on wasm32-unknown-unknown, where it reads zero.
+struct Clock(Option<std::time::Instant>);
+
+impl Clock {
+    fn start() -> Clock {
+        Clock((!cfg!(target_arch = "wasm32")).then(std::time::Instant::now))
+    }
+
+    fn secs(&self) -> f32 {
+        self.0.map_or(0.0, |t| t.elapsed().as_secs_f32())
+    }
+}
+
 pub const MODELS: &str = "ui/frontend/models/";
 
 /// A DDS of one uncompressed A8R8G8B8 level, for a surface the engine fills at run time.
@@ -362,7 +375,7 @@ impl Layer3d {
                 }
             }
             let bank = Bank::open(resident, &mut loader.banks, file, true, over);
-            let t_scene = std::time::Instant::now();
+            let t_scene = Clock::start();
             let mut scene = Scene::new(device, queue);
             scene.water_pass = water_pass();
             if let Some(l) = &loader.light {
@@ -380,7 +393,7 @@ impl Layer3d {
             scene.swap_shader_cache(&mut loader.shaders);
             scene.finish();
             if std::env::var_os("SS_FE_TIME").is_some() {
-                eprintln!("{} {:.2} s ({} draws, not drawn pass {}, missing material {}, skipped {}, errors {:?})", p.base, t_scene.elapsed().as_secs_f32(), r.draws, r.not_drawn_pass, r.missing_material, r.meshes_skipped, r.build_errors.first());
+                eprintln!("{} {:.2} s ({} draws, not drawn pass {}, missing material {}, skipped {}, errors {:?})", p.base, t_scene.secs(), r.draws, r.not_drawn_pass, r.missing_material, r.meshes_skipped, r.build_errors.first());
             }
             stats.models += 1;
             stats.draws += r.draws;
@@ -597,10 +610,10 @@ pub async fn shot(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn Ark
         m.advance(2.0);
     }
     let feed = card_feed(movies, menu.as_ref(), selected, frame);
-    let t0 = std::time::Instant::now();
+    let t0 = Clock::start();
     let mut loader = Loader::new(resident).with_light(device, queue, resident).await;
     let scene = Layer3d::load(device, queue, resident, &mut loader, &insts, size, wgpu::TextureFormat::Rgba8Unorm, &*feed).await;
-    let load_s = t0.elapsed().as_secs_f32();
+    let load_s = t0.secs();
     let rgba = scene.render(device, queue, &cam, 0.0);
     let s = &scene.stats;
     let report = format!(
@@ -654,6 +667,22 @@ impl Backdrop {
 
     /// Makes the layer of `stage` the active one, loading it when it is new (`size`: the window), and moves the cards to the menu's selection.
     pub async fn prepare(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, stage: ss_frontend::flow::Stage, menu: &ss_frontend::screens::MainMenu, car: Option<&str>, size: (u32, u32)) {
+        self.prepare_with(device, queue, resident, stage, Some(menu), menu.cards.len(), menu.selected, car, size).await;
+    }
+
+    /// True when the layer of `stage` (and `car`) is not loaded yet, so that [`Backdrop::prepare_with`] will await real work.
+    pub fn needs_load(&self, stage: ss_frontend::flow::Stage, car: Option<&str>) -> bool {
+        let Some(layer_name) = layer_of(stage) else { return false };
+        let key = match (layer_name, car) {
+            ("FE_vehicle_select", Some(c)) => format!("{layer_name}/{c}"),
+            _ => layer_name.to_string(),
+        };
+        !self.layers.contains_key(&key)
+    }
+
+    /// [`Backdrop::prepare`] from plain values: `menu` feeds the card pictures (`None` leaves them unfed), `cards` and `selected` place the cards.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn prepare_with(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, stage: ss_frontend::flow::Stage, menu: Option<&ss_frontend::screens::MainMenu>, cards: usize, selected: usize, car: Option<&str>, size: (u32, u32)) {
         let Some(layer_name) = layer_of(stage) else { return };
         let key = match (layer_name, car) {
             ("FE_vehicle_select", Some(c)) => format!("{layer_name}/{c}"),
@@ -666,15 +695,15 @@ impl Backdrop {
             let Some(to) = viewpoint_pose(resident, &layer, &vp) else { return };
             if !self.layers.contains_key(&key) {
                 self.layers.retain(|k, _| !k.starts_with("FE_vehicle_select/") || !key.starts_with("FE_vehicle_select/"));
-                let t0 = std::time::Instant::now();
-                self.selected = menu.selected;
-                let mut insts = instances(&layer, menu.cards.len().max(1), self.selected);
+                let t0 = Clock::start();
+                self.selected = selected;
+                let mut insts = instances(&layer, cards.max(1), self.selected);
                 if let (true, Some(c)) = (name == "FE_vehicle_select", car) {
                     insts.extend(car_instance(&layer, c));
                 }
                 let dir = self.movies.clone();
                 let mv = move |p: &str| std::fs::read(dir.join(p)).ok();
-                let feed = card_feed(&mv, Some(menu), self.selected, 0);
+                let feed = card_feed(&mv, menu, self.selected, 0);
                 let mut loader = match self.loader.take() {
                     Some(l) if self.layers.is_empty() => l.with_light(device, queue, resident).await,
                     Some(l) => l,
@@ -682,7 +711,7 @@ impl Backdrop {
                 };
                 let loaded = Layer3d::load(device, queue, resident, &mut loader, &insts, size, self.format, &*feed).await;
                 self.loader = Some(loader);
-                self.log.push(format!("layer {name}: {} models, {} draws, {} missing textures, {:.1} s", loaded.stats.models, loaded.stats.draws, loaded.stats.missing_textures, t0.elapsed().as_secs_f32()));
+                self.log.push(format!("layer {name}: {} models, {} draws, {} missing textures, {:.1} s", loaded.stats.models, loaded.stats.draws, loaded.stats.missing_textures, t0.secs()));
                 self.layers.insert(key.clone(), loaded);
             }
             self.from = self.to.take().or_else(|| Some(to.clone()));
@@ -690,13 +719,13 @@ impl Backdrop {
             self.blend = if self.active.is_some() { 0.0 } else { 1.0 };
             self.active = Some(key.clone());
         }
-        if name == "FE_main_menu" && menu.selected != self.selected {
-            self.selected = menu.selected;
+        if name == "FE_main_menu" && selected != self.selected {
+            self.selected = selected;
             if let Some(layer) = self.map.layer(name).cloned() {
-                let insts = instances(&layer, menu.cards.len().max(1), self.selected);
+                let insts = instances(&layer, cards.max(1), self.selected);
                 let dir = self.movies.clone();
                 let mv = move |p: &str| std::fs::read(dir.join(p)).ok();
-                let feed = card_feed(&mv, Some(menu), self.selected, 0);
+                let feed = card_feed(&mv, menu, self.selected, 0);
                 if let Some(l) = self.layers.get_mut(name) {
                     l.retarget(&insts);
                     l.refeed(queue, &*feed);

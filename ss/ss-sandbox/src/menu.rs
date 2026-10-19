@@ -83,6 +83,20 @@ impl MenuLayer {
         Ok(())
     }
 
+    /// The 3D backdrop taken out for an asynchronous load (the menu draws without it meanwhile) and put back with [`MenuLayer::put_backdrop`].
+    pub fn take_backdrop(&mut self) -> Option<crate::frontend3d::Backdrop> {
+        self.backdrop.take()
+    }
+
+    pub fn put_backdrop(&mut self, b: crate::frontend3d::Backdrop) {
+        self.backdrop = Some(b);
+    }
+
+    /// What [`crate::frontend3d::Backdrop::prepare_with`] needs for the current screen: stage, card count, selected card, selected car.
+    pub fn backdrop_view(&self) -> (ss_frontend::flow::Stage, usize, usize, Option<String>) {
+        (self.menu.flow.stage, self.menu.main_menu().cards.len(), self.menu.main_menu().selected, self.menu.selected_car().map(str::to_owned))
+    }
+
     /// Loads the layer of the current screen when it is new; call once per frame before [`MenuLayer::draw`].
     pub async fn prepare(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, size: (u32, u32)) {
         if let Some(b) = &mut self.backdrop {
