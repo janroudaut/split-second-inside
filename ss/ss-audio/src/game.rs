@@ -1,6 +1,7 @@
 //! The sound director: turns the per-tick [`Feed`] of the simulation into voices on a [`Mixer`]. Every sound is looked up in a
 //! [`SoundSet`]; a recording from the install wins, a synthesised stand-in ([`crate::synth`]) fills the rest, and each clip says which it is
 //! ([`Origin`]) so the report of a run can list the stand-ins (docs/42 section 5).
+use crate::ai_engine::{event_path, AiEngines};
 use crate::carfx::{CarAudio, CarEvent, CarFrame, Contact, SCRAPE_EVENT};
 use crate::engine::{engine_event, EngineVoiceMap};
 use crate::event::EventInstance;
@@ -131,6 +132,8 @@ pub struct GameAudio {
     tyres: [Option<EventLoop>; 2],
     ai_rolls: Vec<Option<EventLoop>>,
     ai_was: Vec<bool>,
+    ai_engines: Option<AiEngines>,
+    ai_engine_loops: Vec<Option<EventLoop>>,
     pub event_log: Option<Vec<EventLogEntry>>,
 }
 
@@ -182,6 +185,18 @@ struct EventLoop {
     voices: HashMap<(String, usize), VoiceId>,
 }
 
+/// The listener's focus attenuation of a voice at `pos` (`FocusLaw`): 1 when the feed carries no forward vector.
+fn focus_gain(f: &Feed, pos: [f32; 3], d: f32) -> f32 {
+    let w = f.listener_forward;
+    let len = (w[0] * w[0] + w[1] * w[1] + w[2] * w[2]).sqrt();
+    if len < 0.5 {
+        return 1.0;
+    }
+    let u = if d * d > 1e-6 { [(pos[0] - f.listener.pos[0]) / d, (pos[1] - f.listener.pos[1]) / d, (pos[2] - f.listener.pos[2]) / d] } else { [0.0, 0.0, 1.0] };
+    let cos = (w[0] * u[0] + w[1] * u[1] + w[2] * u[2]) / len;
+    crate::voice3d::FocusLaw::default().gain(d, cos)
+}
+
 /// Event surface ids of the tyre table `0xd42a64` (0 means no event).
 const TYRE_SURFACES: [&str; 5] = ["", "Tarmac", "Gravel", "Sand", "Water"];
 
@@ -211,6 +226,8 @@ impl GameAudio {
             tyres: [None, None],
             ai_rolls: Vec::new(),
             ai_was: Vec::new(),
+            ai_engines: None,
+            ai_engine_loops: Vec::new(),
             event_log: None,
         };
         g.start_loops();
@@ -259,6 +276,20 @@ impl GameAudio {
 
     pub fn event_bank(&self) -> Option<&EventBank> {
         self.events.as_ref()
+    }
+
+    /// Plays the engine of each AI car: `names[k]` is the recording of the k-th entry of the feed's `ai_cars` (docs/42 section 9). The projects
+    /// `<name>/Tonic/<name>` must be in the event bank. Off until called.
+    pub fn use_ai_engines(&mut self, names: Vec<String>) {
+        self.ai_engines = Some(AiEngines::new(names));
+        self.ai_engine_loops.clear();
+    }
+
+    /// The `0x85bda0` mute of the cars' engines (AI included).
+    pub fn mute_ai_engines(&mut self, muted: bool) {
+        if let Some(a) = self.ai_engines.as_mut() {
+            a.muted = muted;
+        }
     }
 
     pub fn start_loops(&mut self) {
@@ -392,7 +423,7 @@ impl GameAudio {
             let want = TYRE_SURFACES.get(t.surface as usize).filter(|s| !s.is_empty()).map(|s| format!("Surface/{s}/Tyre_{}", ["Left", "Right"][side]));
             let params = [("Peel", t.peel), ("Skid", t.skid), ("WheelSpin", t.wheelspin), ("Speed", t.speed), ("Lockup", t.lockup)];
             let mut slot = self.tyres[side].take();
-            self.drive_loop(f, &mut slot, want, &params, f.car_pos, 1.0, t.skid);
+            self.drive_loop(f, &mut slot, want, &params, f.car_pos, 1.0, t.skid, false);
             self.tyres[side] = slot;
         }
     }
@@ -400,24 +431,42 @@ impl GameAudio {
     /// The AI cars' crash and roll events (`0x83f030`): when a car starts rolling, `AI_CAR/CRASH` plays once and `AI_CAR/ROLL` loops with
     /// `rollspeed` = half the sum of the absolute velocity components; the `_TAKEDOWN` pair is used for a car taken down by the player.
     fn update_ai_cars(&mut self, f: &Feed) {
+        // with the AI-audio option on, these events follow their own 3D law as well (AI_CAR/*: radii 15 / 80, 50 / 150 for the take-downs)
+        let own_law = self.ai_engines.is_some();
         self.ai_rolls.resize_with(f.ai_cars.len(), || None);
         self.ai_was.resize(f.ai_cars.len(), false);
         for (k, c) in f.ai_cars.iter().enumerate() {
             let suffix = if c.takedown { "_TAKEDOWN" } else { "" };
             if c.rolling && !self.ai_was[k] {
-                self.play_event(f, &format!("GenericPowerPlays/AI_CAR/CRASH{suffix}"), 0.0, 1.0, c.pos, None);
+                self.play_event_with(f, &format!("GenericPowerPlays/AI_CAR/CRASH{suffix}"), 0.0, 1.0, c.pos, None, own_law);
             }
             self.ai_was[k] = c.rolling;
             let want = c.rolling.then(|| format!("GenericPowerPlays/AI_CAR/ROLL{suffix}"));
             let mut slot = self.ai_rolls[k].take();
-            self.drive_loop(f, &mut slot, want, &[("rollspeed", c.speed_sum * 0.5)], c.pos, 1.0, c.speed_sum);
+            self.drive_loop(f, &mut slot, want, &[("rollspeed", c.speed_sum * 0.5)], c.pos, 1.0, c.speed_sum, own_law);
             self.ai_rolls[k] = slot;
         }
     }
 
+    /// The engine events of the AI cars (`0x85c170` creation, `0x85bda0` update): the recording loops for as long as the race runs; its volume follows
+    /// the car's speed (`AiVoice`) and its 3D law is the event's own. The event's `rpm` and `load` are never set, so they do not drive anything.
+    fn update_ai_engines(&mut self, f: &Feed) {
+        let Some(mut ai) = self.ai_engines.take() else { return };
+        let n = f.ai_cars.len().min(ai.names.len());
+        self.ai_engine_loops.resize_with(ai.names.len(), || None);
+        for k in 0..n {
+            let c = f.ai_cars[k];
+            let vol = ai.voices[k].update(c.speed_mph, c.rolling, ai.muted, f.dt);
+            let mut slot = self.ai_engine_loops[k].take();
+            self.drive_loop(f, &mut slot, Some(event_path(&ai.names[k])), &[], c.pos, vol, c.speed_mph, true);
+            self.ai_engine_loops[k] = slot;
+        }
+        self.ai_engines = Some(ai);
+    }
+
     /// One looped event: `want` names the event that should run (stopping a different one), its voices follow the parameters `params` each tick.
     #[allow(clippy::too_many_arguments)]
-    fn drive_loop(&mut self, f: &Feed, slot: &mut Option<EventLoop>, want: Option<String>, params: &[(&str, f32)], pos: [f32; 3], gain: f32, log_size: f32) {
+    fn drive_loop(&mut self, f: &Feed, slot: &mut Option<EventLoop>, want: Option<String>, params: &[(&str, f32)], pos: [f32; 3], gain: f32, log_size: f32, own_law: bool) {
         let Some(bank) = self.events.as_mut() else { return };
         if slot.as_ref().map(|l| &l.path) != want.as_ref() {
             if let (Some(old), Ok(mut m)) = (slot.take(), self.mixer.lock()) {
@@ -428,11 +477,19 @@ impl GameAudio {
         let Some(l) = slot.as_mut() else { return };
         let min_max = bank.plan(&l.path).map_or((1.0, 10000.0), |p| (p.min_distance, p.max_distance));
         let sp = spatialize(&f.listener, &Emitter { pos, vel: [0.0; 3], inner_radius: min_max.0, outer_radius: min_max.1 }, 0.0);
+        // the event's own voice law (docs/42 section 9.3): distance gain from its radii, point-source panning reduced by the omni mix **[inf]**
+        let (dist_gain, pan) = match own_law.then(|| bank.voice_law(&l.path)).flatten() {
+            Some(law) => {
+                let d = crate::spatial::distance(f.listener.pos, pos);
+                (law.gain(d) * focus_gain(f, pos, d), sp.pan * (1.0 - law.omni(d)))
+            }
+            None => (sp.gain, sp.pan),
+        };
         let mut live = Vec::new();
         let mut entry = EventLogEntry { tick: self.stats.updates, path: format!("{}#tick", l.path), size: log_size, shots: Vec::new() };
         for (shot, clip) in bank.start_fixed(&l.path, params) {
             let key = (shot.wave.bank.clone(), shot.wave.index);
-            let p = VoiceParams { gain: shot.gain * gain * sp.gain, pan: sp.pan, pitch: shot.pitch };
+            let p = VoiceParams { gain: shot.gain * gain * dist_gain, pan, pitch: shot.pitch };
             entry.shots.push((shot.wave.bank.clone(), shot.wave.index, shot.wave.file.clone(), p.gain, p.pitch, p.pan));
             let Ok(mut m) = self.mixer.lock() else { return };
             match l.voices.get(&key) {
@@ -459,15 +516,27 @@ impl GameAudio {
     /// Starts the FMOD event `path` once: its single parameter (if any) at `param`, at `pos` with the 3D law `radii` or, without radii, flat in the mix.
     /// Returns the recordings started.
     pub fn play_event(&mut self, f: &Feed, path: &str, param: f32, volume: f32, pos: [f32; 3], radii: Option<(f32, f32)>) -> usize {
+        self.play_event_with(f, path, param, volume, pos, radii, false)
+    }
+
+    /// [`GameAudio::play_event`]; with `own_law` the event's own 3D law (docs/42 section 9.3) replaces `radii` and the linear fall-off.
+    #[allow(clippy::too_many_arguments)]
+    fn play_event_with(&mut self, f: &Feed, path: &str, param: f32, volume: f32, pos: [f32; 3], radii: Option<(f32, f32)>, own_law: bool) -> usize {
         let Some(bank) = self.events.as_mut() else { return 0 };
+        let law = own_law.then(|| bank.voice_law(path)).flatten();
         let name = bank.plan(path).and_then(|p| p.params.first().map(|q| q.name.clone()));
         let params: Vec<(&str, f32)> = name.iter().map(|n| (n.as_str(), param)).collect();
         let mut entry = EventLogEntry { tick: self.stats.updates, path: path.to_owned(), size: param, shots: Vec::new() };
         let mut started = Vec::new();
         for (shot, clip) in bank.start(path, &params) {
-            let sp = match radii {
-                Some((inner, outer)) => spatialize(&f.listener, &Emitter { pos, vel: [0.0; 3], inner_radius: inner, outer_radius: outer }, 0.0),
-                None => crate::spatial::Spatial { gain: 1.0, pan: 0.0, doppler: 1.0 },
+            let sp = match (law, radii) {
+                (Some(l), _) => {
+                    let sp = spatialize(&f.listener, &Emitter { pos, vel: [0.0; 3], inner_radius: l.inner, outer_radius: l.outer }, 0.0);
+                    let d = crate::spatial::distance(f.listener.pos, pos);
+                    crate::spatial::Spatial { gain: l.gain(d) * focus_gain(f, pos, d), pan: sp.pan * (1.0 - l.omni(d)), doppler: 1.0 }
+                }
+                (None, Some((inner, outer))) => spatialize(&f.listener, &Emitter { pos, vel: [0.0; 3], inner_radius: inner, outer_radius: outer }, 0.0),
+                (None, None) => crate::spatial::Spatial { gain: 1.0, pan: 0.0, doppler: 1.0 },
             };
             let p = VoiceParams { gain: shot.gain * volume * sp.gain, pan: sp.pan, pitch: shot.pitch * sp.doppler };
             entry.shots.push((shot.wave.bank.clone(), shot.wave.index, shot.wave.file.clone(), p.gain, p.pitch, p.pan));
@@ -600,6 +669,7 @@ impl GameAudio {
         self.update_scrape(f);
         self.update_tyres(f);
         self.update_ai_cars(f);
+        self.update_ai_engines(f);
     }
 }
 

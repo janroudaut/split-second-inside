@@ -12,6 +12,11 @@ fn dot(a: V3, b: V3) -> f32 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
+pub fn distance(a: V3, b: V3) -> f32 {
+    let d = sub(a, b);
+    dot(d, d).sqrt()
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Listener {
     pub pos: V3,

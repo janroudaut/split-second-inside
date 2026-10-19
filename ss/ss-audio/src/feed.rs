@@ -82,6 +82,8 @@ pub struct AiFx {
     pub pos: [f32; 3],
     /// Sum of the absolute velocity components in m/s.
     pub speed_sum: f32,
+    /// Speed in mph (`veh+0x17fc` x 2.2374146 in the original), the input of the engine's volume.
+    pub speed_mph: f32,
 }
 
 /// A one-shot of an FMOD event of the resident projects, by the id of its path (`name_id`): the event's single parameter is set to `param`
@@ -111,6 +113,8 @@ pub struct Feed {
     pub skid: f32,
     pub wheels_down: u8,
     pub listener: Listener,
+    /// Unit vector the listener faces (the camera's forward axis); zero when unknown, which switches the focus attenuation off.
+    pub listener_forward: [f32; 3],
     /// 3, 2, 1 while the countdown runs.
     pub countdown: Option<u8>,
     pub racing: bool,
@@ -149,6 +153,7 @@ impl Default for Feed {
             skid: 0.0,
             wheels_down: 4,
             listener: Listener { pos: [0.0; 3], right: [1.0, 0.0, 0.0], vel: [0.0; 3] },
+            listener_forward: [0.0; 3],
             countdown: None,
             racing: false,
             finished: false,
@@ -238,8 +243,9 @@ impl Feed {
         }
         v.push(self.ai_cars.len() as f32);
         for c in &self.ai_cars {
-            v.extend([c.rolling as u8 as f32 + 2.0 * c.takedown as u8 as f32, c.pos[0], c.pos[1], c.pos[2], c.speed_sum]);
+            v.extend([c.rolling as u8 as f32 + 2.0 * c.takedown as u8 as f32, c.pos[0], c.pos[1], c.pos[2], c.speed_sum, c.speed_mph]);
         }
+        v.extend(self.listener_forward);
         v
     }
 
@@ -254,7 +260,8 @@ impl Feed {
         let events = v.get(at + 1..at + 1 + 9 * n_ev)?;
         let at = at + 1 + 9 * n_ev;
         let n_ai = *v.get(at)? as usize;
-        let ai = v.get(at + 1..at + 1 + 5 * n_ai)?;
+        let ai = v.get(at + 1..at + 1 + 6 * n_ai)?;
+        let fwd = v.get(at + 1 + 6 * n_ai..at + 4 + 6 * n_ai).map_or([0.0; 3], |f| [f[0], f[1], f[2]]);
         let flags = h[16] as u8;
         Some(Feed {
             dt: h[0],
@@ -264,6 +271,7 @@ impl Feed {
             skid: h[4],
             wheels_down: h[5] as u8,
             listener: Listener { pos: [h[6], h[7], h[8]], right: [h[9], h[10], h[11]], vel: [h[12], h[13], h[14]] },
+            listener_forward: fwd,
             countdown: (h[15] >= 0.0).then_some(h[15] as u8),
             racing: flags & 1 != 0,
             finished: flags & 2 != 0,
@@ -285,7 +293,7 @@ impl Feed {
             ],
             impacts: imp.chunks(4).map(|c| Impact { kind: ImpactKind::from_code(c[0]), strength: c[1], slip: c[2], pan: c[3] }).collect(),
             cues: cues.chunks(8).map(|c| Cue { name_id: ((c[0] as u32) << 16) | c[1] as u32, pos: [c[2], c[3], c[4]], inner: c[5], outer: c[6] }).collect(),
-            ai_cars: ai.chunks(5).map(|c| AiFx { rolling: c[0] as u8 & 1 != 0, takedown: c[0] as u8 & 2 != 0, pos: [c[1], c[2], c[3]], speed_sum: c[4] }).collect(),
+            ai_cars: ai.chunks(6).map(|c| AiFx { rolling: c[0] as u8 & 1 != 0, takedown: c[0] as u8 & 2 != 0, pos: [c[1], c[2], c[3]], speed_sum: c[4], speed_mph: c[5] }).collect(),
             events: events.chunks(9).map(|c| EventCue { path_id: ((c[0] as u32) << 16) | c[1] as u32, param: c[2], volume: c[3], pos: [c[4], c[5], c[6]], inner: c[7], outer: c[8] }).collect(),
         })
     }
@@ -299,6 +307,7 @@ mod tests {
     fn pack_round_trips() {
         let f = Feed {
             rpm: 4321.0,
+            listener_forward: [0.0, 0.5, 0.25],
             countdown: Some(2),
             racing: true,
             finished: true,
@@ -313,7 +322,7 @@ mod tests {
             tyres: [Tyre { surface: 2, peel: 0.5, skid: 0.25, wheelspin: 0.125, lockup: 1.0, speed: 60.0, grip: 1.5 }, Tyre::default()],
             impacts: vec![Impact { kind: ImpactKind::CarHit, strength: 6.5, slip: 2.5, pan: -0.25 }],
             cues: vec![Cue { name_id: name_id("GenericPowerPlays/EXPLOSIONS/FIRE_EXPL"), pos: [1.0, 2.0, 3.0], inner: 10.0, outer: 90.0 }],
-            ai_cars: vec![AiFx { rolling: true, takedown: false, pos: [1.0, 2.0, 3.0], speed_sum: 20.5 }],
+            ai_cars: vec![AiFx { rolling: true, takedown: false, pos: [1.0, 2.0, 3.0], speed_sum: 20.5, speed_mph: 33.0 }],
             events: vec![EventCue { path_id: name_id("Swooshes/Swooshes/OVERHEAD_LIGHT"), param: 0.5, volume: 0.75, pos: [7.0, 8.0, 9.0], inner: 10.0, outer: 12.0 }],
             ..Feed::default()
         };

@@ -67,6 +67,11 @@ impl EventBank {
         c.ok()
     }
 
+    /// The 3D law of the event's voice (its `InnerRadius`, `OuterRadius`, ... properties).
+    pub fn voice_law(&self, path: &str) -> Option<crate::voice3d::VoiceLaw> {
+        self.catalog.as_ref()?.event(path).map(|(_, e)| crate::voice3d::VoiceLaw::from_event(e))
+    }
+
     pub fn has_event(&self, path: &str) -> bool {
         self.catalog.as_ref().is_some_and(|c| c.event(path).is_some())
     }

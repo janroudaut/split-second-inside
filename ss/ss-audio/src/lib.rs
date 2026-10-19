@@ -3,6 +3,7 @@
 //! behind [`backend::AudioBackend`].
 #![forbid(unsafe_code)]
 
+pub mod ai_engine;
 pub mod backend;
 pub mod bank;
 pub mod carfx;
@@ -20,5 +21,6 @@ pub mod state;
 pub mod synth;
 pub mod tonic_dsp;
 pub mod tyre;
+pub mod voice3d;
 pub mod world;
 pub mod wav;
