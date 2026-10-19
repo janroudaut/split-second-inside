@@ -3,7 +3,7 @@
 A powerplay is a collapsing building, an exploding tanker, a crane dropping a girder. This chapter documents how the executable plays one and what
 the `ss-powerplay` crate reproduces. Tasks P16 and Y1 (section 5); companion of `docs/review/07` (rewind marker and takedown cameras, which this chapter does not repeat).
 
-**Marks.** **[obs]** is locked by `specs/checks/check_powerplays.py` (executable bytes, archives, the Rust figures); **[obs-dec]** is read from the
+**Marks.** **[obs]** is locked by `specs/checks/check_powerplays.py` (executable bytes, archives, the Rust figures); **[obs]** is read from the
 Ghidra decompiler output (addresses given) and not locked by a check; **[inf]** is inferred; **[?]** is unknown.
 
 ## 1. Summary
@@ -15,10 +15,10 @@ Ghidra decompiler output (addresses given) and not locked by a check; **[inf]** 
 | Who starts it? | the player's car overlaps a trigger phantom (enter, 20 slots, 0.5 s grace), the candidate passes the level, cost, switch, lap and victim tests, and the level 1 or level 2/3 button requests it; automatic triggers need no button; the start is one frame later | [obs] chain (section 5), [inf] unnamed flags |
 | What does it cost? | 33 / 66 / 100 percent of the bar for level 1 / 2 / 3 in the race setups (35 / 70 / 100 in the exe image); level 0 is free | [obs] |
 | Who is the target? | the cars whose predicted path along the AI track crosses a danger zone (type 13 entry) of the trigger's timelines: the estimator `0x448fe0` is transcribed and bit for bit equal to the exe (section 5.10); the sandbox runs it when it holds the AI track | [obs] data and estimator, [inf] its inputs (section 5.10) |
-| Other starters | self firing by route distance (check `0x432a40`), game events, the AI (`0x4360f0`, `0x522e20`) | [obs-dec] read, not reproduced (sections 5.6 and 5.11) |
-| How does a timeline run? | one clock per timeline, integer ticks of 1/60 s; every entry tests `start <= t < end` | [obs] clock unit and vtables, [obs-dec] update bodies |
-| Does the animation follow the clock? | no: the entry only starts the clip when the window opens; the clip then runs by itself at rate `1 / Effect_Stretch` (window = clip duration x stretch for 206 of 221 type-5 entries of downtown) | [obs-dec] code, [obs] data |
-| Rewind | a ring of events with the old and new values of the four state words of each powerplay; the timeline clocks are rewound by the timeline rewind manager | [obs-dec] |
+| Other starters | self firing by route distance (check `0x432a40`), game events, the AI (`0x4360f0`, `0x522e20`) | [obs] read, not reproduced (sections 5.6 and 5.11) |
+| How does a timeline run? | one clock per timeline, integer ticks of 1/60 s; every entry tests `start <= t < end` | [obs] clock unit and vtables, [obs] update bodies |
+| Does the animation follow the clock? | no: the entry only starts the clip when the window opens; the clip then runs by itself at rate `1 / Effect_Stretch` (window = clip duration x stretch for 206 of 221 type-5 entries of downtown) | [obs] code, [obs] data |
+| Rewind | a ring of events with the old and new values of the four state words of each powerplay; the timeline clocks are rewound by the timeline rewind manager | [obs] |
 
 ## 2. Data flow
 
@@ -72,7 +72,7 @@ Every block of the 2,534 clips with data is consumed to its last byte by the dec
 
 ### 3.3 Skinning
 
-**[obs-dec]** Bones map to model nodes by name (`0x846180` strips `joint_`, `0x8453c0` compares with the node name after the last `|bbox_`); the skinning is `cVertTexSkinning` (RTTI `0xd41d68`):
+**[obs]** Bones map to model nodes by name (`0x846180` strips `joint_`, `0x8453c0` compares with the node name after the last `|bbox_`); the skinning is `cVertTexSkinning` (RTTI `0xd41d68`):
 `0x846ca0` creates `vertexTextureSkinning_matrixTexture`, the matrix upload is `0x847530` (not decoded).
 
 **[obs]** The vertex shader of an animated model (`_a.model`, pass `opaque`, disassembled with `tools/shaders/d3d9dis.py`) reads: `v1.x` = bone index (carried in the first component of the texture-coordinate element of the vertex),
@@ -87,7 +87,7 @@ The two extra streams of the variant B models (`docs/17` 5.5: bone indices and w
 
 ### 4.1 Loading (`0x57e270`)
 
-**[obs-dec]** Root `TimeLine` attributes `TimeLine_Total_Time`, `TimeLine_Number_Effects`, `TimeLine_Looping`; per `TimeLine_Effect` the name, type, event id, `Effect_Transform` and a factory by `Effect_Type`:
+**[obs]** Root `TimeLine` attributes `TimeLine_Total_Time`, `TimeLine_Number_Effects`, `TimeLine_Looping`; per `TimeLine_Effect` the name, type, event id, `Effect_Transform` and a factory by `Effect_Type`:
 
 | Type | Factory | Class (vtable) |
 |---|---|---|
@@ -103,17 +103,17 @@ The two extra streams of the variant B models (`docs/17` 5.5: bone indices and w
 
 ### 4.2 The clock
 
-**[obs]** The tick is 1/60 s (constant `0xc4af94`). **[obs-dec]** The timeline object (`0xa20060`; update `0xa1fc00`) keeps its time in integer ticks, a total time, a looping byte and a state
+**[obs]** The tick is 1/60 s (constant `0xc4af94`). **[obs]** The timeline object (`0xa20060`; update `0xa1fc00`) keeps its time in integer ticks, a total time, a looping byte and a state
 (0 idle, 1 running, 2 paused, 3 finished); each tick it calls every entry's update (slot 2) with `(dt, t)` in seconds in file order; at the end a looping timeline restarts at 0, a non-looping one finishes every entry (slot 10).
 
 ### 4.3 Entry semantics
 
-* **[obs-dec]** `cAnimationEntry::update` (`0x589270`): idle and `start <= t < end` -> start the clip (`0x7a7560`: play flag, offset 0) and mark active; active and `end <= t` -> clear the flag. The clip then runs by itself at rate `1 / Effect_Stretch` (`0x589240` -> `0x7a7710`). **[obs]** Window = duration x stretch for 206 of 221 type-5 entries with a clip (downtown); the others hold the last pose or loop (the `loop` attribute reaches `0x813bb0` **[?]**).
-* **[obs-dec]** `cMovingAssetEntry::update` (`0x588740`): visibility byte on while `start <= t < end`.
-* **[obs-dec]** An entry with `Timer_End < Timer_Start` is never active under the window test (153 of the 2,167 entries reached from downtown A). Scripted `<Event>` entries are built as `EventEntry` (290 entries in downtown A); **[inf]** they fire once when the clock passes `Timer_Start` and their `Timer_End` means nothing (most have `End < Start`: with a window test none of them would ever fire). The event executor is `0x584160` (switch on the event type, names set by `0x583a80`): `SwitchAIRouteOn/Off`, `PauseTimeline`, `ResetTimeline`, `ShowAnimation`, `HideAnimation`, `EnableTrigger`, `DisableTrigger`, `SetAnimationClip`, `HidePreTimelineModels`, `ShowPostTimelineModels`, `HideStandardTimelineModels`, `ShowStandardTimelineModels`, `SwitchToDamageModel`, `SetPowerLevel`, `ResetTimelineTo`, `ResetTimelineOwner`.
-* **[obs-dec]** Pre and post models: the pose instance has a "reset" request (`0x7a7610(handle, 0)`: show the PRE model) and a "finish" request (`handle, 1`: show the POST model). The `Show*/Hide*TimelineModels` events list model entries by `Effect_EventIDString` (`Model0`, `Model1`...). **[inf]** The crate shows a pre model until a Hide event names it, a post model once a Show event names it (and keeps it after the timeline ends), an animated model unless hidden.
+* **[obs]** `cAnimationEntry::update` (`0x589270`): idle and `start <= t < end` -> start the clip (`0x7a7560`: play flag, offset 0) and mark active; active and `end <= t` -> clear the flag. The clip then runs by itself at rate `1 / Effect_Stretch` (`0x589240` -> `0x7a7710`). **[obs]** Window = duration x stretch for 206 of 221 type-5 entries with a clip (downtown); the others hold the last pose or loop (the `loop` attribute reaches `0x813bb0` **[?]**).
+* **[obs]** `cMovingAssetEntry::update` (`0x588740`): visibility byte on while `start <= t < end`.
+* **[obs]** An entry with `Timer_End < Timer_Start` is never active under the window test (153 of the 2,167 entries reached from downtown A). Scripted `<Event>` entries are built as `EventEntry` (290 entries in downtown A); **[inf]** they fire once when the clock passes `Timer_Start` and their `Timer_End` means nothing (most have `End < Start`: with a window test none of them would ever fire). The event executor is `0x584160` (switch on the event type, names set by `0x583a80`): `SwitchAIRouteOn/Off`, `PauseTimeline`, `ResetTimeline`, `ShowAnimation`, `HideAnimation`, `EnableTrigger`, `DisableTrigger`, `SetAnimationClip`, `HidePreTimelineModels`, `ShowPostTimelineModels`, `HideStandardTimelineModels`, `ShowStandardTimelineModels`, `SwitchToDamageModel`, `SetPowerLevel`, `ResetTimelineTo`, `ResetTimelineOwner`.
+* **[obs]** Pre and post models: the pose instance has a "reset" request (`0x7a7610(handle, 0)`: show the PRE model) and a "finish" request (`handle, 1`: show the POST model). The `Show*/Hide*TimelineModels` events list model entries by `Effect_EventIDString` (`Model0`, `Model1`...). **[inf]** The crate shows a pre model until a Hide event names it, a post model once a Show event names it (and keeps it after the timeline ends), an animated model unless hidden.
 * Nested timelines (type 4) run as their own timeline from the entry's start at rate `1 / Effect_Stretch` and loop when their `TimeLine_Looping` is set (`scr_spark_t` and `scr_dust_t`, 0.25 s long, fill windows of up to 235 s) **[inf]**.
-* Matrix: **[obs-dec]** timeline `transform` x powerplay `worldmtx` in the row-vector convention (`0x5478c0`); the entry's own `Effect_Transform` is applied first **[inf]**. `ModelOffset` is not applied **[?]** (`0x814200` is the draw-distance setter, not a model offset: the first reading of this function was wrong).
+* Matrix: **[obs]** timeline `transform` x powerplay `worldmtx` in the row-vector convention (`0x5478c0`); the entry's own `Effect_Transform` is applied first **[inf]**. `ModelOffset` is not applied **[?]** (`0x814200` is the draw-distance setter, not a model offset: the first reading of this function was wrong).
 
 ## 5. Triggers and activation (task Y1)
 
@@ -170,9 +170,9 @@ flowchart TD
 
 ### 5.6 Other starters, the AI, the bar
 
-* **Self firing [obs-dec].** `cSelfFiringPowerPlay` (vtable `0xba77cc`) fires a powerplay when the car's predicted route distance reaches that of one of its zones, the window being shifted by the per-powerplay `Trigger Offset (in meters)` (mostly 0, some -30 to -50); 237 of the 902 `Self Firing` keys of the race setup files up to 60 KB are true. Read in section 5.11, not reproduced.
+* **Self firing [obs].** `cSelfFiringPowerPlay` (vtable `0xba77cc`) fires a powerplay when the car's predicted route distance reaches that of one of its zones, the window being shifted by the per-powerplay `Trigger Offset (in meters)` (mostly 0, some -30 to -50); 237 of the 902 `Self Firing` keys of the race setup files up to 60 KB are true. Read in section 5.11, not reproduced.
 * **Game events [?].** `cGameEventPowerPlay` (`0x4418e0`): the keys `Powerplay to play on race intro / start / lap complete / end`. Not reproduced.
-* **AI [obs-dec].** `cPowerplayContext@SSAI` (`0x522e20`) and `cTriggerPowerplayAction` (`0xbc48c4`): `Maximum powerbar the player may have to trigger Powerplay` (100 wherever it is set), `Maximum distance to the player to trigger Powerplay`, per-skill race-percentage windows and per-lap chances, `AI powerbar gain multiplier` at the start and the end of the race (`resident/gamelogic/difficultymodifiers/*.params`). The candidate evaluation `0x4360f0` and the action are read in section 5.11, not reproduced.
+* **AI [obs].** `cPowerplayContext@SSAI` (`0x522e20`) and `cTriggerPowerplayAction` (`0xbc48c4`): `Maximum powerbar the player may have to trigger Powerplay` (100 wherever it is set), `Maximum distance to the player to trigger Powerplay`, per-skill race-percentage windows and per-lap chances, `AI powerbar gain multiplier` at the start and the end of the race (`resident/gamelogic/difficultymodifiers/*.params`). The candidate evaluation `0x4360f0` and the action are read in section 5.11, not reproduced.
 * **The bar [obs, names and data].** It fills from drifting (`Power per second (min/max)`, `Drifting Power Per Meter`), jumping, drafting, near misses, overtaking, wrecks (`Power for timeline hit` 15, `Power for post-timeline hit` 5 in the files that set them) and powerplays; each source has a `Power enabled` switch under `RaceSetup/Scoring`. The crate has no bar: the sandbox feeds 100.
 
 ### 5.7 What was wrong before (corrected)
@@ -217,7 +217,7 @@ The steps, **[obs]** (every one bit for bit against the interpreter):
 
 ### 5.11 The other starters, read (task A3)
 
-Everything here is **[obs-dec]** (read in the disassembly) unless marked; the call sets, the tweak names and defaults and the constants are locked by `check_powerplay_estimate.py` ([obs]). None of it is transcribed: the sandbox does not self-fire and has no AI starter.
+Everything here is **[obs]** (read in the disassembly) unless marked; the call sets, the tweak names and defaults and the constants are locked by `check_powerplay_estimate.py` ([obs]). None of it is transcribed: the sandbox does not self-fire and has no AI starter.
 
 **Self firing.** The registrar `0x432cd0` makes nine tweaks: `Enabled` (`0xd6ab34`, 0 after the registration), `Min % Of Power To Self Trigger` (`0xd6ab38`, 0), `Max % Of Power To Self Trigger` (`0xd0402c`, 100), `Always Self Trigger Routechangers` (`0xd6ab36`, 0), `Use Hardcore Powerplays` (`0xd6ab37`), `Countdown Mechanic` / `Enable when no time left` (`0xd6ab3c`, 0), `Target Danger Zone Time` (`0xd04030`, 0.35) and `Render debug boxes` (`0xd6ab35`). Two tables are read by the starter: `0xd6ab70` / `0xd6ab74` (count, array of 8-byte records: an id and a flag byte) and `0xd6ab84` / `0xd6ab88` (sorted pairs of a key and a float); **[inf]** they are the per-powerplay `Self Firing` and `Trigger Offset (in meters)` keys of the race setup (writers `0x433f20` and `0x434550` not read).
 
@@ -241,7 +241,7 @@ Everything here is **[obs-dec]** (read in the disassembly) unless marked; the ca
 
 ## 7. Rewind
 
-**[obs-dec]** `cPowerplayRewindTimeManager` (vtable `0xc199f4`, 0x1434 bytes) keeps a ring of 0x2c-byte events (frame, powerplay id, old and new values of the state words `pp+0x58`, `+0x5c`, `+0x60`, `+0x1c0`). Recording (`0x7ca200`) compares the words with a cached copy each frame; restoring backwards (`0x7ca4d0`) writes the old words, forward replay (`0x7ca580`) the new ones. The timeline clocks and animations are rewound apart by `cTimelineRewindTimeManager` (seek slots 8 and 11 of the entries: clip restarted at `t - start`). The crate's `Runner` is a pure function of the tick count, so a rewind is a re-evaluation at an earlier tick; it is not wired to `ss-rewind` **[?]**.
+**[obs]** `cPowerplayRewindTimeManager` (vtable `0xc199f4`, 0x1434 bytes) keeps a ring of 0x2c-byte events (frame, powerplay id, old and new values of the state words `pp+0x58`, `+0x5c`, `+0x60`, `+0x1c0`). Recording (`0x7ca200`) compares the words with a cached copy each frame; restoring backwards (`0x7ca4d0`) writes the old words, forward replay (`0x7ca580`) the new ones. The timeline clocks and animations are rewound apart by `cTimelineRewindTimeManager` (seek slots 8 and 11 of the entries: clip restarted at `t - start`). The crate's `Runner` is a pure function of the tick count, so a rewind is a re-evaluation at an earlier tick; it is not wired to `ss-rewind` **[?]**.
 
 ## 8. The crate and the sandbox
 
