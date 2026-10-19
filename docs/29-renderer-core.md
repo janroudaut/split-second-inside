@@ -43,14 +43,15 @@ All entries are one fullscreen triangle, uniforms as 16 `vec4` (the layout of th
 |---|---|---|---|
 | `fs_copy` | `DownSample2x2` | a single bilinear sample; `UNPACK` variant `0.5x/(1.0001-x)` on rgb, alpha kept | **[obs]** 2 plain + 2 unpack shaders; the unpack reading ("decodes 8-bit storage") is **[inf]**, no matching encoder found |
 | `fs_gauss` | `GaussianFilter` | `sum_i tex(uv + off_i.xy) * off_i.z`, 13 taps; two container variants clamp the tap to a rectangle `v1` (not implemented) | **[obs]** |
-| `fs_log_lum` | `LogLuminance` | `ln(clamp(Y, lo, hi) + 1e-4) + 9.21034` over the mean of 4 taps | **[obs]** (`check_render_chain.py`) |
-| `fs_exp_lum` | `ExpLuminance` | log-domain adaptation, output `1/clamp(L')` or 10000 | **[obs]** |
-| `fs_bright` | `SSBloomBrightPassExp` | `c = s*scene`, `Y = max(dot(c,w), 1e-4)`, `t = Y - thr`, `t >= 0 ? c*t/Y*Tone : 0`, alpha 1 | **[obs]** new in this task |
+| `fs_log_lum` | `LogLuminance` | `ln(clamp(Y, lo, hi) + 1e-4) + 9.21034` over the mean of 4 taps at +-1/32, on the frame inset by 1/16 (`LogLum::rect`) | **[obs]** (`check_render_chain.py`; taps and rectangle `check_c22_tone_exposure.py`) |
+| `fs_lum_box` | `GaussianFilter` with sigma 0 | 13-tap box on the 16 x 16 target, `Average Luminance Blur Passes` H+V pairs, clamp-to-edge **[?]** | **[obs]** passes and weights (C22), address mode **[?]** |
+| `fs_exp_lum` | `ExpLuminance` | log-domain adaptation, output `1/clamp(L')` or 10000; constants (Speed, Exposure Scale), MulAdd (1, 0) | **[obs]** (C22) |
+| `fs_bright` | `SSBloomBrightPassExp` | `c = s*scene`, `Y = max(dot(c,w), 1e-4)`, `t = Y - thr`, `t >= 0 ? c*t/Y*Tone : 0`, alpha 1; reads `EightScreenHDR`, writes `EightScreenHDR_1` (C22) | **[obs]** |
 | `fs_tonemap` | `SSToneMapper` / `SSFilmicToneMapper` + `SSBloomAdd` + gamma | `override` constants `FILMIC`, `BLOOM`, `GAMMA` select one of the 8 variants | **[obs]** |
 
 - Luminance texel `L` is read at the centre texel (`textureLoad(dim/2)`); the original samples `(0.5, 0.5)` of a 16x16 texture, i.e. between texels with point sampling, which is the texel `(8, 8)` **[inf]**.
-- Bloom blur weights: `gaussian()` builds a normalised Gaussian of 13 taps; the original weights and offsets are filled by code that was not read **[?]**. Same for the settings values (`PostParams` is filled by the caller; correspondence with `Toe`, `Shoulder`, `Exposure Key`, `White Luminance` stays **[?]**, chapter 4 section 3.3).
-- **Output conversion (C3).** The only conversion is the `GAMMA` variant, `pow(c, 0.454545)` written in the shader **[obs]**. Superseded in the port by the piecewise sRGB curve **[inf]** (docs/40 section 25; the exe's bytecode keeps the 1/2.2 constant, shader power plus hardware write would be far too bright). `PostChain::frame` refuses an sRGB output format (`check_output_format`), since an sRGB surface plus that power would convert twice; `Renderer` already strips the sRGB suffix. The labels `PWL to sRGB`, `sRGB to sRGB`, `Linear to sRGB` and the hardware ramp are not implemented **[?]**; no piecewise sRGB constant exists in the WGSL (checked).
+- Bloom blur weights **[obs]** (C22, docs/40 section 26.3): `gaussian()` is `exp(-x^2 / 2 sigma^2)` at integer offsets -6..6 of the 1/8 target, renormalised, sigma = `Blur Amount` (equal weights for sigma 0). The settings correspondence is read from `0x550900`, `0x48d8f0`, `0x491b10`, `0xae0f80` (docs/40 section 26.1): `A = Key`, `B = Exposure Scale`, filmic `(g, w) = (Toe, Shoulder)`, `K = (1 + w / W^g)`, Reinhard `W^2`, bloom curve `max(Curve, 1)`; the filmic curve is always on (section 26.2).
+- **Output conversion (C3).** The only conversion is the `GAMMA` variant, `pow(c, 0.454545)` written in the shader **[obs]**. Superseded in the port by the piecewise sRGB curve **[inf]** (docs/40 section 25; the exe's bytecode keeps the 1/2.2 constant, shader power plus hardware write would be far too bright). `PostChain::frame` refuses an sRGB output format (`check_output_format`), since an sRGB surface plus that power would convert twice; `Renderer` already strips the sRGB suffix. The labels `PWL to sRGB`, `sRGB to sRGB`, `Linear to sRGB` and the hardware ramp are not implemented **[?]**. `0x492f50` brackets exactly the tone-mapper draw `0x491f10` with `SRGBWRITEENABLE` **[obs]** (C22), so the final pass is that draw.
 
 ## 5. Pass list (`graph.rs`)
 
@@ -61,22 +62,21 @@ All entries are one fullscreen triangle, uniforms as 16 `vec4` (the layout of th
 | 1 | scene: G-buffer, lighting, `alpha`, `corona` (`ss-scene`, docs/37; lighting and the low-res composite still TODO) | | `Scene` |
 | 2-4 | `DownSample2x2` x3 | `Scene`, `HalfHdr`, `QuartHdr` | `HalfHdr`, `QuartHdr`, `EightHdr` |
 | 5 | `LogLuminance` | `EightHdr` | `AL_Zero_` |
-| 6 | TODO luminance reduction (`AL_Two_` unused) | | |
+| 6 | 16 x 16 box blur, `Average Luminance Blur Passes` H+V pairs through `AL_Two_` (C22) | `AL_Zero_` | `AL_Zero_` |
 | 7 | `ExpLuminance` | `AL_Zero_`, `LastAvgLuminance_` | `AL_One_` |
 | 8 | texture copy | `AL_One_` | `LastAvgLuminance_` |
-| 9 | `SSBloomBrightPassExp` | `QuartHdr`, `AL_One_` | `EightHdr` |
-| 10 | `GaussianFilter` x (H, V) x `blur_passes` | `EightHdr` | `EightHdr_1`, `EightHdr` |
+| 9 | `SSBloomBrightPassExp` | `EightHdr`, `AL_One_` | `EightHdr_1` |
+| 10 | `GaussianFilter` x (H, V) x `blur_passes` | `EightHdr_1` | `EightHdr`, `EightHdr_1` |
 | 11 | TODO optional effects (DOF, motion blur, lens flare, light shafts, colour cube) | | |
-| 12 | tone mapper (+ bloom, gamma) | `Scene`, `AL_One_`, `EightHdr` | caller's view |
+| 12 | tone mapper (+ bloom, gamma) | `Scene`, `AL_One_`, `EightHdr_1` | caller's view |
 | 13-14 | TODO overlays, present | | |
 
-The half/quarter/eighth chain from `Scene`, the placement of `AL_One_` as exposure source, the single copy to `LastAvgLuminance_` and the use of `EightHdr_1` as blur scratch are **[inf]** (names, sizes and which shader reads which texture are **[obs]**).
+The half/quarter/eighth chain from `Scene`, the placement of `AL_One_` as exposure source and the single copy to `LastAvgLuminance_` are **[inf]**; the sources and targets of the luminance, bright-pass and blur steps are **[obs]** (C22: `0xae0be4`, `0x4926f5`, `0x4928f0`) (names, sizes and which shader reads which texture are **[obs]**).
 
 ## 6. Not done / open
 
 - **[?]** Scene render itself: the G-buffer and forward phases are in `ss-scene` (`docs/37`); lighting, shadows, particles and the sector draw are not.
-- **[?]** The luminance reduction between the 16x16 log texture and the average; number and kind of passes.
-- **[?]** Values and fill code of `A`, `B`, `W`, `g`, `w`, `K`, bloom curve, blur weights; which tone mapper is default; the older `ToneMapper_*` set.
+- **[?]** Address mode of the 16 x 16 box blur (docs/40 section 26.5); the older `ToneMapper_*` set (`ToneMapper_Consts` +0x20..: (0.5, 1, 0.6)) is never drawn by `cSSBloomEffect`.
 - **[?]** Clamped-rectangle variants of `GaussianFilter`, depth-of-field, motion blur, lens flare, light shafts, colour cube, letterbox, vignette, `Scene` owner.
 - Windows `Renderer` integration: the triangle `Renderer` is untouched; wiring `PostChain` into the window loop belongs to the game-loop task.
 - Validation: headless on llvmpipe only; no hardware GPU, no browser (WebGL2 needs the float colour-buffer extension for `Rgba16Float`/`R32Float` targets, probed by `Caps` but not exercised).
