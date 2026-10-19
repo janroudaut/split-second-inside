@@ -43,6 +43,9 @@ impl Powerplays {
         out.spent = spent;
         for r in requests {
             let only: Vec<u32> = self.lib.triggers[r.trigger].timelines.iter().map(|x| x.id_crc).collect();
+            if only.is_empty() {
+                continue;
+            }
             if let Some(instance) = self.runner.start(r.def, &only) {
                 self.decider.started(&self.lib, &r, instance);
                 self.instance_trigger.insert(instance, r.trigger);

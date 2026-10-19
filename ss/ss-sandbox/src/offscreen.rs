@@ -67,10 +67,11 @@ impl DisplayHost for Host<'_> {
             let c = self.script.at(self.session.sim.ticks);
             self.session.tick(&c);
             if let (Some(l), Some(v)) = (self.visual.powerplay.as_mut(), self.pp_view) {
-                if self.session.sim.ticks == v.at_tick {
+                if self.session.sim.ticks == v.at_tick && l.drive.is_none() {
                     l.trigger();
                 }
-                l.tick(self.queue, &mut self.session.sim.level.world, &[], &[]);
+                let car = l.driven_vehicle(self.session.sim.ticks);
+                l.tick(self.queue, &mut self.session.sim.level.world, car.as_slice(), &[]);
             }
         }
     }

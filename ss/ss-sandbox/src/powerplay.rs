@@ -54,6 +54,8 @@ pub struct Layer {
     pub fx: Option<crate::fx::PpFx>,
     /// Audio entries (kind 8) that became active in the last [`Layer::tick`]; drained by the sound feed.
     pub audio: Vec<ss_audio::feed::Cue>,
+    /// `SS_PP_DRIVE=<tick>` (offscreen): from that tick a car sits in the trigger volume of the definition, so the powerplay starts through the decision chain; before it the car is 500 m away.
+    pub drive: Option<u64>,
 }
 
 fn models_of(lib: &Library, timeline: &str, out: &mut BTreeSet<String>, seen: &mut BTreeSet<String>) {
@@ -123,11 +125,21 @@ impl Layer {
         let w = lib.defs[def].world[3];
         let mut pp = Powerplays::new(lib);
         pp.decider.switches.always_triggerable = true;
-        Ok(Layer { pp, draws, def, site: w, started: false, missing_models: missing, audio: Vec::new(), fx: if crate::fx::Fx::from_env() { crate::fx::PpFx::new(a, crate::fx::light_of(a, level, subtrack)) } else { None } })
+        Ok(Layer { pp, draws, def, site: w, started: false, missing_models: missing, audio: Vec::new(), drive: std::env::var("SS_PP_DRIVE").ok().and_then(|v| v.parse().ok()), fx: if crate::fx::Fx::from_env() { crate::fx::PpFx::new(a, crate::fx::light_of(a, level, subtrack)) } else { None } })
     }
 
     pub fn draws_len(&self) -> usize {
         self.draws.len()
+    }
+
+    /// The scripted car of `SS_PP_DRIVE` at `tick`: out of reach, then inside the first trigger volume that names the definition.
+    pub fn driven_vehicle(&self, tick: u64) -> Option<Vehicle> {
+        let t0 = self.drive?;
+        let lib = &self.pp.lib;
+        let id = lib.defs[self.def].id_crc;
+        let ph = self.pp.triggers.phantoms.iter().find(|p| lib.triggers[p.trigger].powerplay_id_crc == id)?;
+        let away = if tick >= t0 { 0.0 } else { 500.0 };
+        Some(Vehicle { index: 0, position: [ph.center[0] + away, ph.center[1], ph.center[2]], player: true, power: 100.0, l1: true, l2: true })
     }
 
     /// Starts the chosen powerplay as a trigger would (the debug key).
@@ -141,6 +153,12 @@ impl Layer {
     /// One fixed tick on `world`; the animated models are posed for the render that follows.
     pub fn tick(&mut self, queue: &wgpu::Queue, world: &mut World, vehicles: &[Vehicle], dynamic: &[BodyId]) {
         let out = self.pp.step(world, vehicles, dynamic);
+        if std::env::var_os("SS_PP_LOG").is_some() {
+            for f in &out.fired {
+                let t = &self.pp.lib.triggers[f.trigger];
+                eprintln!("tick {}: trigger {} starts {} ({} timelines named, power spent {})", self.pp.runner.ticks, t.id, self.pp.lib.defs[f.def].name, t.timelines.len(), out.spent);
+            }
+        }
         if let Some(f) = &mut self.fx {
             f.events(&out.events);
             f.step();
