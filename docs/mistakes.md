@@ -818,3 +818,7 @@ Chronological. Format: *what happened → cause → fix*.
 696. **Signatures of `light_of` and `Rig::load` changed without checking callers (G1)**: `powerplay.rs` (dirty with E2 work) and the lighting tests call them; old 3-argument functions kept as wrappers beside new `*_requested` variants.
 697. **0x77b360 and 0x486c90 read as the rig getter (G1)**: 0x77b360 is another class (level name at +0x988); settled by tracing 0x414050 -> 0x772ab0 -> 0x775350 to Event `+0x9c` (`LightRigName`).
 698. **Two sloppy byte assertions in the first draft of check_g1_rig_choice (G1)**: `cmp [esp+0x14], esi` encoding and a garbled tail-call test; fixed against the real bytes.
+699. **Theme redraw hooked on `V.onTheme` (V2)**: previews.js sets it to `null` on cleanup, so the map would stop redrawing on theme change; replaced by a `MutationObserver` on `data-theme`.
+700. **Hash-based type hues nearly identical (V2)**: streamtex, r0108, stream, gfx looked alike on the first screenshot; hue now from the type's index in the archive's sorted type list (golden angle).
+701. **Annex file shared with E2 (V2)**: a plain snapshot would have committed E2's uncommitted hunks of 17-annexes.md; only V2's hunk was staged with `git apply --cached`.
+702. **Linear-map gutter clipped offset labels (V2)**: 64 px widened to 84 px.
