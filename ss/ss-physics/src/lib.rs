@@ -12,6 +12,7 @@ pub mod constraint;
 pub mod contact;
 pub mod filter;
 pub mod gjk;
+pub mod island;
 pub mod math;
 pub mod motion_step;
 pub mod narrow;

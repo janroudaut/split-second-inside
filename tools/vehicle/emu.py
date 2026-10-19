@@ -63,6 +63,7 @@ class Emu:
         self.xmm = {"xmm%d" % i: bytearray(16) for i in range(8)}
         self.st = []
         self.zf = self.cf = self.pf = self.sf = self.of = 0
+        self.fsw = 0
         self.hooks = {}
         self.cache = {}
         self.trace = None
@@ -515,13 +516,16 @@ class Emu:
             self.fpop()
             self.st[0] = r
         elif mn in ("fcom", "fcomp", "fucom", "fucomp", "fcompp", "fucompp"):
+            flags = (self.zf, self.pf, self.cf)
             self.fcmp(self.st[0], self.rf(self.ea(ops[0])) if mem else self.st[self.fi(txt[0]) if txt else 1])
+            self.fsw = self.cf << 8 | self.pf << 10 | self.zf << 14      # C0, C2, C3: the x87 status word is not EFLAGS
+            self.zf, self.pf, self.cf = flags
             if mn.endswith("p"):
                 self.fpop()
             if mn.endswith("pp"):
                 self.fpop()
         elif mn == "fnstsw":
-            self.setreg("ax", self.cf << 8 | self.pf << 10 | self.zf << 14)
+            self.setreg("ax", self.fsw)
         elif mn in ("fcompi", "fucompi", "fcomi", "fucomi"):
             self.fcmp(self.st[0], self.st[self.fi(txt[-1]) if txt else 1])
             if mn.endswith("pi"):

@@ -535,6 +535,8 @@ FILES["debris"] = lambda: render(__import__("golden_remainder").debris())
 FILES["proximity"] = lambda: render(__import__("golden_remainder").proximity())
 FILES["motionstep"] = lambda: render(__import__("golden_motion").motion_step())
 FILES["singlestep"] = lambda: render(__import__("golden_single").single_step())
+FILES["integrate"] = lambda: render(__import__("golden_island").integrate())
+FILES["accumulators"] = lambda: render(__import__("golden_island").accumulators())
 FILES.update({"crashyawroll": _handlers("yawroll"), "crashroll": _handlers("roll"), "crashcorner2": _handlers("cornerroll"), "crashmachine2": _handlers("machine2"), "draftfeed": _handlers("draft_feed"), "boxpush": _handlers("box_push")})
 
 
