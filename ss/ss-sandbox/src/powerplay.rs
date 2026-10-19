@@ -156,7 +156,7 @@ impl Layer {
         if std::env::var_os("SS_PP_LOG").is_some() {
             for f in &out.fired {
                 let t = &self.pp.lib.triggers[f.trigger];
-                eprintln!("tick {}: trigger {} starts {} ({} timelines named, power spent {})", self.pp.runner.ticks, t.id, self.pp.lib.defs[f.def].name, t.timelines.len(), out.spent);
+                eprintln!("tick {}: trigger {} starts {} ({} timelines named)", self.pp.runner.ticks, t.id, self.pp.lib.defs[f.def].name, t.timelines.len());
             }
         }
         if let Some(f) = &mut self.fx {

@@ -61,12 +61,53 @@ fn trigger_fires_girder() {
         // The other level's button does nothing; the right one fires on that very tick and costs the level's price.
         assert!(step(&mut sys, car(ph.center, 100.0, level != 1, level == 1)).fired.is_empty());
         let right = step(&mut sys, car(ph.center, 100.0, l1, l2));
-        assert_eq!((right.fired.len(), right.spent), (1, price), "level {level}");
-        assert_eq!(sys.runner.instances(), 1);
+        assert!(right.fired.is_empty() && right.spent == price, "the request is made in this step (level {level})");
+        assert_eq!(sys.runner.instances(), 0);
+        // The exe starts it at the beginning of the next frame (0x543fd0 runs before the candidates).
+        let next = step(&mut sys, car(ph.center, 100.0, l1, l2));
+        assert_eq!((next.fired.len(), sys.runner.instances()), (1, 1));
         // A started trigger is not offered again while its timelines run.
-        step(&mut sys, car(ph.center, 100.0, l1, l2));
-        assert_eq!(sys.runner.instances(), 1);
+        let again = step(&mut sys, car(ph.center, 100.0, l1, l2));
+        assert!(again.fired.is_empty() && again.spent == 0.0 && sys.runner.instances() == 1);
         println!("girder trigger {} level {level}: fired, instances {}", ph.trigger, sys.runner.instances());
+    }
+}
+
+#[test]
+fn level_three_needs_the_second_button() {
+    use ss_powerplay::effects::Powerplays;
+    use ss_powerplay::trigger::Vehicle;
+    let data = data_or_skip!();
+    let pp = common::powerplays(&data);
+    let res = common::resident(&data);
+    for (name, main, _st, stream) in common::levels(&data).iter().filter(|l| l.0 == "downtown") {
+        let a = LevelArchives { name, main, stream, powerplays: pp.iter().map(|x| x as &dyn ArkSource).collect(), resident: Some(&res) };
+        let lib = std::sync::Arc::new(Library::build(&a, 'b').unwrap());
+        let mut sys = Powerplays::new(lib.clone());
+        sys.decider.switches.always_triggerable = true;
+        let ph = sys.triggers.phantoms.iter().find(|p| {
+            let t = &lib.triggers[p.trigger];
+            t.enabled && !t.auto_trigger && !t.timelines.is_empty() && lib.defs.iter().any(|d| d.id_crc == t.powerplay_id_crc && d.power_level == 3 && !d.route_changing)
+        });
+        let ph = ph.expect("a level 3 trigger with a phantom").clone();
+        let car = |power: f32, l1: bool, l2: bool| Vehicle { index: 0, position: ph.center, player: true, power, l1, l2 };
+        let mut world = ss_physics::World::shipped();
+        let mut step = |sys: &mut Powerplays, v: Vehicle| sys.step(&mut world, &[v], &[]);
+        let at = |sys: &Powerplays| sys.runner.instances();
+        step(&mut sys, car(100.0, false, false));
+        assert!(sys.decider.offers.iter().any(|o| o.trigger == ph.trigger && o.level == 3));
+        // The level 1 button alone does nothing, not even next step.
+        for _ in 0..2 {
+            assert_eq!((step(&mut sys, car(100.0, true, false)).spent, at(&sys)), (0.0, 0));
+        }
+        // 99 percent is not enough for level 3 (cost 100).
+        step(&mut sys, car(99.0, false, true));
+        assert!(sys.decider.offers.is_empty() && at(&sys) == 0);
+        // The level 2/3 button requests it (cost 100) and the next step starts it.
+        let r = step(&mut sys, car(100.0, false, true));
+        assert_eq!((r.fired.len(), r.spent), (0, 100.0));
+        let s = step(&mut sys, car(100.0, false, true));
+        assert_eq!((s.fired.len(), at(&sys)), (1, 1));
     }
 }
 

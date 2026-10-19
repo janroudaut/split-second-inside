@@ -33,11 +33,13 @@ pub struct Switches {
     pub costs: [f32; 3],
     /// `Powerplay Always Triggerable` (`0xd6ac75`, 0 in the exe): an environmental candidate needs no victim.
     pub always_triggerable: bool,
+    /// `Do Wrong Way Check` (`0xd04184`, 1 in the exe).
+    pub wrong_way_check: bool,
 }
 
 impl Default for Switches {
     fn default() -> Switches {
-        Switches { system: true, environmental: true, route_changers: true, levels: [true; 3], costs: SHIPPED_COST, always_triggerable: false }
+        Switches { system: true, environmental: true, route_changers: true, levels: [true; 3], costs: SHIPPED_COST, always_triggerable: false, wrong_way_check: true }
     }
 }
 
@@ -51,14 +53,42 @@ impl Switches {
     }
 }
 
+/// The restriction bytes `+4`, `+8`, `+0x10`, `+0x11` of a player state read before the candidate loop of `0x435280`: with `active` set, `any` clear
+/// skips the loop, `l1` clear skips the level 1 candidates, `l23` clear the level 2 and 3 ones (the meaning of the bytes is [inf]).
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub struct Restriction {
+    pub active: bool,
+    pub any: bool,
+    pub l1: bool,
+    pub l23: bool,
+}
+
 /// Race facts the eligibility reads.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub struct Race {
+    /// The player's state is one of 1, 2, 3 (`0x431a20` answers yes): nothing is offered.
+    pub blocked: bool,
+    /// The wrong-way value of the player (`state + 0xc`); with `Do Wrong Way Check` it must be below 1.0.
+    pub wrong_way: f32,
+    pub restriction: Restriction,
     /// Zero-based lap of the player and number of laps (`notActiveOnLastLap` needs `lap < laps - 1`).
     pub lap: u32,
     pub laps: u32,
     /// Game mode 6 or 7, or more than one human: the four footbridge powerplays are left out.
     pub restricted_mode: bool,
+}
+
+/// Tests of `0x435280` before its candidate loop, then the per-level restriction (level 0 always passes).
+pub fn open(sw: &Switches, race: &Race, level: i32) -> bool {
+    let r = &race.restriction;
+    !race.blocked
+        && !(sw.wrong_way_check && race.wrong_way >= 1.0)
+        && !(r.active && !r.any)
+        && match level {
+            0 => true,
+            1 => !(r.active && !r.l1),
+            _ => !(r.active && !r.l23),
+        }
 }
 
 /// `0x435280` test chain of one candidate, in the exe's order.
@@ -193,6 +223,8 @@ pub struct Decider {
     pub disabled: BTreeSet<u32>,
     /// `id_crc` of the definitions with `Auto Triggered = true` (table `0xd6acd0`, read by `0x436c40`).
     pub auto_triggered: BTreeSet<u32>,
+    /// Requests made in the last step; the exe applies them at the start of the next frame (`0x543fd0` runs before `0x543d70` and `0x543990`).
+    pending: Vec<Request>,
     /// Offers of the last step for the human driver, level 1 then level 2 and 3 (the order of the two firing loops).
     pub offers: Vec<Offer>,
 }
@@ -214,7 +246,8 @@ impl Decider {
         cars.iter().filter(|c| c.index != driver && z.iter().any(|z| z.contains(c.position))).count()
     }
 
-    /// One fixed step. Returns the requests and the power spent (the largest cost among them, `0x435280` end).
+    /// One fixed step. Returns the requests to start now (made by the previous step) and the power spent by the requests made in this one
+    /// (the largest cost among them, `0x435280` end).
     pub fn step(&mut self, lib: &Library, trg: &Triggers, runner: &Runner, cars: &[Vehicle], dt: f32) -> (Vec<Request>, f32) {
         let live: Vec<_> = self.state.iter().map(|(k, v)| (*k, *v)).collect();
         for (k, v) in live {
@@ -227,6 +260,10 @@ impl Decider {
                     }
                 }
             }
+        }
+        let due = std::mem::take(&mut self.pending);
+        for r in &due {
+            self.begin(lib, r.driver, r.trigger, r.def);
         }
         for c in cars {
             let now = trg.overlapping(c.position);
@@ -252,7 +289,7 @@ impl Decider {
                 for &(t, d) in &list {
                     let (tr, def) = (&lib.triggers[t], &lib.defs[d]);
                     let names = [def.nice_name.as_str(), def.name.rsplit('\\').next().unwrap_or("")];
-                    if !eligible(&self.switches, &self.race, c.power, def.power_level, def.route_changing, tr.not_active_on_last_lap, &names) {
+                    if !open(&self.switches, &self.race, def.power_level) || !eligible(&self.switches, &self.race, c.power, def.power_level, def.route_changing, tr.not_active_on_last_lap, &names) {
                         continue;
                     }
                     let offered = def.route_changing || self.switches.always_triggerable || self.victims(lib, t, d, c.index, cars) > 0;
@@ -264,21 +301,20 @@ impl Decider {
                 }
                 self.offers = l1.iter().chain(&l23).map(|&(trigger, def)| Offer { trigger, def, level: lib.defs[def].power_level }).collect();
             }
-            let fire = |ts: &[(usize, usize)], out: &mut Vec<Request>, spent: &mut f32, me: &mut Decider| {
+            let fire = |ts: &[(usize, usize)], out: &mut Vec<Request>, spent: &mut f32, me: &Decider| {
                 for &(t, d) in ts {
                     if out.iter().any(|r| r.driver == c.index && r.trigger == t) {
                         continue;
                     }
                     *spent = spent.max(me.switches.cost(lib.defs[d].power_level));
                     out.push(Request { driver: c.index, trigger: t, def: d, delay: NO_DELAY });
-                    me.begin(lib, c.index, t, d);
                     return true;
                 }
                 false
             };
-            let fired = c.player && c.l2 && fire(&l23, &mut out, &mut spent, self);
+            let fired = c.player && c.l2 && fire(&l23, &mut out, &mut spent, &*self);
             if c.player && c.l1 && !fired {
-                fire(&l1, &mut out, &mut spent, self);
+                fire(&l1, &mut out, &mut spent, &*self);
             }
             // Automatic pass (`0x436cb0`): any candidate of an auto trigger, with no power test; an unowned powerplay needs no ownership flag.
             if c.player {
@@ -291,12 +327,12 @@ impl Decider {
                     };
                     if (tr.auto_trigger || self.auto_triggered.contains(&lib.defs[d].id_crc)) && owner_ok && !out.iter().any(|r| r.driver == c.index && r.trigger == t) {
                         out.push(Request { driver: c.index, trigger: t, def: d, delay: NO_DELAY });
-                        self.begin(lib, c.index, t, d);
                     }
                 }
             }
         }
-        (out, spent)
+        self.pending = out;
+        (due, spent)
     }
 
     /// `0x543300`: the driver becomes the owner unless the trigger says `dontSetOwner`; the trigger's timelines are no longer idle.
@@ -331,7 +367,7 @@ mod tests {
 
     #[test]
     fn eligibility_chain() {
-        let (sw, race) = (Switches::default(), Race { lap: 0, laps: 3, restricted_mode: false });
+        let (sw, race) = (Switches::default(), Race { lap: 0, laps: 3, ..Default::default() });
         assert!(eligible(&sw, &race, 33.0, 1, false, false, &[]));
         assert!(!eligible(&sw, &race, 32.9, 1, false, false, &[]));
         assert!(!eligible(&sw, &race, 65.9, 2, false, false, &[]));
@@ -346,6 +382,21 @@ mod tests {
         let m = Race { restricted_mode: true, ..race };
         assert!(!eligible(&sw, &m, 100.0, 1, false, false, &["pp13_footbridge_building_l"]));
         assert!(eligible(&sw, &race, 100.0, 1, false, false, &["pp13_footbridge_building_l"]));
+    }
+
+    #[test]
+    fn gates_before_the_loop_and_per_level() {
+        let sw = Switches::default();
+        let ok = Race::default();
+        assert!([0, 1, 2, 3].iter().all(|&l| open(&sw, &ok, l)));
+        assert!(!open(&sw, &Race { blocked: true, ..ok }, 1));
+        assert!(!open(&sw, &Race { wrong_way: 1.0, ..ok }, 1));
+        assert!(open(&Switches { wrong_way_check: false, ..sw }, &Race { wrong_way: 1.0, ..ok }, 1));
+        let r = |any, l1, l23| Race { restriction: Restriction { active: true, any, l1, l23 }, ..ok };
+        assert!(!open(&sw, &r(false, true, true), 0));
+        assert!(open(&sw, &r(true, false, true), 0) && !open(&sw, &r(true, false, true), 1) && open(&sw, &r(true, false, true), 3));
+        assert!(open(&sw, &r(true, true, false), 1) && !open(&sw, &r(true, true, false), 2));
+        assert!(open(&sw, &Race { restriction: Restriction { active: false, ..Default::default() }, ..ok }, 1));
     }
 
     #[test]
