@@ -64,6 +64,16 @@ function writeHash(S) {
   }
   return "#" + p.toString();
 }
+/* " › folder" buttons for an archive path (each opens the archives map at that folder), then the file (opens its map) */
+V.pathCrumbs = function (ark, toMap, fileLast) {
+  const parts = ark.split("/"), out = [];
+  parts.forEach((p, k) => {
+    out.push(" › ");
+    if (k === parts.length - 1) out.push(fileLast ? h("b", { text: p }) : h("button", { onclick: toMap({ ark, grp: "" }) }, p));
+    else out.push(h("button", { onclick: toMap({ ark: "", grp: parts.slice(0, k + 1).join("/") }) }, p));
+  });
+  return out;
+};
 V.go = function (patch, replace) {
   const S = Object.assign({}, V.S, patch);
   const hh = writeHash(S);
@@ -228,7 +238,7 @@ async function showEntry() {
   $("#etitle").textContent = m.name || (m.hash ? `Anonymous ${m.hash}` : base);
   const cr = $("#crumbs"); cr.textContent = ""; cr.classList.add("mapcrumbs");
   const toMap = (patch) => () => V.go(Object.assign({ view: "map", i: -1, grp: "", tab: "", off: 0, sel: "" }, patch));
-  cr.append(h("button", { onclick: toMap({ ark: "" }) }, "All archives"), " › ", h("button", { onclick: toMap({ ark: m.ark }) }, m.ark), " › ", h("b", { text: `#${m.i}` }));
+  cr.append(h("button", { onclick: toMap({ ark: "" }) }, "All archives"), ...V.pathCrumbs(m.ark, toMap, false), " › ", h("b", { text: `#${m.i}` }));
   const chips = $("#chips"); chips.textContent = "";
   chips.append(h("span", { class: "chip", text: m.kind }), h("span", { class: "chip", text: fmtSize(m.size) }), h("span", { class: "chip", text: m.method }));
   if (m.hash) chips.append(h("span", { class: "chip", text: m.hash }));

@@ -136,7 +136,7 @@
     const parts = S.grp ? S.grp.split("/") : [];
     const crumb = (t, go, last) => last ? h("b", { text: t }) : h("button", { onclick: go }, t);
     crumbs.append(crumb("All archives", () => V.go({ ark: "", grp: "", mf: "" }), !S.ark && !parts.length));
-    if (S.ark) crumbs.append(" › ", crumb(S.ark, () => V.go({ grp: "" }), !parts.length));
+    if (S.ark) crumbs.append(...V.pathCrumbs(S.ark, (patch) => () => V.go(Object.assign({ mf: "" }, patch)), !parts.length));
     parts.forEach((p, k) => crumbs.append(" › ", crumb(p, () => V.go({ grp: parts.slice(0, k + 1).join("/") }), k === parts.length - 1)));
     const info = h("div", { class: "mapinfo", "aria-live": "polite" });
     const cv = h("canvas", { role: "img", "aria-label": "Size map" }), tip = h("div", { class: "maptip", hidden: true }), wrap = h("div", { class: "mapbox" }, cv, tip);
