@@ -206,3 +206,63 @@ def post(seed=912, n=500):
         for _ in range(20):
             rows.append(post_case(r, kinds=kinds))
     return rows
+
+
+# ---------------------------------------------------------------- the entry gate 0x6e29b0(mode, component): the Havok key check
+KEYSTR = 0xBCA558
+KEYWORD = 0xBCA570
+PRODUCTS = 0xBFDD7C
+
+
+def key_hash(text, product):
+    h = 0
+    raw = text.encode()
+    for ch in (list(raw[1:]) + [0]) if raw else []:
+        h = (h * 23 + (ch - 256 if ch > 127 else ch)) & 0xFFFFFFFF
+    return (h ^ product) & 0x7FFFFFFF
+
+
+def gate_case(r, shipped=False):
+    """One call of the gate; `mode` is its only argument (the product class the caller asks for)."""
+    e = Env()
+    products = [e.r32(PRODUCTS + 4 * k) for k in range(12)]
+    first = r.choice(["CLIENT", "PhAn", "X"])
+    mid = r.choice(["PhAn", "Prime", "FX", "Abc"])
+    last = r.choice(["BlackRockSS", "x", "Zed9"])
+    text = "%s.%s.%s" % (first, mid, last)
+    if shipped:
+        text = "CLIENT.PhAn.BlackRockSS"
+        first, mid, last = text.split(".")
+    p = r.randrange(12)
+    word = key_hash(last, products[p])
+    if shipped:
+        word = e.r32(KEYWORD)
+    kind = r.choice(["match", "match", "wrong", "time", "late", "early"]) if not shipped else "match"
+    now = r.choice([1700000000, 0x01000000, 0x7FFFFF00])
+    if kind == "wrong":
+        word ^= 1 << r.randrange(31)
+    elif kind in ("time", "late", "early"):
+        # bit 31 set: the low bits ^ product is an expiry time
+        expiry = {"time": now + r.randrange(1, 0x209A5AC), "late": now + 0x209A5AD + r.randrange(50), "early": now - r.randrange(0, 50)}[kind] & 0x7FFFFFFF
+        word = (expiry ^ products[p]) & 0x7FFFFFFF | 0x80000000
+    mode = r.choice([0, 1, 2, 3, 4, 5])
+    if shipped:
+        mode = 0
+    if r.random() < 0.05:
+        text = "NOPE"
+    raw = text.encode()[:23] + b"\0"
+    e.wb(KEYSTR, raw + bytes(24 - len(raw)))
+    e.w32(KEYWORD, word)
+    log = []
+    e.hook(0x75BEF9, lambda emu: (log.append("t"), emu.regs.__setitem__("eax", now)), pops=0)
+    e.hook(0x669950, lambda emu: log.append("r"), pops=0)
+    e.run_fn(0x6E29B0, args=(mode,))
+    inp = [("ikey", list(int.from_bytes(raw.ljust(24, b"\0")[k:k + 4], "little") for k in range(0, 24, 4))), ("iword", word), ("imode", [mode, now])]
+    out = [("ok", e.eax & 0xFF), ("nrep", log.count("r")), ("ntime", log.count("t"))]
+    return inp, out
+
+
+def gate(seed=913, n=300):
+    r = random.Random(seed)
+    rows = [gate_case(r, shipped=True)] + [gate_case(r) for _ in range(n)]
+    return rows
