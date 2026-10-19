@@ -2,7 +2,8 @@
 //! at `+0x64 + 28 class`, the step counts. x87 code at 24-bit precision: every operation rounds to `f32` in the operand order of the code. Replayed bit for bit by
 //! `specs/data/vehicle-golden-class-records.tsv`.
 
-use crate::island::{SolverInfo, ACC_FILL};
+use crate::island::{SolverInfo, Words, ACC_FILL};
+use crate::motion_step::StepInfo;
 
 /// The words of the `hkpWorldCinfo` the block reads (byte offsets in the names).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -98,6 +99,37 @@ pub fn build(c: &CInfo, fill: u32) -> SolverInfo {
     si
 }
 
+/// The part of the step prologue `0x6362f0` that fills the solver info (world `+0x2ac / +0x2b0`, the gravity per sub-step at `+0x10` and per step at `+0x20`).
+pub fn prologue(si: &mut SolverInfo, gravity: [f32; 4], s: &StepInfo) {
+    let sub = si.f(0x120) * s.dt;
+    si.set(0x10c, sub);
+    si.set(0x110, (si.0[0x114 / 4] as i32 as f32) * s.inv_dt);
+    for k in 0..4 {
+        si.set(0x10 + 4 * k, gravity[k] * sub);
+        si.set(0x20 + 4 * k, s.dt * gravity[k]);
+    }
+}
+
+/// The context handed to the Jacobian builders, `0x637d40(ctx, si, timestep)`: `+0` sub-step, `+4` micro-step, `+8` iterations / dt, `+0xc` dt, `+0x10` 1 / dt,
+/// `+0x14` 1 / iterations, `+0x18` 1 / (iterations micro-steps), `+0x1c` (tau / damp) iterations / dt (the scale of a normal row's right-hand side), `+0x20` damp,
+/// `+0x24` (tau / 2 damp) iterations / dt, `+0x40` tau, `+0x44` damp.
+pub fn context(si: &SolverInfo, s: &StepInfo) -> Words<18> {
+    let mut x = Words::<18>::filled(ACC_FILL);
+    x.set(0, si.f(0x10c));
+    x.set(4, si.f(0x11c) * si.f(0x10c));
+    x.set(8, si.f(0x110));
+    x.set(0xc, s.dt);
+    x.set(0x10, s.inv_dt);
+    x.set(0x14, si.f(0x120));
+    x.set(0x18, si.f(0x120) * si.f(0x11c));
+    x.set(0x1c, si.f(0x54) * si.f(0x110));
+    x.set(0x20, si.f(8));
+    x.set(0x24, si.f(0x5c) * si.f(0x110));
+    x.set(0x40, si.f(4));
+    x.set(0x44, si.f(8));
+    x
+}
+
 /// Class of a body whose `+0xbe` byte the constructor `0x645fb0` of the motion leaves at its default **[obs]** (the rigid-body cinfo may overwrite it **[?]**).
 pub const DEFAULT_CLASS: usize = 2;
 
@@ -127,6 +159,35 @@ mod tests {
             let si = build(&c, ACC_FILL);
             for (k, want) in &o {
                 let got = si.0[usize::from_str_radix(&k[1..], 16).unwrap() / 4];
+                if got != *want {
+                    bad += 1;
+                    if bad < 30 {
+                        eprintln!("row {n} {k}: got {got:08x} want {want:08x}");
+                    }
+                }
+            }
+        }
+        assert_eq!(bad, 0);
+    }
+
+    #[test]
+    fn step_context_replays_the_executable() {
+        let text = include_str!("../../../specs/data/vehicle-golden-step-context.tsv");
+        let mut bad = 0;
+        for (n, l) in text.lines().enumerate() {
+            let (i, o) = parse(l);
+            let f = |k: &str| f32::from_bits(i[k]);
+            let mut si = SolverInfo::filled(ACC_FILL);
+            si.0[0x114 / 4] = i["iit"];
+            for (k, off) in [("fs4", 4), ("fs8", 8), ("fs54", 0x54), ("fs5c", 0x5c), ("fs11c", 0x11c), ("fs120", 0x120)] {
+                si.0[off / 4] = i[k];
+            }
+            let s = StepInfo { t0: f("fts.0"), t1: f("fts.1"), dt: f("fts.2"), inv_dt: f("fts.3") };
+            prologue(&mut si, [f("ig.0"), f("ig.1"), f("ig.2"), f("ig.3")], &s);
+            let x = context(&si, &s);
+            for (k, want) in &o {
+                let off = usize::from_str_radix(&k[1..], 16).unwrap() / 4;
+                let got = if k.starts_with('s') { si.0[off] } else { x.0[off] };
                 if got != *want {
                     bad += 1;
                     if bad < 30 {

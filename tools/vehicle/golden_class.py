@@ -65,3 +65,49 @@ def case(r, shipped=False):
 def class_records(seed=921, n=200):
     r = random.Random(seed)
     return [case(r, shipped=True)] + [case(r) for _ in range(n)]
+
+
+# ---------------------------------------------------------------- the step prologue 0x6362f0 and the query context 0x637d40
+OBJ = 0x29300000
+TS = 0x29400000
+CTX = 0x29500000
+
+
+def context_case(r):
+    """Words of the solver info the step prologue and the context constructor read, random; outputs: the words the prologue writes into the solver info and the 0x48 bytes of the context."""
+    e = Env()
+    e.wb(WORLD, bytes([0xA5]) * 0x310)
+    e.wb(CTX, bytes([0xA5]) * 0x60)
+    e.w32(OBJ + 0xC, WORLD)
+    pos = lambda: r.choice([0.0, 0.5, 0.9, 1.1, rnd_f(r, 0.01, 4.0)])
+    inp = []
+    g = [rnd_f(r, -20, 20), r.choice([-16.0, rnd_f(r, -20, 20)]), rnd_f(r, -20, 20), r.choice([0.0, rnd_f(r, -1, 1)])]
+    e.setf(WORLD, 0x10, g)
+    inp.append(("ig", g))
+    it = r.choice([1, 2, 4, 8, 16])
+    e.w32(WORLD + SI + 0x114, it)
+    inp.append(("iit", it))
+    w = {"s4": pos(), "s8": pos(), "s54": pos(), "s5c": pos(), "s11c": r.choice([1.0, 0.5, 0.25]), "s120": f32(1.0 / it)}
+    for k, off in (("s4", 4), ("s8", 8), ("s54", 0x54), ("s5c", 0x5C), ("s11c", 0x11C), ("s120", 0x120)):
+        e.wf(WORLD + SI + off, w[k])
+        inp.append(("f" + k, w[k]))
+    dt = r.choice([f32(1 / 60), f32(1 / 120), f32(1 / 30), rnd_f(r, 0.001, 0.05)])
+    ts = [rnd_f(r, 0, 100), rnd_f(r, 0, 100), dt, f32(1.0 / dt)]
+    e.setf(TS, 0, ts)
+    inp.append(("fts", ts))
+    e.regs["ebx"] = OBJ
+    e.regs["esi"] = TS
+    e.regs["esp"] = STACK
+    e.st = []
+    e.stops = {0x6363D5}
+    e.run(0x636362, 5000)
+    e.stops = set()
+    e.call(0x637D40, ecx=CTX, args=(WORLD + SI, TS))
+    out = [("s%03x" % o, e.r32(WORLD + SI + o)) for o in list(range(0x10, 0x30, 4)) + [0x10C, 0x110]]
+    out += [("c%02x" % o, e.r32(CTX + o)) for o in list(range(0, 0x28, 4)) + [0x40, 0x44]]
+    return inp, out
+
+
+def step_context(seed=922, n=200):
+    r = random.Random(seed)
+    return [context_case(r) for _ in range(n)]

@@ -20,6 +20,7 @@ pub mod jacobian;
 pub mod math;
 pub mod motion_step;
 pub mod narrow;
+pub mod new_points;
 pub mod poly;
 pub mod query;
 pub mod shape;
