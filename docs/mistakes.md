@@ -734,3 +734,10 @@ Chronological. Format: *what happened → cause → fix*.
 613. **Lens flare effect confused with the particle flare effect (X1)**: `0x4957a0`/`0x4957f0` belong to `cSSParticleFlareEffect`, `0x4987b0`/`0x4987f0` to `cSSLensFlareEffect` (vtable 0xbb3f9c, render 0x499fb0). FlareKicker belongs to the particle effect; FlareEnvironment is loaded but unused by the render path.
 614. **Agent ran headless Ghidra decompiles and a `-j 8` cargo build (X1)**: both against SUPERVISOR rules (REA/Ghidra for agents; `-j 3`); decompiles already existed on disk. Also a several-hundred-line print flooded its context.
 615. **Smaller slips (X1)**: mask pass read and wrote the same wgpu texture; missing `COPY_SRC`; unsafe `std::env::set_var` in edition 2024; `windows(26)` for a 25-byte needle; sun-model bounds read at 0x9C instead of 0xB0; `[obs]` tag on hand-run measurements (now marked as hand runs).
+616. **Film events never fired: PowerShell `Sort-Object` on a single event array flattens it (P9c)**: no sort; the schedule must be in time order.
+617. **First go detector fired on the logo flash (P9c)**: the flash covers the letterbox bars; now requires black bars then picture for 1.5 s.
+618. **Keys could reach the user's windows (P9c)**: a Chrome dialog stole focus in two runs; `Press`/`Down` did not check the foreground. Fixed with `Assert-Game`, a per-frame check and release in `finally`; frames showing the user's desktop deleted.
+619. **Gantry-width speed estimates unusable (P9c)**: car scale used as FoV proxy and camera lag ignored gave inconsistent distances (k 0.96 to 1.32 by assumed FoV law); replaced by same-criterion event comparison.
+620. **Wrong camtrace column index for FoV (P9c)**: caught by an absurd fit.
+621. **Idle-car runs first read as an inactivity timer (P9b, P7c, P9c)**: it is AI lap traffic (the pack laps the parked car after about 120 s and one car touches it).
+622. **'The port should use a 3 s locked countdown' (earlier port start)**: the original has no 3-2-1; the start is a 5.0 s scripted sequence with a rolling start (cars launch with smoke about 2.5 s before go). Port start to align.
