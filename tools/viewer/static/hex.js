@@ -2,7 +2,7 @@
 /* Hex view: virtualised dump (fixed-height rows), annotation margin, selection, copy, go to, inspector. */
 (() => {
 const { h, $, hex } = V;
-const RH = 20, CHUNK = 1 << 16, MAXH = 8e6, MAXCOPY = 4 << 20, MAXDROP = 3, GAP = 3;
+const RH = 20, CHUNK = 1 << 16, MAXH = 8e6, MAXCOPY = 4 << 20, MAXDROP = 5, GAP = 3;
 const H2 = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
 const asc = v => v >= 32 && v < 127 ? String.fromCharCode(v) : ".";
 const escHtml = v => v === 38 ? "&amp;" : v === 60 ? "&lt;" : v === 62 ? "&gt;" : String.fromCharCode(v);
@@ -30,11 +30,11 @@ V.renderHex = async function (panel, m, token) {
   if ([8, 16, 32].includes(+S.w)) prefs.w = +S.w;
   const fields = (m.fields || []).map((f, k) => Object.assign({}, f, { k, c: k % 6, text: `${f.label} · ${f.t || "raw"} = ${V.fieldValue(f)}` }));
   const groups = m.groups || [];
-  const fieldsSorted = fields;
+  const allF = () => extra.dyn && extra.dyn.length ? fields.concat(extra.dyn) : fields;
+  const fOf = k => k < fields.length ? fields[k] : extra.dyn[k - fields.length];
 
   /* ---- DOM ---- */
   const tool = h("div", { class: "tool hextool" });
-  const grpInfo = h("div", { class: "grpinfo muted", "aria-live": "polite" });
   const content = h("div", { class: "hexcontent" });
   const layer = h("div", { class: "hexlayer" });
   const rowsEl = h("div", { class: "hexrows" });
@@ -48,7 +48,7 @@ V.renderHex = async function (panel, m, token) {
   const inspGrid = h("div", { class: "selgrid" });
   const inspAct = h("div", { class: "selact" });
   const insp = h("div", { class: "selinfo", "aria-live": "polite" }, h("div", { class: "selvals" }, inspField, inspGrid), inspAct);
-  panel.append(tool, grpInfo, body, insp);
+  panel.append(tool, body, insp);
   document.body.append(tip);
 
   /* ---- data: 64 KiB chunks fetched on demand ---- */
@@ -156,6 +156,7 @@ V.renderHex = async function (panel, m, token) {
   const rebuildItems = () => {
     items = fields.map(f => ({ kind: "f", off: f.off, len: f.len, text: f.text, k: f.k, c: f.c, title: `${f.text} (0x${f.off.toString(16)}, ${f.len} B)` }));
     groups.forEach((g, k) => items.push({ kind: "g", off: g.off, len: g.len, text: g.title, k: -1 - k, c: 0, title: `${g.title} (0x${g.off.toString(16)}, ${g.len} B)` }));
+    (extra.dyn || []).forEach(f => items.push({ kind: "f", off: f.off, len: f.len, text: f.text, k: f.k, c: f.c, title: `${f.text} (0x${f.off.toString(16)}, ${f.len} B)` }));
     (extra.items || []).forEach(x => items.push(x));
   };
 
@@ -181,7 +182,7 @@ V.renderHex = async function (panel, m, token) {
     const rs = Math.max(0, start - 64), re = Math.min(total, end + 64);
     const runs = prefs.runs ? runClasses(rs, re) : null;
     const fm = new Int16Array(Math.max(0, end - start)).fill(-1), gm = new Int16Array(fm.length).fill(-1), mk = new Uint8Array(fm.length);
-    for (const fd of fieldsSorted) if (fd.off < end && fd.off + fd.len > start) for (let o = Math.max(fd.off, start); o < Math.min(fd.off + fd.len, end); o++) fm[o - start] = fd.k;
+    for (const fd of allF()) if (fd.off < end && fd.off + fd.len > start) for (let o = Math.max(fd.off, start); o < Math.min(fd.off + fd.len, end); o++) fm[o - start] = fd.k;
     groups.forEach((g, k) => { for (let o = Math.max(g.off, start); o < Math.min(g.off + g.len, end); o++) gm[o - start] = k; });
     if (hits) {
       let lo = 0, hi = hits.length;
@@ -199,7 +200,7 @@ V.renderHex = async function (panel, m, token) {
         const v = byteAt(o), j = o - start;
         let cls = (v === 0 ? " z" : "") + (c > 0 && c % G === 0 ? " gp" : "");
         const fk = fm[j];
-        if (fk >= 0) cls += " f" + fields[fk].c + (fk === hlk ? " hl" : "");
+        if (fk >= 0) cls += " f" + fOf(fk).c + (fk === hlk ? " hl" : "");
         else if (runs && runs[o - rs]) cls += runs[o - rs] === 1 ? " rf" : " rt";
         const gk = gm[j];
         if (gk >= 0) cls += " g" + (gk & 1) + (groups[gk].off === o ? " gs" : "");
@@ -253,7 +254,7 @@ V.renderHex = async function (panel, m, token) {
   }
 
   /* ---- hover ---- */
-  const fieldAt = o => { for (let k = fields.length - 1; k >= 0; k--) if (o >= fields[k].off && o < fields[k].off + fields[k].len) return fields[k]; return null; };
+  const fieldAt = o => { const all = allF(); for (let k = all.length - 1; k >= 0; k--) if (o >= all[k].off && o < all[k].off + all[k].len) return all[k]; return null; };
   const groupIdx = o => groups.findIndex(g => o >= g.off && o < g.off + g.len);
   function hoverText(o) {
     const fd = fieldAt(o), v = byteAt(o), g = groupIdx(o);
@@ -268,7 +269,6 @@ V.renderHex = async function (panel, m, token) {
       rowsEl.querySelectorAll(`[data-o="${o}"]`).forEach(x => x.classList.add("hv"));
       hovO = o; hoverText(o);
       const fd = fieldAt(o), k = fd ? fd.k : -1;
-      grpInfo.textContent = groupIdx(o) >= 0 ? `${groups[groupIdx(o)].title} · 0x${groups[groupIdx(o)].off.toString(16)}–0x${(groups[groupIdx(o)].off + groups[groupIdx(o)].len).toString(16)}` : grpDefault();
       if (k !== hlk) { hlk = k; schedule(); }
     }
     tip.classList.add("show");
@@ -277,8 +277,6 @@ V.renderHex = async function (panel, m, token) {
     tip.style.top = (e.clientY + 18 + th > innerHeight ? e.clientY - th - 10 : e.clientY + 18) + "px";
   });
   scroller.addEventListener("pointerleave", () => { hovO = -1; tip.classList.remove("show"); document.querySelectorAll(".hv").forEach(x => x.classList.remove("hv")); if (hlk >= 0) { hlk = -1; schedule(); } });
-  const grpDefault = () => extra.grpDefault?.() ?? (groups.length ? `${groups.length} group${groups.length === 1 ? "" : "s"}: n / p to step` : "");
-  grpInfo.textContent = grpDefault();
 
   /* ---- selection ---- */
   let pushTimer = 0;
