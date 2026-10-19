@@ -77,7 +77,7 @@ flowchart LR
 
 ![linear map, narrow screen, dark](viewer/map-mobile-dark.png)
 
-![hex](viewer/hex.png)
+![hex](viewer/hex-annotations.png)
 
 ![model](viewer/model.png)
 
@@ -148,15 +148,13 @@ The search field and the size-map filter accept the same three forms: plain text
 
 ## 10. Typed fields, hex labels and groups
 
-Every decoded header field carries a type declared by its decoder (`u32`, `u16`, `u8`, `f32`, `magic4`, `offset`, `size`, `flags`, `hash`, `str`); nothing is guessed from the value. The Info table shows one `Value` column: the form of the type first (`'IRDS'`, `0x00080001`, `128.3 KB`), then grey secondary forms (hex with the width of the field, decimal, binary for flags, the 32-bit pattern of an `f32`), each a copy button. An `offset` field would link to the hex view at that offset (no decoded field is a pointer yet). In the hex view a margin to the right of the ASCII column labels the fields that start on each row (button `Field labels`, collapsed below 800 px); hovering a byte or a label lights the other. Zero bytes are dimmed in the grid and in the ASCII column; a zero inside a field keeps its tint. **Groups** exist only where the decoder walks repeated records: the 0x40-byte texture records of an SXET. Their bytes alternate two underline tints with a rule at the start of each record, the title (`texture record 3 of 5 · 0x…`) appears above the dump and `n` / `p` step through the records. Other formats keep the plain dump. Tables share one helper (`V.table`): a sticky header inside the scrolling container, numeric columns right-aligned with their header, tabular figures, columns shrunk to their content except the main one; the Info label grid is aligned on the baseline.
+Every decoded header field carries a type declared by its decoder (`u32`, `u16`, `u8`, `f32`, `magic4`, `offset`, `size`, `flags`, `hash`, `str`); nothing is guessed from the value. The Info table shows one `Value` column: the form of the type first (`'IRDS'`, `0x00080001`, `128.3 KB`), then grey secondary forms (hex with the width of the field, decimal, binary for flags, the 32-bit pattern of an `f32`), each a copy button. An `offset` field would link to the hex view at that offset (no decoded field is a pointer yet). In the hex view the decoded fields are annotated in a margin (section 12). **Groups** exist only where the decoder walks repeated records: the 0x40-byte texture records of an SXET. Their bytes alternate two underline tints with a rule at the start of each record, the title (`texture record 3 of 5`) is the first label of the record in the margin and `n` / `p` step through the records. Tables share one helper (`V.table`): a sticky header inside the scrolling container, numeric columns right-aligned with their header, tabular figures, columns shrunk to their content except the main one; the Info label grid is aligned on the baseline.
 
-**Hex keyboard and status bar.** The dump is a tab stop (visible focus ring). With it focused: arrows move the byte cursor by 1 or 16, PageUp / PageDown by the visible page, Home / End to the row ends, Ctrl+Home / Ctrl+End to the file ends, Shift extends the selection (inside the loaded 4 KiB page), Enter or Esc clears it. Leaving the page loads the neighbouring one and keeps the cursor and the focus; the view scrolls to follow. Global keys keep their meaning (`/`, `m`, `1` to `4`, `j` / `k`); the arrows only move the byte while the dump is focused, otherwise they still step through entries. The status bar has a fixed height and two zones: a grid of fixed-width cells (offset hex and decimal, size, u8, i8, u16, i16, u32, i32, f32 in short notation, ASCII) with a line for the decoded field that holds the byte, and the copy buttons (hex, text, link) at a fixed place on the right; below 1250 px the secondary cells fold into the tooltip of the row.
+**Hex view (V7).** The hex dump was rebuilt: see section 12 (fixed-height virtualised rows, annotation margin, selection, copy, search, inspector, bookmarks, sections, minimap).
 
 **Layout.** The window never scrolls (`html, body` are `100dvh`, `overflow: hidden`): the sidebar and the main area scroll inside. For an open entry the header (crumbs, title, chips, tabs) stays and only the panel scrolls; the hex dump and the text preview take the remaining height, and the other previews, tables and the Refs list scroll once inside the panel with sticky table headers. Measured headless **[obs]** (`documentElement.scrollHeight == innerHeight`, no horizontal overflow) on the home page, an entry in Preview, Hex, Info and Refs, the size map and a search at 1366x768, 1280x720, 1920x1080 and 1024x768.
 
 ![typed fields in Info](viewer/info-fields.png)
-
-![hex labels and cross highlight](viewer/hex-labels.png)
 
 ![table with a sticky header, dark](viewer/audio-table-dark.png)
 
@@ -164,12 +162,58 @@ Every decoded header field carries a type declared by its decoder (`u32`, `u16`,
 
 A click on an archive, a folder or a type in the size map opens that node in the sidebar, marks it (`.here`, accent edge, `aria-current`) and scrolls it below the pinned headers; in the all-archives map the archives under the chosen folder are marked and the first scrolled into view. A click on an entry already revealed the entry. With `Group by type`: when no archive is open (home page, no `ark` in the hash), the roots are the **types** (badge, description, global count), each listing the archives that hold it (`/api/kindarks`) and then its entries, paged; as soon as an archive or entry is opened (tree, map or link) the roots become the archives with a type level, and the selection is revealed. Leaving the archive (home) returns to types. The tree therefore changes shape with the selection; the alternative (fixed shape) was rejected because the map and the links address archives. The state stays in the hash (`tree=type`).
 
+## 12. Hex view
+
+**Fixed-height rows.** The dump is not a table any more. Rows are absolutely positioned `div`s of exactly 20 px (`line-height` 20 px, `height` 20 px); nothing a row contains can change its height. Annotations live in a separate margin layer to the right of the ASCII column and are positioned in absolute coordinates, so they can never push a row. Measured headless **[obs]** with `getBoundingClientRect` on every rendered row: one distinct height, 20.0 px, for an SXET, a `.lip`, an IRDS, an r0108 model and a 31.8 MB SXET, at 1366x768, 1024x768 and 390x844, light and dark, after scrolling (the window never scrolls and never overflows horizontally in any of these). The bug that prompted the rewrite (rows with several labels taller than the others) came from the labels being stacked inside the table row.
+
+**Annotation margin.** An annotation is a decoded field (`label · type = value`), a group title or a section title; nothing else is ever drawn. It sits on the row where its field starts; when the margin line of that row is full, it moves to one of the next five rows that have room (several annotations share a line and shrink with an ellipsis before they leave it), and never beyond. Each field has a thin connector line from the dump to its label at the start row (an elbow when the label has moved down) and a vertical bar along the dump for a field that spans several rows, all in the tint of the field's bytes. Every annotation carries a tooltip with its full text, offset and size. Hovering a byte or a label lights the other (outline), hovering a byte also lights its twin in the ASCII column and shows a tooltip (offset, decimal, value, field, group, section and record). The margin hides itself when less than 150 px remain (390 px screens, 32 bytes per row); `Labels` switches it off. The former legend of coloured buttons under the dump is removed: it repeated the margin.
+
+**Virtualised dump.** Only the visible rows exist in the DOM (about 20 to 60). The bytes come from `/api/raw` in 64 KiB chunks fetched on demand (at most 96 kept); the scroller's height is `rows x 20 px`, capped at 8,000,000 px with a proportional scroll mapping above that (a file over 6.4 MB at 16 bytes per row), so the scrollbar and the minimap always cover the whole file. A 31.8 MB SXET opens, jumps to its end and to its middle in half a second. The URL keeps `off` (first visible offset, row-aligned) and `sel`; the old 4 KiB pages and the `[` `]` page keys are gone (`[` `]` now step through sections).
+
+**Selection.** Click selects a byte; drag selects a range and the view scrolls when the pointer is within 14 px of an edge or beyond it; Shift+click extends; a click on the offset selects the row; a double click selects the decoded field; right click selects the byte under the pointer (if outside the selection) and opens a menu. The keyboard keeps the V6 behaviour (arrows, PageUp / PageDown, Home / End, Ctrl+Home / Ctrl+End, Shift extends, Enter / Esc clears) and now extends across the whole file, plus Ctrl+A. The cursor has a ring (accent, thinner when the dump has no focus); the range is tinted; the hovered byte and its ASCII twin are tinted.
+
+**Copy.** Ctrl+C copies the selection as spaced hex, Ctrl+Shift+C as text; the right-click menu and the `Copy as` button of the inspector offer spaced hex, compact hex, C array, Rust array, Base64, ASCII, the offset and a link to the selection. Selections over 4 MiB are refused with a message.
+
+**Go to.** The field accepts `0x1f0`, a decimal `496`, a bare hex number containing a-f, a relative `+16` / `-8` from the cursor (or the top of the view), a decoded field label (`tex[1] width`, exact then substring, with a list of suggestions) or a bookmark name; an invalid value turns the field red and says why.
+
+**Search.** `f` or the field in the toolbar; six types: hex (spaces optional, `??` for any byte, `4?` / `?4` for a nibble), ASCII, UTF-16LE, u16, u32, f32 (little- or big-endian following the `LE` / `BE` switch). The search scans the whole decoded entry in 1 MiB segments through `/api/raw` (no new route), shows `n / total` and a percentage while it runs, highlights every occurrence in the dump (the current one in orange), marks them on the minimap, and `Enter` / `Shift+Enter` / `F3` step with wrap-around; the query is in the hash (`hf=hex:44 ?? 53 20`). A 31.8 MB entry is scanned in about 1.2 s for a 4-byte pattern **[obs]**; matches are capped at 200,000.
+
+**Inspector.** A bar of fixed height (96 px) under the dump: the field or section of the cursor, then up to 16 cells in a grid that loses its last cells when narrow (offset, size, u8, u16, u32, u64, f32, f64, ASCII, UTF-16, RGBA with a swatch, time, i8, i16, i32, i64); a click on a cell copies its full value. Time is shown only when plausible: a u32 between 2000 and 2040 as Unix seconds, or a u64 as FILETIME in the same range. `LE` / `BE` switches the byte order of all numeric cells and of the numeric searches. Buttons: `Copy` and `Copy as`.
+
+**View options.** Bytes per row: Auto (the widest of 32, 16, 8 that leaves 190 px for the margin), 8, 16 or 32; grouping of the hex cells by 4 or 8; `Runs` tints runs of four or more 0xFF bytes (red) and of printable ASCII (green) where no decoded field applies, zero bytes stay dimmed. The choices persist in `localStorage`; the width is also in the hash (`w`). No slider anywhere: selects, segmented buttons and switches.
+
+**Bookmarks.** The star button opens a list; `b` adds one at the cursor (default name: the field or section under it, else `@0x…`), names are edited in place, `x` deletes. They are kept per entry in `localStorage` and in the hash (`bm=offset.length.name~...`), so a link carries them; a star marks the offset column and the minimap shows them.
+
+**Sections (server).** `tools/viewer/sections.py` builds, per entry, a list of non-overlapping logical sections from the format decoders (`irds`, `rdhs`, `cxf`, `r0108`, `sxet` and the `.lip` layout of docs/34 section 5); `/api/sections?ark&i` returns it with a cache. A section has an id, a title, a kind (`hdr`, `table`, `data`, `extra`, which decide the tint), an offset and a length; a table of records also has `n` and either a `stride` (nodes 0x50, links 0x100, sections 0x34, extras 0x30 / 8 / 0x10, SXET 0x40, r0108 nodes 0x50, draws 16, buffers 28, bounds 0x40, records 36, entries 32) or the exact byte range of each record and its label (IRDS material name, RDHS and CXF block name), and for `.lip` nodes, links and sections, r0108 nodes, the layout of one record (`rfields`: offset, length, label, type) taken from the decoded layouts. An r0108 stream has children (one per buffer descriptor). A format without decoder, or a file the decoder rejects, has no section: one raw dump and no section navigation. Measured over `resident.ark` and `docks.ark`, files up to 8 MB **[obs]**:
+
+| Type | Files | With sections | Sections | Bytes in a section |
+|---|---|---|---|---|
+| `.lip` (docks) | 3 | 3 | 21 | 100.0% |
+| SXET | 791 | 791 | 5,501 | 95.9% (the rest: DDS bytes not reached by the level walker) |
+| FSB | 55 | 55 | 165 | 100.0% |
+| IRDS | 999 | 999 | 2,977 | 100.0% |
+| RDHS | 1,001 | 1,001 | 3,003 | 100.0% |
+| CXF | 1,001 | 1,001 | 3,003 | 100.0% |
+| r0108 | 984 | 781 | 13,835 | 99.5% (variant B and unparsable files have none) |
+
+The check asserts for a sample of every type that sections stay in the file, never overlap, children stay in their parent, `n x stride` equals the length, and that the counts equal those of the decoders (nodes, links and sections of the `.lip`; texture records and images of an SXET; materials, shader blocks, samples, r0108 nodes).
+
+**Sections (view).** A bar above the dump shows the current section (title, range, `n x stride`) and, inside a table of records, `node [123] of 3954` with previous / next buttons and a number field. The current section follows the cursor (or the top of the view when the cursor is out of sight); its rows carry an accent bar on the offset column and each section start has a rule across the row with its title in the margin. `[` / `]` step through sections (a child section included), `,` / `.` through records; the `Sections` menu lists them with their offsets. Inside the current record the bytes carry a faint tint, its first byte a left rule, and the margin shows the known fields of that record (for a `.lip` node: quaternion, position, in- and out-links, width, link counts, own index) with their values read from the bytes. Records whose fields are already annotated as header fields (SXET) are not annotated twice.
+
+**Minimap.** A 46 px bar right of the dump stands for the whole entry from top to bottom: grey bars for the density of non-zero bytes (1,024 buckets, computed in the browser by reading the entry once in the background; entries over 48 MiB get none), a strip at the right with the sections in the tint of their kind (children inside), a rule at each section start, orange ticks for the search matches, accent lines for bookmarks and the selection, and the visible window as a framed rectangle. Click or drag moves the view; the hover tooltip gives the offset, the section and the record. It redraws on theme change.
+
+![hex view with margin annotations](viewer/hex-annotations.png)
+
+![sections, record fields and minimap of a .lip](viewer/hex-sections.png)
+
+![search, dark, 1024 px](viewer/hex-search-dark.png)
+
+**Not done.** Side-by-side comparison of two entries (needs a second scroll-synchronised dump and an alignment rule; not attempted); a collapsible horizontal minimap; sections for Tonic, GFX, w57 and Bink (no decoder walks them); fields of the records of formats other than the `.lip` and the r0108 nodes; a server-side search route for entries over 48 MiB (the client scan reads them whole).
+
 ## 7. Check
 
 `specs/checks/check_viewer.py` starts the server on a free port and stops it afterwards. It verifies the loopback-only bind, the per-archive type counts and pages (`/api/types`, `/api/typelist`), the refused `Host` and traversal requests, the absence of network references, the index against `ssark list` and the independent LZSS decoder of `specs/checks/common.py`, hex pages as slices, names and filters, the SXET image offsets, the FSB (105 sounds, WAV length) and Tonic responses, a model (7 parts, 1,085 vertices, 1,092 triangles), a lane file (192 nodes, 198 links, 17 sections), a Bink video (1280 x 720, 530 frames, 1,382,400 bytes per frame), the size-map rows against `/api/entry` (offset, sizes, hash, name, type) and the 404 of unknown archives, the masked save tree, the reference graph (resolved / total of every relation against docs/17, the name-hash rules recomputed from `/api/map`, an IRDS against `irds.py` and `rdhs.py`, the stream name rule, FEV <-> FSB, cited paths), the glob, regex, invalid-pattern and refused-pattern answers, the typed fields and the SXET record groups, and that the install is unchanged.
 
 ![sidebar follows the map](viewer/map-sidebar-sync.png)
-
-![hex keyboard and status bar](viewer/hex-keyboard-status.png)
 
 ![text preview filling the panel, dark, 1024 px](viewer/text-fill-dark.png)
