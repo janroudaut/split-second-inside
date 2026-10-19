@@ -186,6 +186,8 @@ pub struct Inst {
     pub model: MapModel,
     pub world: Mat,
     pub card: Option<usize>,
+    /// `parent * layer` of a map model whose local matrix can be animated (`anim*`); `None` for cards and the car.
+    pub parent: Option<Mat>,
     /// Archive path without extension: `ui/frontend/models/<file>` for map models, `vehicles/frontend/bodies/<car>/<car>` for a car.
     pub base: String,
 }
@@ -194,7 +196,7 @@ pub struct Inst {
 /// at `right` and the following slots, the items before it at `left` and the preceding ones **[inf]** (the slot step is not read: x and y of the
 /// distance between `selected` and the first side slot, repeated).
 pub fn instances(layer: &Layer, cards: usize, selected: usize) -> Vec<Inst> {
-    let mut v: Vec<Inst> = layer.placed().into_iter().map(|p| Inst { model: p.model.clone(), world: p.world, card: None, base: format!("{MODELS}{}", p.model.file.to_ascii_lowercase()) }).collect();
+    let mut v: Vec<Inst> = layer.placed().into_iter().map(|p| Inst { model: p.model.clone(), world: p.world, card: None, parent: Some(p.parent), base: format!("{MODELS}{}", p.model.file.to_ascii_lowercase()) }).collect();
     for m in &layer.menus {
         let Some(t) = &m.template else { continue };
         let slot = |n: &str| m.slots.iter().find(|s| s.0 == n).map(|s| s.1);
@@ -224,7 +226,7 @@ pub fn instances(layer: &Layer, cards: usize, selected: usize) -> Vec<Inst> {
                 continue;
             }
             let world = mul(&mul(&t.local, &at), &layer.world);
-            v.push(Inst { model: t.clone(), world, card: Some(i), base: format!("{MODELS}{}", t.file.to_ascii_lowercase()) });
+            v.push(Inst { model: t.clone(), world, card: Some(i), parent: None, base: format!("{MODELS}{}", t.file.to_ascii_lowercase()) });
         }
     }
     v
@@ -235,7 +237,17 @@ pub fn instances(layer: &Layer, cards: usize, selected: usize) -> Vec<Inst> {
 pub fn car_instance(layer: &Layer, car: &str) -> Option<Inst> {
     let ph = layer.placeholder("car")?;
     let model = MapModel { name: car.to_string(), file: car.to_string(), anim_axis: 0, anim_speed: 0.0, arc_angle: 0.0, oscillator: false, local: ss_frontend::map::IDENTITY, swaps: Vec::new(), children: Vec::new() };
-    Some(Inst { model, world: ph.transform, card: None, base: format!("vehicles/frontend/bodies/{car}/{car}") })
+    Some(Inst { model, world: ph.transform, card: None, parent: None, base: format!("vehicles/frontend/bodies/{car}/{car}") })
+}
+
+/// The pass the glass shards' `ss_water` key is drawn in **[?]** (`SS_FE_WATER` = `alpha`, `decal_add`, `opaque`, `none`).
+fn water_pass() -> Option<ss_scene::Pass> {
+    match std::env::var("SS_FE_WATER").as_deref() {
+        Ok("none") => None,
+        Ok("opaque") => Some(ss_scene::Pass::Opaque),
+        Ok("decal_add") => Some(ss_scene::Pass::DecalAdd),
+        _ => Some(ss_scene::Pass::Alpha),
+    }
 }
 
 /// `sslighting_reflectionConstants.x` of the front-end models, chosen by eye (1 whitens the floor, 20 gives the dark floor of the capture) **[?]**.
@@ -247,8 +259,46 @@ fn exposure() -> f32 {
 }
 
 /// World matrix of an item at animation time `t`.
-pub fn pose(i: &Item, _t: f32) -> Mat {
-    i.world()
+pub fn pose(i: &Item, t: f32) -> Mat {
+    let m = &i.inst.model;
+    match i.inst.parent {
+        Some(parent) if m.anim_axis != 0 && i.inst.card.is_none() => mul(&spin(&m.local, m.anim_axis, angle(m, t)), &parent),
+        _ => i.world(),
+    }
+}
+
+/// Angle of an animated model after `t` seconds, from the exe's update `0x45bdd0`: the phase advances `animSpeed * 30` per second, wraps at
+/// 2 pi, and an oscillating model swings `-arcAngle * cos(2 pi phase / (4 arcAngle))` with `arcAngle` in degrees.
+fn angle(m: &MapModel, t: f32) -> f32 {
+    let phase = m.anim_speed * 30.0 * t;
+    if m.oscillator {
+        let amp = m.arc_angle.to_radians();
+        let max = amp * 4.0;
+        if max <= 0.0 {
+            return 0.0;
+        }
+        (std::f32::consts::TAU * (phase % max) / max - std::f32::consts::FRAC_PI_2).sin() * amp
+    } else {
+        phase % std::f32::consts::TAU
+    }
+}
+
+/// `local` with its 3x3 rotated by `a` about the model's axis 1 (x), 2 (y) or else 3 (z), as the exe's `0x577190`, `0x577200`, `0x577360` build it
+/// (row vectors); the y and z matrices follow the x one **[inf]**.
+fn spin(local: &Mat, axis: u32, a: f32) -> Mat {
+    let (s, c) = a.sin_cos();
+    let r: [[f32; 3]; 3] = match axis {
+        1 => [[1., 0., 0.], [0., c, s], [0., -s, c]],
+        2 => [[c, 0., -s], [0., 1., 0.], [s, 0., c]],
+        _ => [[c, s, 0.], [-s, c, 0.], [0., 0., 1.]],
+    };
+    let mut out = *local;
+    for i in 0..3 {
+        for j in 0..3 {
+            out[i * 4 + j] = (0..3).map(|k| r[i][k] * local[k * 4 + j]).sum();
+        }
+    }
+    out
 }
 
 /// Frame `n` of a Bink file as RGBA (the decoder is sequential: frames 0..=n are decoded).
@@ -313,6 +363,7 @@ impl Layer3d {
             let bank = Bank::open(resident, &mut loader.banks, file, true, over);
             let t_scene = std::time::Instant::now();
             let mut scene = Scene::new(device, queue);
+            scene.water_pass = water_pass();
             if let Some(l) = &loader.light {
                 scene.set_engine_constant("gbuffer_MotionID", &crate::visual::MOTION_ID);
                 let k: f32 = std::env::var("SS_FE_K").ok().and_then(|v| v.parse().ok()).unwrap_or(BAKED_K);
@@ -328,7 +379,7 @@ impl Layer3d {
             scene.swap_shader_cache(&mut loader.shaders);
             scene.finish();
             if std::env::var_os("SS_FE_TIME").is_some() {
-                eprintln!("{} {:.2} s ({} draws)", p.base, t_scene.elapsed().as_secs_f32(), r.draws);
+                eprintln!("{} {:.2} s ({} draws, not drawn pass {}, missing material {}, skipped {}, errors {:?})", p.base, t_scene.elapsed().as_secs_f32(), r.draws, r.not_drawn_pass, r.missing_material, r.meshes_skipped, r.build_errors.first());
             }
             stats.models += 1;
             stats.draws += r.draws;
@@ -661,5 +712,36 @@ impl Backdrop {
         };
         layer.render_to(device, queue, &crate::chase::scene_camera(&pose, size.0, size.1), self.clock, view);
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn model(axis: u32, speed: f32, arc: f32, osc: bool) -> MapModel {
+        MapModel { name: String::new(), file: String::new(), anim_axis: axis, anim_speed: speed, arc_angle: arc, oscillator: osc, local: ss_frontend::map::IDENTITY, swaps: Vec::new(), children: Vec::new() }
+    }
+
+    #[test]
+    fn a_spin_advances_speed_times_thirty_radians_per_second() {
+        let m = model(3, 0.01, 0.0, false);
+        assert!((angle(&m, 2.0) - 0.6).abs() < 1e-6);
+        assert!(angle(&m, 1000.0) < std::f32::consts::TAU);
+    }
+
+    #[test]
+    fn an_oscillator_swings_between_minus_and_plus_the_arc() {
+        let m = model(1, 0.5, 30.0, true);
+        let amp = 30f32.to_radians();
+        assert!((angle(&m, 0.0) + amp).abs() < 1e-5);
+        let half = amp * 4.0 / 2.0 / (0.5 * 30.0);
+        assert!((angle(&m, half) - amp).abs() < 1e-4);
+    }
+
+    #[test]
+    fn a_spin_about_z_turns_the_x_row_into_the_y_row_after_a_quarter_turn() {
+        let m = spin(&ss_frontend::map::IDENTITY, 3, std::f32::consts::FRAC_PI_2);
+        assert!((m[1] - 1.0).abs() < 1e-6 && m[0].abs() < 1e-6);
     }
 }

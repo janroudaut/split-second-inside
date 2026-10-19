@@ -209,6 +209,8 @@ pub struct Scene {
     extra: std::cell::RefCell<HashMap<String, Vec<[f32; 4]>>>,
     /// A reflection-map model set: its draws take the passes of `Pass::from_key_reflection`.
     pub reflection: bool,
+    /// Pass drawn for the draws keyed `ss_water`, which the exe has no render-state setter for (docs/35); `None` skips them.
+    pub water_pass: Option<Pass>,
     /// `(eye, near limit, far limit)`: the near and far groups of the reflection environment are drawn only within their distance of the eye
     /// (`0x810fb0`; the tweaks `Lighting/ReflectionMap/draw dist near/far` are 100 and 400 m).
     pub draw_distance: Cell<Option<([f32; 3], f32, f32)>>,
@@ -347,6 +349,7 @@ impl Scene {
             extra: Default::default(),
             no_cull: false,
             reflection: false,
+            water_pass: None,
             draw_distance: Cell::new(None),
         }
     }
@@ -531,7 +534,11 @@ impl Scene {
         let model_id = self.models.len();
         let mut vbs: HashMap<usize, wgpu::Buffer> = HashMap::new();
         for e in &mm.entries {
-            let Some(pass) = (if self.reflection { Pass::from_key_reflection(e.pass_key) } else { Pass::from_key(e.pass_key) }) else {
+            let water = self.water_pass.filter(|_| e.pass_key == ss_materials::passes::pass_key("ss_water"));
+            let Some(pass) = water.or(if self.reflection { Pass::from_key_reflection(e.pass_key) } else { Pass::from_key(e.pass_key) }) else {
+                if std::env::var_os("SS_PASS_DEBUG").is_some() {
+                    eprintln!("pass key {:08x} not drawn", e.pass_key);
+                }
                 rep.not_drawn_pass += 1;
                 continue;
             };

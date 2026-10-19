@@ -104,6 +104,8 @@ pub struct Map {
 pub struct Placed<'a> {
     pub model: &'a Model,
     pub world: Mat,
+    /// `parent * layer`: what the model's local matrix is multiplied by.
+    pub parent: Mat,
 }
 
 impl Layer {
@@ -112,7 +114,7 @@ impl Layer {
         fn walk<'a>(ms: &'a [Model], parent: &Mat, out: &mut Vec<Placed<'a>>) {
             for m in ms {
                 let world = mul(&m.local, parent);
-                out.push(Placed { model: m, world });
+                out.push(Placed { model: m, world, parent: *parent });
                 walk(&m.children, &world, out);
             }
         }
