@@ -1,0 +1,443 @@
+"use strict";
+/* Split/Second data viewer: shell (routing, tree, search, hex, info). Previews live in previews.js. */
+const V = {
+  S: { ark: "", i: -1, tab: "", off: 0, sel: "", q: "", kind: "", grade: "", anon: "", scope: "", frames: "" },
+  meta: null, archives: [], previews: {}, dirEls: {}, listCtx: [], seq: 0,
+};
+const $ = (s, r = document) => r.querySelector(s);
+const PAGE = 4096;
+
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "text") e.textContent = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null) e.append(c);
+  return e;
+}
+V.h = h; V.$ = $;
+const fmtSize = n => n < 1024 ? n + " B" : n < 1 << 20 ? (n / 1024).toFixed(1) + " KB" : n < 1 << 30 ? (n / (1 << 20)).toFixed(1) + " MB" : (n / (1 << 30)).toFixed(2) + " GB";
+const hex = (n, w = 8) => n.toString(16).padStart(w, "0");
+V.fmtSize = fmtSize; V.hex = hex;
+
+V.api = async function (path, params, kind = "json", signal) {
+  const u = path + (params ? "?" + new URLSearchParams(params) : "");
+  const r = await fetch(u, { signal });
+  if (!r.ok) {
+    let m = r.statusText;
+    try { m = (await r.json()).error || m; } catch (e) { /* not json */ }
+    throw new Error(m);
+  }
+  return kind === "json" ? r.json() : r.arrayBuffer();
+};
+
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1600);
+}
+V.toast = toast;
+V.copy = async text => {
+  try { await navigator.clipboard.writeText(text); toast("Copied"); } catch (e) {
+    const ta = h("textarea", { style: "position:fixed;opacity:0" }); ta.value = text; document.body.append(ta); ta.select();
+    try { document.execCommand("copy"); toast("Copied"); } catch (e2) { toast("Copy failed"); } ta.remove();
+  }
+};
+
+/* ---- routing: the hash is the whole state -------------------------------------------------------------------- */
+function readHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const S = { ark: "", i: -1, tab: "", off: 0, sel: "", q: "", kind: "", grade: "", anon: "", scope: "", frames: "" };
+  for (const k of Object.keys(S)) if (p.has(k)) S[k] = p.get(k);
+  S.i = p.has("i") ? parseInt(p.get("i"), 10) : -1;
+  S.off = p.has("off") ? parseInt(p.get("off"), 10) || 0 : 0;
+  return S;
+}
+function writeHash(S) {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(S)) {
+    if (v === "" || v == null || (k === "i" && v < 0) || (k === "off" && !v)) continue;
+    p.set(k, v);
+  }
+  return "#" + p.toString();
+}
+V.go = function (patch, replace) {
+  const S = Object.assign({}, V.S, patch);
+  const hh = writeHash(S);
+  if (replace) { history.replaceState(null, "", hh); V.apply(); } else if (hh !== location.hash) location.hash = hh; else V.apply();
+};
+
+/* ---- start --------------------------------------------------------------------------------------------------- */
+V.start = async function () {
+  initTheme();
+  try {
+    const [arks, kinds] = await Promise.all([V.api("/api/archives"), V.api("/api/kinds")]);
+    V.archives = arks;
+    const ks = $("#kind"); kinds.forEach(k => ks.append(h("option", { value: k.kind, text: `${k.kind} (${k.count})` })));
+    const sc = $("#scope"); arks.forEach(a => sc.append(h("option", { value: a.id, text: a.label || a.id })));
+    buildStats(arks, kinds);
+    buildRoots();
+  } catch (e) { $("#tree").append(h("p", { class: "err", style: "padding:12px", text: "Cannot reach the server: " + e.message })); return; }
+  window.addEventListener("hashchange", () => V.apply());
+  wireUi();
+  V.apply();
+};
+
+function buildStats(arks, kinds) {
+  const real = arks.filter(a => !a.id.startsWith("@"));
+  const total = real.reduce((s, a) => s + a.entries, 0), named = real.reduce((s, a) => s + a.named, 0);
+  const st = $("#stats");
+  const card = (b, s, f) => h("button", { class: "stat", onclick: f }, h("b", { text: b }), h("span", { text: s }));
+  st.append(card(real.length, "archives", () => { }), card(total.toLocaleString(), "entries", () => { }),
+    card(named.toLocaleString(), "with a resolved name", () => { }),
+    card((total - named).toLocaleString(), "anonymous (show)", () => V.go({ anon: "1", q: "", i: -1, ark: "" })));
+  kinds.slice(0, 8).forEach(k => st.append(card(k.count.toLocaleString(), k.kind, () => V.go({ kind: k.kind, q: "", anon: "", i: -1, ark: "" }))));
+}
+
+/* ---- tree ---------------------------------------------------------------------------------------------------- */
+function buildRoots() {
+  const t = $("#tree"); t.textContent = "";
+  for (const a of V.archives) t.append(dirNode(a.id, "", a.label || a.id.split("/").pop(), a.entries, a.size));
+  t.addEventListener("keydown", treeKeys);
+}
+function dirNode(ark, dir, label, count, size) {
+  const key = ark + "|" + dir;
+  const kids = h("div", { class: "children", role: "group", hidden: true });
+  const tw = h("span", { class: "twisty", text: "▸" });
+  const node = h("div", { class: "node", role: "treeitem", tabindex: "-1", "aria-expanded": "false", "data-key": key },
+    tw, h("span", { class: "lbl", text: label, title: dir === "" ? ark : label }), h("span", { class: "cnt", text: dir === "" && size ? fmtSize(size) + " · " + count.toLocaleString() : count.toLocaleString() }));
+  const wrap = h("div", {}, node, kids);
+  const rec = { node, kids, wrap, loaded: false, open: false, ark, dir };
+  rec.toggle = async (force) => {
+    rec.open = force == null ? !rec.open : force;
+    node.setAttribute("aria-expanded", rec.open);
+    tw.textContent = rec.open ? "▾" : "▸"; kids.hidden = !rec.open;
+    if (rec.open && !rec.loaded) {
+      rec.loaded = true; kids.append(h("div", { class: "loading", text: "Loading…" }));
+      try {
+        const r = await V.api("/api/ls", { ark, dir });
+        kids.textContent = "";
+        r.dirs.forEach(d => kids.append(dirNode(ark, dir ? dir + "/" + d.name : d.name, d.name, d.count)));
+        r.files.forEach(f => kids.append(fileNode(ark, f)));
+        if (r.more) kids.append(h("div", { class: "muted more", text: `${r.more} more entries: use the search` }));
+      } catch (e) { rec.loaded = false; kids.textContent = ""; kids.append(h("div", { class: "err more", text: e.message })); }
+    }
+    return rec;
+  };
+  node.addEventListener("click", () => rec.toggle());
+  V.dirEls[key] = rec;
+  return wrap;
+}
+function fileNode(ark, f) {
+  const base = f.name ? f.name.split("/").pop() : f.hash;
+  const n = h("div", { class: "node file" + (f.name ? "" : " anon"), role: "treeitem", tabindex: "-1", "data-ark": ark, "data-i": f.i, title: f.name || f.hash },
+    h("span", { class: "twisty" }), h("span", { class: "lbl", text: base }), h("span", { class: "badge", text: f.kind }));
+  n.addEventListener("click", () => { document.body.classList.remove("menu-open"); V.go({ ark, i: f.i, off: 0, sel: "" }); });
+  return n;
+}
+function treeKeys(e) {
+  const vis = [...$("#tree").querySelectorAll(".node")].filter(n => !n.closest("[hidden]"));
+  const cur = document.activeElement.closest(".node"); if (!cur) return;
+  const k = vis.indexOf(cur);
+  if (e.key === "ArrowDown") { (vis[k + 1] || cur).focus(); e.preventDefault(); }
+  else if (e.key === "ArrowUp") { (vis[k - 1] || cur).focus(); e.preventDefault(); }
+  else if (e.key === "ArrowRight" && cur.dataset.key) { V.dirEls[cur.dataset.key].toggle(true); e.preventDefault(); }
+  else if (e.key === "ArrowLeft" && cur.dataset.key) { V.dirEls[cur.dataset.key].toggle(false); e.preventDefault(); }
+  else if (e.key === "Enter" || e.key === " ") { cur.click(); e.preventDefault(); }
+}
+async function reveal(ark, name) {
+  let rec = V.dirEls[ark + "|"]; if (!rec) return;
+  await rec.toggle(true);
+  const parts = name ? name.split("/") : ["_unnamed", "-"];
+  let dir = "";
+  for (const p of parts.slice(0, -1)) {
+    dir = dir ? dir + "/" + p : p;
+    const r = V.dirEls[ark + "|" + dir]; if (!r) break;
+    if (!r.open) await r.toggle(true); else if (!r.loaded) await r.toggle(true);
+  }
+}
+function markSelected() {
+  document.querySelectorAll('.node[aria-selected="true"]').forEach(n => n.removeAttribute("aria-selected"));
+  const n = document.querySelector(`.node[data-ark="${CSS.escape(V.S.ark)}"][data-i="${V.S.i}"]`);
+  if (n) { n.setAttribute("aria-selected", "true"); n.scrollIntoView({ block: "nearest" }); }
+}
+
+/* ---- search -------------------------------------------------------------------------------------------------- */
+const filtering = S => !!(S.q || S.kind || S.grade || S.anon);
+async function runSearch(more) {
+  const S = V.S, box = $("#results"), my = ++V.seq;
+  if (!more) { box.textContent = ""; V.listCtx = []; V.searchTotal = 0; }
+  const params = { q: S.q, kind: S.kind, grade: S.grade, anon: S.anon, ark: S.scope, limit: 200, offset: V.listCtx.length };
+  box.append(h("div", { class: "loading", id: "sload", text: "Searching…" }));
+  let r;
+  try { r = await V.api("/api/search", params); } catch (e) { if (my === V.seq) { $("#sload")?.remove(); box.append(h("p", { class: "err more", text: e.message })); } return; }
+  if (my !== V.seq) return;
+  $("#sload")?.remove();
+  V.searchTotal = r.total;
+  for (const x of r.hits) {
+    V.listCtx.push({ ark: x.ark, i: x.i });
+    const n = h("div", { class: "node res file" + (x.name ? "" : " anon"), role: "treeitem", tabindex: "-1", "data-ark": x.ark, "data-i": x.i },
+      h("span", { class: "lbl" }, x.name || x.hash || "?", h("small", { class: "sub", text: `${x.ark} · #${x.i} · ${fmtSize(x.size)}${x.name && x.hash ? " · " + x.hash : ""}` })),
+      h("span", { class: "badge", text: x.kind }));
+    n.addEventListener("click", () => { document.body.classList.remove("menu-open"); V.go({ ark: x.ark, i: x.i, off: 0, sel: "" }); });
+    box.append(n);
+  }
+  $("#sidehead").textContent = `${r.total.toLocaleString()} match${r.total === 1 ? "" : "es"}` + (r.total > V.listCtx.length ? ` · showing ${V.listCtx.length}` : "");
+  box.querySelector(".more.btn")?.remove();
+  if (r.total > V.listCtx.length) box.append(h("button", { class: "btn more", text: "Show more", onclick: () => runSearch(true) }));
+  box.onkeydown = treeKeys;
+  markSelected();
+}
+
+/* ---- apply: render the current hash --------------------------------------------------------------------------- */
+let lastSearchKey = "";
+V.apply = async function () {
+  const S = V.S = readHash();
+  $("#q").value = S.q; $("#kind").value = S.kind; $("#grade").value = S.grade; $("#anon").checked = !!S.anon; $("#scope").value = S.scope;
+  const f = filtering(S);
+  $("#results").hidden = !f; $("#tree").hidden = f;
+  if (f) {
+    const key = [S.q, S.kind, S.grade, S.anon, S.scope].join("|");
+    if (key !== lastSearchKey) { lastSearchKey = key; runSearch(false); } else markSelected();
+  } else { lastSearchKey = ""; $("#sidehead").textContent = `${V.archives.length} sources`; }
+  if (S.ark && S.i >= 0) await showEntry(); else { $("#entry").hidden = true; $("#welcome").hidden = false; document.title = "Split/Second Data Viewer"; }
+};
+
+async function showEntry() {
+  const S = V.S, my = ++V.eseq || (V.eseq = 1);
+  $("#welcome").hidden = true; $("#entry").hidden = false;
+  const panel = $("#panel");
+  if (!V.meta || V.meta.ark !== S.ark || V.meta.i !== S.i) {
+    panel.textContent = ""; panel.append(h("div", { class: "loading", text: "Loading…" }));
+    try { V.meta = await V.api("/api/entry", { ark: S.ark, i: S.i }); } catch (e) {
+      if (my !== V.eseq) return;
+      V.meta = null; $("#etitle").textContent = `${S.ark} #${S.i}`; $("#chips").textContent = ""; panel.textContent = "";
+      panel.append(h("p", { class: "err", text: "Cannot load this entry: " + e.message })); return;
+    }
+    if (my !== V.eseq) return;
+    if (!filtering(S) && V.dirEls[S.ark + "|"]) await reveal(S.ark, V.meta.name);
+  }
+  const m = V.meta;
+  const base = m.name ? m.name.split("/").pop() : (m.hash || "entry");
+  document.title = base + " · Split/Second Data Viewer";
+  $("#etitle").textContent = m.name || (m.hash ? `Anonymous ${m.hash}` : base);
+  $("#crumbs").textContent = `${m.ark} › #${m.i}`;
+  const chips = $("#chips"); chips.textContent = "";
+  chips.append(h("span", { class: "chip", text: m.kind }), h("span", { class: "chip", text: fmtSize(m.size) }), h("span", { class: "chip", text: m.method }));
+  if (m.hash) chips.append(h("span", { class: "chip", text: m.hash }));
+  chips.append(m.name ? h("span", { class: "chip good", text: m.grade ? "name grade " + m.grade : "name known" }) : h("span", { class: "chip anon", text: "anonymous" }));
+  const hasPrev = V.neighbour(-1), hasNext = V.neighbour(1);
+  $("#prev").disabled = !hasPrev; $("#next").disabled = !hasNext;
+  const tab = S.tab || (m.preview === "hex" ? "hex" : "preview");
+  document.querySelectorAll(".tabs button").forEach(b => { b.setAttribute("aria-selected", b.dataset.tab === tab); b.tabIndex = b.dataset.tab === tab ? 0 : -1; });
+  panel.setAttribute("aria-labelledby", "tab-" + tab);
+  markSelected();
+  const token = ++V.rtoken;
+  V.cleanup?.(); V.cleanup = null;
+  panel.textContent = "";
+  try {
+    if (tab === "hex") await renderHex(panel, m, token);
+    else if (tab === "info") renderInfo(panel, m);
+    else await renderPreview(panel, m, token);
+  } catch (e) { if (token === V.rtoken) panel.append(h("p", { class: "err", text: e.message })); }
+}
+V.rtoken = 0;
+V.alive = t => t === V.rtoken;
+
+async function renderPreview(panel, m, token) {
+  const fn = V.previews[m.preview];
+  if (!fn) {
+    panel.append(h("div", { class: "card" }, h("p", { text: `No visual preview for type "${m.kind}". The hex view shows the bytes` + (m.fields?.length ? " with the decoded header fields highlighted." : ".") }),
+      h("button", { class: "btn", onclick: () => V.go({ tab: "hex" }) }, "Open hex view")));
+    if (m.suggestions) renderSuggestions(panel, m);
+    return;
+  }
+  panel.append(h("div", { class: "loading", id: "pload", text: "Decoding…" }));
+  const holder = h("div");
+  try { await fn(holder, m, token); } catch (e) {
+    if (!V.alive(token)) return;
+    $("#pload")?.remove();
+    panel.append(h("div", { class: "card" }, h("p", { class: "err", text: "No preview: " + e.message }), h("button", { class: "btn", onclick: () => V.go({ tab: "hex" }) }, "Open hex view")));
+    if (m.suggestions) renderSuggestions(panel, m);
+    return;
+  }
+  if (!V.alive(token)) return;
+  $("#pload")?.remove();
+  panel.append(holder);
+  if (m.suggestions) renderSuggestions(panel, m);
+}
+function renderSuggestions(panel, m) {
+  panel.append(h("div", { class: "card" }, h("h3", { text: "Anonymous entry: clues" }), h("ul", {}, m.suggestions.map(s => h("li", { text: s })))));
+}
+
+/* ---- info ---------------------------------------------------------------------------------------------------- */
+function renderInfo(panel, m) {
+  const rows = [["Archive", m.ark], ["Index", "#" + m.i], ["Name", m.name || "(anonymous)"], ["Hash", m.hash || "-"], ["Type (signature)", m.kind],
+    ["Size", `${m.size.toLocaleString()} bytes (${fmtSize(m.size)})`], ["Stored", `${m.stored.toLocaleString()} bytes, ${m.method}`]];
+  if (m.offset_in_archive != null) rows.push(["Offset in archive", "0x" + m.offset_in_archive.toString(16)]);
+  if (m.grade) rows.push(["Name grade", `${m.grade}: ${m.grade_text || ""}`], ["Name group", m.group || "-"], ["Name method", m.name_method || "-"]);
+  panel.append(h("div", { class: "card" }, h("dl", { class: "kv" }, rows.flatMap(([k, v]) => [h("dt", { text: k }), h("dd", { text: v })]))));
+  const acts = h("div", { class: "tool" },
+    h("a", { class: "btn", href: `/api/raw?${new URLSearchParams({ ark: m.ark, i: m.i, all: 1 })}`, download: (m.name || m.hash || "entry").split("/").pop() }, "Download decoded bytes"),
+    h("button", { class: "btn", onclick: () => V.copy(location.href) }, "Copy link to this view"));
+  panel.append(acts);
+  if (m.also?.length) panel.append(h("div", { class: "card" }, h("h3", { text: "Same hash elsewhere" }),
+    h("ul", {}, m.also.map(a => h("li", {}, h("a", { href: writeHash({ ark: a.ark, i: a.i }), text: `${a.ark} #${a.i}${a.name ? " " + a.name : ""}` }))))));
+  if (m.suggestions) renderSuggestions(panel, m);
+  if (m.fields?.length) {
+    const t = h("table", { class: "t" }, h("tr", {}, ["Offset", "Bytes", "Field", "Value"].map(x => h("th", { text: x }))));
+    m.fields.forEach(f => t.append(h("tr", { class: "click", onclick: () => V.go({ tab: "hex", off: Math.floor(f.off / PAGE) * PAGE, sel: `${f.off}-${f.off + f.len}` }) },
+      h("td", { text: "0x" + f.off.toString(16) }), h("td", { text: f.len }), h("td", { text: f.label }), h("td", { text: fieldValue(f) }))));
+    panel.append(h("div", { class: "card" }, h("h3", { text: "Decoded fields" }), t));
+  }
+}
+const fieldValue = f => typeof f.value === "number" && /hash/.test(f.label) ? "0x" + hex(f.value) : String(f.value);
+
+/* ---- hex ----------------------------------------------------------------------------------------------------- */
+async function renderHex(panel, m, token) {
+  const S = V.S, total = m.size;
+  let off = Math.max(0, Math.min(S.off - (S.off % 16), Math.max(0, total - 1)));
+  const sel = S.sel ? S.sel.split("-").map(Number) : null;
+  if (sel && (sel[0] < off || sel[0] >= off + PAGE)) off = sel[0] - (sel[0] % PAGE);
+  const len = Math.min(PAGE, total - off);
+  const fields = (m.fields || []).map((f, k) => Object.assign({ c: k % 6 }, f));
+  const tool = h("div", { class: "tool" });
+  const goInput = h("input", { type: "text", id: "goto", size: "12", placeholder: "offset (0x…)", "aria-label": "Go to offset" });
+  const jump = () => {
+    const v = goInput.value.trim(); if (!v) return;
+    const n = v.toLowerCase().startsWith("0x") ? parseInt(v, 16) : /^[0-9]+$/.test(v) ? parseInt(v, 10) : parseInt(v, 16);
+    if (!Number.isFinite(n) || n < 0 || n >= Math.max(total, 1)) { toast("Offset out of range"); return; }
+    V.go({ off: n - (n % PAGE), sel: `${n}-${n + 1}` });
+  };
+  goInput.addEventListener("keydown", e => { if (e.key === "Enter") jump(); e.stopPropagation(); });
+  const pageBtn = (label, to, dis) => h("button", { class: "btn", disabled: dis, "aria-label": label, onclick: () => V.go({ off: to, sel: "" }) }, label);
+  tool.append(pageBtn("«", 0, off === 0), pageBtn("‹", Math.max(0, off - PAGE), off === 0), h("span", { class: "muted", text: `0x${hex(off)} – 0x${hex(off + len)} of 0x${hex(total)}` }),
+    pageBtn("›", off + PAGE, off + PAGE >= total), pageBtn("»", total - ((total - 1) % PAGE) - 1, off + PAGE >= total), goInput, h("button", { class: "btn", onclick: jump }, "Go"));
+  panel.append(tool);
+  if (total === 0) { panel.append(h("p", { class: "muted", text: "Empty entry." })); return; }
+  panel.append(h("div", { class: "loading", id: "hload", text: "Reading…" }));
+  const buf = new Uint8Array(await V.api("/api/raw", { ark: m.ark, i: m.i, off, len }, "buf"));
+  if (!V.alive(token)) return;
+  $("#hload")?.remove();
+  const fmap = new Int16Array(buf.length).fill(-1);
+  fields.forEach((f, k) => { for (let j = Math.max(f.off, off); j < Math.min(f.off + f.len, off + buf.length); j++) fmap[j - off] = k; });
+  const tbl = h("table", { class: "hex", "aria-label": "Hexadecimal dump" }), body = h("tbody");
+  for (let r = 0; r < buf.length; r += 16) {
+    const tr = h("tr", {}, h("td", { class: "off", text: hex(off + r) }));
+    for (let c = 0; c < 16; c++) {
+      if (c === 8) tr.append(h("td", { class: "gap" }));
+      const j = r + c;
+      tr.append(j < buf.length ? h("td", { class: "b" + (buf[j] === 0 ? " z" : "") + (fmap[j] >= 0 ? " f" + fields[fmap[j]].c : ""), "data-o": off + j, text: hex(buf[j], 2) }) : h("td"));
+    }
+    let asc = "";
+    for (let c = 0; c < 16 && r + c < buf.length; c++) { const v = buf[r + c]; asc += v >= 32 && v < 127 ? String.fromCharCode(v) : "."; }
+    tr.append(h("td", { class: "asc" }, ...[...asc].map((ch, c) => h("span", { class: "a" + (fmap[r + c] >= 0 ? " f" + fields[fmap[r + c]].c : ""), "data-o": off + r + c, text: ch }))));
+    body.append(tr);
+  }
+  tbl.append(body);
+  const wrap = h("div", { class: "hexwrap", tabindex: "0" }, tbl);
+  const info = h("div", { class: "selinfo", "aria-live": "polite" });
+  panel.append(wrap);
+  // legend: the fields that touch this page
+  const here = fields.filter(f => f.off < off + buf.length && f.off + f.len > off);
+  if (here.length) {
+    const lg = h("div", { class: "legend", role: "group", "aria-label": "Decoded fields on this page" });
+    here.slice(0, 60).forEach(f => lg.append(h("button", { class: "f" + f.c, title: `0x${f.off.toString(16)}, ${f.len} bytes`, onclick: () => setSel(f.off, f.off + f.len, true) }, `${f.label} = ${fieldValue(f)}`)));
+    if (here.length > 60) lg.append(h("span", { class: "muted", text: `+${here.length - 60} more in the Info tab` }));
+    panel.append(lg);
+  } else if (m.fields?.length) panel.append(h("p", { class: "muted", text: `${m.fields.length} decoded fields are on other pages (Info tab).` }));
+  panel.append(info);
+  const cells = new Map(); wrap.querySelectorAll("[data-o]").forEach(e => { const o = +e.dataset.o; (cells.get(o) || cells.set(o, []).get(o)).push(e); });
+  let a = -1, b = -1, anchor = -1;
+  function paint() {
+    wrap.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
+    if (a < 0) { info.textContent = "Click a byte; shift-click or drag to extend. Hover a legend entry to find its bytes."; return; }
+    for (let o = a; o < b; o++) cells.get(o)?.forEach(e => e.classList.add("sel"));
+    const s = a - off, n = Math.min(b, off + buf.length) - a, sl = buf.subarray(s, s + n);
+    const dv = new DataView(buf.buffer, buf.byteOffset + s, Math.min(8, buf.length - s));
+    const bits = [`offset 0x${a.toString(16)} (${a})`, `${b - a} byte${b - a === 1 ? "" : "s"}`];
+    if (dv.byteLength >= 1) bits.push("u8 " + dv.getUint8(0));
+    if (dv.byteLength >= 2) bits.push("u16 " + dv.getUint16(0, true));
+    if (dv.byteLength >= 4) bits.push("u32 " + dv.getUint32(0, true) + " (0x" + dv.getUint32(0, true).toString(16) + ")", "i32 " + dv.getInt32(0, true), "f32 " + +dv.getFloat32(0, true).toPrecision(7));
+    info.textContent = bits.join("  ·  ");
+    info.append(" ", h("button", { class: "btn", onclick: () => V.copy([...sl].map(x => hex(x, 2)).join(" ")) }, "Copy hex"),
+      " ", h("button", { class: "btn", onclick: () => V.copy([...sl].map(x => x >= 32 && x < 127 ? String.fromCharCode(x) : ".").join("")) }, "Copy text"),
+      " ", h("button", { class: "btn", onclick: () => V.copy(location.href) }, "Copy link"));
+  }
+  function setSel(x, y, scroll, push = true) {
+    a = x; b = y; paint();
+    if (scroll) cells.get(x)?.[0]?.scrollIntoView({ block: "center" });
+    history.replaceState(null, "", writeHash(Object.assign({}, V.S, { sel: `${x}-${y}`, off })));
+    V.S.sel = `${x}-${y}`;
+  }
+  let dragging = false;
+  wrap.addEventListener("pointerdown", e => {
+    const t = e.target.closest("[data-o]"); if (!t) return;
+    const o = +t.dataset.o;
+    if (e.shiftKey && anchor >= 0) setSel(Math.min(anchor, o), Math.max(anchor, o) + 1); else { anchor = o; setSel(o, o + 1); dragging = true; }
+  });
+  wrap.addEventListener("pointerover", e => { if (!dragging) return; const t = e.target.closest("[data-o]"); if (t) { const o = +t.dataset.o; setSel(Math.min(anchor, o), Math.max(anchor, o) + 1); } });
+  const stop = () => { dragging = false; };
+  window.addEventListener("pointerup", stop);
+  V.cleanup = () => window.removeEventListener("pointerup", stop);
+  if (sel) { anchor = sel[0]; setSel(sel[0], Math.max(sel[1], sel[0] + 1), true); } else paint();
+}
+
+/* ---- ui wiring ----------------------------------------------------------------------------------------------- */
+V.neighbour = function (d) {
+  const S = V.S;
+  if (V.listCtx.length && filtering(S)) { const k = V.listCtx.findIndex(x => x.ark === S.ark && x.i === S.i); const n = V.listCtx[k + d]; return k >= 0 && n ? n : null; }
+  const a = V.archives.find(x => x.id === S.ark); const i = S.i + d;
+  return a && i >= 0 && i < a.entries ? { ark: S.ark, i } : null;
+};
+V.step = function (d) { const n = V.neighbour(d); if (n) V.go({ ark: n.ark, i: n.i, off: 0, sel: "" }); };
+
+function wireUi() {
+  let t;
+  const fromForm = (replace = true) => V.go({ q: $("#q").value.trim(), kind: $("#kind").value, grade: $("#grade").value, anon: $("#anon").checked ? "1" : "", scope: $("#scope").value }, replace);
+  $("#q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => fromForm(true), 220); });
+  ["kind", "grade", "anon", "scope"].forEach(id => $("#" + id).addEventListener("change", () => fromForm(false)));
+  $("#searchform").addEventListener("submit", e => { e.preventDefault(); fromForm(false); });
+  document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => V.go({ tab: b.dataset.tab })));
+  $(".tabs").addEventListener("keydown", e => {
+    const bs = [...document.querySelectorAll(".tabs button")], k = bs.indexOf(document.activeElement);
+    if (k < 0 || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    const n = bs[(k + (e.key === "ArrowRight" ? 1 : bs.length - 1)) % bs.length]; n.focus(); n.click();
+  });
+  $("#prev").addEventListener("click", () => V.step(-1)); $("#next").addEventListener("click", () => V.step(1));
+  $("#theme").addEventListener("click", toggleTheme);
+  $("#help").addEventListener("click", () => $("#helpdlg").showModal());
+  $("#menu").addEventListener("click", () => { const o = document.body.classList.toggle("menu-open"); $("#menu").setAttribute("aria-expanded", o); });
+  $("#main").addEventListener("click", () => document.body.classList.remove("menu-open"));
+  document.addEventListener("keydown", e => {
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (e.key === "Escape") { if ($("#helpdlg").open) return; if (tag === "input") { $("#q").blur(); } else if (V.S.q) V.go({ q: "" }, true); return; }
+    if (tag === "input" || tag === "select" || tag === "textarea" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "/") { e.preventDefault(); $("#q").focus(); $("#q").select(); }
+    else if (e.key === "j" || (e.key === "ArrowRight" && e.target === document.body)) V.step(1);
+    else if (e.key === "k" || (e.key === "ArrowLeft" && e.target === document.body)) V.step(-1);
+    else if (e.key === "1") V.go({ tab: "preview" }); else if (e.key === "2") V.go({ tab: "hex" }); else if (e.key === "3") V.go({ tab: "info" });
+    else if (e.key === "t") toggleTheme();
+    else if (e.key === "?") $("#helpdlg").showModal();
+    else if (e.key === "g" && V.S.tab === "hex") { e.preventDefault(); $("#goto")?.focus(); }
+    else if (e.key === "[" && V.S.tab === "hex") V.go({ off: Math.max(0, V.S.off - PAGE), sel: "" });
+    else if (e.key === "]" && V.S.tab === "hex" && V.meta && V.S.off + PAGE < V.meta.size) V.go({ off: V.S.off + PAGE, sel: "" });
+  });
+}
+
+function initTheme() {
+  let t = null;
+  try { t = localStorage.getItem("ssv-theme"); } catch (e) { /* storage blocked */ }
+  t = new URLSearchParams(location.search).get("theme") || t;
+  if (t) document.documentElement.dataset.theme = t;
+}
+function toggleTheme() {
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  const t = dark ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("ssv-theme", t); } catch (e) { /* storage blocked */ }
+  V.onTheme?.();
+}

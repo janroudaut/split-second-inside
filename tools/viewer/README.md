@@ -1,0 +1,65 @@
+# Data viewer
+
+A local, read-only web viewer for the binary data of the original game: the `.ark` archives, their entries (named or anonymous), and the files of the install that are not archives.
+
+## Run
+
+```
+tools/viewer/run.sh            # or: python3 tools/viewer/serve.py [--port N]
+```
+
+Open <http://127.0.0.1:8137/>. The port is fixed (8137) unless `--port` is given. The server binds `127.0.0.1` only, answers only requests whose `Host` is `127.0.0.1` or `localhost`, and serves its own pages with a restrictive Content-Security-Policy. Stop it with Ctrl-C.
+
+The first start reads the table of the 42 archives and the first bytes of all 37,113 entries to sniff their type (about 10 seconds); the result is cached in `out/viewer/index-v3.json`.
+
+## Requirements
+
+- Python 3 standard library for the server.
+- `ssark/target/release/ssark-cat` (`cd ssark && cargo build --release`): decodes one entry without reading the whole archive.
+- `ss/target/release/examples/audio_wav` (`cd ss && cargo build --release -p ss-audio-formats --example audio_wav`): Layer II, FSB and Tonic to WAV. Without it the audio preview reports the missing build.
+- `ss/target/release/examples/bink_yuv` (`cargo build --release -p ss-gfx-formats --example bink_yuv`): Bink frames.
+- `numpy` for the model preview (through `tools/formats/r0108.py`); without it only that preview is unavailable.
+- A browser with WebGL for the 3D model preview. No library is loaded: the pages are plain JavaScript, no network is used at run time.
+
+The game folder is `/mnt/c/Program Files (x86)/Disney Interactive Studios/Split Second`; override it with `SS_GAME`. Saves are looked up under `/mnt/c/Users/*/Documents/Disney Interactive Studios/Split Second` (override: `SS_SAVES`).
+
+## Read-only guarantees
+
+Nothing is written under the install. Every write goes to `out/viewer/` (gitignored): `index-v3.json`, `dec/` (entries decoded for the command-line decoders), `yuv/` (decoded Bink frames). Deleting that folder is always safe. Password fields of a save are masked.
+
+## Layout
+
+| File | Role |
+|---|---|
+| `serve.py` | HTTP server and JSON / binary API |
+| `arkindex.py` | archive tables, name resolution from `analysis/ark-names.tsv` and the archive's own name table, type sniffing, header field maps, hints for anonymous entries |
+| `static/app.js` | routing (the URL hash is the whole state), tree, search, hex view, info tab |
+| `static/previews.js` | text, DDS textures (decoded in JavaScript), WebGL model, audio, Bink, lane map, save tree |
+| `static/style.css` | CSS tokens, light and dark themes, responsive layout |
+
+## API
+
+All routes are `GET`. `ark` is an archive id relative to `data/` (`resident.ark`, `environments/levels/docks.ark`), `@install` (non-archive files of the install) or `@saves`; `i` is the entry index in table order.
+
+| Route | Returns |
+|---|---|
+| `/api/archives`, `/api/kinds` | sources with counts; sniffed types with counts |
+| `/api/ls?ark&dir` | directories and files under a path |
+| `/api/search?q&kind&grade&anon&ark&limit&offset` | matches on name or hash |
+| `/api/entry?ark&i` | name, hash, type, sizes, method, grade, decoded header fields, hints |
+| `/api/raw?ark&i&off&len` (`all=1`) | bytes of the decoded entry |
+| `/api/text`, `/api/tex`, `/api/mesh`, `/api/lip`, `/api/sav` | JSON for the previews |
+| `/api/audio`, `/api/wav?id` | sound list; WAV bytes |
+| `/api/video`, `/api/frames?start&count&max` | Bink header; YUV 4:2:0 frames |
+
+## URLs
+
+Every view has its own URL, for example `#ark=resident.ark&i=6&tab=hex&off=0&sel=16-20` (entry 6, hex tab, bytes 16 to 20 selected). Search state is in the same hash (`q`, `kind`, `grade`, `anon`, `scope`), so the browser's back and forward buttons walk through the views.
+
+## Keys
+
+`/` search, `j` / `k` next / previous entry, `1` `2` `3` tabs, `g` go to a hex offset, `[` `]` hex pages, `t` theme, `?` help.
+
+## Check
+
+`python3 specs/checks/check_viewer.py` starts the server on a free port, calls the API on known entries, and stops it. See `docs/50-data-viewer.md`.

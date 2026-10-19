@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split/Second Data Viewer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23d9480f'/%3E%3Cpath d='M4 5h8M4 8h8M4 11h5' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <button id="menu" class="icon only-narrow" aria-label="Toggle archive tree" aria-expanded="false" aria-controls="side">&#9776;</button>
+  <h1>Split/Second <span>data viewer</span></h1>
+  <form id="searchform" role="search" class="search">
+    <input id="q" type="search" placeholder="Search name or hash  ( / )" aria-label="Search entries by name or hash" autocomplete="off" spellcheck="false">
+    <select id="kind" aria-label="Filter by type"><option value="">all types</option></select>
+    <select id="grade" aria-label="Filter by name grade">
+      <option value="">any grade</option><option value="A">A exe/rule</option><option value="B">B derived</option><option value="C">C template</option><option value="L">L legacy</option><option value="T">T table</option>
+    </select>
+    <label class="chk"><input id="anon" type="checkbox"> anonymous only</label>
+    <select id="scope" aria-label="Search scope"><option value="">all archives</option></select>
+  </form>
+  <button id="help" class="icon" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+  <button id="theme" class="icon" aria-label="Toggle light or dark theme" title="Theme (t)">&#9680;</button>
+</header>
+<div class="layout">
+  <nav id="side" aria-label="Archives and entries">
+    <div id="sidehead" class="sidehead"></div>
+    <div id="tree" role="tree" aria-label="Archive tree"></div>
+    <div id="results" hidden></div>
+  </nav>
+  <main id="main" tabindex="-1">
+    <div id="welcome">
+      <h2>Explore the original data</h2>
+      <p>Pick an archive on the left, or search by name or hash. Everything is read-only and served from this machine only.</p>
+      <div id="stats" class="stats"></div>
+    </div>
+    <div id="entry" hidden>
+      <div class="entryhead">
+        <div class="crumbs" id="crumbs"></div>
+        <div class="entrytitle">
+          <h2 id="etitle"></h2>
+          <div class="nav">
+            <button id="prev" class="btn" aria-label="Previous entry" title="Previous (k / Left)">&#8592;</button>
+            <button id="next" class="btn" aria-label="Next entry" title="Next (j / Right)">&#8594;</button>
+          </div>
+        </div>
+        <div id="chips" class="chips"></div>
+        <div class="tabs" role="tablist" aria-label="Views">
+          <button role="tab" id="tab-preview" data-tab="preview">Preview</button>
+          <button role="tab" id="tab-hex" data-tab="hex">Hex</button>
+          <button role="tab" id="tab-info" data-tab="info">Info</button>
+        </div>
+      </div>
+      <section id="panel" role="tabpanel" aria-live="polite"></section>
+    </div>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="helpdlg">
+  <h2>Keyboard shortcuts</h2>
+  <table>
+    <tr><td><kbd>/</kbd></td><td>focus search</td></tr>
+    <tr><td><kbd>j</kbd> <kbd>k</kbd></td><td>next / previous entry in the list</td></tr>
+    <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Preview / Hex / Info</td></tr>
+    <tr><td><kbd>g</kbd></td><td>go to hex offset</td></tr>
+    <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>previous / next hex page</td></tr>
+    <tr><td><kbd>t</kbd></td><td>toggle theme</td></tr>
+    <tr><td><kbd>Alt</kbd>+<kbd>&larr;</kbd> <kbd>&rarr;</kbd></td><td>browser history (every view has its own URL)</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>close this box, clear search</td></tr>
+  </table>
+  <form method="dialog"><button class="btn">Close</button></form>
+</dialog>
+<script src="app.js"></script>
+<script src="previews.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>
