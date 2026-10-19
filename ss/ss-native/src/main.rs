@@ -55,6 +55,9 @@ struct Host {
     game: Option<Game>,
     /// Front-end menus (`--menu`) until a race is picked.
     menu: Option<ss_sandbox::menu::MenuLayer>,
+    /// The sounds of the menu keys (`--menu`): the event bank only, no level.
+    #[cfg(all(windows, feature = "audio"))]
+    menu_audio: Option<audio::NativeAudio>,
     /// `resident.ark`, kept open for the 3D layers of the menu.
     resident: Option<crate::sandbox::FileArk>,
     frame_at: Instant,
@@ -104,6 +107,13 @@ impl DisplayHost for Host {
         self.ticks += u64::from(ticks);
         if let Some(m) = &mut self.menu {
             m.menu.update(f64::from(ticks) / 60.0);
+            #[cfg(all(windows, feature = "audio"))]
+            {
+                let sounds = m.menu.take_sounds();
+                if let Some(a) = &mut self.menu_audio {
+                    sounds.into_iter().for_each(|p| a.play_event(p));
+                }
+            }
             if let Some(sel) = m.menu.selection() {
                 let options = ss_sandbox::Options { level: sel.track, car: sel.car, race: true, ..self.sandbox.options() };
                 match load_game(&self.sandbox, &self.renderer, &options) {
@@ -234,7 +244,7 @@ fn load_game(sb: &sandbox::Args, renderer: &Renderer, options: &ss_sandbox::Opti
     #[cfg(all(windows, feature = "audio"))]
     let audio = sb.game_dir().ok().and_then(|d| {
         let names = audio::pp_names(visual.powerplay.as_ref());
-        audio::NativeAudio::open(&d, &options.level, sb.music_track.unwrap_or(1), Some(ss_sandbox::audio::Feeder::new(&a, &options.car)), Some(ss_sandbox::audio::event_bank(a.resident)), &names).map_err(|e| eprintln!("no sound: {e}")).ok()
+        audio::NativeAudio::open(&d, &options.level, sb.music_track.unwrap_or(1), Some(ss_sandbox::audio::Feeder::new(&a, &options.car).with_level(&a, &options.level)), Some(ss_sandbox::audio::event_bank(a.resident)), &names).map_err(|e| eprintln!("no sound: {e}")).ok()
     });
     #[cfg(all(windows, feature = "audio"))]
     if let Some(au) = &audio {
@@ -400,7 +410,9 @@ impl ApplicationHandler for App {
             input.push(PadEvent::Connected(KEYBOARD_PAD));
         }
         let router = std::mem::replace(&mut self.router, pads::PadRouter::new(Default::default()));
-        self.host = Some(Host { game, menu, resident: resident_ark, frame_at: Instant::now(), career: None, router, env, sandbox: self.sandbox.clone(), renderer, gilrs, input, state: InputState::default(), ticks: 0, pad_debug: self.sandbox.pad_debug.then(Instant::now) });
+        #[cfg(all(windows, feature = "audio"))]
+        let menu_audio = if menu.is_some() { self.sandbox.game_dir().ok().and_then(|d| self.sandbox.resident().ok().and_then(|r| audio::NativeAudio::open(&d, "downtown", 1, None, Some(ss_sandbox::audio::event_bank(&r)), &[]).map_err(|e| eprintln!("no menu sound: {e}")).ok())).map(|mut a| { a.menu_only(); a }) } else { None };
+        self.host = Some(Host { game, menu, #[cfg(all(windows, feature = "audio"))] menu_audio, resident: resident_ark, frame_at: Instant::now(), career: None, router, env, sandbox: self.sandbox.clone(), renderer, gilrs, input, state: InputState::default(), ticks: 0, pad_debug: self.sandbox.pad_debug.then(Instant::now) });
         self.t0 = Instant::now();
         window.request_redraw();
         self.window = Some(window);

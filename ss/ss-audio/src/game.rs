@@ -126,7 +126,11 @@ pub struct GameAudio {
     /// The shipped collision, scrape and landing events (docs/42 section 7); without it the stand-in thumps play.
     events: Option<EventBank>,
     carfx: CarAudio,
+    event_ids: HashMap<u32, &'static str>,
     scrape: Option<ScrapeVoices>,
+    tyres: [Option<EventLoop>; 2],
+    ai_rolls: Vec<Option<EventLoop>>,
+    ai_was: Vec<bool>,
     pub event_log: Option<Vec<EventLogEntry>>,
 }
 
@@ -161,6 +165,15 @@ struct GrainLink {
     driven: bool,
 }
 
+/// A running looped event: the voices of its recordings.
+struct EventLoop {
+    path: String,
+    voices: HashMap<(String, usize), VoiceId>,
+}
+
+/// Event surface ids of the tyre table `0xd42a64` (0 means no event).
+const TYRE_SURFACES: [&str; 5] = ["", "Tarmac", "Gravel", "Sand", "Water"];
+
 const MASTER: f32 = 0.8;
 
 impl GameAudio {
@@ -182,7 +195,11 @@ impl GameAudio {
             variant: 0,
             events: None,
             carfx: CarAudio::default(),
+            event_ids: crate::world::known_paths().map(|p| (crate::feed::name_id(p), p)).collect(),
             scrape: None,
+            tyres: [None, None],
+            ai_rolls: Vec::new(),
+            ai_was: Vec::new(),
             event_log: None,
         };
         g.start_loops();
@@ -237,6 +254,13 @@ impl GameAudio {
                 let id = m.play(s.variants[0].0.clone(), VoiceParams { gain, pan: 0.0, pitch: 1.0 }, true);
                 self.voices.insert(sfx, id);
             }
+        }
+    }
+
+    /// Stops the engine, wind, skid and ambience loops: a director used for one-shots only (the menu).
+    pub fn stop_loops(&mut self) {
+        if let Ok(mut m) = self.mixer.lock() {
+            self.voices.drain().for_each(|(_, id)| m.stop(id));
         }
     }
 
@@ -341,6 +365,110 @@ impl GameAudio {
         }
     }
 
+    /// The tyre events of the two sides (`0x85bab0`): the event of a side's surface runs while the car is on it and its five parameters follow the
+    /// wheels; a new surface stops the old event and starts the new one.
+    fn update_tyres(&mut self, f: &Feed) {
+        for side in 0..2 {
+            let t = f.tyres[side];
+            let want = TYRE_SURFACES.get(t.surface as usize).filter(|s| !s.is_empty()).map(|s| format!("Surface/{s}/Tyre_{}", ["Left", "Right"][side]));
+            let params = [("Peel", t.peel), ("Skid", t.skid), ("WheelSpin", t.wheelspin), ("Speed", t.speed), ("Lockup", t.lockup)];
+            let mut slot = self.tyres[side].take();
+            self.drive_loop(f, &mut slot, want, &params, f.car_pos, 1.0, t.skid);
+            self.tyres[side] = slot;
+        }
+    }
+
+    /// The AI cars' crash and roll events (`0x83f030`): when a car starts rolling, `AI_CAR/CRASH` plays once and `AI_CAR/ROLL` loops with
+    /// `rollspeed` = half the sum of the absolute velocity components; the `_TAKEDOWN` pair is used for a car taken down by the player.
+    fn update_ai_cars(&mut self, f: &Feed) {
+        self.ai_rolls.resize_with(f.ai_cars.len(), || None);
+        self.ai_was.resize(f.ai_cars.len(), false);
+        for (k, c) in f.ai_cars.iter().enumerate() {
+            let suffix = if c.takedown { "_TAKEDOWN" } else { "" };
+            if c.rolling && !self.ai_was[k] {
+                self.play_event(f, &format!("GenericPowerPlays/AI_CAR/CRASH{suffix}"), 0.0, 1.0, c.pos, None);
+            }
+            self.ai_was[k] = c.rolling;
+            let want = c.rolling.then(|| format!("GenericPowerPlays/AI_CAR/ROLL{suffix}"));
+            let mut slot = self.ai_rolls[k].take();
+            self.drive_loop(f, &mut slot, want, &[("rollspeed", c.speed_sum * 0.5)], c.pos, 1.0, c.speed_sum);
+            self.ai_rolls[k] = slot;
+        }
+    }
+
+    /// One looped event: `want` names the event that should run (stopping a different one), its voices follow the parameters `params` each tick.
+    #[allow(clippy::too_many_arguments)]
+    fn drive_loop(&mut self, f: &Feed, slot: &mut Option<EventLoop>, want: Option<String>, params: &[(&str, f32)], pos: [f32; 3], gain: f32, log_size: f32) {
+        let Some(bank) = self.events.as_mut() else { return };
+        if slot.as_ref().map(|l| &l.path) != want.as_ref() {
+            if let (Some(old), Ok(mut m)) = (slot.take(), self.mixer.lock()) {
+                old.voices.values().for_each(|&id| m.stop(id));
+            }
+            *slot = want.map(|path| EventLoop { path, voices: HashMap::new() });
+        }
+        let Some(l) = slot.as_mut() else { return };
+        let min_max = bank.plan(&l.path).map_or((1.0, 10000.0), |p| (p.min_distance, p.max_distance));
+        let sp = spatialize(&f.listener, &Emitter { pos, vel: [0.0; 3], inner_radius: min_max.0, outer_radius: min_max.1 }, 0.0);
+        let mut live = Vec::new();
+        let mut entry = EventLogEntry { tick: self.stats.updates, path: format!("{}#tick", l.path), size: log_size, shots: Vec::new() };
+        for (shot, clip) in bank.start_fixed(&l.path, params) {
+            let key = (shot.wave.bank.clone(), shot.wave.index);
+            let p = VoiceParams { gain: shot.gain * gain * sp.gain, pan: sp.pan, pitch: shot.pitch };
+            entry.shots.push((shot.wave.bank.clone(), shot.wave.index, shot.wave.file.clone(), p.gain, p.pitch, p.pan));
+            let Ok(mut m) = self.mixer.lock() else { return };
+            match l.voices.get(&key) {
+                Some(&id) => m.set(id, p),
+                None => {
+                    let id = m.play(clip, p, true);
+                    l.voices.insert(key.clone(), id);
+                }
+            }
+            live.push(key);
+        }
+        if let Ok(mut m) = self.mixer.lock() {
+            for (k, &id) in &l.voices {
+                if !live.contains(k) {
+                    m.set(id, VoiceParams { gain: 0.0, pan: 0.0, pitch: 1.0 });
+                }
+            }
+        }
+        if let Some(log) = self.event_log.as_mut() {
+            log.push(entry);
+        }
+    }
+
+    /// Starts the FMOD event `path` once: its single parameter (if any) at `param`, at `pos` with the 3D law `radii` or, without radii, flat in the mix.
+    /// Returns the recordings started.
+    pub fn play_event(&mut self, f: &Feed, path: &str, param: f32, volume: f32, pos: [f32; 3], radii: Option<(f32, f32)>) -> usize {
+        let Some(bank) = self.events.as_mut() else { return 0 };
+        let name = bank.plan(path).and_then(|p| p.params.first().map(|q| q.name.clone()));
+        let params: Vec<(&str, f32)> = name.iter().map(|n| (n.as_str(), param)).collect();
+        let mut entry = EventLogEntry { tick: self.stats.updates, path: path.to_owned(), size: param, shots: Vec::new() };
+        let mut started = Vec::new();
+        for (shot, clip) in bank.start(path, &params) {
+            let sp = match radii {
+                Some((inner, outer)) => spatialize(&f.listener, &Emitter { pos, vel: [0.0; 3], inner_radius: inner, outer_radius: outer }, 0.0),
+                None => crate::spatial::Spatial { gain: 1.0, pan: 0.0, doppler: 1.0 },
+            };
+            let p = VoiceParams { gain: shot.gain * volume * sp.gain, pan: sp.pan, pitch: shot.pitch * sp.doppler };
+            entry.shots.push((shot.wave.bank.clone(), shot.wave.index, shot.wave.file.clone(), p.gain, p.pitch, p.pan));
+            started.push((clip, p));
+        }
+        let n = started.len();
+        if let Ok(mut m) = self.mixer.lock() {
+            for (clip, p) in started {
+                m.play(clip, p, false);
+            }
+        }
+        if n > 0 {
+            self.count(&format!("event_{}", path.rsplit('/').next().unwrap_or(path).to_ascii_lowercase()));
+        }
+        if let Some(log) = self.event_log.as_mut() {
+            log.push(entry);
+        }
+        n
+    }
+
     /// One tick: loops follow the vehicle state, one-shots fire on the edges and events of the feed.
     pub fn update(&mut self, f: &Feed) {
         self.stats.updates += 1;
@@ -357,16 +485,18 @@ impl GameAudio {
                 if let Some(st) = self.state.as_mut() {
                     use crate::state::update::Input;
                     let silent = !f.racing && f.countdown.is_none();
+                    let slip = f.tyres[0].wheelspin.max(f.tyres[1].wheelspin).clamp(0.0, 1.0);
+                    let grip = (1.0 - slip) * (0.5 * (f.tyres[0].grip + f.tyres[1].grip)) + slip * 0.5;
                     let input = Input {
                         camera: f.camera as u32,
                         gas: f.gas,
                         brake: f.brake,
                         steer: f.steer,
                         speed_mph: f.speed_mph.abs(),
-                        slip: f.skid,
+                        slip,
+                        grip,
                         f14: f.wheel_min,
                         f18: f.wheel_max,
-                        grip: 1.0 - 0.5 * f.skid,
                         reverse: f.reverse as u8 as f32,
                         silent,
                         ..Input::default()
@@ -419,7 +549,7 @@ impl GameAudio {
         for (sfx, p) in [
             (Sfx::Engine, VoiceParams { gain: eg * 0.55, pan: 0.0, pitch: ep }),
             (Sfx::Wind, VoiceParams { gain: wind * 0.5, pan: 0.0, pitch: 0.8 + mph / 250.0 }),
-            (Sfx::Skid, VoiceParams { gain: skid * 0.6, pan: 0.0, pitch: 0.85 + 0.3 * f.skid.clamp(0.0, 1.0) }),
+            (Sfx::Skid, VoiceParams { gain: if self.events.as_ref().is_some_and(|b| b.has_event("Surface/Tarmac/Tyre_Left")) { 0.0 } else { skid * 0.6 }, pan: 0.0, pitch: 0.85 + 0.3 * f.skid.clamp(0.0, 1.0) }),
         ] {
             if let Some(id) = self.voices.get(&sfx) {
                 m.set(*id, p);
@@ -443,7 +573,14 @@ impl GameAudio {
         }
         self.music.update(&mut m, f);
         drop(m);
+        for e in &f.events {
+            if let Some(&path) = self.event_ids.get(&e.path_id) {
+                self.play_event(f, path, e.param, e.volume, e.pos, (e.outer > 0.0).then_some((e.inner, e.outer)));
+            }
+        }
         self.update_scrape(f);
+        self.update_tyres(f);
+        self.update_ai_cars(f);
     }
 }
 

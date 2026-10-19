@@ -19,4 +19,6 @@ pub mod spatial;
 pub mod state;
 pub mod synth;
 pub mod tonic_dsp;
+pub mod tyre;
+pub mod world;
 pub mod wav;

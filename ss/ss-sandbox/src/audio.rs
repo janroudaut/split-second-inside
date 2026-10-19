@@ -30,11 +30,14 @@ pub struct Feeder {
     pub tonic: Option<TonicFile>,
     pub tuning: Tuning,
     slot: ss_audio::state::slot::Slot,
+    swooshes: ss_audio::world::SwooshTracker,
     prev_vel: Option<[f32; 3]>,
     airborne: u32,
     /// Which engine files fed the gear table, for the report.
     pub sources: Vec<String>,
     last_vy: f32,
+    ai_touching: Vec<bool>,
+    wheel_recs: [ss_audio::tyre::Rec; 4],
 }
 
 /// FMOD projects of `resident.ark` the director plays events from (`audio/release/<dir>/<project>.fev` and `.fsb`, docs/42 section 7): car collisions
@@ -116,6 +119,9 @@ fn wheel_mph(spin: f32, extra_spin: f32) -> f32 {
     (spin + extra_spin) * 2.2374146
 }
 
+/// Centre distance below which an opponent counts as touching the player's car **[inf]** (a car is about 4.5 m by 2 m).
+const CAR_CONTACT_M: f32 = 3.0;
+
 impl Feeder {
     pub fn new(a: &Archives, car: &str) -> Feeder {
         Feeder::with_layout(a, car, false)
@@ -128,7 +134,7 @@ impl Feeder {
         let table = GearTable::from_settings(get).unwrap_or_else(fallback_table);
         let tuning = Tuning::from_settings(get);
         let slot = ss_audio::state::slot::Slot::parse(get);
-        Feeder { model: EngineModel::new(table), tonic: tonic_file(a, car, split_screen), tuning, slot, prev_vel: None, airborne: 0, sources, last_vy: 0.0 }
+        Feeder { model: EngineModel::new(table), tonic: tonic_file(a, car, split_screen), tuning, slot, swooshes: Default::default(), ai_touching: Vec::new(), wheel_recs: Default::default(), prev_vel: None, airborne: 0, sources, last_vy: 0.0 }
     }
 
     /// The granular engine of the car at `out_rate`, or `None` (no bank, unreadable bank) so that the caller keeps the stand-in.
@@ -139,9 +145,87 @@ impl Feeder {
         Some(e)
     }
 
+    /// Loads the level's swoosh boxes (`audio/locales/<level>/<level>_audio_swooshes.xml`); the car then starts their events when it passes them.
+    pub fn with_level(mut self, a: &Archives, level: &str) -> Feeder {
+        let xml = entry(a.resident, &format!("audio/locales/{level}/{level}_audio_swooshes.xml")).map(|b| b.iter().map(|&c| c as char).collect::<String>());
+        self.swooshes = ss_audio::world::SwooshTracker::new(xml.map(|x| ss_audio::world::parse_swooshes(&x)).unwrap_or_default());
+        self
+    }
+
     /// The state engine of the car (docs/42 section 8) for [`ss_audio::game::GameAudio::use_state_engine`].
     pub fn state_engine(&self) -> ss_audio::state::update::Engine {
         ss_audio::state::update::Engine::new(self.slot.clone())
+    }
+
+    /// The tyre sound state of the two sides (`0x8ceba0` per wheel, then the left pair 0/2 and the right pair 1/3 of `0x4bc300`). **[inf]** the
+    /// vehicle fields behind the ratio and the speed arguments are not traced: ratio 1, speed term 0; the `Speed` parameter is the car's speed.
+    fn tyres(&mut self, s: &Session) -> [ss_audio::feed::Tyre; 2] {
+        use ss_audio::tyre::{side, Args, WheelIn};
+        let v = &s.sim.car.sim;
+        let mph = s.last.as_ref().map_or(0.0, |t| t.report.speed_mph);
+        for (k, w) in v.wheels.iter().enumerate() {
+            let input = WheelIn { spin: w.spin, slip_ratio: w.slip_ratio, slip_speed: w.slip_speed, lateral_speed: w.lateral_speed, extra_spin: w.extra_spin, saturated: w.saturated, grounded: w.grounded, radius: 1.0 };
+            self.wheel_recs[k].update(&input, &Args { a3: 1.0, a4: 1.0, a5: 0.0, dt: ss_game::clock::STEP, quiet: false, a8: mph });
+        }
+        let surface = |wheel: usize| -> u8 {
+            match v.susp.surface[wheel] {
+                4 => 4,
+                0xc | 0xa => 2,
+                0xb | 8 => 3,
+                _ => 1,
+            }
+        };
+        let make = |a: usize, b: usize| {
+            let sd = side(&self.wheel_recs[a], &self.wheel_recs[b]);
+            ss_audio::feed::Tyre { surface: surface(a), peel: sd.peel, skid: sd.skid, wheelspin: sd.wheelspin, lockup: sd.lockup, speed: mph.abs().min(150.0), grip: sd.grip }
+        };
+        [make(0, 2), make(1, 3)]
+    }
+
+    /// [inf] The AI cars that lie on their side or roof (the up axis tilted past 53 degrees) count as rolling; the slice has no take-downs.
+    fn ai_fx(s: &Session) -> Vec<ss_audio::feed::AiFx> {
+        let Some(ai) = s.sim.ai.as_ref() else { return Vec::new() };
+        let w = &s.sim.level.world;
+        ai.cars
+            .iter()
+            .map(|c| {
+                let b = w.body(c.car.body);
+                let up = b.tf.rot.rotate(ss_physics::v3(0.0, 1.0, 0.0)).y;
+                ss_audio::feed::AiFx { rolling: up < 0.6, takedown: false, pos: [b.tf.pos.x, b.tf.pos.y, b.tf.pos.z], speed_sum: b.lin_vel.x.abs() + b.lin_vel.y.abs() + b.lin_vel.z.abs() }
+            })
+            .collect()
+    }
+
+    /// [inf] The slice has no car-car contacts (the bodies pass through each other), so the class-1 contact of the original's audio controller is
+    /// made from the opponents: one `CarHit` when an opponent's centre comes within [`CAR_CONTACT_M`] of the player's, closing speed and tangential
+    /// speed taken from the relative velocity along and across the line between the centres; it re-arms beyond twice that distance.
+    fn car_contacts(&mut self, s: &Session) -> Vec<Impact> {
+        let Some(ai) = s.sim.ai.as_ref() else { return Vec::new() };
+        let w = &s.sim.level.world;
+        let me = w.body(s.sim.car.body);
+        self.ai_touching.resize(ai.cars.len(), false);
+        let mut out = Vec::new();
+        for (c, touching) in ai.cars.iter().zip(self.ai_touching.iter_mut()) {
+            let other = w.body(c.car.body);
+            let d = other.tf.pos - me.tf.pos;
+            let dist = d.len();
+            if *touching {
+                *touching = dist < 2.0 * CAR_CONTACT_M;
+            } else if dist < CAR_CONTACT_M {
+                *touching = true;
+                let n = d * (1.0 / dist.max(1e-3));
+                let rel = me.lin_vel - other.lin_vel;
+                let closing = rel.dot(n);
+                let across = (rel - n * closing).len();
+                let [x, y, z, w_] = s.last.as_ref().map_or([0.0, 0.0, 0.0, 1.0], |t| t.rot);
+                let right = [1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y + z * w_), 2.0 * (x * z - y * w_)];
+                let pan = -(n.x * right[0] + n.y * right[1] + n.z * right[2]);
+                if closing > 0.0 {
+                    out.push(Impact { kind: ImpactKind::CarHit, strength: closing, slip: across, pan: pan.clamp(-1.0, 1.0) });
+                }
+            }
+        }
+        out
     }
 
     /// `throttle` is the driver's input of this tick; `cues` are the powerplay audio entries started since the last feed.
@@ -169,9 +253,11 @@ impl Feeder {
                 let along = p[0] * n[0] + p[1] * n[1] + p[2] * n[2];
                 let t = [p[0] - along * n[0], p[1] - along * n[1], p[2] - along * n[2]];
                 let slip = (t[0] * t[0] + t[1] * t[1] + t[2] * t[2]).sqrt();
-                impacts.push(Impact { kind: ImpactKind::Hit, strength: mag, slip, pan: pan.clamp(-1.0, 1.0) });
+                let kind = ImpactKind::Hit;
+                impacts.push(Impact { kind, strength: mag, slip, pan: pan.clamp(-1.0, 1.0) });
             }
         }
+        impacts.extend(self.car_contacts(s));
         self.airborne = if r.wheels_on_ground == 0 { self.airborne + 1 } else { 0 };
         self.last_vy = vel[1];
         self.prev_vel = Some(vel);
@@ -207,6 +293,8 @@ impl Feeder {
             brake: sim.car.sim.input.p18,
             steer: sim.car.sim.input.steer,
             reverse: r.forward_mph < -1.0,
+            tyres: self.tyres(s),
+            ai_cars: Self::ai_fx(s),
             wheel_min: sim.car.sim.wheels.iter().map(|w| wheel_mph(w.spin, w.extra_spin)).fold(200.0, f32::min),
             wheel_max: sim.car.sim.wheels.iter().map(|w| wheel_mph(w.spin, w.extra_spin)).fold(0.0, f32::max),
             camera: match s.chase.kind {
@@ -216,6 +304,7 @@ impl Feeder {
             },
             impacts,
             cues,
+            events: self.swooshes.update([t.origin.x, t.origin.y, t.origin.z], r.speed_mph * 0.44704),
         })
     }
 }

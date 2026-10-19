@@ -314,6 +314,16 @@ impl NativeAudio {
         self.game.update(f);
     }
 
+    /// Keeps only the one-shots of the event bank (the menu has no ambience).
+    pub fn menu_only(&mut self) {
+        self.game.stop_loops();
+    }
+
+    /// A flat one-shot of the event bank (the menu sounds).
+    pub fn play_event(&mut self, path: &str) {
+        self.game.play_event(&Feed::default(), path, 0.0, 1.0, [0.0; 3], None);
+    }
+
     /// Measured facts of the run so far, one per line.
     pub fn report(&self) -> Vec<String> {
         let s = &self.backend.stats;

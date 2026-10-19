@@ -38,6 +38,8 @@ pub struct Menu {
     shown: Option<Stage>,
     career: Option<(Career, Box<dyn Storage>)>,
     pub warnings: Vec<String>,
+    /// FMOD events (`Menu/Menu/...`) the last keys call for, drained by the host **[inf]**: the original plays them from its menu scripts.
+    sounds: Vec<&'static str>,
 }
 
 impl Menu {
@@ -47,7 +49,7 @@ impl Menu {
         let title = Title::new(&assets, src)?;
         let main = MainMenu::new(&assets, src, &PORT_CARDS)?;
         let bar = PromptBar::new(&assets, src)?;
-        Some(Menu { assets, flow, data, title, main, bar, settings, screen: None, env, storage, shown: None, career: None, warnings: Vec::new() })
+        Some(Menu { assets, flow, data, title, main, bar, settings, screen: None, env, storage, shown: None, career: None, warnings: Vec::new(), sounds: Vec::new() })
     }
 
     /// Attaches the career: the season card appears and the season lists follow its progress. `store` keeps the profile text.
@@ -132,6 +134,11 @@ impl Menu {
         self.screen.as_ref().is_some_and(|s| s.learning().is_some())
     }
 
+    /// The events to play for the keys since the last call.
+    pub fn take_sounds(&mut self) -> Vec<&'static str> {
+        std::mem::take(&mut self.sounds)
+    }
+
     pub fn quit(&self) -> bool {
         self.flow.quit
     }
@@ -159,7 +166,28 @@ impl Menu {
             }
             return;
         }
+        let before = (self.flow.stage, self.flow.main, self.flow.mode, self.flow.track, self.flow.car, self.flow.episode, self.flow.event);
         self.flow.key(k);
+        let after = (self.flow.stage, self.flow.main, self.flow.mode, self.flow.track, self.flow.car, self.flow.episode, self.flow.event);
+        let sound = if after.0 != before.0 {
+            match k {
+                Key::Back => Some("Menu/Menu/PromptBack"),
+                _ => Some("Menu/Menu/PromptConfirm"),
+            }
+        } else if after != before {
+            match k {
+                Key::Left => Some("Menu/Menu/Menu_left"),
+                Key::Right => Some("Menu/Menu/Menu_right"),
+                Key::Up => Some("Menu/Menu/Menu_up"),
+                Key::Down => Some("Menu/Menu/Menu_down"),
+                _ => None,
+            }
+        } else if k == Key::Accept && self.flow.stage != Stage::Title {
+            Some("Menu/Menu/Locked")
+        } else {
+            None
+        };
+        self.sounds.extend(sound);
         self.main.select(self.flow.main);
         if self.flow.stage == Stage::Settings {
             self.screen = Some(SettingsScreen::new(self.settings.clone(), self.env.clone()));
