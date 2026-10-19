@@ -115,10 +115,10 @@ function buildStats(arks, kinds) {
     if (spec?.kind) { c.classList.add("kcard"); c.style.cssText = V.kindStyle(spec.kind); }
     return c;
   };
-  st.append(card("Size map", "treemap of archives and entries", () => V.go({ view: "map", ark: "", i: -1, grp: "" }), "map"), card(real.length, "archives"), card(total.toLocaleString(), "entries"),
+  st.append(card("Size map", "treemap of archives and entries", () => V.go({ view: "map", ark: "", i: -1, grp: "" })), card(real.length, "archives"), card(total.toLocaleString(), "entries"),
     card(named.toLocaleString(), "with a resolved name"),
-    card((total - named).toLocaleString(), "anonymous", () => V.go({ anon: "1", q: "", i: -1, ark: "" }), "filter", { anon: "1" }));
-  kinds.slice(0, 8).forEach(k => st.append(card(k.count.toLocaleString(), k.kind, () => V.go({ kind: k.kind, q: "", anon: "", i: -1, ark: "" }), "filter", { kind: k.kind })));
+    card((total - named).toLocaleString(), "anonymous", () => V.go({ anon: "1", q: "", i: -1, ark: "" }), null, { anon: "1" }));
+  kinds.slice(0, 8).forEach(k => st.append(card(k.count.toLocaleString(), k.kind, () => V.go({ kind: k.kind, q: "", anon: "", i: -1, ark: "" }), null, { kind: k.kind })));
   if (V.S) markStats();
 }
 function markStats() {

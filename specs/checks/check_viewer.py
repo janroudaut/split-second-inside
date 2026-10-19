@@ -204,7 +204,7 @@ try:
     check("types and typelist of an unknown archive give 404", get("/api/types?ark=nope.ark")[0] == 404 and get("/api/typelist?ark=nope.ark&kind=txt")[0] == 404)
     check("size map of an unknown archive and of @install give 404", get("/api/map?ark=nope.ark")[0] == 404 and get("/api/map?ark=@install")[0] == 404)
     html = open(os.path.join(VIEW, "static/index.html")).read()
-    check("an active home filter card toggles off (tag 'active · click to clear')", "active · click to clear" in open(os.path.join(VIEW, "static/app.js")).read())
+    check("an active home filter card toggles off", 'c.classList.toggle("on", on)' in open(os.path.join(VIEW, "static/app.js")).read())
     check("the page loads treemap.js and has the map container", 'src="treemap.js"' in html and 'id="mapview"' in html)
     kinds = [k["kind"] for k in get("/api/kinds")[1]]
     appjs = open(os.path.join(VIEW, "static/app.js")).read()
