@@ -60,7 +60,7 @@ The loader finds a field by scanning forward from the current position for its h
 | `0x1e87` (7,815) | 112 | `Unlockables` | `Version` 1.01, `DLC/Unlock00..15` |
 | `0x1ef7` (7,927) | 1,724 | `Garage` | `Version` 1.2, one node per vehicle (84, `PaletteIndex`), `FavouriteVehicle0..2` as the CRC of the vehicle id |
 | `0x25b3` (9,651) | 76 | `Online` | `Version` 1.01, `RaceForm`, `RaceFormGuide`, `RaceStartedMarker`, `NumDisconnects`, `RVData/RVLogin` ("Jan"), `RVPassword` |
-| `0x25ff` (9,727) | 2,420 | `TrackRecords` | `Version` 1.08, 100 slots of two 12-byte units `LH<n>` and `RS<n>` (hash and 8 bytes), all zero in the sample **[?]** |
+| `0x25ff` (9,727) | 2,420 | `TrackRecords` | `Version` 1.08, 100 slots of two 8-byte values `LH<n>` (leaderboard name hash) and `RS<n>` (best score), all zero in the sample; decoded in section 5c **[obs]** |
 | `0x2f73` (12,147) | 17 | `Decals` | `HasPureSave` |
 | `0x2f84` (12,164) | 45,368 | `Controls` | `Version` 1.01; `DecalAnchoviesPC/Unlocked` (100 flag bytes: the livery decals earned through achievements); `Controls`: `ControlsVersionNumber` 1.0, `MaxElements` 32, `Elements` 32, `Size` 45,184, `ControllersMap`, then the 45,180-byte binding table (32 controllers of 1,412 bytes **[inf]**, left opaque) |
 
@@ -136,13 +136,60 @@ flowchart TD
 
 - The table is `int[8 players][12 episodes]` at `+0x20` of the championship object (`FUN_00775fc0` stores `[this + (player * 12 + episode) * 4 + 0x20]` and sets the byte at `+0x220`; `FUN_00775fa0` loads it). The first eight ints are the points array, defaulted by `FUN_00775a60` to 8, 7, 6, 5, 4, 3, 2, 1 (the same figures as `ChampionshipPointRewards`) with the table at -1 and the leaderboard at `(i, 0)`. `FUN_00775fe0` returns the sum of `points[cell]` over the cells that are not -1.
 - The event object keeps `Position` at `+0xf0`, `Score` at `+0xf4`, `Time` at `+0xf8` (all reset by `0x779550` to -1, -1, a float constant) and a table of rewards by position at `*(+0x108) + 0x40`; `FUN_00779500` returns `reward[position]`, or 0 for a championship event whose position exceeds 2.
-- **[inf]** Where the exe stores `Position`, `Score`, `Time` and the seven episode counters for the other event types was **not found**: no store to `+0xf0` outside the constructors, the reset and the serialiser is reachable from the code read (the result screens `FUN_007d5d70`, `FUN_008018a0`, `FUN_00801ec0`, `FUN_0080beb0` only read). The port keeps the better position, the best time and adds the counters, as docs/49 section 5 describes; `Score` stays -1 and the counters 0 because the sandbox has no source for them.
+- **[inf]** Where the exe stores `Position`, `Score`, `Time` and the seven episode counters for the other event types was **not found** (the best result of the quick-play modes is a different store, section 5c): no store to `+0xf0` outside the constructors, the reset and the serialiser is reachable from the code read (the result screens `FUN_007d5d70`, `FUN_008018a0`, `FUN_00801ec0`, `FUN_0080beb0` only read). The port keeps the better position, the best time and adds the counters, as docs/49 section 5 describes; `Score` stays -1 and the counters 0 because the sandbox has no source for them.
 
 **The port.** `ss_career::Outcome` (`order`: racers by finish with 0 the human, `time`, `score`, `stats`) goes through `Career::finish_event(ep, ev, &outcome)`: `record_result` with the human's position, then, for a championship event, `record_championship` with the gate above (podium and better than the stored cell). `Sim::outcome()` (ss-sandbox) answers once the player has finished: `order` comes from the AI standings (racer 0 is the human, racer n the n-th AI car; the human's rank is fixed at his finish tick, the others may still change until they cross the line **[inf]**), `time` is the race time. `Menu::record_outcome` / `MenuLayer::record_outcome` call it, write the profile through its `Storage` and refresh the season lists. `ss-native` keeps the menu layer while a season event is raced and calls the hook once, when `outcome()` first answers; a quick-play race (no `Selection.event`) records nothing.
 
 **Web.** The worker attaches the career at menu start with a `PostStorage` of kind `profile`: it holds the text the page loaded and posts `{type: "profile", text}` on every store (the worker has no `localStorage`). The page (`tools/web-test/lap.html`) passes `profile_load()` to `lap_menu_start`, and `profile_save(text)` writes `localStorage["split-second-port-profile.ini"]`. The profile is the port's text form (section 6), the equivalent of the serialised tree; every access goes through a `Result` (`local()` fails cleanly when storage is blocked) and the menu renders from the defaults without it. The menu layer is handed to the race (`take_pending`), so `LapHost` records the result when the player finishes. The profile is therefore written at menu start (the attach writes the parsed or default profile back) and after each season race. `check_career_result.py` checks the sources and the wasm32 build; the browser run is below.
 
 **Browser run (E3) [obs].** Headless Chrome 155 on the Windows laptop (Intel Iris Xe, hardware WebGPU), `lap.html?menu=1&laps=1&ai=3&drive=1`, `tools/web-test/e3-profile.mjs`, rows `profile` and `nostorage` of `specs/data/web-e3-measurements.tsv`. The menu is walked with keys (title, season, episode, event 2 `QUICKRACE DOWNTOWN A`, vehicle, car); the AI pilot drives the player's car (`drive=1`, an AI-only race), so the race can be run to the end unattended. The player crossed the line first after 124 s of wall time (one lap): the worker logged `career: event (0, 1) finished [0, 1, 2, 3], reward Some(Reward { credits: 50, points: 0 })` and `localStorage["split-second-port-profile.ini"]` gained the line `event = 0 -1 128.5 0` (position 0, no score, race time 128.5 s) and no other line. A new tab on the same origin and profile, menu again, read back the identical 3,364-byte text. With `localStorage` replaced by a getter that throws `SecurityError` the menu came up, the log said `profile: localStorage: ...SecurityError`, the race started and ran (72.8 fps) and the console had no error: the profile then lives in memory only. Not checked in a browser: the result of an event that is not a championship type, and a profile larger than the quota.
+
+## 5c. Ordinary events: the best result is a local leaderboard score
+
+**The question.** Section 5b found where a championship result goes and failed to find a store for `Position`, `Score` and `Time` of the other modes. The `TrackRecords` section of the profile, left open in section 3, is the store of the best result of the quick-play modes, and it is not an event field at all: it is the local cache of the online leaderboards (task H24).
+
+**[obs]** What the exe keeps (`cPlayerProfileDataTrackRecords`, serialiser `0x41a0c0`, `Version` 1.08, global `0xd64e38 + 0x2e0`):
+
+```text
+profile section TrackRecords        100 slots, written in slot order
+
+  field LH<n>  (8 bytes, little endian)      field RS<n>  (8 bytes, little endian)
+  +0 ......... +3   +4 ......... +7          +0 ......... +3   +4 ......... +7
+  [ name hash, 31 bits ][ high half, 0 ]     [ best score, 64 bits, larger is better ]
+
+in memory, one record of 0x1660 bytes per slot:
+  +0x00 LH   +0x10 date stamp (rebuilt at load, never saved)   +0x30 RS   +0x38 float -1 / 0   +0x78 100 rows of 0x38 bytes (online rows, never saved)   +0x1658 float: -1 = free slot
+```
+
+- **Key.** The leaderboard names of `ui/network/leaderboard_def.xml` (the file the loader `0x789370` reads, at most 100 definitions); the 40 active entries are `<TRACK>_<SUBTRACK>_<MODE>` in upper case: 11 `QUICKRACE`, 11 `TIMETRIAL`, 4 `NEMESIS`, 4 `NEMESISMULTI`, 5 `HELICOPTERSURVIVAL`, 5 `HELICOPTERREVENGE`. `LH` is the hash `0x530450(name, 0)` of the definition's own spelling: `h = 31 * h + (signed char) c` over the bytes, masked to 31 bits (`AB` gives `0x821`, `DOCKS_A_QUICKRACE` gives `0x51f0ea61`). The first definition of the file is `AIRPORT_TEST_03_A_QUICKRACE`.
+- **Score.** `0x802870` (the end of a race of game-mode type 6 or 7, called through `0x802af0`) builds the name with `%s_%s_%s` (`0xba3178`) from the track folder, the subtrack and the game-mode file name (`QUICKRACE.PARAMS`), cuts the last seven characters and upper-cases it. A time-based mode stores `0x5f5e100 - T` where `T` is a 64-bit timer value (`0x4296a0`); the result screen `0x485c30` inverts it and prints `T / 6000`, `T / 100 % 60`, `T % 100` with `%.2d:%.2d.%.2d`, so `T` is in hundredths of a second **[inf]** (the display arithmetic is **[obs]**; the producer of the timer was not traced). A points mode stores the integer sign-extended. `0x485c30` treats `QUICKRACE`, `TIMETRIAL`, `ELIMINATION` and `HELICOPTERREVENGE` as time modes and prints the others with thousands separators (`%d,%03d`, `%d,%03d,%03d`).
+
+```mermaid
+flowchart TD
+  E["race end 0x802870<br/>mode type 6 or 7, mode+0x9c == 1"] --> V{"racer flag byte<br/>+0x323 == 0"}
+  V -->|"no"| X["nothing written"]
+  V -->|"yes"| S["score = 0x5f5e100 - T (time modes)<br/>or the points, sign-extended"]
+  S --> U["0x795b60 update"]
+  U --> Z{"score == 0"}
+  Z -->|"yes"| X
+  Z -->|"no"| D{"name in<br/>leaderboard_def.xml"}
+  D -->|"no"| X
+  D -->|"yes"| F{"slot with this hash<br/>0x795990"}
+  F -->|"found"| W["LH low half = hash"]
+  F -->|"none"| G{"first free slot<br/>0x7959f0"}
+  G -->|"none: 100 used"| X
+  G -->|"found"| W
+  W --> R{"stored RS < score<br/>unsigned 64-bit"}
+  R -->|"yes"| N["RS = score"]
+  R -->|"no (equal too)"| K["RS kept"]
+```
+
+- **Rules [obs]** (bytes of `0x795b60` checked by `check_h24_career_store.py`, behaviour reproduced by the interpreter in 164 rows): a zero score stores nothing; a name absent from the definitions stores nothing (so `ELIMINATION`, which has no board, never stores, and neither does a track missing from the file such as `docks` subtrack D); a full table stores nothing; the matching slot is found by the low half of `LH` among used slots, else the first free one; the high half of `LH` is not written; only a strictly greater score replaces, an equal one does not. A slot is used when its `+0x1658` is not -1; after loading, a slot is free when `RS` and the low half of `LH` are both zero (`0x419f30`), and a free slot is saved as zeros (`0x419dc0`).
+- **Not saved.** The date stamp, the float at `+0x38` and the 100 rows of 0x38 bytes per record belong to the online cache (`0x7964b0`: "Caching leaderboard data", "Updating previously cached data for this leaderboard"), called only from `0x78983a`, inside the leaderboard manager. The port does not model them.
+- **Readers [obs].** The record is read by `0x485c30`, `0x4c3560`, `0x7d6770` (pre-race "personal best", `TEXT_BEST_TIME_TITLE`, `TEXT_BEST_SCORE_TITLE`), `0x807730` and the upload `0x4ba190`; no other function calls the getters `0x795db0` and `0x795e10`. No unlock criterion, credit or car threshold reads the cache **[obs: callers]**; the unlock rules of section 5 depend on the season fields only. The gates `mode+0x9c == 1` (a mode with a leaderboard) and the racer flag `+0x323 == 0` (the current local racer, index at `+0xc`, was not flagged) are read from the bytes; their names are **[?]**. The meaning of "type 6 or 7" is **[?]**.
+- **Event fields (second attempt at the open question of 5b) [obs].** The only functions that store into the event object at `+0xf0`, `+0xf4`, `+0xf8` are the section serialiser `0x7793c0` (one caller, `0x774ae0`), the constructor `0x779eb0` (one caller, `0x774cf0`) and the reset `0x779550` (one caller, `0x774d80`); the other hits of a search over `0x740000..0x830000` belong to unrelated classes (difficulty rows at `0x77ea40`, copies at `0x77c260` and `0x77f770`). The writer of `Position` for a qualifier or an extra event was **not found**, as in 5b **[inf]**; the cache above is a different store and does not replace it.
+
+**The port.** `ss_career::records`: `Boards::parse` (definitions, comments dropped, case-insensitive `find` over 64 characters), `board_name`, `key_hash`, `time_score` / `points_score` / `format_time`, `Records::update` / `best` / `saved`, `from_fields` (import of the section, version gated like the others), `export` (rewrites the `LH` / `RS` values of a save in memory: tests and tools only, the real file is never opened), `Career::record_board`. The profile text gains a `[records]` section, `slot <n> = <LH hex16> <RS hex16>` for used slots. `cargo test -p ss-career` runs the 164 interpreter rows (`specs/data/career-records-golden.tsv`, generated by `tools/career/golden_records.py` from `0x530450` and `0x795b60` with the clock, log and date calls stubbed) and a round trip on an in-memory copy of the backup: an empty table gives back the file byte for byte, two records and one hand-set slot change at most 24 bytes, survive `import`, `to_text` / `parse` and clearing, and the original bytes come back. The sample holds no record (all 200 values are zero), so the non-empty cases rest on the interpreter rows and this round trip, not on a real save. **Not wired:** the menu has no quick-play result path yet, so nothing calls `Career::record_board` in the game; the front end would load `leaderboard_def.xml` with the resident archive and pass `time_score(centiseconds)` at the end of a race.
 
 ## 6. The crate `ss-career`
 
@@ -153,18 +200,19 @@ flowchart TD
 | `original` | `import(&[u8], &Names) -> Import` (read only, version gates, warnings), `Names` from the quick-play catalogue and the vehicle ids |
 | `data` | `Season::parse`, `Catalog::parse`, `DcbInfo::parse`, `car_ids` (attributes only, comments ignored) |
 | `profile` | `Profile` and its text form (`to_text`, tolerant `parse`) |
+| `records` | `Boards`, `Records` (update, best, saved), `key_hash`, `time_score`, `export` of the `TrackRecords` values into a save copy (section 5c) |
 | `career` | `Career`: `total_credits`, `total_points`, `finished_episodes`, `event_state`, `unlocked_cars`, `record_result`, `record_championship`, `assign_play_order` |
 
 No I/O: every entry point takes bytes or text, persistence goes through `ss_settings::Storage` (whose `FileStorage` refuses the original save folder). `cargo test -p ss-career`: 20 unit tests (marker balance and round trip, kinds, version gate, credits from the best position, the extra event on rivals wrecked, the podium opening the next episode, elite cars) and 3 against the data and the user's backup (skipped when absent): the season counts, the 57,536-byte file re-encoded byte for byte, the profile read from it (name, play order 0 for episode 0, 84 garage palettes, 100 decal flags, only the three initial cars unlocked). The sample itself is never committed.
 
-**Port profile** (`split-second-port-profile.ini` next to the settings file, `format = 1`): `[profile]`, `[season]`, one `[episode n]` per episode, `[championship]`, `[stats]`, `[quick play]`, `[garage]`, line-based `key = value`; unknown lines are skipped and reported. **Import:** `SS_IMPORT_SAVE=<path to an original .sav> ss-native --menu ...` reads the file once (read only) when the port profile does not exist yet, converts it and writes the port profile; a section with a wrong version is skipped with a warning on stderr. The track records, controls table and online password are not imported.
+**Port profile** (`split-second-port-profile.ini` next to the settings file, `format = 1`): `[profile]`, `[season]`, one `[episode n]` per episode, `[championship]`, `[stats]`, `[quick play]`, `[garage]`, line-based `key = value`; unknown lines are skipped and reported. **Import:** `SS_IMPORT_SAVE=<path to an original .sav> ss-native --menu ...` reads the file once (read only) when the port profile does not exist yet, converts it and writes the port profile; a section with a wrong version is skipped with a warning on stderr. The track records are imported and kept in `[records]` (section 5c); the controls table and the online password are not imported.
 
 **Menus.** `ss_frontend::flow` gets `Stage::Episode` and `Stage::Event`, `SEASON_ITEMS` (the season card leads, as item 0 of `cMainMenu` does), `EpisodeView` / `EventView`, a garage mask (`car_open`: only unlocked cars can be chosen) and a `Selection.event`; `Menu::attach_career` swaps the main-menu cards, `Menu::record_result` stores a result and rewrites the profile. A fixed-car event skips the vehicle screen. The garage mask also applies to the quick-play vehicle screen, so a fresh profile offers the 3 initial cars there instead of the 84 of docs/47 section 8 **[inf]**: the exe's vehicle screen is one class for both paths, and the locked state of a car there was not read. `cargo run -p ss-frontend --example season_menu -- out/resident <prefix> [original.sav]` writes the episode list, the event list and the vehicle list as PNG (`scratchpad/P18/season_*.png`): the episode names come from the string tables (`TEXT_EPISODEn_NAME_LINEm`, `BLANK` lines dropped), locked rows are dimmed, finished events show `Pn`.
 
 ## 7. Not verified / open **[?]**
 
 - The key of the scramble on a second profile; the protection layer's own code (not read, by rule).
-- The mapping of `Settings/Difficulty` to the `difficultymodifiers` files; the exact meaning of the three `reminder` slots that default to 10,000,000; the two 12-byte units of `TrackRecords`; the layout inside the 45,180-byte controls table (so no control bindings are imported).
+- The mapping of `Settings/Difficulty` to the `difficultymodifiers` files; the exact meaning of the three `reminder` slots that default to 10,000,000; the layout inside the 45,180-byte controls table (so no control bindings are imported).
 - Which gameplay counter raises which of the 48 achievements, and whether the 100 decal bytes are indexed like the 50 database sections.
 - The "choose the next episode" weeks, and the exact use of quick-play unlocks (`ESPF_UNLOCKED_QUICK_PLAY_TRACK`, `newQuickPlay*` are read and kept but the quick-play lists are not gated by them).
 - There is no result screen in the sandbox: the hook records silently (stderr line in `ss-native`, a `stage` message in the web worker). The season events whose track is not a loadable level (`nem_*`, `end_sequence`, `Variation`, `LightRigName`) are listed but cannot start.
