@@ -44,6 +44,7 @@ pub struct World {
     pub(crate) toi_events: Vec<ToiEvent>,
     pub dt: f32,
     steps: u64,
+    pub(crate) exe_state: BTreeMap<(u32, u32), crate::exe_solve::ExeState>,
 }
 
 impl World {
@@ -67,6 +68,7 @@ impl World {
             toi_events: Vec::new(),
             dt: FIXED_DT,
             steps: 0,
+            exe_state: BTreeMap::new(),
         }
     }
 
@@ -281,31 +283,45 @@ impl World {
     pub fn step(&mut self) {
         let dt = self.dt;
         self.toi_events.clear();
-        self.apply_forces(dt);
+        if self.cfg.exe_solver {
+            self.update_broadphase();
+            self.sync_pairs();
+            self.narrow_phase();
+            let done = self.exe_contacts(dt);
+            self.apply_forces(dt, &done);
+            self.integrate(dt, &done);
+            self.border();
+            self.deactivate(dt);
+            self.update_phantoms();
+            self.steps += 1;
+            return;
+        }
+        self.apply_forces(dt, &[]);
         self.update_broadphase();
         self.sync_pairs();
         self.narrow_phase();
         let (mut rows, groups) = self.build_rows(dt);
         solve(&mut self.bodies, &mut rows, self.cfg.iterations, self.cfg.damping);
         self.store_impulses(&rows, &groups);
-        self.integrate(dt);
+        self.integrate(dt, &[]);
         self.border();
         self.deactivate(dt);
         self.update_phantoms();
         self.steps += 1;
     }
 
-    fn apply_forces(&mut self, dt: f32) {
+    fn apply_forces(&mut self, dt: f32, skip: &[bool]) {
         let g = self.cfg.gravity;
-        for b in self.bodies.iter_mut() {
-            if !(b.is_dynamic() && b.active) {
+        let exe = self.cfg.exe_island || self.cfg.exe_solver;
+        for (i, b) in self.bodies.iter_mut().enumerate() {
+            if !(b.is_dynamic() && b.active) || skip.get(i).copied().unwrap_or(false) {
                 continue;
             }
             let mut f = b.force;
             if let Some(nominal) = b.undo_gravity {
                 f.y += (-g.y - nominal) * b.mass();
             }
-            if self.cfg.exe_island {
+            if exe {
                 b.lin_vel += (f * b.inv_mass) * dt;
                 b.ang_vel += b.inv_inertia_mul(b.torque) * dt;
                 b.lin_vel = b.lin_vel * crate::island::damping_factor(b.linear_damping, dt);
@@ -503,10 +519,10 @@ impl World {
         }
     }
 
-    fn integrate(&mut self, dt: f32) {
+    fn integrate(&mut self, dt: f32, skip: &[bool]) {
         let snap: Vec<crate::math::Tf> = self.bodies.iter().map(|b| b.tf).collect();
         for i in 0..self.bodies.len() {
-            if !self.alive[i] {
+            if !self.alive[i] || skip.get(i).copied().unwrap_or(false) {
                 continue;
             }
             let moving = {
@@ -519,7 +535,7 @@ impl World {
             let rest = if self.cfg.continuous && self.bodies[i].continuous && self.bodies[i].is_dynamic() { self.continuous_move(i, dt, &snap) } else { dt };
             let b = &mut self.bodies[i];
             let start = b.tf.pos;
-            if self.cfg.exe_island {
+            if self.cfg.exe_island || self.cfg.exe_solver {
                 let st = crate::island::BodyState {
                     pos: [start.x, start.y, start.z],
                     quat: [b.tf.rot.x, b.tf.rot.y, b.tf.rot.z, b.tf.rot.w],

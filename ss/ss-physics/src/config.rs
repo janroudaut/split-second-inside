@@ -91,6 +91,10 @@ pub struct WorldConfig {
     /// Off by default. Applies the exe's order of work to the velocities (damping before the gravity, `island::step_body` = `0x656de0` instead of `motion_step`); the rows and
     /// the sweeps stay the crate's (docs/25 section 16.3).
     pub exe_island: bool,
+    /// Off by default. Runs the contacts of the bodies that touch something through the exe's chain (accumulators, `0x6dbee0`, `0x6bf460`, `0x656de0`) instead of the crate's rows; implies the
+    /// order of work of `exe_island`. Inputs the crate cannot read from the exe are in `exe_params` (docs/25 section 17).
+    pub exe_solver: bool,
+    pub exe_params: crate::exe_solve::ExeParams,
 }
 
 pub type V3Cfg = crate::math::V3;
@@ -113,6 +117,8 @@ impl Default for WorldConfig {
             contact_resting_velocity: None,
             penetration_recovery_max_speed: 5.0,
             exe_island: false,
+            exe_solver: false,
+            exe_params: Default::default(),
         }
     }
 }
