@@ -152,6 +152,38 @@ def dir_index(ark):
     return _dirs[ark]
 
 
+_types = {}
+
+
+def type_index(ark):
+    """{kind: entry indices sorted like /api/ls}, built once per source."""
+    if ark not in _types:
+        a = A.arks.get(ark)
+        by = collections.defaultdict(list)
+        for i, n in all_rows(ark):
+            hx = f"{a['table'][i][4]:08x}" if a else ""
+            by[a["kinds"][i] if a else loose_kind(n, loose_path(ark, i)[0])].append((n is None, (n or hx).lower(), i))
+        _types[ark] = {k: [i for _, _, i in sorted(v)] for k, v in by.items()}
+    return _types[ark]
+
+
+def api_types(q):
+    ark = q["ark"]
+    need(ark in A.arks or ark in (ai.INSTALL, ai.SAVES), 404, "no such archive")
+    return [dict(kind=k, count=len(v), desc=KIND_DESC.get(k, "")) for k, v in sorted(type_index(ark).items(), key=lambda kv: (-len(kv[1]), kv[0]))]
+
+
+def api_typelist(q):
+    """One page of the entries of a type inside one source; `upto=i` extends the page to the end of the one holding entry i."""
+    ark, kind = q["ark"], q["kind"]
+    need(ark in A.arks or ark in (ai.INSTALL, ai.SAVES), 404, "no such archive")
+    ids = type_index(ark).get(kind, [])
+    off, lim = int(q.get("offset", 0)), min(int(q.get("limit", 200)), 1000)
+    if "upto" in q and int(q["upto"]) in ids:
+        lim = max(lim, (ids.index(int(q["upto"])) // lim + 1) * lim - off)
+    return dict(total=len(ids), offset=off, rows=[entry_row(ark, i) for i in ids[off:off + lim]])
+
+
 def api_archives():
     out = []
     for rel, a in sorted(A.arks.items()):
@@ -498,7 +530,7 @@ def api_sav(q):
     return dict(tree=root, size=len(raw), named=sum(1 for _ in names))
 
 
-ROUTES = {"/api/archives": lambda q: api_archives(), "/api/ls": api_ls, "/api/search": api_search, "/api/map": api_map, "/api/kinds": lambda q: api_kinds(),
+ROUTES = {"/api/archives": lambda q: api_archives(), "/api/ls": api_ls, "/api/search": api_search, "/api/types": api_types, "/api/typelist": api_typelist, "/api/map": api_map, "/api/kinds": lambda q: api_kinds(),
           "/api/entry": api_entry, "/api/text": api_text, "/api/tex": api_tex, "/api/mesh": api_mesh, "/api/audio": api_audio,
           "/api/video": api_video, "/api/lip": api_lip, "/api/sav": api_sav}
 BINARY = {"/api/raw": (api_raw, "application/octet-stream"), "/api/wav": (api_wav, "audio/wav"), "/api/frames": (api_frames, "application/octet-stream")}

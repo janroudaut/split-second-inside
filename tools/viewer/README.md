@@ -46,6 +46,8 @@ All routes are `GET`. `ark` is an archive id relative to `data/` (`resident.ark`
 |---|---|
 | `/api/archives`, `/api/kinds` | sources with counts; sniffed types with counts |
 | `/api/ls?ark&dir` | directories and files under a path |
+| `/api/types?ark` | types present in one source with the count of that source (index built once per source, in memory) |
+| `/api/typelist?ark&kind&offset&limit&upto` | one page of the entries of a type inside one source, named entries first by name; `upto=i` extends the page to the one holding entry `i` |
 | `/api/search?q&kind&grade&anon&ark&limit&offset` | matches on name or hash |
 | `/api/map?ark` | column arrays of one archive table (offset, stored and decoded size, type, name, hash) for the size map |
 | `/api/entry?ark&i` | name, hash, type, sizes, method, grade, decoded header fields, hints |
@@ -56,7 +58,7 @@ All routes are `GET`. `ark` is an archive id relative to `data/` (`resident.ark`
 
 ## URLs
 
-Every view has its own URL, for example `#ark=resident.ark&i=6&tab=hex&off=0&sel=16-20` (entry 6, hex tab, bytes 16 to 20 selected). Search state is in the same hash (`q`, `kind`, `grade`, `anon`, `scope`; `tree=type` groups the sidebar by type; map: `view=map`, `mode=lin`, `by=dir`, `sz=real`, `grp`, `mf`), so the browser's back and forward buttons walk through the views.
+Every view has its own URL, for example `#ark=resident.ark&i=6&tab=hex&off=0&sel=16-20` (entry 6, hex tab, bytes 16 to 20 selected). Search state is in the same hash (`q`, `kind`, `grade`, `anon`, `scope`; `tree=type` groups each archive of the sidebar by type; map: `view=map`, `mode=lin`, `by=dir`, `sz=real`, `grp`, `mf`), so the browser's back and forward buttons walk through the views.
 
 ## Keys
 

@@ -108,6 +108,7 @@ function buildStats(arks, kinds) {
   const total = real.reduce((s, a) => s + a.entries, 0), named = real.reduce((s, a) => s + a.named, 0);
   const st = $("#stats");
   const card = (b, s, f, tag, spec) => {
+    if (spec && f) { const go = f; f = () => (Object.entries(spec).every(([k, v]) => V.S[k] === v) ? V.go(Object.fromEntries(Object.keys(spec).map(k => [k, ""]))) : go()); }
     const c = h(f ? "button" : "div", { class: "stat" + (f ? " act" : ""), onclick: f || null }, h("b", { text: b }), h("span", { text: s }));
     if (tag) c.append(h("i", { class: "tag", text: tag }));
     if (spec) c._spec = spec;
@@ -122,7 +123,7 @@ function buildStats(arks, kinds) {
 }
 function markStats() {
   const S = V.S;
-  for (const c of $("#stats").children) if (c._spec) c.classList.toggle("on", Object.entries(c._spec).every(([k, v]) => S[k] === v));
+  for (const c of $("#stats").children) if (c._spec) { const on = Object.entries(c._spec).every(([k, v]) => S[k] === v); c.classList.toggle("on", on); const t = c.querySelector(".tag"); if (t) t.textContent = on ? "active · click to clear" : "filter"; }
 }
 
 /* ---- tree ---------------------------------------------------------------------------------------------------- */
@@ -212,34 +213,70 @@ function resNode(x) {
   n.addEventListener("click", () => { document.body.classList.remove("menu-open"); V.go({ ark: x.ark, i: x.i, off: 0, sel: "" }); });
   return n;
 }
-/* "group by type" tree: one root per sniffed type, its entries listed through /api/search?kind= */
-function typeNode(k) {
+/* "group by type" tree: archives > types present in the archive > its entries of that type, paged */
+const TPAGE = 200;
+V.typeEls = {};
+function typeArchive(a) {
   const kids = h("div", { class: "children", role: "group", hidden: true });
   const tw = h("span", { class: "twisty", text: "▸" });
-  const node = h("div", { class: "node", role: "treeitem", tabindex: "-1", "aria-expanded": "false", title: k.desc || k.kind },
+  const node = h("div", { class: "node", role: "treeitem", tabindex: "-1", "aria-expanded": "false", "data-tkey": a.id + "|", style: "--d:0" },
+    tw, h("span", { class: "lbl", text: a.label || a.id.split("/").pop(), title: a.id }), h("span", { class: "cnt", text: fmtSize(a.size) + " · " + a.entries.toLocaleString() }));
+  const rec = { open: false, loaded: null, kids };
+  node.toggle = async force => {
+    rec.open = force == null ? !rec.open : force;
+    node.setAttribute("aria-expanded", rec.open); tw.textContent = rec.open ? "▾" : "▸"; kids.hidden = !rec.open;
+    if (rec.open && !rec.loaded) rec.loaded = (async () => {
+      kids.append(h("div", { class: "loading", text: "Loading…" }));
+      try { const ts = await V.api("/api/types", { ark: a.id }); kids.textContent = ""; ts.forEach(k => kids.append(typeKind(a.id, k))); }
+      catch (e) { rec.loaded = null; kids.textContent = ""; kids.append(h("div", { class: "err more", text: e.message })); }
+    })();
+    await rec.loaded;
+  };
+  node.addEventListener("click", () => node.toggle());
+  V.typeEls[a.id + "|"] = node;
+  return h("div", {}, node, kids);
+}
+function typeFile(ark, f) {
+  const slash = f.name ? f.name.lastIndexOf("/") : -1;
+  const n = h("div", { class: "node file" + (f.name ? "" : " anon"), role: "treeitem", tabindex: "-1", "data-ark": ark, "data-i": f.i, title: f.name || f.hash },
+    h("span", { class: "twisty" }), h("span", { class: "lbl" }, f.name ? f.name.slice(slash + 1) : f.hash, slash > 0 ? h("small", { class: "sub", text: f.name.slice(0, slash) }) : null));
+  n.addEventListener("click", () => { document.body.classList.remove("menu-open"); V.go({ ark, i: f.i, off: 0, sel: "" }); });
+  return n;
+}
+function typeKind(ark, k) {
+  const kids = h("div", { class: "children", role: "group", hidden: true });
+  const tw = h("span", { class: "twisty", text: "▸" });
+  const node = h("div", { class: "node", role: "treeitem", tabindex: "-1", "aria-expanded": "false", "data-tkey": ark + "|" + k.kind, title: k.desc || k.kind, style: "--d:1" },
     tw, h("span", { class: "badge kc", style: V.kindStyle(k.kind), text: k.kind }), h("span", { class: "lbl muted", text: k.desc || "" }), h("span", { class: "cnt", text: k.count.toLocaleString() }));
-  let n = 0, open = false;
-  const more = async () => {
+  let n = 0, open = false, busy = null;
+  const more = (upto) => busy = (async () => {
     kids.querySelector(".more")?.remove();
     const ld = h("div", { class: "loading", text: "Loading…" }); kids.append(ld);
     try {
-      const r = await V.api("/api/search", { kind: k.kind, limit: 200, offset: n });
-      ld.remove(); r.hits.forEach(x => kids.append(resNode(x))); n += r.hits.length;
-      if (n < r.total) kids.append(h("button", { class: "btn more", text: `Show more (${(r.total - n).toLocaleString()} left)`, onclick: more }));
+      const r = await V.api("/api/typelist", { ark, kind: k.kind, limit: TPAGE, offset: n, ...(upto != null ? { upto } : {}) });
+      ld.remove(); r.rows.forEach(x => kids.append(typeFile(ark, x))); n += r.rows.length;
+      if (n < r.total) kids.append(h("button", { class: "btn more", text: `Show more (${(r.total - n).toLocaleString()} left)`, onclick: () => more() }));
       markSelected();
     } catch (e) { ld.remove(); kids.append(h("div", { class: "err more", text: e.message })); }
-  };
-  node.toggle = force => {
+  })();
+  node.toggle = async (force, upto) => {
     open = force == null ? !open : force;
     node.setAttribute("aria-expanded", open); tw.textContent = open ? "▾" : "▸"; kids.hidden = !open;
-    if (open && !n) more();
+    if (open && !n) await more(upto); else if (busy) await busy;
   };
   node.addEventListener("click", () => node.toggle());
+  V.typeEls[ark + "|" + k.kind] = node;
   return h("div", {}, node, kids);
+}
+async function revealType(ark, kind, i) {
+  const a = V.typeEls[ark + "|"]; if (!a) return;
+  await a.toggle(true);
+  const k = V.typeEls[ark + "|" + kind]; if (!k) return;
+  await k.toggle(true, i);
 }
 function buildTypes() {
   const t = $("#typetree"); if (t.firstChild) return;
-  V.kinds.forEach(k => t.append(typeNode(k)));
+  V.archives.forEach(a => t.append(typeArchive(a)));
   t.addEventListener("keydown", treeKeys);
 }
 async function runSearch(more) {
@@ -278,7 +315,7 @@ V.apply = async function () {
   if (f) {
     const key = [S.q, S.kind, S.grade, S.anon, S.scope].join("|");
     if (key !== lastSearchKey) { lastSearchKey = key; runSearch(false); } else markSelected();
-  } else { lastSearchKey = ""; $("#sidecount").textContent = tt ? `${V.kinds.length} types` : `${V.archives.length} sources`; }
+  } else { lastSearchKey = ""; $("#sidecount").textContent = `${V.archives.length} sources`; }
   $("#mapview").hidden = !(S.view === "map" && S.i < 0);
   if (S.view === "map" && S.i < 0) { $("#entry").hidden = true; $("#welcome").hidden = true; document.title = "Size map · Split/Second Data Viewer"; V.showMap(); return; }
   if (S.ark && S.i >= 0) await showEntry(); else { $("#entry").hidden = true; $("#welcome").hidden = false; document.title = "Split/Second Data Viewer"; }
@@ -296,15 +333,16 @@ async function showEntry() {
       panel.append(h("p", { class: "err", text: "Cannot load this entry: " + e.message })); return;
     }
     if (my !== V.eseq) return;
-    if (!filtering(S) && V.dirEls[S.ark + "|"]) await reveal(S.ark, V.meta.name);
   }
-  const m = V.meta;
+  const m = V.meta, rk = S.tree + "|" + S.ark + "|" + S.i;
+  if (!filtering(S) && V.dirEls[S.ark + "|"] && rk !== V.rk) { V.rk = rk; await (S.tree === "type" ? revealType(S.ark, m.kind, S.i) : reveal(S.ark, m.name)); if (my !== V.eseq) return; }
   const base = m.name ? m.name.split("/").pop() : (m.hash || "entry");
   document.title = base + " · Split/Second Data Viewer";
   $("#etitle").textContent = m.name || (m.hash ? `Anonymous ${m.hash}` : base);
   const cr = $("#crumbs"); cr.textContent = ""; cr.classList.add("mapcrumbs");
   const toMap = (patch) => () => V.go(Object.assign({ view: "map", i: -1, grp: "", tab: "", off: 0, sel: "" }, patch));
-  cr.append(h("button", { onclick: toMap({ ark: "" }) }, "All archives"), ...V.pathCrumbs(m.ark, toMap, false), " › ", h("b", { text: `#${m.i}` }));
+  cr.append(h("button", { onclick: toMap({ ark: "" }) }, "All archives"), ...V.pathCrumbs(m.ark, toMap, false), " › ",
+    S.tree === "type" && !filtering(S) ? h("span", {}, h("button", { class: "badge kc", style: V.kindStyle(m.kind), title: "Show this type in the tree", onclick: () => revealType(m.ark, m.kind, m.i).then(markSelected), text: m.kind }), " › ") : null, h("b", { text: `#${m.i}` }));
   const chips = $("#chips"); chips.textContent = "";
   chips.append(h("span", { class: "chip kc", style: V.kindStyle(m.kind), text: m.kind }), h("span", { class: "chip", text: fmtSize(m.size) }), h("span", { class: "chip", text: m.method }));
   if (m.hash) chips.append(h("button", { class: "chip", title: "Copy hash", onclick: () => V.copy(m.hash), text: m.hash }));

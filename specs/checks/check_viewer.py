@@ -190,8 +190,21 @@ try:
     check("size map rows equal /api/entry (offset, stored and decoded sizes, hash, name, type)", ok)
     ext = sorted((o, o + z) for o, z in zip(mp["off"], mp["stored"]) if z)
     check("every entry lies inside the archive; the table region before the first entry is a gap", ext[-1][1] <= mp["size"] and ext[0][0] > 0x18 + 20 * mp["n"] - 1, (ext[0], ext[-1], mp["size"]))
+    c, ty = get("/api/types?ark=resident.ark")
+    kinds_map = {}
+    for k in mp["kind"]:
+        kinds_map[mp["kinds"][k]] = kinds_map.get(mp["kinds"][k], 0) + 1
+    check("/api/types counts per type equal the archive table and sum to its entries", {t["kind"]: t["count"] for t in ty} == kinds_map and sum(t["count"] for t in ty) == mp["n"], (len(ty), mp["n"]))
+    c, tl = get("/api/typelist?ark=resident.ark&kind=r0108&limit=5")
+    rows = tl["rows"]
+    check("/api/typelist pages hold only that type, named first (sorted), with the type's total", tl["total"] == kinds_map["r0108"] and len(rows) == 5 and all(r["kind"] == "r0108" for r in rows) and [r["name"] for r in rows] == sorted(r["name"] for r in rows), tl["total"])
+    last = get(f"/api/typelist?ark=resident.ark&kind=r0108&limit=200&offset={tl['total'] - 1}")[1]["rows"][0]
+    c, up = get(f"/api/typelist?ark=resident.ark&kind=r0108&limit=200&upto={last['i']}")
+    check("typelist upto extends the page to the one holding the entry", len(up["rows"]) == tl["total"] and up["rows"][-1]["i"] == last["i"], len(up["rows"]))
+    check("types and typelist of an unknown archive give 404", get("/api/types?ark=nope.ark")[0] == 404 and get("/api/typelist?ark=nope.ark&kind=txt")[0] == 404)
     check("size map of an unknown archive and of @install give 404", get("/api/map?ark=nope.ark")[0] == 404 and get("/api/map?ark=@install")[0] == 404)
     html = open(os.path.join(VIEW, "static/index.html")).read()
+    check("an active home filter card toggles off (tag 'active · click to clear')", "active · click to clear" in open(os.path.join(VIEW, "static/app.js")).read())
     check("the page loads treemap.js and has the map container", 'src="treemap.js"' in html and 'id="mapview"' in html)
     kinds = [k["kind"] for k in get("/api/kinds")[1]]
     appjs = open(os.path.join(VIEW, "static/app.js")).read()
