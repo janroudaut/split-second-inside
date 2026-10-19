@@ -24,6 +24,7 @@ PORT = 8137
 STATIC = os.path.join(HERE, "static")
 AUDIO_WAV = os.path.join(ai.ROOT, "ss", "target", "release", "examples", "audio_wav")
 BINK_YUV = os.path.join(ai.ROOT, "ss", "target", "release", "examples", "bink_yuv")
+BINK_WAV = os.path.join(ai.ROOT, "ss", "target", "release", "examples", "movie_render")
 MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}
 RAW_PAGE_MAX = 16 << 20
 CACHE_BUDGET = 256 << 20
@@ -525,10 +526,14 @@ def api_wav(q):
 # ---- video ----------------------------------------------------------------------------------------------------------
 
 def bink_info(ark, i):
-    h = entry_range(ark, i, 0, 40)
+    h = entry_range(ark, i, 0, 44)
     need(h[:3] == b"BIK", 422, "not a Bink file")
-    frames, _, _, w, hh, fn, fd, flags = struct.unpack_from("<8I", h, 8)
-    return dict(frames=frames, w=w, h=hh, fps=fn / fd if fd else 0, rev=chr(h[3]))
+    frames, _, _, w, hh, fn, fd, flags, n = struct.unpack_from("<9I", h, 8)
+    need(n <= 32, 422, "implausible track count")
+    t = entry_range(ark, i, 0x2c, 12 * n)
+    tracks = [dict(rate=struct.unpack_from("<H", t, 4 * n + 4 * k)[0], stereo=bool(struct.unpack_from("<H", t, 4 * n + 4 * k + 2)[0] & 0x2000),
+                   id=struct.unpack_from("<I", t, 8 * n + 4 * k)[0]) for k in range(n)]
+    return dict(frames=frames, w=w, h=hh, fps=fn / fd if fd else 0, rev=chr(h[3]), tracks=tracks)
 
 
 def api_video(q):
@@ -584,6 +589,24 @@ def api_sav(q):
     ark, i = q["ark"], int(q["i"])
     raw = entry_bytes(ark, i)
     sys.path.insert(0, os.path.join(ai.ROOT, "tools", "career"))
+def api_binkwav(q):
+    """WAV of one audio track of a Bink file, decoded whole by the Rust decoder (cached)."""
+    ark, i, t = q["ark"], int(q["i"]), int(q.get("track", 0))
+    info = bink_info(ark, i)
+    need(0 <= t < len(info["tracks"]), 400, "no such track")
+    d = os.path.join(ai.CACHE, "binkwav")
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, f"{ark.replace('/', '_')}-{i}-{t}.wav")
+    if not os.path.exists(p):
+        need(os.path.exists(BINK_WAV), 501, "movie_render example not built")
+        with _tool_lock:
+            if not os.path.exists(p):
+                run([BINK_WAV, entry_file(ark, i), str(t), str(info["tracks"][t]["rate"]), p + ".tmp"], timeout=600)
+                os.replace(p + ".tmp", p)
+    with open(p, "rb") as f:
+        return f.read()
+
+
     import save
     kind = entry_row(ark, i)["kind"]
     plain = save.scramble(raw) if kind == "sav" else raw
@@ -616,7 +639,7 @@ def api_sav(q):
 ROUTES = {"/api/archives": lambda q: api_archives(), "/api/ls": api_ls, "/api/search": api_search, "/api/types": api_types, "/api/typelist": api_typelist, "/api/map": api_map, "/api/kinds": lambda q: api_kinds(),
           "/api/entry": api_entry, "/api/text": api_text, "/api/tex": api_tex, "/api/mesh": api_mesh, "/api/audio": api_audio,
           "/api/video": api_video, "/api/refs": api_refs, "/api/refsum": api_refsum, "/api/kindarks": api_kindarks, "/api/hash": api_hash, "/api/lip": api_lip, "/api/sections": api_sections, "/api/sav": api_sav}
-BINARY = {"/api/raw": (api_raw, "application/octet-stream"), "/api/wav": (api_wav, "audio/wav"), "/api/frames": (api_frames, "application/octet-stream")}
+BINARY = {"/api/raw": (api_raw, "application/octet-stream"), "/api/wav": (api_wav, "audio/wav"), "/api/frames": (api_frames, "application/octet-stream"), "/api/binkwav": (api_binkwav, "audio/wav")}
 CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'self'"
 
 

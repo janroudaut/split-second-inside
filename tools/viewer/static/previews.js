@@ -358,6 +358,17 @@
     };
     async function show(n) {
       n = Math.max(0, Math.min(N - 1, n)); f = n; slider.value = n;
+    const T = v.tracks || [], sel = h("select", { "aria-label": "Audio track", disabled: T.length ? null : "" }, ...(T.length ? T : [null]).map((t, k) => h("option", { value: k }, t ? `track ${k} · id ${t.id} · ${t.stereo ? "stereo" : "mono"} · ${t.rate} Hz` : "no audio")));
+    let ac = null, src = null, aT0 = 0; const bufs = new Map();
+    const stopSound = () => { if (src) { try { src.stop(); } catch (e) { } src.disconnect(); src = null; } };
+    async function startSound(from) {
+      if (!T.length) return false;
+      const k = +sel.value; ac = ac || new AudioContext();
+      if (!bufs.has(k)) bufs.set(k, V.api("/api/binkwav", { ark: m.ark, i: m.i, track: k }, "buf").then(b => ac.decodeAudioData(b)));
+      const buf = await bufs.get(k); if (!V.alive(token) || !playing) return false;
+      await ac.resume(); stopSound(); src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
+      src.start(0, from / v.fps); aT0 = ac.currentTime - from / v.fps; return true;
+    }
       const c = Math.floor(n / CH), d = await chunk(c); if (!V.alive(token) || f !== n) return;
       const o = (n - c * CH) * FS, Y = d.subarray(o, o + W * H), U = d.subarray(o + W * H, o + W * H + (W >> 1) * (H >> 1)), Vv = d.subarray(o + W * H + (W >> 1) * (H >> 1), o + FS), px = img.data, cw = W >> 1;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -370,19 +381,20 @@
     }
     async function loop(ts) {
       if (!playing) return;
-      const target = f0 + Math.floor((ts - t0) / 1000 * v.fps);
-      if (target >= N) { playing = false; btn.textContent = "Play"; return; }
+      const target = src ? Math.floor((ac.currentTime - aT0) * v.fps) : f0 + Math.floor((ts - t0) / 1000 * v.fps);
+      if (target >= N) { playing = false; stopSound(); btn.textContent = "Play"; return; }
       if (target !== f) await show(target);
       raf = requestAnimationFrame(loop);
     }
-    const btn = h("button", { class: "btn", onclick: () => { playing = !playing; btn.textContent = playing ? "Pause" : "Play"; if (playing) { if (f >= N - 1) f = 0; f0 = f; t0 = performance.now(); raf = requestAnimationFrame(loop); } } }, "Play");
-    const step = d => h("button", { class: "btn", "aria-label": `Step ${d} frames`, onclick: () => { playing = false; btn.textContent = "Play"; show(f + d); } }, (d > 0 ? "+" : "") + d);
-    slider.addEventListener("input", () => { playing = false; btn.textContent = "Play"; show(+slider.value); });
+    const btn = h("button", { class: "btn", onclick: async () => { playing = !playing; btn.textContent = playing ? "Pause" : "Play"; stopSound(); if (playing) { if (f >= N - 1) f = 0; f0 = f; try { await startSound(f); } catch (e) { src = null; } if (!playing) return; t0 = performance.now(); raf = requestAnimationFrame(loop); } } }, "Play");
+    const step = d => h("button", { class: "btn", "aria-label": `Step ${d} frames`, onclick: () => { playing = false; stopSound(); btn.textContent = "Play"; show(f + d); } }, (d > 0 ? "+" : "") + d);
+    slider.addEventListener("input", () => { playing = false; stopSound(); btn.textContent = "Play"; show(+slider.value); });
     box.append(h("div", { class: "tool" }, h("span", { class: "chip", text: `Bink ${v.rev} · ${W}×${H} · ${v.fps.toFixed(2)} fps · ${v.frames} frames` }),
       N < v.frames ? h("button", { class: "btn", onclick: () => V.go({ frames: String(max + 120) }) }, `Decode more (${N} of ${v.frames} shown)`) : null),
       canvas, h("div", { class: "tool", style: "margin-top:8px" }, step(-10), step(-1), btn, step(1), step(10), slider, label),
-      h("p", { class: "muted", text: "Frames come from the Rust Bink decoder (YUV 4:2:0), converted to RGB here. Audio tracks are not decoded." }));
-    V.cleanup = ((p) => () => { playing = false; cancelAnimationFrame(raf); p?.(); })(V.cleanup);
+      h("div", { class: "tool", style: "margin-top:8px" }, h("span", { class: "chip", text: T.length ? `${T.length} audio track${T.length > 1 ? "s" : ""}` : "no audio track" }), sel),
+      h("p", { class: "muted", text: "Frames come from the Rust Bink decoder (YUV 4:2:0), converted to RGB here. Sound: the chosen track is decoded on the server (WAV) and played with WebAudio, which also clocks the video while playing." }));
+    V.cleanup = ((p) => () => { playing = false; stopSound(); ac?.close(); cancelAnimationFrame(raf); p?.(); })(V.cleanup);
     await show(0);
   };
 

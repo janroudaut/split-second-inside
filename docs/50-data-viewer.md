@@ -103,7 +103,7 @@ The index sniffs 37,113 entries **[obs]**. Types are decided from the first byte
 ## 6. Limits
 
 - Decoding an entry that is large and compressed goes through `ssark-cat` and is held in an in-memory cache of 256 MB; loose files over 64 MB are served by ranges only (the hex view and the video work, the whole-file download does not).
-- The Bink player decodes the first 120 frames and offers 120 more per click; one 1280 x 720 frame is 1.3 MB of YUV, so the cache under `out/viewer/yuv/` grows with it. Audio tracks of the videos are not decoded.
+- The Bink player decodes the first 120 frames and offers 120 more per click; one 1280 x 720 frame is 1.3 MB of YUV, so the cache under `out/viewer/yuv/` grows with it. The audio tracks are listed and played (WebAudio, WAV decoded by `movie_render`, docs/42 section 10).
 - Models: variant B of `r0108` (961 files) is refused with an explanation, because the reference parser draws variant A only (docs/17); only positions are drawn, with flat shading from the triangle normals, no materials or textures.
 - Textures: DXT2 is decoded as DXT3, DXT4 as DXT5, with no un-premultiplying; cube maps show one face at a time; other FourCCs are reported.
 - Size map: the largest archive is `resident.ark` (6,851 entries); blocks under 0.4 px are not drawn and blocks narrower than 46 px carry no label; entries of size 0 (23 in `resident.ark`) are not drawn in the treemap. Overlapping entries (12 in `resident.ark`) share bytes in the linear map and the hover returns one of them. Only archives have a map (install and save files have no offsets). Verified in headless Chromium through the DevTools protocol (hover tooltip, folder drill, leaf click, back button, linear hover and click) and by screenshots.

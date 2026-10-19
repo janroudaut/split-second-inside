@@ -58,7 +58,8 @@ All routes are `GET`. `ark` is an archive id relative to `data/` (`resident.ark`
 | `/api/sections?ark&i` | logical sections `{id, title, kind, off, len, n, stride, rtitle, recs, labels, rfields, children}`, `covered` bytes; empty for an entry without decoder |
 | `/api/text`, `/api/tex`, `/api/mesh`, `/api/lip`, `/api/sav` | JSON for the previews |
 | `/api/audio`, `/api/wav?id` | sound list; WAV bytes |
-| `/api/video`, `/api/frames?start&count&max` | Bink header; YUV 4:2:0 frames |
+| `/api/video`, `/api/frames?start&count&max` | Bink header and audio track list; YUV 4:2:0 frames |
+| `/api/binkwav?track` | one Bink audio track as WAV (built with `cargo build --release -p ss-audio --example movie_render`, cached in `out/viewer/binkwav/`) |
 | `/api/refs?ark&i` | outgoing and incoming links of an entry, resolved to `{ark,i,name,hash,kind,rel,label,n,via}`, and the entries with the same hash |
 | `/api/refsum`, `/api/hash?h`, `/api/kindarks?kind` | resolved / total per relation; entries with a table hash; archives holding a type |
 
