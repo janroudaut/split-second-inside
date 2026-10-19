@@ -15,11 +15,7 @@ fn walk(fev: &Fev, g: &EventGroup, path: &str, out: &mut String) {
             .filter_map(|&i| fev.sound_defs.get(i as usize))
             .map(|d| format!("{}[{}]", d.name, d.waves.first().map(|w| w.file.rsplit(['/', '\\']).next().unwrap_or("")).unwrap_or("")))
             .collect();
-        let params: Vec<String> = String::from_utf8_lossy(&e.tail)
-            .split(|c: char| !c.is_ascii_graphic())
-            .filter(|s| s.starts_with("param") || s.eq_ignore_ascii_case("rpm") || s.eq_ignore_ascii_case("speed") || s.eq_ignore_ascii_case("load"))
-            .map(str::to_string)
-            .collect();
+        let params: Vec<&str> = e.param_names();
         *out += &format!(
             "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.2}\t{}\t{}\t{}\n",
             fev.project,

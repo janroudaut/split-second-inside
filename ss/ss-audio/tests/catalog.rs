@@ -37,7 +37,7 @@ fn music_sections_and_powerplay_events_resolve_to_bank_samples() {
     let found: Vec<_> = pp.iter().map(|n| cat.locate(n)).collect();
     println!("FIG catalog.powerplay={found:?}");
     assert!(matches!(found[0], Found::Wave { .. }) && matches!(found[1], Found::Wave { .. }));
-    assert!(matches!(found[2], Found::Leaf { .. }), "BIG_EXPL has no decoded layer");
+    assert!(matches!(found[2], Found::Wave { .. }), "BIG_EXPL resolves since the FEV layers are decoded");
     assert_eq!(found[3], Found::None);
     assert!(matches!(found[4], Found::Wave { .. }), "a leading underscore in the project name is ignored");
 }

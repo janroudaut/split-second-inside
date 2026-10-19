@@ -115,8 +115,8 @@ else:
     check("every one of the 84 cars of the vehicle database has its Tonic bank in both layouts (27 AudioFile names), and the engine built from the bank of musclecar_12 plays through the director",
           "FIG tonic.cars=84 audio_files=27 (each with .tonic 44100 and .tonic2 21000)" in out and "FIG tonic.engine_peak=" in out, "")
     p = re.search(r"FIG powerplay_audio.entries=(\d+) distinct_names=(\d+) wave=(\d+) leaf=(\d+) none=(\d+)", out)
-    check("powerplay audio entries: 2,251 entries, 439 distinct sound names, 15 resolve to a sound definition, 40 to a sample of the project's bank by name, 384 to nothing",
-          bool(p) and tuple(map(int, p.groups())) == (2251, 439, 15, 40, 384), p and p[0])
+    check("powerplay audio entries: 2,251 entries, 439 distinct sound names, 18 resolve to a sound definition, 37 to a sample of the project's bank by name, 384 to nothing",
+          bool(p) and tuple(map(int, p.groups())) == (2251, 439, 18, 37, 384), p and p[0])
     c = re.search(r"FIG powerplay_cues.n=(\d+)", out)
     check("running the downtown powerplay definitions emits audio cues (45 in the first 20 s of the definitions tried) and the director plays all five tried", bool(c) and int(c[1]) == 45, c and c[0])
 

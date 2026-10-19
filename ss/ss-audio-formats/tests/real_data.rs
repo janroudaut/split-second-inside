@@ -155,8 +155,7 @@ fn fev_projects_parse_and_link_to_banks() {
         assert_eq!(fev.version, 0x3d0000);
         assert_eq!((fev.event_count(), fev.sound_defs.len(), fev.unknown_records.len()), (events, sds, unk), "{rel}");
         assert_eq!(fev.sound_defs.iter().map(|s| s.waves.len()).sum::<usize>(), nwaves, "{rel}");
-        assert!(matches!(fev.trailer.len(), 12 | 28) && &fev.trailer[8..12] == b"comp");
-        assert!(fev.opaque_bytes < fev.total_bytes);
+        assert!(fev.chunks.len() == 1 && &fev.chunks[0].tag == b"comp");
         let fsb = &banks.iter().find(|(f, _)| f.header.bank_link == fev.banks[0].link).expect("bank link").0;
         for g in &fev.groups {
             visit(g, &mut |e: &Event| {
@@ -201,7 +200,7 @@ fn fev_frontendmenu_details() {
     assert_eq!((rewind.props.fade_in_ms(), rewind.props.fade_out_ms()), (800, 600));
     let toggle = find("Vehicle_toggle");
     assert_eq!(fev.sound_defs[toggle.sound_def_refs()[0] as usize].name, "/MENU/LR_toggle");
-    assert_eq!(toggle.tail_strings(), ["param00"]);
+    assert_eq!(toggle.param_names(), ["param00"]);
     let m5 = find("Music_Level_5");
     let names: Vec<_> = m5.sound_def_refs().iter().map(|&r| fev.sound_defs[r as usize].name.as_str()).collect();
     assert_eq!(names, ["/Music/front end level 5", "/Music/front end level 5_intro"]);

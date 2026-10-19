@@ -44,8 +44,21 @@ impl<'a> Reader<'a> {
         Ok(u32::from_le_bytes(self.raw(4)?.try_into().unwrap()))
     }
 
+    pub fn i32(&mut self) -> Result<i32, FormatError> {
+        Ok(self.u32()? as i32)
+    }
+
     pub fn f32(&mut self) -> Result<f32, FormatError> {
         Ok(f32::from_bits(self.u32()?))
+    }
+
+    /// Like [`Reader::string`], but a length of 0 (no bytes, no NUL) is the empty string.
+    pub fn string_or_empty(&mut self) -> Result<String, FormatError> {
+        if self.d.get(self.p..self.p + 4) == Some(&[0, 0, 0, 0]) {
+            self.p += 4;
+            return Ok(String::new());
+        }
+        self.string()
     }
 
     /// u32 length (NUL included) followed by that many bytes, the last one NUL.

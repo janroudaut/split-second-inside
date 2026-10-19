@@ -44,7 +44,8 @@ pub mod sample_mode {
 /// +0x30 u32 mode                 +0x34 u32 default frequency
 /// +0x38 u16 default volume  i16 pan  u16 priority  u16 channels
 /// +0x40 f32 min distance  f32 max distance  i32 variable frequency  u16 variable volume  i16 variable pan
-/// +0x50 optional: "SYNC" u32 n, n x u32 (sample positions)
+/// +0x50 optional: "SYNC" u32 n, n x u32 (sample positions), then either nothing or n x 256 bytes of NUL-padded labels
+///       (the labelled variant is `Swooshes.fsb` only, n = 1, label "Loop Start")
 /// ```
 #[derive(Debug, Clone, PartialEq)]
 pub struct FsbSample {
@@ -65,6 +66,7 @@ pub struct FsbSample {
     pub var_volume: u16,
     pub var_pan: i16,
     pub sync_points: Vec<u32>,
+    pub sync_labels: Vec<String>,
     /// Offset of the payload from the start of the data block.
     pub data_offset: u64,
 }
@@ -132,6 +134,7 @@ impl Fsb {
                 var_volume: hr.u16()?,
                 var_pan: hr.u16()? as i16,
                 sync_points: Vec::new(),
+                sync_labels: Vec::new(),
                 data_offset,
             };
             if size < 0x50 {
@@ -145,6 +148,13 @@ impl Fsb {
                 let n = x.u32()?;
                 for _ in 0..n {
                     s.sync_points.push(x.u32()?);
+                }
+                if x.d.len() - x.p == n as usize * 256 {
+                    for _ in 0..n {
+                        let raw = x.raw(256)?;
+                        let end = raw.iter().position(|&c| c == 0).unwrap_or(256);
+                        s.sync_labels.push(raw[..end].iter().map(|&c| c as char).collect());
+                    }
                 }
                 if x.p != x.d.len() {
                     return err(format!("sample {i}: {} unexplained bytes after the sync points", x.d.len() - x.p));
