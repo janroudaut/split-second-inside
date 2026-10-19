@@ -5,45 +5,48 @@
 use std::collections::BTreeMap;
 
 use crate::body::MotionType;
+use crate::export::export;
 use crate::hksolve::solve;
-use crate::island::{accumulate, integrate_one, Acc, Motion, SolverInfo, RESET_VEC};
+use crate::new_points::{new_points, Side};
+use crate::island::{accumulate, integrate_one, Acc, Motion, RESET_VEC};
+use crate::solver_info::{build as build_si, context, prologue, CInfo};
 use crate::jacobian::{build, Constraint, Context};
 use crate::math::{v3, Quat, V3};
 use crate::motion_step::{quat_to_matrix, StepInfo};
+use crate::config::RESTITUTION_SCALE;
 use crate::tables::FRICTION_DECODE;
 use crate::world::World;
 
-/// The inputs of the chain that the exe takes from state this crate does not reproduce. Defaults are the values the arithmetic of `0x6dbee0` suggests **[inf]**.
+/// What the chain still takes from a choice of the crate: the other inputs are the exe's own (`solver_info`, docs/25 section 18).
 #[derive(Clone, Debug)]
 pub struct ExeParams {
-    /// Context word `+0x20`: numerator of every effective mass (`x20 / d`).
-    pub mass_numerator: f32,
-    /// Context word `+0x1c`: scale of the right-hand side of a normal row; `None` is `tau / dt`.
-    pub rhs_scale: Option<f32>,
-    /// Context word `+0x0c`: penetration depth beyond which the recovery velocity is capped; `None` is `penetration_recovery_max_speed / rhs_scale`.
-    pub recovery_depth: Option<f32>,
-    /// Context word `+0x18`: the friction impulse limit is `mu n x18` per sweep (`mu` the table coefficient, `n` the point count), so `x18` is a normal impulse per point and sweep; `None` is the
-    /// weight of the lighter dynamic body over one sub-step, shared by the points. Context word `+0x24`: carry-over factor of the stored friction impulses.
-    pub friction_scale: Option<f32>,
-    pub impulse_carry: f32,
-    /// Class record of the solver info (`si + 0x64 + 28 class`): measure weights, scale and clear threshold; the neutral choice keeps every velocity.
-    pub class_record: [f32; 4],
+    /// Deactivation class of every body (the byte `+0xbe` of the motion, record `si + 0x64 + 28 class`): 2 is what the motion constructor `0x645fb0` leaves; the rigid-body
+    /// constructor may overwrite it **[?]**.
+    pub deactivation_class: u8,
 }
 
 impl Default for ExeParams {
     fn default() -> Self {
-        ExeParams { mass_numerator: 1.0, rhs_scale: None, recovery_depth: None, friction_scale: None, impulse_carry: 1.0, class_record: [0.0, 0.0, 1.0, -1.0] }
+        ExeParams { deactivation_class: crate::solver_info::DEFAULT_CLASS as u8 }
     }
 }
 
-/// State the exe keeps inside the constraint between steps: the tangent axis, the flags word, the friction impulses and the per-point word at `+0x10` of the property record.
+/// State the exe keeps inside the constraint between steps: the tangent axis, the mean distance, the friction cache (`+0x18 .. +0x2c`, written by the export pass) and, per
+/// contact point, the property words `+0`, `+4`, `+0x10`.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct ExeState {
     pub axis: u16,
     pub mean: f32,
-    pub imp: [f32; 2],
-    pub p: BTreeMap<u32, f32>,
+    pub fc: [f32; 6],
+    pub p: BTreeMap<u32, [f32; 3]>,
+    /// Last step's points (`local_a`, `local_b`, keys, id): a point the manifold re-created near one of them inherits its property words.
+    pub prev: Vec<(V3, V3, u32, u32, u32)>,
 }
+
+/// The distance (squared) under which a re-created point is read as the same contact in the local frame of either body (the crate's manifold merges on body A's frame only).
+const INHERIT_DIST2: f32 = 0.02 * 0.02;
+
+const PROPS: usize = 0x30 + 32 * 4;
 
 fn put4(m: &mut Motion, off: usize, v: [f32; 4]) {
     for k in 0..4 {
@@ -51,7 +54,7 @@ fn put4(m: &mut Motion, off: usize, v: [f32; 4]) {
     }
 }
 
-fn motion_image(pos: V3, rot: Quat, lin: V3, ang: V3, inv_i: V3, inv_m: f32, damp: (f32, f32), keyframed: bool) -> Motion {
+fn motion_image(pos: V3, rot: Quat, lin: V3, ang: V3, inv_i: V3, inv_m: f32, damp: (f32, f32), keyframed: bool, class: u8) -> Motion {
     let mut m = Motion::filled(0);
     m.set_byte(8, if keyframed { 6 } else { 4 });
     let q = [rot.x, rot.y, rot.z, rot.w];
@@ -70,6 +73,7 @@ fn motion_image(pos: V3, rot: Quat, lin: V3, ang: V3, inv_i: V3, inv_m: f32, dam
     put4(&mut m, 0xe0, [ang.x, ang.y, ang.z, 0.0]);
     m.set_byte(0xbc, 127);
     m.set_byte(0xbd, 127);
+    m.set_byte(0xbe, class);
     m
 }
 
@@ -115,7 +119,7 @@ impl World {
             }
             b.force = V3::ZERO;
             b.torque = V3::ZERO;
-            let mut m = motion_image(b.tf.pos, b.tf.rot, b.lin_vel, b.ang_vel, b.inv_inertia_local, b.inv_mass, (b.linear_damping, b.angular_damping), b.motion == MotionType::Keyframed);
+            let mut m = motion_image(b.tf.pos, b.tf.rot, b.lin_vel, b.ang_vel, b.inv_inertia_local, b.inv_mass, (b.linear_damping, b.angular_damping), b.motion == MotionType::Keyframed, params.deactivation_class);
             let mut a = Acc::filled(0);
             accumulate(&s, &mut m, &mut a);
             motions.push(m);
@@ -125,16 +129,29 @@ impl World {
         end.set_byte(0, 3);
         accs.push(end);
 
-        let rhs_scale = params.rhs_scale.unwrap_or(self.cfg.tau / dt);
+        let g = self.cfg.gravity;
+        let mut si = build_si(
+            &CInfo { gravity: [g.x, g.y, g.z], c24: 0.0, tau: self.cfg.tau, damp: self.cfg.damping, iterations: self.cfg.iterations as i32, micro_steps: 1, ca8: f32::from_bits(0x3ca3d70a), b84: 0, ba4: [0; 3] },
+            0,
+        );
+        prologue(&mut si, [g.x, g.y, g.z, 0.0], &s);
         let mut x = Context::filled(0);
-        x.set(0x0c, params.recovery_depth.unwrap_or(self.cfg.penetration_recovery_max_speed / rhs_scale));
-        x.set(0x1c, rhs_scale);
-        x.set(0x20, params.mass_numerator);
-        x.set(0x24, params.impulse_carry);
+        for (k, w) in context(&si, &s).0.iter().enumerate() {
+            x.0[k] = *w;
+        }
 
+        let side = |i: usize| -> Side {
+            let sl = slot[i];
+            if sl == 0 {
+                return Side::default();
+            }
+            let m = &motions[sl - 1];
+            Side { vel: [m.f(0xd0), m.f(0xd4), m.f(0xd8)], ang: [m.f(0xe0), m.f(0xe4), m.f(0xe8)], inv_mass: m.f(0xcc), pos: [accs[sl].f(0x40), accs[sl].f(0x44), accs[sl].f(0x48)] }
+        };
         let mut stream: Vec<u32> = vec![0; 4];
         let mut cursor = 0usize;
-        for k in &keys {
+        let mut ids: Vec<Vec<u32>> = Vec::new();
+        for (kj, k) in keys.iter().enumerate() {
             let (ia, ib) = (k.0 as usize, k.1 as usize);
             let (ta, tb) = (self.bodies[ia].tf, self.bodies[ib].tf);
             let pts: Vec<usize> = (0..self.manifolds[k].points.len()).filter(|&i| !self.manifolds[k].points[i].rejected).take(4).collect();
@@ -144,8 +161,26 @@ impl World {
             c.0[0xa / 4 & !0] |= 0x14 << 16;
             c.0[0x10 / 4] = 4 | (st.axis as u32) << 16;
             c.set(0x14, st.mean);
-            c.set(0x1c, st.imp[0]);
-            c.set(0x24, st.imp[1]);
+            for (t, v) in st.fc.iter().enumerate() {
+                c.set(0x18 + 4 * t, *v);
+            }
+            let mut point_ids = Vec::new();
+            let mut claimed = vec![false; st.prev.len()];
+            let mut inherited: Vec<Option<[f32; 3]>> = Vec::new();
+            for &pi in &pts {
+                let p = &self.manifolds[k].points[pi];
+                let mut w = st.p.get(&p.id).copied();
+                if w.is_none() {
+                    let hit = st.prev.iter().enumerate().position(|(i, q)| {
+                        !claimed[i] && q.2 == p.key_a && q.3 == p.key_b && ((q.0 - p.local_a).len2() < INHERIT_DIST2 || (q.1 - p.local_b).len2() < INHERIT_DIST2)
+                    });
+                    if let Some(i) = hit {
+                        claimed[i] = true;
+                        w = st.p.get(&st.prev[i].4).copied();
+                    }
+                }
+                inherited.push(w);
+            }
             for (j, &pi) in pts.iter().enumerate() {
                 let p = &self.manifolds[k].points[pi];
                 let (pos, n, dist) = crate::contact::Manifold::eval(p, &ta, &tb);
@@ -157,57 +192,62 @@ impl World {
                 for (t, v) in [nn.x, nn.y, nn.z, dist].iter().enumerate() {
                     c.set(o + 0x10 + 4 * t, *v);
                 }
-                let pb = 0x30 + 32 * 4 + 0x14 * j;
-                c.set(pb, 1.0);
-                c.set(pb + 4, 0.0);
+                let pb = PROPS + 0x14 * j;
                 let idx = FRICTION_DECODE.partition_point(|&t| t < p.friction).min(255);
                 c.0[(pb + 0xc) / 4] = idx as u32;
-                c.set(pb + 0x10, *st.p.get(&p.id).unwrap_or(&0.0));
+                c.set_byte(pb + 0xd, (p.restitution * RESTITUTION_SCALE).round().clamp(0.0, 255.0) as u8);
+                match inherited[j] {
+                    Some(w) => {
+                        c.set(pb, w[0]);
+                        c.set(pb + 4, w[1]);
+                        c.set(pb + 0x10, w[2]);
+                    }
+                    None => c.set_byte(pb + 0xf, 1),
+                }
+                point_ids.push(p.id);
             }
-            let weight = [ia, ib].iter().filter(|&&i| self.bodies[i].is_dynamic()).map(|&i| self.bodies[i].mass()).fold(f32::MAX, f32::min);
-            let per_point = if weight == f32::MAX { 0.0 } else { weight * self.cfg.gravity.len() * dt / 8.0 / pts.len() as f32 };
-            x.set(0x18, params.friction_scale.unwrap_or(per_point));
+            new_points(&mut c, x.f(0), &side(ia), &side(ib), f32::MAX);
             x.0[0x50 / 4] = slot[ia] as u32;
             x.0[0x54 / 4] = slot[ib] as u32;
             let (a, b) = (accs[slot[ia]].clone(), accs[slot[ib]].clone());
             stream.resize(cursor / 4 + 0x100, 0xA5A5_A5A5);
-            cursor = build(&mut c, &x, &a, &b, true, 0, &mut stream, cursor);
+            cursor = build(&mut c, &x, &a, &b, true, ((kj as u32) + 1) << 16, &mut stream, cursor);
             let st = self.exe_state.get_mut(k).unwrap();
             st.axis = (c.0[0x10 / 4] >> 16) as u16;
             st.mean = c.f(0x14);
-            st.imp = [c.f(0x1c), c.f(0x24)];
-            for (j, &pi) in pts.iter().enumerate() {
-                let id = self.manifolds[k].points[pi].id;
-                st.p.insert(id, c.f(0x30 + 32 * 4 + 0x14 * j + 0x10));
+            for t in 0..6 {
+                st.fc[t] = c.f(0x18 + 4 * t);
             }
+            st.p.clear();
+            st.prev.clear();
+            for (j, &id) in point_ids.iter().enumerate() {
+                let pb = PROPS + 0x14 * j;
+                st.p.insert(id, [c.f(pb), c.f(pb + 4), c.f(pb + 0x10)]);
+                let q = &self.manifolds[k].points[pts[j]];
+                st.prev.push((q.local_a, q.local_b, q.key_a, q.key_b, id));
+            }
+            ids.push(point_ids);
         }
         stream.truncate(cursor / 4);
         stream.extend([0u32; 4]);
         let bytes: Vec<u8> = stream.iter().flat_map(|w| w.to_le_bytes()).collect();
 
-        let mut si = SolverInfo::filled(0);
-        let sub = dt / 8.0;
-        let g = self.cfg.gravity;
-        si.set(0x00, 1.0);
-        si.set(0x04, self.cfg.tau);
-        si.set(0x08, self.cfg.damping);
-        for (t, v) in [g.x * sub, g.y * sub, g.z * sub, 0.0].iter().enumerate() {
-            si.set(0x10 + 4 * t, *v);
-        }
-        for t in 0..4 {
-            si.set(0x30 + 4 * t, self.cfg.tau / self.cfg.damping);
-            si.set(0x40 + 4 * t, self.cfg.damping / self.cfg.tau);
-        }
-        si.0[0x114 / 4] = 8;
-        si.0[0x118 / 4] = 1;
-        si.set(0x120, 0.125);
-        for class in 0..4 {
-            for t in 0..4 {
-                si.set(0x64 + 28 * class + 4 * t, params.class_record[t]);
-            }
-        }
         let mut res = vec![0.0f32; bytes.len() / 4 + 16];
         solve(&si, &mut accs, &bytes, &mut res);
+        let mut writes: Vec<(u32, f32)> = Vec::new();
+        export(&si, &accs, &bytes, &res, &mut |a, v| writes.push((a, v)));
+        for (addr, v) in writes {
+            let (kj, off) = ((addr >> 16) as usize - 1, (addr & 0xffff) as usize);
+            let st = self.exe_state.get_mut(&keys[kj]).unwrap();
+            if off >= PROPS {
+                let (j, f) = ((off - PROPS) / 0x14, (off - PROPS) % 0x14);
+                if let Some(w) = st.p.get_mut(&ids[kj][j]) {
+                    w[f / 4] = v;
+                }
+            } else {
+                st.fc[(off - 0x18) / 4] = v;
+            }
+        }
 
         for (j, &i) in order.iter().enumerate() {
             let mut m = motions[j].clone();

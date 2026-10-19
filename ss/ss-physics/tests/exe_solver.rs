@@ -59,7 +59,7 @@ fn rest_height_slide_and_landing() {
 }
 
 #[test]
-fn the_unmeasured_inputs_move_the_figures() {
+fn the_deactivation_class_moves_the_figures() {
     use ss_physics::exe_solve::ExeParams;
     let go = |p: ExeParams| {
         let cfg = WorldConfig { exe_solver: true, exe_params: p, ..WorldConfig::default() };
@@ -77,19 +77,9 @@ fn the_unmeasured_inputs_move_the_figures() {
         }
         (w.body(car).tf.pos.y, stop, w.body(car).tf.pos.z)
     };
-    let base = ExeParams::default();
-    let weight = 1400.0 * 9.81 / 60.0 / 8.0 / 4.0;
-    for (name, p) in [
-        ("default", base.clone()),
-        ("rhs scale x0.5", ExeParams { rhs_scale: Some(0.5 * 0.9 * 60.0), ..base.clone() }),
-        ("rhs scale x2", ExeParams { rhs_scale: Some(2.0 * 0.9 * 60.0), ..base.clone() }),
-        ("friction impulse x0.5", ExeParams { friction_scale: Some(0.5 * weight), ..base.clone() }),
-        ("friction impulse x2", ExeParams { friction_scale: Some(2.0 * weight), ..base.clone() }),
-        ("mass numerator x0.5", ExeParams { mass_numerator: 0.5, ..base.clone() }),
-        ("mass numerator x2", ExeParams { mass_numerator: 2.0, ..base.clone() }),
-    ] {
-        let (y, stop, z) = go(p);
-        eprintln!("{name}: rest y {y:.4}, slide stops at step {stop}, final z {z:.3}");
+    for class in [0u8, 1, 2, 3, 4, 5] {
+        let (y, stop, z) = go(ExeParams { deactivation_class: class });
+        eprintln!("class {class}: rest y {y:.4}, slide stops at step {stop}, final z {z:.3}");
         assert!(y.is_finite());
     }
 }
