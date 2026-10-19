@@ -181,7 +181,7 @@ flowchart TD
 
 ### 5.8 The crate
 
-`ss-powerplay::decision` implements sections 5.2 to 5.5 with stand-ins named in section 8: `Presence` (20 slots, 0.5 s grace), `eligible` (steps 1 to 5), `Switches` (switches and costs), `zones` and `Zone` (danger zone boxes), `Decider::step` (candidates, offers, the two firing loops, the automatic pass, the requests and the cost), with the race-setup keys `Enabled` and `Auto Triggered` as `disabled` and `auto_triggered`. `ss-powerplay::trigger` keeps the phantom boxes and the `EnableTrigger` / `DisableTrigger` events (parameter `Trigger` = CRC of the trigger id, `0xFFFFFFFF` the trigger that started the timeline). The estimator is replaced by the current position of every other car in a zone ([inf] stand-in); the footbridge test, the lap test and the level switches are the exe's.
+`ss-powerplay::decision` implements sections 5.2 to 5.5 with stand-ins named in section 8: `Presence` (20 slots, 0.5 s grace), `eligible` (steps 1 to 5), `Switches` (switches and costs), `zones` and `Zone` (danger zone boxes), `Decider::step` (candidates, offers, the two firing loops, the automatic pass, the requests and the cost; a request is held and its timeline starts at the beginning of the next step), with the race-setup keys `Enabled` and `Auto Triggered` as `disabled` and `auto_triggered`. `ss-powerplay::trigger` keeps the phantom boxes and the `EnableTrigger` / `DisableTrigger` events (parameter `Trigger` = CRC of the trigger id, `0xFFFFFFFF` the trigger that started the timeline). The estimator is replaced by the current position of every other car in a zone ([inf] stand-in); the footbridge test, the lap test and the level switches are the exe's.
 
 ## 6. Effect on the physics world
 
