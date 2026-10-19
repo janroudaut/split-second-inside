@@ -654,6 +654,32 @@ fn resolve_pass(device: &wgpu::Device, t: &Targets, format: wgpu::TextureFormat,
     (pipeline, bind, mode)
 }
 
+/// The G-buffer albedo plus the forward phase shown as the picture (no lighting stage).
+pub struct Resolve {
+    pipeline: wgpu::RenderPipeline,
+    bind: wgpu::BindGroup,
+    mode: wgpu::Buffer,
+}
+
+impl Resolve {
+    pub fn new(device: &wgpu::Device, t: &Targets, format: wgpu::TextureFormat) -> Resolve {
+        let (pipeline, bind, mode) = resolve_pass(device, t, format, &Lum::new(device));
+        Resolve { pipeline, bind, mode }
+    }
+
+    pub fn draw(&self, queue: &wgpu::Queue, enc: &mut wgpu::CommandEncoder, target: &wgpu::TextureView) {
+        queue.write_buffer(&self.mode, 0, &[5u32.to_le_bytes(), EXPOSURE_KEY.to_le_bytes()].concat());
+        let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("resolve"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } })],
+            ..Default::default()
+        });
+        rp.set_pipeline(&self.pipeline);
+        rp.set_bind_group(0, &self.bind, &[]);
+        rp.draw(0..3, 0..1);
+    }
+}
+
 /// Where and how big the car stand-in is: the chassis collision box of the physics (docs/36 section 4).
 #[derive(Clone, Debug)]
 pub struct CarPlacement {

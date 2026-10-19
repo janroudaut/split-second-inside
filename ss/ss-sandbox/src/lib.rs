@@ -8,6 +8,7 @@ pub mod audio;
 pub mod chase;
 pub mod envmap;
 pub mod flare;
+pub mod frontend3d;
 pub mod fx;
 pub mod hud;
 pub mod menu;

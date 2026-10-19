@@ -176,6 +176,21 @@ pub const ORIGINAL_CARDS: [(&str, &str); 5] = [
     ("TEXT_OPTIONS", "TEXT_OPTIONS_HELP"),
 ];
 
+/// The ten cards of the exe's main menu, in order **[obs]** (parallel tables of `cMainMenu`: names `0xd0fd00`, help `0xd0fd50`, videos `0xd0fda0`):
+/// name key, help key, number `n` of `Screens/MainMenu/FE_MM_Generic<n>.bik`.
+pub const MAIN_MENU_CARDS: [(&str, &str, u32); 10] = [
+    ("TEXT_SEASON", "TEXT_SEASON_HELP", 1),
+    ("TEXT_QUICKPLAY", "TEXT_QUICKPLAY_HELP", 2),
+    ("TEXT_ONLINE", "TEXT_FE_online_play_NAME_HELP", 3),
+    ("TEXT_LAN", "TEXT_LAN_HELP", 7),
+    ("TEXT_PROFILE", "TEXT_PROFILE_HELP", 8),
+    ("TEXT_SPLIT_SCREEN", "TEXT_SPLIT_SCREEN_HELP", 4),
+    ("TEXT_OPTIONS", "TEXT_OPTIONS_HELP", 5),
+    ("TEXT_CONTROLS", "TEXT_CONTROLS_HELP", 9),
+    ("TEXT_EXTRAS", "TEXT_EXTRAS_HELP", 6),
+    ("TEXT_QUIT", "TEXT_QUIT_HELP", 10),
+];
+
 pub struct MainMenu {
     pub cards: Vec<Movie>,
     pub bar: PromptBar,

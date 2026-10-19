@@ -127,6 +127,10 @@ pub struct Args {
     pub audio_test: Option<f32>,
     /// `--music-track <n>`: the `InGame_Track_nn` music event set (1 by default; the original's choice per level is not decoded).
     pub music_track: Option<u32>,
+    /// `--fe-layer <name>`: offscreen picture of a front-end screen's 3D layer (docs/47 section 2.6), from `--fe-camera`, video frame `--fe-frame`.
+    pub fe_layer: Option<String>,
+    pub fe_camera: Option<String>,
+    pub fe_frame: Option<u32>,
 }
 
 impl Args {
@@ -163,6 +167,9 @@ impl Args {
                 self.pp_cam = Some((yaw, dist, height));
             }
             "--menu" => self.menu = true,
+            "--fe-layer" => self.fe_layer = Some(value()?),
+            "--fe-camera" => self.fe_camera = Some(value()?),
+            "--fe-frame" => self.fe_frame = Some(num(value()?)? as u32),
             "--ticks" => self.ticks = Some(num(value()?)?),
             "--script" => self.script = Some(value()?),
             "--camtrace" => self.camtrace = Some(value()?.into()),
@@ -221,6 +228,9 @@ pub fn headless(args: &Args, pref: &Pref) -> Option<Result<(), String>> {
     if let Some(path) = &args.camtrace {
         return Some(camtrace_file(args, path));
     }
+    if let Some(layer) = &args.fe_layer {
+        return Some(frontend_png(args, layer, pref));
+    }
     args.png.map(|frames| offscreen_png(args, frames, pref))
 }
 
@@ -254,8 +264,7 @@ fn camtrace_file(args: &Args, path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn offscreen_png(args: &Args, frames: u32, pref: &Pref) -> Result<(), String> {
-    let files = args.files()?;
+fn gpu(pref: &Pref) -> Result<(wgpu::Device, wgpu::Queue), String> {
     let instance = wgpu::Instance::default();
     let adapters = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::PRIMARY));
     let descs: Vec<_> = adapters.iter().map(|a| crate::desc(a, true)).collect();
@@ -265,12 +274,34 @@ fn offscreen_png(args: &Args, frames: u32, pref: &Pref) -> Result<(), String> {
     let choice = ss_display::select(&descs, pref).map_err(|e| format!("no usable GPU adapter: {e:?}"))?;
     println!("{}", choice.log);
     let adapter = &adapters[choice.index];
-    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+    pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
         required_limits: adapter.limits(),
         required_features: adapter.features() & (wgpu::Features::TEXTURE_COMPRESSION_BC | wgpu::Features::FLOAT32_FILTERABLE),
         ..Default::default()
     }))
-    .map_err(|e| format!("GPU device refused: {e}"))?;
+    .map_err(|e| format!("GPU device refused: {e}"))
+}
+
+/// `--fe-layer <name> [--fe-camera <viewpoint>] [--fe-frame <n>]`: one front-end screen's 3D layer (docs/47 section 2.6) as `fe_<layer>.png` in `--out`.
+fn frontend_png(args: &Args, layer: &str, pref: &Pref) -> Result<(), String> {
+    let resident = args.resident()?;
+    let movies = args.game_dir()?.join("data/movies");
+    let (device, queue) = gpu(pref)?;
+    let size = args.size.unwrap_or((1280, 720));
+    let dir = args.out.clone().unwrap_or_else(|| PathBuf::from("out/frontend"));
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let t0 = std::time::Instant::now();
+    let shot = pollster::block_on(ss_sandbox::frontend3d::shot(&device, &queue, &resident, &|p| std::fs::read(movies.join(p.replace('\\', "/"))).ok(), layer, args.fe_camera.as_deref(), args.fe_frame.unwrap_or(0), args.car.as_deref(), size))?;
+    println!("{}", shot.report);
+    let p = dir.join(format!("fe_{}.png", layer.to_ascii_lowercase()));
+    std::fs::write(&p, &shot.png).map_err(|e| format!("{}: {e}", p.display()))?;
+    println!("{} ({:.1} s)", p.display(), t0.elapsed().as_secs_f32());
+    Ok(())
+}
+
+fn offscreen_png(args: &Args, frames: u32, pref: &Pref) -> Result<(), String> {
+    let files = args.files()?;
+    let (device, queue) = gpu(pref)?;
     let cfg = Config { size: args.size.unwrap_or((1280, 720)), frames, every: args.every.unwrap_or(frames.max(1)), view: args.view.unwrap_or(0), hud: args.hud, ..Config::default() };
     let t0 = std::time::Instant::now();
     let a = files.archives();

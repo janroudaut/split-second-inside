@@ -1,0 +1,363 @@
+//! The 3D layer behind a front-end screen (docs/47 section 2.6): the models of one `Layer` of `frontendmapv2.xml` placed in the shared world, seen from
+//! one of the layer's camera viewpoints, with the surfaces named by `TextureSwap` replaced by pictures the caller supplies (a Bink frame, a Flash canvas).
+//! Lit by nothing: the albedo target is shown (the front-end light set is not located, docs/47 section 2.6).
+use crate::archives::entry;
+use ss_assets::ark::{find, ArkSource};
+use ss_assets::model::{Model, StreamLoc};
+use ss_assets::texture::Sxet;
+use ss_frontend::map::{mul, Layer, Mat, Model as MapModel, SwapKind};
+use ss_materials::Library;
+use ss_scene::{Camera, Scene, Targets, TextureLoader};
+use std::collections::HashMap;
+
+/// Directory of the models and their texture banks (`Resident|UI/Frontend/Models/`, exe `0x458990`).
+pub const MODELS: &str = "ui/frontend/models/";
+
+/// A DDS of one uncompressed A8R8G8B8 level, for a surface the engine fills at run time.
+pub fn dds_bgra8(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {
+    let mut d = vec![0u8; 128];
+    let put = |d: &mut Vec<u8>, o: usize, v: u32| d[o..o + 4].copy_from_slice(&v.to_le_bytes());
+    d[..4].copy_from_slice(b"DDS ");
+    put(&mut d, 4, 124);
+    put(&mut d, 8, 0x1007);
+    put(&mut d, 12, height);
+    put(&mut d, 16, width);
+    put(&mut d, 28, 1);
+    put(&mut d, 76, 32);
+    put(&mut d, 80, 0x41);
+    put(&mut d, 88, 32);
+    put(&mut d, 92, 0x00ff_0000);
+    put(&mut d, 96, 0x0000_ff00);
+    put(&mut d, 100, 0x0000_00ff);
+    put(&mut d, 104, 0xff00_0000);
+    put(&mut d, 108, 0x1000);
+    d.extend(rgba.chunks_exact(4).flat_map(|p| [p[2], p[1], p[0], p[3]]));
+    d
+}
+
+/// The model's own `SXET` bank first, then the shared one.
+struct Bank {
+    containers: Vec<(Vec<u8>, Sxet)>,
+    over: HashMap<u32, Vec<u8>>,
+    pub missing: std::cell::Cell<usize>,
+}
+
+impl Bank {
+    fn open(src: &dyn ArkSource, base: &str, shared: bool, over: HashMap<u32, Vec<u8>>) -> Bank {
+        let mut containers = Vec::new();
+        let paths = [Some(format!("{base}.textures")), shared.then(|| format!("{MODELS}fe_merged.textures"))];
+        for p in paths.into_iter().flatten() {
+            if let Some(d) = entry(src, &p) {
+                if let Ok(s) = Sxet::parse(&d) {
+                    containers.push((d, s));
+                }
+            }
+        }
+        Bank { containers, over, missing: Default::default() }
+    }
+
+    fn hash_of(&self, name: &str) -> Option<u32> {
+        self.containers.iter().find_map(|(_, s)| s.names.iter().find(|n| n.1.eq_ignore_ascii_case(name)).map(|n| n.0))
+    }
+}
+
+impl TextureLoader for Bank {
+    fn dds(&self, hash: u32) -> Option<Vec<u8>> {
+        if let Some(o) = self.over.get(&hash) {
+            return Some(o.clone());
+        }
+        for (d, s) in &self.containers {
+            if let Some(k) = s.entries.iter().position(|e| e.hash == hash) {
+                if let Some(i) = s.image_of_entry(k) {
+                    return Some(d[s.images[i].clone()].to_vec());
+                }
+            }
+        }
+        self.missing.set(self.missing.get() + 1);
+        None
+    }
+}
+
+pub struct Item {
+    pub name: String,
+    pub file: String,
+    pub world: Mat,
+    scene: Scene,
+}
+
+#[derive(Default, Debug, Clone)]
+pub struct Stats {
+    pub models: usize,
+    pub not_found: Vec<String>,
+    pub draws: usize,
+    pub build_errors: usize,
+    pub first_error: Option<String>,
+    pub missing_textures: usize,
+    /// (model file, texture name, found in the model's bank) per applied swap.
+    pub swaps: Vec<(String, String, bool)>,
+}
+
+pub struct Layer3d {
+    pub items: Vec<Item>,
+    pub stats: Stats,
+    pub targets: Targets,
+    resolve: crate::visual::Resolve,
+}
+
+/// Pictures for the swapped surfaces: `(model file, texture name)` to RGBA and size; the closure is asked once per swap of the layer.
+pub type Feed<'a> = &'a dyn Fn(&Inst, &ss_frontend::map::Swap) -> Option<(u32, u32, Vec<u8>)>;
+
+/// A model to draw: the map's model with its world matrix; `card` is the item index of a `DynamicMenu` instance.
+pub struct Inst {
+    pub model: MapModel,
+    pub world: Mat,
+    pub card: Option<usize>,
+    /// Archive path without extension: `ui/frontend/models/<file>` for map models, `vehicles/frontend/bodies/<car>/<car>` for a car.
+    pub base: String,
+}
+
+/// Every model of `layer` plus the cards of its `MediaModuleBehaviour` menu: `cards` items, item `selected` at the `selected` slot, the items after it
+/// at `right` and the following slots, the items before it at `left` and the preceding ones **[inf]** (the slot step is not read: x and y of the
+/// distance between `selected` and the first side slot, repeated).
+pub fn instances(layer: &Layer, cards: usize, selected: usize) -> Vec<Inst> {
+    let mut v: Vec<Inst> = layer.placed().into_iter().map(|p| Inst { model: p.model.clone(), world: p.world, card: None, base: format!("{MODELS}{}", p.model.file.to_ascii_lowercase()) }).collect();
+    for m in &layer.menus {
+        let Some(t) = &m.template else { continue };
+        let slot = |n: &str| m.slots.iter().find(|s| s.0 == n).map(|s| s.1);
+        let (Some(sel), Some(right)) = (slot("selected"), slot("right")) else { continue };
+        let left = slot("left").unwrap_or(sel);
+        for i in 0..cards {
+            let k = i as i64 - selected as i64;
+            let mut at = if k == 0 {
+                sel
+            } else if k > 0 {
+                let mut r = right;
+                for c in 0..2 {
+                    r[12 + c] += (k - 1) as f32 * (right[12 + c] - sel[12 + c]);
+                }
+                r
+            } else {
+                let mut r = left;
+                for c in 0..2 {
+                    r[12 + c] += (-k - 1) as f32 * (left[12 + c] - sel[12 + c]);
+                }
+                r
+            };
+            if (k > 0 && k as usize > m.max_right) || (k < 0 && (-k) as usize > m.max_left) {
+                at[12] = f32::MAX;
+            }
+            if at[12] == f32::MAX {
+                continue;
+            }
+            let world = mul(&mul(&t.local, &at), &layer.world);
+            v.push(Inst { model: t.clone(), world, card: Some(i), base: format!("{MODELS}{}", t.file.to_ascii_lowercase()) });
+        }
+    }
+    v
+}
+
+/// The car of the vehicle-select screen: `vehicles/frontend/bodies/<car>/<car>.model` at the layer's `car` placeholder **[inf]** (the exe formats
+/// `frontend/bodies/%s/%s.model`; that the placeholder is the car's matrix is read from its name only).
+pub fn car_instance(layer: &Layer, car: &str) -> Option<Inst> {
+    let ph = layer.placeholder("car")?;
+    let model = MapModel { name: car.to_string(), file: car.to_string(), anim_axis: 0, anim_speed: 0.0, arc_angle: 0.0, oscillator: false, local: ss_frontend::map::IDENTITY, swaps: Vec::new(), children: Vec::new() };
+    Some(Inst { model, world: ph.transform, card: None, base: format!("vehicles/frontend/bodies/{car}/{car}") })
+}
+
+/// Frame `n` of a Bink file as RGBA (the decoder is sequential: frames 0..=n are decoded).
+pub fn bink_frame(bytes: &[u8], n: usize) -> Option<(u32, u32, Vec<u8>)> {
+    let b = ss_gfx_formats::bink::Bink::parse(bytes).ok()?;
+    let mut dec = ss_gfx_formats::bink_video::Decoder::new(&b.header).ok()?;
+    let n = n.min(b.header.frames as usize - 1);
+    let mut last = None;
+    for i in 0..=n {
+        let f = dec.decode(b.packets(i)?.1).ok()?;
+        if i == n {
+            last = Some((f.width as u32, f.height as u32, f.to_rgba()));
+        }
+    }
+    last
+}
+
+
+impl Layer3d {
+    pub async fn load(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, insts: &[Inst], size: (u32, u32), feed: Feed<'_>) -> Layer3d {
+        let lib = Library::from_ark(resident);
+        let mut stats = Stats::default();
+        let mut items = Vec::new();
+        for p in insts {
+            let file = p.base.as_str();
+            let Some(d) = entry(resident, &format!("{file}.model")) else {
+                stats.not_found.push(p.model.file.clone());
+                continue;
+            };
+            let Ok(m) = Model::parse(&d) else {
+                stats.not_found.push(format!("{} (parse)", p.model.file));
+                continue;
+            };
+            let ext;
+            let stream: &[u8] = match m.stream_loc(&d) {
+                StreamLoc::Internal(s) => &d[s..],
+                StreamLoc::External => match find(resident.entries(), ss_assets::ark::stream_hash(ss_level::names::hash(&format!("{file}.model")))).and_then(|e| resident.read(e)) {
+                    Some(b) => {
+                        ext = b;
+                        &ext[12..]
+                    }
+                    None => {
+                        stats.not_found.push(format!("{} (stream)", p.model.file));
+                        continue;
+                    }
+                },
+                StreamLoc::None => continue,
+            };
+            let mut over = HashMap::new();
+            let probe = Bank::open(resident, file, true, HashMap::new());
+            for s in &p.model.swaps {
+                let hash = probe.hash_of(&s.target);
+                stats.swaps.push((p.model.file.clone(), s.target.clone(), hash.is_some()));
+                if let (Some(h), Some((w, hh, rgba))) = (hash, feed(p, s)) {
+                    over.insert(h, dds_bgra8(w, hh, &rgba));
+                }
+            }
+            let bank = Bank::open(resident, file, true, over);
+            let mut scene = Scene::new(device, queue);
+            let r = scene.add_model_textured(device, Some((queue, &bank)), &m, stream, &[&lib], 1).await;
+            scene.finish();
+            stats.models += 1;
+            stats.draws += r.draws;
+            stats.build_errors += r.build_errors.len();
+            if stats.first_error.is_none() {
+                stats.first_error = r.build_errors.into_iter().next();
+            }
+            stats.missing_textures += bank.missing.get();
+            items.push(Item { name: p.model.name.clone(), file: p.model.file.clone(), world: p.world, scene });
+        }
+        let targets = Targets::new(device, size.0, size.1);
+        let resolve = crate::visual::Resolve::new(device, &targets, wgpu::TextureFormat::Rgba8Unorm);
+        Layer3d { items, stats, targets, resolve }
+    }
+
+    /// Albedo of every model seen from `cam`, as RGBA8 (`size` is the one given to [`Layer3d::load`]).
+    pub fn render(&self, device: &wgpu::Device, queue: &wgpu::Queue, cam: &Camera) -> Vec<u8> {
+        for i in &self.items {
+            i.scene.set_camera_model(queue, cam, &i.world);
+        }
+        let mut enc = device.create_command_encoder(&Default::default());
+        let scenes: Vec<(&Scene, &Camera)> = self.items.iter().map(|i| (&i.scene, cam)).collect();
+        Scene::render_gbuffer(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0]);
+        Scene::render_forward(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0], true);
+        let (w, h) = self.targets.size;
+        let out = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("fe3d"),
+            size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        self.resolve.draw(queue, &mut enc, &out.create_view(&Default::default()));
+        queue.submit([enc.finish()]);
+        crate::png::read_rgba(device, queue, &out)
+    }
+}
+
+/// `FieldOfView16To9` (degrees) of the camera with this `FriendlyName` in `ui/frontend/cameras/cameras.xml`, from the `Cameras/Data/<n>.params`
+/// group the file names. The data files have no readable names in the archive: the group header inside the text is the key.
+pub fn camera_fov(resident: &dyn ArkSource, friendly: &str) -> Option<f32> {
+    let xml = String::from_utf8_lossy(&entry(resident, "ui/frontend/cameras/cameras.xml")?).into_owned();
+    let tag = xml.split("<Camera ").skip(1).find(|t| t.contains(&format!("FriendlyName=\"{friendly}\"")))?;
+    let data = tag.split("Data=\"").nth(1)?.split('"').next()?;
+    let header = format!("Cameras/Data/{data}:");
+    for e in resident.entries().iter().filter(|e| e.stored > 0 && e.size < 400_000) {
+        let Some(h) = resident.head(e, 26) else { continue };
+        if !h.starts_with(b"!directory: /Cameras/Data/") {
+            continue;
+        }
+        let text = String::from_utf8_lossy(&resident.read(e)?).into_owned();
+        if let Some(at) = text.find(&header) {
+            let group = &text[at + header.len()..];
+            let group = group.split("!directory").next().unwrap_or(group);
+            let v = group.lines().find_map(|l| l.trim().strip_prefix("FieldOfView16To9 = "))?;
+            return v.split_whitespace().next()?.parse().ok();
+        }
+    }
+    None
+}
+
+/// The scene camera of viewpoint `vp` of `layer` for a target of `size`: position and orientation of the viewpoint, vertical field of view of
+/// its camera data at 16:9 (decision C4), the clip planes of the race view.
+pub fn camera(resident: &dyn ArkSource, layer: &Layer, vp: &str, size: (u32, u32)) -> Option<Camera> {
+    let v = layer.viewpoint(vp)?;
+    let fov = camera_fov(resident, vp).unwrap_or(60.0);
+    let cam = ss_camera::Camera { pos: v.pos, basis: v.basis(), fov: fov.to_radians(), ..ss_camera::Camera::default() };
+    Some(crate::chase::scene_camera(&cam, size.0, size.1))
+}
+
+pub struct Shot {
+    pub png: Vec<u8>,
+    pub report: String,
+}
+
+/// Bytes of a file under `data/movies/` (`Screens/MainMenu/FE_MM_Generic1.bik`).
+pub type Movies<'a> = &'a dyn Fn(&str) -> Option<Vec<u8>>;
+
+/// One picture of `layer` (default viewpoint: its first), `frame` being the video frame shown on the Bink surfaces. On the main menu the cards carry
+/// their Flash movie (`TEXT_SEASON`...) over the video of their item: the selected item plays its `FE_MM_Generic<n>`, the others the noise video.
+#[allow(clippy::too_many_arguments)]
+pub async fn shot(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, movies: Movies<'_>, layer: &str, viewpoint: Option<&str>, frame: u32, car: Option<&str>, size: (u32, u32)) -> Result<Shot, String> {
+    use ss_frontend::screens::{Assets, Language, MainMenu, MAIN_MENU_CARDS};
+    let xml = entry(resident, "ui/frontend/frontendmapv2.xml").ok_or("ui/frontend/frontendmapv2.xml is missing from resident.ark")?;
+    let map = ss_frontend::map::Map::parse(&String::from_utf8_lossy(&xml))?;
+    let l = map.layer(layer).ok_or_else(|| format!("no layer {layer}; layers: {}", map.layers.iter().map(|l| l.name.as_str()).collect::<Vec<_>>().join(", ")))?;
+    let vp = viewpoint.map(str::to_string).or_else(|| l.viewpoints.first().map(|v| v.name.clone())).ok_or("the layer has no camera viewpoint")?;
+    let cam = camera(resident, l, &vp, size).ok_or_else(|| format!("no viewpoint {vp}"))?;
+    let selected = 0;
+    let mut insts = instances(l, MAIN_MENU_CARDS.len(), selected);
+    if let Some(car) = car {
+        insts.extend(car_instance(l, car));
+    }
+    let src = crate::menu::ResidentSource(resident);
+    let assets = Assets::load(&src, Language::French);
+    let mut menu = assets.as_ref().and_then(|a| MainMenu::new(a, &src, &MAIN_MENU_CARDS.map(|c| (c.0, c.1))));
+    if let Some(m) = menu.as_mut() {
+        m.select(selected);
+        m.advance(2.0);
+    }
+    let noise = movies("Screens/All/FE_MM_Static.bik").and_then(|b| bink_frame(&b, frame as usize));
+    let feed = |i: &Inst, s: &ss_frontend::map::Swap| -> Option<(u32, u32, Vec<u8>)> {
+        let k = i.card?;
+        match s.kind {
+            SwapKind::Bink => {
+                let path = if k == selected { format!("Screens/MainMenu/FE_MM_Generic{}.bik", MAIN_MENU_CARDS[k].2) } else { "Screens/All/FE_MM_Static.bik".to_string() };
+                if k != selected && noise.is_some() {
+                    return noise.clone();
+                }
+                movies(&path).and_then(|b| bink_frame(&b, frame as usize))
+            }
+            SwapKind::Gfx if s.replacement.eq_ignore_ascii_case("FE_MediaModule03_Movie.gfx") => {
+                let card = menu.as_ref()?.cards.get(k)?;
+                let (w, h) = (256usize, 256usize);
+                let mut c = ss_hud::Canvas::new(w, h);
+                let f = h as f32 / card.stage.1;
+                card.render(&mut c, &[f, 0.0, 0.0, f, 0.0, 0.0], &ss_hud::Options::default());
+                let rgba = c.over.iter().zip(&c.add).flat_map(|(o, a)| {
+                    let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+                    let inv = if o[3] > 0.0 { 1.0 / o[3] } else { 0.0 };
+                    [q(o[0] * inv + a[0]), q(o[1] * inv + a[1]), q(o[2] * inv + a[2]), q(o[3])]
+                });
+                Some((w as u32, h as u32, rgba.collect()))
+            }
+            SwapKind::Gfx => None,
+        }
+    };
+    let scene = Layer3d::load(device, queue, resident, &insts, size, &feed).await;
+    let rgba = scene.render(device, queue, &cam);
+    let s = &scene.stats;
+    let report = format!(
+        "layer {layer} from {vp}: {} models drawn ({} draws, {} build errors, {} missing textures), not found {:?}, first error {:?}, swaps {:?}",
+        s.models, s.draws, s.build_errors, s.missing_textures, s.not_found, s.first_error, s.swaps.iter().take(6).collect::<Vec<_>>()
+    );
+    Ok(Shot { png: crate::png::encode(size.0, size.1, &rgba), report })
+}

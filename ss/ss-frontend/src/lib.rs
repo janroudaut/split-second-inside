@@ -5,6 +5,7 @@
 pub mod bank;
 pub mod dict;
 pub mod flow;
+pub mod map;
 pub mod menu;
 pub mod screens;
 
