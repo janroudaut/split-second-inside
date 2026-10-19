@@ -93,7 +93,8 @@ impl Sim {
         let mut level = build(&files, crop).map_err(|e| format!("collision: {e:?}"))?;
         let r = slot.rotation;
         let q = frame_from_forward_up(v3(r[0][0], r[0][1], r[0][2]), v3(r[1][0], r[1][1], r[1][2]));
-        let origin = v3(p[0], p[1], p[2]);
+        let ahead = std::env::var("SS_SPAWN_AHEAD").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0);
+        let origin = v3(p[0] + r[0][0] * ahead, p[1] + r[0][1] * ahead, p[2] + r[0][2] * ahead);
         let car = Car::spawn(&mut level.world, spec, origin, q);
         let (track, race) = if o.race || o.ai.is_some() { (Some(Track::load(a, lv, o.subtrack)?), Some(if o.flying_start { Race::flying(o.laps) } else { Race::new(o.laps) })) } else { (None, None) };
         let ai = match (&o.ai, &track) {

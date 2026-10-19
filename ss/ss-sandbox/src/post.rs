@@ -347,6 +347,14 @@ fn cube_entry(a: &Archives, rig: &str, state: Option<&str>) -> Option<Vec<u8>> {
     names.iter().find_map(|n| entry(a.main, n))
 }
 
+/// The colour-cube set of a rig: its own name, else the set the level ships for that time of day (`Morning` for `sunrise`, which no level names a set after) **[inf]**.
+fn cube_set(a: &Archives, rig: &str) -> String {
+    if cube_entry(a, rig, None).is_none() && rig.eq_ignore_ascii_case("sunrise") && cube_entry(a, "morning", None).is_some() {
+        return "morning".into();
+    }
+    rig.to_owned()
+}
+
 async fn load_cube(device: &wgpu::Device, queue: &wgpu::Queue, container: &[u8]) -> Option<wgpu::TextureView> {
     let sx = Sxet::parse(container).ok()?;
     let dds = sx.dds(container, sx.image_of_entry(0)?).ok()?;
@@ -368,7 +376,7 @@ impl Post {
         let st = state.zip(db.as_ref()).map(|(name, db)| State { name, db, skip: std::env::var("SS_POST_SKIP").map(|v| v.split(',').map(str::to_owned).collect()).unwrap_or_default() });
         let mut params = params_of(&base, st).ok_or("post-process file without tone mapper or bloom settings")?;
         let mut chain = PostChain::new(device);
-        let set = std::env::var("SS_CUBE_SET").unwrap_or_else(|_| rig.name.clone());
+        let set = std::env::var("SS_CUBE_SET").unwrap_or_else(|_| cube_set(a, &rig.name));
         let cube = match cube_entry(a, &set, std::env::var("SS_CUBE").ok().as_deref().or(state)) {
             Some(c) => load_cube(device, queue, &c).await,
             None => None,
@@ -431,6 +439,9 @@ impl Post {
             }
             (Some(c), None) => c.input_blend = 0.0,
             _ => {}
+        }
+        if let (Some(g), Some(w)) = (p.grade.as_mut(), std::env::var("SS_CUBE_BLEND").ok().and_then(|v| v.parse().ok())) {
+            g.input_blend = w;
         }
         self.params = p;
     }
