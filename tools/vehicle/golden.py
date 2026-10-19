@@ -548,6 +548,8 @@ FILES["export-rows"] = lambda: render(__import__("golden_export").export_rows())
 FILES["solve-joints"] = lambda: render(__import__("golden_joints").solve_joints())
 FILES["solve-steps"] = lambda: render(__import__("golden_joints").solve_steps())
 FILES["class-records"] = lambda: render(__import__("golden_class").class_records())
+FILES["ai-curve"] = lambda: render(__import__("golden_aifactor").curve_rows())
+FILES["ai-speed-factor"] = lambda: render(__import__("golden_aifactor").factor_rows())
 FILES.update({"crashyawroll": _handlers("yawroll"), "crashroll": _handlers("roll"), "crashcorner2": _handlers("cornerroll"), "crashmachine2": _handlers("machine2"), "draftfeed": _handlers("draft_feed"), "boxpush": _handlers("box_push")})
 
 

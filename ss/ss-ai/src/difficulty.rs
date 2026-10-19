@@ -43,6 +43,14 @@ impl DifficultySetting {
         self.speed_multiplier.eval(skill)
     }
 
+    /// `veh+0x548` as `0x4bee50` leaves it: 1.0 for a human, else `curve(clamp(skill))` of the speed-multiplier curve, with the skill read as 1.0 when
+    /// `skill_is_one` (`veh+0x169e`) and the factor replaced by `component_override` (`+0x18` of the component of slot `0xd02928`, flag `+4` set).
+    pub fn engine_speed_factor(&self, skill: f32, human: bool, skill_is_one: bool, component_override: Option<f32>) -> f32 {
+        let skill = if skill_is_one { 1.0 } else if 0.0 > skill { 0.0 } else if skill > 1.0 { 1.0 } else { skill };
+        let factor = if human { 1.0 } else { self.speed_multiplier.eval(skill) };
+        component_override.unwrap_or(factor)
+    }
+
     /// Starting gap to the human, in metres, of AI `i` (0..8) at race start and at the end (`Drivers` group).
     pub fn gap_to_player(&self, i: usize) -> Option<(f32, f32)> {
         Some((*self.initial_distance.get(i)?, *self.final_distance.get(i)?))

@@ -423,6 +423,7 @@ impl Ai {
                 c.pilot.think(&mut self.shared, world, &c.car, view.as_ref(), &around, progress);
             }
             let c = &mut self.cars[i];
+            c.car.sim.f.v548 = self.shared.setting.engine_speed_factor(c.pilot.skill, false, false, None);
             let drive = if racing { c.pilot.controls } else { Controls::default() };
             c.car.update(world, &drive, materials, FIXED_DT);
             let o = c.car.origin(world);
