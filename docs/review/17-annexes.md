@@ -167,7 +167,7 @@ cited in three or more of the chapters 3 to 13 and 15 appears here.
 ## 3. The checks and the claims they lock
 
 Every file of `specs/checks/` is listed with the claim it measures. `specs/README.md` carries a shorter table (17 rows when this annex was written); the
-list below is built from the docstrings of the files themselves and lists the 107 files that existed on 2026-10-19. The `Ch.` column of the rows added in phase 2 gives the chapter whose subject the check serves, not the number of a `docs/` note. `Ch.` is the chapter the check locks, `—` when it serves a working note.
+list below is built from the docstrings of the files themselves and lists the 109 files that existed on 2026-10-19. The `Ch.` column of the rows added in phase 2 gives the chapter whose subject the check serves, not the number of a `docs/` note. `Ch.` is the chapter the check locks, `—` when it serves a working note.
 
 | Check | Claim measured | Ch. |
 |---|---|---|
@@ -251,6 +251,7 @@ list below is built from the docstrings of the files themselves and lists the 10
 | `check_physics_rest.py` | the physics layer around Havok: bring-up, world configuration, collision filter, callbacks, triggers, break-off, activation, time of impact, pools, substep order | 5 |
 | `check_r0108_format.py` | `r0108` variant A (11,385 files): `.stream` naming rule, nodes, geometry inside the boxes; 64-bit values read as two words, high word first | — |
 | `check_powerplays.py` | powerplays (docs/46): the entry-class vtable slots and the tick constant in the exe, the downtown A figures recomputed from the XML, the header relations of the 1,334 spline animations, the `ss-powerplay` figures (decoded clips, three powerplays evaluated, determinism over display rates) | 7 |
+| `check_powerplay_decision.py` | how a powerplay is triggered (docs/46 section 5): the call order of `0x544980`, the eight 0x10268-byte player blocks, the phantom overlap masks (`0x79d0f0`, `0x79d150`), the 20 candidate slots with their 0.5 s grace, the candidate conditions of `0x545c00` (the 0.75 m is a moving-asset offset, not a car), `cTriggeredPowerPlay` slots and tweak defaults, the call set of the eligibility `0x435280`, the cost and switch loads (35 / 70 / 100 in the image, 33 / 66 / 100 in the race setups), the request record `0x79c290` and the start path `0x543fd0` -> `0x543300` -> `0x543240`, the victim box and the four estimator tweaks, the shipped `gameplayparameters.params`, the hit box volumes of `0x544430`, downtown A data (PowerLevel 1 and 3, no automatic trigger, danger zones), the race setups' `Auto Triggered` / `Self Firing` keys, the Rust decision tests tick by tick, the wasm32 build | 7 |
 | `check_rdhs_format.py` | 1,274 `RDHS` files parse byte for byte; 36,987 blocks | — |
 | `check_render_chain.py` | projection construction, `.fxc` containers, the 16 tone-mapper shaders, luminance, rendering RTTI | 4 |
 | `check_renderer_core.py` | render-target table with sizes and the 16x16 R32F luminance chain, the bright-pass, Gaussian and down-sample shaders, the `ss-render` core against them (targets, WGSL constants, pass list, tests, wasm) | 4 |
