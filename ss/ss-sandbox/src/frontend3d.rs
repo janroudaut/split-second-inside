@@ -146,7 +146,8 @@ impl Loader {
             return self;
         }
         if let Some(d) = entry(resident, RIG) {
-            let rig = Rig::from_params("timeofday_01".into(), &ss_assets::params::parse(&d));
+            let mut rig = Rig::from_params("timeofday_01".into(), &ss_assets::params::parse(&d));
+            rig.light.packing = 1.0; // SS_FE_K is tuned against a unit packing
             if std::env::var_os("SS_FE_TIME").is_some() {
                 eprintln!("{rig:#?}");
             }

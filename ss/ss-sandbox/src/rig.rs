@@ -121,6 +121,7 @@ impl Rig {
                 specular: colour(p, "Lighting/sun", "specular"),
                 diffuse,
                 unlit_scale: f("Lighting/Emissive", "Sky Emissive Scale"),
+                packing: Some(f("Lighting/Unlit", "Sigmoid offset")).filter(|k| *k > 0.0).unwrap_or(1.0),
                 scatter: {
                     let g = "Lighting/ATV_LS";
                     let tone = colour(p, g, "Extinction Tone");
@@ -136,7 +137,8 @@ impl Rig {
             },
             shadow: {
                 let g = "Lighting/sun shadow/single player";
-                ss_scene::shadow::ShadowRig { range: f(g, "range"), split_weight: f(g, "split weight"), fadeout: f(g, "fadeout range"), filter_scale: f(g, "filter scale") }
+                let ps3 = format!("{g}/ps3");
+                ss_scene::shadow::ShadowRig { range: f(g, "range"), split_weight: f(g, "split weight"), fadeout: f(g, "fadeout range"), filter_scale: f(g, "filter scale"), bias: [0, 1, 2].map(|k| f(&ps3, &format!("bias{k}"))) }
             },
             post_file: text(p, "Lighting/Params", "Post Process").unwrap_or_default(),
             sky: text(p, "Lighting/Sky", "Filename").unwrap_or_default(),
@@ -169,11 +171,27 @@ impl Rig {
     }
 }
 
-/// Paint, lacquer and flake colours of palette entry `index` of a car (`Vehicles/ColorPalettes/<Car>/NN` of `vehicles/vehiclecolors.params`).
+/// Exponent of `0xac2c40` (the double at `0xc15670`), applied to every colour the car shaders read while `game_setup/enable_srgb` is on (default 1).
+pub const SRGB_EXPONENT: f32 = 2.2;
+
+fn linear(c: [f32; 3]) -> [f32; 3] {
+    c.map(|x| x.powf(SRGB_EXPONENT))
+}
+
+/// Paint, lacquer and flake colours of palette entry `index` of a car (`Vehicles/ColorPalettes/<Car>/NN` of `vehicles/vehiclecolors.params`),
+/// converted as the exe does when it builds the vehicle's render data (`0x484b50` through `0xac2c40`).
 pub fn palette(a: &Archives, car: &str, index: usize) -> Option<[[f32; 3]; 3]> {
     let p = parse(&entry(a.resident, "vehicles/vehiclecolors.params")?);
     let g = p.entries.iter().map(|e| &e.group).find(|g| g.eq_ignore_ascii_case(&format!("Vehicles/ColorPalettes/{car}/{index:02}")))?.clone();
-    Some(["Paint Color", "Lacquer Color", "Flake Color"].map(|b| colour(&p, &g, b)))
+    Some(["Paint Color", "Lacquer Color", "Flake Color"].map(|b| linear(colour(&p, &g, b))))
+}
+
+/// Dirt, undercoat and base metal colours (`/Vehicles/SurfaceDamage/Common` of `vehicles/generic/surfacedamagecommon.params`), linearised
+/// like the palette (`0xac5070` builds them into the shader state).
+pub fn surface_colours(a: &Archives) -> Option<[[f32; 3]; 3]> {
+    let p = parse(&entry(a.resident, "vehicles/generic/surfacedamagecommon.params")?);
+    let g = "Vehicles/SurfaceDamage/Common";
+    Some(["Dirt color", "Undercoat color", "Base metal color"].map(|b| linear(colour(&p, g, b))))
 }
 
 #[cfg(test)]

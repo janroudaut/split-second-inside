@@ -146,9 +146,8 @@ impl Pass {
                 masks: [7, 0, 0],
                 ..base
             },
-            Pass::ShadowOpaque | Pass::ShadowAlphaTest | Pass::OpaqueReflection | Pass::AlphaTestReflection => {
-                PassState { masks: [7, 0, 0], ..base }
-            }
+            Pass::ShadowOpaque | Pass::ShadowAlphaTest => PassState { masks: [7, 0, 0], depth_bias: Some((0.0, SHADOW_SLOPE_BIAS)), ..base },
+            Pass::OpaqueReflection | Pass::AlphaTestReflection => PassState { masks: [7, 0, 0], ..base },
             // `0x7a2ed0`: no cull choice is made here (the exe flips the cull mode with the disk, the quads are drawn two-sided), alpha is written
             // (the shaders output the HDR scale in it); the sky and the sprites do not write depth, the sprites blend colour by alpha and add alpha.
             Pass::OpaqueNearReflection | Pass::OpaqueFarReflection => PassState { cull: 1, masks: [0xf, 0, 0], ..base },
@@ -163,6 +162,10 @@ impl Pass {
         }
     }
 }
+
+/// `SLOPESCALEDEPTHBIAS` of the shadow caster passes: `slope0/1/2` of the `ps3` group of `Lighting/sun shadow/single player` (2.5 in 41 of the 43 rig files;
+/// the constant part `bias0/1/2` differs per cascade and is applied on the receiver side, `shadow::constants`).
+pub const SHADOW_SLOPE_BIAS: f32 = 2.5;
 
 /// The tweak variables that switch whole blocks of the scene renderer; both are BSS booleans of the exe, so off unless set.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

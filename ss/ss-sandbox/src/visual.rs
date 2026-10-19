@@ -184,7 +184,7 @@ async fn load_car(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, 
         }
     }
     if let Some(r) = rig {
-        car_constants(&mut scene, r, rig::palette(a, car, 0), env.map_or(1.0, |_| r.reflection.emissive_scale));
+        car_constants(&mut scene, r, rig::palette(a, car, 0), rig::surface_colours(a), env.map_or(1.0, |_| r.reflection.emissive_scale));
         let analytic = wgpu::util::DeviceExt::create_texture_with_data(device, queue, &wgpu::TextureDescriptor {
             label: Some("paraboloid env"),
             size: wgpu::Extent3d { width: crate::envmap::WIDTH, height: crate::envmap::HEIGHT, depth_or_array_layers: 1 },
@@ -228,7 +228,7 @@ pub(crate) fn car_look(scene: &mut Scene, device: &wgpu::Device, queue: &wgpu::Q
         }, wgpu::util::TextureDataOrder::LayerMajor, &data);
         scene.set_named_view("vehicle_diffuseMap", t.create_view(&Default::default()));
     }
-    car_constants(scene, r, rig::palette(a, car, 0), 1.0);
+    car_constants(scene, r, rig::palette(a, car, 0), rig::surface_colours(a), 1.0);
     let analytic = wgpu::util::DeviceExt::create_texture_with_data(device, queue, &wgpu::TextureDescriptor {
         label: Some("paraboloid env"),
         size: wgpu::Extent3d { width: crate::envmap::WIDTH, height: crate::envmap::HEIGHT, depth_or_array_layers: 1 },
@@ -244,7 +244,7 @@ pub(crate) fn car_look(scene: &mut Scene, device: &wgpu::Device, queue: &wgpu::Q
 }
 
 /// Engine constants of the car shaders that come from the rig and the palette (docs/40 section 5).
-fn car_constants(scene: &mut Scene, r: &Rig, palette: Option<[[f32; 3]; 3]>, emissive_scale: f32) {
+fn car_constants(scene: &mut Scene, r: &Rig, palette: Option<[[f32; 3]; 3]>, surface: Option<[[f32; 3]; 3]>, emissive_scale: f32) {
     let v4 = |c: [f32; 3]| [c[0], c[1], c[2], 0.0];
     let [amb, sky, ground] = r.ambience_vehicle;
     scene.set_engine_constant("gbuffer_MotionID", &MOTION_ID);
@@ -253,13 +253,18 @@ fn car_constants(scene: &mut Scene, r: &Rig, palette: Option<[[f32; 3]; 3]>, emi
     scene.set_engine_constant("sslighting_ground", &[v4(ground)]);
     scene.set_engine_constant("sslighting_diffuse2", &[v4(r.kicker.0)]);
     scene.set_engine_constant("sslighting_light_dir2", &[v4(r.kicker.1)]);
-    scene.set_engine_constant("sslighting_reflectionConstants", &[[1.0, emissive_scale, 1.0, 0.0]]);
+    scene.set_engine_constant("sslighting_reflectionConstants", &[[r.light.packing, emissive_scale, 1.0, 0.0]]);
     scene.set_engine_constant("ss_deferred_gbuffer_globalFace", &[[1.0, 0.0, 0.0, 0.0]]);
     let debug: Option<Vec<f32>> = std::env::var("SS_PAINT").ok().map(|v| v.split(',').filter_map(|x| x.parse().ok()).collect());
     let palette = match debug.as_deref() {
         Some([a, b, c, d, e, f, g, h, i]) => Some([[*a, *b, *c], [*d, *e, *f], [*g, *h, *i]]),
         _ => palette,
     };
+    if let Some([dirt, undercoat, base_metal]) = surface {
+        scene.set_engine_constant("VehiclePaintAndDamage_dirtColor", &[v4(dirt)]);
+        scene.set_engine_constant("VehiclePaintAndDamage_undercoatColor", &[v4(undercoat)]);
+        scene.set_engine_constant("VehiclePaintAndDamage_baseMetalColor", &[v4(base_metal)]);
+    }
     if let Some([paint, lacquer, flake]) = palette {
         scene.set_engine_constant("VehiclePaintAndDamage_paintColour", &[v4(paint)]);
         scene.set_engine_constant("VehiclePaintAndDamage_lacquerColour", &[v4(lacquer)]);
@@ -283,8 +288,10 @@ pub struct WheelPose {
 
 /// `gbuffer_MotionID.x` of the lit materials: the lighting stage treats a zero flag byte as unlit (docs/40 section 4.2).
 pub(crate) const MOTION_ID: [[f32; 4]; 1] = [[1.0, 0.0, 0.0, 0.0]];
-/// `sslighting_reflectionConstants`: `x` is the `k` of the baked light packing `x / (x + k)`; a zero makes every packed value 1.
-pub(crate) const REFLECTION: [[f32; 4]; 1] = [[1.0, 1.0, 0.0, 0.0]];
+/// `sslighting_reflectionConstants`: `x` is the `k` of the baked light packing `x / (x + k)` (a zero makes every packed value 1), the same value in the lighting pass.
+pub(crate) fn reflection(k: f32) -> [[f32; 4]; 1] {
+    [[k, 1.0, 0.0, 0.0]]
+}
 
 /// Wheel poses from the car state: the ray start of the suspension lowered by its length (`0x8bd9e0` geometry, docs/36), the steering
 /// angle on the front pair, the rim travel of each wheel object (`+0x44`, metres: its rate is the rim speed) over the radius.
@@ -332,7 +339,7 @@ async fn load_wheels(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_
         let StreamLoc::Internal(s) = m.stream_loc(&d) else { continue };
         let mut scene = Scene::new(device, queue);
         scene.set_engine_constant("gbuffer_MotionID", &MOTION_ID);
-        scene.set_engine_constant("sslighting_reflectionConstants", &REFLECTION);
+        scene.set_engine_constant("sslighting_reflectionConstants", &reflection(1.0));
         let r = scene.add_model_textured(device, Some((queue, &scoped)), &m, &d[s..], &[lib], 1).await;
         stats.draws += r.draws;
         scene.finish();
@@ -390,7 +397,7 @@ impl Visual {
         let lib = Library::from_ark(a.main);
         let mut level = Scene::new(device, queue);
         level.set_engine_constant("gbuffer_MotionID", &MOTION_ID);
-        level.set_engine_constant("sslighting_reflectionConstants", &REFLECTION);
+        level.set_engine_constant("sslighting_reflectionConstants", &reflection(1.0));
         let rig_index = Rig::index_for(a, &o.level, o.subtrack.to_ascii_uppercase());
         let sectors = if std::env::var_os("SS_ALL_MODELS").is_some() { None } else { LevelSectors::load(a, &o.level, o.subtrack, std::env::var("SS_RIG_INDEX").ok().and_then(|v| v.parse().ok()).or(rig_index).unwrap_or(0)) };
         let far = std::env::var("SS_FAR").ok().and_then(|v| v.parse().ok()).unwrap_or_else(|| sectors.as_ref().map_or(chase::FAR, |ls| (ls.lod.low * 4.0 / 3.0).max(chase::FAR)));
@@ -410,7 +417,7 @@ impl Visual {
         level.finish();
         let rig = Rig::load(a, &o.level, o.subtrack.to_ascii_uppercase());
         let res_lib = Library::from_ark(a.resident);
-        let wheels = load_wheels(device, queue, a, &tex, &res_lib, &o.car, &mut stats).await;
+        let mut wheels = load_wheels(device, queue, a, &tex, &res_lib, &o.car, &mut stats).await;
         let env = match &rig {
             Some(r) if std::env::var_os("SS_NO_ENVMAP").is_none() => crate::envmap::EnvMap::new(device, queue, a, &tex, &lib, r).await,
             _ => None,
@@ -418,6 +425,10 @@ impl Visual {
         let car_body = load_car(device, queue, a, &tex, &res_lib, rig.as_ref(), env.as_ref(), o, &mut stats).await;
         if let Some(r) = &rig {
             level.set_engine_constant("sslighting_radiosityTweaks", &[r.radiosity]);
+            level.set_engine_constant("sslighting_reflectionConstants", &reflection(r.light.packing));
+            for w in &mut wheels {
+                w.scene.set_engine_constant("sslighting_reflectionConstants", &reflection(r.light.packing));
+            }
         }
         let sky = match &rig {
             Some(r) => load_sky(device, queue, a, &tex, &lib, r, &mut stats).await,

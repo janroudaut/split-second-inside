@@ -2,7 +2,7 @@
 mod common;
 use ss_assets::ark::{find, ArkSource};
 use ss_assets::model::Model;
-use ss_sandbox::rig::{palette, Rig};
+use ss_sandbox::rig::{palette, surface_colours, Rig, SRGB_EXPONENT};
 use ss_sandbox::Archives;
 
 fn crc(s: &str) -> u32 {
@@ -64,6 +64,25 @@ fn the_downtown_rig_is_midday_with_a_unit_sun() {
     assert!((n - 1.0).abs() < 1e-5);
     assert!(r.light.diffuse[0] == [0.0; 3] && r.light.diffuse[5][0] > r.light.diffuse[1][0]);
     assert!(palette(&a, "musclecar_12", 0).is_some());
+}
+
+/// The car shaders read paint, lacquer, flake, dirt, undercoat and base metal colours linearised by `pow(c, 2.2)` (`0xac2c40`, `0xac5070`): docs/40 section 24.
+#[test]
+fn the_car_colours_are_linearised_like_the_exe() {
+    let data = data_or_skip!();
+    let resident = common::resident(&data);
+    let (_, main, statics, stream) = common::levels(&data).into_iter().find(|l| l.0 == "airport_test_03").unwrap();
+    let a = Archives { resident: &resident, main: &main, statics: &statics, stream: &stream };
+    assert_eq!(SRGB_EXPONENT, 2.2);
+    let [paint, lacquer, flake] = palette(&a, "truck_03", 0).unwrap();
+    let near = |x: [f32; 3], raw: [f32; 3]| x.iter().zip(raw).all(|(x, r)| (x.powf(1.0 / 2.2) - r).abs() < 2e-3);
+    assert!(near(paint, [0.0840, 0.1270, 0.2900]), "{paint:?}");
+    assert!(near(lacquer, [0.1080, 0.1300, 0.2900]) && near(flake, [0.2180, 0.4200, 0.6470]), "{lacquer:?} {flake:?}");
+    let [dirt, undercoat, base_metal] = surface_colours(&a).unwrap();
+    assert!(near(dirt, [0.1333329, 0.0735879, 0.04549]) && near(undercoat, [0.670588; 3]) && near(base_metal, [0.5; 3]), "{dirt:?} {undercoat:?} {base_metal:?}");
+    let r = Rig::load(&a, "airport_test_03", 'A').unwrap();
+    assert!(r.shadow.bias[0] > r.shadow.bias[1] && r.shadow.bias[1] > r.shadow.bias[2] && r.shadow.bias[2] < 0.0, "{:?}", r.shadow.bias);
+    assert!(r.light.packing > 0.0);
 }
 
 /// Every vertex of the car body is `P_c + x (P_a - P_c) + y (P_b - P_c) + z n` in the frame of three cage points (the vertex shader of the

@@ -20,6 +20,8 @@ pub struct LightRig {
     pub diffuse: [[f32; 3]; 6],
     /// `sslighting_constants1.w`: scale of unlit pixels (the sky).
     pub unlit_scale: f32,
+    /// `sslighting_reflectionConstants.x` (`Lighting/Unlit/Sigmoid offset`): the `k` of the `x / (x + k)` packing of RT2, shared with the material shaders.
+    pub packing: f32,
     /// `lightscattering_extinction_per_metre`, `_ls_constants`, `_inscattering_color_to`, `_from` (registers c27..c30) of the
     /// scattering combinations, built by the exe's `0x8944a0` from `Lighting/ATV_LS`.
     pub scatter: [[f32; 4]; 4],
@@ -247,7 +249,7 @@ impl LightPass {
         ps[22] = [rig.travel[0], rig.travel[1], rig.travel[2], 0.0];
         ps[23] = [rig.travel_spec[0], rig.travel_spec[1], rig.travel_spec[2], 0.0];
         ps[24] = [1.0 / p[14], -p[10] / p[14], 0.0, rig.unlit_scale];
-        ps[26] = [1.0, 0.0, 0.0, 0.0];
+        ps[26] = [rig.packing, 0.0, 0.0, 0.0];
         ps[27..31].copy_from_slice(&rig.scatter);
         for (r, v) in shadow.map_or(&[][..], |s| s.constants) {
             ps[*r] = *v;
