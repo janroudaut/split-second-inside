@@ -656,7 +656,7 @@ Inferred: the key of the surface table is the wheel's material type (4, 8, 10, 1
 | trigger timing | `UpGearExit` fires on every entry of `GearChangeUp` (5 of 5 frames), `UpGearEngage` on every exit, `DownGearExit` and `DownGearEngage` on the entries and exits of `GearChangeDown`, and every frame with an armed trigger starts voices (1,634 and 1,601 frames, 0 differing); with the loops muted the shots-only render rises at the gear events (median level ratio 3.2 and 1.45) |
 | swooshes | one start per approach, `velocity` 0.28 and 0.97 at 30 and 45 m/s, the louder recording for the faster pass (gain 0.075 and 0.29), the render rises by a factor of thousands at each start |
 | menu | 37 events, every 0.27 s segment audible |
-| tyres | on a 24 s slalom the render follows the skid (correlation 0.58) and the wheel spin (0.57); both sides play `Surface/Tarmac/Tyre_*` |
+| tyres | on a 24 s slalom the render follows the skid (correlation 0.55) and the wheel spin (0.71); both sides play `Surface/Tarmac/Tyre_*` |
 | contact and rolling opponent | one `CarHit` of size 1.03; one `AI_CAR/CRASH` and 180 ticks of `AI_CAR/ROLL` |
 
 ### 8.10 What stays open **[?]**
