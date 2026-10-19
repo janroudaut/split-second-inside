@@ -36,6 +36,10 @@ pub struct Vehicle {
     pub speed: f32,
     /// Distance covered in the race, to tell who is ahead (`+0x24` of the driver's race state **[inf]**); `None` when unknown.
     pub progress: Option<f32>,
+    /// AI drivers: skill (`[0, 1]`), fraction of the race run and the race being over for the driver (`docs/46` section 5.12).
+    pub skill: f32,
+    pub race_fraction: f32,
+    pub finished: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]

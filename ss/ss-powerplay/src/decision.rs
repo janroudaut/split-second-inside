@@ -268,9 +268,20 @@ pub struct Decider {
     pending: Vec<Request>,
     /// Offers of the last step for the human driver, level 1 then level 2 and 3 (the order of the two firing loops).
     pub offers: Vec<Offer>,
+    /// The AI drivers' starter (`0x4360f0` and the action, docs/46 section 5.12); `None` keeps every non-human driver passive.
+    pub ai: Option<crate::ai::AiLogic>,
+    /// Power the AI drivers' requests of the last step cost, per driver.
+    pub spent_by: Vec<(usize, f32)>,
+    /// The self-firing starter (docs/46 section 5.11): human driver in game mode 6 only; `None` keeps it off.
+    pub self_fire: Option<crate::selffire::Starter>,
 }
 
 impl Decider {
+    /// Driver that last fired the definition (`0x541c60`), if any.
+    pub fn owner_of(&self, def: usize) -> Option<usize> {
+        self.owner.get(&def).copied()
+    }
+
     pub fn presence(&self, driver: usize) -> Vec<usize> {
         self.presence.get(&driver).map(|p| p.triggers().collect()).unwrap_or_default()
     }
@@ -302,6 +313,70 @@ impl Decider {
         Some(cars.iter().filter(|c| c.index != driver && (self.rear_firing || !behind(c)) && hit(c, self.extra_extent).is_some()).count())
     }
 
+    /// `0x4360f0` victims of an AI driver: the other drivers (not behind it unless rear-firing) whose predicted path crosses a zone with enough weight.
+    fn ai_victims(&mut self, lib: &Library, trigger: usize, def: usize, driver: usize, cars: &[Vehicle]) -> Vec<usize> {
+        let Some(lane) = self.lane.clone() else { return Vec::new() };
+        let ids: Vec<u32> = lib.triggers[trigger].timelines.iter().map(|x| x.id_crc).collect();
+        let z = self.est_zones.entry(trigger).or_insert_with(|| danger_zones(lib, def, &ids));
+        let own = cars.iter().find(|c| c.index == driver);
+        let behind = |c: &Vehicle| matches!((own.and_then(|o| o.progress), c.progress), (Some(a), Some(b)) if a > b);
+        cars.iter()
+            .filter(|c| c.index != driver && (self.rear_firing || !behind(c)))
+            .filter(|c| {
+                let Some(link) = lane.locate_point(c.position) else { return false };
+                let car = estimate::Car { pos: c.position, link, speed: c.speed, target_speed: c.speed, margin: 0.0 };
+                estimate::estimate(&lane, &car, z).is_some_and(|h| crate::ai::victim_ok(h.weight, z[h.index].end - z[h.index].start))
+            })
+            .map(|c| c.index)
+            .collect()
+    }
+
+    /// One AI driver of the step (`cTriggeredPowerPlay` slot 4 with the human bytes clear): request the trigger the context asks for, else build the
+    /// candidate records and let the action choose.
+    fn ai_driver(&mut self, lib: &Library, c: &Vehicle, list: &[(usize, usize)], cars: &[Vehicle], dt: f32, out: &mut Vec<Request>) {
+        let Some(mut ai) = self.ai.take() else { return };
+        if let Some(w) = ai.wanted(c.index) {
+            ai.took(c.index);
+            if let Some(&(t, d)) = list.iter().find(|x| x.0 == w) {
+                let level = lib.defs[d].power_level;
+                if level == 0 || self.switches.levels.get(level as usize - 1).copied().unwrap_or(true) {
+                    self.spent_by.push((c.index, self.switches.cost(level)));
+                    out.push(Request { driver: c.index, trigger: t, def: d, delay: NO_DELAY });
+                    self.ai = Some(ai);
+                    return;
+                }
+            }
+        }
+        let mut cands = Vec::new();
+        for &(t, d) in list {
+            let (tr, def) = (&lib.triggers[t], &lib.defs[d]);
+            let names = [def.nice_name.as_str(), def.name.rsplit('\\').next().unwrap_or("")];
+            if !eligible(&self.switches, &self.race, f32::MAX, def.power_level, def.route_changing, tr.not_active_on_last_lap, &names) || self.switches.cost(def.power_level) > c.power {
+                continue;
+            }
+            let victims = self.ai_victims(lib, t, d, c.index, cars);
+            if victims.is_empty() && !def.route_changing {
+                continue;
+            }
+            let flags = def.repeatable as u8 | (def.ai_can_trigger as u8) << 1 | (def.route_changing as u8) << 2 | (def.open_shortcut as u8) << 3;
+            cands.push(crate::ai::Candidate { trigger: t, def: d, name: if def.nice_name.is_empty() { def.name.rsplit('\\').next().unwrap_or("").to_owned() } else { def.nice_name.clone() }, flags, level: def.power_level, victims });
+        }
+        let reference = cars.iter().find(|x| x.player);
+        let place = reference.and_then(|r| r.progress).map_or(1, |p| 1 + cars.iter().filter(|x| x.progress.is_some_and(|q| q > p)).count());
+        let dist = reference.map_or(0.0, |r| {
+            let d = [r.position[0] - c.position[0], r.position[1] - c.position[1], r.position[2] - c.position[2]];
+            (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt()
+        });
+        let ctx = crate::ai::Context { driver: c.index, skill: c.skill, race_fraction: c.race_fraction, reference: reference.map(|r| r.index), reference_place: place, reference_bar: reference.map_or(0.0, |r| r.power), reference_distance: dist, dt, finished: c.finished };
+        let holds = |t: usize| cars.iter().any(|x| x.player && self.presence(x.index).contains(&t));
+        if let Some(t) = ai.act(&ctx, &cands, &holds) {
+            if let Some(k) = cands.iter().find(|k| k.trigger == t) {
+                self.spent_by.push((c.index, self.switches.cost(k.level)));
+            }
+        }
+        self.ai = Some(ai);
+    }
+
     /// One fixed step. Returns the requests to start now (made by the previous step) and the power spent by the requests made in this one
     /// (the largest cost among them, `0x435280` end).
     pub fn step(&mut self, lib: &Library, trg: &Triggers, runner: &Runner, cars: &[Vehicle], dt: f32) -> (Vec<Request>, f32) {
@@ -331,6 +406,34 @@ impl Decider {
             self.inside.insert(c.index, now);
         }
         self.offers.clear();
+        self.spent_by.clear();
+        let mut self_fired = Vec::new();
+        if let (Some(mut sf), Some(lane)) = (self.self_fire.take(), self.lane.clone()) {
+            if let Some(c) = cars.iter().find(|c| c.player) {
+                if let Some(link) = lane.locate_point(c.position) {
+                    let car = crate::selffire::Car { pos: c.position, link, speed: c.speed, target_speed: c.speed };
+                    let dist = sf.rd.distance(&lane, link, c.position);
+                    let state_of = |def: usize| -> u8 {
+                        let ids: Vec<_> = lib.defs[def].timelines.iter().map(|t| self.state.get(&(def, t.id_crc)).copied()).collect();
+                        if ids.iter().any(|s| matches!(s, Some(Tls::Running(_)))) {
+                            1
+                        } else if !ids.is_empty() && ids.iter().all(|s| matches!(s, Some(Tls::Finished))) {
+                            2
+                        } else {
+                            0
+                        }
+                    };
+                    for r in crate::selffire::step(&mut sf.entries, &sf.settings, &lane, &sf.rd, &car, c.power, dist, &state_of) {
+                        self_fired.push(Request { driver: c.index, trigger: r.trigger, def: r.def, delay: NO_DELAY });
+                    }
+                }
+            }
+            self.self_fire = Some(sf);
+        }
+
+        if let Some(ai) = &mut self.ai {
+            ai.tick_cooldowns(dt);
+        }
         let (mut out, mut spent) = (Vec::new(), 0.0f32);
         for c in cars {
             let list: Vec<(usize, usize)> = self
@@ -372,8 +475,11 @@ impl Decider {
             if c.player && c.l1 && !fired {
                 fire(&l1, &mut out, &mut spent, &*self);
             }
+            if !c.player && self.ai.is_some() {
+                self.ai_driver(lib, c, &list, cars, dt, &mut out);
+            }
             // Automatic pass (`0x436cb0`): any candidate of an auto trigger, with no power test; an unowned powerplay needs no ownership flag.
-            if c.player {
+            if c.player || self.ai.is_some() {
                 for &(t, d) in &list {
                     let tr = &lib.triggers[t];
                     let owner_ok = match self.owner.get(&d) {
@@ -387,6 +493,7 @@ impl Decider {
                 }
             }
         }
+        out.extend(self_fired);
         self.pending = out;
         (due, spent)
     }
