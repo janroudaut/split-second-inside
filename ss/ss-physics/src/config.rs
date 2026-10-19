@@ -88,6 +88,9 @@ pub struct WorldConfig {
     /// `None` derives twice the speed gravity adds in one step; the cinfo holds HK_REAL_MAX with unknown semantics (docs/25 section 3).
     pub contact_resting_velocity: Option<f32>,
     pub penetration_recovery_max_speed: f32,
+    /// Off by default. Applies the exe's order of work to the velocities (damping before the gravity, `island::step_body` = `0x656de0` instead of `motion_step`); the rows and
+    /// the sweeps stay the crate's (docs/25 section 16.3).
+    pub exe_island: bool,
 }
 
 pub type V3Cfg = crate::math::V3;
@@ -109,6 +112,7 @@ impl Default for WorldConfig {
             max_linear_velocity: EXPECTED_MAX_LINEAR_VELOCITY,
             contact_resting_velocity: None,
             penetration_recovery_max_speed: 5.0,
+            exe_island: false,
         }
     }
 }

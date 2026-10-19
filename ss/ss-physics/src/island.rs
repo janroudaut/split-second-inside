@@ -373,6 +373,50 @@ fn deactivation(si: &SolverInfo, m: &mut Motion) -> i32 {
     (m.byte(0xc) & 0x7f).max(m.byte(0xa) & 0x7f) as i32
 }
 
+
+/// Pose and velocities of one body, world frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BodyState {
+    pub pos: [f32; 3],
+    pub quat: [f32; 4],
+    pub lin: [f32; 3],
+    pub ang: [f32; 3],
+}
+
+/// `max(0, 1 - c dt)`, the damping the exe applies to the velocities before the solver adds the gravity (`0x6568f0`).
+pub fn damping_factor(c: f32, dt: f32) -> f32 {
+    factor(c, dt)
+}
+
+/// Integration of one dynamic body (motion type 4, the chassis) or keyframed body (type 6) by `0x656de0` with the solved velocities standing for both the final
+/// and the averaged ones (the crate solves once per step, the exe averages 8 sub-steps). The deactivation bookkeeping is not carried between calls.
+pub fn step_body(b: &BodyState, dt: f32, keyframed: bool) -> BodyState {
+    let mut m = Motion::filled(0);
+    m.set_byte(8, if keyframed { 6 } else { 4 });
+    let rm = quat_to_matrix(b.quat);
+    for (i, row) in rm.iter().enumerate() {
+        put4(&mut m, 0x10 + 0x10 * i, *row);
+    }
+    put4(&mut m, 0x80, b.quat);
+    put4(&mut m, 0x60, [b.pos[0], b.pos[1], b.pos[2], 0.0]);
+    put4(&mut m, 0xd0, [b.lin[0], b.lin[1], b.lin[2], 0.0]);
+    put4(&mut m, 0xe0, [b.ang[0], b.ang[1], b.ang[2], 0.0]);
+    m.set_byte(0xbc, 127);
+    m.set_byte(0xbd, 127);
+    let s = StepInfo { t0: 0.0, t1: dt, dt, inv_dt: 1.0 / dt };
+    let mut a = Acc::filled(0);
+    if !keyframed {
+        accumulate(&s, &mut m, &mut a);
+        for k in 0..4 {
+            a.0[0x40 / 4 + k] = a.0[0x10 / 4 + k];
+            a.0[0x50 / 4 + k] = a.0[0x20 / 4 + k];
+        }
+    }
+    integrate_one(&SolverInfo::filled(0), &s, &a, &mut m, RESET_VEC);
+    let g = |o: usize| [m.f(o), m.f(o + 4), m.f(o + 8)];
+    BodyState { pos: g(0x60), quat: get4(&m.0, 0x80), lin: g(0xd0), ang: g(0xe0) }
+}
+
 #[cfg(test)]
 pub(crate) mod golden {
     use super::*;

@@ -462,9 +462,12 @@ class Emu:
         mem = bool(ops) and ops[0].type == X.X86_OP_MEM
         if mn == "fld":
             if mem:
-                if ops[0].size != 4:
+                if ops[0].size == 8:
+                    self.fpush(struct.unpack("<d", self.rb(self.ea(ops[0]), 8))[0])     # binary64 kept as loaded: the precision control only rounds results
+                elif ops[0].size != 4:
                     raise Halt("fld m%d" % (ops[0].size * 8))
-                self.fpush(self.rf(self.ea(ops[0])))
+                else:
+                    self.fpush(self.rf(self.ea(ops[0])))
             else:
                 self.fpush(self.st[self.fi(txt[0])])
         elif mn == "fld1":
@@ -530,6 +533,9 @@ class Emu:
             self.fcmp(self.st[0], self.st[self.fi(txt[-1]) if txt else 1])
             if mn.endswith("pi"):
                 self.fpop()
+        elif mn == "fimul" and mem and ops[0].size == 4:
+            v = self.r32(self.ea(ops[0]))
+            self.st[0] = f32(self.st[0] * float(v - (1 << 32) if v >> 31 else v))
         elif mn[:4] in ("fadd", "fsub", "fmul", "fdiv") and mn not in ("fdecstp",):
             base = mn[:4]
             rev = mn[4:5] == "r"

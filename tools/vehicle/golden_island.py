@@ -97,69 +97,87 @@ def _acc(e, r, inp):
     vec("facc50", 0x50, r.choice(wm))
 
 
-def integrate(seed=902, n=600):
-    r = random.Random(seed)
-    rows = []
-    for _ in range(n):
-        e = Env()
-        e.call(0xB77B20)      # static initialiser of the reset vector at 0xd7a6d0
-        e.w32(ARR, M - 0xD0)
-        inp = []
+def _row(r, typ=None, lane=None, val=None, zero_quat=False):
+    e = Env()
+    e.call(0xB77B20)      # static initialiser of the reset vector at 0xd7a6d0
+    e.w32(ARR, M - 0xD0)
+    inp = []
+    if typ is None:
         typ = r.choice(TYPES)
-        e.wb(M + 8, bytes([typ]))
-        inp.append(("itype", typ))
-        _motion(e, r, inp)
-        if r.random() < 0.5:    # rotation matrix of the body: a unit quaternion's matrix is not needed, any numbers do for the operand order
-            pass
-        cls = r.randrange(4)
-        e.wb(M + 0xBE, bytes([cls]))
-        inp.append(("ibe", cls))
-        lim = [r.choice([0, 20, 60, 100, 127, 150, 200]), r.choice([0, 20, 60, 100, 127, 150, 200])]
-        e.wb(M + 0xBC, bytes(lim))
-        inp.append(("ilimits", lim[0] | lim[1] << 8))
-        _acc(e, r, inp)
-        _step(e, r, inp)
-        cnt = r.choice([0, 1, 2, 3, 3, 3, 7, 7, 11, 15, 15, 15, 15, 31, 0xFE, 0xFF, 0xFF, r.randrange(256)])
-        e.wb(M + 9, bytes([cnt]))
-        inp.append(("icnt", cnt))
-        hist = [r.randrange(1 << 16) if r.random() < 0.3 else r.choice([0, 0x7F, 0x40, 0x3F, 0x4040, 0x8000 | 0x41]) for _ in range(2)]
-        for k in range(2):
-            e.wb(M + 0xA + 2 * k, hist[k].to_bytes(2, "little"))
-        inp.append(("ihist", hist))
-        refpos = []
-        for k in range(2):
-            p = e.getf(M, 0x60, 3)
-            if r.random() < 0.7:
-                p = [f32(x + r.choice([0.0, 0.0, 0.01, 0.5, 20.0])) for x in p]
-            v = p + [r.choice([0.0, 0.5, 1e3, 1e8, float("nan")])]
-            e.setf(M, 0xF0 + 16 * k, v)
-            refpos.append(v)
-        inp.append(("fref0", refpos[0]))
-        inp.append(("fref1", refpos[1]))
-        refq = [r.getrandbits(32) if r.random() < 0.5 else 0x80808080 + r.choice([0, 0x01000000, 0x00010000, 0x7F000000]) & 0xFFFFFFFF for _ in range(2)]
-        # packed reference near the true quaternion half of the time
-        q = e.getf(M, 0x80, 4)
-        if r.random() < 0.6:
-            refq[r.randrange(2)] = _pack([f32(x + r.choice([0.0, 0.005])) for x in q], e)
-        for k in range(2):
-            e.w32(M + 0x110 + 4 * k, refq[k])
-        inp.append(("iq", refq))
-        sipos = [r.choice([0.0, 1e-6, 1e-4, 0.01, 0.25, 4.0, float("nan")]) for _ in range(2)]
-        siq = [r.choice([0, 0x3A83, 0x3C23, 0x3D4C, 0x3F80, 0x7FC0, 0xBF80]) for _ in range(2)]
-        sib = [r.randrange(4), r.randrange(4)]
-        rec = SI + 0x64 + 28 * cls
-        for k in range(2):
-            e.wf(rec + 0x10 + 4 * k, sipos[k])
-            e.wb(rec + 0x18 + 2 * k, siq[k].to_bytes(2, "little"))
-            e.wb(SI + 0x125 + k, bytes([sib[k]]))
-        inp.append(("sipos", sipos))
-        inp.append(("siq", siq))
-        inp.append(("sib", sib))
-        e.run_fn(0x656DE0, args=(SI, TS, ACC, ARR, 1, 0xD0))
-        offs = [0x8, 0xC] + list(range(0x10, 0x90, 4)) + [0xA0, 0xA4, 0xA8, 0xAC] + list(range(0xD0, 0xF0, 4)) + list(range(0xF0, 0x118, 4))
-        out = [("o%02x" % o, e.r32(M + o)) for o in offs]
-        out.append(("ret", e.eax))
-        rows.append((inp, out))
+    e.wb(M + 8, bytes([typ]))
+    inp.append(("itype", typ))
+    _motion(e, r, inp)
+    if zero_quat:
+        e.setf(M, 0x80, [0.0, 0.0, 0.0, 0.0])
+        inp[1] = ("fquat", [0.0, 0.0, 0.0, 0.0])
+    cls = r.randrange(4)
+    e.wb(M + 0xBE, bytes([cls]))
+    inp.append(("ibe", cls))
+    lim = [r.choice([0, 20, 60, 100, 127, 150, 200]), r.choice([0, 20, 60, 100, 127, 150, 200])]
+    e.wb(M + 0xBC, bytes(lim))
+    inp.append(("ilimits", lim[0] | lim[1] << 8))
+    _acc(e, r, inp)
+    if lane is not None:
+        key, off = ("facc40", 0x40) if lane < 4 else ("facc50", 0x50)
+        for k, (kk, v) in enumerate(inp):
+            if kk == key:
+                v = list(v)
+                v[lane % 4] = val
+                inp[k] = (kk, v)
+                e.wf(ACC + off + 4 * (lane % 4), val)
+    _step(e, r, inp)
+    cnt = r.choice([0, 1, 2, 3, 3, 3, 7, 7, 11, 15, 15, 15, 15, 31, 0xFE, 0xFF, 0xFF, r.randrange(256)])
+    e.wb(M + 9, bytes([cnt]))
+    inp.append(("icnt", cnt))
+    hist = [r.randrange(1 << 16) if r.random() < 0.3 else r.choice([0, 0x7F, 0x40, 0x3F, 0x4040, 0x8000 | 0x41]) for _ in range(2)]
+    for k in range(2):
+        e.wb(M + 0xA + 2 * k, hist[k].to_bytes(2, "little"))
+    inp.append(("ihist", hist))
+    refpos = []
+    for k in range(2):
+        p = e.getf(M, 0x60, 3)
+        if r.random() < 0.7:
+            p = [f32(x + r.choice([0.0, 0.0, 0.01, 0.5, 20.0])) for x in p]
+        v = p + [r.choice([0.0, 0.5, 1e3, 1e8, float("nan")])]
+        e.setf(M, 0xF0 + 16 * k, v)
+        refpos.append(v)
+    inp.append(("fref0", refpos[0]))
+    inp.append(("fref1", refpos[1]))
+    refq = [r.getrandbits(32) if r.random() < 0.5 else 0x80808080 + r.choice([0, 0x01000000, 0x00010000, 0x7F000000]) & 0xFFFFFFFF for _ in range(2)]
+    q = e.getf(M, 0x80, 4)
+    if r.random() < 0.6:
+        refq[r.randrange(2)] = _pack([f32(x + r.choice([0.0, 0.005])) for x in q], e)
+    for k in range(2):
+        e.w32(M + 0x110 + 4 * k, refq[k])
+    inp.append(("iq", refq))
+    sipos = [r.choice([0.0, 1e-6, 1e-4, 0.01, 0.25, 4.0, float("nan")]) for _ in range(2)]
+    siq = [r.choice([0, 0x3A83, 0x3C23, 0x3D4C, 0x3F80, 0x7FC0, 0xBF80]) for _ in range(2)]
+    sib = [r.randrange(4), r.randrange(4)]
+    rec = SI + 0x64 + 28 * cls
+    for k in range(2):
+        e.wf(rec + 0x10 + 4 * k, sipos[k])
+        e.wb(rec + 0x18 + 2 * k, siq[k].to_bytes(2, "little"))
+        e.wb(SI + 0x125 + k, bytes([sib[k]]))
+    inp.append(("sipos", sipos))
+    inp.append(("siq", siq))
+    inp.append(("sib", sib))
+    e.run_fn(0x656DE0, args=(SI, TS, ACC, ARR, 1, 0xD0))
+    offs = [0x8, 0xC] + list(range(0x10, 0x90, 4)) + [0xA0, 0xA4, 0xA8, 0xAC] + list(range(0xD0, 0xF0, 4)) + list(range(0xF0, 0x118, 4))
+    out = [("o%02x" % o, e.r32(M + o)) for o in offs]
+    out.append(("ret", e.eax))
+    return inp, out
+
+
+def integrate(seed=902, n=600):
+    """Random rows, then targeted ones: every lane of the two averaged velocity vectors NaN or infinite (sanity reset), a zero quaternion (norm 0)."""
+    r = random.Random(seed)
+    rows = [_row(r) for _ in range(n)]
+    for typ in (2, 0):
+        for lane in range(8):
+            for val in (float("nan"), float("inf"), 5.0e6):
+                rows.append(_row(r, typ=typ, lane=lane, val=val))
+    for typ in (2, 3, 6):
+        rows.append(_row(r, typ=typ, zero_quat=True))
     return rows
 
 

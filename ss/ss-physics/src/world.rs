@@ -305,10 +305,18 @@ impl World {
             if let Some(nominal) = b.undo_gravity {
                 f.y += (-g.y - nominal) * b.mass();
             }
-            b.lin_vel += (g + f * b.inv_mass) * dt;
-            b.ang_vel += b.inv_inertia_mul(b.torque) * dt;
-            b.lin_vel = b.lin_vel * (1.0 - b.linear_damping * dt).max(0.0);
-            b.ang_vel = b.ang_vel * (1.0 - b.angular_damping * dt).max(0.0);
+            if self.cfg.exe_island {
+                b.lin_vel += (f * b.inv_mass) * dt;
+                b.ang_vel += b.inv_inertia_mul(b.torque) * dt;
+                b.lin_vel = b.lin_vel * crate::island::damping_factor(b.linear_damping, dt);
+                b.ang_vel = b.ang_vel * crate::island::damping_factor(b.angular_damping, dt);
+                b.lin_vel += g * dt;
+            } else {
+                b.lin_vel += (g + f * b.inv_mass) * dt;
+                b.ang_vel += b.inv_inertia_mul(b.torque) * dt;
+                b.lin_vel = b.lin_vel * (1.0 - b.linear_damping * dt).max(0.0);
+                b.ang_vel = b.ang_vel * (1.0 - b.angular_damping * dt).max(0.0);
+            }
             b.force = V3::ZERO;
             b.torque = V3::ZERO;
         }
@@ -511,6 +519,20 @@ impl World {
             let rest = if self.cfg.continuous && self.bodies[i].continuous && self.bodies[i].is_dynamic() { self.continuous_move(i, dt, &snap) } else { dt };
             let b = &mut self.bodies[i];
             let start = b.tf.pos;
+            if self.cfg.exe_island {
+                let st = crate::island::BodyState {
+                    pos: [start.x, start.y, start.z],
+                    quat: [b.tf.rot.x, b.tf.rot.y, b.tf.rot.z, b.tf.rot.w],
+                    lin: [b.lin_vel.x, b.lin_vel.y, b.lin_vel.z],
+                    ang: [b.ang_vel.x, b.ang_vel.y, b.ang_vel.z],
+                };
+                let n = crate::island::step_body(&st, dt, b.motion == MotionType::Keyframed);
+                b.lin_vel = v3(n.lin[0], n.lin[1], n.lin[2]);
+                b.ang_vel = v3(n.ang[0], n.ang[1], n.ang[2]);
+                b.tf.pos = if rest == dt { v3(n.pos[0], n.pos[1], n.pos[2]) } else { start + b.lin_vel * rest };
+                b.tf.rot = Quat { x: n.quat[0], y: n.quat[1], z: n.quat[2], w: n.quat[3] };
+                continue;
+            }
             let mut m = Motion {
                 rotation: [[0.0; 4]; 3],
                 origin: [0.0; 4],
