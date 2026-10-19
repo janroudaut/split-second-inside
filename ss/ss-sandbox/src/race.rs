@@ -13,6 +13,10 @@ pub const TICK_HZ: f32 = 60.0;
 pub const COUNTDOWN_TICKS: u32 = 180;
 /// How long the "GO" flash stays in the HUD data **[inf]**.
 pub const GO_FLASH_TICKS: u32 = 60;
+/// The scripted start `startline_p`: 5.0 s measured from the Enter leaving the briefing to the end of the letterbox (docs/38).
+pub const FLYING_START_TICKS: u32 = 300;
+/// The cars leave in tyre smoke about 2.5 s before the end of the sequence (docs/38, +-0.1 s).
+pub const LAUNCH_BEFORE_GO_TICKS: u32 = 150;
 pub const DEFAULT_LAPS: u32 = 3;
 /// A node is the car's checkpoint while the car is within this distance of it (metres) **[inf]**.
 const ON_TRACK_RADIUS: f32 = 60.0;
@@ -154,6 +158,8 @@ pub struct Race {
     /// Ticks of start cinematic before the countdown (docs/27 section 9); the controls stay locked.
     pub pre: u32,
     countdown_left: u32,
+    /// Rolling start of the original: the sequence is the whole wait, no 3-2-1 and no GO flash.
+    flying: bool,
     lap_start: u32,
     pub lap_ticks: Vec<u32>,
     /// Side of the lap line at the previous tick; `None` after a teleport so that a jump is never a crossing.
@@ -169,7 +175,18 @@ pub struct Race {
 
 impl Race {
     pub fn new(laps: u32) -> Race {
-        Race { phase: Phase::Countdown, laps, laps_done: 0, race_ticks: 0, pre: 0, countdown_left: COUNTDOWN_TICKS, lap_start: 0, lap_ticks: Vec::new(), last_side: None, crossed_start: false, tracked: false, mid_lap: false, progress: 0.0, checkpoint: 0 }
+        Race { phase: Phase::Countdown, laps, laps_done: 0, race_ticks: 0, pre: 0, countdown_left: COUNTDOWN_TICKS, flying: false, lap_start: 0, lap_ticks: Vec::new(), last_side: None, crossed_start: false, tracked: false, mid_lap: false, progress: 0.0, checkpoint: 0 }
+    }
+
+    /// The rolling start of the original (docs/38): `FLYING_START_TICKS` of sequence, the cars launching in its last
+    /// `LAUNCH_BEFORE_GO_TICKS`, then the race is live with no countdown.
+    pub fn flying(laps: u32) -> Race {
+        Race { flying: true, pre: FLYING_START_TICKS, ..Race::new(laps) }
+    }
+
+    /// The scripted launch is running: the cars drive off before the controls are released.
+    pub fn launching(&self) -> bool {
+        self.flying && self.phase == Phase::Countdown && self.pre <= LAUNCH_BEFORE_GO_TICKS
     }
 
     /// Controls are neutral until the go and after the finish.
@@ -186,6 +203,9 @@ impl Race {
     pub fn update(&mut self, track: &Track, p: [f32; 3]) {
         if self.phase == Phase::Countdown && self.pre > 0 {
             self.pre -= 1;
+            if self.flying && self.pre == 0 {
+                self.phase = Phase::Racing;
+            }
         } else if self.phase == Phase::Countdown {
             self.countdown_left -= 1;
             if self.countdown_left == 0 {
@@ -245,8 +265,8 @@ impl Race {
         let counting = self.phase == Phase::Countdown;
         let lap_time = if counting { 0.0 } else { s(self.race_ticks - self.lap_start) };
         Hud {
-            countdown: (counting && self.pre == 0).then(|| self.countdown_left.div_ceil(60)),
-            go: self.phase == Phase::Racing && self.race_ticks < GO_FLASH_TICKS,
+            countdown: (counting && self.pre == 0 && !self.flying).then(|| self.countdown_left.div_ceil(60)),
+            go: self.phase == Phase::Racing && self.race_ticks < GO_FLASH_TICKS && !self.flying,
             lap: (self.laps_done + 1).min(self.laps),
             laps: self.laps,
             lap_time,
@@ -294,6 +314,22 @@ mod tests {
             r.update(&t, [-10.0, 0.0, 0.0]);
         }
         assert!(!r.hud(0, 1).go);
+    }
+
+    #[test]
+    fn flying_start_is_live_after_five_seconds_with_no_countdown_and_launches_2_5_s_before() {
+        let t = track();
+        let mut r = Race::flying(3);
+        for k in 0..FLYING_START_TICKS {
+            assert!(r.locked(), "tick {k}");
+            assert_eq!(r.launching(), k >= FLYING_START_TICKS - LAUNCH_BEFORE_GO_TICKS, "tick {k}");
+            let hud = r.hud(0, 1);
+            assert!(hud.countdown.is_none() && !hud.go, "tick {k}");
+            r.update(&t, [-10.0, 0.0, 0.0]);
+        }
+        assert_eq!((r.phase, r.locked(), r.launching()), (Phase::Racing, false, false));
+        assert!(!r.hud(0, 1).go);
+        println!("FIG flying.live_after_ticks={FLYING_START_TICKS} flying.launch_before_go_ticks={LAUNCH_BEFORE_GO_TICKS}");
     }
 
     #[test]

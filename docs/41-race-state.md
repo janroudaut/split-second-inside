@@ -34,7 +34,7 @@ flowchart TD
 | Circuit | `.logicinfo` `mCircuitLength`, `.linkorigins` | node distance = origin of its first outgoing link minus the line's (origin of the line's link + `mHitFraction` x link span), modulo the circuit | origin 0 is the line's link in downtown A: **[obs]**; the node nearest to the line is within 80 m of distance 0 on all 18 tracks: **[obs]** (worst 37 m); the span for the fraction (next link's origin minus this one's) **[inf]** |
 | Progress, checkpoint | `.lip` nodes | nearest node (a 250 m window around the last progress, else all); within 60 m it becomes the checkpoint | **[inf]**, node resolution (30 to 40 m) |
 | Direction of travel | successor node | unit vector to the end node of the first outgoing link | **[obs]** the three floats once read as a node `tangent` were the tail (y, z, w) of the node's orientation quaternion (docs/34 section 5); the real frame forward (`Node::forward`, the quaternion applied to (0, 0, 1)) agrees with the successor direction on 3,952 of 3,953 nodes and opposes it on none (`tests/race.rs`), kept as the fallback |
-| Countdown | none in the data found | 180 ticks, controls neutral, digits 3 / 2 / 1, `go` flash 60 ticks | **[inf]** |
+| Countdown | none in the data found; the original has none (section 10) | 180 ticks, controls neutral, digits 3 / 2 / 1, `go` flash 60 ticks; `Options::flying_start` replaces it by the 5.0 s rolling start | **[inf]** |
 | Laps | none in the data found | 3, `Options::laps` | **[inf]** |
 | Lap counting | | the first crossing from the grid starts lap 1; a crossing counts a lap only after the car has been within 10 % of the circuit's half way (`mid_lap`), so driving back and forth over the line gives nothing; the lap time is in ticks | **[inf]** |
 | Place | | rank by laps done then progress; the only racer is the player (place 1 of 1) | **[inf]** |
@@ -107,3 +107,43 @@ Both act on the rising edge and are ignored during the countdown, after the fini
 ## 9. Checks
 
 `check_race_state.py`: the rewind constants against the crate, the substep order in the source, the Rust figures (tracks, countdown, progress, respawn, replay, drop yaw), the 700-tick TSV shape, wasm32, no `unsafe` or I/O, the rows of the README, sidebar and annex.
+
+## 10. The rolling start (task Z1)
+
+The original has no 3-2-1: the wait is the 5.0 s `startline_p` sequence (docs/38 "Start flow and launch") and the cars leave inside it. `Options::flying_start` (`ss-native --flying-start`, off by default, needs `race`) reproduces that shape; with it off nothing changes (the `replay.tsv`, `race-replay.tsv` and `native_replay.tsv` of `out/first-lap` are byte-identical before and after the change).
+
+| Piece | Rule | Mark |
+|---|---|---|
+| Length | `Race::flying`: 300 ticks of locked controls, then `Phase::Racing`; no countdown digits, no GO flash in the HUD data | 5.0 s **[obs]** (docs/38, 4 runs, 5.01 to 5.12 s); no digits or GO in 8 runs **[obs]** |
+| Launch | from tick 150 (`LAUNCH_BEFORE_GO_TICKS`) every car, the player's included, drives off: AI cars are released and the player's car gets full throttle with neutral steering and brake | cars leave in smoke about 2.5 s before the go **[obs]** (plus or minus 0.1 s); that the player's car is scripted too, and as full throttle, is **[inf]** from the original's idle player coasting to a stop 8 to 10 s after the go |
+| Control | the driver's inputs are ignored until the go (a held steer or brake has no effect: test `the_rolling_start_ignores_the_driver_until_the_go...`) | the original ignores steering held from before the launch until go minus 0.7 s to go plus 0.2 s **[obs]**; the go itself is the pick inside that window **[inf]** |
+| Grid | `--slot 8` puts the player 8th, 65.6 m behind the lap line on downtown A (the original: 8th of 8, 68 m behind the line in the level data) | **[obs]** original; the default slot stays 1 |
+
+Port figures, idle driver, Musclecar_01 (test `the_rolling_start_ignores_the_driver_until_the_go_and_the_cars_roll_into_it`): 0.05 mph at tick 149, 28.8 mph at the go, a stop 6.6 s later after 58.4 m from slot 1 (59.0 m from slot 8) **[obs]**. The original's idle player stops 8 to 10 s after the go on the yellow plate at the lap line, that is about 68 m from slot 8: the port rolls 15 % less far and stops about 2 s sooner. Not tuned: the launch length, the throttle shape and the traction of the scripted launch are not measured **[?]**.
+
+### 10.1 Keyboard steering: no ramp in the exe's input path (task Z1)
+
+The original's measured steering looked rate-limited (docs/38: the camera yaw rate of the original builds up about 0.4 s after the port's). The input path of the exe, traced from the DirectInput getter to the vehicle:
+
+```mermaid
+flowchart LR
+  K["key down<br/>row type 1"] -->|"0x40f0f0: 1.0 or 0.0"| A["analog value of a binding row"]
+  A --> S["local input stream 0xabae10<br/>steer = A(+0x20) - A(+0x18)"]
+  S --> R["response word 0xd5c1ac = 1<br/>y = x |x|"]
+  R --> C["clamp to -1, 1"]
+  C --> V["vehicle input +0x500 steering"]
+  V --> T["Steering update 0x8d38e0<br/>follow += clamp(steer x target - follow, +-rate x sens(hold time) x dt)"]
+```
+
+| Stage | Finding | Mark |
+|---|---|---|
+| Key to value | a keyboard row answers the constant 1.0 when the key is down, else 0 (device type 1 at `[row+0x564]`, getter `0x40f0f0` = vtable `0xba2904` slot 0); no filter, no history | **[obs]** |
+| Stream | `0xabae10` (local stream, vtable `0xc5feb4` slot 2) computes `A(+0x20) - A(+0x18)` of the binding table into stream `+0x18`, then applies the response word at `0xd5c1ac`: 0 linear, 1 `x * |x|`, 2 `x * x * x`; the word is 1 in the image and has one reader, so the stick has a **signed-square response** and a key (1.0) is unchanged. The result is clamped to [-1, 1] and written to the record at `+0x0c` (unclamped) and the second axis `+0x10` (clamped) | **[obs]**; which of the two rows is left and which right **[inf]** (the keyboard defaults Left / Right of rows 43 / 44, docs/18 section 8.1) |
+| Record to vehicle | the AI driver copies the record's `+0x1c`, `+0x18`, `+0x10` to the vehicle input `+0x500`, `+0x538`, `+0x518` (`0x4f46d0`, no filter); the human's copy to the same fields was not located | **[obs]** AI path, **[?]** human path |
+| The ramp the exe does have | `Steering/MaxSteeringRate` (Musclecar_01: 45 deg/s) times `TimeSteeringToSensitivity` of the hold time (0, 0.69, 1.0 at 0, 0.11, 0.22 s) bounds the change of the followed angle each update, which is the time constant of a key press; `ss-vehicle` has it (`steering.rs`) and the port reaches its target wheel angle 0.32 s after a key (10.7 degrees at 35 mph) | **[obs]** |
+
+`input::stream_steer(right, left, mode)` transcribes the stream arithmetic (vectors in its unit test). It is not applied by `input::controls`: the signed square would change the feel of the port's analog stick, which stays linear; the keyboard is unaffected (a key is 0 or 1).
+
+Conclusion: the exe adds no keyboard ramp beyond the transcribed sensitivity curve, so nothing was added to the port's keyboard. The 0.4 s lag measured on the original (docs/38) is not explained by the input path; the measure itself carries about 30 % error (weak correlation peaks, assumed FoV law, a different start state) **[?]**.
+
+`check_flying_start.py` (task Z1): the exe bytes of the keyboard getter and of the stream update, the steering data of Musclecar_01, the rolling start on the real grid, the default options, the command line flag, wasm32.

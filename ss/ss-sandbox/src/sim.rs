@@ -27,13 +27,16 @@ pub struct Options {
     /// Plays the level's start cinematic (`startline_p`, docs/27 section 9) before the countdown; needs `race`. Off keeps the replay
     /// timeline of the slice bit for bit.
     pub intro: bool,
+    /// The original's rolling start (docs/38, docs/41 section 10): a 5.0 s scripted sequence instead of the locked 3-2-1 countdown, the
+    /// cars launching 2.5 s before its end; needs `race`. Off keeps the countdown and every replay bit for bit.
+    pub flying_start: bool,
     /// Camera of the player's car at the start (`--camera chase|bumper|bonnet`); the button cycles chase and bumper.
     pub camera: ss_camera::camera_set::PlayerCameraKind,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { level: "downtown".into(), subtrack: 'a', car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase }
+        Options { level: "downtown".into(), subtrack: 'a', car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, flying_start: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase }
     }
 }
 
@@ -92,7 +95,7 @@ impl Sim {
         let q = frame_from_forward_up(v3(r[0][0], r[0][1], r[0][2]), v3(r[1][0], r[1][1], r[1][2]));
         let origin = v3(p[0], p[1], p[2]);
         let car = Car::spawn(&mut level.world, spec, origin, q);
-        let (track, race) = if o.race || o.ai.is_some() { (Some(Track::load(a, lv, o.subtrack)?), Some(Race::new(o.laps))) } else { (None, None) };
+        let (track, race) = if o.race || o.ai.is_some() { (Some(Track::load(a, lv, o.subtrack)?), Some(if o.flying_start { Race::flying(o.laps) } else { Race::new(o.laps) })) } else { (None, None) };
         let ai = match (&o.ai, &track) {
             (Some(ao), Some(t)) => Some(Ai::new(a, ao, lv, o.subtrack, o.laps, o.slot, &o.car, &car.spec, t, &mut level.world)?),
             _ => None,
@@ -132,12 +135,14 @@ impl Sim {
             (Some(r), Some(t)) => (self.finished_at, r.distance(t)),
             _ => (None, 0.0),
         };
+        let launching = self.race.as_ref().is_some_and(Race::launching);
         let drive = match &mut self.ai {
+            _ if launching => Controls { throttle: 1.0, ..Controls::default() },
             _ if busy || hand_back => Controls::default(),
             Some(ai) if ai.player.is_some() => ai.player_controls(&self.level.world, &self.car, self.ticks, player.1).unwrap_or(*c),
             _ => *c,
         };
-        let started = self.race.as_ref().is_some_and(|r| r.phase != crate::race::Phase::Countdown);
+        let started = launching || self.race.as_ref().is_some_and(|r| r.phase != crate::race::Phase::Countdown);
         let tick = self.ticks;
         let step = self.rewind.substep(&mut self.level.world, &mut self.car, |w, car| {
             w.step();

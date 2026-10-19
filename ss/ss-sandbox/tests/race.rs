@@ -49,6 +49,46 @@ fn the_countdown_holds_the_car_then_the_go_releases_it() {
     assert!(s.tick(&GAS).report.forward_mph > 10.0, "released at the go");
 }
 
+/// Idle driver on the rolling start of the original (docs/38): returns (mph at tick 149, mph at the go, seconds from the go to a stop,
+/// metres travelled along the road from the grid to the stop).
+fn rolling_start(slot: usize) -> Option<(f32, f32, f32, f32)> {
+    let opt = Options { race: true, flying_start: true, slot, ..Options::default() };
+    let data = common::game_data()?;
+    let resident = common::resident(&data);
+    let (_, main, statics, stream) = common::levels(&data).into_iter().find(|l| l.0 == opt.level)?;
+    let a = Archives { resident: &resident as &dyn ArkSource, main: &main, statics: &statics, stream: &stream };
+    let mut s = Sim::new(&a, &opt).unwrap();
+    let (start, mut before, mut at_go, mut stop) = (s.car.origin(&s.level.world), 0.0, 0.0, None);
+    let (held, neutral) = (Controls { steer: -1.0, throttle: 0.0, brake: 1.0, handbrake: true }, Controls::default());
+    for k in 0..1500u32 {
+        let t = s.tick(if k < 300 { &held } else { &neutral });
+        let mph = t.report.forward_mph;
+        match k {
+            149 => before = mph,
+            299 => {
+                at_go = mph;
+                assert!(t.report.steer_angle.abs() < 1e-6, "steering held before the go must be ignored");
+            }
+            _ => {}
+        }
+        if k > 300 && mph.abs() < 0.5 && stop.is_none() {
+            stop = Some(k);
+        }
+    }
+    let end = s.car.origin(&s.level.world);
+    let d = ((end.x - start.x).powi(2) + (end.z - start.z).powi(2)).sqrt();
+    Some((before, at_go, (stop.expect("the car stops") - 300) as f32 / 60.0, d))
+}
+
+#[test]
+fn the_rolling_start_ignores_the_driver_until_the_go_and_the_cars_roll_into_it() {
+    let Some((before, at_go, stop_s, travelled)) = rolling_start(1) else { return eprintln!("game data absent: skipped") };
+    let (_, _, _, from_8) = rolling_start(8).unwrap();
+    println!("FIG flying.mph_before_launch={before:.2} flying.mph_at_go={at_go:.1} flying.stop_s_after_go={stop_s:.1} flying.travel_slot1_m={travelled:.1} flying.travel_slot8_m={from_8:.1}");
+    assert!(before.abs() < 2.0, "{before}");
+    assert!(at_go > 20.0, "{at_go}");
+}
+
 #[test]
 fn the_start_line_is_crossed_ahead_of_the_grid_and_the_checkpoint_faces_the_travel_direction() {
     let mut s = sim_or_skip!();

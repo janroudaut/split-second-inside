@@ -11,6 +11,20 @@ pub fn controls(s: &InputState) -> Controls {
     Controls { steer: p.left[0], throttle: p.triggers[1].max(on(button::A)), brake: p.triggers[0].max(on(button::B)), handbrake: p.buttons & button::X != 0 }
 }
 
+/// The steering of the original's local input stream (`0xabae10`, docs/41 section 10): the right half axis minus the left one, then the
+/// response selected by the word at `0xd5c1ac` (0 linear, 1 signed square, 2 cube; the shipped value is 1 and nothing writes it), clamped
+/// to [-1, 1]. A key is a half axis at 0 or 1 (`0x40f0f0`), so the keyboard gives -1, 0 or 1 with no ramp at this layer. Not applied by
+/// [`controls`]: the port keeps its linear stick.
+pub fn stream_steer(right: f32, left: f32, mode: u32) -> f32 {
+    let x = right - left;
+    let y = match mode {
+        1 => x * x.abs(),
+        2 => x * x * x,
+        _ => x,
+    };
+    y.clamp(-1.0, 1.0)
+}
+
 /// Y rewinds (replays the last three seconds), Back respawns at the last checkpoint; the keyboard maps R and T to them.
 pub fn buttons(s: &InputState) -> Buttons {
     let Some(p) = s.pads.first() else { return Buttons::default() };
@@ -43,6 +57,15 @@ mod tests {
         println!("FIG input.stick_right_steer={}", c.steer);
         assert_eq!((c.steer, c.throttle, c.brake, c.handbrake), (1.0, 0.5, 1.0, false));
         assert_eq!(controls(&InputState::default()).throttle, 0.0);
+    }
+
+    #[test]
+    fn stream_steer_follows_the_exe_response_modes() {
+        let v = [((1.0, 0.0, 1), 1.0), ((0.0, 1.0, 1), -1.0), ((0.5, 0.0, 1), 0.25), ((0.0, 0.5, 1), -0.25), ((0.5, 0.0, 2), 0.125), ((0.5, 0.0, 0), 0.5), ((1.0, 1.0, 1), 0.0)];
+        for ((r, l, m), want) in v {
+            assert_eq!(stream_steer(r, l, m), want, "{r} {l} {m}");
+        }
+        println!("FIG input.stream_steer_half_stick_mode1={}", stream_steer(0.5, 0.0, 1));
     }
 
     #[test]
