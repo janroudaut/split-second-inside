@@ -123,6 +123,12 @@ pub struct Args {
     pub powerplay: Option<String>,
     pub pp_at: Option<u64>,
     pub pp_cam: Option<(f32, f32, f32)>,
+    /// `--ai <n>`: n AI cars on the other grid slots, the player's car driven by the same pilot (an AI-only race, docs/44 section 5); `--pp-race`: the
+    /// powerplay layer is fired by those drivers (docs/46 section 5.12); `--from <frame>`: first offscreen frame that is kept.
+    pub ai: Option<usize>,
+    pub laps: Option<u32>,
+    pub pp_race: bool,
+    pub from: Option<u32>,
     /// Front-end menus before the race (docs/47): title, main menu, quick play, settings.
     pub menu: bool,
     /// `--audio-test <seconds>`: scripted feed through the real output device, counters printed (docs/42 section 5.4).
@@ -165,6 +171,10 @@ impl Args {
             "--flying-start" => self.flying_start = true,
             "--camera" => self.camera = Some(value()?),
             "--powerplay" => self.powerplay = Some(value()?),
+            "--ai" => self.ai = Some(num(value()?)? as usize),
+            "--laps" => self.laps = Some(num(value()?)? as u32),
+            "--pp-race" => self.pp_race = true,
+            "--from" => self.from = Some(num(value()?)? as u32),
             "--pp-at" => self.pp_at = Some(num(value()?)?),
             "--pp-cam" => {
                 let v = value()?;
@@ -214,7 +224,7 @@ impl Args {
 
     pub fn options(&self) -> Options {
         let d = Options::default();
-        Options { level: self.level.clone().unwrap_or(d.level), subtrack: self.subtrack.unwrap_or(d.subtrack), car: self.car.clone().unwrap_or(d.car), slot: self.slot.unwrap_or(d.slot), crop: None, race: self.hud || self.intro || self.flying_start, intro: self.intro, flying_start: self.flying_start, camera: self.camera_kind(), ..d }
+        Options { level: self.level.clone().unwrap_or(d.level), subtrack: self.subtrack.unwrap_or(d.subtrack), car: self.car.clone().unwrap_or(d.car), slot: self.slot.unwrap_or(d.slot), crop: None, race: self.hud || self.intro || self.flying_start || self.ai.is_some(), ai: self.ai.map(|count| ss_sandbox::ai::AiOptions { count, drive_player: true, ..Default::default() }), laps: self.laps.unwrap_or(d.laps), intro: self.intro, flying_start: self.flying_start, camera: self.camera_kind(), ..d }
     }
 
     pub fn files(&self) -> Result<Files, String> {
@@ -394,7 +404,7 @@ fn menu_shots(args: &Args, dir: &Path, pref: &Pref) -> Result<(), String> {
 fn offscreen_png(args: &Args, frames: u32, pref: &Pref) -> Result<(), String> {
     let files = args.files()?;
     let (device, queue) = gpu(pref)?;
-    let cfg = Config { size: args.size.unwrap_or((1280, 720)), frames, every: args.every.unwrap_or(frames.max(1)), view: args.view.unwrap_or(0), hud: args.hud, ..Config::default() };
+    let cfg = Config { size: args.size.unwrap_or((1280, 720)), frames, every: args.every.unwrap_or(frames.max(1)), view: args.view.unwrap_or(0), hud: args.hud, pp_race: args.pp_race, from: args.from.unwrap_or(0), ..Config::default() };
     let t0 = std::time::Instant::now();
     let a = files.archives();
     let layer = match &args.powerplay {

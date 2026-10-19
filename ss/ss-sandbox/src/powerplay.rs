@@ -75,6 +75,10 @@ pub struct Layer {
     rest: Option<(ss_powerplay::rest::Rest, Vec<(String, Draw)>, bool)>,
     /// Only the standing systems: no trigger, no timeline (a race that wants the deck and not the powerplays).
     pub passive: bool,
+    /// A race of AI cars whose drivers fire the powerplays themselves ([`Layer::enable_race`], docs/46 section 5.12).
+    pub drivers: Option<crate::pp_race::Drivers>,
+    /// Requests of the last tick that became timelines.
+    pub last_fired: Vec<ss_powerplay::trigger::Fired>,
 }
 
 fn find_any(pps: &[&dyn ArkSource], path: &str) -> bool {
@@ -177,7 +181,7 @@ impl Layer {
         }
         let mut pp = Powerplays::new(lib);
         pp.decider.switches.always_triggerable = true;
-        Ok(Layer { pp, draws, parts, placed, swapped: BTreeSet::new(), def, site: w, started: false, missing_models: missing, audio: Vec::new(), drive: std::env::var("SS_PP_DRIVE").ok().and_then(|v| v.parse().ok()), rest: None, passive: false, fx: if crate::fx::Fx::from_env() { crate::fx::PpFx::new(a, crate::fx::light_of(a, level, subtrack)) } else { None } })
+        Ok(Layer { pp, draws, parts, placed, swapped: BTreeSet::new(), def, site: w, started: false, missing_models: missing, audio: Vec::new(), drive: std::env::var("SS_PP_DRIVE").ok().and_then(|v| v.parse().ok()), rest: None, passive: false, drivers: None, last_fired: Vec::new(), fx: if crate::fx::Fx::from_env() { crate::fx::PpFx::new(a, crate::fx::light_of(a, level, subtrack)) } else { None } })
     }
 
     /// Stands the animated systems of the powerplays (all, or those whose name contains `only`) in the race: drawn at the first pose of their clips, their
@@ -236,6 +240,7 @@ impl Layer {
             return;
         }
         let out = self.pp.step(world, vehicles, dynamic);
+        self.last_fired = out.fired.clone();
         if std::env::var_os("SS_PP_LOG").is_some() {
             for f in &out.fired {
                 let t = &self.pp.lib.triggers[f.trigger];
@@ -277,6 +282,36 @@ impl Layer {
         }
     }
 
+    /// Makes the layer the powerplay system of a race of AI cars: the drivers fire through the AI starter, their bars fill from the scoring sources,
+    /// and [`Layer::tick_race`] replaces [`Layer::tick`]. The camera follows the site of the last powerplay that started.
+    pub fn enable_race(&mut self, a: &Archives<'_>, ai_file: usize, laps: u32, sim: &mut crate::sim::Sim) -> Result<(), String> {
+        let (logic, scoring, setting) = crate::pp_race::ai_setup(a, &self.pp.lib, ai_file)?;
+        let ai = sim.ai.as_mut().ok_or("the sim has no AI cars")?;
+        if let Some((state, mult)) = std::env::var("SS_PP_SEED").ok().and_then(|v| v.split_once(',').and_then(|(a, b)| Some((a.trim().parse().ok()?, b.trim().parse().ok()?)))) {
+            ai.shared.rng.state = state;
+            ai.shared.rng.mult = mult;
+        }
+        self.pp.decider.lane = Some(Arc::new(ai.shared.lane.clone()));
+        self.pp.decider.switches.always_triggerable = false;
+        self.pp.decider.ai = Some(logic);
+        self.drivers = Some(crate::pp_race::Drivers::new(scoring, setting, laps, ai.cars.len() + 1));
+        Ok(())
+    }
+
+    pub fn tick_race(&mut self, queue: &wgpu::Queue, sim: &mut crate::sim::Sim) {
+        let Some(mut d) = self.drivers.take() else { return };
+        if let Some((cars, dynamic)) = d.prepare(sim, &mut self.pp.decider) {
+            self.tick(queue, &mut sim.level.world, &cars, &dynamic);
+            let fired = self.last_fired.clone();
+            d.finish(sim, &self.pp, &fired, &[]);
+            if let Some(f) = fired.last() {
+                self.def = f.def;
+                self.site = self.pp.lib.defs[f.def].world[3];
+            }
+        }
+        self.drivers = Some(d);
+    }
+
     /// Feeds the packing constant of the rig's lighting stage to every model of the layer (the layer is loaded before the rig is known to it).
     pub fn set_packing(&self, k: f32) {
         for d in self.draws.values().chain(self.placed.iter().map(|p| &p.draw)).chain(self.rest.iter().flat_map(|r| r.1.iter().map(|x| &x.1))) {
@@ -297,7 +332,7 @@ impl Layer {
     /// The player's car as the decision sees it. Stand-ins: the race has no power bar and no trigger buttons yet, so the bar is full and both buttons are held;
     /// `Layer::load` also sets `always_triggerable` because the slice has no rival to be a victim.
     pub fn player_vehicle(t: &crate::sim::Tick) -> Vehicle {
-        Vehicle { index: 0, position: [t.origin.x, t.origin.y, t.origin.z], player: true, power: 100.0, l1: true, l2: true, speed: t.report.speed_mph * MPH, progress: None }
+        Vehicle { index: 0, position: [t.origin.x, t.origin.y, t.origin.z], player: true, power: 100.0, l1: true, l2: true, speed: t.report.speed_mph * MPH, progress: None, ..Default::default() }
     }
 
     /// Gives the decision the AI track, so that the victims are those of the estimator `0x448fe0` (docs/46 section 5.5); a candidate then needs a

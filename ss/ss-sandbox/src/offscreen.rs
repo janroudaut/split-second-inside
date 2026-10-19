@@ -18,11 +18,15 @@ pub struct Config {
     pub hz: f32,
     /// Draws the race HUD (`Options::race` must be on).
     pub hud: bool,
+    /// The powerplay layer is the system of a race of AI cars (`Options::ai`): the drivers fire (docs/46 section 5.12).
+    pub pp_race: bool,
+    /// First frame that can be kept as a picture.
+    pub from: u32,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Config { size: (1280, 720), frames: 120, every: 60, view: 0, rate: DisplayRate::Hz60, hz: 60.0, hud: false }
+        Config { size: (1280, 720), frames: 120, every: 60, view: 0, rate: DisplayRate::Hz60, hz: 60.0, hud: false, pp_race: false, from: 0 }
     }
 }
 
@@ -66,7 +70,9 @@ impl DisplayHost for Host<'_> {
         for _ in 0..ticks {
             let c = self.script.at(self.session.sim.ticks);
             self.session.tick(&c);
-            if let (Some(l), Some(v)) = (self.visual.powerplay.as_mut(), self.pp_view) {
+            if let Some(l) = self.visual.powerplay.as_mut().filter(|l| l.drivers.is_some()) {
+                l.tick_race(self.queue, &mut self.session.sim);
+            } else if let (Some(l), Some(v)) = (self.visual.powerplay.as_mut(), self.pp_view) {
                 if self.session.sim.ticks == v.at_tick && l.drive.is_none() {
                     l.trigger();
                 }
@@ -86,7 +92,7 @@ impl DisplayHost for Host<'_> {
             self.visual.render(self.device, self.queue, &view, &cam, &car, self.cfg.view);
             return;
         }
-        if self.frame % self.cfg.every.max(1) != 0 && self.frame != self.cfg.frames {
+        if self.frame < self.cfg.from || (self.frame % self.cfg.every.max(1) != 0 && self.frame != self.cfg.frames) {
             return;
         }
         let (mut cam, mut car) = self.session.frame(alpha);
@@ -127,10 +133,13 @@ pub async fn run(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, o
 /// [`run`] with a powerplay layer (docs/46): the camera looks at its site and the powerplay starts at `View::at_tick`.
 pub async fn run_with(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, o: &Options, script: &Script, cfg: &Config, powerplay: Option<(crate::powerplay::Layer, crate::powerplay::View)>) -> Result<Output, String> {
     let format = wgpu::TextureFormat::Rgba8Unorm;
-    let session = Session::new(a, o)?;
+    let mut session = Session::new(a, o)?;
     let mut visual = Visual::new(device, queue, a, cfg.size, format, o).await;
     let pp_view = powerplay.as_ref().map(|p| p.1);
     visual.powerplay = powerplay.map(|p| p.0);
+    if let (true, Some(l)) = (cfg.pp_race, visual.powerplay.as_mut()) {
+        l.enable_race(a, 0, o.laps, &mut session.sim)?;
+    }
     let target = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("offscreen"),
         size: wgpu::Extent3d { width: cfg.size.0, height: cfg.size.1, depth_or_array_layers: 1 },

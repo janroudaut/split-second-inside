@@ -24,6 +24,7 @@ pub mod png;
 pub mod post;
 pub mod prof;
 pub mod powerplay;
+pub mod pp_race;
 pub mod rig;
 pub mod sectors;
 pub mod replay;
