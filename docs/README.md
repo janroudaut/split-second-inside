@@ -25,6 +25,7 @@ Logbook kept as the work progresses (successes **and** mistakes). The summary po
 | [09 — RTTI and ARK classes](09-rtti-and-ark-classes.md) | MSVC RTTI: engine classes, ArkLoader, CXF shaders |
 | [10 — Exporting the analyses](10-analysis-export.md) | Exporting the analyses to stop rerunning Ghidra |
 | [38 — Reference captures](38-reference-captures.md) | `tools/ref/`: launching, screenshotting and keyboard-driving the unmodified original; measured presentation cadence (about 30 distinct frames per second in the menu and on the grid), save and config locations, what could not be traced without elevation. |
+| [50 — Data viewer](50-data-viewer.md) | `tools/viewer/`: a local read-only web viewer on 127.0.0.1 for the archives and install files: tree of 42 archives, search by name, hash, type and grade, paged hex view with decoded fields highlighted, previews of textures, models, sounds, Bink video, lanes and saves, clues for anonymous entries; `check_viewer.py` |
 
 ## Formats and data
 

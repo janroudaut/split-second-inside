@@ -167,7 +167,7 @@ cited in three or more of the chapters 3 to 13 and 15 appears here.
 ## 3. The checks and the claims they lock
 
 Every file of `specs/checks/` is listed with the claim it measures. `specs/README.md` carries a shorter table (17 rows when this annex was written); the
-list below is built from the docstrings of the files themselves and lists the 106 files that existed on 2026-10-19. The `Ch.` column of the rows added in phase 2 gives the chapter whose subject the check serves, not the number of a `docs/` note. `Ch.` is the chapter the check locks, `—` when it serves a working note.
+list below is built from the docstrings of the files themselves and lists the 107 files that existed on 2026-10-19. The `Ch.` column of the rows added in phase 2 gives the chapter whose subject the check serves, not the number of a `docs/` note. `Ch.` is the chapter the check locks, `—` when it serves a working note.
 
 | Check | Claim measured | Ch. |
 |---|---|---|
@@ -278,6 +278,7 @@ list below is built from the docstrings of the files themselves and lists the 10
 | `check_vehicle_tree_b.py` | the second vehicle-settings tree has no reader, the 32 collision layers have names, the role of the chassis ray-reject listener | 6 |
 | `check_vehicle_registrars.py` | the 17 sibling registrars of `0x8df100` and the settings table they define (227 lines) | 6 |
 | `check_vehicle_registry.py` | the Chassis registrar `0x8df100`: 2,053 occurrences in the registered group, data ranges equal code ranges, nine mass slots | 6 |
+| `check_viewer.py` | the local data viewer `tools/viewer/` (docs/50): loopback-only bind, foreign Host and path traversal refused, no network reference, writes only under `out/viewer/`; the index equals `ssark list` and an independent LZSS decode, hex pages are slices, names and filters, SXET image offsets, FSB / Tonic WAV lengths, model, lane, Bink and save-tree responses, the install unchanged | — |
 
 ---
 

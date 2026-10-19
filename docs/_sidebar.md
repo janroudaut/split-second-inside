@@ -12,6 +12,7 @@
   - [09 — RTTI and ARK classes](09-rtti-and-ark-classes.md)
   - [10 — Exporting the analyses](10-analysis-export.md)
   - [38 — Reference captures](38-reference-captures.md)
+  - [50 — Data viewer](50-data-viewer.md)
 - Formats and data
   - [02 — ARK format](02-ark-format.md)
   - [04 — Contents of the resources](04-resource-contents.md)
