@@ -254,7 +254,7 @@ KIND_DESC = {
     "irds": "material instance: shader parameter values", "bin": "unrecognised binary", "txt": "plain text", "xml": "XML configuration or database",
     "rdhs": "shader program schema: parameters, samplers", "cxf": "compiled shader (D3D9 vs_3_0 / ps_3_0)", "sxet": "texture (DDS-like image with mips)",
     "w57": "Havok packfile: collision, MOPP bytecode", "gfx": "Scaleform GFX user-interface movie", "fev": "FMOD event project", "tonic": "engine sound bank (Tonic)",
-    "fsb": "FMOD sound bank (audio samples)", "empty": "zero-size entry", "lip": "lip-sync data", "bik": "Bink video"}
+    "fsb": "FMOD sound bank (audio samples)", "empty": "zero-size entry", "lip": "AI track geometry: lane nodes, links, sections", "bik": "Bink video"}
 
 
 def api_kinds():
