@@ -750,3 +750,5 @@ Chronological. Format: *what happened → cause → fix*.
 629. **Viewer blank page on first load (V1)**: the app started from an inline `<script>` that the viewer's own Content-Security-Policy blocks; moved to `boot.js`.
 630. **Viewer tab underline vanished, texture drawn as a 1 px line, header collapsed on mobile (V1)**: selection marker removed `aria-selected` from tabs (scoped to `.node`); canvas sized before attachment (fallback width and ResizeObserver); search form now wraps.
 631. **Annex edit lost silently (V1)**: a concurrent agent had changed the count text, so the first replace matched nothing; file re-read and count set again.
+632. **`go.py` second-briefing-page check failed once on a single shot 3 s after Enter (P9c)**: transient timing; retry loop of up to 6 shots.
+633. **S1 right-turn phase unusable (P9c)**: a keyboard full lock held 1.5 s at about 38 mph made the original spin out; a shorter tap is needed.
