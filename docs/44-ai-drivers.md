@@ -115,9 +115,9 @@ flowchart TB
 
 - Which bodies the exe's list holds at the start of a race **[?]**. The list has the layout `0x7a7730` fills (a count word at `+0x400`, up to 256 pointers, from the vehicle manager `0xd82554`), nothing found
   says whether the cars waiting on the grid are in it, nor that the car's own body is excluded. With every car in it (the sandbox), the side-by-side start produces the effects of section 5.
-- Drift, hold-formation and turn-around actions; powerplay actions; the other states of the stuck monitor; the per-level `AI_<level>.params`.
+- Drift, hold-formation and turn-around actions; the other states of the stuck monitor; the per-level `AI_<level>.params`. The powerplay action is section 5c.
 - The speed multiplier curve of the skill (`veh+0x114`) has no consumer in `ss-driving`: it scales the destination speed here **[inf]**.
-- Seeds of the shared generator are the constructor defaults **[inf]**.
+- Seeds of the shared generator are the constructor defaults **[inf]**; the powerplay starter draws from the same object (`0xd11b64`, docs/46 section 5.12).
 
 ## 5. Measured: AI cars alone, one lap, 8 cars
 
@@ -170,6 +170,24 @@ The 15 to 60 links without ground per track (section 6) are, for a part of them,
 | nem_training, nem_graveyard, nem_downtown, nem_storm, nem_warehouse | 0 to 1 / unchanged | unchanged | unchanged |
 
 **[obs]** The airport improves (the cars no longer fall at the span: with the terminal's systems alone the figures are the same 125.8 / 141.3 s and 12 respawns) and the powerplant halves its respawns; docks, graveyard and downtown get worse, because the collision proxies that close routes and end lanes stand as well (`Exitblockage` and `EntryRamp` on graveyard, `Collision_route_close_collision2`, `RCA1_LaneEndColl_I` and `ground_collision_I` on docks, `PP08_Sky_Fswap3_A|Coll_1` on downtown meet the lane at car height: `blocked_links` test). The rule is therefore not applied by default except to the airport's terminal (docs/46 section 6.1). **[inf]** The proxies are inactive until a script switches them in the original; what separates them from the deck's own proxies (`Stage1Col_I`, `Stage2Col_I`) is not in the data. `end_sequence` stays at 60 of 103 links without ground (its gaps are not carried by animated systems) and cannot be raced. The figures without the systems are unchanged by the ray fix of docs/46 section 6.1 (the table of section 5 reproduced to the digit on airport, docks, graveyard and downtown).
+
+### 5c. Powerplays fired by the AI (task E2)
+
+The starter of the exe (docs/46 sections 5.12 and 5.13) runs on the eight cars of the lap above when `ss-sandbox::pp_race` is built (`Sim::new` with `AiOptions::drive_player`, `PpRace::tick` after every `Sim::tick`): a driver fires a powerplay when it stands in the trigger volume, the reference car (racer 0, the human of the rubber banding) is predicted to cross a danger zone, the chance of its entry drawn from the shared generator succeeds, and its bar pays the level. Same runs as section 5 (skill 0.8, rubber banding on, `001Default`, one lap, 170 s cap, release); the seeds are the generator's initial `(state, multiplier)`: the default `(0x075bcd15, 0x01df5e0d)`, `(123456, 31337)`, `(777777, 29876541)` and `(314159, 1103515245)`; the chance table is the level's overlay file chosen by the powerplay names it holds (41 entries for downtown, 43 for the airport, the terminal's among them). Fires with the time of the request; "slowed" lists the racers whose speed fell below half of its value at the fire within 10 s.
+
+| Level | Seed | Fires (racer, time) | Slowed | Respawns (8 cars), finishers |
+|---|---|---|---|---|
+| downtown A | default | `PG05_MultiBus_2_P` (7, 80.9 s) | none | 5, 8 |
+| downtown A | 123456 | `PG05_MultiBus_2_P` (7, 80.9 s), `PG07_Taxis_Long_P` (7, 110.6 s) | none, none | 4, 8 |
+| downtown A | 777777 | none (6 draws refused) | | 5, 8 |
+| downtown A | 314159 | `PG07_Taxis_Long_P` (7, 112.8 s), `PG07_Taxis_Long_P` (3, 122.7 s), `PP13_footbridge_R_P` (1, 135.4 s) | racer 0; racers 0, 1, 3; none | 6, 8 |
+| airport A, deck `rca00` | default | `PG07_Cars_P` (7, 100.1 s) | racer 0 | 9, 8 |
+| airport A, deck `rca00` | 123456 | `PG07_Cars_P` (5, 101.6 s) | racer 0 | 9, 8 |
+| airport A, deck `rca00` | 777777 | `PG07_Cars_P` (6, 98.9 s), `PG07_Cars_P` (7, 104.3 s) | racer 7, none | 10, 8 |
+
+**[obs]** Every car finishes; the fires are the cars behind the reference or level with it (the rear rule keeps the victims ahead of the driver), none to three per lap; the other candidates are refused by the gate for lack of the reference among their victims or by the 20 s history (`PP_LOG=1` lists the refusals); the airport terminal's powerplay is never a candidate of any driver in these laps **[inf]** (its two triggers lie 110 m behind the grid, section 6.1 of docs/46). Airport A: the victim of the first fire slows from 40 to 10 m/s within 3 s at 15 m from the site; downtown A, seed 314159: the reference car falls from 39 to 7 m/s at the first Taxis start and from 20 to 3 m/s at the second, which also slows its own driver (racer 3) and racer 1. The bars after a lap peak at 100 for the cars that drift or draft much and at 1 to 38 for the reference car (`peak_bar` of the probe). **[inf]** The respawns of the lap without the starter (section 5b: 4 on downtown, 12 on the airport with the deck) change with it because the powerplay draws consume the generator the route planner uses (docs/46 section 5.12) and the bodies of the timelines act on the lane. The offscreen render of the third downtown fire (seed 314159, `SS_PP_SEED=314159,1103515245`, `PP13_footbridge_R_P` at tick 8302) is `scratchpad/E2/r3/montage_footbridge_r.png` (section 5.12 of docs/46); the airport powerplay's 12 models are not in the layer's archives, so its render shows no drawn debris.
+
+Not done, in addition to section 4: the exe's order of the starter against the planner inside a frame (the starter runs after the physics step here), the scripted entries' check (`0x52c6d0`), the reference player of a race with more than one human, the AI's own bar in a race with a human (the bar of racer 0 is filled like the others' but never spent).
 
 ## 6. Open problems found on the way
 
