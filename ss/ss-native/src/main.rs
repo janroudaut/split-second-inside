@@ -251,7 +251,23 @@ fn load_game(sb: &sandbox::Args, renderer: &Renderer, options: &ss_sandbox::Opti
     #[cfg(all(windows, feature = "audio"))]
     let audio = sb.game_dir().ok().and_then(|d| {
         let names = audio::pp_names(visual.powerplay.as_ref());
-        audio::NativeAudio::open(&d, &options.level, sb.music_track.unwrap_or(1), Some(ss_sandbox::audio::Feeder::new(&a, &options.car).with_level(&a, &options.level)), Some(ss_sandbox::audio::event_bank(a.resident)), &names).map_err(|e| eprintln!("no sound: {e}")).ok()
+        let mut events = ss_sandbox::audio::event_bank(a.resident);
+        // option, off by default (docs/42 section 9): `SS_AI_ENGINES=<seed>` plays the engines of the AI cars; the seed starts the recording picks (`ss_audio::ai_engine::SEED` if not a number)
+        let ai = std::env::var("SS_AI_ENGINES").ok().map(|v| {
+            let mut rng = v.parse().unwrap_or(ss_audio::ai_engine::SEED);
+            ss_sandbox::audio::add_ai_engines(&mut events.0, &a, &options.car, session.sim.ai.as_ref().map_or(0, |x| x.cars.len()), &mut rng)
+        });
+        audio::NativeAudio::open(&d, &options.level, sb.music_track.unwrap_or(1), Some(ss_sandbox::audio::Feeder::new(&a, &options.car).with_level(&a, &options.level)), Some(events), &names)
+            .map_err(|e| eprintln!("no sound: {e}"))
+            .ok()
+            .map(|mut au| {
+                if let Some((picked, notes)) = ai {
+                    au.notes.push(format!("AI engines: {}", picked.join(", ")));
+                    au.notes.extend(notes);
+                    au.game.use_ai_engines(picked);
+                }
+                au
+            })
     });
     #[cfg(all(windows, feature = "audio"))]
     if let Some(au) = &audio {

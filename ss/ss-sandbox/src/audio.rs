@@ -62,6 +62,28 @@ pub fn event_bank(resident: &dyn ss_assets::ark::ArkSource) -> (EventBank, Vec<S
     (bank, notes)
 }
 
+/// The AI cars' recordings (docs/42 section 9) and the event bank that plays them: `names` are picked as `0x7f30c0` does for `count` AI cars against
+/// the human car's `AudioFile`, and the projects `audio/release/vehicles/cpu/<name>` are added to `bank`. Missing projects are notes; their cars stay silent.
+pub fn add_ai_engines(bank: &mut EventBank, a: &Archives, human_car: &str, count: usize, rng: &mut u32) -> (Vec<String>, Vec<String>) {
+    let human = audio_file_cased(a, human_car);
+    let humans: Vec<&str> = human.as_deref().into_iter().collect();
+    let names: Vec<String> = ss_audio::ai_engine::pick_names(rng, &humans, count).into_iter().map(str::to_owned).collect();
+    let mut notes = Vec::new();
+    for n in &names {
+        let stem = n.to_ascii_lowercase();
+        let (fev, fsb) = (entry(a.resident, &format!("audio/release/vehicles/cpu/{stem}.fev")), entry(a.resident, &format!("audio/release/vehicles/cpu/{stem}.fsb")));
+        match (fev, fsb) {
+            (Some(f), Some(b)) => {
+                if let Err(e) = bank.add_project(&f).and_then(|_| bank.add_bank(&stem, b)) {
+                    notes.push(format!("{n}: {e}"));
+                }
+            }
+            _ => notes.push(format!("{n}: not in resident.ark")),
+        }
+    }
+    (names, notes)
+}
+
 /// `Audio/Tonic/_CartypeSpecific/<Type>_States.xml` of a car: the type is the car name up to its number (`musclecar` is `Muscle`).
 pub fn car_type(car: &str) -> &str {
     match car.split('_').next().unwrap_or("") {
@@ -79,11 +101,16 @@ fn bundle_files(xml: &str) -> Vec<String> {
 /// `AudioFile` of `car` in `vehicles/vehicledatabase.xml` (`Truck_06` for `Musclecar_12`): the name `0x83b540` puts in both
 /// `_OutputFiles/%s.tonic` and `_StateEngine/%s.xml`. Case-insensitive, lower case.
 pub fn audio_file(a: &Archives, car: &str) -> Option<String> {
+    audio_file_cased(a, car).map(|n| n.to_ascii_lowercase())
+}
+
+/// `AudioFile` as the database spells it (`Truck_06`): the original compares it byte for byte with the AI recordings' names.
+pub fn audio_file_cased(a: &Archives, car: &str) -> Option<String> {
     let db = entry(a.resident, "vehicles/vehicledatabase.xml")?;
     let db = String::from_utf8_lossy(&db);
     let tag = format!("id=\"{}\"", car.to_ascii_lowercase());
     let row = db.lines().find(|l| l.to_ascii_lowercase().contains(&tag))?;
-    row.split("AudioFile=\"").nth(1)?.split('"').next().map(str::to_ascii_lowercase)
+    row.split("AudioFile=\"").nth(1)?.split('"').next().map(str::to_owned)
 }
 
 /// The car's bank: `.tonic` or, for the split-screen layout, `.tonic2`.
@@ -118,6 +145,9 @@ pub fn engine_settings(a: &Archives, car: &str) -> (Vec<(String, f32)>, Vec<Stri
 fn wheel_mph(spin: f32, extra_spin: f32) -> f32 {
     (spin + extra_spin) * 2.2374146
 }
+
+/// Miles per hour per m/s, the literal `0xbb7cc4` (docs/42 section 8.3).
+const MPH_PER_MS: f32 = 2.2374146;
 
 /// Centre distance below which an opponent counts as touching the player's car **[inf]** (a car is about 4.5 m by 2 m).
 const CAR_CONTACT_M: f32 = 3.0;
@@ -193,7 +223,7 @@ impl Feeder {
             .map(|c| {
                 let b = w.body(c.car.body);
                 let up = b.tf.rot.rotate(ss_physics::v3(0.0, 1.0, 0.0)).y;
-                ss_audio::feed::AiFx { rolling: up < 0.6, takedown: false, pos: [b.tf.pos.x, b.tf.pos.y, b.tf.pos.z], speed_sum: b.lin_vel.x.abs() + b.lin_vel.y.abs() + b.lin_vel.z.abs() }
+                ss_audio::feed::AiFx { rolling: up < 0.6, takedown: false, pos: [b.tf.pos.x, b.tf.pos.y, b.tf.pos.z], speed_mph: b.lin_vel.len() * MPH_PER_MS, speed_sum: b.lin_vel.x.abs() + b.lin_vel.y.abs() + b.lin_vel.z.abs() }
             })
             .collect()
     }
@@ -283,6 +313,7 @@ impl Feeder {
             skid: ((lateral - SLIP_MPH.0) / (SLIP_MPH.1 - SLIP_MPH.0)).clamp(0.0, 1.0),
             wheels_down: r.wheels_on_ground as u8,
             listener: Listener { pos: cam.pos, right: cam.basis[0], vel: [0.0; 3] },
+            listener_forward: cam.basis[2],
             countdown,
             racing,
             finished,
