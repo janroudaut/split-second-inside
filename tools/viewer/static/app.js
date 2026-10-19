@@ -226,7 +226,9 @@ async function showEntry() {
   const base = m.name ? m.name.split("/").pop() : (m.hash || "entry");
   document.title = base + " · Split/Second Data Viewer";
   $("#etitle").textContent = m.name || (m.hash ? `Anonymous ${m.hash}` : base);
-  $("#crumbs").textContent = `${m.ark} › #${m.i}`;
+  const cr = $("#crumbs"); cr.textContent = ""; cr.classList.add("mapcrumbs");
+  const toMap = (patch) => () => V.go(Object.assign({ view: "map", i: -1, grp: "", tab: "", off: 0, sel: "" }, patch));
+  cr.append(h("button", { onclick: toMap({ ark: "" }) }, "All archives"), " › ", h("button", { onclick: toMap({ ark: m.ark }) }, m.ark), " › ", h("b", { text: `#${m.i}` }));
   const chips = $("#chips"); chips.textContent = "";
   chips.append(h("span", { class: "chip", text: m.kind }), h("span", { class: "chip", text: fmtSize(m.size) }), h("span", { class: "chip", text: m.method }));
   if (m.hash) chips.append(h("span", { class: "chip", text: m.hash }));
