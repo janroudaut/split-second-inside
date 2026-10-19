@@ -184,6 +184,9 @@ pub fn import(raw: &[u8], names: &Names) -> Result<Import, bin::Error> {
             }
         }
     }
+    if let Some((_, f)) = section("TrackRecords", &mut warnings) {
+        p.records = crate::records::from_fields(&f);
+    }
     if let Some((n, _)) = section("Unlockables", &mut warnings)
         && let Some(d) = n.child(node("DLC"))
     {

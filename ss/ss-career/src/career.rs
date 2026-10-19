@@ -192,6 +192,12 @@ impl Career {
         r
     }
 
+    /// Result of an event with a local leaderboard (`0x802870` -> `0x795b60`, docs/49 section 5c): `score` from [`crate::records::time_score`] or
+    /// [`crate::records::points_score`]. Returns the slot touched.
+    pub fn record_board(&mut self, boards: &crate::records::Boards, name: &str, score: u64) -> Option<usize> {
+        self.profile.records.update(boards, name, score)
+    }
+
     /// Championship event end (`FUN_00801440`): `order[n]` is the driver (0 = the human) that finished n-th. Nothing is written unless the human
     /// is on the podium and beats the stored cell (or there is none); then every driver's cell takes its finishing position.
     /// Returns whether the table changed.

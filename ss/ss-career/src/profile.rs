@@ -1,7 +1,8 @@
 //! The port's profile (docs/49 section 6): the data of the original sections that matter for the career, as plain fields, with a
-//! line-based text form kept in a [`Storage`](ss_settings::Storage). `[?]` fields of the original (controls, decals, track records,
-//! online credentials) are not modelled.
+//! line-based text form kept in a [`Storage`](ss_settings::Storage). `[?]` fields of the original (controls, online credentials) are not modelled.
 use std::collections::BTreeMap;
+
+use crate::records::{Records, SLOTS};
 
 pub const EPISODES: usize = 12;
 pub const EVENTS: usize = 6;
@@ -88,6 +89,8 @@ pub struct Profile {
     pub quick_race: [i32; 15],
     pub favourites: [Option<String>; 3],
     pub palettes: BTreeMap<String, i32>,
+    /// `TrackRecords`: best score per leaderboard (docs/49 section 5c).
+    pub records: Records,
 }
 
 impl Default for Profile {
@@ -112,6 +115,7 @@ impl Default for Profile {
             quick_race: [0; 15],
             favourites: [None, None, None],
             palettes: BTreeMap::new(),
+            records: Records::default(),
         }
     }
 }
@@ -175,6 +179,10 @@ impl Profile {
         }
         for (k, v) in &self.palettes {
             s += &format!("palette {k} = {v}\n");
+        }
+        s += "[records]\n";
+        for (i, (lh, rs)) in self.records.saved().iter().enumerate().filter(|(_, s)| **s != (0, 0)) {
+            s += &format!("slot {i} = {lh:016x} {rs:016x}\n");
         }
         s
     }
@@ -275,6 +283,13 @@ impl Profile {
                     }).is_ok(),
                     _ => ok = false,
                 },
+                ("records", k) => match (k.strip_prefix("slot ").and_then(|i| i.parse::<usize>().ok()), v.split_once(' ')) {
+                    (Some(i), Some((a, b))) if i < SLOTS => match (u64::from_str_radix(a, 16), u64::from_str_radix(b.trim(), 16)) {
+                        (Ok(a), Ok(b)) => p.records.slots[i] = (a, b),
+                        _ => ok = false,
+                    },
+                    _ => ok = false,
+                },
                 _ => ok = false,
             }
             if !ok {
@@ -311,6 +326,8 @@ mod tests {
         p.quick_race[14] = 3;
         p.favourites[1] = Some("truck_03".into());
         p.palettes.insert("musclecar_01".into(), 4);
+        p.records.slots[0] = (0x51F0_EA61, 99_991_000);
+        p.records.slots[99] = (0x7 << 32 | 0x1234, u64::MAX);
         let (q, warn) = Profile::parse(&p.to_text());
         assert!(warn.is_empty(), "{warn:?}");
         assert_eq!(q, p);
