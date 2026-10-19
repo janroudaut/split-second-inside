@@ -7,8 +7,10 @@ use ss_assets::model::{Model, StreamLoc};
 use ss_assets::texture::Sxet;
 use ss_frontend::map::{mul, Layer, Mat, Model as MapModel, SwapKind};
 use ss_materials::Library;
+use ss_scene::pipeline::ShaderCache;
 use ss_scene::{Camera, Scene, Targets, TextureLoader};
 use std::collections::HashMap;
+use std::rc::Rc;
 
 /// Directory of the models and their texture banks (`Resident|UI/Frontend/Models/`, exe `0x458990`).
 pub const MODELS: &str = "ui/frontend/models/";
@@ -37,27 +39,20 @@ pub fn dds_bgra8(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {
 
 /// The model's own `SXET` bank first, then the shared one.
 struct Bank {
-    containers: Vec<(Vec<u8>, Sxet)>,
+    containers: Vec<Rc<(Vec<u8>, Sxet)>>,
     over: HashMap<u32, Vec<u8>>,
     pub missing: std::cell::Cell<usize>,
 }
 
 impl Bank {
-    fn open(src: &dyn ArkSource, base: &str, shared: bool, over: HashMap<u32, Vec<u8>>) -> Bank {
-        let mut containers = Vec::new();
+    fn open(src: &dyn ArkSource, banks: &mut BankCache, base: &str, shared: bool, over: HashMap<u32, Vec<u8>>) -> Bank {
         let paths = [Some(format!("{base}.textures")), shared.then(|| format!("{MODELS}fe_merged.textures"))];
-        for p in paths.into_iter().flatten() {
-            if let Some(d) = entry(src, &p) {
-                if let Ok(s) = Sxet::parse(&d) {
-                    containers.push((d, s));
-                }
-            }
-        }
+        let containers = paths.into_iter().flatten().filter_map(|p| banks.get(src, &p)).collect();
         Bank { containers, over, missing: Default::default() }
     }
 
     fn hash_of(&self, name: &str) -> Option<u32> {
-        self.containers.iter().find_map(|(_, s)| s.names.iter().find(|n| n.1.eq_ignore_ascii_case(name)).map(|n| n.0))
+        self.containers.iter().find_map(|c| c.1.names.iter().find(|n| n.1.eq_ignore_ascii_case(name)).map(|n| n.0))
     }
 }
 
@@ -66,7 +61,8 @@ impl TextureLoader for Bank {
         if let Some(o) = self.over.get(&hash) {
             return Some(o.clone());
         }
-        for (d, s) in &self.containers {
+        for c in &self.containers {
+            let (d, s) = (&c.0, &c.1);
             if let Some(k) = s.entries.iter().position(|e| e.hash == hash) {
                 if let Some(i) = s.image_of_entry(k) {
                     return Some(d[s.images[i].clone()].to_vec());
@@ -81,8 +77,31 @@ impl TextureLoader for Bank {
 pub struct Item {
     pub name: String,
     pub file: String,
-    pub world: Mat,
+    pub inst: Inst,
     scene: Scene,
+}
+
+/// What every layer shares: the material library and the translated shaders (a bytecode is translated once for the whole front-end).
+pub struct Loader {
+    lib: Library,
+    shaders: ShaderCache,
+    banks: BankCache,
+}
+
+/// Texture banks read and parsed once (the shared bank is several megabytes and every instance opens it).
+#[derive(Default)]
+struct BankCache(HashMap<String, Option<Rc<(Vec<u8>, Sxet)>>>);
+
+impl BankCache {
+    fn get(&mut self, src: &dyn ArkSource, path: &str) -> Option<Rc<(Vec<u8>, Sxet)>> {
+        self.0.entry(path.to_string()).or_insert_with(|| entry(src, path).and_then(|d| Some(Rc::new((d.clone(), Sxet::parse(&d).ok()?))))).clone()
+    }
+}
+
+impl Loader {
+    pub fn new(resident: &dyn ArkSource) -> Loader {
+        Loader { lib: Library::from_ark(resident), shaders: ShaderCache::default(), banks: BankCache::default() }
+    }
 }
 
 #[derive(Default, Debug, Clone)]
@@ -102,12 +121,14 @@ pub struct Layer3d {
     pub stats: Stats,
     pub targets: Targets,
     resolve: crate::visual::Resolve,
+    format: wgpu::TextureFormat,
 }
 
 /// Pictures for the swapped surfaces: `(model file, texture name)` to RGBA and size; the closure is asked once per swap of the layer.
 pub type Feed<'a> = &'a dyn Fn(&Inst, &ss_frontend::map::Swap) -> Option<(u32, u32, Vec<u8>)>;
 
 /// A model to draw: the map's model with its world matrix; `card` is the item index of a `DynamicMenu` instance.
+#[derive(Clone)]
 pub struct Inst {
     pub model: MapModel,
     pub world: Mat,
@@ -164,6 +185,11 @@ pub fn car_instance(layer: &Layer, car: &str) -> Option<Inst> {
     Some(Inst { model, world: ph.transform, card: None, base: format!("vehicles/frontend/bodies/{car}/{car}") })
 }
 
+/// World matrix of an instance at animation time `t`.
+pub fn pose(i: &Inst, _t: f32) -> Mat {
+    i.world
+}
+
 /// Frame `n` of a Bink file as RGBA (the decoder is sequential: frames 0..=n are decoded).
 pub fn bink_frame(bytes: &[u8], n: usize) -> Option<(u32, u32, Vec<u8>)> {
     let b = ss_gfx_formats::bink::Bink::parse(bytes).ok()?;
@@ -181,8 +207,8 @@ pub fn bink_frame(bytes: &[u8], n: usize) -> Option<(u32, u32, Vec<u8>)> {
 
 
 impl Layer3d {
-    pub async fn load(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, insts: &[Inst], size: (u32, u32), feed: Feed<'_>) -> Layer3d {
-        let lib = Library::from_ark(resident);
+    #[allow(clippy::too_many_arguments)]
+    pub async fn load(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, loader: &mut Loader, insts: &[Inst], size: (u32, u32), format: wgpu::TextureFormat, feed: Feed<'_>) -> Layer3d {
         let mut stats = Stats::default();
         let mut items = Vec::new();
         for p in insts {
@@ -211,7 +237,7 @@ impl Layer3d {
                 StreamLoc::None => continue,
             };
             let mut over = HashMap::new();
-            let probe = Bank::open(resident, file, true, HashMap::new());
+            let probe = Bank::open(resident, &mut loader.banks, file, true, HashMap::new());
             for s in &p.model.swaps {
                 let hash = probe.hash_of(&s.target);
                 stats.swaps.push((p.model.file.clone(), s.target.clone(), hash.is_some()));
@@ -219,10 +245,16 @@ impl Layer3d {
                     over.insert(h, dds_bgra8(w, hh, &rgba));
                 }
             }
-            let bank = Bank::open(resident, file, true, over);
+            let bank = Bank::open(resident, &mut loader.banks, file, true, over);
+            let t_scene = std::time::Instant::now();
             let mut scene = Scene::new(device, queue);
-            let r = scene.add_model_textured(device, Some((queue, &bank)), &m, stream, &[&lib], 1).await;
+            scene.swap_shader_cache(&mut loader.shaders);
+            let r = scene.add_model_textured(device, Some((queue, &bank)), &m, stream, &[&loader.lib], 1).await;
+            scene.swap_shader_cache(&mut loader.shaders);
             scene.finish();
+            if std::env::var_os("SS_FE_TIME").is_some() {
+                eprintln!("{} {:.2} s ({} draws)", p.base, t_scene.elapsed().as_secs_f32(), r.draws);
+            }
             stats.models += 1;
             stats.draws += r.draws;
             stats.build_errors += r.build_errors.len();
@@ -230,22 +262,36 @@ impl Layer3d {
                 stats.first_error = r.build_errors.into_iter().next();
             }
             stats.missing_textures += bank.missing.get();
-            items.push(Item { name: p.model.name.clone(), file: p.model.file.clone(), world: p.world, scene });
+            items.push(Item { name: p.model.name.clone(), file: p.model.file.clone(), inst: p.clone(), scene });
         }
         let targets = Targets::new(device, size.0, size.1);
-        let resolve = crate::visual::Resolve::new(device, &targets, wgpu::TextureFormat::Rgba8Unorm);
-        Layer3d { items, stats, targets, resolve }
+        let resolve = crate::visual::Resolve::new(device, &targets, format);
+        Layer3d { items, stats, targets, resolve, format }
     }
 
-    /// Albedo of every model seen from `cam`, as RGBA8 (`size` is the one given to [`Layer3d::load`]).
-    pub fn render(&self, device: &wgpu::Device, queue: &wgpu::Queue, cam: &Camera) -> Vec<u8> {
+    /// Follows a window of a new size (the models stay as loaded).
+    pub fn resize(&mut self, device: &wgpu::Device, size: (u32, u32)) {
+        if size != self.targets.size && size.0 > 0 && size.1 > 0 {
+            self.targets = Targets::new(device, size.0, size.1);
+            self.resolve = crate::visual::Resolve::new(device, &self.targets, self.format);
+        }
+    }
+
+    /// Draws every model seen from `cam` at animation time `t` (seconds) into `view`, of the format given to [`Layer3d::load`].
+    pub fn render_to(&self, device: &wgpu::Device, queue: &wgpu::Queue, cam: &Camera, t: f32, view: &wgpu::TextureView) {
         for i in &self.items {
-            i.scene.set_camera_model(queue, cam, &i.world);
+            i.scene.set_camera_model(queue, cam, &pose(&i.inst, t));
         }
         let mut enc = device.create_command_encoder(&Default::default());
         let scenes: Vec<(&Scene, &Camera)> = self.items.iter().map(|i| (&i.scene, cam)).collect();
         Scene::render_gbuffer(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0]);
         Scene::render_forward(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0], true);
+        self.resolve.draw(queue, &mut enc, view);
+        queue.submit([enc.finish()]);
+    }
+
+    /// Albedo of every model seen from `cam`, as RGBA8 (`size` is the one given to [`Layer3d::load`], whose format must be `Rgba8Unorm`).
+    pub fn render(&self, device: &wgpu::Device, queue: &wgpu::Queue, cam: &Camera, t: f32) -> Vec<u8> {
         let (w, h) = self.targets.size;
         let out = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("fe3d"),
@@ -257,8 +303,7 @@ impl Layer3d {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
         });
-        self.resolve.draw(queue, &mut enc, &out.create_view(&Default::default()));
-        queue.submit([enc.finish()]);
+        self.render_to(device, queue, cam, t, &out.create_view(&Default::default()));
         crate::png::read_rgba(device, queue, &out)
     }
 }
@@ -352,11 +397,14 @@ pub async fn shot(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn Ark
             SwapKind::Gfx => None,
         }
     };
-    let scene = Layer3d::load(device, queue, resident, &insts, size, &feed).await;
-    let rgba = scene.render(device, queue, &cam);
+    let t0 = std::time::Instant::now();
+    let mut loader = Loader::new(resident);
+    let scene = Layer3d::load(device, queue, resident, &mut loader, &insts, size, wgpu::TextureFormat::Rgba8Unorm, &feed).await;
+    let load_s = t0.elapsed().as_secs_f32();
+    let rgba = scene.render(device, queue, &cam, 0.0);
     let s = &scene.stats;
     let report = format!(
-        "layer {layer} from {vp}: {} models drawn ({} draws, {} build errors, {} missing textures), not found {:?}, first error {:?}, swaps {:?}",
+        "layer {layer} from {vp}: loaded in {load_s:.1} s, {} models drawn ({} draws, {} build errors, {} missing textures), not found {:?}, first error {:?}, swaps {:?}",
         s.models, s.draws, s.build_errors, s.missing_textures, s.not_found, s.first_error, s.swaps.iter().take(6).collect::<Vec<_>>()
     );
     Ok(Shot { png: crate::png::encode(size.0, size.1, &rgba), report })
