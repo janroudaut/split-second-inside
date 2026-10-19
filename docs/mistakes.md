@@ -822,3 +822,6 @@ Chronological. Format: *what happened → cause → fix*.
 700. **Hash-based type hues nearly identical (V2)**: streamtex, r0108, stream, gfx looked alike on the first screenshot; hue now from the type's index in the archive's sorted type list (golden angle).
 701. **Annex file shared with E2 (V2)**: a plain snapshot would have committed E2's uncommitted hunks of 17-annexes.md; only V2's hunk was staged with `git apply --cached`.
 702. **Linear-map gutter clipped offset labels (V2)**: 64 px widened to 84 px.
+703. **Type hues chosen without a side-by-side look (V3)**: `sxet` (170), `streamtex` (140), `tonic` (100) were confusable on the size map; hues spread apart (`sxet` 185, `streamtex` 125, `r0108` 225). `tonic`/`streamtex` and `xml`/`txt` remain close.
+704. **Search highlight drawn with `box-shadow` (V3)**: broke on wrapped lines; replaced by an underline.
+705. **V3 committed in one large commit (129fa9e)** instead of the small slices asked for.
