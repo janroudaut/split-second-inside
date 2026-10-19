@@ -317,7 +317,7 @@ The scheduler `0x8a2d70` (grain choice, window of five grains, cross-fades, two 
 
 The same archive holds the AI cars' side: `audio/release/vehicles/cpu/<car>.fev` (30 files) each define one event `Tonic/<car>` and one 7.4 to 10.1 s mono recording
 (`tonic_source/Supercar_04_MR2_Flat4_v4.wav` and so on, named after the real car the studio recorded) **[obs]**. That AI cars play those events and the player's car the grain banks
-is **[inf]** (the exe builds `Vehicles/CPU/%s` and `%s/Tonic/%s`).
+is **[obs]** (task G23, `docs/42` section 9: the preload `0x7f30c0` picks one of 22 recordings per opponent at random and builds `Vehicles/CPU/%s` and `%s/Tonic/%s`; the event loops at its recorded pitch because nothing sets `rpm` or `load`, and its volume follows the opponent's speed).
 
 ---
 
