@@ -14,6 +14,8 @@ use ss_physics::{v3, FIXED_DT, V3};
 pub struct Options {
     pub level: String,
     pub subtrack: char,
+    /// `LightRigName` of the season event (docs/40 section 3.1); `None` is the quick-play default.
+    pub light_rig: Option<String>,
     pub car: String,
     /// 1-based grid slot.
     pub slot: usize,
@@ -36,7 +38,7 @@ pub struct Options {
 
 impl Default for Options {
     fn default() -> Self {
-        Options { level: "downtown".into(), subtrack: 'a', car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, flying_start: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase }
+        Options { level: "downtown".into(), subtrack: 'a', light_rig: None, car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, flying_start: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase }
     }
 }
 

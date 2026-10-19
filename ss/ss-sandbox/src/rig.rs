@@ -86,23 +86,35 @@ impl Rig {
             .collect()
     }
 
-    /// Index among the lines of `level` of the first rig named for (`level`, `subtrack`) (`level:A:rig`, several lines per subtrack are time-of-day
-    /// variants) whose file is in the level archive; `SS_RIG=<name>` picks one of them. The sector models `<sector>_rig<k>` are indexed the same way
-    /// (docs/37 section 7).
-    pub fn index_for(a: &Archives, level: &str, subtrack: char) -> Option<usize> {
-        Rig::lines(a, level).iter().position(|(sub, rig)| {
-            let chosen = std::env::var("SS_RIG").map_or(true, |r| r.eq_ignore_ascii_case(rig));
-            sub.eq_ignore_ascii_case(&subtrack) && chosen && entry(a.main, &format!("lightrigs/{rig}/{rig}.params")).is_some()
-        })
+    /// The exe's choice among the lines of one level (`0x790950`): the line with the requested subtrack and the requested rig name (exact match),
+    /// else the first line of the subtrack, else line 0. The index counts every line of the level; the sector models `<sector>_rig<k>` use it
+    /// (docs/37 section 7, docs/40 section 3.1).
+    pub fn pick(lines: &[(char, String)], subtrack: char, requested: &str) -> usize {
+        let on = |(sub, _): &&(char, String)| sub.eq_ignore_ascii_case(&subtrack);
+        let exact = lines.iter().position(|l| on(&l) && l.1 == requested);
+        exact.or_else(|| lines.iter().position(|l| on(&l))).unwrap_or(0)
     }
 
-    /// The first rig named for (`level`, `subtrack`): see [`Rig::index_for`].
-    pub fn name_for(a: &Archives, level: &str, subtrack: char) -> Option<String> {
-        Rig::index_for(a, level, subtrack).map(|i| Rig::lines(a, level)[i].1.clone())
+    /// [`Rig::pick`] for `level`; `requested` is the event's `LightRigName` (docs/40 section 3.1), `None` the quick-play default `default`
+    /// (no line is named so: the first line of the subtrack). `SS_RIG=<name>` overrides the request. `None` when the level has no line at all.
+    pub fn index_requested(a: &Archives, level: &str, subtrack: char, requested: Option<&str>) -> Option<usize> {
+        let lines = Rig::lines(a, level);
+        let env = std::env::var("SS_RIG").ok();
+        (!lines.is_empty()).then(|| Rig::pick(&lines, subtrack, env.as_deref().or(requested).unwrap_or("default")))
+    }
+
+    /// [`Rig::index_requested`] with the quick-play default.
+    pub fn index_for(a: &Archives, level: &str, subtrack: char) -> Option<usize> {
+        Rig::index_requested(a, level, subtrack, None)
     }
 
     pub fn load(a: &Archives, level: &str, subtrack: char) -> Option<Rig> {
-        let name = Rig::name_for(a, level, subtrack)?;
+        Rig::load_requested(a, level, subtrack, None)
+    }
+
+    pub fn load_requested(a: &Archives, level: &str, subtrack: char, requested: Option<&str>) -> Option<Rig> {
+        let i = Rig::index_requested(a, level, subtrack, requested)?;
+        let name = Rig::lines(a, level).swap_remove(i).1;
         let p = parse(&entry(a.main, &format!("lightrigs/{name}/{name}.params"))?);
         Some(Rig::from_params(name, &p))
     }

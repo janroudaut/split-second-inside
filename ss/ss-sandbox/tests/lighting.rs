@@ -145,3 +145,13 @@ fn the_sun_vector_and_the_scattering_registers_follow_the_exe_formulas() {
     assert!(s[1].iter().zip([0.0035, 2.33, 0.08, 70.0]).all(|(x, y)| (x - y).abs() < 1e-6), "{:?}", s[1]);
     assert!((s[2][0] - 0.0944559).abs() < 1e-6 && (s[3][2] - 0.1098039).abs() < 1e-6);
 }
+
+#[test]
+fn the_rig_is_picked_like_the_exe() {
+    let lines: Vec<(char, String)> = [('A', "sunrise"), ('A', "midday"), ('B', "sunset"), ('B', "midday_02")].map(|(s, r)| (s, r.to_string())).to_vec();
+    assert_eq!(Rig::pick(&lines, 'A', "default"), 0, "unknown name: first line of the subtrack");
+    assert_eq!(Rig::pick(&lines, 'A', "midday"), 1, "an event's rig name selects its line");
+    assert_eq!(Rig::pick(&lines, 'B', "midday"), 2, "the name must belong to the subtrack");
+    assert_eq!(Rig::pick(&lines, 'B', "midday_02"), 3);
+    assert_eq!(Rig::pick(&lines, 'C', "midday"), 0, "no line for the subtrack: line 0");
+}

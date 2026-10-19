@@ -131,6 +131,12 @@ pub struct Season {
 }
 
 impl Season {
+    /// Subtrack letter and `LightRigName` of event `(episode, event)`: what the exe hands to the environment loader (docs/40 section 3.1).
+    pub fn rig_request(&self, (episode, event): (usize, usize)) -> Option<(char, &str)> {
+        let ev = self.episodes.get(episode)?.events.get(event)?;
+        Some((ev.sub_track.chars().next().unwrap_or('A'), ev.light_rig.as_str()))
+    }
+
     pub fn parse(xml: &str) -> Season {
         let mut s = Season::default();
         let mut ctx: Vec<String> = Vec::new();

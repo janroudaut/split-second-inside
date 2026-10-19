@@ -401,7 +401,7 @@ impl Visual {
         let mut level = Scene::new(device, queue);
         level.set_engine_constant("gbuffer_MotionID", &MOTION_ID);
         level.set_engine_constant("sslighting_reflectionConstants", &reflection(1.0));
-        let rig_index = Rig::index_for(a, &o.level, o.subtrack.to_ascii_uppercase());
+        let rig_index = Rig::index_requested(a, &o.level, o.subtrack.to_ascii_uppercase(), o.light_rig.as_deref());
         let sectors = if std::env::var_os("SS_ALL_MODELS").is_some() { None } else { LevelSectors::load(a, &o.level, o.subtrack, std::env::var("SS_RIG_INDEX").ok().and_then(|v| v.parse().ok()).or(rig_index).unwrap_or(0)) };
         let far = std::env::var("SS_FAR").ok().and_then(|v| v.parse().ok()).unwrap_or_else(|| sectors.as_ref().map_or(chase::FAR, |ls| (ls.lod.low * 4.0 / 3.0).max(chase::FAR)));
         let map = match &sectors {
@@ -418,7 +418,7 @@ impl Visual {
             }
         };
         level.finish();
-        let rig = Rig::load(a, &o.level, o.subtrack.to_ascii_uppercase());
+        let rig = Rig::load_requested(a, &o.level, o.subtrack.to_ascii_uppercase(), o.light_rig.as_deref());
         let res_lib = Library::from_ark(a.resident);
         let mut wheels = load_wheels(device, queue, a, &tex, &res_lib, &o.car, &mut stats).await;
         let env = match &rig {

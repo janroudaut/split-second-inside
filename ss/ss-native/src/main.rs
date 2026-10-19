@@ -115,7 +115,10 @@ impl DisplayHost for Host {
                 }
             }
             if let Some(sel) = m.menu.selection() {
-                let options = ss_sandbox::Options { level: sel.track, car: sel.car, race: true, ..self.sandbox.options() };
+                let request = sel.event.and_then(|e| m.menu.career()?.season.rig_request(e).map(|(sub, rig)| (sub.to_ascii_lowercase(), rig.to_owned())));
+                let base = self.sandbox.options();
+                let (subtrack, light_rig) = request.map_or((base.subtrack, None), |(sub, rig)| (sub, Some(rig)));
+                let options = ss_sandbox::Options { level: sel.track, car: sel.car, race: true, subtrack, light_rig, ..base };
                 match load_game(&self.sandbox, &self.renderer, &options) {
                     Ok(g) => {
                         self.game = Some(g);

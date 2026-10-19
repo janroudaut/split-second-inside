@@ -40,7 +40,11 @@ impl ContactListener for Tap {
 /// Class files (kind 2 and 3, `ss_particles::data`) among the entries of an archive, found by their header: the entries have no name in the table.
 /// Colour of the light on lit sprites: the sun ramp end plus a share of the sky ambience of the level's rig (a stand-in, docs/48 section 5).
 pub fn light_of(a: &Archives, level: &str, subtrack: char) -> [f32; 3] {
-    crate::rig::Rig::load(a, level, subtrack.to_ascii_uppercase()).map_or([1.0; 3], |r| {
+    light_of_requested(a, level, subtrack, None)
+}
+
+pub fn light_of_requested(a: &Archives, level: &str, subtrack: char, requested: Option<&str>) -> [f32; 3] {
+    crate::rig::Rig::load_requested(a, level, subtrack.to_ascii_uppercase(), requested).map_or([1.0; 3], |r| {
         let (sun, sky) = (r.light.diffuse[5], r.ambience_vehicle[1]);
         [0, 1, 2].map(|i| sun[i] * 0.6 + sky[i] * 0.3)
     })
@@ -93,7 +97,7 @@ impl Fx {
         let (spark_s, spark_l) = (sys.class_index("CRASH_SPARKS_S"), sys.class_index("CRASH_SPARKS_L"));
         let hits = Arc::new(Mutex::new(Vec::new()));
         sim.level.world.set_listener(Some(Box::new(Tap { car: sim.car.body, hits: hits.clone() })));
-        let light = light_of(a, &o.level, o.subtrack);
+        let light = light_of_requested(a, &o.level, o.subtrack, o.light_rig.as_deref());
         Some(Fx { sys, wheel, spark_s, spark_l, hits, prev_vel: [0.0; 3], light, sparks: 0, demo: std::env::var_os("SS_FX_DEMO").is_some() })
     }
 
