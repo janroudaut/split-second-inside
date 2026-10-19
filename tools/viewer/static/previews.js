@@ -298,7 +298,7 @@
     const heads = [["id", "num fit"], ["name", ""], ["rate", "num fit"], ["ch", "num fit"], ["length", "num fit"]].concat(hasCodec ? [["codec", "fit"]] : []);
     const tbl = h("table", { class: "t" }, h("thead", {}, h("tr", {}, heads.map(([x, c]) => h("th", { class: c, text: x })))), tbody);
     const dl = h("a", { class: "btn", text: "Download WAV", hidden: true });
-    box.append(h("div", { class: "card", style: "max-height:34vh;overflow:auto;padding:4px" }, tbl), h("div", { class: "tool" }, dl), wave, audio, info);
+    box.append(h("div", { class: "tool" }, dl), wave, audio, info, h("div", { class: "card", style: "padding:4px" }, tbl));
     function draw(pos) {
       const dpr = devicePixelRatio || 1, W = wave.width = Math.round(wave.clientWidth * dpr), H = wave.height = Math.round(wave.clientHeight * dpr), g = wave.getContext("2d");
       g.clearRect(0, 0, W, H);

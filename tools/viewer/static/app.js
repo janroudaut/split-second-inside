@@ -466,6 +466,7 @@ async function showEntry() {
   const tab = S.tab || (m.preview === "hex" ? "hex" : "preview");
   document.querySelectorAll(".tabs button").forEach(b => { b.setAttribute("aria-selected", b.dataset.tab === tab); b.tabIndex = b.dataset.tab === tab ? 0 : -1; });
   panel.setAttribute("aria-labelledby", "tab-" + tab);
+  panel.classList.toggle("fill", tab === "hex" || (tab === "preview" && m.preview === "text"));
   markSelected();
   const token = ++V.rtoken;
   V.cleanup?.(); V.cleanup = null;
@@ -490,7 +491,7 @@ async function renderPreview(panel, m, token) {
     return;
   }
   panel.append(h("div", { class: "loading", id: "pload", text: "Decoding…" }));
-  const holder = h("div");
+  const holder = h("div", { class: "fillbox" });
   try { await fn(holder, m, token); } catch (e) {
     if (!V.alive(token)) return;
     $("#pload")?.remove();
@@ -662,8 +663,12 @@ async function renderHex(panel, m, token) {
     body.append(tr);
   }
   tbl.append(body);
-  const wrap = h("div", { class: "hexwrap", tabindex: "0" }, tbl);
-  const info = h("div", { class: "selinfo", "aria-live": "polite" });
+  const wrap = h("div", { class: "hexwrap", tabindex: "0", role: "group", "aria-label": "Hexadecimal dump: arrow keys move the byte cursor, Shift extends, Home and End jump in the row, Ctrl+Home and Ctrl+End to the file ends, Escape clears" }, tbl);
+  const DEFS = [["off", "Offset", 150], ["len", "Size", 70], ["u8", "u8", 52], ["i8", "i8", 52, 1], ["u16", "u16", 64], ["i16", "i16", 64, 1], ["u32", "u32", 104], ["i32", "i32", 104, 1], ["f32", "f32", 92], ["chr", "ASCII", 56, 1]];
+  const vals = {}, selRow = h("div", { class: "selrow" }), selField = h("div", { class: "selfield muted" });
+  DEFS.forEach(([k, label, w, sec]) => { const v = h("span", { class: "val" }); vals[k] = v; selRow.append(h("div", { class: "sc" + (sec ? " sec" : ""), style: `width:${w}px` }, h("small", { text: label }), v)); });
+  const selAct = h("div", { class: "selact" });
+  const info = h("div", { class: "selinfo", "aria-live": "polite" }, h("div", { class: "selvals" }, selRow, selField), selAct);
   panel.append(wrap);
   // legend: the fields that touch this page
   const here = fields.filter(f => f.off < off + buf.length && f.off + f.len > off);
@@ -679,20 +684,32 @@ async function renderHex(panel, m, token) {
   if (wrap.scrollWidth > wrap.clientWidth + 1) wrap.classList.add("autohide");
   const cells = new Map(); wrap.querySelectorAll("[data-o]").forEach(e => { const o = +e.dataset.o; (cells.get(o) || cells.set(o, []).get(o)).push(e); });
   let a = -1, b = -1, anchor = -1;
+  const f32s = v => !Number.isFinite(v) ? String(v) : v === 0 ? "0" : Math.abs(v) < 1e-4 || Math.abs(v) >= 1e7 ? v.toExponential(2) : String(+v.toPrecision(5));
+  const asc = x => x >= 32 && x < 127 ? String.fromCharCode(x) : ".";
   function paint() {
     wrap.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
-    if (a < 0) { info.textContent = "Click a byte; shift-click or drag to extend. Hover a legend entry to find its bytes."; return; }
+    selAct.textContent = "";
+    if (a < 0) {
+      for (const k in vals) { vals[k].textContent = "–"; vals[k].title = ""; }
+      selField.textContent = "Click a byte, or Tab to the dump and use the arrow keys (Shift extends, Esc clears).";
+      return;
+    }
     for (let o = a; o < b; o++) cells.get(o)?.forEach(e => e.classList.add("sel"));
     const s = a - off, n = Math.min(b, off + buf.length) - a, sl = buf.subarray(s, s + n);
-    const dv = new DataView(buf.buffer, buf.byteOffset + s, Math.min(8, buf.length - s));
-    const bits = [`offset 0x${a.toString(16)} (${a})`, `${b - a} byte${b - a === 1 ? "" : "s"}`];
-    if (dv.byteLength >= 1) bits.push("u8 " + dv.getUint8(0));
-    if (dv.byteLength >= 2) bits.push("u16 " + dv.getUint16(0, true));
-    if (dv.byteLength >= 4) bits.push("u32 " + dv.getUint32(0, true) + " (0x" + dv.getUint32(0, true).toString(16) + ")", "i32 " + dv.getInt32(0, true), "f32 " + +dv.getFloat32(0, true).toPrecision(7));
-    info.textContent = bits.join("  ·  ");
-    info.append(" ", h("button", { class: "btn", onclick: () => V.copy([...sl].map(x => hex(x, 2)).join(" ")) }, "Copy hex"),
-      " ", h("button", { class: "btn", onclick: () => V.copy([...sl].map(x => x >= 32 && x < 127 ? String.fromCharCode(x) : ".").join("")) }, "Copy text"),
-      " ", h("button", { class: "btn", onclick: () => V.copy(location.href) }, "Copy link"));
+    const dv = new DataView(buf.buffer, buf.byteOffset + s, Math.min(4, buf.length - s));
+    const rd = (min, fn) => dv.byteLength >= min ? String(fn()) : "–";
+    const set = (k, v, full) => { vals[k].textContent = v; vals[k].title = full || v; };
+    set("off", `0x${hex(a, 8)} · ${a}`); set("len", `${b - a} B`);
+    set("u8", rd(1, () => dv.getUint8(0))); set("i8", rd(1, () => dv.getInt8(0)));
+    set("u16", rd(2, () => dv.getUint16(0, true))); set("i16", rd(2, () => dv.getInt16(0, true)));
+    set("u32", rd(4, () => dv.getUint32(0, true)), rd(4, () => "0x" + hex(dv.getUint32(0, true)))); set("i32", rd(4, () => dv.getInt32(0, true)));
+    set("f32", rd(4, () => f32s(dv.getFloat32(0, true))), rd(4, () => dv.getFloat32(0, true))); set("chr", n ? asc(sl[0]) : "–");
+    selRow.title = DEFS.map(([k, l]) => `${l} ${vals[k].title}`).join(" · ");
+    const f = fields.find(x => a >= x.off && a < x.off + x.len);
+    selField.textContent = f ? `${f.label} · ${f.t || "raw"} = ${fieldValue(f)} (0x${f.off.toString(16)}, ${f.len} B)` : "";
+    selAct.append(h("button", { class: "btn", title: "Copy the selected bytes as hex", onclick: () => V.copy([...sl].map(x => hex(x, 2)).join(" ")) }, "Hex"),
+      h("button", { class: "btn", title: "Copy the selected bytes as text", onclick: () => V.copy([...sl].map(asc).join("")) }, "Text"),
+      h("button", { class: "btn", title: "Copy the link to this selection", onclick: () => V.copy(location.href) }, "Link"));
   }
   function setSel(x, y, scroll, push = true) {
     a = x; b = y; paint();
@@ -727,17 +744,46 @@ async function renderHex(panel, m, token) {
   const narrow = () => matchMedia("(max-width: 800px)").matches, shown = () => narrow() ? document.body.classList.contains("showmarg") : !document.body.classList.contains("nomarg");
   const margin = h("button", { class: "btn", "aria-pressed": shown(), onclick: e => { document.body.classList.toggle(narrow() ? "showmarg" : "nomarg"); e.currentTarget.setAttribute("aria-pressed", shown()); } }, "Field labels");
   tool.append(margin);
-  let dragging = false;
+  let dragging = false, cursor = -1;
   wrap.addEventListener("pointerdown", e => {
     const t = e.target.closest("[data-o]"); if (!t) return;
-    const o = +t.dataset.o;
+    const o = +t.dataset.o; cursor = o;
     if (e.shiftKey && anchor >= 0) setSel(Math.min(anchor, o), Math.max(anchor, o) + 1); else { anchor = o; setSel(o, o + 1); dragging = true; }
+  });
+  /* keyboard: the dump is a tab stop; arrows move the byte cursor, Shift extends inside the page, other pages are loaded without losing the cursor */
+  const rowH = () => body.firstChild?.offsetHeight || 19;
+  const move = (to, extend) => {
+    to = Math.max(0, Math.min(total - 1, to));
+    if (to < off || to >= off + buf.length) {
+      if (!extend) { V.refocusHex = true; V.go({ off: to - (to % PAGE), sel: `${to}-${to + 1}` }, true); return; }
+      to = Math.max(off, Math.min(off + buf.length - 1, to));
+    }
+    if (extend) { if (anchor < 0) anchor = to; cursor = to; setSel(Math.min(anchor, to), Math.max(anchor, to) + 1); } else { anchor = cursor = to; setSel(to, to + 1); }
+    cells.get(to)?.[0]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+  wrap.addEventListener("keydown", e => {
+    if (e.altKey || e.metaKey) return;
+    const k = e.key;
+    if ((k === "Escape" || k === "Enter") && a >= 0) {
+      e.preventDefault(); e.stopPropagation(); a = b = anchor = cursor = -1; paint();
+      history.replaceState(null, "", writeHash(Object.assign({}, V.S, { sel: "" }))); V.S.sel = ""; return;
+    }
+    const c = cursor >= 0 ? cursor : a >= 0 ? a : off, page = Math.max(1, Math.floor(wrap.clientHeight / rowH()) - 1) * 16;
+    let to = null;
+    if (k === "ArrowLeft") to = c - 1; else if (k === "ArrowRight") to = c + 1; else if (k === "ArrowUp") to = c - 16; else if (k === "ArrowDown") to = c + 16;
+    else if (k === "PageUp") to = c - page; else if (k === "PageDown") to = c + page;
+    else if (k === "Home") to = e.ctrlKey ? 0 : c - (c % 16); else if (k === "End") to = e.ctrlKey ? total - 1 : c - (c % 16) + 15;
+    if (to == null) return;
+    e.preventDefault(); e.stopPropagation();
+    if (a < 0 && !e.shiftKey && !["Home", "End"].includes(k) && !["PageUp", "PageDown"].includes(k)) to = c;
+    move(to, e.shiftKey);
   });
   wrap.addEventListener("pointerover", e => { if (!dragging) return; const t = e.target.closest("[data-o]"); if (t) { const o = +t.dataset.o; setSel(Math.min(anchor, o), Math.max(anchor, o) + 1); } });
   const stop = () => { dragging = false; };
   window.addEventListener("pointerup", stop);
   V.cleanup = () => window.removeEventListener("pointerup", stop);
-  if (sel) { anchor = sel[0]; setSel(sel[0], Math.max(sel[1], sel[0] + 1), true); } else paint();
+  if (sel) { anchor = cursor = sel[0]; setSel(sel[0], Math.max(sel[1], sel[0] + 1), true); } else paint();
+  if (V.refocusHex) { V.refocusHex = false; wrap.focus({ preventScroll: true }); }
 }
 
 /* ---- ui wiring ----------------------------------------------------------------------------------------------- */

@@ -67,7 +67,7 @@ Search and map filter: plain text, `*glob*` or `/regex/` (see `docs/50` section 
 
 ## Keys
 
-`m` size map, `/` search, `j` / `k` next / previous entry, `1` `2` `3` `4` tabs (Preview, Hex, Info, Refs), `n` / `p` next / previous record group in the hex view, `g` go to a hex offset, `[` `]` hex pages, `t` theme, `?` help.
+`m` size map, `/` search, `j` / `k` next / previous entry, `1` `2` `3` `4` tabs (Preview, Hex, Info, Refs), `n` / `p` next / previous record group in the hex view, `g` go to a hex offset; with the hex dump focused: arrows (1 byte / 16 bytes), PageUp / PageDown, Home / End (Ctrl: file ends), Shift extends, Enter / Esc clears, `[` `]` hex pages, `t` theme, `?` help.
 
 ## Check
 

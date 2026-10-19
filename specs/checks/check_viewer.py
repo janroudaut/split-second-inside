@@ -315,6 +315,9 @@ try:
     check("the breadcrumb never appends a bare null", not re.search(r"cr\.append\([^;]*\bnull\b", aj))
     check("zero bytes are dimmed in the hex grid and in the ASCII column", '(buf[r + c] === 0 ? " z" : "")' in aj and ".hex .b.z, .hex .a.z" in css)
     check("hex margin labels are stacked, bounded and fold away instead of scrolling (measured headless: 1200 px 826/826, 900 px 526/526)", ".hex .mf { display: block; width: clamp(" in css and ".hexwrap.autohide .marg { display: none; }" in css and 'classList.add("autohide")' in aj)
+    check("the window never scrolls: html and body are 100dvh with overflow hidden, the panel and the sidebar scroll inside", "html, body { height: 100dvh; margin: 0; overflow: hidden; }" in css and "#panel { flex: 1; min-height: 0; overflow: auto; }" in css and "#panel.fill .hexwrap { max-height: none; }" in css)
+    check("hex keyboard: arrows, PageUp/PageDown, Home/End, Ctrl+Home/End, Shift extends, Esc clears, page crossing keeps focus", all(x in aj for x in ('k === "PageDown"', 'k === "ArrowUp"', 'e.ctrlKey ? 0 : c - (c % 16)', "V.refocusHex = true", 'k === "Escape"', "extend")) and "tabindex: \"0\", role: \"group\"" in aj)
+    check("the hex status bar has a fixed height and fixed-width cells", ".selinfo { display: flex; align-items: flex-start; gap: 12px; height: 64px;" in css and "style: `width:${w}px`" in aj)
     check("tables use a sticky header and tabular figures", "table.t th { position: sticky; top: 0" in css and "tabular-nums" in css)
 
     # docs

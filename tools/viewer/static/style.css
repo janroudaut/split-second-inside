@@ -20,7 +20,7 @@
   }
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
+html, body { height: 100dvh; margin: 0; overflow: hidden; }
 body { background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
 .skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; background: var(--panel); padding: 6px 10px; z-index: 50; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -184,3 +184,25 @@ body.nomarg .hex .marg { display: none; }
 @media (max-width: 800px) { .hex .marg { display: none; } body.showmarg .hex .marg { display: table-cell; } }
 .hex .b.z, .hex .a.z { color: color-mix(in srgb, var(--text) 38%, transparent); }
 @media (max-width: 1100px) { .hex .b { padding: 0 2px; } .hex .off { padding: 0 6px 0 4px; } .hex .asc { padding-left: 8px; } .hex .gap { width: 6px; } }
+
+/* one scrollbar per zone: the window never scrolls; the sidebar and the main area scroll inside; an open entry keeps its header and lets the panel scroll */
+main:has(#entry:not([hidden])) { overflow: hidden; display: flex; flex-direction: column; }
+#entry:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#entry .entryhead { flex: none; }
+#panel { flex: 1; min-height: 0; overflow: auto; }
+#panel.fill { display: flex; flex-direction: column; overflow: hidden; }
+#panel.fill > * { flex: none; }
+#panel.fill > .hexwrap, #panel.fill > .fillbox { flex: 1 1 0; min-height: 0; }
+#panel.fill .fillbox { display: flex; flex-direction: column; }
+#panel.fill .hexwrap { max-height: none; }
+#panel.fill pre.text { flex: 1 1 0; min-height: 0; max-height: none; }
+#panel.fill .legend { max-height: 54px; overflow: auto; }
+.hexwrap:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.selinfo { display: flex; align-items: flex-start; gap: 12px; height: 64px; margin: 6px 0 0; flex: none; font: 12.5px var(--mono); color: var(--text); overflow: hidden; }
+.selvals { flex: 1; min-width: 0; }
+.selrow { display: flex; gap: 12px; height: 38px; overflow: hidden; white-space: nowrap; }
+.sc { flex: none; display: flex; flex-direction: column; min-width: 0; font-variant-numeric: tabular-nums; }
+.sc small { color: var(--muted); font-size: 10.5px; line-height: 1.3; } .sc .val { overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
+.selfield { height: 20px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.selact { flex: none; display: flex; gap: 6px; }
+@media (max-width: 1250px) { .sc.sec { display: none; } }
