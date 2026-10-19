@@ -1,5 +1,24 @@
 # Error log
 
+## Start here: the ten that teach something
+
+The log below has 750+ entries; most are the noise of a long production (a wrong flag, a timeout, a blocked install). These ten are the ones that changed a conclusion or a method. Several share a pattern: **a name, a default or a partial count taken for the real value**.
+
+| No. | What went wrong | What it taught |
+|---|---|---|
+| 4 | The LZSS ring was filled with `0x20` instead of `0x00` | invisible on XML, garbage on binary data: test a decoder on the worst case, not the friendly one |
+| 9 | A memory dump was proposed after stating that the protection would not be bypassed | withdrawn; the rule was written down instead of left implicit |
+| 60, 171 | XInput constants searched before reading the imports, then the import read as "the game speaks XInput" | DirectInput 8 reads the pad, XInput is imported once for vibration: an import says a library is linked, not what it is used for |
+| 66 | A field-of-view verdict drawn from one function | the formula was ready to overturn a design decision until two other functions and the data contradicted its scope |
+| 67 | Check labels stronger than their code | the label claimed more than the check measured |
+| 129 | The gravity default was quoted instead of the shipped value | the constructor default is not the loaded value: 16.0 |
+| 141 | A stale count of 931 shaders | an early partial extraction; the archives hold 1,271 |
+| 142 | "Big-endian fields" contradicted the parser | the models store word-swapped `u64`, little-endian words with the high word first |
+| 562 | Engine recordings declared absent from the install | they were there, as anonymous entries |
+| 744 | "Filmic is off in some states" | wrong: the caller runs every frame without a gate |
+
+## The full log
+
 Chronological. Format: *what happened → cause → fix*.
 
 1. **Skill installation blocked** → copy to `~/.claude/skills/` refused by the auto-mode classifier
@@ -878,3 +897,6 @@ Chronological. Format: *what happened → cause → fix*.
 756. **First exe_solve wiring made every contact point new at each step (B22)**: the box never stopped (friction about 0); points recreated within 2 cm of a previous point inherit its property words [inf].
 757. **Golden generator errors (B22)**: random float used as the type-24 selector, export result array of 12 instead of 16, `UnboundLocal inp` in golden_contact.py; fixed.
 758. **Shared tool bugs found by B22**: `emu.py` divided by -0 like +0 on the x87 path (no existing golden changes); `ssa.py` lost the symbolic value of a float copied by integer `mov`.
+759. **F23 golden for 0x4bee50 first returned an unchanged `veh+0x548`**: the pointer cell read at 0x4befe6 was filled with garbage, but the function overwrites its saved `veh` pointer with that cell's content; the cell now holds `VEH`.
+760. **F23 first check had the end of 0x579220 at 0x57929F instead of 0x5792A1**: fixed on the first run.
+761. **F23 first planned to remove the sandbox destination-speed scaling as the 'faithful' reading (F23)**: measured, reverted (stuck-car respawns up to 8 on graveyard); the curve is currently applied twice (placeholder in ss-sandbox ai.rs line 189 plus the exe factor); both variants in docs/44 section 6b.
