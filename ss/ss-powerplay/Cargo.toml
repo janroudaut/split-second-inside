@@ -9,6 +9,7 @@ ss-level = { path = "../ss-level" }
 hkx = { path = "../../hkx" }
 ss-physics = { path = "../ss-physics" }
 ss-driving = { path = "../ss-driving" }
+ss-ai = { path = "../ss-ai" }
 
 [dev-dependencies]
 ss-game = { path = "../ss-game" }

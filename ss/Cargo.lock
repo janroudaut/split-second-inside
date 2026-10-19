@@ -2006,6 +2006,7 @@ name = "ss-powerplay"
 version = "0.1.0"
 dependencies = [
  "hkx",
+ "ss-ai",
  "ss-assets",
  "ss-driving",
  "ss-game",

@@ -7,5 +7,6 @@ pub mod library;
 pub mod runner;
 pub mod trigger;
 pub mod decision;
+pub mod estimate;
 pub mod bodies;
 pub mod effects;
