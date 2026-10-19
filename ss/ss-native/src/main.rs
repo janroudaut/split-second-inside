@@ -134,7 +134,11 @@ impl DisplayHost for Host {
                     }
                 }
                 if let (Some(l), Some(t)) = (g.visual.powerplay.as_mut(), g.session.last.as_ref()) {
-                    l.tick(self.renderer.queue(), &mut g.session.sim.level.world, &[ss_sandbox::powerplay::Layer::player_vehicle(t)], &[]);
+                    if let Some(ai) = &g.session.sim.ai {
+                        l.attach_lane(&ai.shared.lane);
+                    }
+                    let racers = ss_sandbox::powerplay::Layer::racers(&g.session.sim, ss_sandbox::powerplay::Layer::player_vehicle(t));
+                    l.tick(self.renderer.queue(), &mut g.session.sim.level.world, &racers, &[]);
                 }
                 #[cfg(all(windows, feature = "audio"))]
                 if let Some(a) = &mut g.audio {

@@ -21,7 +21,7 @@ impl Phantom {
 }
 
 /// A driver as the powerplay system sees it.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Vehicle {
     /// Slot of the driver (the player is a human slot; the exe holds 8).
     pub index: usize,
@@ -32,6 +32,10 @@ pub struct Vehicle {
     /// Level 1 and level 2/3 trigger buttons (`cPowerplayInput` bytes `0xf` and `0x10` of `0x435280`).
     pub l1: bool,
     pub l2: bool,
+    /// Speed in m/s (the length of the velocity `0x448fe0` reads at `+0x14` of the driver's component).
+    pub speed: f32,
+    /// Distance covered in the race, to tell who is ahead (`+0x24` of the driver's race state **[inf]**); `None` when unknown.
+    pub progress: Option<f32>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

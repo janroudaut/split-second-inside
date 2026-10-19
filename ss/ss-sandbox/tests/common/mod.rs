@@ -118,3 +118,15 @@ macro_rules! data_or_skip {
 pub fn resident(data: &Path) -> FileArk {
     FileArk::open(&data.join("resident.ark"))
 }
+
+/// The `powerplays|` mount: every `*powerplays.ark` directly under data/.
+#[allow(dead_code)]
+pub fn powerplays(data: &Path) -> Vec<FileArk> {
+    let mut v: Vec<PathBuf> = std::fs::read_dir(data)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().ends_with("powerplays.ark")))
+        .collect();
+    v.sort();
+    v.iter().map(|p| FileArk::open(p)).collect()
+}

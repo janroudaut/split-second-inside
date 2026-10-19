@@ -5,10 +5,12 @@
 //! `0x435280` eligibility and firing, `0x436cb0` automatic firing, `0x435060` request, `0x543fd0` / `0x543300` start). What is not read
 //! is named in the docs as [inf] / [?]; the stand-ins are the fields of [`Switches`] and [`Race`] that the sandbox sets.
 use crate::library::{timeline_path, Library};
+use crate::estimate;
 use crate::pose::Affine;
 use crate::runner::{affine_of, Runner};
 use crate::trigger::{Triggers, Vehicle};
 use std::collections::{BTreeSet, HashMap};
+use std::sync::Arc;
 
 /// Power (percent of the bar) a level 1, 2, 3 powerplay needs: the tweaks `RaceSetup/Powerbar/Power required to activate level N (percentage)`
 /// that `0x791380` reads (`0xd36be8`, `0xd36bf0`, `0xd36bf8`). The image holds 35, 70, 100; the 25 race setups of the data set 33, 66, 100.
@@ -146,6 +148,35 @@ pub fn zones(lib: &Library, def: usize, ids: &[u32]) -> Vec<Zone> {
     out
 }
 
+/// The danger zones of a trigger as `0x5416d0` stores them in a candidate (`estimate::Zone`): the entry's `Transform` (unit axes) placed by the chain of
+/// the definition and of the nested timelines, its `HalfExtents`, and the time window of the entry plus the start times of the nested entries. The
+/// exe's shift of every window by the start of a `type 7` anchor entry (`0x541912`) is not applied **[?]**.
+pub fn danger_zones(lib: &Library, def: usize, ids: &[u32]) -> Vec<estimate::Zone> {
+    fn walk(lib: &Library, path: &str, base: &Affine, t0: f32, out: &mut Vec<estimate::Zone>, depth: usize) {
+        let Some(tl) = lib.timelines.get(path).filter(|_| depth < 8) else { return };
+        for e in &tl.effects {
+            match e.kind {
+                13 => {
+                    let m = e.extra.iter().find(|n| n.name == "Transform").and_then(|n| n.matrix4x3());
+                    let h = e.extra.iter().find(|n| n.name == "HalfExtents").and_then(|n| Some([n.f32("X")?, n.f32("Y")?, n.f32("Z")?]));
+                    let (Some(m), Some(ext)) = (m, h) else { continue };
+                    let placed = affine_of(&m).after_chain(base);
+                    out.push(estimate::Zone { start: e.start + t0, end: e.end + t0, centre: placed.t, rot: placed.rot, ext, is_box: true, radius: 0.0 });
+                }
+                4 => walk(lib, &timeline_path(&e.name), &affine_of(&e.transform).after_chain(base), t0 + e.start, out, depth + 1),
+                _ => {}
+            }
+        }
+    }
+    let Some(d) = lib.defs.get(def) else { return Vec::new() };
+    let world = affine_of(&d.world);
+    let mut out = Vec::new();
+    for t in d.timelines.iter().filter(|t| ids.is_empty() || ids.contains(&t.id_crc)) {
+        walk(lib, &timeline_path(&t.name), &affine_of(&t.transform).after_chain(&world), 0.0, &mut out, 0);
+    }
+    out
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Slot {
     trigger: usize,
@@ -219,6 +250,16 @@ pub struct Decider {
     state: HashMap<(usize, u32), Tls>,
     owner: HashMap<usize, usize>,
     zones: HashMap<usize, Vec<Zone>>,
+    est_zones: HashMap<usize, Vec<estimate::Zone>>,
+    /// The AI track the estimator runs on (`0x448fe0`, the new dynamic trigger system the shipped `gameplayparameters.params` turns on); without it a
+    /// victim is a car whose position is inside a zone (the stand-in of the first transcription).
+    pub lane: Option<Arc<ss_ai::lane::Lane>>,
+    /// `Extra extent to add on the danger zones` (0.0 in the shipped parameters).
+    pub extra_extent: f32,
+    /// `Allow trigger even if own player could be a victim` turned off (it is on in the shipped parameters).
+    pub deny_self_victim: bool,
+    /// `Allow rear-firing` (`0xd6ac77`, 0 in the image): cars behind the driver can be victims.
+    pub rear_firing: bool,
     /// `id_crc` of the definitions that `RaceSetupOverlay/Powerplays/<name>/Enabled = false` switches off (`0x436b40` -> byte `+0x1ec` of the powerplay).
     pub disabled: BTreeSet<u32>,
     /// `id_crc` of the definitions with `Auto Triggered = true` (table `0xd6acd0`, read by `0x436c40`).
@@ -241,9 +282,24 @@ impl Decider {
         t.timelines.is_empty() || t.timelines.iter().any(|x| !self.state.contains_key(&(def, x.id_crc)))
     }
 
-    fn victims(&mut self, lib: &Library, trigger: usize, def: usize, driver: usize, cars: &[Vehicle]) -> usize {
-        let z = self.zones.entry(trigger).or_insert_with(|| zones(lib, def, &lib.triggers[trigger].timelines.iter().map(|x| x.id_crc).collect::<Vec<_>>()));
-        cars.iter().filter(|c| c.index != driver && z.iter().any(|z| z.contains(c.position))).count()
+    /// The cars a candidate would hit; `None` when the driver's own car would be hit and `deny_self_victim` is set (`0x435280` drops the candidate).
+    fn victims(&mut self, lib: &Library, trigger: usize, def: usize, driver: usize, cars: &[Vehicle]) -> Option<usize> {
+        let ids: Vec<u32> = lib.triggers[trigger].timelines.iter().map(|x| x.id_crc).collect();
+        let Some(lane) = self.lane.clone() else {
+            let z = self.zones.entry(trigger).or_insert_with(|| zones(lib, def, &ids));
+            return Some(cars.iter().filter(|c| c.index != driver && z.iter().any(|z| z.contains(c.position))).count());
+        };
+        let z = self.est_zones.entry(trigger).or_insert_with(|| danger_zones(lib, def, &ids));
+        let hit = |c: &Vehicle, margin: f32| {
+            let link = lane.locate_point(c.position)?;
+            estimate::estimate(&lane, &estimate::Car { pos: c.position, link, speed: c.speed, target_speed: c.speed, margin }, z)
+        };
+        let own = cars.iter().find(|c| c.index == driver);
+        if self.deny_self_victim && own.is_some_and(|c| hit(c, 0.0).is_some()) {
+            return None;
+        }
+        let behind = |c: &Vehicle| matches!((own.and_then(|o| o.progress), c.progress), (Some(a), Some(b)) if a > b);
+        Some(cars.iter().filter(|c| c.index != driver && (self.rear_firing || !behind(c)) && hit(c, self.extra_extent).is_some()).count())
     }
 
     /// One fixed step. Returns the requests to start now (made by the previous step) and the power spent by the requests made in this one
@@ -292,7 +348,7 @@ impl Decider {
                     if !open(&self.switches, &self.race, def.power_level) || !eligible(&self.switches, &self.race, c.power, def.power_level, def.route_changing, tr.not_active_on_last_lap, &names) {
                         continue;
                     }
-                    let offered = def.route_changing || self.switches.always_triggerable || self.victims(lib, t, d, c.index, cars) > 0;
+                    let offered = def.route_changing || self.switches.always_triggerable || self.victims(lib, t, d, c.index, cars).is_some_and(|n| n > 0);
                     match (offered, def.power_level) {
                         (true, 1) => l1.push((t, d)),
                         (true, 2 | 3) => l23.push((t, d)),

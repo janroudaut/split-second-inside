@@ -41,7 +41,7 @@ fn trigger_fires_girder() {
         sys.decider.switches.always_triggerable = true;
         let ph = sys.triggers.phantoms.iter().find(|p| lib.defs.iter().any(|d| d.name.contains("girder") && d.id_crc == lib.triggers[p.trigger].powerplay_id_crc)).expect("girder phantom").clone();
         let level = lib.defs.iter().find(|d| d.id_crc == lib.triggers[ph.trigger].powerplay_id_crc).unwrap().power_level;
-        let car = |at: [f32; 3], power: f32, l1: bool, l2: bool| Vehicle { index: 0, position: at, player: true, power, l1, l2 };
+        let car = |at: [f32; 3], power: f32, l1: bool, l2: bool| Vehicle { index: 0, position: at, player: true, power, l1, l2, ..Default::default() };
         let far = [ph.center[0] + 900.0, ph.center[1], ph.center[2]];
         let mut world = ss_physics::World::shipped();
         let mut step = |sys: &mut Powerplays, v: Vehicle| sys.step(&mut world, &[v], &[]);
@@ -90,7 +90,7 @@ fn level_three_needs_the_second_button() {
             t.enabled && !t.auto_trigger && !t.timelines.is_empty() && lib.defs.iter().any(|d| d.id_crc == t.powerplay_id_crc && d.power_level == 3 && !d.route_changing)
         });
         let ph = ph.expect("a level 3 trigger with a phantom").clone();
-        let car = |power: f32, l1: bool, l2: bool| Vehicle { index: 0, position: ph.center, player: true, power, l1, l2 };
+        let car = |power: f32, l1: bool, l2: bool| Vehicle { index: 0, position: ph.center, player: true, power, l1, l2, ..Default::default() };
         let mut world = ss_physics::World::shipped();
         let mut step = |sys: &mut Powerplays, v: Vehicle| sys.step(&mut world, &[v], &[]);
         let at = |sys: &Powerplays| sys.runner.instances();
@@ -132,7 +132,7 @@ fn overlay_switches_and_automatic_firing() {
                 sys.decider.auto_triggered.insert(crc);
             }
             let mut world = ss_physics::World::shipped();
-            let car = Vehicle { index: 0, position: ph.center, player: true, power: 0.0, l1: false, l2: false };
+            let car = Vehicle { index: 0, position: ph.center, player: true, power: 0.0, l1: false, l2: false, ..Default::default() };
             let n: usize = (0..3).map(|_| sys.step(&mut world, &[car], &[]).fired.len()).sum();
             n
         };
@@ -155,7 +155,7 @@ fn leaving_candidate_lasts_half_a_second() {
         let mut sys = Powerplays::new(lib);
         let ph = sys.triggers.phantoms[0].clone();
         let mut world = ss_physics::World::shipped();
-        let car = |at: [f32; 3]| Vehicle { index: 0, position: at, player: true, power: 0.0, l1: false, l2: false };
+        let car = |at: [f32; 3]| Vehicle { index: 0, position: at, player: true, power: 0.0, l1: false, l2: false, ..Default::default() };
         sys.step(&mut world, &[car(ph.center)], &[]);
         assert!(sys.decider.presence(0).contains(&ph.trigger));
         let far = [ph.center[0] + 900.0, ph.center[1], ph.center[2]];
@@ -187,7 +187,7 @@ fn effects_drive_world() {
         let probe = world.add_body(BodyDesc::dynamic(Shape::cuboid(0.5, 0.5, 0.5), Tf::at(v3(ph.center[0], ph.center[1] + 3.0, ph.center[2])), 100.0));
         let before = world.body_ids().count();
         sys.decider.switches.always_triggerable = true;
-        let car = Vehicle { index: 0, position: ph.center, player: true, power: 100.0, l1: true, l2: true };
+        let car = Vehicle { index: 0, position: ph.center, player: true, power: 100.0, l1: true, l2: true, ..Default::default() };
         let mut linked_moved = 0;
         for t in 0..600 {
             let v: &[Vehicle] = if t == 0 { std::slice::from_ref(&car) } else { &[] };

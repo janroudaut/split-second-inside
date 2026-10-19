@@ -15,6 +15,9 @@ use ss_scene::{Camera, Scene};
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
+/// m/s per mph.
+const MPH: f32 = 0.44704;
+
 struct Draw {
     scene: Scene,
     /// Bones of the animated system: the matrix texture has three texels per bone.
@@ -183,7 +186,7 @@ impl Layer {
         let id = lib.defs[self.def].id_crc;
         let ph = self.pp.triggers.phantoms.iter().find(|p| lib.triggers[p.trigger].powerplay_id_crc == id)?;
         let away = if tick >= t0 { 0.0 } else { 500.0 };
-        Some(Vehicle { index: 0, position: [ph.center[0] + away, ph.center[1], ph.center[2]], player: true, power: 100.0, l1: true, l2: true })
+        Some(Vehicle { index: 0, position: [ph.center[0] + away, ph.center[1], ph.center[2]], player: true, power: 100.0, l1: true, l2: true, ..Default::default() })
     }
 
     /// Starts the chosen powerplay as a trigger would (the debug key).
@@ -241,7 +244,31 @@ impl Layer {
     /// The player's car as the decision sees it. Stand-ins: the race has no power bar and no trigger buttons yet, so the bar is full and both buttons are held;
     /// `Layer::load` also sets `always_triggerable` because the slice has no rival to be a victim.
     pub fn player_vehicle(t: &crate::sim::Tick) -> Vehicle {
-        Vehicle { index: 0, position: [t.origin.x, t.origin.y, t.origin.z], player: true, power: 100.0, l1: true, l2: true }
+        Vehicle { index: 0, position: [t.origin.x, t.origin.y, t.origin.z], player: true, power: 100.0, l1: true, l2: true, speed: t.report.speed_mph * MPH, progress: None }
+    }
+
+    /// Gives the decision the AI track, so that the victims are those of the estimator `0x448fe0` (docs/46 section 5.5); a candidate then needs a
+    /// victim: the stand-in `always_triggerable` is turned off.
+    pub fn attach_lane(&mut self, lane: &ss_ai::lane::Lane) {
+        if self.pp.decider.lane.is_none() {
+            self.pp.decider.lane = Some(Arc::new(lane.clone()));
+            self.pp.decider.switches.always_triggerable = false;
+        }
+    }
+
+    /// The racers of a sim as the decision sees them: the player (racer 0, human, `player`) and the AI cars (racers `1 + i`); `None` when the sim has no AI.
+    pub fn racers(sim: &crate::sim::Sim, player: Vehicle) -> Vec<Vehicle> {
+        let (Some(ai), Some(track)) = (&sim.ai, &sim.track) else { return vec![player] };
+        let speed = |c: &ss_driving::car::Car| {
+            let v = sim.level.world.body(c.body).lin_vel;
+            (v.x * v.x + v.y * v.y + v.z * v.z).sqrt()
+        };
+        let mut out = vec![Vehicle { progress: sim.race.as_ref().map(|r| r.distance(track)), ..player }];
+        out.extend(ai.cars.iter().enumerate().map(|(i, c)| {
+            let o = c.car.origin(&sim.level.world);
+            Vehicle { index: i + 1, position: [o.x, o.y, o.z], player: false, speed: speed(&c.car), progress: Some(c.race.distance(track)), ..Default::default() }
+        }));
+        out
     }
 
     /// A camera 45 m from the site looking at it, for inspecting the powerplay (offscreen frames).
