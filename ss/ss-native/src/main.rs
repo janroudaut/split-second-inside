@@ -119,6 +119,10 @@ impl DisplayHost for Host {
                 match load_game(&self.sandbox, &self.renderer, &options) {
                     Ok(g) => {
                         self.game = Some(g);
+                        #[cfg(all(windows, feature = "audio"))]
+                        {
+                            self.menu_audio = None;
+                        }
                         self.input.push(PadEvent::Connected(KEYBOARD_PAD));
                         self.career = self.menu.take().zip(sel.event);
                     }

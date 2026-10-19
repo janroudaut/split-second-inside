@@ -163,6 +163,17 @@ struct GrainLink {
     /// The player's filtered rpm, 0..1, read back by the next state frame.
     player_rpm: f32,
     driven: bool,
+    /// One-shots of frames whose block was replaced before the source took it.
+    spill: Vec<crate::grain::Trigger>,
+}
+
+/// Replaces the pending block by `new`, keeping the one-shots of the block it replaces (several state frames can land between two audio callbacks).
+fn replace_pending(link: &mut GrainLink, new: crate::grain::PlayerParams) {
+    if let Some(old) = link.params.take() {
+        let room = 64usize.saturating_sub(link.spill.len());
+        link.spill.extend(old.shots().take(room));
+    }
+    link.params = Some(new);
 }
 
 /// A running looped event: the voices of its recordings.
@@ -213,6 +224,9 @@ impl GameAudio {
         if let Ok(mut m) = self.mixer.lock() {
             m.add_source(Box::new(move |out| {
                 let Ok(mut g) = p.lock() else { return };
+                for t in std::mem::take(&mut g.spill) {
+                    e.fire(&t);
+                }
                 if let Some(params) = g.params.take() {
                     e.drive(&params);
                 }
@@ -502,7 +516,7 @@ impl GameAudio {
                         ..Input::default()
                     };
                     let player_rpm = p.player_rpm;
-                    p.params = Some(st.update(&input, f.dt, player_rpm).player_params());
+                    replace_pending(&mut p, st.update(&input, f.dt, player_rpm).player_params());
                 }
             }
         }
@@ -640,6 +654,25 @@ mod tests {
         let f = Feed { cues: vec![Cue { name_id: 1, pos: [10.0, 0.0, 0.0], inner: 5.0, outer: 50.0 }], ..Feed::default() };
         run(&mut g, &f, 1);
         assert_eq!((g.stats.missing_cues, g.stats.played["powerplay_cue_stand_in"]), (1, 1));
+    }
+
+    #[test]
+    fn a_block_replaced_before_it_is_taken_keeps_its_one_shots() {
+        use crate::grain::{PlayerParams, Trigger};
+        use crate::tonic_dsp::DspSettings;
+        let block = |armed: &[usize]| {
+            let mut triggers = [Trigger::default(); 10];
+            for &k in armed {
+                triggers[k] = Trigger { armed: true, strength: 1.0, kind: k as u32, ..Trigger::default() };
+            }
+            PlayerParams { rpm: 0.0, rpm_rate: 1.0, load: 0.0, load_rate: 1.0, exhaust: 1.0, engine: 1.0, master: 1.0, pitch: 0.0, pitch_rate: 1.0, accel: [1.0; 2], over_run: [1.0; 2], idle: [1.0; 2], window: 5, dsp: DspSettings::default(), master_post: 1.0, bumper: false, triggers }
+        };
+        let mut link = GrainLink::default();
+        replace_pending(&mut link, block(&[1, 7]));
+        replace_pending(&mut link, block(&[]));
+        replace_pending(&mut link, block(&[3]));
+        assert_eq!(link.spill.iter().map(|t| t.kind).collect::<Vec<_>>(), [1], "the boost slot is not polled and the empty block adds nothing");
+        assert_eq!(link.params.as_ref().unwrap().shots().map(|t| t.kind).collect::<Vec<_>>(), [3]);
     }
 
     #[test]

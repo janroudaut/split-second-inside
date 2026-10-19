@@ -360,6 +360,13 @@ pub struct PlayerParams {
     pub triggers: [Trigger; 10],
 }
 
+impl PlayerParams {
+    /// The triggers the player starts a one-shot for: armed with a strength above 0, in the slots `0x8a0ef0` polls (the boost slots 6..=8 are not).
+    pub fn shots(&self) -> impl Iterator<Item = Trigger> + '_ {
+        self.triggers.iter().enumerate().filter(|(k, t)| !(6..9).contains(k) && t.armed && t.strength > 0.0).map(|(_, t)| *t)
+    }
+}
+
 pub struct GrainEngine {
     sweeps: Vec<Sweep>,
     loops: Vec<Vec<f32>>,
@@ -668,11 +675,15 @@ impl GrainEngine {
         self.set_dsp(Some(p.dsp));
         self.master_post = p.master_post;
         self.speakers.set_camera(p.bumper);
-        // the boost slots 6..=8 are not polled by `0x8a0ef0`
-        for tr in p.triggers.iter().enumerate().filter(|(k, t)| !(6..9).contains(k) && t.armed && t.strength > 0.0).map(|(_, t)| t) {
-            let pick = if tr.random { Pick::Random } else { Pick::Fraction(tr.fraction) };
-            self.trigger_voice(tr.kind, pick, tr.strength * tr.front, tr.strength * tr.send);
+        for tr in p.shots() {
+            self.fire(&tr);
         }
+    }
+
+    /// Starts the one-shot of an armed trigger structure.
+    pub fn fire(&mut self, tr: &Trigger) {
+        let pick = if tr.random { Pick::Random } else { Pick::Fraction(tr.fraction) };
+        self.trigger_voice(tr.kind, pick, tr.strength * tr.front, tr.strength * tr.send);
     }
 
     /// The rpm the player is playing, 0..1 (`0x89f870`), which the state engine reads back each frame.
