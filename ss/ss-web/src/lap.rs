@@ -53,6 +53,11 @@ impl BlobArk {
         Ok(a)
     }
 
+    /// (reads, bytes, milliseconds in `FileReaderSync`) so far.
+    pub(crate) fn read_stats(&self) -> (u64, u64, f64) {
+        self.reads.get()
+    }
+
     fn raw(&self, start: usize, len: usize) -> Option<Vec<u8>> {
         let t = now_ms();
         let part = self.file.slice_with_f64_and_f64(start as f64, (start + len) as f64).ok()?;
@@ -139,6 +144,23 @@ impl ArkSource for BlobArk {
             }
         }
         decode_head(e, &self.stored(e, need)?, n)
+    }
+}
+
+/// Page options of a race as `key=value&...`: `flying=1` (docs/41 section 10), `intro=1`, `laps=N`, `ai=N` opponents, `car=<id>`, `drive=1` the AI also drives the player's car.
+pub(crate) fn tune(o: &mut Options, q: &str) {
+    for kv in q.split('&').filter_map(|kv| kv.split_once('=')) {
+        match kv {
+            ("flying", "1") => o.flying_start = true,
+            ("intro", "1") => o.intro = true,
+            ("car", c) => o.car = c.to_string(),
+            ("laps", n) => o.laps = n.parse().unwrap_or(o.laps),
+            ("ai", n) => o.ai = n.parse().ok().filter(|&c| c > 0).map(|count| ss_sandbox::ai::AiOptions { count, ..Default::default() }),
+            _ => {}
+        }
+    }
+    if let (true, Some(a)) = (q.split('&').any(|kv| kv == "drive=1"), o.ai.as_mut()) {
+        a.drive_player = true;
     }
 }
 
@@ -253,7 +275,7 @@ pub(crate) async fn gpu(canvas: OffscreenCanvas, bc: bool, backend: &str) -> Res
 /// Runs in the worker. `files` is `[resident.ark, <level>.ark, <level>.static.ark, <level>.stream.ark]`; `bc` false drops
 /// `TEXTURE_COMPRESSION_BC` so that the CPU decoders run; `setting` is a display-rate setting. Returns a JSON summary and starts the frame loop.
 #[wasm_bindgen]
-pub async fn lap_start(canvas: OffscreenCanvas, files: Array, level: String, bc: bool, setting: String, backend: String) -> Result<String, JsError> {
+pub async fn lap_start(canvas: OffscreenCanvas, files: Array, level: String, bc: bool, setting: String, backend: String, tune: String) -> Result<String, JsError> {
     hook();
     let t0 = now_ms();
     let fail = |e: String| JsError::new(&e);
@@ -263,7 +285,8 @@ pub async fn lap_start(canvas: OffscreenCanvas, files: Array, level: String, bc:
     let renderer = gpu(canvas, bc, &backend).await?;
     let t_gpu = now_ms();
     say("stage", &format!("gpu {:.0} ms: {:?}", t_gpu - t_tables, renderer.adapter_info));
-    let options = Options { race: true, level, ..Options::default() };
+    let mut options = Options { race: true, level, ..Options::default() };
+    self::tune(&mut options, &tune);
     launch(renderer, [&resident, &main, &statics, &stream], &options, RateSetting::parse(&setting).map_err(fail)?, [t0, t_tables, t_gpu]).await
 }
 

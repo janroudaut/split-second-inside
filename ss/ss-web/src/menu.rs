@@ -1,7 +1,8 @@
 //! Menu phase of the worker (docs/45 section 10): the CPU menu of `ss-sandbox` (title, main menu, quick play, settings) drawn by the overlay
 //! pass on the `OffscreenCanvas`, until a race is picked; then the same `launch` as `lap_start` takes the renderer over.
 //! Keys come from the page (`lap_menu_key`), pads from the snapshot (`lap_input`); settings are stored through the page (`PostStorage`).
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
 use js_sys::Array;
 use ss_engine::{Pad, button};
@@ -9,6 +10,7 @@ use ss_game::{DisplayHost, DisplayLoop};
 use ss_render::Renderer;
 use ss_sandbox::menu::{MenuLayer, TRACKS};
 use ss_sandbox::Options;
+use std::future::Future;
 use ss_settings::{Key, Raw, RawEvent};
 use wasm_bindgen::prelude::*;
 use web_sys::{File, OffscreenCanvas};
@@ -33,13 +35,18 @@ fn find(files: &[File], name: &str) -> Result<File, String> {
 struct MenuHost {
     menu: MenuLayer,
     renderer: Renderer,
-    resident: BlobArk,
+    resident: Rc<BlobArk>,
     files: Vec<File>,
     rate: ss_display::RateSetting,
     pads: Vec<Pad>,
     prev: Pad,
     picked: Option<ss_frontend::flow::Selection>,
     frames: u64,
+    tune: String,
+    /// A layer of the 3D backdrop is loading (the layer is taken out of the menu meanwhile).
+    loading: Rc<Cell<bool>>,
+    last_ms: f64,
+    link: Option<std::rc::Rc<crate::audio::Link>>,
 }
 
 impl MenuHost {
@@ -63,6 +70,44 @@ impl MenuHost {
     }
 }
 
+impl MenuHost {
+    /// Loads the 3D layer of the current screen when it is new (off the frame, the menu drawing without the backdrop meanwhile); a layer already
+    /// loaded only moves the cards, which never awaits, so it is polled once on the spot.
+    fn backdrop_step(&mut self) {
+        if self.loading.get() {
+            return;
+        }
+        let (stage, cards, sel, car) = self.menu.backdrop_view();
+        let size = self.renderer.size();
+        let Some(mut b) = self.menu.take_backdrop() else { return };
+        let (device, queue, resident) = (self.renderer.device().clone(), self.renderer.queue().clone(), self.resident.clone());
+        if b.needs_load(stage, car.as_deref()) {
+            self.loading.set(true);
+            let flag = self.loading.clone();
+            wasm_bindgen_futures::spawn_local(async move {
+                let (t, r0) = (now_ms(), resident.read_stats());
+                b.prepare_with(&device, &queue, &*resident, stage, None, cards, sel, car.as_deref(), size).await;
+                let logs: Vec<String> = b.log.drain(..).collect();
+                let r1 = resident.read_stats();
+                logs.iter().for_each(|l| say("stage", &format!("fe3d: {l}; {:.0} ms in the browser, {} reads / {:.1} MB / {:.0} ms of resident.ark", now_ms() - t, r1.0 - r0.0, (r1.1 - r0.1) as f64 / 1048576.0, r1.2 - r0.2)));
+                MENU.with(|m| {
+                    if let Some(l) = m.borrow_mut().as_mut() {
+                        l.host.menu.put_backdrop(b);
+                    }
+                });
+                flag.set(false);
+            });
+        } else {
+            {
+                let fut = b.prepare_with(&device, &queue, &*resident, stage, None, cards, sel, car.as_deref(), size);
+                let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+                let _ = std::pin::pin!(fut).poll(&mut cx);
+            }
+            self.menu.put_backdrop(b);
+        }
+    }
+}
+
 impl DisplayHost for MenuHost {
     fn sleep_ms(&mut self, _: u32) {}
 
@@ -71,6 +116,16 @@ impl DisplayHost for MenuHost {
     fn update(&mut self, ticks: u32) {
         self.pad_keys();
         self.menu.menu.update(f64::from(ticks) / 60.0);
+        if let Some(l) = &self.link {
+            if l.wanted() {
+                l.resend();
+            }
+            let sounds = self.menu.menu.take_sounds();
+            if !sounds.is_empty() {
+                l.play(&sounds);
+            }
+        }
+        self.backdrop_step();
         if self.picked.is_none() {
             self.picked = self.menu.menu.selection();
         }
@@ -83,7 +138,10 @@ impl DisplayHost for MenuHost {
         self.frames += 1;
         let m = &mut self.menu;
         let size = self.renderer.size();
-        self.renderer.render_with(|d, q, view| m.draw(d, q, view, size, 0.0));
+        let now = now_ms();
+        let dt = ((now - self.last_ms) / 1e3).clamp(0.0, 0.1) as f32;
+        self.last_ms = now;
+        self.renderer.render_with(|d, q, view| m.draw(d, q, view, size, dt));
     }
 }
 
@@ -95,7 +153,7 @@ thread_local! {
 /// settings text of the page, `lang` the `LANG` number of the original (1 English, 2 French...), `setting` a display-rate override ("" = the settings').
 /// Returns when the menu is on screen; the race starts later from the menu and ends with a `started` message.
 #[wasm_bindgen]
-pub async fn lap_menu_start(canvas: OffscreenCanvas, files: Array, bc: bool, setting: String, backend: String, lang: u32, settings: String, profile: String) -> Result<String, JsError> {
+pub async fn lap_menu_start(canvas: OffscreenCanvas, files: Array, bc: bool, setting: String, backend: String, lang: u32, settings: String, profile: String, tune: String) -> Result<String, JsError> {
     hook();
     let t0 = now_ms();
     let fail = |e: String| JsError::new(&e);
@@ -107,6 +165,7 @@ pub async fn lap_menu_start(canvas: OffscreenCanvas, files: Array, bc: bool, set
     }
     let mut resident = BlobArk::open(find(&files, "resident.ark").map_err(fail)?).map_err(fail)?;
     resident.scan_prefixes().ok_or_else(|| fail("resident.ark: prefix scan failed".into()))?;
+    let resident = Rc::new(resident);
     let renderer = gpu(canvas, bc, &backend).await?;
     say("stage", &format!("menu gpu: {:?}", renderer.adapter_info));
     let mhz = measure_refresh_mhz().await;
@@ -118,13 +177,23 @@ pub async fn lap_menu_start(canvas: OffscreenCanvas, files: Array, bc: bool, set
     let rate = if setting.is_empty() { stored.display.rate } else { ss_display::RateSetting::parse(&setting).map_err(fail)? };
     let env = ss_settings::Env { caps: web_caps(mhz), ..Default::default() };
     let lang = ss_frontend::screens::Language::from_lang(lang);
-    let mut menu = MenuLayer::with_tracks(renderer.device(), renderer.format(), &resident, lang, stored, env, Box::new(storage), &|t| levels.contains(&t)).map_err(fail)?;
+    let mut menu = MenuLayer::with_tracks(renderer.device(), renderer.format(), &*resident, lang, stored, env, Box::new(storage), &|t| levels.contains(&t)).map_err(fail)?;
+    if !tune.split('&').any(|kv| kv == "fe3d=0") {
+        match menu.attach_backdrop(&*resident, std::path::PathBuf::new(), renderer.format()) {
+            Ok(()) => say("stage", "fe3d: backdrop attached"),
+            Err(e) => say("stage", &format!("fe3d: {e}")),
+        }
+    }
     let store = PostStorage(RefCell::new((!profile.is_empty()).then_some(profile)), "profile");
-    match menu.attach_career(&resident, Box::new(store), None) {
+    match menu.attach_career(&*resident, Box::new(store), None) {
         Ok(w) => w.iter().for_each(|w| say("stage", &format!("profile: {w}"))),
         Err(e) => say("stage", &format!("no career: {e}")),
     }
-    let host = MenuHost { menu, renderer, resident, files, rate, pads: Vec::new(), prev: Pad::default(), picked: None, frames: 0 };
+    let link = crate::audio::Link::get();
+    if let Some(l) = &link {
+        l.send_events(&*resident);
+    }
+    let host = MenuHost { menu, renderer, resident, files, rate, pads: Vec::new(), prev: Pad::default(), picked: None, frames: 0, tune, loading: Rc::default(), last_ms: now_ms(), link };
     let mut lp = Loop { caps: web_caps(mhz), dloop: DisplayLoop::default(), pacer: None, due: 0.0, last: None, frames: 0, host };
     let plan = lp.apply(rate);
     MENU.with(|m| *m.borrow_mut() = Some(lp));
@@ -176,8 +245,9 @@ async fn start_race(h: MenuHost) {
         let stream = BlobArk::open(find(&h.files, &format!("{}.stream.ark", sel.track))?)?;
         let t1 = now_ms();
         say("stage", &format!("race {} {}: tables {:.0} ms", sel.track, sel.car, t1 - t0));
-        let options = Options { level: sel.track, car: sel.car, race: true, ..Options::default() };
-        launch(h.renderer, [&h.resident, &main, &statics, &stream], &options, h.rate, [t0, t1, t1]).await.map_err(|e| format!("{e:?}"))
+        let mut options = Options { level: sel.track, car: sel.car, race: true, ..Options::default() };
+        super::lap::tune(&mut options, &h.tune);
+        launch(h.renderer, [&*h.resident, &main, &statics, &stream], &options, h.rate, [t0, t1, t1]).await.map_err(|e| format!("{e:?}"))
     }
     .await;
     let m = js_sys::Object::new();

@@ -22,7 +22,7 @@
 </div>
 <canvas id="c" width="1280" height="720"></canvas>
 <pre id="stats"></pre>
-<pre id="log">Query: ?level=downtown&bc=0|1&rate=original|match|uncapped|&lt;Hz&gt;&size=1280x720&backend=auto|webgpu|gl&touch=1 (force the overlay). Keys: arrows/WASD, Space, R rewind, T respawn.</pre>
+<pre id="log">Query: ?level=downtown&bc=0|1&rate=original|match|uncapped|&lt;Hz&gt;&size=1280x720&backend=auto|webgpu|gl&touch=1 (force the overlay) &flying=1 &ai=N &drive=1 &laps=N &intro=1. Keys: arrows/WASD, Space, R rewind, T respawn.</pre>
 <script type="module" src="audio.js"></script> <!-- audio -->
 <script type="module">
 import init, { lap_key, lap_pads_open, lap_pads_poll, touch_start, touch_reload_settings, settings_load, settings_save, profile_load, profile_save } from "./pkg/ss_web.js";
@@ -68,6 +68,7 @@ if (!fixed) {
   watchDpr();
 }
 $("c").title = `${lap.size[0]}x${lap.size[1]} @${devicePixelRatio}x`;
+const tune = ["flying", "intro", "laps", "ai", "drive", "car"].filter((k) => q.has(k)).map((k) => `${k}=${q.get(k)}`).join("&");
 const useMenu = q.get("menu") === "1";
 const LEVELS = ["downtown", "docks", "airport_test_03", "powerplant", "graveyard"];
 // The level of a multi-file pick: the one whose <level>.static.ark is among the files.
@@ -115,8 +116,8 @@ async function run(files, level, menu = useMenu) {
   const off = $("c").transferControlToOffscreen();
   sent = true;
   setInterval(() => worker.postMessage({ type: "stats" }), 1000);
-  if (menu) worker.postMessage({ type: "menu_start", canvas: off, files: files.filter(Boolean), bc: q.get("bc") !== "0", rate: q.get("rate") || "", backend: q.get("backend") || "auto", lang: +(q.get("lang") || 1), settings: settings_load(), profile: profile_load() }, [off]);
-  else worker.postMessage({ type: "start", canvas: off, files, level, bc: q.get("bc") !== "0", rate: q.get("rate") || "original", backend: q.get("backend") || "auto" }, [off]);
+  if (menu) worker.postMessage({ type: "menu_start", canvas: off, files: files.filter(Boolean), bc: q.get("bc") !== "0", rate: q.get("rate") || "", backend: q.get("backend") || "auto", lang: +(q.get("lang") || 1), settings: settings_load(), profile: profile_load(), tune }, [off]);
+  else worker.postMessage({ type: "start", canvas: off, files, level, bc: q.get("bc") !== "0", rate: q.get("rate") || "original", backend: q.get("backend") || "auto", tune }, [off]);
   reshape();
   const frame = () => { const pads = lap_pads_poll(); worker.postMessage({ type: "input", pads }, [pads.buffer]); requestAnimationFrame(frame); };
   requestAnimationFrame(frame);

@@ -6,10 +6,10 @@ self.onmessage = async ({ data: m }) => {
   try {
     await ready;
     if (m.type === "start") {
-      const stats = await lap_start(m.canvas, m.files, m.level, m.bc, m.rate, m.backend);
+      const stats = await lap_start(m.canvas, m.files, m.level, m.bc, m.rate, m.backend, m.tune);
       self.postMessage({ type: "started", stats });
     } else if (m.type === "menu_start") {
-      const summary = await lap_menu_start(m.canvas, m.files, m.bc, m.rate, m.backend, m.lang, m.settings, m.profile);
+      const summary = await lap_menu_start(m.canvas, m.files, m.bc, m.rate, m.backend, m.lang, m.settings, m.profile, m.tune);
       self.postMessage({ type: "menu", summary });
     } else if (m.type === "key") lap_menu_key(m.code, m.down);
     else if (m.type === "input") lap_input(m.pads);
