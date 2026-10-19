@@ -67,7 +67,6 @@ h2 { margin: 0; font-size: 18px; word-break: break-all; }
 .stat.act:hover, .stat.act:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); transform: translateY(-1px); }
 .stat.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
 .stat .tag { position: absolute; top: 6px; right: 8px; font-size: 10px; font-style: normal; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
-.stat.on .tag::before { content: "active · "; }
 .stat b { display: block; font-size: 18px; } .stat span { color: var(--muted); font-size: 12px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; } .kv dt { color: var(--muted); } .kv dd { margin: 0; word-break: break-all; font-family: var(--mono); font-size: 12.5px; }

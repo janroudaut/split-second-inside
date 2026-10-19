@@ -123,7 +123,7 @@ function buildStats(arks, kinds) {
 }
 function markStats() {
   const S = V.S;
-  for (const c of $("#stats").children) if (c._spec) { const on = Object.entries(c._spec).every(([k, v]) => S[k] === v); c.classList.toggle("on", on); const t = c.querySelector(".tag"); if (t) t.textContent = on ? "active · click to clear" : "filter"; }
+  for (const c of $("#stats").children) if (c._spec) { const on = Object.entries(c._spec).every(([k, v]) => S[k] === v); c.classList.toggle("on", on); }
 }
 
 /* ---- tree ---------------------------------------------------------------------------------------------------- */
