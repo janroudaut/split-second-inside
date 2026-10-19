@@ -746,3 +746,7 @@ Chronological. Format: *what happened → cause → fix*.
 625. **First Bink audio attempts failed (Y3)**: bits are LSB-first with a 2-bit skip at the block start, not MSB-first; the output then equals FFmpeg's `binkaudio_dct` to float rounding.
 626. **Wrong figures in the first `check_frontend_3d` draft (Y3)**: '29 movies' and 'all 63 .model' were guesses; measured 26 movies and 62 models.
 627. **`python3 -I` on an existing check failed (Y3)**: isolated mode hides the check's folder (`common` not importable); run checks without `-I`.
+628. **`audio_wav` mis-sliced FSB payloads (V1)**: `Fsb::sample_range` is already absolute in the file, not relative to the data block; every codec showed as Unknown. Sliced from the file directly.
+629. **Viewer blank page on first load (V1)**: the app started from an inline `<script>` that the viewer's own Content-Security-Policy blocks; moved to `boot.js`.
+630. **Viewer tab underline vanished, texture drawn as a 1 px line, header collapsed on mobile (V1)**: selection marker removed `aria-selected` from tabs (scoped to `.node`); canvas sized before attachment (fallback width and ResizeObserver); search form now wraps.
+631. **Annex edit lost silently (V1)**: a concurrent agent had changed the count text, so the first replace matched nothing; file re-read and count set again.
