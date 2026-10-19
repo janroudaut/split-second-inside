@@ -248,9 +248,9 @@ pub struct WheelPose {
 }
 
 /// `gbuffer_MotionID.x` of the lit materials: the lighting stage treats a zero flag byte as unlit (docs/40 section 4.2).
-const MOTION_ID: [[f32; 4]; 1] = [[1.0, 0.0, 0.0, 0.0]];
+pub(crate) const MOTION_ID: [[f32; 4]; 1] = [[1.0, 0.0, 0.0, 0.0]];
 /// `sslighting_reflectionConstants`: `x` is the `k` of the baked light packing `x / (x + k)`; a zero makes every packed value 1.
-const REFLECTION: [[f32; 4]; 1] = [[1.0, 1.0, 0.0, 0.0]];
+pub(crate) const REFLECTION: [[f32; 4]; 1] = [[1.0, 1.0, 0.0, 0.0]];
 
 /// Wheel poses from the car state: the ray start of the suspension lowered by its length (`0x8bd9e0` geometry, docs/36), the steering
 /// angle on the front pair, the rim travel of each wheel object (`+0x44`, metres: its rate is the rim speed) over the radius.
@@ -332,9 +332,9 @@ const LIGHT_BLOCK_SHADOW: &str = "0xff0e4b65";
 const LIGHT_BLOCK_SCATTER: &str = "0xf7902e33";
 const LIGHT_BLOCK_SHADOW_SCATTER: &str = "0x83866436";
 
-async fn load_lighting(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, r: &Rig, shadows: bool) -> Result<(LightPass, Rig), String> {
-    let e = find(a.resident.entries(), LIGHT_COMBOS).ok_or("no light combinations")?;
-    let c = ss_materials::cxf::Cxf::parse(a.resident.read(e).ok_or("light combinations unreadable")?).map_err(|e| e.to_string())?;
+pub(crate) async fn load_lighting(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, r: &Rig, shadows: bool) -> Result<(LightPass, Rig), String> {
+    let e = find(resident.entries(), LIGHT_COMBOS).ok_or("no light combinations")?;
+    let c = ss_materials::cxf::Cxf::parse(resident.read(e).ok_or("light combinations unreadable")?).map_err(|e| e.to_string())?;
     let scatter = std::env::var_os("SS_NO_LS").is_none();
     let wanted = match (shadows, scatter) {
         (true, true) => LIGHT_BLOCK_SHADOW_SCATTER,
@@ -391,7 +391,7 @@ impl Visual {
         };
         let shadows = std::env::var_os("SS_NO_SHADOW").is_none();
         let lighting = match &rig {
-            Some(r) => load_lighting(device, queue, a, r, shadows).await.map_err(|e| stats.first_error.get_or_insert(e)).ok(),
+            Some(r) => load_lighting(device, queue, a.resident, r, shadows).await.map_err(|e| stats.first_error.get_or_insert(e)).ok(),
             None => None,
         };
         stats.pipelines = level.pipeline_count();
@@ -659,16 +659,33 @@ pub struct Resolve {
     pipeline: wgpu::RenderPipeline,
     bind: wgpu::BindGroup,
     mode: wgpu::Buffer,
+    lum: Lum,
 }
 
 impl Resolve {
     pub fn new(device: &wgpu::Device, t: &Targets, format: wgpu::TextureFormat) -> Resolve {
-        let (pipeline, bind, mode) = resolve_pass(device, t, format, &Lum::new(device));
-        Resolve { pipeline, bind, mode }
+        let lum = Lum::new(device);
+        let (pipeline, bind, mode) = resolve_pass(device, t, format, &lum);
+        Resolve { pipeline, bind, mode, lum }
+    }
+
+    /// The lit picture: log-average exposure of the HDR target, then the tone mapping (mode 4 of the resolve shader).
+    pub fn draw_lit(&self, device: &wgpu::Device, queue: &wgpu::Queue, enc: &mut wgpu::CommandEncoder, t: &Targets, target: &wgpu::TextureView) {
+        self.lum.encode(device, enc, t);
+        self.pass(queue, enc, target, 4, EXPOSURE_KEY);
+    }
+
+    /// The lit picture at a fixed exposure `key` (a dark scene would otherwise be scaled up by the adaptive one).
+    pub fn draw_fixed(&self, queue: &wgpu::Queue, enc: &mut wgpu::CommandEncoder, target: &wgpu::TextureView, key: f32) {
+        self.pass(queue, enc, target, 6, key);
     }
 
     pub fn draw(&self, queue: &wgpu::Queue, enc: &mut wgpu::CommandEncoder, target: &wgpu::TextureView) {
-        queue.write_buffer(&self.mode, 0, &[5u32.to_le_bytes(), EXPOSURE_KEY.to_le_bytes()].concat());
+        self.pass(queue, enc, target, 5, EXPOSURE_KEY);
+    }
+
+    fn pass(&self, queue: &wgpu::Queue, enc: &mut wgpu::CommandEncoder, target: &wgpu::TextureView, mode: u32, key: f32) {
+        queue.write_buffer(&self.mode, 0, &[mode.to_le_bytes(), key.to_le_bytes()].concat());
         let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("resolve"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } })],

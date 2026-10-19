@@ -23,6 +23,10 @@ fn fs(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
             let c = max(textureLoad(hdr, p, 0).rgb, vec3<f32>(0.0)) * (mode.key / l);
             return vec4<f32>(pow(c * (vec3<f32>(1.0) + c) / (vec3<f32>(1.0) + c), vec3<f32>(1.0 / 2.2)), 1.0);
         }
+        case 6u: {
+            let c = max(textureLoad(hdr, p, 0).rgb, vec3<f32>(0.0)) * mode.key;
+            return vec4<f32>(pow(c * (vec3<f32>(1.0) + c) / (vec3<f32>(1.0) + c), vec3<f32>(1.0 / 2.2)), 1.0);
+        }
         case 5u: { return vec4<f32>(min(textureLoad(rt0, p, 0).rgb + max(textureLoad(hdr, p, 0).rgb, vec3<f32>(0.0)), vec3<f32>(1.0)), 1.0); }
         case 3u: { return vec4<f32>(vec3<f32>(textureLoad(rt0, p, 0).a), 1.0); }
         default: { return vec4<f32>(textureLoad(rt0, p, 0).rgb, 1.0); }

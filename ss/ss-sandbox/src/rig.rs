@@ -104,23 +104,28 @@ impl Rig {
     pub fn load(a: &Archives, level: &str, subtrack: char) -> Option<Rig> {
         let name = Rig::name_for(a, level, subtrack)?;
         let p = parse(&entry(a.main, &format!("lightrigs/{name}/{name}.params"))?);
-        let f = |g: &str, n: &str| get(&p, g, n).unwrap_or(0.0);
+        Some(Rig::from_params(name, &p))
+    }
+
+    /// The rig of a parsed `.params` file.
+    pub fn from_params(name: String, p: &Params) -> Rig {
+        let f = |g: &str, n: &str| get(p, g, n).unwrap_or(0.0);
         let rot = f("Lighting/sun", "rotation");
         let elev = f("Lighting/sun", "elevation");
-        let diffuse = std::array::from_fn(|i| colour(&p, "Lighting/sun/diffuse", &i.to_string()));
-        let amb = |g: &str| [colour(&p, g, "ambient"), colour(&p, g, "sky"), colour(&p, g, "ground")];
-        Some(Rig {
+        let diffuse = std::array::from_fn(|i| colour(p, "Lighting/sun/diffuse", &i.to_string()));
+        let amb = |g: &str| [colour(p, g, "ambient"), colour(p, g, "sky"), colour(p, g, "ground")];
+        Rig {
             light: LightRig {
                 travel: travel(rot, elev),
                 travel_spec: travel(rot + f("Lighting/sun", "rotation spec offset"), elev + f("Lighting/sun", "elevation spec offset")),
-                specular: colour(&p, "Lighting/sun", "specular"),
+                specular: colour(p, "Lighting/sun", "specular"),
                 diffuse,
                 unlit_scale: f("Lighting/Emissive", "Sky Emissive Scale"),
                 scatter: {
                     let g = "Lighting/ATV_LS";
-                    let tone = colour(&p, g, "Extinction Tone");
+                    let tone = colour(p, g, "Extinction Tone");
                     let ext = f(g, "Extinction Rate") * 0.001;
-                    let (to, from) = (colour(&p, g, "Inscattering Colour To"), colour(&p, g, "Inscattering Colour From"));
+                    let (to, from) = (colour(p, g, "Inscattering Colour To"), colour(p, g, "Inscattering Colour From"));
                     [
                         [1.0 - (1.0 - tone[0]) * ext, 1.0 - (1.0 - tone[1]) * ext, 1.0 - (1.0 - tone[2]) * ext, 1.0],
                         [f(g, "Inscattering Rate") * 0.001, f(g, "Inscattering Intensity"), f(g, "Inscattering Focus"), f(g, "Start Distance")],
@@ -133,23 +138,23 @@ impl Rig {
                 let g = "Lighting/sun shadow/single player";
                 ss_scene::shadow::ShadowRig { range: f(g, "range"), split_weight: f(g, "split weight"), fadeout: f(g, "fadeout range"), filter_scale: f(g, "filter scale") }
             },
-            post_file: text(&p, "Lighting/Params", "Post Process").unwrap_or_default(),
-            sky: text(&p, "Lighting/Sky", "Filename").unwrap_or_default(),
+            post_file: text(p, "Lighting/Params", "Post Process").unwrap_or_default(),
+            sky: text(p, "Lighting/Sky", "Filename").unwrap_or_default(),
             sky_rotation: f("Lighting/Sky", "Rotation"),
             sky_height: f("Lighting/Sky", "Height"),
             radiosity: {
-                let c = colour(&p, "Lighting/Radiosity", "Tweak Color");
+                let c = colour(p, "Lighting/Radiosity", "Tweak Color");
                 [c[0], c[1], c[2], f("Lighting/Radiosity", "Tweak")]
             },
             reflection: {
                 let (g, e) = ("Lighting/ReflectionMap", "Lighting/ReflectionMap/Emissive");
                 ReflectionRig {
-                    env: text(&p, "Lighting/ReflectionMap/Files", "Env").unwrap_or_default(),
-                    skydome: text(&p, "Lighting/ReflectionMap/Files", "Skydome").unwrap_or_default(),
-                    sun_light: text(&p, "Lighting/ReflectionMap/Files", "SunLight").unwrap_or_default(),
+                    env: text(p, "Lighting/ReflectionMap/Files", "Env").unwrap_or_default(),
+                    skydome: text(p, "Lighting/ReflectionMap/Files", "Skydome").unwrap_or_default(),
+                    sun_light: text(p, "Lighting/ReflectionMap/Files", "SunLight").unwrap_or_default(),
                     emissive_scale: f(e, "Emissive scale"),
                     contrib: [f(e, "Sun contrib"), f(e, "Lights contrib"), f(e, "Skydome contrib"), f(e, "Environment contrib")],
-                    sun_diffuse: colour(&p, &format!("{g}/Sun"), "Diffuse"),
+                    sun_diffuse: colour(p, &format!("{g}/Sun"), "Diffuse"),
                     sun_elevation: f(&format!("{g}/Sun"), "Elevation"),
                     sun_rotation: f(&format!("{g}/Sun"), "Rotation"),
                     sun_scale: f(&format!("{g}/Sun"), "Scale"),
@@ -158,9 +163,9 @@ impl Rig {
                 }
             },
             ambience_vehicle: amb("Lighting/ambience_vehicle"),
-            kicker: (colour(&p, "Lighting/kicker", "diffuse"), travel(f("Lighting/kicker", "rotation"), f("Lighting/kicker", "elevation"))),
+            kicker: (colour(p, "Lighting/kicker", "diffuse"), travel(f("Lighting/kicker", "rotation"), f("Lighting/kicker", "elevation"))),
             name,
-        })
+        }
     }
 }
 

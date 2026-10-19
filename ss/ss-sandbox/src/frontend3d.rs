@@ -7,6 +7,8 @@ use ss_assets::model::{Model, StreamLoc};
 use ss_assets::texture::Sxet;
 use ss_frontend::map::{mul, Layer, Mat, Model as MapModel, SwapKind};
 use ss_materials::Library;
+use crate::rig::Rig;
+use ss_scene::lighting::LightPass;
 use ss_scene::pipeline::ShaderCache;
 use ss_scene::{Camera, Scene, Targets, TextureLoader};
 use std::collections::HashMap;
@@ -103,7 +105,12 @@ pub struct Loader {
     lib: Library,
     shaders: ShaderCache,
     banks: BankCache,
+    /// The front-end light rig `lightrigs/timeofday_01` and the lighting stage; `None` draws the albedo.
+    light: Option<Rc<(LightPass, Rig)>>,
 }
+
+/// The light rig of the front-end: `0x4630f0` passes `timeofday_01` with the directory `UI/Frontend/Models`, which `lightrigs/<name>/<name>.params` follows.
+pub const RIG: &str = "ui/frontend/models/lightrigs/timeofday_01/timeofday_01.params";
 
 /// Texture banks read and parsed once (the shared bank is several megabytes and every instance opens it).
 #[derive(Default)]
@@ -117,7 +124,22 @@ impl BankCache {
 
 impl Loader {
     pub fn new(resident: &dyn ArkSource) -> Loader {
-        Loader { lib: Library::from_ark(resident), shaders: ShaderCache::default(), banks: BankCache::default() }
+        Loader { lib: Library::from_ark(resident), shaders: ShaderCache::default(), banks: BankCache::default(), light: None }
+    }
+
+    /// Builds the lighting stage from the front-end rig (skipped when `SS_FE_UNLIT` is set or the rig is missing).
+    pub async fn with_light(mut self, device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource) -> Loader {
+        if std::env::var_os("SS_FE_UNLIT").is_some() {
+            return self;
+        }
+        if let Some(d) = entry(resident, RIG) {
+            let rig = Rig::from_params("timeofday_01".into(), &ss_assets::params::parse(&d));
+            if std::env::var_os("SS_FE_TIME").is_some() {
+                eprintln!("{rig:#?}");
+            }
+            self.light = crate::visual::load_lighting(device, queue, resident, &rig, false).await.ok().map(Rc::new);
+        }
+        self
     }
 }
 
@@ -139,6 +161,7 @@ pub struct Layer3d {
     pub targets: Targets,
     resolve: crate::visual::Resolve,
     format: wgpu::TextureFormat,
+    light: Option<Rc<(LightPass, Rig)>>,
 }
 
 /// Pictures for the swapped surfaces: `(model file, texture name)` to RGBA and size; the closure is asked once per swap of the layer.
@@ -200,6 +223,14 @@ pub fn car_instance(layer: &Layer, car: &str) -> Option<Inst> {
     let ph = layer.placeholder("car")?;
     let model = MapModel { name: car.to_string(), file: car.to_string(), anim_axis: 0, anim_speed: 0.0, arc_angle: 0.0, oscillator: false, local: ss_frontend::map::IDENTITY, swaps: Vec::new(), children: Vec::new() };
     Some(Inst { model, world: ph.transform, card: None, base: format!("vehicles/frontend/bodies/{car}/{car}") })
+}
+
+/// `sslighting_reflectionConstants.x` of the front-end models, chosen by eye (1 whitens the floor, 20 gives the dark floor of the capture) **[?]**.
+const BAKED_K: f32 = 20.0;
+
+/// Fixed exposure of the lit front-end picture (`SS_FE_EXPOSURE`).
+fn exposure() -> f32 {
+    std::env::var("SS_FE_EXPOSURE").ok().and_then(|v| v.parse().ok()).unwrap_or(0.5)
 }
 
 /// World matrix of an item at animation time `t`.
@@ -269,6 +300,12 @@ impl Layer3d {
             let bank = Bank::open(resident, &mut loader.banks, file, true, over);
             let t_scene = std::time::Instant::now();
             let mut scene = Scene::new(device, queue);
+            if let Some(l) = &loader.light {
+                scene.set_engine_constant("gbuffer_MotionID", &crate::visual::MOTION_ID);
+                let k: f32 = std::env::var("SS_FE_K").ok().and_then(|v| v.parse().ok()).unwrap_or(BAKED_K);
+                scene.set_engine_constant("sslighting_reflectionConstants", &[[k, 1.0, 0.0, 0.0]]);
+                scene.set_engine_constant("sslighting_radiosityTweaks", &[l.1.radiosity]);
+            }
             scene.swap_shader_cache(&mut loader.shaders);
             let r = scene.add_model_textured(device, Some((queue, &bank)), &m, stream, &[&loader.lib], 1).await;
             scene.swap_shader_cache(&mut loader.shaders);
@@ -287,7 +324,7 @@ impl Layer3d {
         }
         let targets = Targets::new(device, size.0, size.1);
         let resolve = crate::visual::Resolve::new(device, &targets, format);
-        Layer3d { items, stats, targets, resolve, format }
+        Layer3d { items, stats, targets, resolve, format, light: loader.light.clone() }
     }
 
     /// Moves the cards to the slots of `new` (see [`instances`]); a card absent from `new` is hidden.
@@ -337,8 +374,17 @@ impl Layer3d {
         let mut enc = device.create_command_encoder(&Default::default());
         let scenes: Vec<(&Scene, &Camera)> = self.items.iter().filter(|i| !i.hidden).map(|i| (&i.scene, cam)).collect();
         Scene::render_gbuffer(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0]);
-        Scene::render_forward(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0], true);
-        self.resolve.draw(queue, &mut enc, view);
+        match &self.light {
+            Some(l) => {
+                l.0.encode(device, queue, &mut enc, &self.targets, cam, &l.1.light, None);
+                Scene::render_forward(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0], false);
+                self.resolve.draw_fixed(queue, &mut enc, view, exposure());
+            }
+            None => {
+                Scene::render_forward(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0], true);
+                self.resolve.draw(queue, &mut enc, view);
+            }
+        }
         queue.submit([enc.finish()]);
     }
 
@@ -480,7 +526,7 @@ pub async fn shot(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn Ark
     }
     let feed = card_feed(movies, menu.as_ref(), selected, frame);
     let t0 = std::time::Instant::now();
-    let mut loader = Loader::new(resident);
+    let mut loader = Loader::new(resident).with_light(device, queue, resident).await;
     let scene = Layer3d::load(device, queue, resident, &mut loader, &insts, size, wgpu::TextureFormat::Rgba8Unorm, &*feed).await;
     let load_s = t0.elapsed().as_secs_f32();
     let rgba = scene.render(device, queue, &cam, 0.0);
@@ -514,7 +560,7 @@ const CAMERA_MOVE_S: f32 = 1.0;
 /// gliding from the previous layer's viewpoint to the new one.
 pub struct Backdrop {
     map: ss_frontend::map::Map,
-    loader: Loader,
+    loader: Option<Loader>,
     layers: HashMap<String, Layer3d>,
     format: wgpu::TextureFormat,
     movies: std::path::PathBuf,
@@ -531,7 +577,7 @@ impl Backdrop {
     pub fn new(resident: &dyn ArkSource, movies: std::path::PathBuf, format: wgpu::TextureFormat) -> Result<Backdrop, String> {
         let xml = entry(resident, "ui/frontend/frontendmapv2.xml").ok_or("ui/frontend/frontendmapv2.xml is missing from resident.ark")?;
         let map = ss_frontend::map::Map::parse(&String::from_utf8_lossy(&xml))?;
-        Ok(Backdrop { map, loader: Loader::new(resident), layers: HashMap::new(), format, movies, active: None, from: None, to: None, blend: 1.0, clock: 0.0, selected: 0, log: Vec::new() })
+        Ok(Backdrop { map, loader: Some(Loader::new(resident)), layers: HashMap::new(), format, movies, active: None, from: None, to: None, blend: 1.0, clock: 0.0, selected: 0, log: Vec::new() })
     }
 
     /// Makes the layer of `stage` the active one, loading it when it is new (`size`: the window), and moves the cards to the menu's selection.
@@ -551,7 +597,13 @@ impl Backdrop {
                 let dir = self.movies.clone();
                 let mv = move |p: &str| std::fs::read(dir.join(p)).ok();
                 let feed = card_feed(&mv, Some(menu), self.selected, 0);
-                let loaded = Layer3d::load(device, queue, resident, &mut self.loader, &insts, size, self.format, &*feed).await;
+                let mut loader = match self.loader.take() {
+                    Some(l) if self.layers.is_empty() => l.with_light(device, queue, resident).await,
+                    Some(l) => l,
+                    None => return,
+                };
+                let loaded = Layer3d::load(device, queue, resident, &mut loader, &insts, size, self.format, &*feed).await;
+                self.loader = Some(loader);
                 self.log.push(format!("layer {name}: {} models, {} draws, {} missing textures, {:.1} s", loaded.stats.models, loaded.stats.draws, loaded.stats.missing_textures, t0.elapsed().as_secs_f32()));
                 self.layers.insert(name.to_string(), loaded);
             }
