@@ -6,5 +6,6 @@ pub mod pose;
 pub mod library;
 pub mod runner;
 pub mod trigger;
+pub mod decision;
 pub mod bodies;
 pub mod effects;

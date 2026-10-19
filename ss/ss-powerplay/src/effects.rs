@@ -1,5 +1,6 @@
 //! The powerplay system as the game loop sees it: triggers, timelines, keyframed bodies and areas of effect, stepped once per fixed tick.
 use crate::bodies::{self, Area, Link};
+use crate::decision::Decider;
 use crate::library::Library;
 use crate::pose;
 use crate::runner::{Event, Piece, Runner, STEP};
@@ -13,12 +14,15 @@ pub struct Output {
     pub fired: Vec<Fired>,
     pub events: Vec<Event>,
     pub pieces: Vec<Piece>,
+    /// Power the requests of this tick cost (`docs/46` section 5.3); the caller takes it off the driver's bar.
+    pub spent: f32,
 }
 
 pub struct Powerplays {
     pub lib: Arc<Library>,
     pub runner: Runner,
     pub triggers: Triggers,
+    pub decider: Decider,
     links: HashMap<(usize, String, usize), Vec<Link>>,
     areas: HashMap<String, Area>,
     /// `(tick, area event id)` of areas whose delay has not elapsed.
@@ -29,16 +33,20 @@ pub struct Powerplays {
 impl Powerplays {
     pub fn new(lib: Arc<Library>) -> Powerplays {
         let areas = lib.parts.areas.iter().filter_map(|a| Some((a.event_name.split(',').nth(2)?.to_owned(), Area::from_data(a)?))).collect();
-        Powerplays { runner: Runner::new(lib.clone()), triggers: Triggers::new(&lib), lib, links: HashMap::new(), areas, pending: Vec::new(), instance_trigger: HashMap::new() }
+        Powerplays { runner: Runner::new(lib.clone()), triggers: Triggers::new(&lib), decider: Decider::default(), lib, links: HashMap::new(), areas, pending: Vec::new(), instance_trigger: HashMap::new() }
     }
 
     /// One fixed step. `dynamic` are the bodies the areas of effect may push.
     pub fn step(&mut self, world: &mut World, vehicles: &[Vehicle], dynamic: &[BodyId]) -> Output {
         let mut out = Output::default();
-        for v in vehicles {
-            for f in self.triggers.evaluate(&self.lib, &mut self.runner, v) {
-                self.instance_trigger.insert(f.instance, f.trigger);
-                out.fired.push(f);
+        let (requests, spent) = self.decider.step(&self.lib, &self.triggers, &self.runner, vehicles, STEP as f32);
+        out.spent = spent;
+        for r in requests {
+            let only: Vec<u32> = self.lib.triggers[r.trigger].timelines.iter().map(|x| x.id_crc).collect();
+            if let Some(instance) = self.runner.start(r.def, &only) {
+                self.decider.started(&self.lib, &r, instance);
+                self.instance_trigger.insert(instance, r.trigger);
+                out.fired.push(Fired { trigger: r.trigger, def: r.def, instance });
             }
         }
         let (events, pieces) = self.runner.tick();

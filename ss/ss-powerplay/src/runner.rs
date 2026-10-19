@@ -79,6 +79,11 @@ impl Runner {
         self.ticks as f64 * STEP
     }
 
+    /// An instance has a timeline that has not finished.
+    pub fn running(&self, instance: usize) -> bool {
+        self.instances.get(instance).is_some_and(|i| !i.players.is_empty())
+    }
+
     pub fn instances(&self) -> usize {
         self.instances.len()
     }

@@ -121,7 +121,9 @@ impl Layer {
             draws.insert(path, Draw { scene, bones, model: ss_scene::scene::IDENTITY, visible: false });
         }
         let w = lib.defs[def].world[3];
-        Ok(Layer { pp: Powerplays::new(lib), draws, def, site: w, started: false, missing_models: missing, audio: Vec::new(), fx: if crate::fx::Fx::from_env() { crate::fx::PpFx::new(a, crate::fx::light_of(a, level, subtrack)) } else { None } })
+        let mut pp = Powerplays::new(lib);
+        pp.decider.switches.always_triggerable = true;
+        Ok(Layer { pp, draws, def, site: w, started: false, missing_models: missing, audio: Vec::new(), fx: if crate::fx::Fx::from_env() { crate::fx::PpFx::new(a, crate::fx::light_of(a, level, subtrack)) } else { None } })
     }
 
     pub fn draws_len(&self) -> usize {
@@ -167,11 +169,10 @@ impl Layer {
         self.draws.values().filter(|d| d.visible).map(move |d| (&d.scene, cam))
     }
 
-    /// The player's car as the trigger rules see it: the button held and enough power (the race has no power bar yet, docs/46 section 6).
+    /// The player's car as the decision sees it. Stand-ins: the race has no power bar and no trigger buttons yet, so the bar is full and both buttons are held;
+    /// `Layer::load` also sets `always_triggerable` because the slice has no rival to be a victim.
     pub fn player_vehicle(t: &crate::sim::Tick) -> Vehicle {
-        let [x, y, z, w] = t.rot;
-        let forward = [2.0 * (x * z + y * w), 2.0 * (y * z - x * w), 1.0 - 2.0 * (x * x + y * y)];
-        Vehicle { position: [t.origin.x, t.origin.y, t.origin.z], forward, speed: t.report.speed_mph, player: true, last_lap: false, power: 3, button: true }
+        Vehicle { index: 0, position: [t.origin.x, t.origin.y, t.origin.z], player: true, power: 100.0, l1: true, l2: true }
     }
 
     /// A camera 45 m from the site looking at it, for inspecting the powerplay (offscreen frames).
