@@ -849,3 +849,10 @@ Chronological. Format: *what happened → cause → fix*.
 727. **`r0108 -> .stream` at 4,220 / 4,246 (V6)**: models without buffers counted as external; condition `r["buffers"]`.
 728. **A glob test returning 0 hits was not a bug (V6)**: the glob matches the whole path (`*muscle_14*`, not `muscle_14*`).
 729. **Hex panel rule `#panel.fill > div` stretched every div (V6)**: status bar and group title included; replaced by `#panel.fill > * { flex: none }` plus `.hexwrap` and `.fillbox` as `flex: 1 1 0`. Double scrollbar came from the dump's `max-height: 68vh` nested in the main pane scroll.
+730. **Hex dump rows of variable height (V6, found by user)**: annotations were stacked inside the margin cell of a table row; the dump is now absolute 20 px `div` rows with a separate annotation layer (V7, 30 measurements, one height 20.0 px).
+731. **CSS class `.sc` collision (V7)**: current-section rows took the inspector cell height (24 px); renamed `secin` / `sec0`.
+732. **Flex rule lost in a CSS cleanup (V7)**: `#panel.fill > .hexwrap, .fillbox` removed, the dump took the whole file height (46,488 DOM rows) and pushed the inspector off screen; rewritten for `.hexbody`.
+733. **`aria-checked` written as an empty attribute for `true` (V7)**: `h()` makes switches look off; values passed as strings.
+734. **Hex inspector read only the selected bytes (V7)**: a click on one byte gave `u16` as a dash; it now reads 64 bytes from the cursor.
+735. **SXET section check compared the count of one SXET with the `nt` of another (V7)**: corrected.
+736. **Fractional row translation gave 19.99997 px heights (V7)**: rounded to the pixel.
