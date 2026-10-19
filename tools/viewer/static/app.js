@@ -1,7 +1,7 @@
 "use strict";
 /* Split/Second data viewer: shell (routing, tree, search, hex, info). Previews live in previews.js. */
 const V = {
-  S: { ark: "", i: -1, tab: "", off: 0, sel: "", q: "", kind: "", grade: "", anon: "", scope: "", frames: "", view: "", mode: "", by: "", grp: "", mf: "", sz: "", tree: "" },
+  S: { ark: "", i: -1, tab: "", off: 0, sel: "", q: "", kind: "", grade: "", anon: "", scope: "", frames: "", view: "", mode: "", by: "", grp: "", mf: "", sz: "", tree: "", w: "", hf: "", bm: "" },
   meta: null, archives: [], previews: {}, dirEls: {}, listCtx: [], seq: 0,
 };
 const $ = (s, r = document) => r.querySelector(s);
@@ -57,7 +57,7 @@ V.copy = async text => {
 /* ---- routing: the hash is the whole state -------------------------------------------------------------------- */
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
-  const S = { ark: "", i: -1, tab: "", off: 0, sel: "", q: "", kind: "", grade: "", anon: "", scope: "", frames: "", view: "", mode: "", by: "", grp: "", mf: "", sz: "", tree: "" };
+  const S = { ark: "", i: -1, tab: "", off: 0, sel: "", q: "", kind: "", grade: "", anon: "", scope: "", frames: "", view: "", mode: "", by: "", grp: "", mf: "", sz: "", tree: "", w: "", hf: "", bm: "" };
   for (const k of Object.keys(S)) if (p.has(k)) S[k] = p.get(k);
   S.i = p.has("i") ? parseInt(p.get("i"), 10) : -1;
   S.off = p.has("off") ? parseInt(p.get("off"), 10) || 0 : 0;
@@ -472,7 +472,7 @@ async function showEntry() {
   V.cleanup?.(); V.cleanup = null;
   panel.textContent = "";
   try {
-    if (tab === "hex") await renderHex(panel, m, token);
+    if (tab === "hex") await V.renderHex(panel, m, token);
     else if (tab === "info") renderInfo(panel, m);
     else if (tab === "refs") await renderRefs(panel, m, token);
     else await renderPreview(panel, m, token);
@@ -530,7 +530,7 @@ function renderInfo(panel, m) {
     panel.append(h("div", { class: "card" }, h("h3", { text: "Decoded fields" }), t));
   }
 }
-const fieldValue = f => f.t === "magic4" || f.t === "str" ? `'${f.value}'` : f.t === "hash" || f.t === "flags" ? "0x" + hex(f.value, f.len * 2) : String(f.value);
+V.fieldValue = f => f.t === "magic4" || f.t === "str" ? `'${f.value}'` : f.t === "hash" || f.t === "flags" ? "0x" + hex(f.value, f.len * 2) : String(f.value);
 /* value of a decoded field in the forms its declared type allows: primary text, then grey secondary forms that copy on click */
 function fieldCell(f, m) {
   const w = f.len * 2, forms = [];
@@ -618,174 +618,6 @@ async function refsStrip(panel, m, token) {
     h("a", { href: V.href({ ark: m.ark, i: m.i, tab: "refs" }), text: `All ${(r.out_total + r.in_total + r.also_total).toLocaleString()} references` })));
 }
 
-/* ---- hex ----------------------------------------------------------------------------------------------------- */
-async function renderHex(panel, m, token) {
-  const S = V.S, total = m.size;
-  let off = Math.max(0, Math.min(S.off - (S.off % 16), Math.max(0, total - 1)));
-  const sel = S.sel ? S.sel.split("-").map(Number) : null;
-  if (sel && (sel[0] < off || sel[0] >= off + PAGE)) off = sel[0] - (sel[0] % PAGE);
-  const len = Math.min(PAGE, total - off);
-  const fields = (m.fields || []).map((f, k) => Object.assign({ c: k % 6 }, f));
-  const tool = h("div", { class: "tool" });
-  const goInput = h("input", { type: "text", id: "goto", size: "12", placeholder: "offset (0x…)", "aria-label": "Go to offset" });
-  const jump = () => {
-    const v = goInput.value.trim(); if (!v) return;
-    const n = v.toLowerCase().startsWith("0x") ? parseInt(v, 16) : /^[0-9]+$/.test(v) ? parseInt(v, 10) : parseInt(v, 16);
-    if (!Number.isFinite(n) || n < 0 || n >= Math.max(total, 1)) { toast("Offset out of range"); return; }
-    V.go({ off: n - (n % PAGE), sel: `${n}-${n + 1}` });
-  };
-  goInput.addEventListener("keydown", e => { if (e.key === "Enter") jump(); e.stopPropagation(); });
-  const pageBtn = (label, to, dis) => h("button", { class: "btn", disabled: dis, "aria-label": label, onclick: () => V.go({ off: to, sel: "" }) }, label);
-  tool.append(pageBtn("«", 0, off === 0), pageBtn("‹", Math.max(0, off - PAGE), off === 0), h("span", { class: "muted", text: `0x${hex(off)} – 0x${hex(off + len)} of 0x${hex(total)}` }),
-    pageBtn("›", off + PAGE, off + PAGE >= total), pageBtn("»", total - ((total - 1) % PAGE) - 1, off + PAGE >= total), goInput, h("button", { class: "btn", onclick: jump }, "Go"));
-  panel.append(tool);
-  if (total === 0) { panel.append(h("p", { class: "muted", text: "Empty entry." })); return; }
-  panel.append(h("div", { class: "loading", id: "hload", text: "Reading…" }));
-  const buf = new Uint8Array(await V.api("/api/raw", { ark: m.ark, i: m.i, off, len }, "buf"));
-  if (!V.alive(token)) return;
-  $("#hload")?.remove();
-  const fmap = new Int16Array(buf.length).fill(-1), gmap = new Int16Array(buf.length).fill(-1), groups = m.groups || [];
-  groups.forEach((g, k) => { for (let j = Math.max(g.off, off); j < Math.min(g.off + g.len, off + buf.length); j++) gmap[j - off] = k; });
-  fields.forEach((f, k) => { for (let j = Math.max(f.off, off); j < Math.min(f.off + f.len, off + buf.length); j++) fmap[j - off] = k; });
-  const tbl = h("table", { class: "hex", "aria-label": "Hexadecimal dump" }), body = h("tbody");
-  for (let r = 0; r < buf.length; r += 16) {
-    const tr = h("tr", {}, h("td", { class: "off", text: hex(off + r) }));
-    for (let c = 0; c < 16; c++) {
-      if (c === 8) tr.append(h("td", { class: "gap" }));
-      const j = r + c;
-      tr.append(j < buf.length ? h("td", { class: "b" + (buf[j] === 0 ? " z" : "") + (fmap[j] >= 0 ? " f" + fields[fmap[j]].c : "") + (gmap[j] >= 0 ? " g" + (gmap[j] & 1) + (groups[gmap[j]].off === off + j ? " gs" : "") : ""), "data-o": off + j, text: hex(buf[j], 2) }) : h("td"));
-    }
-    let asc = "";
-    for (let c = 0; c < 16 && r + c < buf.length; c++) { const v = buf[r + c]; asc += v >= 32 && v < 127 ? String.fromCharCode(v) : "."; }
-    tr.append(h("td", { class: "asc" }, ...[...asc].map((ch, c) => h("span", { class: "a" + (buf[r + c] === 0 ? " z" : "") + (fmap[r + c] >= 0 ? " f" + fields[fmap[r + c]].c : ""), "data-o": off + r + c, text: ch }))));
-    tr.append(h("td", { class: "marg" }, ...fields.map((f, k) => [f, k]).filter(([f]) => f.off >= off + r && f.off < off + r + 16).map(([f, k]) =>
-      h("span", { class: "mf f" + f.c, "data-k": k, title: `0x${f.off.toString(16)}, ${f.len} bytes`, text: `${f.label} · ${f.t || "raw"} = ${fieldValue(f)}` }))));
-    body.append(tr);
-  }
-  tbl.append(body);
-  const wrap = h("div", { class: "hexwrap", tabindex: "0", role: "group", "aria-label": "Hexadecimal dump: arrow keys move the byte cursor, Shift extends, Home and End jump in the row, Ctrl+Home and Ctrl+End to the file ends, Escape clears" }, tbl);
-  const DEFS = [["off", "Offset", 150], ["len", "Size", 70], ["u8", "u8", 52], ["i8", "i8", 52, 1], ["u16", "u16", 64], ["i16", "i16", 64, 1], ["u32", "u32", 104], ["i32", "i32", 104, 1], ["f32", "f32", 92], ["chr", "ASCII", 56, 1]];
-  const vals = {}, selRow = h("div", { class: "selrow" }), selField = h("div", { class: "selfield muted" });
-  DEFS.forEach(([k, label, w, sec]) => { const v = h("span", { class: "val" }); vals[k] = v; selRow.append(h("div", { class: "sc" + (sec ? " sec" : ""), style: `width:${w}px` }, h("small", { text: label }), v)); });
-  const selAct = h("div", { class: "selact" });
-  const info = h("div", { class: "selinfo", "aria-live": "polite" }, h("div", { class: "selvals" }, selRow, selField), selAct);
-  panel.append(wrap);
-  // legend: the fields that touch this page
-  const here = fields.filter(f => f.off < off + buf.length && f.off + f.len > off);
-  if (here.length) {
-    const lg = h("div", { class: "legend", role: "group", "aria-label": "Decoded fields on this page" });
-    here.slice(0, 60).forEach(f => lg.append(h("button", { class: "f" + f.c, title: `0x${f.off.toString(16)}, ${f.len} bytes`, onclick: () => setSel(f.off, f.off + f.len, true) }, `${f.label} = ${fieldValue(f)}`)));
-    if (here.length > 60) lg.append(h("span", { class: "muted", text: `+${here.length - 60} more in the Info tab` }));
-    panel.append(lg);
-  } else if (m.fields?.length) panel.append(h("p", { class: "muted", text: `${m.fields.length} decoded fields are on other pages (Info tab).` }));
-  const grpInfo = h("div", { class: "grpinfo muted", "aria-live": "polite" });
-  panel.insertBefore(grpInfo, wrap);
-  panel.append(info);
-  if (wrap.scrollWidth > wrap.clientWidth + 1) wrap.classList.add("autohide");
-  const cells = new Map(); wrap.querySelectorAll("[data-o]").forEach(e => { const o = +e.dataset.o; (cells.get(o) || cells.set(o, []).get(o)).push(e); });
-  let a = -1, b = -1, anchor = -1;
-  const f32s = v => !Number.isFinite(v) ? String(v) : v === 0 ? "0" : Math.abs(v) < 1e-4 || Math.abs(v) >= 1e7 ? v.toExponential(2) : String(+v.toPrecision(5));
-  const asc = x => x >= 32 && x < 127 ? String.fromCharCode(x) : ".";
-  function paint() {
-    wrap.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
-    selAct.textContent = "";
-    if (a < 0) {
-      for (const k in vals) { vals[k].textContent = "–"; vals[k].title = ""; }
-      selField.textContent = "Click a byte, or Tab to the dump and use the arrow keys (Shift extends, Esc clears).";
-      return;
-    }
-    for (let o = a; o < b; o++) cells.get(o)?.forEach(e => e.classList.add("sel"));
-    const s = a - off, n = Math.min(b, off + buf.length) - a, sl = buf.subarray(s, s + n);
-    const dv = new DataView(buf.buffer, buf.byteOffset + s, Math.min(4, buf.length - s));
-    const rd = (min, fn) => dv.byteLength >= min ? String(fn()) : "–";
-    const set = (k, v, full) => { vals[k].textContent = v; vals[k].title = full || v; };
-    set("off", `0x${hex(a, 8)} · ${a}`); set("len", `${b - a} B`);
-    set("u8", rd(1, () => dv.getUint8(0))); set("i8", rd(1, () => dv.getInt8(0)));
-    set("u16", rd(2, () => dv.getUint16(0, true))); set("i16", rd(2, () => dv.getInt16(0, true)));
-    set("u32", rd(4, () => dv.getUint32(0, true)), rd(4, () => "0x" + hex(dv.getUint32(0, true)))); set("i32", rd(4, () => dv.getInt32(0, true)));
-    set("f32", rd(4, () => f32s(dv.getFloat32(0, true))), rd(4, () => dv.getFloat32(0, true))); set("chr", n ? asc(sl[0]) : "–");
-    selRow.title = DEFS.map(([k, l]) => `${l} ${vals[k].title}`).join(" · ");
-    const f = fields.find(x => a >= x.off && a < x.off + x.len);
-    selField.textContent = f ? `${f.label} · ${f.t || "raw"} = ${fieldValue(f)} (0x${f.off.toString(16)}, ${f.len} B)` : "";
-    selAct.append(h("button", { class: "btn", title: "Copy the selected bytes as hex", onclick: () => V.copy([...sl].map(x => hex(x, 2)).join(" ")) }, "Hex"),
-      h("button", { class: "btn", title: "Copy the selected bytes as text", onclick: () => V.copy([...sl].map(asc).join("")) }, "Text"),
-      h("button", { class: "btn", title: "Copy the link to this selection", onclick: () => V.copy(location.href) }, "Link"));
-  }
-  function setSel(x, y, scroll, push = true) {
-    a = x; b = y; paint();
-    if (scroll) cells.get(x)?.[0]?.scrollIntoView({ block: "center" });
-    history.replaceState(null, "", writeHash(Object.assign({}, V.S, { sel: `${x}-${y}`, off })));
-    V.S.sel = `${x}-${y}`;
-  }
-  /* cross highlight: a byte lights its field and the margin label, a label lights its bytes; the group under the pointer is titled above the dump */
-  const hl = (k, on) => {
-    wrap.querySelectorAll(".hl").forEach(e => e.classList.remove("hl"));
-    if (!on || k < 0) return;
-    const f = fields[k];
-    for (let o = f.off; o < f.off + f.len; o++) cells.get(o)?.forEach(e => e.classList.add("hl"));
-    wrap.querySelectorAll(`.mf[data-k="${k}"]`).forEach(e => e.classList.add("hl"));
-  };
-  const grpTitle = o => {
-    const g = groups.findIndex(x => o >= x.off && o < x.off + x.len);
-    grpInfo.textContent = g < 0 ? (groups.length ? `${groups.length} group${groups.length === 1 ? "" : "s"}: n / p to step` : "") : `${groups[g].title} · 0x${groups[g].off.toString(16)}–0x${(groups[g].off + groups[g].len).toString(16)} (n / p: next, previous)`;
-    return g;
-  };
-  wrap.addEventListener("pointerover", e => {
-    const mf = e.target.closest(".mf"), t = e.target.closest("[data-o]");
-    if (mf) hl(+mf.dataset.k, true);
-    else if (t) { const o = +t.dataset.o; hl(fmap[o - off] ?? -1, true); grpTitle(o); } else hl(-1, false);
-  });
-  wrap.addEventListener("pointerleave", () => hl(-1, false));
-  if (groups.length) {
-    const cur = () => Math.max(0, groups.findIndex(x => V.S.sel && +V.S.sel.split("-")[0] >= x.off && +V.S.sel.split("-")[0] < x.off + x.len));
-    V.groupStep = d => { const k = Math.max(0, Math.min(groups.length - 1, (V.S.sel ? cur() : d > 0 ? -1 : groups.length) + d)); V.go({ off: groups[k].off - (groups[k].off % PAGE), sel: `${groups[k].off}-${groups[k].off + 4}` }, true); };
-    grpTitle(sel ? sel[0] : -1);
-  } else V.groupStep = null;
-  const narrow = () => matchMedia("(max-width: 800px)").matches, shown = () => narrow() ? document.body.classList.contains("showmarg") : !document.body.classList.contains("nomarg");
-  const margin = h("button", { class: "btn", "aria-pressed": shown(), onclick: e => { document.body.classList.toggle(narrow() ? "showmarg" : "nomarg"); e.currentTarget.setAttribute("aria-pressed", shown()); } }, "Field labels");
-  tool.append(margin);
-  let dragging = false, cursor = -1;
-  wrap.addEventListener("pointerdown", e => {
-    const t = e.target.closest("[data-o]"); if (!t) return;
-    const o = +t.dataset.o; cursor = o;
-    if (e.shiftKey && anchor >= 0) setSel(Math.min(anchor, o), Math.max(anchor, o) + 1); else { anchor = o; setSel(o, o + 1); dragging = true; }
-  });
-  /* keyboard: the dump is a tab stop; arrows move the byte cursor, Shift extends inside the page, other pages are loaded without losing the cursor */
-  const rowH = () => body.firstChild?.offsetHeight || 19;
-  const move = (to, extend) => {
-    to = Math.max(0, Math.min(total - 1, to));
-    if (to < off || to >= off + buf.length) {
-      if (!extend) { V.refocusHex = true; V.go({ off: to - (to % PAGE), sel: `${to}-${to + 1}` }, true); return; }
-      to = Math.max(off, Math.min(off + buf.length - 1, to));
-    }
-    if (extend) { if (anchor < 0) anchor = to; cursor = to; setSel(Math.min(anchor, to), Math.max(anchor, to) + 1); } else { anchor = cursor = to; setSel(to, to + 1); }
-    cells.get(to)?.[0]?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  };
-  wrap.addEventListener("keydown", e => {
-    if (e.altKey || e.metaKey) return;
-    const k = e.key;
-    if ((k === "Escape" || k === "Enter") && a >= 0) {
-      e.preventDefault(); e.stopPropagation(); a = b = anchor = cursor = -1; paint();
-      history.replaceState(null, "", writeHash(Object.assign({}, V.S, { sel: "" }))); V.S.sel = ""; return;
-    }
-    const c = cursor >= 0 ? cursor : a >= 0 ? a : off, page = Math.max(1, Math.floor(wrap.clientHeight / rowH()) - 1) * 16;
-    let to = null;
-    if (k === "ArrowLeft") to = c - 1; else if (k === "ArrowRight") to = c + 1; else if (k === "ArrowUp") to = c - 16; else if (k === "ArrowDown") to = c + 16;
-    else if (k === "PageUp") to = c - page; else if (k === "PageDown") to = c + page;
-    else if (k === "Home") to = e.ctrlKey ? 0 : c - (c % 16); else if (k === "End") to = e.ctrlKey ? total - 1 : c - (c % 16) + 15;
-    if (to == null) return;
-    e.preventDefault(); e.stopPropagation();
-    if (a < 0 && !e.shiftKey && !["Home", "End"].includes(k) && !["PageUp", "PageDown"].includes(k)) to = c;
-    move(to, e.shiftKey);
-  });
-  wrap.addEventListener("pointerover", e => { if (!dragging) return; const t = e.target.closest("[data-o]"); if (t) { const o = +t.dataset.o; setSel(Math.min(anchor, o), Math.max(anchor, o) + 1); } });
-  const stop = () => { dragging = false; };
-  window.addEventListener("pointerup", stop);
-  V.cleanup = () => window.removeEventListener("pointerup", stop);
-  if (sel) { anchor = cursor = sel[0]; setSel(sel[0], Math.max(sel[1], sel[0] + 1), true); } else paint();
-  if (V.refocusHex) { V.refocusHex = false; wrap.focus({ preventScroll: true }); }
-}
-
 /* ---- ui wiring ----------------------------------------------------------------------------------------------- */
 V.neighbour = function (d) {
   const S = V.S;
@@ -826,10 +658,7 @@ function wireUi() {
     else if (e.key === "t") toggleTheme();
     else if (e.key === "m") V.go({ view: "map", i: -1, grp: "" });
     else if (e.key === "?") $("#helpdlg").showModal();
-    else if ((e.key === "n" || e.key === "p") && V.S.tab === "hex" && V.groupStep) V.groupStep(e.key === "n" ? 1 : -1);
-    else if (e.key === "g" && V.S.tab === "hex") { e.preventDefault(); $("#goto")?.focus(); }
-    else if (e.key === "[" && V.S.tab === "hex") V.go({ off: Math.max(0, V.S.off - PAGE), sel: "" });
-    else if (e.key === "]" && V.S.tab === "hex" && V.meta && V.S.off + PAGE < V.meta.size) V.go({ off: V.S.off + PAGE, sel: "" });
+    else if (V.S.tab === "hex" && V.hexKey?.(e)) e.preventDefault();
   });
 }
 
