@@ -907,3 +907,8 @@ Chronological. Format: *what happened → cause → fix*.
 766. **Speed test compared different windows of the loop (G23)**: recording level varies; one director per case, same portion.
 767. **Creation check demanded three immediate pushes (G23)**: the third goes through a zero register; the check verifies the call sequence.
 768. **docs/42 section 9.2 said picks depend on all draws while the check said the opposite (G23)**: picks are deterministic; corrected.
+769. **I24 first FFT used index `(i + n)` for the sine part (-sin)**: caught by the unit test against the direct sum; `(i + 3n) % 4n`.
+770. **Viewer read 40 bytes of the Bink header where 44 were needed (I24)**: `/api/video` failed; caught by the check.
+771. **I24 check first pinned 160 tracks all at 44.1 kHz and a 1.0-frame bound**: measured 146 tracks, 8 at 48 kHz (the four tutorial shots), 1.24 frames (the last block adds up to 40 ms); docs/47 'all 44.1 kHz' corrected.
+772. **I24 check bugs**: WAV length divided by 2 instead of 4, file names matched against full paths.
+773. **I24 patch staging for files shared with other sessions**: wrong paths for the saved 'before' copies and context-diff patches failing against adjacent edits; zero-context patches worked.
