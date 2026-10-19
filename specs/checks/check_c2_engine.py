@@ -1,4 +1,4 @@
-"""SPEC audio-4: the Tonic state engine and the post-sum DSP of the engine sound (docs/42 sections 8.2 to 8.6, task C2).
+"""SPEC audio-4: the Tonic state engine, the post-sum DSP and the world sounds of the car (docs/42 sections 8.2 to 8.8, task C2).
 
   - the executable's own tables: the six state vtables point into the handlers 0x85d610..0x85f610, the per-frame update 0x8576e0 is slot 4
     of the cEngine vtable 0xc2a5c0, the literals of the message builder (200 mph, 2.2374146 mph per m/s) and of the DSP
@@ -8,6 +8,10 @@
   - offline renders of a scripted drive of two cars through the state engine, the grains and the DSP (nothing is played), analysed here:
     level, rpm follows the speed with the gear sawtooth, the brightness follows the rpm, no click at the block joins, the gear one-shots
     fire exactly on the state transitions and each fired trigger starts one voice
+  - the tyre function 0x8ceba0 equals the Rust transcription on 600 executable cases (tools/audio/golden_tyre.py)
+  - offline renders of the world sounds (`ss-sandbox/tests/audio_world.rs`, out/audio-events): the 407 swoosh boxes of the nine level files and a
+    car passing one at three speeds, the 37 menu events, a car-car contact against an opponent, the tyre loops of a slalom and an overturned
+    opponent's crash and roll events
 """
 import collections
 import os
@@ -46,9 +50,9 @@ check("message builder 0x4bc300: 200 mph cap of the slowest wheel at 0xba62c0, 3
 
 # --- golden vectors -------------------------------------------------------------------------------------------------------------
 os.makedirs(OUT, exist_ok=True)
-for tool, golden, name in [("golden_dsp.py", "audio-dsp-golden.tsv", "DSP chain"), ("golden_state.py", "audio-state-golden.tsv", "state engine")]:
+for tool, golden, name in [("golden_dsp.py", "audio-dsp-golden.tsv", "DSP chain"), ("golden_state.py", "audio-state-golden.tsv", "state engine"), ("golden_tyre.py", "audio-tyre-golden.tsv", "tyre function")]:
     regen = OUT + "/regen_" + golden
-    r = subprocess.run(["bash", "-c", f"ulimit -v 4000000; timeout 1500 python3 {ROOT}/tools/audio/{tool} {regen}"], capture_output=True, text=True)
+    r = subprocess.run(["bash", "-c", f"cd {ROOT}/tools/audio && ulimit -v 4000000; timeout 1500 python3 {tool} {regen}"], capture_output=True, text=True)
     same = r.returncode == 0 and open(regen).read() == open(ROOT + "/specs/data/" + golden).read()
     check(f"tools/audio/{tool} regenerates the committed {name} vectors byte for byte from the executable", same, r.stderr[-200:])
 state_rows = open(ROOT + "/specs/data/audio-state-golden.tsv").read().split("\n")
@@ -139,4 +143,68 @@ for car in ["supercar_04", "musclecar_12"]:
         ratios.append(b / max(a, 1e-6))
     med = float(np.median(ratios))
     check(f"{car}: the shots-only render (loops muted) rises at the gear events: median level ratio after/before {med:.2f} > 1.2 over {len(ratios)} events", med > 1.2)
+
+# --- world sounds ----------------------------------------------------------------------------------------------------------------
+r = cargo("test", "-q", "-p", "ss-sandbox", "--test", "audio_world")
+check("ss-sandbox test audio_world: 407 swoosh boxes (152 light, 104 medium, 66 heavy, 58 sign, 24 gantry, 3 unusable), one start per approach at 15 / 30 / 45 m/s (velocity 0 / 0.28 / 0.97, the first plays nothing), 37 of 37 menu events start, the car-car contact, the tyre slalom and the rolling opponent",
+      r.returncode == 0 and "5 passed" in r.stdout, (r.stdout + r.stderr)[-300:])
+EV = ROOT + "/out/audio-events"
+
+
+def log(name):
+    rows = [l.split("\t") for l in open(f"{EV}/{name}.tsv").read().split("\n")[1:] if l]
+    return rows
+
+
+def wav_mono(name):
+    w = wave.open(f"{EV}/{name}.wav")
+    x = np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768.0
+    return x.reshape(-1, 2).mean(1)
+
+
+sw = [r for r in log("swooshes") if r[5] != "-"]
+gains = collections.defaultdict(list)
+for r in sw:
+    gains[round(float(r[2]), 2)].append(float(r[3]))
+ps = sorted(gains)
+check(f"swooshes: the two audible passes (30 and 45 m/s) carry velocity {ps} and a louder recording for the faster pass (gains {[round(max(gains[p]), 3) for p in ps]})",
+      len(ps) == 2 and ps[0] > 0.2 and ps[1] > 0.9 and max(gains[ps[1]]) >= max(gains[ps[0]]) and all(r[1].endswith("OVERHEAD_LIGHT") for r in sw))
+x = wav_mono("swooshes")
+ticks = sorted({int(r[0]) for r in sw})
+rise = []
+for t in ticks:
+    a, b = x[max(0, t - 3) * 735:t * 735], x[t * 735:(t + 20) * 735]
+    rise.append(np.sqrt((b ** 2).mean()) / max(np.sqrt((a ** 2).mean()), 1e-6))
+check(f"swooshes: the render rises at each of the {len(ticks)} starts (level over the next 20 ticks / level over the 3 before: {', '.join('%.0f' % v for v in rise)})", len(ticks) == 2 and min(rise) > 5)
+
+mn = [r for r in log("menu") if not r[1].endswith("#tick")]
+names = {r[1] for r in mn}
+xm = wav_mono("menu")
+seg = [float(np.sqrt((xm[i * 20 * 735:(i + 1) * 20 * 735] ** 2).mean())) for i in range(37)]
+check(f"menu: 37 events, each with at least one recording, all in Menu/ (Menu/Menu, HUD, Elimination, Loading_loop, Music...), every 0.27 s segment of the render audible (min rms {min(seg):.4f})",
+      len(names) == 37 and all(n.startswith("Menu/") for n in names) and min(seg) > 1e-4, len(names))
+
+ch = [r for r in log("carhit") if r[1] == "Collision/Generic/CarHit"]
+size = float(ch[0][2])
+check(f"car contact: one Collision/Generic/CarHit event of size {size:.2f} = closing speed x 0.018645 x 3.5, two layers ({', '.join(r[5] for r in ch)}), a single start for the whole overlap",
+      len(ch) == 2 and all(r[1] == "Collision/Generic/CarHit" for r in ch) and 0.1 < size < 3.0)
+
+ty = [[float(v) for v in l.split("\t")] for l in open(EV + "/tyres.tsv").read().split("\n")[1:] if l]
+ty = np.array(ty)
+xt = wav_mono("tyres")
+fr = np.array([np.sqrt((xt[i * 735:(i + 1) * 735] ** 2).mean()) for i in range(len(ty))])
+cs = float(np.corrcoef(ty[:, 4], fr)[0, 1])
+cw = float(np.corrcoef(ty[:, 5], fr)[0, 1])
+check(f"tyres: surfaces {sorted({int(v) for v in ty[:, 2]})} in 1..4, parameters in 0..1, the render follows the skid (corr {cs:.2f}) and the wheel spin (corr {cw:.2f}), all above 0.3",
+      set(ty[:, 2]) <= {1.0, 2.0, 3.0, 4.0} and ty[:, 3:7].min() >= 0 and ty[:, 3:7].max() <= 1.0001 and cs > 0.3 and cw > 0.3)
+tl = [r for r in log("tyre_events") if r[1].startswith("Surface/") and r[5] != "-"]
+check(f"tyres: the Surface events of both sides play ({len(tl)} recordings logged over {len(ty)} ticks: {sorted({r[1].split('#')[0] for r in tl})})",
+      {"Surface/Tarmac/Tyre_Left", "Surface/Tarmac/Tyre_Right"} <= {r[1].split("#")[0] for r in tl})
+
+ai = log("aicar")
+crash = [r for r in ai if r[1] == "GenericPowerPlays/AI_CAR/CRASH"]
+roll = [r for r in ai if r[1].startswith("GenericPowerPlays/AI_CAR/ROLL#tick") and r[5] != "-"]
+loud = sum(1 for r in roll if float(r[3]) > 0)
+check(f"AI car: the overturned opponent starts AI_CAR/CRASH once ({len(crash)} start, tick {crash[0][0] if crash else '-'}) and the AI_CAR/ROLL loop follows with rollspeed ({len(roll)} ticks, {loud} with a non-zero gain, first at tick {roll[0][0] if roll else '-'})",
+      len(crash) == 1 and len(roll) > 100 and loud > 100 and int(roll[0][0]) <= int(crash[0][0]) + 2)
 done()

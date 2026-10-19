@@ -668,7 +668,8 @@ impl GrainEngine {
         self.set_dsp(Some(p.dsp));
         self.master_post = p.master_post;
         self.speakers.set_camera(p.bumper);
-        for tr in p.triggers.iter().filter(|t| t.armed && t.strength > 0.0) {
+        // the boost slots 6..=8 are not polled by `0x8a0ef0`
+        for tr in p.triggers.iter().enumerate().filter(|(k, t)| !(6..9).contains(k) && t.armed && t.strength > 0.0).map(|(_, t)| t) {
             let pick = if tr.random { Pick::Random } else { Pick::Fraction(tr.fraction) };
             self.trigger_voice(tr.kind, pick, tr.strength * tr.front, tr.strength * tr.send);
         }

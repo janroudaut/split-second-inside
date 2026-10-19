@@ -167,8 +167,10 @@ impl Feeder {
             let input = WheelIn { spin: w.spin, slip_ratio: w.slip_ratio, slip_speed: w.slip_speed, lateral_speed: w.lateral_speed, extra_spin: w.extra_spin, saturated: w.saturated, grounded: w.grounded, radius: 1.0 };
             self.wheel_recs[k].update(&input, &Args { a3: 1.0, a4: 1.0, a5: 0.0, dt: ss_game::clock::STEP, quiet: false, a8: mph });
         }
+        // table 0xd11ac8: the wheel's material type (veh+0x18e0, `susp.material`) to the event surface id; every other material is tarmac **[inf]** (the
+        // key is the dword at the record's +0xc40, taken to be the material because 4, 8, 10, 11 and 12 fit the water, sand and gravel materials)
         let surface = |wheel: usize| -> u8 {
-            match v.susp.surface[wheel] {
+            match v.susp.material[wheel] {
                 4 => 4,
                 0xc | 0xa => 2,
                 0xb | 8 => 3,

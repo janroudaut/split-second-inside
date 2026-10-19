@@ -70,6 +70,7 @@ fn the_swoosh_boxes_of_the_nine_level_files_and_a_car_passing_them() {
     let (bank, _) = event_bank(&resident as &dyn ArkSource);
     let mut g = GameAudio::new(44100, SoundSet::stand_ins(44100), Music::default());
     g.use_event_bank(bank);
+    g.stop_loops();
     g.event_log = Some(Vec::new());
     let mut tracker = SwooshTracker::new(first.iter().filter(|b| b.event.ends_with("OVERHEAD_LIGHT")).take(1).cloned().collect());
     let targets: Vec<_> = tracker.boxes.iter().map(|b| (b.origin, b.event.clone(), b.volume)).collect();
@@ -146,6 +147,7 @@ fn a_car_driven_into_an_opponent_makes_a_car_hit_event() {
     let (bank, _) = event_bank(&resident as &dyn ArkSource);
     let mut g = GameAudio::new(44100, SoundSet::stand_ins(44100), Music::default());
     g.use_event_bank(bank);
+    g.stop_loops();
     g.event_log = Some(Vec::new());
     let c = Controls { steer: 0.0, throttle: 0.0, brake: 0.0, handbrake: false };
     for _ in 0..400 {
@@ -191,6 +193,7 @@ fn the_tyre_events_follow_the_wheels_of_a_slalom() {
     let (bank, _) = event_bank(&resident as &dyn ArkSource);
     let mut g = GameAudio::new(44100, SoundSet::stand_ins(44100), Music::default());
     g.use_event_bank(bank);
+    g.stop_loops();
     g.event_log = Some(Vec::new());
     let mut pcm = Vec::new();
     let mut tsv = String::from("tick\tspeed\tsurface0\tpeel0\tskid0\twheelspin0\tlockup0\tsurface1\tpeel1\tskid1\twheelspin1\tlockup1\n");
@@ -223,6 +226,7 @@ fn an_opponent_that_rolls_over_plays_the_ai_car_crash_and_roll_events() {
     let (bank, _) = event_bank(&resident as &dyn ArkSource);
     let mut g = GameAudio::new(44100, SoundSet::stand_ins(44100), Music::default());
     g.use_event_bank(bank);
+    g.stop_loops();
     g.event_log = Some(Vec::new());
     let c = Controls { steer: 0.0, throttle: 0.0, brake: 0.0, handbrake: false };
     let (mut pcm, mut flags) = (Vec::new(), Vec::new());
