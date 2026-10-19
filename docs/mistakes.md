@@ -863,3 +863,9 @@ Chronological. Format: *what happened → cause → fix*.
 741. **Gantry width read at 640 px scale against numbers quoted at 1280 (A22)**: redone at 1280 with a ruler.
 742. **First check_a22 had a sign error in the fit and sloppy byte asserts (A22)**: exact bytes, sign fixed.
 743. **A count over all of `out/` in check_chapters_0_15_16_17 broke when `out/preview/` (generated docs preview, ignored by git) appeared (supervisor)**: scope restricted to `out/resident`.
+744. **'States with `Filmic Enabled` false use the Reinhard branch' (docs/40 sections 12.3, 13.1, 19)**: wrong; `0x48d8f0` stores 1 in the filmic byte, its only caller is the per-view loop `0x48e62e` run every frame without a state gate, and the exe has no `Filmic Enabled` string. Filmic is always on; docs corrected (C22).
+745. **Port exposure stand-in `Max^-rate` and `PRIME_FRAMES` (90 steps) did not exist in the exe (C22)**: the exe stores a value clamped to [0,1] (exposure `Key / Y` below Y = 1, `Key` above); first frame of a view adapts at rate 1. Replaced.
+746. **Luminance chain taps and sampler assumed bilinear, ±1/64 (C22)**: the exe point-samples 4 taps at ±1/32 over the frame inset by 1/16, clamp; the tone mapper reads the centre texel of the 16x16 blurred target (centre-weighted), not the mean. Bloom sigma was halved and the bright pass read the quarter-size level; fixed.
+747. **C22 first exposure ablation misread (C22)**: old stand-in compared with the new one-step priming gave frames 70 levels darker (its fixed point is not reached in one step); recomputed with the 90-step priming, identical percentiles.
+748. **C22 stale binary after a wrap-mode experiment (C22)**: shader restored but `ss-native` not rebuilt; EMD 0.035 instead of 0.026 on two runs; all figures re-run.
+749. **C22 x87 annotation printed a double as a float, 'filmic always on' asserted from one byte store, and check byte windows truncated (C22)**: decoded properly, callers read, windows fixed.
