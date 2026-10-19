@@ -16,6 +16,7 @@ pub mod grain;
 pub mod mixer;
 pub mod music;
 pub mod spatial;
+pub mod state;
 pub mod synth;
 pub mod tonic_dsp;
 pub mod wav;
