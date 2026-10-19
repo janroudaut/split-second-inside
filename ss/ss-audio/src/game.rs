@@ -261,7 +261,7 @@ impl GameAudio {
         self.events.as_ref()
     }
 
-    fn start_loops(&mut self) {
+    pub fn start_loops(&mut self) {
         let Ok(mut m) = self.mixer.lock() else { return };
         for (sfx, gain) in [(Sfx::Engine, 0.0), (Sfx::Wind, 0.0), (Sfx::Skid, 0.0), (Sfx::Ambience, 0.35)] {
             if let Some(s) = self.sounds.sounds.get(&sfx) {
@@ -272,6 +272,11 @@ impl GameAudio {
     }
 
     /// Stops the engine, wind, skid and ambience loops: a director used for one-shots only (the menu).
+    /// The player engine's filtered rpm unit (0..1) as the grain source last read it back.
+    pub fn player_rpm(&self) -> f32 {
+        self.grain_params.lock().map_or(0.0, |g| g.player_rpm)
+    }
+
     pub fn stop_loops(&mut self) {
         if let Ok(mut m) = self.mixer.lock() {
             self.voices.drain().for_each(|(_, id)| m.stop(id));
