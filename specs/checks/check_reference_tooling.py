@@ -37,7 +37,7 @@ for k, shown in (("cadence_drive_centre", "29.9"), ("cadence_drive_gap_median", 
     check(f"driving measurement {k} present and quoted in docs/38", k in m and shown in doc)
 check("driving cadence is between 27 and 31 changes/s", all(27 <= float(m[k]["value"]) <= 31 for k in m if k.startswith("cadence_drive_c") or k == "cadence_drive_strip"))
 for k, shown in (("start_go_after_enter", "5.05 s"), ("start_countdown_digits", "No 3-2-1"), ("idle_takeover", "lapped"), ("launch_event_gantry_exit", "3.58"),
-                 ("launch_ratio", "0.93"), ("steering_response", "Not done")):
+                 ("launch_ratio", "0.93"), ("steering_response", "Steering (`S1`"),("launch_repeat", "Two launches")):
     check(f"start/launch measurement {k} present and quoted in docs/38", k in m and shown in doc)
 check("film refuses keys outside the game window and releases scheduled keys", "Assert-Game" in ps and "Down ($held -join ',') $true" in ps)
 check("go.py always stops the game", 'ref("stop")' in rd("tools/ref/go.py") and "finally" in rd("tools/ref/go.py"))

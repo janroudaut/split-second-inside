@@ -41,9 +41,14 @@ def main():
         if subprocess.run([sys.executable, "-I", os.path.join(HERE, "to_race.py"), "--launch", "--stop-at-brief"], capture_output=True, text=True).returncode:
             print("walk failed")
             return 1
-        ref("keys", "-Steps", "enter:3000:300")
-        ref("shot", "-Name", "brief2")
-        cls, _ = screens.classify(os.path.join(screens.ROOT, "scratchpad", "ref", "brief2.png"))
+        ref("keys", "-Steps", "enter:1500:300")
+        cls = ""
+        for _ in range(6):
+            ref("shot", "-Name", "brief2")
+            cls, _ = screens.classify(os.path.join(screens.ROOT, "scratchpad", "ref", "brief2.png"))
+            if cls == "brief":
+                break
+            time.sleep(1)
         if cls != "brief":
             print("second briefing page not seen:", cls)
             return 1
