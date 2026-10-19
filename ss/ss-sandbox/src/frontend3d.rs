@@ -42,18 +42,30 @@ pub fn dds_bgra8(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {
     d
 }
 
+/// The car of a front-end body path `vehicles/frontend/bodies/<car>/<car>`.
+fn car_of(base: &str) -> Option<&str> {
+    base.strip_prefix("vehicles/frontend/bodies/")?.split('/').next()
+}
+
 /// The model's own `SXET` bank first, then the shared one.
 struct Bank {
     containers: Vec<Rc<(Vec<u8>, Sxet)>>,
     over: HashMap<u32, Vec<u8>>,
     pub missing: std::cell::Cell<usize>,
+    pub missing_hashes: std::cell::RefCell<Vec<u32>>,
 }
 
 impl Bank {
     fn open(src: &dyn ArkSource, banks: &mut BankCache, base: &str, shared: bool, over: HashMap<u32, Vec<u8>>) -> Bank {
-        let paths = [Some(format!("{base}.textures")), shared.then(|| format!("{MODELS}fe_merged.textures"))];
-        let containers = paths.into_iter().flatten().filter_map(|p| banks.get(src, &p)).collect();
-        Bank { containers, over, missing: Default::default() }
+        let mut paths = vec![format!("{base}.textures")];
+        if let Some(car) = car_of(base) {
+            paths.extend([format!("vehicles/bodies/{car}/{car}.textures"), format!("vehicles/bodies/{car}/{car}_whls.textures"), "vehicles/generic/textures/generic.textures".into()]);
+        }
+        if shared {
+            paths.push(format!("{MODELS}fe_merged.textures"));
+        }
+        let containers = paths.iter().filter_map(|p| banks.get(src, p)).collect();
+        Bank { containers, over, missing: Default::default(), missing_hashes: Default::default() }
     }
 
     fn hash_of(&self, name: &str) -> Option<u32> {
@@ -75,6 +87,7 @@ impl TextureLoader for Bank {
             }
         }
         self.missing.set(self.missing.get() + 1);
+        self.missing_hashes.borrow_mut().push(hash);
         None
     }
 }
@@ -306,6 +319,10 @@ impl Layer3d {
                 scene.set_engine_constant("sslighting_reflectionConstants", &[[k, 1.0, 0.0, 0.0]]);
                 scene.set_engine_constant("sslighting_radiosityTweaks", &[l.1.radiosity]);
             }
+            if let (Some(l), Some(car)) = (&loader.light, car_of(file)) {
+                let a = crate::archives::Archives { resident, main: resident, statics: resident, stream: resident };
+                crate::visual::car_look(&mut scene, device, queue, &a, car, &l.1, 1);
+            }
             scene.swap_shader_cache(&mut loader.shaders);
             let r = scene.add_model_textured(device, Some((queue, &bank)), &m, stream, &[&loader.lib], 1).await;
             scene.swap_shader_cache(&mut loader.shaders);
@@ -320,6 +337,9 @@ impl Layer3d {
                 stats.first_error = r.build_errors.into_iter().next();
             }
             stats.missing_textures += bank.missing.get();
+            if std::env::var_os("SS_FE_TIME").is_some() && bank.missing.get() > 0 {
+                eprintln!("missing in {}: {:08x?}", p.base, bank.missing_hashes.borrow());
+            }
             items.push(Item { name: p.model.name.clone(), file: p.model.file.clone(), inst: p.clone(), scene, swaps: swapped, from: p.world, to: p.world, k: 1.0, hidden: false });
         }
         let targets = Targets::new(device, size.0, size.1);

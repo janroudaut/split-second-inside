@@ -209,6 +209,40 @@ async fn load_car(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, 
     (r.draws > 0).then_some(scene)
 }
 
+/// Paint, livery and environment of a car scene without the level machinery (the front-end podium): the missing-texture stand-in of the car shaders,
+/// the livery of race number `number` as `vehicle_diffuseMap`, the rig's vehicle constants and the analytic paraboloid environment.
+pub(crate) fn car_look(scene: &mut Scene, device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, car: &str, r: &Rig, number: i32) {
+    scene.set_missing_texture(device, queue, 10, 0, false);
+    if let Some(img) = crate::livery::compose(a, car, number, &|_| 0) {
+        let levels = img.mip_chain();
+        let data: Vec<u8> = levels.iter().flat_map(|l| l.rgba.iter().copied()).collect();
+        let t = wgpu::util::DeviceExt::create_texture_with_data(device, queue, &wgpu::TextureDescriptor {
+            label: Some("vehicle_diffuseMap"),
+            size: wgpu::Extent3d { width: img.width as u32, height: img.height as u32, depth_or_array_layers: 1 },
+            mip_level_count: levels.len() as u32,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        }, wgpu::util::TextureDataOrder::LayerMajor, &data);
+        scene.set_named_view("vehicle_diffuseMap", t.create_view(&Default::default()));
+    }
+    car_constants(scene, r, rig::palette(a, car, 0), 1.0);
+    let analytic = wgpu::util::DeviceExt::create_texture_with_data(device, queue, &wgpu::TextureDescriptor {
+        label: Some("paraboloid env"),
+        size: wgpu::Extent3d { width: crate::envmap::WIDTH, height: crate::envmap::HEIGHT, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba8Unorm,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING,
+        view_formats: &[],
+    }, wgpu::util::TextureDataOrder::LayerMajor, &crate::envmap::build(r));
+    scene.set_named_view("ParaboloidEnvMap_paraboloidEnvMapFront", analytic.create_view(&Default::default()));
+    scene.set_engine_constant("ParaboloidEnvMap_paraboloidBasis", &crate::envmap::BASIS);
+}
+
 /// Engine constants of the car shaders that come from the rig and the palette (docs/40 section 5).
 fn car_constants(scene: &mut Scene, r: &Rig, palette: Option<[[f32; 3]; 3]>, emissive_scale: f32) {
     let v4 = |c: [f32; 3]| [c[0], c[1], c[2], 0.0];
