@@ -10,3 +10,4 @@ pub mod decision;
 pub mod estimate;
 pub mod bodies;
 pub mod effects;
+pub mod rest;

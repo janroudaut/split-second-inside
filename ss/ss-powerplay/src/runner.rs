@@ -33,6 +33,8 @@ pub struct Piece {
     pub placement: Affine,
     /// Model-space matrix of every bone (`pose::palette`); empty for a model without an animated system.
     pub palette: Vec<Affine>,
+    /// Matrices for the vertex shader ([`pose::skin`] of `palette` with the entry's `ModelOffset`); empty as `palette` is.
+    pub skin: Vec<Affine>,
     /// Seconds into the clip.
     pub clip_time: f32,
     /// Pre and standard/post visibility of the timeline events: a pre model starts shown, a post model hidden, an animated model shown.
@@ -204,8 +206,18 @@ impl Runner {
                 Some(pose::palette(sk, &sp.sample(clip_time), &clip.bone_of_track))
             })
             .unwrap_or_default();
-        Piece { instance: inst, timeline: pl.path.clone(), entry: k, event_id: e.event_id_string.clone(), visible: true, model: ss_level::names::model_path(&e.name), system, placement, palette, clip_time }
+        let skin = match (system.and_then(|si| self.lib.pack.systems[si].skeleton.as_ref()), palette.is_empty()) {
+            (Some(sk), false) => pose::skin(sk, &palette, model_offset(e)),
+            _ => Vec::new(),
+        };
+        Piece { skin, instance: inst, timeline: pl.path.clone(), entry: k, event_id: e.event_id_string.clone(), visible: true, model: ss_level::names::model_path(&e.name), system, placement, palette, clip_time }
     }
+}
+
+/// `ModelOffset` child of a type-5 entry (zero when absent).
+pub fn model_offset(e: &Effect) -> [f32; 3] {
+    let n = e.extra.iter().find(|c| c.name == "ModelOffset");
+    ["X", "Y", "Z"].map(|k| n.and_then(|n| n.attr(k)).and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0))
 }
 
 /// A post model stays once shown: the exe's finish call switches the instance to its post model for good (`0x7a7610(handle, 1)`).

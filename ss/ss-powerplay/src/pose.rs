@@ -100,6 +100,21 @@ pub fn palette(sk: &Skeleton, posed: &[Transform], bone_of_track: &[u16]) -> Vec
     world(sk, &locals(sk, posed, bone_of_track))
 }
 
+/// Matrices the vertex shader skins with: the vertices are stored around the entry's `ModelOffset`, so a vertex is `pose[b] * inverse(reference[b]) * (p + offset)`.
+/// At the first pose of a clip that leaves every model as authored, centred on its offset (measured on 18 models of downtown and the airport: the box of the
+/// skinned vertices has the size of the raw model and its centre is the offset, which the model-space reading of [`palette`] does not give).
+pub fn skin(sk: &Skeleton, pose: &[Affine], offset: [f32; 3]) -> Vec<Affine> {
+    let reference = world(sk, &sk.reference);
+    pose.iter()
+        .zip(&reference)
+        .map(|(p, r)| {
+            let s = p.after(&r.inverse());
+            let d = s.apply_dir(offset);
+            Affine { rot: s.rot, t: [s.t[0] + d[0], s.t[1] + d[1], s.t[2] + d[2]] }
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
