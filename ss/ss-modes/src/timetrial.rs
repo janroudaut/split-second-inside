@@ -2,7 +2,8 @@
 //! with the player's DCB plus the episode modifier) and the human's place is its rank among them.
 use crate::setup::Setup;
 
-/// The piecewise-linear curve of `0x579220` over evenly spaced samples on `[0, abscissa_max]`.
+/// The piecewise-linear curve of `0x579220` over evenly spaced samples on `[0, abscissa_max]`; the product is associated as the code does
+/// (`(next - this) x (x - i x step) x (1 / step)`), checked on 500 golden rows (`tests/heli.rs`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Curve {
     pub samples: Vec<f32>,
@@ -28,13 +29,13 @@ impl Curve {
             return self.samples[n - 1] * self.ordinate_scale;
         }
         let step = self.abscissa_max / (n - 1) as f32;
-        let inv = (n - 1) as f32 / self.abscissa_max;
+        let inv = 1.0 / step;
         let i = (x * inv) as usize;
         if i == n - 1 {
             return self.samples[n - 1] * self.ordinate_scale;
         }
-        let t = (x - i as f32 * step) * inv;
-        (self.samples[i] + (self.samples[i + 1] - self.samples[i]) * t) * self.ordinate_scale
+        let (lo, hi) = (self.samples[i], self.samples[i + 1]);
+        (lo + (hi - lo) * (x - i as f32 * step) * inv) * self.ordinate_scale
     }
 }
 

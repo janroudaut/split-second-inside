@@ -4,6 +4,7 @@
 
 pub mod convoy;
 pub mod elimination;
+pub mod heli;
 pub mod rank;
 pub mod results;
 pub mod run;
