@@ -2,7 +2,7 @@
 
 **The question.** The port runs one kind of event, a lap race against seven cars. The season has 72 events and the quick-play menu offers six game modes. **Which modes exist in the data, how many events use each, what rules does the executable give each one, and which of them does the port run?** The answer decides what the next gameplay work is: a mode that fills 11 events of 72 is a sixth of the career.
 
-> Provenance: written by Claude under human direction (task Y31). Code: `ss/ss-modes/` (new crate: `setup.rs`, `rank.rs`, `elimination.rs`, `session.rs`, `timetrial.rs`), `Options::game_mode` and `Sim::elimination` in `ss/ss-sandbox/src/sim.rs`; tests `ss/ss-modes/tests/real_data.rs`, `ss/ss-sandbox/tests/elimination.rs`, `ss/ss-sandbox/tests/time_trial.rs`; check `specs/checks/check_y31_game_modes.py`. Tags: **[obs]** measured by that check or by a test on the data or the exe bytes, **[inf]** chosen or deduced, **[?]** open. Nothing was run in the original and no debugger or Ghidra session was used: the exe is read through `analysis/analysis.sqlite` and a capstone disassembly of the file.
+> Provenance: written by Claude under human direction (task Y31). Code: `ss/ss-modes/` (new crate: `setup.rs`, `rank.rs`, `elimination.rs`, `session.rs`, `timetrial.rs`), `Options::game_mode` and `Sim::elimination` in `ss/ss-sandbox/src/sim.rs`; tests `ss/ss-modes/tests/real_data.rs`, `ss/ss-sandbox/tests/elimination.rs`, `ss/ss-sandbox/tests/time_trial.rs`; check `specs/checks/check_y31_game_modes.py`. Task N32 added `ss/ss-modes/src/survival.rs`, `convoy.rs`, `run.rs` and `results.rs`, `ss/ss-modes/tests/golden.rs` and `tests/survival.rs`, `ss/ss-sandbox/tests/survival.rs`, `tools/modes/golden_n32.py`, `specs/data/modes-golden-*.tsv` and `specs/checks/check_n32_survival.py` (section 6). Tags: **[obs]** measured by that check or by a test on the data or the exe bytes, **[inf]** chosen or deduced, **[?]** open. Nothing was run in the original and no debugger or Ghidra session was used: the exe is read through `analysis/analysis.sqlite` and a capstone disassembly of the file.
 
 ## 1. Result: eight season modes, three kinds of port state
 
@@ -13,9 +13,9 @@
 | `FinalChampRace` | Race | 1 (championship) | as `ChampRace`, laps overridden to 3 | **playable** |
 | `Elimination` | Elimination | 11 (9 + 2) | Time Based windows 60 s then 6 x 20 s, delay 0.1 s, ends on elimination and on "last x players" (1), laps ignored, AI file `Elimination` | **partial**: rules ported, tested on the real sim, career hand-over done; section 3 |
 | `TimeTrial` | Time Trial | 11 (5 + 6; all 11 fix the car) | 1 lap, 1 player plus generated times, goals enabled, hardcore self-firing powerplays on, triggered ones off, ranked by Total Race Time | **partial**: places ported (section 5); no ghost, goal medals or hardcore powerplays |
-| `Nemesis` | Survival | 8 (7 + 1) | `nem_*` tracks, 1 player, 45 s countdown refilled by overtaking trucks, 1 life, Nemesis on, 42 laps, ranked by Score then Distance | absent |
-| `HelicopterSurvival` | Air Strike | 4 (2 + 2) | 1 player, 3 lives, Nemesis (helicopter) on, ends on lives or Nemesis destroyed, ranked by Score | absent |
-| `HelicopterRevenge` | Air Revenge | 5 (4 + 1) | 1 player, Nemesis on, ends when the Nemesis is destroyed, ranked by Total Race Time | absent |
+| `Nemesis` | Survival | 8 (7 + 1) | `nem_*` tracks, 1 player, 45 s countdown refilled by overtaking trucks, 1 life, Nemesis on, 42 laps, ranked by Score then Distance | **headless only**: rules, score, places and a trial on `nem_downtown` (section 6); not started by the loops |
+| `HelicopterSurvival` | Air Strike | 4 (2 + 2) | 1 player, 3 lives, Nemesis (helicopter) on, ends on lives or Nemesis destroyed, ranked by Score | absent; the state machine is decoded (section 6.10) |
+| `HelicopterRevenge` | Air Revenge | 5 (4 + 1) | 1 player, Nemesis on, ends when the Nemesis is destroyed, ranked by Total Race Time | absent; decoded as above |
 
 Events by state **[obs]** (`tests/real_data.rs`, `modes.counts=[33, 11, 11, 8, 4, 5, 0]`): playable 33, partial 22, absent 17, of 72. By `Type`: Race 33, Elimination 11, Time Trial 11, Survival 8, Air Strike 4, Air Revenge 5, Other 0. **Elimination and Time Trial tie at 11 events; Elimination was taken first because 9 of its events are qualifiers (a Time Trial has 5), and because it is the only non-race mode offered in all three play modes (single player, multiplayer, split screen) of `ui/logic/trackfiltration.xml`.** The quick-play catalogue lists 11 sub-tracks for `QuickRace`, `TimeTrial` and `Elimination`, 4 for `Nemesis` and 5 for each helicopter mode.
 
@@ -128,9 +128,196 @@ The overlay of an event is `gamelogic/tracks/<track>/params/racesetupoverlay_<su
 
 Port: `ss_modes::timetrial` has `Curve` (the `0x579220` port), `ai_times`, `place` and `order`; `Career::finish_race` then pays the credits of that place and writes the `<TRACK>_<SUB>_TIMETRIAL` board with the lap time (`tests/time_trial.rs`: the autopilot drives Graveyard B alone in a Truck_02, 138.07 s against a time to beat of 114 s, place 5 of 8 with the test's generator). **Missing**: the player's `TimeTrialDCB` and the episode modifier reach `ai_times` only through the caller (the career has the DCB, not the `+0x9a4` modifier source **[?]**); the exe's random state at that moment is not reproducible, so the seven times are exact only without the randomness term; a tie with a generated time is resolved as a win for the human **[?]**; the lap-time goals, the hardcore self-firing powerplays (`Use Hardcore Powerplays`) and the pre-race "time to beat" screen.
 
-## 6. The three modes still absent
+## 6. Survival (Nemesis), Air Strike and Air Revenge (N32)
 
-| Mode | What the data fixes | What is missing |
+**The question.** Eight season events are Survival, four are Air Strike and five Air Revenge: 17 of 72 events. **What does the executable run in each, which numbers does it read from the files, and how much of it can be ported and checked without the game?** Everything here is read from `analysis/analysis.sqlite`, a capstone disassembly of the file and the extracted parameter files; the one-shot facts are locked by `check_n32_survival.py` (the addresses are instruction-exact there). The functions that take no world are replayed against the original bytes in `tools/vehicle/emu.py` (a few thousand random rows each, `specs/data/modes-golden-*.tsv`, `tools/modes/golden_n32.py`); nothing ran the game.
+
+### 6.1 Result
+
+| Part | State | Mark |
+|---|---|---|
+| Component order of a logic frame, the table of components and addresses (6.2, 6.3) | decoded | **[obs]** |
+| Countdown `0x4454f0`: refill formula, clamp, gates | decoded, ported, 900 golden rows equal | **[obs]** |
+| Lives `0x43f6a0`, sudden death, end of the race (`cEndGame` Lives condition and its 1.25 s wait) | decoded, ported, 1,200 golden rows equal for Lives | **[obs]** |
+| Score: trucks overtaken `0x823760`, distance `0x823460`, adder `0x84a100` / `0x7afb50` | decoded, ported, 1,000 and 800 golden rows equal | **[obs]** |
+| Results column `0x8003a0` / `0x802420` and the seven generated scores `0x78d290` | decoded, ported, 600 golden rows equal for the scores | **[obs]** |
+| Trucks: speed block `0x4f1107`, level `0x4ecd50`, pool formulas `0x503040` / `0x502bc0` | decoded, ported, 1,200 golden rows equal for the speed block | **[obs]** |
+| Trucks: coordination `0x4e4f30`, pass detection `0x4f0b20`, kinematics | structure decoded, geometry **not** settled; the port uses a stand-in (a kinematic convoy on the circuit) | **[inf]**, **[?]** |
+| Trucks: barrels, aggression, trigger, model, physics; drones; respot after a wreck; HUD; audio; intro | structure and parameters documented, not ported | **[obs]** / **[?]** |
+| A Survival event run offscreen on `nem_downtown` | done: `ss/ss-sandbox/tests/survival.rs` (6.9) | **[obs]** |
+| Air Strike, Air Revenge | state machines decoded to the level of 6.10, nothing ported | **[obs]** / **[?]** |
+
+### 6.2 Components and addresses
+
+`GameLogicNew` holds 29 per-player components. Each has an output object whose constructor writes the component's slot number into a global (`mov [global], n`); `[root + 0xa4 + 4 n]` is the component of the player, `[root + 0x80 + 4 m]` an input object. A component's vtable slots 3, 4, 5 are its three phases for a human player and 7, 8, 9 for the others; slot 4 is the update **[obs]** (the root update `0x446a30`).
+
+| Slot n | Global | Component | Vtable | Update | Role in Survival |
+|---|---|---|---|---|---|
+| 2 | `0xd02bb4` | `cVehicleState` | `0xba7378` | `0x432470` (net `0x432290`, local `0x431f70`) | rider state of the car (6.5) |
+| 6 | `0xd03c74` | `cCountdown` | `0xba96b0` | `0x4454f0` | the clock the player races against |
+| 8 | `0xd03974` | `cLives` | `0xba8b0c` | `0x43f6a0` | sudden death, lives |
+| 9 | `0xd03700` | `cEndGame` | `0xba9034` | `0x442da0` | ends the race 1.25 s after the last life |
+| 0xa | `0xd03ab8` | `cRespot` | `0xba7c38` | `0x43c2e0` | `Nemesis Respot System` bypasses the normal respot |
+| 0x10 | `0xd03218` | `cVictim` | `0xba7190` | `0x430d30` | wreck count (Countdown Wreck rule, off here) |
+| 0x14 | `0xd03970` | `cNemesis` | `0xba6b90` | `0x42d280` | bridge to the Nemesis world (6.7) |
+| 0x1a | `0xd03628` | `cScoring` | `0xba68f8` | `0x42abc0` | calls the score kinds below |
+| 0x1c | `0xd0348c` | `cRankingManager` | `0xba8594` | `0x43c8a0` | ranks by Score, then Distance Raced |
+| input | `0xd02ed4` | `cNemesisInput` | - | filled by `0x4d2330` | the 24-racer view the Nemesis system reads |
+| - | - | `cScoreTruckOvertake` | `0xc22d5c` | `0x823760` | score of the trucks passed |
+| - | - | `cScoreDistanceRaced` | `0xc22d1c` | `0x823460` | 5 points per 50 m |
+| - | - | `cScoreBasic::AddScore` / score manager | `0xc27d88` | `0x84a100` / `0x7afb50` | adds `amount x scale` to the total at `+0x10` |
+| - | - | results | - | `0x8003a0` (column), `0x802420` (rows) | points or time, `%d,%03d,%03d` |
+| - | - | Survival scores | - | `0x78d290` (called by `0x79cb50`) | the seven other places |
+
+`SplitSecondNemesis` (the trucks and the helicopter; independent of `SSAI`, docs/44):
+
+| Class | Vtable | Update (slot 8) | Role |
+|---|---|---|---|
+| `cNemesisTruckAIComponent` | `0xbbcf18` | `0x4f1030` | target speed (6.7), `UpdateOvertake` `0x4f0b20`, event handler `0x4f0af0` |
+| coordination (manager) | - | `0x4e4f30` | mode 0 / 1 / 2 of each truck, `[block + 8 x truck + 0xb40]` |
+| `cNemesisLevelComponent` | `0xbbc8a8` | `0x4ecd50` | level, player-speed adjust; query event `0x4ed1f0` |
+| `cNemesisThrowDebrisComponent` | `0xbbcda0` | `0x4efb60` | the barrels |
+| `cThrowDebrisPool` | `0xbbf6ec` | `0x502bc0` ready, `0x503040` count, `0x502970` level, `0x503230` exhausted | five pools |
+| `cReleaseMechanicSequential` | `0xbbf65c` | `0x500bf0` | which pool throws next |
+| `cNemesisTargetPlayerComponent`, `cNemesisTriggerableComponent`, `cNemesisAggressionComponent` | `0xbbcc28`, `0xbbd458`, `0xbbc980` | `0x4ee410`, `0x4f1c20`, `0x4ed430` | who is attacked, when a truck is triggered, lane blocking (parameters only, 6.8) |
+| `cNemesisKeyframedPhysicsComponent` | `0xbbd3a8` | `0x4f14a0` | the truck moves keyframed (`NemesisTruck01`), acceleration 50 |
+| `cNemesisDemolitionAIComponent` | `0xbbd6a4` | `0x4f3e50` | the seven drones; Survival rule `0x4f2a70`, respot `0x4f2d70` / `0x4f3a80` |
+| drone record filler | - | `0x4be250` | engine factor of a drone (6.7) |
+| `cNemesisHelicopterAIComponent`, `cNemesisPlayerTriggerableComponent`, `cReleaseMechanicHelicopter`, `cScoreNemesisDestroyed` | `0xbbc4ac`, `0xbbc2bc`, `0xbbf3d8`, `0xc22d3c` | `0x4ea480`, `0x4e7310`, `0x4fe550`.., `0x823580` | 6.10 |
+
+### 6.3 One logic frame
+
+The root update `0x446a30(dt)` adds `dt` to the total clock (`+0x14`) and, while the state word `[root+0x10]` is 6 or 7, to the race clock (`+8`, the clock Lives reads) **[obs]**. Then, for each of the 29 components in slot order and each player, it calls the three phases (`cmp ebp, 0x1d` at `0x446d03`, slots `+0xc`, `+0x10`, `+0x14` of a human player, `+0x1c`, `+0x20`, `+0x24` of the others) **[obs]**. A Survival frame therefore runs Countdown (6), Lives (8), EndGame (9), Nemesis (0x14), Scoring (0x1a), Ranking (0x1c) in that order **[obs]**; the world step that moves the trucks and counts the passes runs before the logic **[inf]**.
+
+```mermaid
+flowchart TD
+  W["world step: trucks move, UpdateOvertake counts passes"] --> C6["6 Countdown: remaining -= dt, + award per new truck, clamp 0..3600"]
+  C6 --> L8["8 Lives: countdown at 0 begins sudden death; a wreck in sudden death takes the life"]
+  L8 --> E9["9 EndGame: out of lives, wait 1.25 s, finish"]
+  E9 --> N14["0x14 Nemesis: trucks passed += new passes, sudden death flag to the trucks"]
+  N14 --> S1a["0x1a Scoring: trucks overtaken, distance raced -> score"]
+  S1a --> R1c["0x1c Ranking: Score, then Distance Raced"]
+```
+
+### 6.4 The countdown (`cCountdown`)
+
+The registrar (`0x445870`) maps `Logic/Countdown/*` to `0xd6bc44` (Enabled), `0xd0b7e0` (Initial Countdown), `0xd6bc45` / `0xd0b7e4` (Wreck: seconds per victim), `0xd6bc46` / `0xd0b7e8` / `0xd0b7ec` / `0xd0b7f0` (Truck Overtake: seconds, reduction, round-up), `0xd6bc47` / `0xd0b7f4` (Barrel Pickups reward), `0xd6bc48` / `0xd0b7f8` (Nemesis Destroyed reward). The image holds 600 s and a round-up of 5; the Survival setup sets 45 s, 10 s, 0.9 and 1 **[obs]**. A fifth reward (`0xd0b7fc`, 5 s, no tweak) is added for a second flag of the Nemesis-destroyed loop **[obs]**.
+
+Per frame, when enabled (`0x4454f0`):
+
+1. `previous = remaining`; nothing more unless the state word is 6.
+2. `remaining -= dt`. `Wreck`: `+ victims x seconds` (off in Survival).
+3. `Truck Overtake`, skipped while Lives reports sudden death (`+0x19`): `total += max(delta, 0)` where `delta = record+0x30 - record+0x34` of the player's 0x58-byte race record; if `total > highest`, `remaining += award x (total - highest)` with `award = round_up(ceil(seconds x reduction^(total-1)))`, then `highest = max(highest, total)` (`0x4455ee..0x445650`). `0x757bb0` is the C library `pow`, `0x406430` `ceilf`, `0x7567e0` `cvttsd2si`; the round-up is `v + (r - v mod r)` when `v mod r` is not 0 **[obs]**. The count `total` of one frame pays all new passes of that frame with the award of the **last** one.
+4. `Barrel Pickups` and `Nemesis Destroyed` rewards (off in Survival).
+5. Clamp to `[0, 3600]` (`0xba96a8`).
+
+The award for the n-th truck passed (round 1) is 10, 9, 9, 8, 7, 6, 6, 5, 5, 4, 4, 4 for n = 1 to 12, 3 for n = 13 to 16, 2 for n = 17 to 22, then 1 **[obs]** (`truck_award_table_follows_the_ninety_percent_decay` locks the first twelve). The first eight trucks give 60 s in all, the first sixteen 89.
+
+### 6.5 Lives, sudden death and the end
+
+`cLives` (`0x43f6a0`) reads `Logic/Lives` (`0xd6b5b4..0xd6b5b8`, `0xd08f34` starting lives, `0xd08f38` maximum sudden-death duration). Each frame, when enabled and the EndGame output (`+8`) is not set **[obs]**:
+
+1. With `Disable Component When Countdown Time Left` (`0xd6b5b6`, **true** in Survival): the gate flag `+0x18` is set; when the countdown's remaining time is `<= 0` and its previous value was `> 0`, **sudden death begins** (`+0x19` and `+0x1a` set, the second for that frame only); while the countdown is above 0 the component returns here and nothing below runs. A maximum duration above 0 (`-1` in Survival) would end the race when its timer runs out.
+2. A **wreck** costs one life when the race clock is above 1.0 s, the rider state (`cVehicleState` output `+4`) is a wreck state (`0x431a20`: 1, 2 or 3), the previous state was not, and the Respot output `+0xe` is clear (`0x43f7ac..0x43f7f1`).
+3. `lives <= 0` sets `+6` (out of lives, never cleared) and, with `Show DNF If Out Of Lives`, `+5`.
+
+So **running out of time does not end Survival**: it begins a sudden death in which the next wreck ends the race. A wreck before that costs nothing in lives (the level loses three, 6.7). `cEndGame` (`0x442da0`) ends the race for the Lives condition: `0x442810` reads the Lives output `+6`; the wait of `0x442590` (1.25 s here) arms a pending timer (`+0x38`), decremented by `dt` each frame, and the race finishes when it goes below 0 (`0x442e02..0x442e1e`) **[obs]**. The other flags in the Survival file are inert: `End Condition Countdown` is false, laps are off (42 laps are never run out), and `End Condition When Player is 1st` is true but `0x442700` needs the session byte `+8` of `[0xd64e40]`, which the teardown code clears (`0x460ee5`, `0x47ea0b`, `0x784989`, `0x7ff92d`) and a getter exposes (`0x7d5530`), plus the race clock past 10 s and rank 0: **[inf]** it is the network flag, so the condition belongs to online play.
+
+Rider states (log strings `0xba7468..0xba75d0`, change `0x431d90`): 0 `ONTRACK`, 1 `CRASHING`, 2 unnamed (a crash while the state word is 6, held 0.5 s before 3), 3 `PERFORM_RESPOT`, 4 `HIDING`, 5 `NOUPDATE`; state 5 is also where a car goes when its lives are out (`0x43212c..0x432168`) **[obs]**. What produces the crash flag that starts state 2 or 3 (`[ebp+0xc]` of the local update `0x431f70`) is the vehicle's crash machine (docs/19) and is not wired to this port's rider state **[?]**.
+
+### 6.6 Score, results and the seven other places
+
+Scoring is `cScoring` (`0x42abc0`) calling the score kinds whose group is enabled in `Scoring/*`; in Survival only two are, `TrucksOvertaken` and `DistanceRaced` (everything else says `Score enabled = false`) **[obs]**.
+
+- `cScoreTruckOvertake::Update` (`0x823760`): when the player's total of trucks passed `n` (input `+0x38`) exceeds the last counted, `fresh = n - last`, `factor = (n - 1) x PerOvertake + 1`, `score = Base x fresh x factor` in x87 single precision, with `Base` 5,000 and `PerOvertake` 0.1; `trunc(score)` is stored in the output (`+0x6c`) and the float goes to `AddScore`. The first truck is worth 5,000, the second 5,500, the n-th `5,000 + 500 (n - 1)`; there is no cap (`Maximum Multiplier` 4 and the `Combo` group have no reader on this path; `cScoreBasic+0x28`, the combo, is 0 for this kind, so the multiplier is 1) **[obs]**.
+- `cScoreDistanceRaced::Update` (`0x823460`): every `Every Y Meters` (50) of the record's distance (`+0x44`), `Earn X Score` (5) per whole step **[obs]**.
+- `AddScore` (`0x84a100`) multiplies by the combo level + 1 when a combo is attached, and the score manager (`0x7afb50`) adds `amount x scale` to the total at `+0x10`, `scale` being 1 with `Score scale for last position` 1 and `Score scale added every second` 0 (the Survival values) **[obs]**.
+
+Ranking keys Score (enum id 8) then Distance Raced. The results screen reads the keys in order (`0x8003a0`): Total Race Time (id 2) selects the time column, Score or no key the points column; the points are written `%d,%03d,%03d` / `%d,%03d` / `%d` (`0x80253f..0x8025c4`). Survival and Air Strike therefore show points, Air Revenge and the races time **[obs]**.
+
+The mode has `Max players` 1 and fills the other slots, as Time Trial does. The seven other scores come from `0x78d290` (called by `0x79cb50` with the current episode): the overlay of the track holds two tables, `DCB/Survival/Scores1` (apply to the first episode of the track, but are used for **every** episode but the second) and `Scores2` (episode `Episode where this scores apply`); the second table is copied over the first when the episode matches; entry 0 is the human's slot; entries 1..7 are `ftol(rand x 2000 + table[i])` cut to hundreds, with `rand` from the engine's generator (`0x576540`, the generator of docs/44). The overlays list the same two episodes as the season (nem_downtown 4 and 10, nem_graveyard 9 and 10, nem_storm 2 and 11, nem_warehouse 5 and 8) and the tables run from 110,000 down to 10,000 (first table of nem_downtown) **[obs]**. The result is written on the `NEMESIS` board as points (docs/49 section 5c). A tie with a generated score goes to the human in the port **[?]**.
+
+### 6.7 The trucks
+
+**The convoy.** `Selection0..7` of the setup are `TruckTemplate.params`, `Selection8..14` `DemolitionTemplate.params`, 15..23 `None`; the number of trucks is counted by `0x790c70` as the selections whose name contains `Truck` (8) **[obs]**. `Nemesis/Demolition/<k> Initial distance from racing line` has 24 entries (50, 100, ..., 400 for the trucks 0..7; 300 to 600 for the drones 8..14; 650 to 850 for 15..23) **[obs]**; read as metres ahead of the player's start along the racing line, so that the first truck is 50 m ahead **[inf]**. The tracks are circuits of 1,459 to 1,903 m (docs/44), so each lap meets the convoy again.
+
+**Speed (`cNemesisTruckAIComponent`, `0x4f1107..0x4f119c`)** [obs, 1,200 golden rows]: the truck's target speed, stored at `+0x58` and written to the vehicle record (`+0x21c`), is by mode: 0 `Drive Speed` (60); 1 `Drive Speed x clamp(level x 0.075 + 1.0, 0, 1.3) x scale`; 2 `Slowdown multiplier` (0.6) `x Drive Speed`; then `x 1.15` (`0xd15d80`) when the level event reports sudden death. `scale` is the level component's output `+0x20`: `(1 - f) x 0.9 + f x 1.3` with `f = clamp((mean player speed - 100) / 60, 0, 1)`, the speeds in mph (`0x4ed0b0..0x4ed0fa`). The unit of `Drive Speed` is not read; mph is **[inf]** (the 60 mph cruise of the rolling start and the unit of the player-speed blend).
+
+**Level (`0x4ecd50`)** [obs]: with only `Trucks Overtake` enabled, `level = trucks passed x Level Increase Per Overtake (1) - levels lost`, clamp `[0, 1000]`. A player wreck takes `Levels To Lose When Player Wrecked` (3) at most every 3 s (`0x4ecf8a..0x4ecfe1`; the player flags it tests are **[?]**). The level event hands `int(level)`, the sudden-death flag and the scale to the trucks and the pools.
+
+**Coordination (`0x4e4f30`)** writes the mode of each truck: 1 (speed up) or 2 (slow down) from the circuit distances (the table `[arg1+8]` of link starts plus the position on the link, wrapped by the 0.25 / 0.75 test) to the humans and to the other trucks, against `0xd71d48` (a tweak without a default in the image, 0 **[inf]**), `Far Distance (FROM PLAYER) for accelerate` 150 m (`0xd155a8`) and `Distance (FROM OTHER NEMESIS) to stop accelerating` 170 m (`0xd155b0`) **[obs]**. The signs of the two distances are **[?]**; the port speeds a truck up when a human is within 150 m behind it, slows it down when none is, and swaps the answer when another truck is within 170 m behind it **[inf]** (`Convoy::modes`).
+
+**Passing (`UpdateOvertake`, `0x4f0b20`)** [obs structure]: for each human, unless the truck's pause `+0x180` is running (1 s after a count), it computes the circuit position of the player and the truck, wraps them with the 0.25 / 0.75 test and tests whether the player is in a 20 m zone (`0xba60e8` over the circuit length) ahead of the truck's rear, the half nearer than 10 m being the "front" half; leaving the zone with the truck behind the player is a pass: if the truck's index is `(trucks passed + 1) mod 8` it is an **Overtaken Truck** (`record+0x30 += 1`), otherwise an **Undertaken Truck** (`record+0x34 += 1`), both set the pause. The Countdown, `cNemesis` and the score read `record+0x30 - record+0x34` as the passes of the frame, which only holds if both counters are cleared every frame (the record carries a per-frame event count at `+0x20`) **[inf]**. The port counts a crossing of the truck's circuit position by the player, from behind, with no lateral test and no order **[inf]**.
+
+**Attacks** [obs structure, not ported]. A truck throws barrels from a dropping position (`X 0, Y 3.125, Z -3.828`) through five pools, in order: blue AoE barrels, red death barrels (`Instant Kill on Contact`), their two sudden-death twins, and a missile pool. A pool's number to throw is `clamp(ftol(level x Increase Rate) + Initial Amount, 0, Maximum)` (`0x503040`; AoE 3, +1 per level, max 6; death 1, +0.6, max 8; sudden-death death 8, +2, max 16; the others 0), and the interval between throws `max(Minimum, Initial - level x Decrease)` (`0x502bc0`; AoE 0.3 - 0.025 per level, min 0.2; 0.3 for the others), the minimum in sudden death. A pool's level is the level, or in sudden death 1 once a level has been gained since it began (`0x502970`). The `Sequential` mechanic (`0x500bf0`) takes the first pool whose Sudden Death flag equals the mode's and that has not thrown its number, waits `Wait Time for Pool Switching` (0.5 s) when it changes pool, and when no pool is left sends the truck's untrigger event. The detonation times are 2 s (+3 variance) and 6 s (+1) for the barrels, 5 s in sudden death. `Target player rank` 0, `Closest player`, range 175 m (300 m in sudden death), no-target zone 70 m, `Check timer` 2 s, `Min Time Before Triggerable` 5 s, `Warn player 1 s before trigger` are the parameters of who is attacked and when **[obs]**; their code (`0x4ee410`, `0x4f1c20`) is not read.
+
+**The drones.** Seven drones (`Musclecar_Drone`, `DemolitionTemplate`) follow the racing lane (docs/44) with the Survival rule of `0x4f2a70`: its mode 0 targets 1.1 times the human's speed, mode 1 1.15 times and mode 2 0.85 times the speed of the truck it tracks (`0xd15fa0..0xd15fa8`), the mode coming from gaps of 50, 80, 90 and -50 m (`0xd15fb4`, `0xd15fb0`, `0xbc4a50`, `0xd15fac`) **[obs]**; which gap is which is **[?]**. The record filler (`0x4be250`) also sets their engine factor when the game mode type is 3: the speed of the nearest other vehicle (squared distance below 1e8, speed x 2.23741) divided by `[[vehicle+0x100]+0x60]` with `MGF/nemdrones/Enable drone match speed with nearest truck` (default on, `0xd11b5c`), else the tweak `speedmultiplier` 0.9 (`0xd11b54`) **[obs]**. The `Respot ...` tweaks of `Nemesis/Demolition` (`0xd36e48..0xd36e68`) are clamped copies with no reader; only `Min time between respots`, `Enabled self destruct` and `Self destruct on humans?` are read (`0x4f3a80`, `0x4f3e50`) **[obs]**.
+
+### 6.8 What the files hold
+
+| File | Groups | Settings | Notes |
+|---|---|---|---|
+| `gamelogic/gamemodes/nemesis.params` | 339 | 1,370 | `Selection0..23`, 24 initial distances, 24 `Scoring/*` groups, the tutorial lessons |
+| `gamelogic/nemesis/trucktemplate.params` | 86 | 352 | 8 trucks; also `truckmultiplayer` (325), `trucksplitscreen` (269), `tutorialtemplate` (338) |
+| `gamelogic/nemesis/demolitiontemplate.params` | 84 | 325 | the drones: vehicle `Musclecar_Drone`, skill 1.0 to 1.0, `Nemesis_Drone_Explosion_P` |
+| `gamelogic/nemesis/helicoptersurvival.params`, `helicopterrevenge.params`, `helicoptertemplate.params` | 86, 87, 28 | 325, 358, 89 | 6.10 |
+| `gamelogic/nemesis/nemesistruckphysics.params` | 5 | 55 | the keyframed truck (47 settings extracted in `analysis/nemesis-truck-registry.tsv`) |
+| `gamelogic/tracks/nem_*/params/racesetupoverlay_a.params` | 24 (9 for `nem_training`) | 127 to 128 (30) | two Survival tables of 8 scores, `Best Score Nemesis Trucks` 500,000, randomness 2,000, `Nemesis/Intro` (offset -50, height 4, speed 1) |
+
+Arrays: the 21-sample graphs of the release mechanic and of `MissileDamageVsSpeed` (all flat in the truck file: 3 missiles, 1.5 s between salvos, 50 m between groups), the 24 initial distances, the 2 x 8 Survival scores. `nem_training` has no season event and no Survival table.
+
+### 6.9 The port and the offscreen trial
+
+`ss_modes::survival` has the components above (`Countdown`, `Lives`, `TruckScore`, `DistanceScore`, `PlaceTables`, `place_of`, `rider`), `convoy` the speed, level and pool formulas and a kinematic `Convoy` (trucks as points on the circuit, speed by mode with acceleration 50 mph/s **[inf]**, crossing test), `run::Survival` the frame order of 6.3 fed by a `Frame { dt, distance, speed_mph, state, respot_busy, racing }`, `results` the column rule and the point text. The golden tests replay the original bytes (`tests/golden.rs`: Countdown 900 rows, Lives 1,200, truck score 1,000, distance score 800, truck speed 1,200, places 600; every field of the output, floats bit for bit), `tests/survival.rs` runs the real parameter files (countdown 45 s then sudden death at 45 s without passes, no life lost by a wreck before it, the wreck of sudden death ends the race after the 1.25 s wait, 30 s at 90 mph pass the convoy and fill the level).
+
+`ss/ss-sandbox/tests/survival.rs` drives `nem_downtown` A with the autopilot (`AiOptions { count: 0, drive_player: true }`, laps 42), places the eight trucks 50 to 400 m ahead, feeds `Survival::update` every racing tick with the sim's distance and speed, injects a one-second wreck five seconds after sudden death begins, then places the score among the seven generated ones and calls `Career::finish_race` **[obs]**:
+
+| Measure | Value |
+|---|---|
+| Trucks passed when the race ended | 49 |
+| Sudden death begins | 165.0 s of race time (45 s of countdown plus the awards) |
+| End of the race | 171.3 s (5 s of the test's delay, 1.25 s of wait, one frame) |
+| Points | 834,635 (the sum of `5,000 + 500 (n - 1)` for n = 1..49 is 833,000, plus the distance score) |
+| Place among the generated scores | first (0-based 0), 50 credits, a `NEMESIS` board entry |
+
+The autopilot is much faster than the trucks (24 to 27 m/s once they speed up), which makes the trial a check of the rule chain, not of the difficulty; the trucks are points (no model, no collision, no barrels, no respot), and the wreck is injected.
+
+### 6.10 Air Strike and Air Revenge
+
+Both modes have no trucks (`Selection0` is the helicopter template, 1..14 none), `Logic/Nemesis` on, and the same countdown / lives / EndGame components with other flags. Differences with Survival, from the three setup files **[obs]**:
+
+| Key | Survival | Air Strike | Air Revenge |
+|---|---|---|---|
+| Countdown | on, 45 s, trucks refill it | off (60 s unused) | off |
+| Lives | 1, sudden death gate on | 3, no gate (a wreck costs a life at once), damage-critical message on | off (starting lives 3 unused) |
+| End conditions | Lives | Lives, Nemesis Destroyed | Nemesis Destroyed |
+| Wait before ending | 1.25 s | 2.0 s | 0 |
+| Ranking | Score, Distance Raced | Score, Total Race Time | Disqualified, Total Race Time |
+| Respot | Nemesis respot system | normal | normal |
+| Scores | trucks, distance | helicopter destroyed (5,000 base, +100 % per kill, 20 s timer), missile waves | helicopter destroyed |
+| Power bar | on | off | on |
+
+**The helicopter** (`cNemesisHelicopterAIComponent`, `0xbbc4ac`, update `0x4ea480`, reset `0x4e8da0`, event handler `0x4e7b70`) is a state machine over the AI links; `SetState` logs `Changing States To %s` (`0x4e8740`). The names are read from the switch at `0x4e7a20` (jump table `0x4e7a70`) **[obs]**: 0 `Disabled`, 1 (unnamed; the intro: the helicopter is placed on the leader's link `Intro/Start Offset` -50 m behind, height 4 m, `cNemesisIntroEvent`), 2 `Triggerable` (no motion), 3 `FindingRaceLeader`, 4 `BombingRaceLeader`, 5 `TravellingOnHelicopterOnlySpline`, 6 `WaitingForPlayerAtLink`, 7 (unnamed), 8 `FlyAway`. Transitions read: trigger flag from state 1 or no link to 4 (`0x4e8980`: put on the target's link, 10 m ahead); 3 to 4 when it shares the target's link (`0x4e9f2b`); 4 to 7 when `0x4e7ee0` holds (`0x4ea24a`); 5 and 6 back to the previous state when `0x4e7f60` holds; any state but 5 and 8 to 5 when a helicopter-only link is found (`0x4e82b0`); 8 to 0 after 2 s (`0x4ea697`). The entry points of 2, 6, 8 are not among the four `SetState` callers and the six inline stores **[?]**. Parameters (Air Strike): vehicle height 6 m, look ahead 60 m, find-race-leader distance 35 to 85 m, raining-death distance 50 to 100 m, follow-lead 90 to 140 m, triggerable start height 60 m, waiting look-ahead 40 m / re-activation 100 m **[obs]**.
+
+**Damage** (`cNemesisPlayerTriggerableComponent`, `0xbbc2bc`, update `0x4e7310`, events `0x4e7140`) **[obs]**: `HelicopterLife` 16; a level-1 powerplay hit adds `DamageForLevelOnePowerplay` (1), a level-2 hit `DamageForLevelTwoPowerplay` (4, once per cycle); the damage stage is `(damage - 1) >> 2`; when `damage >= life` the destroy path `0x4e6f30` sets the owner's record flags `+0x4f8` and `+0x546`, `manager+0x855c` and the blow-up event. `manager+0x855c` is copied by `0x4d2330` to the Nemesis input `+0x10` that `End Condition Nemesis Destroyed` reads (`0x442ef2`), and the record flag `+0x4f8` is the Nemesis-destroyed source of the Countdown loop (`+15 s`, off in both modes). `IsDestroyable` is **false** in Air Strike (`helicoptersurvival.params`) and **true** in Air Revenge; what false does to the destroy path is **[?]**.
+
+**Weapon** (`cReleaseMechanicHelicopter`, `0xbbf3d8`, with `cMissileThrowDebrisPool`): missiles (`Nemesis_Missile_AOE_P`, `..._Minor_P`) in salvos given by 21-sample curves of the level (Air Strike: 3.5 to 12.5 missiles, 3.06 down to 1.07 s between salvos, about 70 down to 36 m between groups), lock and aim states of 0.6 to 3.5 s, a missile exploding 1 s in front of the player **[obs]**; the mechanic's own state machine is **[?]**.
+
+**Score** `cScoreNemesisDestroyed::Update` (`0x823580`): per kill `value = (High x (1 - f) + Low x f) x (1 + PerDeath x n)` with `f = clamp(t / timer, 0, 1)`, `t` the seconds since the previous kill; with `High` = `Low` = 5,000 and `PerDeath` 1 the n-th kill is 5,000 n **[obs]**; a first hit adds `Base for Damaged` (1,000) **[obs]**.
+
+**What an implementation adds to Survival**: the helicopter entity and its state machine on the AI links, the damage model and the destroyed byte, the missile salvos and their level curves, the level component's wave and life sources, the lives (3, no gate) and no-lives (Air Revenge) variants, the destroyed-helicopter score, and the HUD elements `Helicopter Destroyed Score` / `Time`.
+
+### 6.11 What is missing
+
+1. A Survival event cannot be started from the menu: the loops build their `Options` without `game_mode`; `ss_sandbox::mode::options` (Z32) handles Elimination and Time Trial only.
+2. The trucks: model and keyframed physics (`NemesisTruck01`, trailers; `nemesistruckphysics.params`), the barrel pools (spawn, velocity, spread, detonation, the powerplays `Nemesis_BlueBarrel_*_P` and `Nemesis_RedBarrel_*_P`), target / trigger / aggression logic, the exact coordination geometry and units, the pass test of `UpdateOvertake` with its lateral box, the per-frame consumption of the record counters.
+3. The wreck: the rider state machine (`0x431f70`, the crash flag), the Nemesis respot after a wreck (`Logic/Respot/Nemesis Respot System`), the 3-level loss test flags.
+4. The seven drones and their respot; the rolling start (40 to 60 mph); the intro (`cNemesisIntroPositionEntity`); the HUD elements (`Trucks Overtaken Score`, `Final Countdown`), the Nemesis audio manager (`0xd84390`, `0x838f10`, `Audio/Nemesis/Vehicle - *`), the stats tracker (`Trucks Passed`, `Survival Time`, `Sudden Death Time`), the takedown cameras, the danger state.
+5. Air Strike and Air Revenge (6.10).
+
+### 6.12 The Y31 table, as it stood before the decoding
+
+| Mode | What the data fixes | What was missing |
 |---|---|---|
 | Survival (`Nemesis`, 8 events) | one player on a `nem_*` track, a truck convoy (`Selection0..7 = TruckTemplate`, `8..14 = DemolitionTemplate`), a 45 s countdown refilled by 10 s per truck overtaken (`Truck Overtake`), 1 life, score from overtakes (base 5,000 plus 10 % per overtake), combos of 3 actions per level, rolling start at 60 mph, respots by the Nemesis respot system | the Nemesis component (`cNemesis`, vtable `0xba6b90`), the truck AI (`ssai`, docs/44), the countdown and lives components, the score |
 | Air Strike (`HelicopterSurvival`, 4) | one player, 3 lives, the helicopter Nemesis, end on lives or Nemesis destroyed, ranked by Score | the helicopter and its weapons, `gamelogic/nemesis/helicoptertemplate.params` |
@@ -147,6 +334,8 @@ Their results go to the boards `NEMESIS` and `HELICOPTERSURVIVAL` by points and 
 - The source of the episode modifier `+0x9a4` and the profile field that holds the Time Trial DCB for the call of `0x79cae0`.
 - The Position Based variant (`0xd0b564..0xd0b56c` targets 6, 3, 1 by lap) and Cross Finish Line: coded in the exe, off in all data, not ported.
 - Whether the table of `Rank By` values reaches the HUD in the same order.
+- Survival (section 6): the sign convention of the circuit distances in the coordination `0x4e4f30` and the value of the near bound `0xd71d48`; the unit of `Drive Speed` and of the keyframed `Acceleration`; the lateral extent of the pass zone of `UpdateOvertake` and who clears the record counters `+0x30` / `+0x34` each frame; the player flags the level component tests for the 3-level wreck loss (`0x4ecf8a`); which gap each of the four thresholds of the drone rule `0x4f2a70` tests; the rider-state input (`[ebp+0xc]` of `0x431f70`) in this port; the code of the target, trigger and aggression components; the tie rule of `0x79c9a0` between the human and a generated score.
+- Air Strike and Air Revenge (section 6.10): the entry points of helicopter states 2, 6 and 8 and the roles of states 1 and 7, what `IsDestroyable = false` does to the destroy path, the internal state machine of the helicopter release mechanic.
 
 ## 8. Mistakes
 
@@ -156,6 +345,13 @@ Their results go to the boards `NEMESIS` and `HELICOPTERSURVIVAL` by points and 
 4. **A check asserted a `cmp` at `0x442860`**; the instruction is the jump target `0x44285c`, `0x442860` is the `setne`. Corrected in the check.
 5. **`Race::hud` takes the number of opponents**, not of racers: the first Elimination HUD said 9 racers. Test caught it.
 6. **A Time Trial test chose a locked event** and saw no credit; the career opens an episode by its play order, so the test sets that field.
+12. **(N32) A wrong argument order in the first score golden.** `cScoreTruckOvertake::Update` and `cScoreDistanceRaced::Update` take the input record as their second argument (three pushes before `mov ebx, [esp + 0x14]`) and the score output as the third; the first generator passed the record third, no row scored and the Rust side disagreed. Fix: count the pushes, then read the integer copy from the output.
+13. **(N32) `Setup::parse` cut a key at the " = " inside a quoted name** (`'Initial Amount (smaller = faster release)' = 0.3`), so the pool fire rate read 0. Fix: a quoted key ends at `' = `.
+14. **(N32) A test helper restarted the player's distance at every call**, which flipped the convoy's crossing test and paid the countdown; the trace of the rows showed passes at the wrong time. The helper now carries the distance.
+15. **(N32) The overlay groups are `RaceSetupOverlay/...`, not `RaceSetup/...`**: the score tables read as absent until the prefix was added. A sandbox test also expected eight passes in 20 s at 90 mph where the arithmetic (trucks keep 24 m/s, 320 m gained) gives six; the test runs 30 s.
+16. **(N32) `End Condition When Player is 1st` was read as a Survival rule.** `0x442700` needs the byte `+8` of the session singleton, which is the network flag (cleared by the teardown, read by a getter); in a single-player Survival it never holds.
+17. **(N32) The first draft of section 6 carried three wrong numbers**: a vtable for `cVictim` made up from a neighbour (`0xba7190` is the one), Air Strike's destroyed-helicopter base (5,000, not 1,000) and the sum of the first sixteen awards (89, not 94). Each is now taken from the RTTI list, the setup file or the table the Rust test locks.
+18. **(N32) Two addresses were copied wrongly into the check** (`0x446c50` for `0x446c4d`, and `[esp + 0x8]` for `[esp + 8]`, the form the instruction table stores); the check lists the real ones. The interpreter lacked the one-operand `imul` that `0x78d290` uses for its division by 100; `tools/vehicle/emu.py` now has it.
 
 ## What this note settled
 
@@ -166,4 +362,9 @@ Their results go to the boards `NEMESIS` and `HELICOPTERSURVIVAL` by points and 
 | What does Elimination do? | seven windows (60 s, then 20 s), the worst-placed survivor out each time after 0.1 s, the last one standing wins | **[obs]** exe, **[inf]** port choices |
 | Does the port run it? | rules and career hand-over yes, headless on the real sim; no menu start, HUD or car effect | **[obs]** |
 | Where do Time Trial places come from? | seven generated times from the overlay's time to beat and the DCB curve | **[obs]** |
-| What is left in the season? | Survival, Air Strike, Air Revenge (17 events), and the interactive side of Elimination and Time Trial (22 events) | **[obs]** |
+| What is left in the season? | Survival (8 events) is decoded and ported headless, started by no loop; Air Strike and Air Revenge (9 events) are decoded to a state machine and not ported; the gaps of section 7 for Elimination and Time Trial (22 events) | **[obs]** |
+| What ends a Survival race? | not the countdown: at 0 it begins a sudden death, and the next wreck takes the only life; 1.25 s later the race finishes | **[obs]** |
+| How does a truck pay time? | `ceil(10 x 0.9^(n-1))` seconds for the n-th truck passed (10, 9, 9, 8, ...), added as `award x new passes` each frame, clamp 0 to 3,600 | **[obs]**, 900 golden rows |
+| How is Survival scored? | the n-th truck gives `5,000 + 500 (n - 1)`, plus 5 points per 50 m; the seven other places are generated from two tables of the track overlay; ranked by Score, shown as points | **[obs]**, 1,800 + 600 golden rows |
+| What are the trucks? | 8 keyframed `NemesisTruck01` at 60 (mph **[inf]**), x 0.6 when slowed, up to x 1.3 with the level, x 1.15 in sudden death; barrels from five pools by level | **[obs]** formulas, **[inf]** the convoy motion |
+| Is `End Condition When Player is 1st` a Survival rule? | no: it needs the network flag | **[obs]** bytes, **[inf]** meaning |
