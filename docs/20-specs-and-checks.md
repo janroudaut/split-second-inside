@@ -46,6 +46,12 @@ fact without a check stays `[inf]`.
   pointer; the format reader must be safe by construction, and a corrupted file must produce an error, not undefined
   behavior in the browser.
 
+## Walking the extracted data: `out/preview` and `out/viewer` are skipped
+
+`out/` holds the extracted game files, but also `out/preview/` (the static export of the data viewer and the docs, with copies of extracted files, several GB) and `out/viewer/` (the viewer's caches). A recursive walk of `out/` sees every file twice there, so counts such as the 47 override files or the 1,280 RDHS/CXF come out doubled.
+
+One convention: a check or tool that walks `out/` recursively goes through `out_walk()` or `out_glob(pattern)` of `specs/checks/common.py` (`tools/names/lib.py` re-exports them), which prune those two directories; `find` in a shell command prunes them with `-path out/preview -o -path out/viewer`. The Rust tests that walk `out/` (`ss-ai`, `ss-vehicle`, `ss-shader`) skip a directory named `preview` or `viewer` directly under `out`. The expected counts of the checks did not change: they are the truth, the walk is what was fixed. A new check that scans `out/` uses the helpers and nothing else.
+
 ## What is still to be covered by checks
 - `IRDS`, `r0108`, `RDHS` formats (agent B): one spec and one check per claim in `docs/17`.
 - Each new Rust reader: a test on a real sample **and** a check over the whole corpus.
