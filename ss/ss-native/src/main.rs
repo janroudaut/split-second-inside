@@ -149,11 +149,11 @@ impl DisplayHost for Host {
                 let base = self.sandbox.options();
                 let (subtrack, light_rig) = request.map_or((base.subtrack, None), |(sub, rig)| (sub, Some(rig)));
                 let options = ss_sandbox::Options { level: sel.track, car: sel.car, race: true, subtrack, light_rig, ..base };
-                match load_game(&self.sandbox, &self.renderer, &options) {
                 let options = match &self.resident {
                     Some(r) => ss_sandbox::mode::options(r, m.menu.career(), sel.event, options),
                     None => options,
                 };
+                match load_game(&self.sandbox, &self.renderer, &options) {
                     Ok(g) => {
                         self.game = Some(g);
                         #[cfg(all(windows, feature = "audio"))]
@@ -182,7 +182,6 @@ impl DisplayHost for Host {
                 }
                 g.ticks += 1;
                 g.session.tick_with(&c, b);
-                if let Some(ctx) = self.career.as_mut().filter(|c| c.done_at.is_none()) {
                 let sounds = g.session.sim.take_sounds();
                 #[cfg(all(windows, feature = "audio"))]
                 if let Some(a) = &mut g.audio {
@@ -190,6 +189,7 @@ impl DisplayHost for Host {
                 }
                 #[cfg(not(all(windows, feature = "audio")))]
                 drop(sounds);
+                if let Some(ctx) = self.career.as_mut().filter(|c| c.done_at.is_none()) {
                     if let (Some(o), Some(r)) = (g.session.sim.outcome(), &self.resident) {
                         let played = ss_sandbox::menu::Played { event: ctx.event, track: &ctx.track, subtrack: ctx.subtrack, mode: BOARD_MODE };
                         let summary = ctx.layer.finish_race(r, &played, &o).cloned();
