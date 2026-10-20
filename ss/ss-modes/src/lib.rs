@@ -8,6 +8,7 @@ pub mod rank;
 pub mod results;
 pub mod run;
 pub mod session;
+pub mod sound;
 pub mod setup;
 pub mod survival;
 pub mod timetrial;

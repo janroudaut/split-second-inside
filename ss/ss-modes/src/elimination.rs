@@ -62,14 +62,21 @@ pub struct Racer {
     delay_left: f32,
     /// `+0xc`: seconds left in the window.
     pub remaining: f32,
+    /// `+0x10`: `remaining` of the previous frame.
+    pub prev_remaining: f32,
     /// `+0x8`: racers with a rank at or past this are out when the window ends.
     pub target: i32,
     pub danger: Danger,
 }
 
 impl Racer {
+    /// The sound this frame owes the racer if it is a local player (`crate::sound::cue`).
+    pub fn cue(&self) -> Option<crate::sound::Cue> {
+        crate::sound::cue(self.prev_remaining, self.remaining, self.danger == Danger::In)
+    }
+
     fn new() -> Racer {
-        Racer { eliminated: false, flagged: false, pending: false, delay_left: 0.0, remaining: -1.0, target: -1, danger: Danger::Safe }
+        Racer { eliminated: false, flagged: false, pending: false, delay_left: 0.0, remaining: -1.0, prev_remaining: -1.0, target: -1, danger: Danger::Safe }
     }
 }
 
@@ -123,6 +130,7 @@ impl Elimination {
         }
         let (timer, start, fire, n, idx, delay) = (self.timer, self.start, self.fire, self.racers.len(), self.idx, self.cfg.delay);
         let r = &mut self.racers[me];
+        r.prev_remaining = r.remaining;
         let rank = rank as i32;
         if timer > 0.0 {
             r.remaining = (timer - (now - start)).max(0.0);

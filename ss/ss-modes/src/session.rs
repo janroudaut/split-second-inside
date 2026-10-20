@@ -59,6 +59,11 @@ impl Session {
         }
     }
 
+    /// The cue racer `racer` owes this frame (only a local player plays it).
+    pub fn cue(&self, racer: usize) -> Option<crate::sound::Cue> {
+        self.elim.racers[racer].cue()
+    }
+
     pub fn finished(&self, racer: usize) -> bool {
         self.finished_at[racer].is_some()
     }
