@@ -930,3 +930,13 @@ Chronological. Format: *what happened → cause → fix*.
 789. **K25 first sky boxes for events 2 and 3 landed on trees and a billboard**: moved after looking at crops.
 790. **K25 staged shared docs with `git update-index` and another session's commit swept the partial staging**: docs/40 sentences (25db171) and the annex row (0690678) landed under other messages; stage and commit in one chain.
 791. **K25 shell typo `$rig_$sz` made two renders share one output directory**: harmless (files copied right after rendering).
+792. **J24 first tail test at 5 and 8 members printed hundreds of lattice-noise lines**: numbered car ids give hash differences that coincide by arithmetic; 15 or more members and a path-bearing prefix required.
+793. **J24 `pkill -f` killed its own shell twice**: the pattern was in the shell's command line; `pgrep -f "^python3 j24.py"` and `tail --pid`.
+794. **J24 overlapping background runs**: an older run overwrote the output table; each run started alone and awaited.
+795. **J24 accepted a typed extension for an entry without payload**: 25 rows failed `check_names.py`; the `resolve.TYPED` rule is enforced.
+796. **J24 text-token rule too loose (3 stems per directory)**: junk stems like `cyu1.low.textures`; now 10 stems in one directory or one token in 3 directories, measured against a decoy (0 false rows).
+797. **J24 grade B parents propagated as grade A to their children**: children inherit the weaker grade, except `vehicles/bodies/<car>/<car>.textures` (stem is the exe template).
+798. **J24 commit 25db171 swept another session's staged docs/40 hunks (K25 sentences)**: `git commit` while another session's hunks were staged; not rewritten; `git diff --cached` first.
+799. **J24 truncated docs/03 for about a minute** (`open(p,'w').write(f(open(p).read()))`): rebuilt from the pre-edit copy plus the patch; diff against HEAD unchanged; any edit by another session in that window cannot be verified.
+800. **J24 wrote one throwaway file to `/tmp`**: deleted; scratchpad rule.
+801. **J24 `lib.universe()` read whole archives from /mnt/c**: replaced by a table-only read.
