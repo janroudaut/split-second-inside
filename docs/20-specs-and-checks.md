@@ -56,3 +56,13 @@ One convention: a check or tool that walks `out/` recursively goes through `out_
 - `IRDS`, `r0108`, `RDHS` formats (agent B): one spec and one check per claim in `docs/17`.
 - Each new Rust reader: a test on a real sample **and** a check over the whole corpus.
 - `docs/19`: links between `.params` settings and vehicle fields, as soon as they are established.
+
+## Running the checks faster
+
+`specs/run.sh` runs every check one after the other, then the Rust suites and the wasm32 build (about two hours). Two helpers avoid paying that after each change:
+
+- `specs/run-par.sh [check_x.py ... | -]` runs the checks that do not call `cargo` in parallel (`PAR`, default 6), then the ones that do, one at a time (they contend for the build lock and the GPU tests of `ss-render` are flaky under parallel load). Output is printed in alphabetical order and ends with `ALL SPECS PASS` or `SOME SPECS FAIL`. Rust suites and the wasm32 build of `run.sh` are not part of it.
+- `specs/run-changed.sh [REV..HEAD]` selects the checks affected by what changed (`specs/changed_checks.py`: uncommitted and untracked paths by default, or a git range) and hands them to `run-par.sh`. A check is affected when it is itself changed, when `common.py` or `run.sh` changed (all checks), when a changed path lies under a repo path that the check's source mentions, or when it mentions a Rust crate that changed or depends on a changed crate through `path` dependencies. The selection is a superset heuristic: it can over-select (a change in `ss-audio` selects every check that mentions `ss-sandbox`, `ss-native` or `ss-web`), it must not miss a check that names what changed.
+
+The full run (`specs/run.sh` or `specs/run-par.sh`) stays the milestone check: before a batch of risky changes, at the end of a session and before the final review.
+
