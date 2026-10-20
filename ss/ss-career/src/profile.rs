@@ -27,6 +27,28 @@ impl Default for EventResult {
     }
 }
 
+/// The state label of an event tile of the season menu (`0x4dd040`: `locked`, `gold`, `new`, `unlocked`). The original picks `gold` for a first place (`[event + 0xf0] == 0`),
+/// the game has no medal by lap time (docs/51 section 5.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tile {
+    Locked,
+    Gold,
+    New,
+    Unlocked,
+}
+
+impl EventResult {
+    /// `locked` is the event's lock flag (`0x7794b0`, `[event + 0x138]`). The extra `locked` shown for an unplayed event whose flags `+0x139` / `+0x140` say so (`0x47a6f0`) is not modelled.
+    pub fn tile(&self, locked: bool) -> Tile {
+        match (locked, self.position) {
+            (true, _) => Tile::Locked,
+            (_, 0) => Tile::Gold,
+            (_, -1) => Tile::New,
+            _ => Tile::Unlocked,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct EpisodeProgress {
     pub events: Vec<EventResult>,
@@ -302,6 +324,12 @@ impl Profile {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_tile_is_gold_for_a_first_place_and_new_before_any_finish() {
+        let r = |position| EventResult { position, ..EventResult::default() };
+        assert_eq!([r(0).tile(false), r(-1).tile(false), r(3).tile(false), r(0).tile(true)], [Tile::Gold, Tile::New, Tile::Unlocked, Tile::Locked]);
+    }
+
     use super::*;
 
     #[test]
