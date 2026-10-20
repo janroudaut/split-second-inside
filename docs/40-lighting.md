@@ -675,3 +675,58 @@ Regions (3x3, `compare_look.py`): the mean luma difference of the top row went f
 5. **"Filmic always on" first asserted from one byte store** without its callers: `0x48d8f0` has one caller, `0x48e62e`, in the per-view loop of `0x48e570` (view count from `0x794200`, no state weight), which the frame render calls at `0x4b85b5` after the `forward_alpha` / `lowresparts_composite` lookups; added to the check.
 6. **Clamp against wrap left as an open question and bilinear taps assumed** until the sampler blocks of the post effects were read (`0xae00d0`: point and clamp for the luminance chain); the first measures used bilinear taps.
 7. **Check statements with too short byte ranges** (a call at the end of a window), mnemonics with a trailing space (`fchs `) and a double compared exactly to `2 pi` failed at first; fixed in the script, not in the claims.
+
+## 27. K25: the original on six more conditions, rule G1 and the tone constants
+
+Code `tools/ref/{go.py,to_race.py,multi_event_look.py}`, check `specs/checks/check_k25_multi_event_look.py`, captures and method in docs/38 section 9. Port frames: `ss-native --level L --subtrack S --car truck_03 --slot 1 --png 180` with `SS_SPAWN_AHEAD=5` and `SS_RIG` set to each of the two lines of the subtrack, offscreen, 1280x800 and 2560x1600; originals: the idle frame of each event (HUD drawn). Poses differ (section 27.3), so everything below is a hue or a rule statement, not a pixel match. Marks as in section 22.
+
+### 27.1 Rule G1 on seven conditions **[obs]**
+
+The sky box of each original (a patch placed by hand on clear sky) against the same box of the port's render with the predicted rig and with the other line of the subtrack; distance = Euclidean on (log R/G, log B/G), so brightness is excluded.
+
+| Condition | Rule gives | Original sky RGB | Predicted: sky, distance | Other line: sky, distance | Verdict |
+|---|---|---|---|---|---|
+| season ep 1 ev 1, airport A | `midday` | 35 101 111 | `midday` 57 92 89, 0.61 | `sunrise` 97 92 105, 1.13 | confirmed |
+| season ev 2, downtown A | `midday` | 67 140 152 | `midday` 65 114 112, 0.20 | `sunset_02` 141 139 145, 0.76 | confirmed |
+| quick play Centre Ville (downtown A) | first line `midday` | same frame as ev 2 | 0.20 | 0.76 | confirmed |
+| season ev 4, downtown A | `sunset_02` | 250 236 229 (sun glow) | `sunset_02` 141 139 145, 0.09 | `midday` 65 114 112, 0.61 | confirmed, weak: the original patch is near-neutral, the test mostly rejects the teal sky |
+| season ev 3, downtown C | `sunrise` | 137 123 145 | `sunrise` 194 189 197, 0.15 | `midday_03` 135 154 166, 0.26 | confirmed in hue |
+| quick play Chantier (downtown C) | first line `sunrise` | 137 133 162 | `sunrise` 194 189 197, 0.16 | `midday_03` 135 154 166, 0.21 | confirmed, thin margin |
+| quick play Terminal d'aeroport | first line `sunrise` | 99 111 154 | `sunrise` 97 92 105, 0.25 | `midday` 57 92 89, 0.51 | confirmed |
+
+Model-free statements that need no port render: quick play Centre Ville and event 2 are the same picture (EMD 0.000), event 4 on the same subtrack is not (EMD 0.149), and the airport's default frame (violet-blue sky) is not event 1's (teal): the request of the event, not the level, changes the picture **[obs]**. The levels docks, graveyard, powerplant and nem_* are locked in the sample save and were not captured, so the 30 non-first-line events of those levels remain data-only **[?]**. The quick-play subtrack for Chantier (C) is read from the frames **[inf]**.
+
+### 27.2 The whole-frame statistics are not a rig test **[obs]**
+
+Histogram EMD (2560x1600) of the predicted / other render: ev 1 0.028 / 0.053, ev 2 0.163 / 0.133, ev 4 0.097 / 0.027, ev 3 0.081 / 0.182, Chantier 0.136 / 0.237, airport quick 0.070 / 0.078. Events 2 and 4 prefer the wrong rig: the original car stands on the plate, the port's at slot 1 + 5 m, so different stretches of road are in shadow. A render at slot 2 (the nearest pose to event 3 found, banner and bridge as in the original) gave EMD 0.102 against 0.081 at slot 1, so the pose is not the fine knob either. No pose was fitted for the downtown frames.
+
+### 27.3 The tone constants of section 26 **[obs]** figures, **[inf]** reading
+
+Mean luma original / port with the predicted rig: ev 1 113.5 / 117.2, ev 2 76.4 / 113.9, ev 4 111.1 / 98.9, ev 3 70.4 / 89.6, Chantier 58.2 / 89.6, airport quick 99.7 / 113.1. The sign changes (the port is darker on `sunset_02`, brighter on the others) and the large gaps sit where the pose differs (shadow area), so no single exposure or key constant explains them. Sky boxes only (less pose-sensitive): luma 82 / 81 (airport midday), 120 / 99 (downtown midday), 112 / 95 (airport sunrise), 130 / 192 and 137 / 192 (downtown C sunrise): the same exposure chain is too dark by 17 to 21 on two rigs and too bright by 55 to 62 on a third. **[inf]** That points at per-rig inputs (the rig file's sky radiance, sky object), not at the `Exposure Key` / `Scale` / toe / shoulder constants, which were validated on the midday airport frame (section 26.4) and are not contradicted anywhere here. Removing the colour grade and the light scattering changes the luma of the sunrise and `sunset_02` frames by under 0.2: not the cause. **No constant was changed**: the evidence cannot separate the tone chain from the sky radiance and the pose, and a fit would be invented.
+
+### 27.4 What is still unknown
+
+- **[?]** Why the downtown C sunrise sky of the port is 55 to 62 levels brighter than the original's while the airport sunrise is darker (sky radiance, an unported effect such as the sun glow, or the lighting of the chase camera's state).
+- **[?]** The warm glow around the low sun of event 4 (orange bloom of the sky near the tower) is absent from the port's `sunset_02` render: light scattering is fed but its use is `[inf]` (section 16.3).
+- **[?]** Frames of docks, graveyard, powerplant, nem_* and of episodes 2 to 7 need an unlocked save; the game folder and the real save are not touched, so they were not made.
+- A pose fit for the downtown frames (plate position per subtrack) would turn 27.2 and 27.3 into pixel comparisons.
+
+### 27.5 Mistakes of this task
+
+See docs/38 section 9 (walk script, briefing page count, whole-frame EMD read as a rig test, sky boxes on trees). One more here: the first reading of the downtown C comparison took the sky box on trees for a sunrise mismatch (distance 0.15 against 0.26 was right, the colour of the box was not); the boxes were moved and the table above is the second version.
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Why did the car body not render? | its vertex positions are three texels of a vertex texture (a cage of 291 points for Musclecar_12), and the placeholder was black | **[obs]** |
+| Which shader lights the frame? | `ss_global_light_pass`, one of 294 combinations named by a CRC-32 of the combination string | **[obs]** |
+| When is a pixel lit? | when the flag byte is non-zero; a zero flag takes the albedo branch | **[obs]** |
+| Where do the lighting constants come from? | the per-frame writer `0x88ac50`; the sun axis is `(sin r cos e, -sin e, cos r cos e)` with `r` in turns of 2 pi | **[obs]** |
+| Why was the body lavender? | the exe raises each vehicle palette colour to the power 2.2 when `game_setup/enable_srgb` is set; the port fed raw values | **[obs]** |
+| Why the white speckle? | self-shadowing (acne) on sun-grazing panels | **[obs]** |
+| Which car is the original's? | the Ryback Tornado (`truck_03`), not `Musclecar_01` | **[obs]** |
+| Is the filmic curve conditional? | no: it is always on; `Filmic Enabled` is dead data | **[obs]** |
+| How close is the port to the original idle frame? | EMD 0.050 to 0.026 after C22; not pixel-identical, and no such claim is made | **[obs]** |
+
+**What is not known yet.** The time-of-day choice of the original for a given race; the cascade and reflection details listed in sections 8, 12.8, 13.5 and 26.5; whether the idle chase camera sits under a tone-mapper behaviour; the bloom against real halos (no captured frame has a bright lamp in the same pose); the meaning of the exe's paraboloid sign convention; and the sources of the remaining colour and geometry differences on the body (sections 22.4 and 22.5).

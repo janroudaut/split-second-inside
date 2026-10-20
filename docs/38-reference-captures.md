@@ -114,3 +114,37 @@ Tags: `[film]` = `go.py` / `ref.sh film` frames with timestamps (640x400 reducti
 - First `snapshot` walked the whole of `ProgramData` and `AppData` (over 100 s); it now skips known noise and stops at depth 3 outside the install folder.
 - The first `snapshot` format string used a backtick before `\t`, writing a literal `\t` separator; fixed and the first pair was parsed with the literal separator.
 - The user's save file was rewritten by the first walk because no backup was taken beforehand; `backupsaves` was added, and the backup of the post-run state is in `scratchpad/ref/saves_backup`.
+
+## 9. Other events and quick play (K25)
+
+Every capture of sections 6 to 8 came from one event (season episode 1, event 1). `go.py` now takes `--event N` (event N of episode 1: Right N-1 times on the event screen), `--quick N` (Jeu rapide, level N of the grid: 0 Centre Ville, 1 Terminal d'aeroport, 2 Chantier) and `--pages 1` (one briefing page instead of two); `to_race.py` stops at the main menu or the event screen on request. Same rules as before: the game is stopped in `finally`, nothing is written under the install folder, and `_4a616e.sav` and `config_ss.cfg` were byte-identical to `scratchpad/ref/saves_backup` after eight runs **[obs]** (`k25_save_after`).
+
+**What can be reached.** The sample save shows padlocks on events 5 and 6 of episode 1 and on episodes 2 to 7, and quick play lists three unlocked levels, so only airport_test_03, downtown subtrack A and downtown subtrack C can be filmed without touching the save **[obs]** (`k25_events_captured`). The levels docks, graveyard, powerplant and the nem_* ones were not captured; the rule G1 on them rests on the data alone. Chantier is downtown subtrack C by its geometry (the bridge and the billboard A of event 3), not by a label **[inf]**.
+
+**Captures.** Six new idle frames (Ryback Tornado on the grid, HUD drawn, 64 frames 350 ms apart at scale 1, the last one kept, 2560x1600 and a box reduction to 1280x800): season events 2 (downtown A `midday`), 3 (downtown C `sunrise`) and 4 (downtown A `sunset_02`), quick play Centre Ville, Chantier and Terminal d'aeroport. They sit in `scratchpad/ref/k25/` (git-ignored). Two briefing pages precede the film except for event 4, which has one; the tutorial page does not follow the save (it reappeared after identical runs), cause not found **[?]** (`k25_briefing_pages`). Event 3 and 4 are eliminations: a countdown (44 s in the kept frames) is drawn at the top.
+
+**What the frames say about the rig of the event.** Quick play Centre Ville and event 2 are the same picture (EMD 0.000, mean RGB 72 79 75 in both) **[obs]**: the first line of the subtrack and a `midday` request coincide (`k25_same_rig_pair`). Event 4, on the same subtrack, differs (EMD 0.149, a warm sunset sky against the teal one) **[obs]**: the request of the event is honoured, not the first line. The port comparison and the verdict per event are in docs/40 section 27; `tools/ref/multi_event_look.py` reproduces the numbers.
+
+**A method trap.** Whole-frame statistics cannot rank the rigs here: the histogram distance prefers the wrong rig for events 2 and 4 (0.133 against 0.163, 0.027 against 0.097) because the original car stands on the plate and the port's at slot 1 + 5 m, which changes which road is in shadow (`k25_whole_frame_emd`). The test that survived is the chromaticity of a sky box placed by hand in each frame **[obs]**.
+
+### Mistakes of this task
+
+1. **A walk script that pressed Enter on the unclassified main menu** went into Saison instead of stopping; the main menu class is only recognised after a delay. Found when the next screen was the episode screen; `--stop-at-main` waits for the class.
+2. **`--pages` assumed two everywhere.** Event 4 has one page, so Enter during the second wait started the race and the page check failed ("hud"); a quick-play run with `--pages 1` filmed the briefing for 22 s. Both re-run; the page count is now an option, not detected.
+3. **Whole-frame EMD read as a rig test** before the poses were compared; the first table said the rule failed on event 4. Replaced by the sky box after looking at the frames.
+4. **The first sky boxes of events 3 and 2 landed on trees and a billboard**; moved by looking at crops.
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Can the original be measured without a debugger or injection? | yes, within limits: window capture, scancodes, file listings, one elevated kernel-file trace | `[run]` |
+| At what rate does the original present frames? | 29.7 to 30.0 distinct frames per second in menus, on the grid and while driving (median gap 33.2 to 33.3 ms) | `[cad]` |
+| What does the start look like? | a 5.0 s `startline_p` sequence, no 3-2-1 and no GO text; the cars launch about 2.5 s before go; the player is 8th of 8 | `[film]` |
+| Is the original car the Musclecar_01? | no: Ryback Tornado (`truck_03`) in these captures | `[run]` |
+| Is the port's launch 15 percent too slow? | no: the gap came from 0.25 to 0.3 s of fall in the port's from-rest runs and a wrong plate offset (10.6 m instead of about 18 m) | `[obs]` (A22) |
+| Is the original's steering build-up explained by the input path? | no: the keyboard adds no ramp in the exe, and the camera measure has about 30 % error | `[?]` |
+| Is the rig of an event the first line of its subtrack? | no: event 4 (downtown A) shows the `sunset_02` sky while quick play on the same subtrack shows the first line (`midday`), identical to event 2 | `[obs]` (K25) |
+| Does the original play itself? | no: the "self-driving" car was a parked car touched by the AI pack | `[film]` |
+
+**What is not known yet.** A numeric speed curve of the original (0-100 km/h, top speed), because the HUD has no speedometer and optical flow fails on turns and traffic; the original's field of view against speed; a read order of files inside an archive (only the open order was traced); frame cadence by PresentMon or DXGI event tracing, which needs installing or elevating; and the cause, if any, of the 0.2 to 0.4 s launch latency seen in the original.
