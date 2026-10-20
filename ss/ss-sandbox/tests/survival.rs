@@ -76,13 +76,13 @@ fn the_autopilot_runs_a_survival_event_from_the_countdown_to_the_sudden_death_wr
     assert!(t_sd > 45.0, "overtakes added time: {t_sd}");
 
     let tables = PlaceTables::from_overlay(&overlay).unwrap();
-    let mut rng = ss_ai::planner::Rng::default();
-    let generated = tables.generate(0, || rng.float(1.0));
-    let outcome = run.outcome(&generated);
     let season = Season::parse(&text(&a, "ui/logic/season.xml"));
     let mut career = Career::new(season.clone(), Profile::named("x"));
     career.boards = Boards::parse(&text(&a, "ui/network/leaderboard_def.xml"));
     let (ep, ev) = (0..12).flat_map(|e| (0..6).map(move |v| (e, v))).find(|&(e, v)| season.episodes[e].events[v].game_mode == "Nemesis" && season.episodes[e].events[v].track.eq_ignore_ascii_case("nem_downtown")).unwrap();
+    let mut rng = ss_ai::planner::Rng::default();
+    let generated = tables.generate(ep as i32, || rng.float(1.0));
+    let outcome = run.outcome(&generated);
     career.profile.episodes[ep].play_order = 0;
     let summary = career.finish_race(&Played { event: Some((ep, ev)), track: "", subtrack: 'a', mode: "" }, &outcome);
     assert!(summary.board.is_some(), "NEMESIS has a points board");
