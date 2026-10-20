@@ -114,6 +114,13 @@ pub const CHASE_TIME_TRIAL: Layout = Layout {
     power_bar: false,
 };
 
+/// `GameModeHUDs/nemesis.params`, Chase: no lap, no power bar; Large Score, Multiplier and Opponent Score are on, and the timer counts down (`Is Timer Using
+/// Countdown`). Only the Large Score and the countdown overlay are fed (docs/51 section 9).
+pub const CHASE_SURVIVAL: Layout = Layout { position: (0.0968749, 0.5117188), lap: (0.6523438, 0.5), action: (0.25, 0.553906), show_lap: false, power_bar: false, ..CHASE_QUICKRACE };
+
+/// `Large Score Element X` and `Y` of the same section.
+pub const SURVIVAL_LARGE_SCORE: (f64, f64) = (0.2687499, 0.440625);
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Layout {
     pub position: (f64, f64),
@@ -267,9 +274,24 @@ impl HudMovies {
     /// The Elimination countdown: `remaining` is the window's seconds left, `label` the text of `TEXT_ELIMINATION_IN`. Nothing is sent while `ceil(remaining)` is -1
     /// (no window yet, `0xba0d54`).
     pub fn set_countdown(&mut self, label: &str, remaining: f32) {
-        let Some(o) = &mut self.overlay else { return };
         let sec = remaining.ceil() as i32;
-        if sec == -1 || o.last == Some(sec) {
+        if sec != -1 {
+            self.send_countdown(label, sec);
+        }
+    }
+
+    /// The Survival countdown (`cCountdown` output, feed `0x4c5110`, docs/51 section 9): label `TEXT_COUNTDOWN`, the whole seconds while `ceil(remaining)` is above 0;
+    /// at 0 the overlay keeps its last value (sudden death has no message of its own in this feed).
+    pub fn set_survival_countdown(&mut self, label: &str, remaining: f32) {
+        let sec = remaining.ceil() as i32;
+        if sec > 0 {
+            self.send_countdown(label, sec);
+        }
+    }
+
+    fn send_countdown(&mut self, label: &str, sec: i32) {
+        let Some(o) = &mut self.overlay else { return };
+        if o.last == Some(sec) {
             return;
         }
         if !o.started {
@@ -288,6 +310,26 @@ impl HudMovies {
         }
         o.last = Some(sec);
         call(&mut o.movie, "SetRaceEndsSec", &[Arg::Num(f64::from(sec))]);
+    }
+
+    /// `Enable Large Score Element` (`cLargeScoreElement`, `LargeScore*` of `dialsinfo.gfx`) at the file's position.
+    pub fn show_large_score(&mut self, (x, y): (f64, f64)) {
+        call(&mut self.info, "LargeScorePositionOverride", &[Arg::Num(x), Arg::Num(y)]);
+        call(&mut self.info, "LargeScoreShow", &[]);
+    }
+
+    /// `0x560970`: the running total as `%d`.
+    pub fn set_large_score(&mut self, points: i32) {
+        call(&mut self.info, "SetLargeScore", &[Arg::Str(points.to_string())]);
+    }
+
+    /// The overtake message of the action element (HUD message `0x73`, `TEXT_OVERTAKE` and the truck's points, `0x4c43f0`): text and score, then the in-animation.
+    pub fn show_overtake(&mut self, label: &str, points: i32) {
+        let i = &mut self.info;
+        call(i, "SetActionText", &[Arg::Str(label.into())]);
+        call(i, "SetActionScore", &[Arg::Str(points.to_string())]);
+        call(i, "ActionShow", &[]);
+        call(i, "ActionIn", &[]);
     }
 
     /// `SetTargetTime` of the time-trial target element (`mc_timeTrialTarget`).

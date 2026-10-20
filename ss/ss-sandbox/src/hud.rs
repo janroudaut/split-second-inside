@@ -5,9 +5,9 @@ use crate::race::Hud;
 use ss_assets::ark::ArkSource;
 use ss_gfx_formats::GfxFile;
 use ss_frontend::dict::Dict;
-use ss_frontend::screens::{load_bank, path, Language};
+use ss_frontend::screens::{load_bank, path, Language, Source};
 use std::rc::Rc;
-use ss_hud::feed::{HudMovies, Labels, Layout, RaceHud, CHASE_ELIMINATION, CHASE_QUICKRACE, CHASE_TIME_TRIAL};
+use ss_hud::feed::{HudMovies, Labels, Layout, RaceHud, CHASE_ELIMINATION, CHASE_QUICKRACE, CHASE_SURVIVAL, CHASE_TIME_TRIAL, SURVIVAL_LARGE_SCORE};
 use ss_hud::{Canvas, FontLib, Options};
 use ss_render::overlay::Overlay;
 
@@ -22,6 +22,15 @@ pub struct HudLayer {
     layout: Layout,
     /// `TEXT_ELIMINATION_IN` in the language of the string table; set when the countdown overlay is loaded.
     countdown: Option<String>,
+    survival: Option<SurvivalFeed>,
+}
+
+/// What the Survival HUD has sent so far: the strings (`TEXT_COUNTDOWN`, `TEXT_OVERTAKE`), the last total and the trucks already announced.
+struct SurvivalFeed {
+    countdown: String,
+    overtake: String,
+    score: Option<i32>,
+    awards: u32,
 }
 
 /// `%.2d:%.2d.%.2d` of the time modes' scores (`0x485c30`, docs/49 section 5c); the HUD's own timer format is not read **[inf]**.
@@ -35,6 +44,7 @@ pub fn layout_of(game_mode: Option<&str>) -> Layout {
     match game_mode.and_then(ss_modes::Kind::of_season_mode) {
         Some(ss_modes::Kind::Elimination) => CHASE_ELIMINATION,
         Some(ss_modes::Kind::TimeTrial) => CHASE_TIME_TRIAL,
+        Some(ss_modes::Kind::Survival) => CHASE_SURVIVAL,
         _ => CHASE_QUICKRACE,
     }
 }
@@ -50,21 +60,29 @@ impl HudLayer {
 
     pub fn for_mode(device: &wgpu::Device, format: wgpu::TextureFormat, resident: &dyn ArkSource, labels: Labels, game_mode: Option<&str>, lang: Language) -> Result<HudLayer, String> {
         let layout = layout_of(game_mode);
-        let elimination = game_mode.and_then(ss_modes::Kind::of_season_mode) == Some(ss_modes::Kind::Elimination);
+        let kind = game_mode.and_then(ss_modes::Kind::of_season_mode);
+        let elimination = kind == Some(ss_modes::Kind::Elimination);
+        let survival = kind == Some(ss_modes::Kind::Survival);
         let lib = FontLib::new(&gfx(resident, "ui/fonts/gfxfontlib.gfx")?);
         let mut movies = HudMovies::new(&gfx(resident, "ui/hud/dialsinfo.gfx")?, &gfx(resident, "ui/hud/dialspower.gfx")?, &gfx(resident, "ui/hud/hud.gfx")?, &lib, labels, layout);
         let bank = load_bank(&ResidentSource(resident), [path::HUD]).ok_or("ui/hud/textures/hud.textures: unreadable")?;
         let mut countdown = None;
-        if elimination || layout.target_time.is_some() {
-            let dict = Rc::new(Dict::parse(entry(resident, lang.dict_path()).ok_or("no string table")?).ok_or("string table")?);
+        let mut survival_feed = None;
+        if elimination || survival || layout.target_time.is_some() {
+            let dict = Rc::new(Dict::parse(ResidentSource(resident).read(lang.dict_path()).ok_or("no string table")?).ok_or("string table")?);
             if elimination {
                 countdown = Some(dict.text("TEXT_ELIMINATION_IN").to_string());
                 movies.attach_overlay(&gfx(resident, "ui/hud/timeroverlay.gfx")?, &lib);
             }
+            if survival {
+                survival_feed = Some(SurvivalFeed { countdown: dict.text("TEXT_COUNTDOWN").to_string(), overtake: dict.text("TEXT_OVERTAKE").to_string(), score: None, awards: 0 });
+                movies.attach_overlay(&gfx(resident, "ui/hud/timeroverlay.gfx")?, &lib);
+                movies.show_large_score(SURVIVAL_LARGE_SCORE);
+            }
             movies.set_localizer(Rc::new(move |k| dict.get(k).map(str::to_string)));
         }
         movies.attach_bitmaps(|stem| bank.get(stem).cloned());
-        Ok(HudLayer { movies, overlay: Overlay::new(device, format), layout, countdown })
+        Ok(HudLayer { movies, overlay: Overlay::new(device, format), layout, countdown, survival: survival_feed })
     }
 
     pub fn data(h: &Hud) -> RaceHud {
@@ -82,6 +100,17 @@ impl HudLayer {
         self.update(&h, dt);
         if let (Some(label), Some(mode)) = (&self.countdown, &sim.elimination) {
             self.movies.set_countdown(label, mode.elim.racers[0].remaining);
+        }
+        if let (Some(f), Some(run)) = (&mut self.survival, sim.survival.as_ref().and_then(|s| s.run.as_ref())) {
+            self.movies.set_survival_countdown(&f.countdown, run.countdown.remaining);
+            if f.score != Some(run.points()) {
+                f.score = Some(run.points());
+                self.movies.set_large_score(run.points());
+            }
+            if f.awards != run.awards {
+                f.awards = run.awards;
+                self.movies.show_overtake(&f.overtake, run.last_award);
+            }
         }
         if self.layout.timer.is_some() {
             self.movies.set_race_time(h.race_time);
