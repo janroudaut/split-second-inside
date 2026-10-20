@@ -126,7 +126,7 @@ Logbook kept as the work progresses (successes **and** mistakes). The summary po
 | File | Contents |
 |---|---|
 | [49 — Career, profiles and the save file](49-career-and-saves.md) | The original `.sav` decoded (a position-keyed xor over a CRC-32-named tagged tree, 232 nodes, ten sections, 145 names resolved, layout with offsets), what a menu walk rewrites, the season data (12 episodes of 6 events, car and credit tables), the unlock and credit rules read in the exe, the achievements database, and the `ss-career` crate that imports the file read only and drives the season menus |
-| [51 — Game modes: the season beyond the race, and the Elimination mode](51-game-modes.md) | The 72 season events by mode (Race 33, Elimination 11, Time Trial 11, Survival 8, Air Revenge 5, Air Strike 4; no Detonator), the `RaceSetup` files and the `Type` enum, the Elimination rules read in the exe (`0x4443a0`, `0x4444f0`, `cEndGame`, seven windows of 60 then 20 s), the Time Trial places from generated times (`0x78d110`), and the `ss-modes` crate with its tests on the real sim |
+| [51 — Game modes: the season beyond the race, and the Elimination mode](51-game-modes.md) | The 72 season events by mode (Race 33, Elimination 11, Time Trial 11, Survival 8, Air Revenge 5, Air Strike 4; no Detonator), the `RaceSetup` files and the `Type` enum, the Elimination rules read in the exe (`0x4443a0`, `0x4444f0`, `cEndGame`, seven windows of 60 then 20 s), the Time Trial places from generated times (`0x78d110`), the `ss-modes` crate with its tests on the real sim, and (Z32) the mode of the menu's event applied to the loops, the Elimination countdown overlay and sounds, the eliminated car's control mode, the mode HUD layouts and the Time Trial skill source |
 
 ## Architecture review
 

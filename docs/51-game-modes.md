@@ -2,7 +2,7 @@
 
 **The question.** The port runs one kind of event, a lap race against seven cars. The season has 72 events and the quick-play menu offers six game modes. **Which modes exist in the data, how many events use each, what rules does the executable give each one, and which of them does the port run?** The answer decides what the next gameplay work is: a mode that fills 11 events of 72 is a sixth of the career.
 
-> Provenance: written by Claude under human direction (task Y31). Code: `ss/ss-modes/` (new crate: `setup.rs`, `rank.rs`, `elimination.rs`, `session.rs`, `timetrial.rs`), `Options::game_mode` and `Sim::elimination` in `ss/ss-sandbox/src/sim.rs`; tests `ss/ss-modes/tests/real_data.rs`, `ss/ss-sandbox/tests/elimination.rs`, `ss/ss-sandbox/tests/time_trial.rs`; check `specs/checks/check_y31_game_modes.py`. Task N32 added `ss/ss-modes/src/survival.rs`, `convoy.rs`, `run.rs` and `results.rs`, `ss/ss-modes/tests/golden.rs` and `tests/survival.rs`, `ss/ss-sandbox/tests/survival.rs`, `tools/modes/golden_n32.py`, `specs/data/modes-golden-*.tsv` and `specs/checks/check_n32_survival.py` (section 6). Tags: **[obs]** measured by that check or by a test on the data or the exe bytes, **[inf]** chosen or deduced, **[?]** open. Nothing was run in the original and no debugger or Ghidra session was used: the exe is read through `analysis/analysis.sqlite` and a capstone disassembly of the file.
+> Provenance: written by Claude under human direction (task Y31). Code: `ss/ss-modes/` (new crate: `setup.rs`, `rank.rs`, `elimination.rs`, `session.rs`, `timetrial.rs`), `Options::game_mode` and `Sim::elimination` in `ss/ss-sandbox/src/sim.rs`; tests `ss/ss-modes/tests/real_data.rs`, `ss/ss-sandbox/tests/elimination.rs`, `ss/ss-sandbox/tests/time_trial.rs`; check `specs/checks/check_y31_game_modes.py`. Task Z32 added `ss/ss-sandbox/src/mode.rs`, `ss/ss-modes/src/sound.rs`, the HUD layouts and countdown overlay of `ss/ss-hud/src/feed.rs`, `ss/ss-sandbox/tests/modes_flow.rs` and `specs/checks/check_z32_modes_flow.py` (sections 4 and 5). Task N32 added `ss/ss-modes/src/survival.rs`, `convoy.rs`, `run.rs` and `results.rs`, `ss/ss-modes/tests/golden.rs` and `tests/survival.rs`, `ss/ss-sandbox/tests/survival.rs`, `tools/modes/golden_n32.py`, `specs/data/modes-golden-*.tsv` and `specs/checks/check_n32_survival.py` (section 6). Tags: **[obs]** measured by that check or by a test on the data or the exe bytes, **[inf]** chosen or deduced, **[?]** open. Nothing was run in the original and no debugger or Ghidra session was used: the exe is read through `analysis/analysis.sqlite` and a capstone disassembly of the file.
 
 ## 1. Result: eight season modes, three kinds of port state
 
@@ -11,8 +11,8 @@
 | `QuickRace` | Race | 21 (21 + 0) | 3 laps by default, 8 racers, ends on laps, ranked by Disqualified, Distance Raced, Total Race Time | **playable** (docs/39, 41, 44, 46) |
 | `ChampRace` | Race | 11 (championship) | as `QuickRace`, AI difficulty file `Champ`, 3 laps | **playable** |
 | `FinalChampRace` | Race | 1 (championship) | as `ChampRace`, laps overridden to 3 | **playable** |
-| `Elimination` | Elimination | 11 (9 + 2) | Time Based windows 60 s then 6 x 20 s, delay 0.1 s, ends on elimination and on "last x players" (1), laps ignored, AI file `Elimination` | **partial**: rules ported, tested on the real sim, career hand-over done; section 3 |
-| `TimeTrial` | Time Trial | 11 (5 + 6; all 11 fix the car) | 1 lap, 1 player plus generated times, goals enabled, hardcore self-firing powerplays on, triggered ones off, ranked by Total Race Time | **partial**: places ported (section 5); no ghost, goal medals or hardcore powerplays |
+| `Elimination` | Elimination | 11 (9 + 2) | Time Based windows 60 s then 6 x 20 s, delay 0.1 s, ends on elimination and on "last x players" (1), laps ignored, AI file `Elimination` | **partial**: started from the menu (native and web loops), rules, HUD countdown, sounds, braking victims, career hand-over; open: the camera of an eliminated player, the ranking of an eliminated car, section 7 |
+| `TimeTrial` | Time Trial | 11 (5 + 6; all 11 fix the car) | 1 lap, 1 player plus generated times, goals enabled, hardcore self-firing powerplays on, triggered ones off, ranked by Total Race Time | **partial**: started from the menu, generated times with the profile's DCB and the episode modifier, target-time HUD, places (section 5); no ghost, goal medals or hardcore powerplays |
 | `Nemesis` | Survival | 8 (7 + 1) | `nem_*` tracks, 1 player, 45 s countdown refilled by overtaking trucks, 1 life, Nemesis on, 42 laps, ranked by Score then Distance | **headless only**: rules, score, places and a trial on `nem_downtown` (section 6); not started by the loops |
 | `HelicopterSurvival` | Air Strike | 4 (2 + 2) | 1 player, 3 lives, Nemesis (helicopter) on, ends on lives or Nemesis destroyed, ranked by Score | absent; the state machine is decoded (section 6.10) |
 | `HelicopterRevenge` | Air Revenge | 5 (4 + 1) | 1 player, Nemesis on, ends when the Nemesis is destroyed, ranked by Total Race Time | absent; decoded as above |
@@ -82,7 +82,7 @@ Rules, each read from the bytes and locked by `check_y31_game_modes.py` **[obs]*
 5. **Eliminate.** Every update with the flag set subtracts the frame time from the delay; below 0 the output byte `+5` (eliminated) is set once (`0x4448f1..0x44490b`, `0x443e30`).
 6. **Warning.** When `remaining < 10.0` (`0xbc1bbc`) and a window runs, a racer with rank `>= target` is in state 2, rank `== target - 1` in state 1, others 0. It drives the countdown element and the `Menu/Elimination/*` sounds (strings `0xbb7b08..0xbb7b84`).
 7. **End.** `End Condition Elimination` makes a racer finish when its own `+5` is set (`0x442840`); `End Condition Last x Num Player` makes every racer finish when `racers - finished <= Num Players To End Race` (1; `0x442990`, counting the `+8` bytes of the EndGame outputs with `0x4428c0`); `Wait Time Before Ending Game` is -1, so the finish is immediate (`0x442590`). Laps do not end the race (`End Condition Laps` is false).
-8. **Vehicle.** The vehicle-state component `0x432290` calls `0x8bc620` for a racer whose `+5` is set (it writes a flag at `+0x1865` and a position offset at `+0x187c`); a finished racer that is not eliminated gets `+0x1866`. What the first does to the car on screen is not decoded **[?]**.
+8. **Vehicle.** The vehicle-state component `0x432290` calls `0x8bc620` for a racer whose `+5` is set; a finished racer that is not eliminated gets `+0x1866`. What the call does to the car is section 4.4.
 
 Three more facts from the data: `Takedown Cameras Enabled` is false for the mode, `Use EliminationTimer` is on for the danger state, and the HUD file `gamemodehuds/elimination.params` carries the two elements `Elimination Countdown` (`cEliminationTimerElement`) and `Elimination Position`.
 
@@ -98,19 +98,64 @@ Three more facts from the data: `Takedown Cameras Enabled` is false for the mode
 | A racer eliminated | its distance is frozen and it ranks after every survivor (the Disqualified key) | **[inf]** |
 | Order of the final classification | survivor first, then the eliminated, the last one out second | **[inf]** |
 | Order of components inside a frame | all eliminations in racer order, then all end-game updates | **[?]** |
-| Eliminated AI cars | keep driving; only their rank and finish change; no explosion | **[inf]** |
+| Eliminated AI cars | brake with the sticky stop where they stand (section 4.4); no explosion | **[inf]** from **[obs]** decode |
 | Human's finish time in the outcome | the race clock at the human's elimination | **[inf]** |
 | Position Based, Cross Finish Line, Lapped Car | refused: `Session::new` returns `None` if a setup enables one | no setup does **[obs]** |
 
 Measured on the real sim (`tests/elimination.rs`, downtown A, the autopilot and seven AI cars, AI file `Elimination`) **[obs]**: the seven eliminations come at 60.13, 80.15, 100.17, 120.19, 140.23, 160.25 and 180.28 s of race time (the 0.1 s delay plus about one frame per window), each victim is the racer last in distance when its window ended, the order out was racers 5, 6, 4, 3, 7, 2, 1, the autopilot survived and finished in first place at 180.28 s, and the result went through `Career::finish_race` (credits of place 1, no leaderboard: `ELIMINATION` has no board definition, so none is written, matching docs/49 section 5c). `tests/real_data.rs` runs the same session with synthetic speeds so that the human is the first one out (place 8, credit 5, no board).
 
-## 4. What the mode needs that the port does not have
+## 4. From the menu to the finish (Z32)
 
-- A start from the menu: the native and web loops build their `Options` without `game_mode` and without AI by default; `Options::game_mode` is the hook and the season event's `GameMode` the value (both loops already call `Sim::outcome` and `Career::finish_race`).
-- The HUD: the countdown element, the position element, the warning sounds and the "eliminated" message (strings `TEXT_ELIMINATION_IN`, `Menu/Elimination/eliminated`).
-- The car's end: the `0x8bc620` effect on an eliminated car, the camera when the player is out, and removing eliminated AI cars from the road.
-- The AI skill of the mode: the difficulty file `Elimination` is selected by the test; its reading is the one of docs/44.
-- The tutorial (`ShownEliminationTutorialVideo`, `PlayTimeElimination`, `EliminationSurvived` in the profile).
+### 4.1 The mode of the chosen event
+
+`ss_sandbox::mode::options(resident, career, event, base)` takes the `Options` the loop built for the menu's selection and applies the mode of the season event. The native loop calls it right after it builds them (`ss-native/src/main.rs`), the web loop in `start_race` (`ss-web/src/menu.rs`, after the page's `tune` query). A plain race, a quick-play start and an unreadable setup return `base` unchanged. The kind comes from `Game Mode/Type` of the event's setup file (`Rules::from_setup`) **[obs]**:
+
+| Type | What is set | Mark |
+|---|---|---|
+| Elimination | `game_mode`, `race`, AI cars = `Max players - 1` = 7 with the difficulty file `elimination`; the caller's `drive_player` is kept; `Sim` ignores the laps | **[obs]** setup values, **[inf]** AI file choice (the setup names it) |
+| Time Trial | `laps` = the setup's 1, no AI car (the player alone), the car fixed by the event (the menu already skips the vehicle screen), `time_trial` = the seven generated times of section 5 | **[obs]** |
+
+The quick-play list of the port's menu holds one mode (`Race`, `ss-sandbox/src/menu.rs`), so the other modes are reached through the season only; the end of the race is the same `Career::finish_race` and the board name comes from the event's `GameMode` (`ELIMINATION` has none, `<TRACK>_<SUB>_TIMETRIAL` has). `tests/modes_flow.rs` walks the menu keys to event (0, 3) (Elimination, Downtown A) and (3, 1) (Time Trial, Docks C), builds the options, runs the real sim, hands the outcome to `Menu::finish_race` and checks the results screen **[obs]**.
+
+### 4.2 The HUD
+
+**The data [obs].** `GameModeHUDs/<mode>.params` has five camera sections (Bonnet, Bumper, Chase, two split-screen ones) with an `Enable <name> Element` flag and an X/Y per element, registered by `0x7cdd20` over the table `0xd38e20` of 16 names (Action, Combo, Lap, Position, Score, Opponent Score, Timer, Target Time, Target Player, Lives, Elimination Position, Elimination Countdown, Distance Driven, Target Distance, Multiplier, Large Score).
+
+| File | Elements enabled in Chase | Power bar |
+|---|---|---|
+| `quickrace` | Action, Lap, Position | on |
+| `elimination` | Action, Position (the lap is on only in Bonnet) | on |
+| `timetrial` | Action, Position, Target Time, Timer | **off** |
+
+No section of any of the 11 HUD files enables `Elimination Position` or `Elimination Countdown`. The positions the Time Trial file stores for them are unused.
+
+**The movies [obs].** `cEliminationTimerElement` and `cEliminationPositionElement` hold their commands as named objects (`ElimTimerShow`, `ElimTimerSetTime`, `ElimTimerSetState`, `ElimPosSetCurrentPos`, `ElimPosSetTargetPos`..., the names are plain strings at `0xbd2478..0xbd25ec`), and `dialsinfo.gfx` defines the matching functions, but its `Dials_Info` clip places no `mc_elimTimer`, `mc_elimPos` or `mc_countdownTimer`: the placed named clips are `action_msg_score`, `mc_largeScore`, `secondaryScore_msg`, `mc_timeTrialTarget`, `mc_AIName`, `mc_largeTimer`, `mc_nemesisMultiplier`, `lapcounter` and `posIndic_current`. The Elimination elements and the `Timer` element therefore draw nothing in this build and are not fed. The Target Time element (`SetTargetTime(text)`, `TimerTargetShow`, `SetTargetTimePositionOverride`) exists and its label placeholder `TEXT_TARGET` reads "TARGET" in the English table.
+
+**The Elimination countdown is the race-ends overlay [obs].** The HUD feed `0x4c5760` has an Elimination path (`0x4c592f`, taken when neither of the two countdown components, ids 8 and 7, is active): it reads the remaining time `+0xc` of the elimination output (component 5), takes `ceil` (`0x7569b0`), skips the value -1.0 (`0xba0d54`, no window yet) and otherwise sets the label `TEXT_ELIMINATION_IN` (`0x55baf0`), turns minutes and milliseconds off (`0x55c420`, `0x55c480`) and posts HUD message 2 with the value to the timer overlay (`0x55a890` -> `0x559220` -> `0x55ca60`). The overlay is `ui/hud/timeroverlay.gfx`: `0x55ca60` sends the label once (`SetTimerString`), then `SetRaceEndsSec(seconds)` when the whole second changes, and, when the value drops to the threshold `+0x4c4` (10 s, set by the constructor `0x55bd20` at `0x55c16c`), `PlayElimCountAnimation` if the element's Elimination flag `+0x4ca` is on (`EnableFlashAnimation` otherwise; `0x55c380`). The movie's functions are anonymous members of the root assigned by name (`ShowRaceEnds`, `HideRaceEnds`, `SetTimerString(zTitle)`, `SetRaceEndsMin/Sec/Mill(zCount)`, `SetMinutesEnabled`, `SetMillisecondsEnabled`, `PlayElimCountAnimation`, `EnableFlashAnimation`). The flag `+0x4ca` is set by `0x55c8b0`; who calls it with true is not traced **[?]**, the port sets it for the mode **[inf]**.
+
+**The port.** `ss_hud::feed` has `CHASE_ELIMINATION` (lap hidden through `LapHide`), `CHASE_TIME_TRIAL` (target time on, power bar not shown, positions of the file), `HudMovies::attach_overlay` / `set_countdown(label, remaining)` (the sequence above, in the same order), `set_target_time` and `set_localizer` (the movies' `TEXT_...` placeholders through the string table). `ss_sandbox::hud::HudLayer::for_mode` picks the layout from the event's mode; `update_sim` feeds the countdown from `Sim::elimination` and the target time (the time to beat, `time_trial[1]`) from the generated times. Checked on the CPU rasteriser (`race_hud` example, MODE=elimination|timetrial, 1280 x 720) **[obs]**: with 25 s left the overlay shows "25" in its top-centre backing, with 7.3 s left the red count digit "8" (ceil); the label text is set (the movie holds "ELIMINATION IN") but is not visible in these frames **[?]**. Choices: the clock format `%.2d:%.2d.%.2d` is the exe's for time scores (`0x485c30`), the HUD's own is not read **[inf]**; the Time Trial position shows the place the current race time would take among the generated times, ending as the real place **[inf]**.
+
+**Limits.** `HudLayer` is drawn by the offscreen path only (`--png --hud`, `offscreen.rs`): the interactive native and web loops draw no HUD at all yet **[obs]** (`grep HudLayer`), so the mode layouts are verified on frames and on `HudMovies`, not in a window. The "eliminated" message is not in the HUD: the only `eliminated` string is the sound event, and message `0x7b` of `0x4c59d0` is `TEXT_CRASHED` for another component **[obs]**. Lap time and best lap are not fed in Time Trial: the `Timer` element has no clip **[obs]**; where the original shows the lap time (the 3D infobar, or `mc_largeTimer` with `Show Race Time In 2D`, false in every file) is not decoded **[?]**.
+
+### 4.3 The sounds
+
+`0x4bbf80` runs each frame for up to two local players. For the player's elimination output it keeps `edi = -1`, then: if `trunc(prev)` (`+0x10`, the remaining time of the previous frame, copied at `0x444538`) is at least the current remaining time `+0xc` and `prev` is above its truncation, a whole second was crossed and `edi = trunc(prev)`; if `now > 10.0` and `prev < 1.0` a window just opened and `edi = 0`. With `edi` in 0..10 the cue depends on the warning state 2 (in the zone) of any local player **[obs]**:
+
+| Seconds crossed | In the zone | Outside the zone |
+|---|---|---|
+| 10 | `Menu/Elimination/danger` | none |
+| 6..9 | `warning_beep1` | none |
+| 3..5 | `warning_beep2` | `counter` for 1..5 |
+| 1..2 | `warning_beep3` | `counter` |
+| 0 (window opened or just ended) | none | `eliminated` |
+
+The six events are in the front-end bank (`out/audio-events/menu.tsv`). `ss_modes::sound::cue` is the port; `Sim::take_sounds` returns the events owed to the human and the native loop plays them with `NativeAudio::play_event` (Windows with the `audio` feature; not run here, headless). The web loop does not play them yet. Measured on the real sim for an undriven human (`modes_flow.rs`): `eliminated` at tick 180 (the window opens), then `danger`, four `warning_beep1`, three `warning_beep2`, two `warning_beep3` one second apart, `eliminated` on the fire frame, tick 3787 (60.03 s after the start) **[obs]**. The cue at the start and the second one at the end are what the decoded logic gives (the output's first `+0xc` is not read, the port starts it at -1) **[inf]**.
+
+### 4.4 The car's end
+
+**[obs]** `0x8bc620` (called for a racer whose elimination output `+5` is set) writes `+0x1865 = 1` and the point `+0x187c..+0x1884` = the car's position (`+0x175c..`) + (1, 0, 0) x 2.0 (`0xd1f9a0..0xd1f9a8`, `0xbc4e78`). The control-mode selector `0x8c0e30` tests `+0x1865` before every other state and, when set, selects control mode 1 with that point (`0x8c116d`, `0x8c1197`) **[obs]**; that mode 1 drives the car to the point, whoever drove it, is how the port reads it **[inf]**. The vector `0xd1f9a0..0xd1f9a8` is (1, 0, 0) in the file and its readers are `0x8bc620`, `0x53fbe0` and `0x89ddd0`; the functions that take its address (`0xa1d6e6`...) were not read for writes **[?]**. It is not removed, hidden or exploded by this call; the effect of mode 1 in the controller `0x8cd730` (stop on the point, speed) is not decoded **[?]**. The DangerState component `0x444a30` is a separate effect: with `Use EliminationTimer` (on in `elimination.params`) it raises its danger flag while the player's elimination state is 2 and fades a level in over `Danger Fade In` (5 s) and out over `Danger Fade Out` (1 s) **[obs]**; the consumer of that level (a screen effect) is not traced **[?]**.
+
+Port **[inf]**: an eliminated AI car or the eliminated human gets the full brake with the sticky stop (`Controls::handbrake`, the `+0x4c` flag) from the frame it goes out (`AiCar::halted`, `Sim::halted`); plain braking reversed the car after it stopped (11.6 m/s ten seconds later in the first test), the sticky stop holds it (under 3 m/s) **[obs]**. The camera when the player is out, and the ranking of an eliminated car, stay as section 7 says.
 
 ## 5. Time Trial: the places come from generated times
 
@@ -126,7 +171,9 @@ The mode has `Max players = 1` and `Fill remaining slots with dummy players = tr
 
 The overlay of an event is `gamelogic/tracks/<track>/params/racesetupoverlay_<subtrack>[<variation if 2 or more>].params`; the 11 events have one each, with the same curve and randomness, and times to beat of 69, 70, 77, 81, 85, 88, 89, 95, 98, 109 and 114 s **[obs]** (`tests/real_data.rs`).
 
-Port: `ss_modes::timetrial` has `Curve` (the `0x579220` port), `ai_times`, `place` and `order`; `Career::finish_race` then pays the credits of that place and writes the `<TRACK>_<SUB>_TIMETRIAL` board with the lap time (`tests/time_trial.rs`: the autopilot drives Graveyard B alone in a Truck_02, 138.07 s against a time to beat of 114 s, place 5 of 8 with the test's generator). **Missing**: the player's `TimeTrialDCB` and the episode modifier reach `ai_times` only through the caller (the career has the DCB, not the `+0x9a4` modifier source **[?]**); the exe's random state at that moment is not reproducible, so the seven times are exact only without the randomness term; a tie with a generated time is resolved as a win for the human **[?]**; the lap-time goals, the hardcore self-firing powerplays (`Use Hardcore Powerplays`) and the pre-race "time to beat" screen.
+Port: `ss_modes::timetrial` has `Curve` (the `0x579220` port), `ai_times`, `place` and `order`; `Career::finish_race` then pays the credits of that place and writes the `<TRACK>_<SUB>_TIMETRIAL` board with the lap time (`tests/time_trial.rs`: the autopilot drives Graveyard B alone in a Truck_02, 138.07 s against a time to beat of 114 s, place 5 of 8 with the test's generator). **The skill [obs, Z32].** `[RaceSetup + 0x9a4]` is written once, by `0x47c340` in the event start `0x47c0e0`, from the event's getter `0x772ac0` -> `0x7750f0` -> `0x772620`: the `DCB Values per Episode` entry (`ui/logic/seasondcbinfo.params`, 0.55 for episode 0 to 0.70 for episode 11) at the index `0x7750f0` takes from a table of the season object (`[obj + 4 + episode * 4]`, bounded by the count at `+0x38`, the episode itself when out of range), clamped to the twelfth entry by `0x772620`. That the table is the episodes' play order is read from its use, no writer was traced **[inf]**. The other writers (`0x78e32c`, `0x78eea8`) reset and copy it. `0x79cae0` adds the profile's DCB (`0x7d7b50` on the setup object `+0x988`) to it and passes the sum to `0x78d110`. `ss_sandbox::mode::options` does the same with `Profile::dcb[3]` (`TimeTrialDCB`) and the DCB table; as the sum is over 1 for any profile DCB above 0.45 the curve is read at its last sample (29 s) in practice **[inf]**. The random term uses the port's generator seeded by the event, because the exe's state at that moment is not reproducible: the seven times are exact only without it **[inf]**.
+
+**Missing**: a tie with a generated time is resolved as a win for the human **[?]**; the lap-time goals (`Goals Enabled` is the only setting; the goal values and where the pre-race "Target Times" screen `0x7d5d70` reads them are not decoded, so there are no medals **[?]**), the hardcore self-firing powerplays (`Use Hardcore Powerplays`) and the pre-race "time to beat" screen.
 
 ## 6. Survival (Nemesis), Air Strike and Air Revenge (N32)
 
@@ -332,6 +379,9 @@ Their results go to the boards `NEMESIS` and `HELICOPTERSURVIVAL` by points and 
 - The effect of `0x8bc620` and of the `+0x1866` flag on the vehicle.
 - The order of component updates between racers inside one frame (it decides, for the human as last survivor, the tick of the finish).
 - The source of the episode modifier `+0x9a4` and the profile field that holds the Time Trial DCB for the call of `0x79cae0`.
+- Whether the original plays the `eliminated` cue at the start of the first window, and the initial value of the output's `+0xc`.
+- Who sets the overlay's Elimination flag `+0x4ca` (`0x55c8b0`), the visibility of the countdown label, and the controller behaviour of mode 1 after `0x8bc620`.
+- The consumer of the DangerState level, the camera when the player is eliminated, and where the original shows a Time Trial lap clock.
 - The Position Based variant (`0xd0b564..0xd0b56c` targets 6, 3, 1 by lap) and Cross Finish Line: coded in the exe, off in all data, not ported.
 - Whether the table of `Rank By` values reaches the HUD in the same order.
 - Survival (section 6): the sign convention of the circuit distances in the coordination `0x4e4f30` and the value of the near bound `0xd71d48`; the unit of `Drive Speed` and of the keyframed `Acceleration`; the lateral extent of the pass zone of `UpdateOvertake` and who clears the record counters `+0x30` / `+0x34` each frame; the player flags the level component tests for the 3-level wreck loss (`0x4ecf8a`); which gap each of the four thresholds of the drone rule `0x4f2a70` tests; the rider-state input (`[ebp+0xc]` of `0x431f70`) in this port; the code of the target, trigger and aggression components; the tie rule of `0x79c9a0` between the human and a generated score.
@@ -345,6 +395,11 @@ Their results go to the boards `NEMESIS` and `HELICOPTERSURVIVAL` by points and 
 4. **A check asserted a `cmp` at `0x442860`**; the instruction is the jump target `0x44285c`, `0x442860` is the `setne`. Corrected in the check.
 5. **`Race::hud` takes the number of opponents**, not of racers: the first Elimination HUD said 9 racers. Test caught it.
 6. **A Time Trial test chose a locked event** and saw no credit; the career opens an episode by its play order, so the test sets that field.
+7. **The Elimination HUD was planned from the sentence "the HUD file carries the two elements"** (section 3 as first written). The file only names them: every `Enable` is false, and the first implementation fed `ElimTimer*` calls into clips that `dialsinfo.gfx` never places, so nothing showed. The real feed (the race-ends overlay) was found by following `TEXT_ELIMINATION_IN` to `0x4c5760`.
+8. **A hard-coded time to beat (114 s) in the Time Trial flow test** came from another event; the test now reads the overlay of the event it walks to.
+9. **Plain braking for an eliminated car** made it reverse after it stopped (11.6 m/s ten seconds later); the sticky stop flag holds it.
+10. **The sound test expected only the ten warning cues**; the decoded logic also plays `eliminated` when the window opens and when it ends, and the test now says so.
+11. **The first parameter reader of the check used `\w+` for numbers** and cut `0.0968749` to `0`; the pattern now takes dots.
 12. **(N32) A wrong argument order in the first score golden.** `cScoreTruckOvertake::Update` and `cScoreDistanceRaced::Update` take the input record as their second argument (three pushes before `mov ebx, [esp + 0x14]`) and the score output as the third; the first generator passed the record third, no row scored and the Rust side disagreed. Fix: count the pushes, then read the integer copy from the output.
 13. **(N32) `Setup::parse` cut a key at the " = " inside a quoted name** (`'Initial Amount (smaller = faster release)' = 0.3`), so the pool fire rate read 0. Fix: a quoted key ends at `' = `.
 14. **(N32) A test helper restarted the player's distance at every call**, which flipped the convoy's crossing test and paid the countdown; the trace of the rows showed passes at the wrong time. The helper now carries the distance.
@@ -360,7 +415,10 @@ Their results go to the boards `NEMESIS` and `HELICOPTERSURVIVAL` by points and 
 | How many modes does the season use? | 8 `GameMode` names, 6 `Type`s, 72 events: Race 33, Elimination 11, Time Trial 11, Survival 8, Air Revenge 5, Air Strike 4 | **[obs]** |
 | Is there a Detonator mode? | no: a popup movie and barrel texts only | **[obs]** |
 | What does Elimination do? | seven windows (60 s, then 20 s), the worst-placed survivor out each time after 0.1 s, the last one standing wins | **[obs]** exe, **[inf]** port choices |
-| Does the port run it? | rules and career hand-over yes, headless on the real sim; no menu start, HUD or car effect | **[obs]** |
+| Does the port run it? | yes from the season menu (native and web loops): rules, countdown overlay and sounds decoded and ported, victims brake, career hand-over; the interactive loops draw no HUD yet | **[obs]** exe and tests, **[inf]** port choices |
+| What does the Elimination HUD show? | the position; the countdown is the race-ends overlay (`ceil(remaining)`, label `TEXT_ELIMINATION_IN`); the dedicated Elimination elements are disabled in the data and have no clip | **[obs]** |
+| What happens to an eliminated car? | `0x8bc620`: control mode 1 towards a point 2 m away, flag `+0x1865` | **[obs]**, effect of mode 1 **[?]** |
+| Where does the Time Trial skill come from? | profile `TimeTrialDCB` + `DCB Values per Episode[play order]` | **[obs]** |
 | Where do Time Trial places come from? | seven generated times from the overlay's time to beat and the DCB curve | **[obs]** |
 | What is left in the season? | Survival (8 events) is decoded and ported headless, started by no loop; Air Strike and Air Revenge (9 events) are decoded to a state machine and not ported; the gaps of section 7 for Elimination and Time Trial (22 events) | **[obs]** |
 | What ends a Survival race? | not the countdown: at 0 it begins a sudden death, and the next wreck takes the only life; 1.25 s later the race finishes | **[obs]** |
