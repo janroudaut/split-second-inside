@@ -167,7 +167,7 @@ cited in three or more of the chapters 3 to 13 and 15 appears here.
 ## 3. The checks and the claims they lock
 
 Every file of `specs/checks/` is listed with the claim it measures. `specs/README.md` carries a shorter table (17 rows when this annex was written); the
-list below is built from the docstrings of the files themselves and lists the 142 files that existed on 2026-10-20. The `Ch.` column of the rows added in phase 2 gives the chapter whose subject the check serves, not the number of a `docs/` note. `Ch.` is the chapter the check locks, `—` when it serves a working note.
+list below is built from the docstrings of the files themselves and lists the 143 files that existed on 2026-10-20. The `Ch.` column of the rows added in phase 2 gives the chapter whose subject the check serves, not the number of a `docs/` note. `Ch.` is the chapter the check locks, `—` when it serves a working note.
 
 | Check | Claim measured | Ch. |
 |---|---|---|
@@ -314,6 +314,7 @@ list below is built from the docstrings of the files themselves and lists the 14
 | `check_r27_frontend_framing.py` | the vehicle-select camera (task R27, docs/47 section 2.6): the constructor `0x4723a0` and update `0x472040` (camera and car placeholders to `0x467aa0`), the `truck` / `unique_03` / `unique_04` class test `0x4730c9`, the offset behavior `0xa5f670` (XOffset 1.12872, YOffset 0.66397, FoV 54), the idle view-mode cameras (4 + 4, pause 15 s), and the port's car against two 2560 x 1600 captures of the original (Tornado, Cobretti) at two sizes: scale within 2 percent, shift within 8 px | — |
 | `check_q27_standing_proxies.py` | the standing pieces of the powerplays on the other levels (docs/46 section 6.2, task Q27): the pose instance of every type-5 entry created at load and appended to the singleton's list in the exe (`0x57d350`, `0x7a8e50`, `0x7a8a00`), the census of the standing entries and pieces of the 12 subtracks that have powerplays, the three families of bodies that carry a gap of the open racing line (road-swap models, dam grill proxies, airport stage collisions), a car steered along the line crossing the closed gaps and falling without them, a level without carriers identical to the bare level, the AI races of four levels with and without the carriers, the default unchanged (replay digests), wasm32, the docs and the annex row | 7 |
 | `check_t28_frontend_livery.py` | the scrambled front-end liveries (task T28, docs/47 section 2.6): the body of a front-end car is drawn with 32-bit indices above 65,535 indices per draw, and the port's hood and fender crops of the Tornado and the Cobretti have luma steps within 1.3 times the original's and a mean luma within 35 percent | — |
+| `check_v29_frontend_look.py` | the look of the front-end vehicle screen (task V29, docs/47 section 2.6): the race number 99 is the default of `0x484740`, the screen's post state is `Frontend 10` (database integer under `FE_vehicle_select`, loop `0x454df0`) with its tone mapper and bloom, the rig's packing 0.1 and emissive scale 5, bit 1 of a draw offset marks 32-bit indices (read by `r0108.py`), and the lit render's Tornado hood luma is within 15 percent of the original's | — |
 
 ---
 
