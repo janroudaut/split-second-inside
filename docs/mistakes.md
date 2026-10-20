@@ -918,3 +918,9 @@ Chronological. Format: *what happened → cause → fix*.
 777. **H24 emulator hook with wrong stack cleanup (`0xa12250` hooked with pops=0, a thiscall with one argument)**: return address clobbered, run looped; pops=4.
 778. **H24 expected counts written before measuring (46 hash rows, '40 of 85')**: 47 and 68; a golden score of 2^64 overflowed (masked to 64 bits).
 779. **H24 scratch scripts written with heredocs and a file outside the scratchpad; first check draft had placeholder `or True` byte assertions; a `std::fs` golden test inside `src/records.rs` broke 'ss-career has no I/O'**: moved to `tests/records.rs`, exact byte strings read from the exe.
+780. **Startup audio burst (L25)**: the stream starts before the first state frame and `GrainEngine::render_driven` rendered with undriven parameters, so the first 0.1-0.2 s hit full scale (peak 1.000 of the first 0.5 s); silent until the first `drive` (0.277), test `audio_engine_start`.
+781. **Pilot throttle ignored by the audio in AI races (L25)**: the director took the keyboard's throttle, so the engine sat at load 0 while the car reached 90 mph; `Sim::last_drive` records the applied controls and ss-native and ss-web feed them.
+782. **Mixer allocated a vector per block and the final clamp hid clipping (L25)**: buffer kept, `Mixer::take_clip_stats` and a unit test.
+783. **L25 first clipping counter read 0 (counted after the hard clamp)**: counted before the clamp.
+784. **`SS_AUDIO_OFF` not forwarded through WSL interop (L25)**: not in `WSLENV`, three identical bisect runs; added to `WSLENV` and re-run.
+785. **L25 draft doc sentence cited a run where the mute flags had not taken effect (L25)**: corrected to the engine-muted run (-54 dB against -6.8 dB); window count and tyre-events claim corrected.
