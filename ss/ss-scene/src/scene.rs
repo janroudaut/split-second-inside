@@ -139,6 +139,8 @@ pub struct Report {
 }
 
 const NO_SECTOR: u32 = u32::MAX;
+/// Draws above this many indices hold 32-bit indices (front-end bodies: all above 68,556 do, all below 60,804 do not).
+const WIDE_DRAW: usize = 0xFFFF;
 
 struct Draw {
     pass: Pass,
@@ -529,10 +531,10 @@ impl Scene {
         let Some(min_off) = model.buffers.iter().map(|b| b.offset as usize).min() else { return rep };
         let ib_len = (min_off / 2 * 2).min(stream.len());
         let mut ib_bytes = stream[..ib_len].to_vec();
-        ib_bytes.resize(ib_bytes.len().next_multiple_of(4).max(4), 0);
-        let ib_u16: Vec<u16> = stream[..ib_len].chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+        let mut ib_u16: Vec<u16> = stream[..ib_len].chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
         let model_id = self.models.len();
         let mut vbs: HashMap<usize, wgpu::Buffer> = HashMap::new();
+        let mut widened: HashMap<usize, usize> = HashMap::new();
         for e in &mm.entries {
             let water = self.water_pass.filter(|_| e.pass_key == ss_materials::passes::pass_key("ss_water"));
             let Some(pass) = water.or(if self.reflection { Pass::from_key_reflection(e.pass_key) } else { Pass::from_key(e.pass_key) }) else {
@@ -553,8 +555,23 @@ impl Scene {
             let node = &model.nodes[node_i];
             let (Some(bi), Some(decl)) = (node.buffer, model.decls.get(e.decl as usize)) else { continue };
             let (dr, b) = (model.draws[di], model.buffers[bi]);
-            let (first, cnt) = (dr.first_index(), dr.count as usize);
+            let (mut first, cnt) = (dr.first_index(), dr.count as usize);
             let vb_end = b.offset as usize + b.count as usize * b.stride as usize;
+            if cnt > WIDE_DRAW {
+                // 32-bit indices, rewritten once as 16-bit ones at the end of the model's index buffer.
+                first = *widened.entry(di).or_insert_with(|| {
+                    let at = ib_u16.len();
+                    let wide = stream.get(first * 2..first * 2 + cnt * 4).map(|r| r.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect::<Vec<_>>());
+                    match wide.filter(|w| w.iter().all(|&x| x < b.count.min(0x1_0000))) {
+                        Some(w) => {
+                            ib_bytes.extend(w.iter().flat_map(|&x| (x as u16).to_le_bytes()));
+                            ib_u16.extend(w.iter().map(|&x| x as u16));
+                            at
+                        }
+                        None => usize::MAX / 4,
+                    }
+                });
+            }
             let ok = decl.stride == b.stride
                 && cnt % 3 == 0
                 && cnt > 0
@@ -643,6 +660,7 @@ impl Scene {
             });
             rep.draws += 1;
         }
+        ib_bytes.resize(ib_bytes.len().next_multiple_of(4).max(4), 0);
         let ib = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("ib"), contents: &ib_bytes, usage: wgpu::BufferUsages::INDEX });
         self.models.push(ModelGpu { ib, vbs });
         rep
