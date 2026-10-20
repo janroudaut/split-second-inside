@@ -314,3 +314,47 @@ impl DistanceScore {
         Some(score)
     }
 }
+
+/// The two score tables of the track overlay (`DCB/Survival/Scores1` and `Scores2`) and the randomness (`0x78d910`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlaceTables {
+    pub scores: [[f32; 8]; 2],
+    pub episode2: i32,
+    pub randomness: f32,
+}
+
+impl PlaceTables {
+    /// `overlay` is the parsed `racesetupoverlay_<sub>.params` of a `nem_*` track; `None` when it has no Survival tables.
+    pub fn from_overlay(o: &Setup) -> Option<PlaceTables> {
+        let table = |g: &str| -> Option<[f32; 8]> {
+            let mut t = [0.0; 8];
+            for (i, v) in t.iter_mut().enumerate() {
+                *v = o.num(&format!("RaceSetupOverlay/{g}"), &format!("{:03};Survival Score for player {}", i + 1, i + 1))?;
+            }
+            Some(t)
+        };
+        Some(PlaceTables {
+            scores: [table("DCB/Survival/Scores1")?, table("DCB/Survival/Scores2")?],
+            episode2: o.num("RaceSetupOverlay/DCB/Survival/Scores2", "000;Episode where this scores apply")? as i32,
+            randomness: o.num("RaceSetupOverlay/DCB/Survival", "000;Survival max randomness (in points)")?,
+        })
+    }
+
+    /// `0x78d290`: entry 0 is the human's slot; the others are the table of the episode plus `rng() * randomness`, cut to hundreds.
+    /// Scores1 serves every episode but the one of Scores2.
+    pub fn generate(&self, episode: i32, mut rng: impl FnMut() -> f32) -> [f32; 8] {
+        let table = &self.scores[usize::from(episode == self.episode2)];
+        let mut out = [0.0; 8];
+        for i in 1..8 {
+            let n = ftol(rng() * self.randomness + table[i]);
+            out[i] = ((n / 100) * 100) as f32;
+        }
+        out
+    }
+}
+
+/// 0-based place of a human with `score` among the generated scores (entry 0 ignored): the number of generated scores strictly above it.
+/// A tie goes to the human **[?]**: the order of `0x79c9a0` was not read.
+pub fn place_of(score: f32, generated: &[f32; 8]) -> usize {
+    generated[1..].iter().filter(|&&g| g > score).count()
+}

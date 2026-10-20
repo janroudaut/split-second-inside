@@ -94,7 +94,8 @@ impl Setup {
                 let g = g.trim_end().trim_end_matches(':');
                 group = g.strip_prefix("RaceSetup/").unwrap_or(g).to_string();
             } else if let Some(rest) = line.strip_prefix('\t') {
-                let Some((k, v)) = rest.split_once(" = ") else { continue };
+                let split = if rest.starts_with('\'') { rest[1..].find("' = ").map(|i| (&rest[..i + 2], &rest[i + 5..])) } else { rest.split_once(" = ") };
+                let Some((k, v)) = split else { continue };
                 map.insert((group.clone(), k.trim().trim_matches('\'').to_string()), value(v));
             }
         }

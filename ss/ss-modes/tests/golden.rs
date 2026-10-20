@@ -1,4 +1,5 @@
 //! The Survival components against the original bytes run in `tools/vehicle/emu.py` (`tools/modes/golden_n32.py`, `specs/data/modes-golden-*.tsv`).
+use ss_modes::convoy::{truck_speed, TruckSpeedConfig};
 use ss_modes::survival::*;
 use std::collections::HashMap;
 
@@ -101,4 +102,28 @@ fn distance_score_matches_the_original() {
         assert_eq!(d.counted.to_bits(), o["flastout"], "row {n} counted");
     }
     assert!(scored > 100, "{scored}");
+}
+
+#[test]
+fn truck_speed_matches_the_original() {
+    for (n, (i, o)) in rows(include_str!("../../../specs/data/modes-golden-truckspeed.tsv")).iter().enumerate() {
+        let c = TruckSpeedConfig { drive: f(i, "fdrive"), slowdown: f(i, "fslow"), initial: f(i, "finit"), per_level: f(i, "fper"), max: f(i, "fmax"), boost: f(i, "fboost") };
+        let got = truck_speed(&c, i["imode"], i["ilevel"] as i32, f(i, "fscale"), i["iflag"] != 0);
+        assert_eq!(got.to_bits(), o["ospeed"], "row {n}");
+    }
+}
+
+#[test]
+fn survival_places_match_the_original() {
+    for (n, (i, o)) in rows(include_str!("../../../specs/data/modes-golden-survplaces.tsv")).iter().enumerate() {
+        let t = |p: &str| -> [f32; 8] { std::array::from_fn(|k| f(i, &format!("{p}.{k}"))) };
+        let tables = PlaceTables { scores: [t("ft1"), t("ft2")], episode2: i["iep2"] as i32, randomness: f(i, "frand") };
+        let mut k = 0;
+        let got = tables.generate(i["iepisode"] as i32, || {
+            k += 1;
+            f(i, &format!("fr.{}", k - 1))
+        });
+        let want: [u32; 8] = std::array::from_fn(|k| o[&format!("fo.{k}")]);
+        assert_eq!(got.map(f32::to_bits), want, "row {n}");
+    }
 }

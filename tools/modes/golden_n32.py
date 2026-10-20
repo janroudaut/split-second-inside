@@ -255,7 +255,76 @@ def distance_score_rows(seed=3204, n=800):
     return rows
 
 
-FILES = {"countdown": countdown_rows, "lives": lives_rows, "truckscore": truck_score_rows, "distscore": distance_score_rows}
+def truck_speed_rows(seed=3205, n=1200):
+    """The speed block of cNemesisTruckAIComponent::Update, 0x4f1107..0x4f119c: mode, level, scale and the 1.15 flag give the target speed at this+0x58."""
+    r = random.Random(seed)
+    rows = []
+    CFG, FRAME = 0x46000000, 0x7EFF0000
+    for _ in range(n):
+        e = Emu()
+        mode = r.choice([0, 0, 1, 1, 1, 2, 2, 3, 7])
+        level = r.choice([0, 1, 2, 5, 11, 20, 40, 300])
+        flag = r.choice([0, 0, 1])
+        scale = r.choice([1.0, 0.9, 1.3, rnd_f(r, 0.5, 1.5)])
+        drive = r.choice([60.0, rnd_f(r, 10, 120)])
+        slow = r.choice([0.6, rnd_f(r, 0.2, 1.0)])
+        init = r.choice([1.0, rnd_f(r, 0.5, 2.0)])
+        per = r.choice([0.075, rnd_f(r, 0.0, 0.5)])
+        mx = r.choice([1.3, rnd_f(r, 1.0, 3.0)])
+        boost = r.choice([1.15, 1.15, rnd_f(r, 1.0, 2.0)])
+        e.wf(CFG + 0x56C, drive)
+        e.wf(CFG + 0x678, slow)
+        e.wf(CFG + 0x67C, init)
+        e.wf(CFG + 0x680, per)
+        e.wf(CFG + 0x684, mx)
+        e.wf(0xD15D80, boost)
+        e.w32(THIS + 0x50, mode)
+        e.regs["esi"] = THIS
+        e.regs["ebx"] = CFG
+        e.regs["eax"] = level
+        e.regs["esp"] = FRAME
+        e.wb(FRAME, bytes(0x80))
+        e.wb(FRAME + 0x14, bytes([flag]))
+        e.wf(FRAME + 0x20, scale)
+        e.stops = {0x4F119C}
+        e.run(0x4F1107, 2000)
+        inp = [("imode", mode), ("ilevel", level), ("iflag", flag), ("fscale", scale), ("fdrive", drive), ("fslow", slow), ("finit", init), ("fper", per), ("fmax", mx), ("fboost", boost)]
+        rows.append(line(inp, [("ospeed", e.rf(THIS + 0x58))]))
+    return rows
+
+
+def survival_places_rows(seed=3206, n=600):
+    """0x78d290: the seven generated scores of a Survival event (docs/51 section 7): the table of the episode, plus random x randomness, cut to hundreds."""
+    r = random.Random(seed)
+    rows = []
+    OUTB = 0x47000000
+    for _ in range(n):
+        e = Emu()
+        e.hook(0x7D8120, lambda m: None, pops=0)
+        ep1, ep2 = r.choice([(4, 10), (4, 10), (2, 7), (0, 1)])
+        episode = r.choice([ep1, ep2, ep2, 5, -1, 11])
+        t1 = [0.0] + [f32(r.choice([110000, 85000, 70000, 60000, 50000, 25000, 10000]) + r.randrange(3) * 1000) for _ in range(7)]
+        t2 = [0.0] + [f32(r.choice([120000, 105000, 90000, 75000, 60000, 45000, 25000])) for _ in range(7)]
+        rand = r.choice([2000.0, 2000.0, rnd_f(r, 0, 10000)])
+        rs = [rnd_f(r, 0.0, 0.999, 1000) for _ in range(7)]
+        for k in range(8):
+            e.wf(0xD7E724 + 4 * k, t1[k])
+            e.wf(0xD7E744 + 4 * k, t2[k])
+        e.wf(0xD7E764, rand)
+        e.w32(0xD7E768, ep1)
+        e.w32(0xD7E76C, ep2)
+        it = iter(rs)
+        e.hook(0x576540, lambda m: m.fpush(next(it)), pops=4)
+        e.hook(0x7567E0, ftol_, pops=0)
+        e.wb(OUTB, bytes(0x40))
+        e.call(0x78D290, args=[1.0, 2.0, OUTB, episode & 0xFFFFFFFF])
+        inp = [("iep1", ep1), ("iep2", ep2), ("iepisode", episode & 0xFFFFFFFF), ("frand", rand)]
+        inp += [("ft1.%d" % k, t1[k]) for k in range(8)] + [("ft2.%d" % k, t2[k]) for k in range(8)] + [("fr.%d" % k, rs[k]) for k in range(7)]
+        rows.append(line(inp, [("fo.%d" % k, e.rf(OUTB + 4 * k)) for k in range(8)]))
+    return rows
+
+
+FILES = {"countdown": countdown_rows, "lives": lives_rows, "truckscore": truck_score_rows, "distscore": distance_score_rows, "truckspeed": truck_speed_rows, "survplaces": survival_places_rows}
 
 
 def main():

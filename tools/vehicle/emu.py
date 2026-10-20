@@ -341,7 +341,13 @@ class Emu:
             elif len(ops) == 2:
                 a, b = self.get(ops[0]), self.get(ops[1])
             else:
-                raise Halt("imul 1-op")
+                a, b = self.getreg("eax"), self.get(ops[0])
+                sa = a - (1 << 32) if a >> 31 else a
+                sb = b - (1 << 32) if b >> 31 else b
+                p = (sa * sb) & 0xFFFFFFFFFFFFFFFF
+                self.setreg("eax", p & 0xFFFFFFFF)
+                self.setreg("edx", p >> 32)
+                return eip + i.size
             sa = a - (1 << 32) if a >> 31 else a
             sb = b - (1 << 32) if b >> 31 else b
             self.put(ops[0], (sa * sb) & 0xFFFFFFFF)
