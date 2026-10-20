@@ -491,12 +491,9 @@ impl Layer3d {
     }
 }
 
-/// `FieldOfView16To9` (degrees) of the camera with this `FriendlyName` in `ui/frontend/cameras/cameras.xml`, from the `Cameras/Data/<n>.params`
-/// group the file names. The data files have no readable names in the archive: the group header inside the text is the key.
-pub fn camera_fov(resident: &dyn ArkSource, friendly: &str) -> Option<f32> {
-    let xml = String::from_utf8_lossy(&entry(resident, "ui/frontend/cameras/cameras.xml")?).into_owned();
-    let tag = xml.split("<Camera ").skip(1).find(|t| t.contains(&format!("FriendlyName=\"{friendly}\"")))?;
-    let data = tag.split("Data=\"").nth(1)?.split('"').next()?;
+/// The `key = value` text of the `Cameras/Data/<data>` group in the archive's text entries. The data files have no readable names: the group
+/// header inside the text is the key.
+fn data_group(resident: &dyn ArkSource, data: &str) -> Option<String> {
     let header = format!("Cameras/Data/{data}:");
     for e in resident.entries().iter().filter(|e| e.stored > 0 && e.size < 400_000) {
         let Some(h) = resident.head(e, 26) else { continue };
@@ -506,12 +503,54 @@ pub fn camera_fov(resident: &dyn ArkSource, friendly: &str) -> Option<f32> {
         let text = String::from_utf8_lossy(&resident.read(e)?).into_owned();
         if let Some(at) = text.find(&header) {
             let group = &text[at + header.len()..];
-            let group = group.split("!directory").next().unwrap_or(group);
-            let v = group.lines().find_map(|l| l.trim().strip_prefix("FieldOfView16To9 = "))?;
-            return v.split_whitespace().next()?.parse().ok();
+            return Some(group.split("!directory").next().unwrap_or(group).to_string());
         }
     }
     None
+}
+
+/// Value of `key` in the data of the camera `friendly` (`behavior` None) or of its behavior of type `behavior`, from `ui/frontend/cameras/cameras.xml`.
+fn camera_value(resident: &dyn ArkSource, friendly: &str, behavior: Option<&str>, key: &str) -> Option<f32> {
+    let xml = String::from_utf8_lossy(&entry(resident, "ui/frontend/cameras/cameras.xml")?).into_owned();
+    let cam = xml.split("<Camera ").skip(1).find(|t| t.contains(&format!("FriendlyName=\"{friendly}\"")))?;
+    let cam = cam.split("</Camera>").next().unwrap_or(cam);
+    let tag = match behavior {
+        None => cam,
+        Some(b) => cam.split("<Behavior ").skip(1).find(|t| t.contains(&format!("Type=\"{b}\"")))?,
+    };
+    let data = tag.split("Data=\"").nth(1)?.split('"').next()?;
+    let group = data_group(resident, data)?;
+    let prefix = format!("{key} = ");
+    group.lines().find_map(|l| l.trim().strip_prefix(prefix.as_str()))?.split_whitespace().next()?.parse().ok()
+}
+
+/// `FieldOfView16To9` (degrees) of the camera with this `FriendlyName` in `ui/frontend/cameras/cameras.xml`.
+pub fn camera_fov(resident: &dyn ArkSource, friendly: &str) -> Option<f32> {
+    camera_value(resident, friendly, None, "FieldOfView16To9")
+}
+
+/// The vehicle screen's camera at rest: `0x472040` puts the camera at the placeholder `camPosPlaceholder` (`Truck` for a name holding `truck`, `unique_03` or
+/// `unique_04`, `0x4730c9`) looking at the placeholder `car` with the world up; `OffsetPositionRelativeToCameraOrientationBehavior` (`0xa5f670`) then moves the
+/// position by `XOffset` along the right row and `YOffset` along the up row.
+pub fn vehicle_pose(resident: &dyn ArkSource, layer: &Layer, car: &str) -> Option<ss_camera::Camera> {
+    let car_at = layer.placeholder("car")?.transform;
+    let lower = car.to_ascii_lowercase();
+    let truck = ["truck", "unique_03", "unique_04"].iter().any(|k| lower.contains(k));
+    let at = layer.placeholder(if truck { "camPosPlaceholderTruck" } else { "camPosPlaceholder" })?.transform;
+    let (eye, target) = ([at[12], at[13], at[14]], [car_at[12], car_at[13], car_at[14]]);
+    let norm = |v: [f32; 3]| {
+        let n = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(1e-12);
+        [v[0] / n, v[1] / n, v[2] / n]
+    };
+    let cross = |a: [f32; 3], b: [f32; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let f = norm([target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]]);
+    let r = norm(cross([0.0, 1.0, 0.0], f));
+    let u = cross(f, r);
+    let get = |k| camera_value(resident, "VehicleSelectCamera", Some("OffsetPositionRelativeToCameraOrientationBehavior"), k).unwrap_or(0.0);
+    let (x, y) = (get("XOffset"), get("YOffset"));
+    let pos = [0, 1, 2].map(|i| eye[i] + r[i] * x + u[i] * y);
+    let fov = camera_fov(resident, "VehicleSelectCamera").unwrap_or(60.0);
+    Some(ss_camera::Camera { pos, basis: [r, u, f], fov: fov.to_radians(), ..ss_camera::Camera::default() })
 }
 
 /// The scene camera of viewpoint `vp` of `layer` for a target of `size`: position and orientation of the viewpoint, vertical field of view of
@@ -596,7 +635,11 @@ pub async fn shot(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn Ark
     let map = ss_frontend::map::Map::parse(&String::from_utf8_lossy(&xml))?;
     let l = map.layer(layer).ok_or_else(|| format!("no layer {layer}; layers: {}", map.layers.iter().map(|l| l.name.as_str()).collect::<Vec<_>>().join(", ")))?;
     let vp = viewpoint.map(str::to_string).or_else(|| l.viewpoints.first().map(|v| v.name.clone())).ok_or("the layer has no camera viewpoint")?;
-    let cam = camera(resident, l, &vp, size).ok_or_else(|| format!("no viewpoint {vp}"))?;
+    let cam = match (layer, viewpoint, car) {
+        ("FE_vehicle_select", None, Some(c)) => vehicle_pose(resident, l, c).map(|p| crate::chase::scene_camera(&p, size.0, size.1)),
+        _ => camera(resident, l, &vp, size),
+    }
+    .ok_or_else(|| format!("no viewpoint {vp}"))?;
     let selected = 0;
     let mut insts = instances(l, MAIN_MENU_CARDS.len(), selected);
     if let Some(car) = car {
@@ -692,7 +735,11 @@ impl Backdrop {
         if self.active.as_deref() != Some(key.as_str()) {
             let Some(layer) = self.map.layer(name).cloned() else { return };
             let Some(vp) = layer.viewpoints.first().map(|v| v.name.clone()) else { return };
-            let Some(to) = viewpoint_pose(resident, &layer, &vp) else { return };
+            let pose = match (name, car) {
+                ("FE_vehicle_select", Some(c)) => vehicle_pose(resident, &layer, c),
+                _ => viewpoint_pose(resident, &layer, &vp),
+            };
+            let Some(to) = pose else { return };
             if !self.layers.contains_key(&key) {
                 self.layers.retain(|k, _| !k.starts_with("FE_vehicle_select/") || !key.starts_with("FE_vehicle_select/"));
                 let t0 = Clock::start();
