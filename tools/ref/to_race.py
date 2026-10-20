@@ -36,6 +36,12 @@ def main(timeout=240):
         if hud >= 2:
             print(f"{time.time() - t0:6.1f} hud grid reached")
             return 0
+        if scr == "main" and "--stop-at-main" in sys.argv:
+            print(f"{time.time() - t0:6.1f} main menu reached")
+            return 0
+        if scr == "event" and "--stop-at-event" in sys.argv:
+            print(f"{time.time() - t0:6.1f} event screen reached")
+            return 0
         if scr == "brief" and "--stop-at-brief" in sys.argv:
             print(f"{time.time() - t0:6.1f} brief reached")
             return 0
