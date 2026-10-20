@@ -98,7 +98,7 @@ impl Flare {
     pub async fn new(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, rig: &Rig, size: (u32, u32), far: f32) -> Option<Flare> {
         let text = entry(a.main, &format!("params/{}", rig.post_file.to_ascii_lowercase()))?;
         let (params, at) = params_of(&parse(&text))?;
-        let sun = load(device, queue, a, tex, lib, "lensflare/flaresun.model").await?;
+        let sun = load(device, queue, a.main, tex, lib, "lensflare/flaresun.model").await?;
         Some(Flare { lens: LensFlare::new(device, size, params.downsamples), sun, params, at, far })
     }
 

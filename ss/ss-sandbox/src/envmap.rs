@@ -10,8 +10,9 @@
 //! the exe fills the map by rendering the surroundings (`Lighting/ReflectionMap` names the skydome, sun, point and spot light files and an
 //! `Env` model). This module paints an analytic sky, sun and ground from the light rig instead **[inf]**.
 use crate::archives::Archives;
+use ss_assets::ark::ArkSource;
+use ss_scene::TextureLoader;
 use crate::rig::{ReflectionRig, Rig};
-use crate::textures::Textures;
 use ss_assets::model::{Model, StreamLoc};
 use ss_materials::library::Library;
 use ss_scene::state::Pass;
@@ -101,8 +102,8 @@ pub struct EnvMap {
     sampler: wgpu::Sampler,
 }
 
-pub(crate) async fn load(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, path: &str) -> Option<Scene> {
-    let d = crate::archives::entry(a.main, &path.to_ascii_lowercase())?;
+pub(crate) async fn load(device: &wgpu::Device, queue: &wgpu::Queue, main: &dyn ArkSource, tex: &dyn TextureLoader, lib: &Library, path: &str) -> Option<Scene> {
+    let d = crate::archives::entry(main, &path.to_ascii_lowercase())?;
     let m = Model::parse(&d).ok()?;
     let StreamLoc::Internal(s) = m.stream_loc(&d) else { return None };
     let mut scene = Scene::new(device, queue);
@@ -149,11 +150,16 @@ pub fn basis_of(car: &[f32; 16]) -> [[f32; 4]; 3] {
 }
 
 impl EnvMap {
-    pub async fn new(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, rig: &Rig) -> Option<EnvMap> {
+    pub async fn new(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &dyn TextureLoader, lib: &Library, rig: &Rig) -> Option<EnvMap> {
         let r = &rig.reflection;
-        let env = load(device, queue, a, tex, lib, &format!("reflectionmap/environments/{}.model", r.env)).await;
-        let sky = load(device, queue, a, tex, lib, &format!("reflectionmap/skydomes/{}.model", r.skydome)).await;
-        let sun = load(device, queue, a, tex, lib, &format!("reflectionmap/sunlights/{}.model", r.sun_light)).await;
+        let env = load(device, queue, a.main, tex, lib, &format!("reflectionmap/environments/{}.model", r.env)).await;
+        let sky = load(device, queue, a.main, tex, lib, &format!("reflectionmap/skydomes/{}.model", r.skydome)).await;
+        let sun = load(device, queue, a.main, tex, lib, &format!("reflectionmap/sunlights/{}.model", r.sun_light)).await;
+        EnvMap::from_scenes(device, env, sky, sun, r)
+    }
+
+    /// The map of already loaded models (the front-end loads each with its own texture bank).
+    pub fn from_scenes(device: &wgpu::Device, env: Option<Scene>, sky: Option<Scene>, sun: Option<Scene>, r: &ReflectionRig) -> Option<EnvMap> {
         if env.is_none() && sky.is_none() && sun.is_none() {
             return None;
         }

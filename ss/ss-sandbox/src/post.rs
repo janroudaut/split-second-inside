@@ -357,7 +357,7 @@ async fn load_cube(device: &wgpu::Device, queue: &wgpu::Queue, container: &[u8])
     let sx = Sxet::parse(container).ok()?;
     let dds = sx.dds(container, sx.image_of_entry(0)?).ok()?;
     (dds.width == 1024 && dds.height == 32).then_some(())?;
-    Some(ss_scene::texture::upload(device, queue, &dds).await?.view)
+    Some(ss_scene::texture::upload(device, queue, &dds, false).await?.view)
 }
 
 /// Sub-steps of 1/60 s for `dt`: between 1 and 600 for any `dt`, NaN and infinity included.

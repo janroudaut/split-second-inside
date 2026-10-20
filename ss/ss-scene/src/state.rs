@@ -90,7 +90,8 @@ impl Pass {
         match self {
             Pass::Alpha | Pass::Corona => Phase::Forward,
             Pass::ShadowOpaque | Pass::ShadowAlphaTest => Phase::Shadow,
-            Pass::OpaqueReflection | Pass::AlphaTestReflection | Pass::OpaqueNearReflection | Pass::OpaqueFarReflection | Pass::SkyReflection | Pass::SpriteReflection => Phase::Reflection,
+            Pass::OpaqueReflection | Pass::AlphaTestReflection => Phase::PlanarReflection,
+            Pass::OpaqueNearReflection | Pass::OpaqueFarReflection | Pass::SkyReflection | Pass::SpriteReflection => Phase::Reflection,
             _ => Phase::GBuffer,
         }
     }
@@ -147,7 +148,8 @@ impl Pass {
                 ..base
             },
             Pass::ShadowOpaque | Pass::ShadowAlphaTest => PassState { masks: [7, 0, 0], depth_bias: Some((0.0, SHADOW_SLOPE_BIAS)), ..base },
-            Pass::OpaqueReflection | Pass::AlphaTestReflection => PassState { masks: [7, 0, 0], ..base },
+            // The planar reflection is drawn through a mirrored camera, which reverses the winding: the cull mode is flipped.
+            Pass::OpaqueReflection | Pass::AlphaTestReflection => PassState { cull: 2, masks: [7, 0, 0], ..base },
             // `0x7a2ed0`: no cull choice is made here (the exe flips the cull mode with the disk, the quads are drawn two-sided), alpha is written
             // (the shaders output the HDR scale in it); the sky and the sprites do not write depth, the sprites blend colour by alpha and add alpha.
             Pass::OpaqueNearReflection | Pass::OpaqueFarReflection => PassState { cull: 1, masks: [0xf, 0, 0], ..base },

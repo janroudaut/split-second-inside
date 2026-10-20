@@ -261,6 +261,11 @@ impl LightPass {
         queue.write_buffer(&self.ps_bank, 0, &bytes(&ps));
     }
 
+    /// The `NDotLTex` ramp, for the forward shaders that sample it as `deferred_lighting_NDotLTex`.
+    pub fn ramp_view(&self) -> wgpu::TextureView {
+        self.ramp.clone()
+    }
+
     /// Rebuilds the `NDotLTex` ramp from the rig: [`RAMP`] texels, the six colours spread evenly over `u` in `[0, 1]`, texel 0 the
     /// first colour (docs/40 section 4).
     pub fn set_ramp(&self, queue: &wgpu::Queue, rig: &LightRig) {

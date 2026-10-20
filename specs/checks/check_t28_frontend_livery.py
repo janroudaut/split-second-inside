@@ -6,6 +6,7 @@ body, 130,908), which hold 32-bit ones (values below 65,536 followed by a zero h
 the streaks across the hood and the livery that looked scrambled. `ss-scene` rewrites those draws as 16-bit indices (`WIDE_DRAW`).
 
 Measured on crops of the car (2560 x 1600 coordinates of the captures of `scratchpad/R27/orig`): mean absolute luma step along x and y.
+The renders use the paraboloid stand-in for the environment (`SS_FE_ENV=analytic`): the front-end `ReflectionMap` of X30 has crisp reflections that double the luma steps with no scrambling.
 Skipped when the captures, the game folder or the release `ss-native` are absent.
 """
 import os
@@ -39,7 +40,7 @@ def stats(path, box):
 def render(car):
     d = os.path.join(OUT, car)
     os.makedirs(d, exist_ok=True)
-    subprocess.run([BIN, "--fe-layer", "FE_vehicle_select", "--car", car, "--size", "2560x1600", "--out", d], env=dict(os.environ, SS_GAME_DIR=GAME), capture_output=True, check=True)
+    subprocess.run([BIN, "--fe-layer", "FE_vehicle_select", "--car", car, "--size", "2560x1600", "--out", d], env=dict(os.environ, SS_GAME_DIR=GAME, SS_FE_ENV="analytic"), capture_output=True, check=True)
     return os.path.join(d, "fe_fe_vehicle_select.png")
 
 

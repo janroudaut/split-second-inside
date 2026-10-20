@@ -15,18 +15,23 @@ pub struct GpuTexture {
     pub kind: SamplerKind,
 }
 
-fn format(f: PixelFormat) -> wgpu::TextureFormat {
-    match f {
-        PixelFormat::Bc1 => wgpu::TextureFormat::Bc1RgbaUnorm,
-        PixelFormat::Bc2 => wgpu::TextureFormat::Bc2RgbaUnorm,
-        PixelFormat::Bc3 => wgpu::TextureFormat::Bc3RgbaUnorm,
-        PixelFormat::Bgra8 => wgpu::TextureFormat::Bgra8Unorm,
+fn format(f: PixelFormat, srgb: bool) -> wgpu::TextureFormat {
+    use wgpu::TextureFormat as T;
+    match (f, srgb) {
+        (PixelFormat::Bc1, false) => T::Bc1RgbaUnorm,
+        (PixelFormat::Bc2, false) => T::Bc2RgbaUnorm,
+        (PixelFormat::Bc3, false) => T::Bc3RgbaUnorm,
+        (PixelFormat::Bgra8, false) => T::Bgra8Unorm,
+        (PixelFormat::Bc1, true) => T::Bc1RgbaUnormSrgb,
+        (PixelFormat::Bc2, true) => T::Bc2RgbaUnormSrgb,
+        (PixelFormat::Bc3, true) => T::Bc3RgbaUnormSrgb,
+        (PixelFormat::Bgra8, true) => T::Bgra8UnormSrgb,
     }
 }
 
 /// `None` when the device cannot hold the image: a compressed base level that is not a multiple of 4, or a compressed volume.
 /// Without `TEXTURE_COMPRESSION_BC` the blocks are decoded on the CPU into `Rgba8Unorm` (`ss_assets::bcdecode`).
-pub async fn upload(device: &wgpu::Device, queue: &wgpu::Queue, d: &Dds<'_>) -> Option<GpuTexture> {
+pub async fn upload(device: &wgpu::Device, queue: &wgpu::Queue, d: &Dds<'_>, srgb: bool) -> Option<GpuTexture> {
     let compressed = d.format.is_compressed();
     if compressed && (d.width % 4 != 0 || d.height % 4 != 0 || d.dim == Dim::Volume) {
         return None;
@@ -50,7 +55,7 @@ pub async fn upload(device: &wgpu::Device, queue: &wgpu::Queue, d: &Dds<'_>) -> 
             mip_level_count: d.mip_count,
             sample_count: 1,
             dimension,
-            format: if cpu { wgpu::TextureFormat::Rgba8Unorm } else { format(d.format) },
+            format: if cpu { if srgb { wgpu::TextureFormat::Rgba8UnormSrgb } else { wgpu::TextureFormat::Rgba8Unorm } } else { format(d.format, srgb) },
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
         },

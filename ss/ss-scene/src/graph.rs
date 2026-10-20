@@ -51,6 +51,8 @@ pub enum Phase {
     Shadow,
     /// `reflection1/2`: colour (default code 9) and depth.
     Reflection,
+    /// `planar_reflection_color/_depth` (`0xb209d0`): a quarter-size `A16B16G16R16F` colour (code 0x13) and depth.
+    PlanarReflection,
 }
 
 pub const GBUFFER_FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
@@ -62,7 +64,7 @@ impl Phase {
     pub fn colour_formats(self) -> &'static [TextureFormat] {
         match self {
             Phase::GBuffer => &[GBUFFER_FORMAT; 3],
-            Phase::Forward => &[HDR_FORMAT],
+            Phase::Forward | Phase::PlanarReflection => &[HDR_FORMAT],
             Phase::Shadow | Phase::Reflection => &[GBUFFER_FORMAT],
         }
     }

@@ -89,7 +89,7 @@ check("the 21 textures of the front-end Musclecar_01 body found in no bank of it
 
 env = dict(os.environ, CARGO_BUILD_JOBS="3")
 r = subprocess.run(["cargo", "test", "--release", "-j", "3", "-p", "ss-sandbox", "--lib", "frontend3d"], cwd=ROOT + "/ss", env=env, capture_output=True, text=True)
-check("cargo test -p ss-sandbox frontend3d passes (spin, oscillator, rotation)", r.returncode == 0 and "3 passed" in r.stdout, (r.stdout[-120:] + r.stderr[-120:]).replace("\n", " | "))
+check("cargo test -p ss-sandbox frontend3d passes (spin, oscillator, rotation)", r.returncode == 0 and re.search(r"test result: ok\. [3-9] passed", r.stdout) is not None, (r.stdout[-120:] + r.stderr[-120:]).replace("\n", " | "))
 for pkg in ("ss-sandbox", "ss-frontend"):
     r = subprocess.run(["cargo", "check", "-j", "3", "--target", "wasm32-unknown-unknown", "-p", pkg], cwd=ROOT + "/ss", env=env, capture_output=True, text=True)
     check(f"wasm32 builds {pkg}", r.returncode == 0, r.stderr[-150:])

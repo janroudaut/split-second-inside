@@ -7,6 +7,7 @@ use ss_assets::model::{Model, StreamLoc};
 use ss_assets::texture::Sxet;
 use ss_frontend::map::{mul, Layer, Mat, Model as MapModel, SwapKind};
 use ss_materials::Library;
+use crate::planar::{self, Planar};
 use crate::rig::Rig;
 use ss_scene::lighting::LightPass;
 use ss_scene::pipeline::ShaderCache;
@@ -135,6 +136,8 @@ pub struct Loader {
     light: Option<Rc<(LightPass, Rig)>>,
     /// `ui/frontend/params/postprocess.params` and `postprocessdb.params`.
     post_files: Option<Rc<(ss_assets::params::Params, ss_assets::params::Params)>>,
+    /// `UI/Serialised/Render/Reflection` of `ui/frontend/params/uitweaks.params`.
+    reflection: planar::Tweaks,
 }
 
 /// The post-process state of a layer: the integer under its name in `UI/Frontend/PostProcessingDatabase` (1 to 15) names `Frontend NN`; 0 is none.
@@ -158,7 +161,8 @@ impl BankCache {
 
 impl Loader {
     pub fn new(resident: &dyn ArkSource) -> Loader {
-        Loader { lib: Library::from_ark(resident), shaders: ShaderCache::default(), banks: BankCache::default(), light: None, post_files: Self::post_files(resident) }
+        let reflection = entry(resident, "ui/frontend/params/uitweaks.params").map_or(planar::Tweaks::EXE_DEFAULTS, |d| planar::Tweaks::from_params(&ss_assets::params::parse(&d)));
+        Loader { lib: Library::from_ark(resident), shaders: ShaderCache::default(), banks: BankCache::default(), light: None, post_files: Self::post_files(resident), reflection }
     }
 
     fn post_files(resident: &dyn ArkSource) -> Option<Rc<(ss_assets::params::Params, ss_assets::params::Params)>> {
@@ -176,7 +180,7 @@ impl Loader {
             if std::env::var_os("SS_FE_TIME").is_some() {
                 eprintln!("{rig:#?}");
             }
-            self.light = crate::visual::load_lighting(device, queue, resident, &rig, false).await.ok().map(Rc::new);
+            self.light = crate::visual::load_lighting(device, queue, resident, &rig, std::env::var_os("SS_FE_SHADOW").is_some()).await.ok().map(Rc::new);
         }
         self
     }
@@ -202,6 +206,15 @@ pub struct Layer3d {
     post: Option<std::cell::RefCell<crate::post::Post>>,
     format: wgpu::TextureFormat,
     light: Option<Rc<(LightPass, Rig)>>,
+    /// The floor reflection of the layer (`None` when the layer has no `reflection` placeholder or no light rig).
+    planar: Option<Planar>,
+    /// The sun's cascaded shadow map, off unless `SS_FE_SHADOW` is set: the original capture shows no shadow under the car.
+    shadow: Option<ss_scene::shadow::ShadowTargets>,
+}
+
+/// The plane of a layer's `reflection` placeholder (`0x465930` on the placeholder object; the placeholders are already in world coordinates, like the car's).
+pub fn reflection_plane(layer: &Layer) -> Option<[f32; 4]> {
+    layer.placeholder("reflection").map(|p| planar::plane_of(&p.transform))
 }
 
 /// Pictures for the swapped surfaces: `(model file, texture name)` to RGBA and size; the closure is asked once per swap of the layer.
@@ -277,12 +290,56 @@ fn water_pass() -> Option<ss_scene::Pass> {
     }
 }
 
+/// Read as sRGB because the floor measures so; no exe flag was found for it (docs/47, X30).
+const SRGB_SAMPLERS: [&str; 1] = ["PodReflection_diff_spec_0_diffuse"];
+
 /// Race number of the front-end car: the default of `0x484740` (`mov esi, 0x63`) outside a race, with no vehicle record.
 const FE_RACE_NUMBER: i32 = 99;
 
 /// Fixed exposure of the lit front-end picture (`SS_FE_EXPOSURE`).
 fn exposure() -> f32 {
     std::env::var("SS_FE_EXPOSURE").ok().and_then(|v| v.parse().ok()).unwrap_or(0.5)
+}
+
+/// The globals the exe's per-frame writer `0x88ac50` feeds to the models that are not cars (`/ambience`, not `/ambience_vehicle`); `sslighting_constants2` and `_default` stay 0.
+fn lighting_constants(scene: &Scene, r: &Rig) {
+    let v4 = |c: [f32; 3]| [c[0], c[1], c[2], 0.0];
+    let [amb, sky, ground] = r.ambience;
+    scene.set_engine_constant("ss_deferred_gbuffer_globalFace", &[[1.0, 0.0, 0.0, 0.0]]);
+    scene.set_engine_constant("sslighting_ambient", &[v4(amb)]);
+    scene.set_engine_constant("sslighting_sky", &[v4(sky)]);
+    scene.set_engine_constant("sslighting_ground", &[v4(ground)]);
+    scene.set_engine_constant("sslighting_diffuse2", &[v4(r.kicker.0)]);
+    scene.set_engine_constant("sslighting_light_dir2", &[v4(r.kicker.1)]);
+    scene.set_engine_constant("sslighting_specular", &[v4(r.light.specular)]);
+    scene.set_engine_constant("sslighting_light_dir", &[v4(r.light.travel)]);
+    scene.set_engine_constant("sslighting_light_dir_spec", &[v4(r.light.travel_spec)]);
+}
+
+/// The car's environment rendered from the front-end `ReflectionMap`: `0x7a2dd0` loads the `Environments/<Env>` model only (its skydome path is the literal
+/// `REMOVE_ME`); `SS_FE_ENV` = `sky` or `both` are measurement switches.
+async fn front_env(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, loader: &mut Loader, scene: &mut Scene, rig: &Rig, car: &Mat, mode: &str) {
+    let root = "ui/frontend/models/reflectionmap";
+    let r = &rig.reflection;
+    let mut one = |dir: &str, name: &str| {
+        let base = format!("{root}/{dir}/{}", name.to_ascii_lowercase());
+        let bank = Bank::open(resident, &mut loader.banks, &base, false, HashMap::new());
+        (base, bank)
+    };
+    let (env_base, env_bank) = one("environments", &r.env);
+    let (sky_base, sky_bank) = one("skydomes", &r.skydome);
+    let env = if mode == "sky" { None } else { crate::envmap::load(device, queue, resident, &env_bank, &loader.lib, &format!("{env_base}.model")).await };
+    let sky = if mode == "env" { None } else { crate::envmap::load(device, queue, resident, &sky_bank, &loader.lib, &format!("{sky_base}.model")).await };
+    let Some(map) = crate::envmap::EnvMap::from_scenes(device, env, sky, None, r) else { return };
+    let rows = [0, 4, 8].map(|k| {
+        let v = [car[k], car[k + 1], car[k + 2]];
+        let n = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(1e-12);
+        v.map(|x| x / n)
+    });
+    let rigid = [rows[0][0], rows[0][1], rows[0][2], 0.0, rows[1][0], rows[1][1], rows[1][2], 0.0, rows[2][0], rows[2][1], rows[2][2], 0.0, 0.0, 0.0, 0.0, 1.0];
+    let basis = map.render(device, queue, &rigid);
+    scene.set_named_view("ParaboloidEnvMap_paraboloidEnvMapFront", map.view());
+    scene.set_engine_constant("ParaboloidEnvMap_paraboloidBasis", &basis);
 }
 
 /// World matrix of an item at animation time `t`.
@@ -346,8 +403,10 @@ pub fn bink_frame(bytes: &[u8], n: usize) -> Option<(u32, u32, Vec<u8>)> {
 
 impl Layer3d {
     #[allow(clippy::too_many_arguments)]
-    pub async fn load(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, loader: &mut Loader, layer: &str, insts: &[Inst], size: (u32, u32), format: wgpu::TextureFormat, feed: Feed<'_>) -> Layer3d {
+    pub async fn load(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, loader: &mut Loader, layer: &str, insts: &[Inst], plane: Option<[f32; 4]>, size: (u32, u32), format: wgpu::TextureFormat, feed: Feed<'_>) -> Layer3d {
         let mut stats = Stats::default();
+        let shadow = loader.light.as_ref().filter(|_| std::env::var_os("SS_FE_SHADOW").is_some()).map(|_| ss_scene::shadow::ShadowTargets::new(device));
+        let planar = plane.filter(|_| loader.light.is_some()).map(|p| Planar::new(device, size, p, loader.reflection));
         let mut items = Vec::new();
         for p in insts {
             let file = p.base.as_str();
@@ -391,15 +450,31 @@ impl Layer3d {
             let t_scene = Clock::start();
             let mut scene = Scene::new(device, queue);
             scene.water_pass = water_pass();
+            scene.srgb_samplers = match std::env::var("SS_FE_SRGB").as_deref() {
+                Ok("none") => Vec::new(),
+                Ok(v) => v.split(',').map(str::to_owned).collect(),
+                Err(_) => SRGB_SAMPLERS.iter().map(|s| s.to_string()).collect(),
+            };
             if let Some(l) = &loader.light {
                 scene.set_engine_constant("gbuffer_MotionID", &crate::visual::MOTION_ID);
                 scene.set_engine_constant("sslighting_reflectionConstants", &crate::visual::reflection(l.1.light.packing));
                 scene.set_engine_constant("sslighting_constants1", &ss_scene::lighting::constants1(&l.1.light));
                 scene.set_engine_constant("sslighting_radiosityTweaks", &[l.1.radiosity]);
             }
-            if let (Some(l), Some(car)) = (&loader.light, car_of(file)) {
+            if let Some(l) = &loader.light {
+                lighting_constants(&scene, &l.1);
+                scene.set_named_view("deferred_lighting_NDotLTex", l.0.ramp_view());
+            }
+            if let Some(p) = &planar {
+                scene.set_named_view("PodReflection_reflectionBlurTexture", p.view());
+            }
+            if let (Some(l), Some(car)) = (loader.light.clone(), car_of(file)) {
                 let a = crate::archives::Archives { resident, main: resident, statics: resident, stream: resident };
                 crate::visual::car_look(&mut scene, device, queue, &a, car, &l.1, FE_RACE_NUMBER);
+                let mode = std::env::var("SS_FE_ENV").unwrap_or_else(|_| "env".into());
+                if mode != "analytic" {
+                    front_env(device, queue, resident, loader, &mut scene, &l.1, &p.world, &mode).await;
+                }
             }
             scene.swap_shader_cache(&mut loader.shaders);
             let r = scene.add_model_textured(device, Some((queue, &bank)), &m, stream, &[&loader.lib], 1).await;
@@ -429,7 +504,7 @@ impl Layer3d {
             .filter(|_| loader.light.is_some() && !format.is_srgb() && std::env::var_os("SS_FE_FIXED_EXPOSURE").is_none())
             .and_then(|f| crate::post::Post::frontend(device, caps, f.0.clone(), &f.1, &post_state(&f.1, layer)?, size).ok())
             .map(std::cell::RefCell::new);
-        Layer3d { items, stats, targets, resolve, post, format, light: loader.light.clone() }
+        Layer3d { items, stats, targets, resolve, post, format, light: loader.light.clone(), planar, shadow }
     }
 
     /// Moves the cards to the slots of `new` (see [`instances`]); a card absent from `new` is hidden.
@@ -476,15 +551,46 @@ impl Layer3d {
 
     /// Draws every model seen from `cam` at animation time `t` (seconds) into `view`, of the format given to [`Layer3d::load`].
     pub fn render_to(&self, device: &wgpu::Device, queue: &wgpu::Queue, cam: &Camera, t: f32, view: &wgpu::TextureView) {
-        for i in self.items.iter().filter(|i| !i.hidden) {
+        let hide = std::env::var("SS_FE_HIDE").ok();
+        let vis = |i: &&Item| !i.hidden && !hide.as_deref().is_some_and(|h| h.split(',').any(|k| !k.is_empty() && i.file.to_ascii_lowercase().contains(k)));
+        for i in self.items.iter().filter(vis) {
             i.scene.set_camera_model(queue, cam, &pose(i, t));
         }
+        if let Some(pl) = &self.planar {
+            let scenes: Vec<(&Scene, [f32; 16])> = self.items.iter().filter(vis).map(|i| (&i.scene, pose(i, t))).collect();
+            for (s, _) in &scenes {
+                for (name, v) in planar::constants(cam, &pl.plane, &pl.tweaks) {
+                    s.set_engine_constant(name, &[v]);
+                }
+            }
+            pl.render(device, queue, &scenes, cam);
+            for i in self.items.iter().filter(vis) {
+                i.scene.set_camera_model(queue, cam, &pose(i, t));
+            }
+        }
+        let shadow_constants = self.shadow.as_ref().zip(self.light.as_ref()).map(|(st, l)| {
+            let cascades = ss_scene::shadow::fit(cam, l.1.light.travel, &l.1.shadow, crate::chase::NEAR);
+            for (k, c) in cascades.iter().enumerate() {
+                for i in self.items.iter().filter(vis) {
+                    i.scene.set_camera_for(queue, &c.camera, &pose(i, t), 1);
+                }
+                let scenes: Vec<(&Scene, &Camera)> = self.items.iter().filter(vis).map(|i| (&i.scene, &c.camera)).collect();
+                let mut enc = device.create_command_encoder(&Default::default());
+                st.render(&mut enc, &scenes, k);
+                queue.submit([enc.finish()]);
+            }
+            ss_scene::shadow::constants(cam, &cascades, &l.1.shadow)
+        });
         let mut enc = device.create_command_encoder(&Default::default());
-        let scenes: Vec<(&Scene, &Camera)> = self.items.iter().filter(|i| !i.hidden).map(|i| (&i.scene, cam)).collect();
+        let scenes: Vec<(&Scene, &Camera)> = self.items.iter().filter(vis).map(|i| (&i.scene, cam)).collect();
         Scene::render_gbuffer(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0]);
         match &self.light {
             Some(l) => {
-                l.0.encode(device, queue, &mut enc, &self.targets, cam, &l.1.light, None);
+                let frame = self.shadow.as_ref().zip(shadow_constants.as_deref()).map(|(st, constants)| {
+                    st.resolve(device, &mut enc);
+                    ss_scene::lighting::ShadowFrame { map: &st.map, constants }
+                });
+                l.0.encode(device, queue, &mut enc, &self.targets, cam, &l.1.light, frame.as_ref());
                 Scene::render_forward(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0], false);
                 let posted = self.post.as_ref().is_some_and(|p| p.borrow_mut().encode(&mut enc, &self.targets.hdr, view, self.format).is_ok());
                 if !posted {
@@ -622,6 +728,10 @@ pub type Movies<'a> = &'a dyn Fn(&str) -> Option<Vec<u8>>;
 pub fn card_feed<'a>(movies: Movies<'a>, menu: Option<&'a ss_frontend::screens::MainMenu>, selected: usize, frame: u32) -> Box<dyn Fn(&Inst, &ss_frontend::map::Swap) -> Option<(u32, u32, Vec<u8>)> + 'a> {
     let noise = movies("Screens/All/FE_MM_Static.bik").and_then(|b| bink_frame(&b, frame as usize));
     Box::new(move |i: &Inst, s: &ss_frontend::map::Swap| {
+        // The plate is the render target of `VehicleSelectName.gfx`, which draws nothing at rest; the bank's loading placeholder must not show.
+        if s.kind == SwapKind::Gfx && s.replacement.eq_ignore_ascii_case("VehicleSelectName.gfx") {
+            return Some((1, 1, vec![0; 4]));
+        }
         let k = i.card?;
         match s.kind {
             SwapKind::Bink => {
@@ -681,7 +791,7 @@ pub async fn shot(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn Ark
     let feed = card_feed(movies, menu.as_ref(), selected, frame);
     let t0 = Clock::start();
     let mut loader = Loader::new(resident).with_light(device, queue, resident).await;
-    let scene = Layer3d::load(device, queue, resident, &mut loader, layer, &insts, size, wgpu::TextureFormat::Rgba8Unorm, &*feed).await;
+    let scene = Layer3d::load(device, queue, resident, &mut loader, layer, &insts, reflection_plane(l), size, wgpu::TextureFormat::Rgba8Unorm, &*feed).await;
     let load_s = t0.secs();
     let rgba = scene.render(device, queue, &cam, 0.0);
     let s = &scene.stats;
@@ -782,7 +892,7 @@ impl Backdrop {
                     Some(l) => l,
                     None => return,
                 };
-                let loaded = Layer3d::load(device, queue, resident, &mut loader, name, &insts, size, self.format, &*feed).await;
+                let loaded = Layer3d::load(device, queue, resident, &mut loader, name, &insts, reflection_plane(&layer), size, self.format, &*feed).await;
                 self.loader = Some(loader);
                 self.log.push(format!("layer {name}: {} models, {} draws, {} missing textures, {:.1} s", loaded.stats.models, loaded.stats.draws, loaded.stats.missing_textures, t0.secs()));
                 self.layers.insert(key.clone(), loaded);

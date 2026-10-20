@@ -100,6 +100,7 @@ pub fn engine_constant_model(name: &str, count: usize, cam: &Camera, model: &[f3
     rot[12..15].fill(0.0);
     let v = match name {
         "TransViewProj" => cols(&mul(model, &cam.view_proj()), 4),
+        "ViewProj" => cols(&cam.view_proj(), 4),
         "Trans" => cols(model, count.min(4)),
         "NormalTrans" => cols(&rot, count.min(4)),
         "WorldCameraPos" => vec![[cam.eye[0], cam.eye[1], cam.eye[2], 1.0]],
@@ -209,6 +210,8 @@ pub struct Scene {
     extra: std::cell::RefCell<HashMap<String, Vec<[f32; 4]>>>,
     /// A reflection-map model set: its draws take the passes of `Pass::from_key_reflection`.
     pub reflection: bool,
+    /// Names of the material samplers whose texture is read as sRGB (`SRGBTEXTURE`); empty: every texture is read as stored.
+    pub srgb_samplers: Vec<String>,
     /// Pass drawn for the draws keyed `ss_water`, which the exe has no render-state setter for (docs/35); `None` skips them.
     pub water_pass: Option<Pass>,
     /// `(eye, near limit, far limit)`: the near and far groups of the reflection environment are drawn only within their distance of the eye
@@ -349,6 +352,7 @@ impl Scene {
             extra: Default::default(),
             no_cull: false,
             reflection: false,
+            srgb_samplers: Vec::new(),
             water_pass: None,
             draw_distance: Cell::new(None),
         }
@@ -951,7 +955,7 @@ impl Scene {
             }
             let t = match loader.dds(s.texture) {
                 Some(bytes) => match ss_assets::texture::Dds::parse(&bytes) {
-                    Ok(d) => texture::upload(device, queue, &d).await.map(Rc::new),
+                    Ok(d) => texture::upload(device, queue, &d, self.srgb_samplers.iter().any(|n| *n == s.name)).await.map(Rc::new),
                     Err(_) => None,
                 },
                 None => None,

@@ -22,6 +22,8 @@ pub struct Rig {
     pub post_file: String,
     /// `Lighting/ambience_vehicle`: ambient, sky and ground colours of a car.
     pub ambience_vehicle: [[f32; 3]; 3],
+    /// `Lighting/ambience`: ambient, sky and ground colours of the models that are not cars (the global `sslighting_ambient/sky/ground`, docs/40 section 16).
+    pub ambience: [[f32; 3]; 3],
     /// `Lighting/kicker`: diffuse colour and the direction its light travels.
     pub kicker: ([f32; 3], [f32; 3]),
     pub reflection: ReflectionRig,
@@ -181,6 +183,7 @@ impl Rig {
                 }
             },
             ambience_vehicle: amb("Lighting/ambience_vehicle"),
+            ambience: amb("Lighting/ambience"),
             kicker: (colour(p, "Lighting/kicker", "diffuse"), travel(f("Lighting/kicker", "rotation"), f("Lighting/kicker", "elevation"))),
             name,
         }
