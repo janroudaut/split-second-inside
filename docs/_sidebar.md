@@ -66,6 +66,7 @@
 - Career and saves
   - [49 — Career, profiles and the save file](49-career-and-saves.md)
 - Review
+  - [51 — Game modes and Elimination](51-game-modes.md)
   - [Review plan](review/00-plan.md)
   - [Ch. 0 — Foreword](review/00-foreword.md)
   - [Ch. 1 — Overview](review/01-overview.md)
