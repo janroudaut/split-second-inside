@@ -5,6 +5,7 @@
 pub mod convoy;
 pub mod elimination;
 pub mod rank;
+pub mod results;
 pub mod run;
 pub mod session;
 pub mod setup;

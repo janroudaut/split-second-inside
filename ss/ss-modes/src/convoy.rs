@@ -136,6 +136,22 @@ impl Pool {
 
 pub const MPH: f32 = 0.447_04;
 
+/// Speed of the vehicle nearest to `own` among `others` (position, m/s) in the units `0x4bea80` writes: m/s times 2.23741 (not 2.23694), 0 when none lies within 1e4 m.
+/// A Survival drone (`Type` 3, car without the `+0x169e` flag, `MGF/nemdrones/Enable drone match speed with nearest truck`) sets its engine factor to
+/// this divided by `[[vehicle+0x100]+0x60]` (`0x4beb69`).
+pub fn nearest_speed_mph(own: [f32; 3], others: &[([f32; 3], f32)]) -> f32 {
+    let (mut best, mut speed) = (1.0e8f32, 0.0f32);
+    for &(p, v) in others {
+        let (dx, dy, dz) = (p[0] - own[0], p[1] - own[1], p[2] - own[2]);
+        let d2 = dz * dz + dy * dy + dx * dx;
+        if best > d2 {
+            best = d2;
+            speed = v * 2.23741;
+        }
+    }
+    speed
+}
+
 /// One truck on the circuit: `s` metres from the start line along the racing line, `v` m/s.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Truck {
@@ -244,6 +260,13 @@ mod tests {
         assert_eq!(l.speed_scale(200.0), 1.3);
         assert_eq!(l.level(5, 2), 3.0);
         assert_eq!(l.level(1, 3), 0.0);
+    }
+
+    #[test]
+    fn the_drone_follows_the_speed_of_the_nearest_vehicle() {
+        let others = [([100.0, 0.0, 0.0], 20.0), ([30.0, 0.0, 0.0], 10.0), ([1.0e5, 0.0, 0.0], 50.0)];
+        assert_eq!(nearest_speed_mph([0.0; 3], &others), 10.0 * 2.23741);
+        assert_eq!(nearest_speed_mph([0.0; 3], &others[2..]), 0.0);
     }
 
     #[test]
