@@ -117,7 +117,7 @@ flowchart TB
   says whether the cars waiting on the grid are in it, nor that the car's own body is excluded. With every car in it (the sandbox), the side-by-side start produces the effects of section 5.
 - Drift, hold-formation and turn-around actions; the other states of the stuck monitor; the per-level `AI_<level>.params`. The powerplay action is section 5c.
 - The speed multiplier curve of the skill acts in the sandbox as the engine's `veh+0x548` for every AI car (F23, section 6b, **[obs]** in the exe). The older scaling of the destination speed by the
-  same curve stays, so the sandbox applies the curve twice **[inf]**; no such scaling of the target speed was found in the exe **[?]**, and removing it changes the pace of every car (section 6b).
+  same curve stays by default, so the sandbox applies the curve twice **[inf]**; the exe has no such scaling of the target speed **[obs]** (section 6c) and `AiOptions::exe_target_speed` removes it, which changes the pace of every car.
 - Seeds of the shared generator are the constructor defaults **[inf]**; the powerplay starter draws from the same object (`0xd11b64`, docs/46 section 5.12).
 
 ## 5. Measured: AI cars alone, one lap, 8 cars
@@ -215,9 +215,48 @@ Not done, in addition to section 4: the exe's order of the starter against the p
 | nem_downtown | 51.4 / 60.8, mean 56.0, 0 | 51.4 / 59.9, mean 55.6, 0 | 47.7 / 66.0, mean 52.7, 1 |
 | nem_training | 45.2 / 60.8, mean 50.8, 3 | 46.2 / 61.0, mean 51.1, 2 | 44.0 / 62.3, mean 53.3, 6 |
 
-- **[obs]** With the target scaling kept, the factor moves the first finisher by at most 1.0 s and the mean lap by at most 1.4 s, and reorders the pack (the finishing order differs on all four circuits). Without it every car is faster on the open tracks (docks mean 104.1 s against 125.9 s) and the stuck monitor fires more (graveyard 8 respawns, nem_training 6): the target scaling is what holds the sandbox's pace today. The factor alone therefore does not show the harder low-speed acceleration at 0.6 as a pace change; a pace comparison needs the exe's own target speed, which is unknown **[?]**. No AI-only timing of the original exists to arbitrate.
+- **[obs]** With the target scaling kept, the factor moves the first finisher by at most 1.0 s and the mean lap by at most 1.4 s, and reorders the pack (the finishing order differs on all four circuits). Without it every car is faster on the open tracks (docks mean 104.1 s against 125.9 s) and the stuck monitor fires more (graveyard 8 respawns, nem_training 6): the target scaling is what holds the sandbox's pace today. The factor alone therefore does not show the harder low-speed acceleration at 0.6 as a pace change; a pace comparison needs the exe's own target speed, which section 6c decodes. No AI-only timing of the original exists to arbitrate.
 - **[?]** The component replacement of `0x4bf008` (slot `0xd02928`, flag `+4`) has no source in the sandbox; the network condition behind `0xab8b50` is not modelled (every sandbox AI car is a non-human).
 - Check `specs/checks/check_f23_ai_speed_factor.py`.
+
+## 6c. S28: the destination speed of the exe is the follower's, and the sandbox scaled it a second time
+
+**The question.** The sandbox set the destination speed of an AI car to the follower's speed times the speed-multiplier curve of the skill (`0x579220`), while the engine speed factor of section 6b already applies that curve to the car. What does the exe compute as the speed it aims at, and what turns it into pedals?
+
+**[obs] From the follower to the pedals, nothing scales the speed.**
+
+```mermaid
+flowchart LR
+    CUR["current action<br/>(arbitration 0xabdd50)"] --> F["FollowClose update 0x522510"]
+    F --> S["slot 12 0x5204c0<br/>entry 4 speed x IdealSpeedMultiplierVsSkill(skill)"]
+    S --> R["target record +0x14"]
+    R --> P["pedals 0x524710<br/>min(+0x14, limit +0x160c) against speed +0x15f8"]
+    P --> O["throttle +0x18, brake +0x10"]
+    B["difficulty block +0x104<br/>speed-multiplier curve"] --> V["veh+0x548, engine only"]
+```
+
+- **[obs]** `0x524ac0` (the default control path, docs/30 section 5) reads the target record with `0x519b50` and passes it to `0x524710`; `0x524710` takes `record+0x14`, keeps the smaller of it and the limit `car+0x160c`, subtracts the signed speed `car+0x15f8` and maps the error to throttle and brake with the three `PIController` offsets. The instruction scan of `0x5243e0`, `0x524870` and `0x524ac0` finds no read of `record+0x14`, of `car+0x15f8` or of `car+0x160c`: `0x524710` is the only consumer.
+- **[obs]** `record+0x14` is written by the action's update only: the default record `0x51fe30` (before the update) and then `0x522510` at `0x52265c`, from virtual slot 12 of the action. For `cFollowCloseRacingLine` slot 12 is `0x5204c0`: the speed of entry `0xd72808` (4) of the predicted path times `IdealSpeedMultiplierVsSkill(skill)` (the curve at `0xd7278c`; 1.5 at skill 0, 1.0 from 0.75 up in the constructor defaults). Entry speeds are the turn speeds of the path geometry (`0x51fca0`, per-car radius speeds, floor 60 mph, limit 100 mph) and the braking pass (docs/30 section 5b).
+- **[obs]** The speed-multiplier curve of the difficulty block (`block+0x104`) is evaluated at two places only, `0x4be250` and `0x4bee50`, and both store the result at `veh+0x548` (section 6b). The other callers of `0x579220` pass static curves of other objects (`0xd7255c`, `0xd725d0`, `0xd72718`, `0xd7278c` in the SSAI follower code, other addresses elsewhere). The exe therefore applies the skill to the speed of a car through the ideal-speed curve (target) and through the engine factor (engine), never through a third scaling of the target. The sandbox's `target * speed_multiplier(skill)` of earlier passes had no counterpart **[obs]**; it applied the engine curve twice (once on the engine, once on the target) and was a stand-in **[inf]**.
+- **[obs]** Which action is current: the driving context's update (`0x528720`) calls `0xa469d0`, which tail-jumps to `0xabda70`/`0xabdde0` of the action manager at `context+8`. `0xabdd50` asks every action for its priority (vtable slot 6) and keeps the first one strictly above every earlier one (the start value is -1). The priorities: FollowClose `0x52be00` = 0.1; HoldFormation `0x52a3b0` = 1.0 when the debug global `0xd728a0` or the record byte `+0x1684` is set, else 0; Drift `0x51f2c0` = 0 when the global `0xd72640` is clear or the record byte `+0x16a2` is set, else it depends on the drift-line code (0.9 when it applies); TurnAround `0x52a6e0` = 0.5 when the heading is against the lane direction at the car (negative dot), else 0; Respawn `0x52b090` = 1.0 once the stuck monitor's timer passes its threshold for the monitor state (2.0 s, 7.5 s or a parameter-object value), else 0. `0xd72640` is written by one instruction (`0x786c1d`, byte `+0x49` of a per-event record) **[?]** its value in a plain race. With it clear, FollowClose (0.1) is current unless the car is turned around, held in formation or being respawned, and its speed is the one of `0x5204c0`; the Drift, HoldFormation and TurnAround updates have their own speeds (`0x51ed50`, `0x52a430`) and are not transcribed.
+
+**[obs] Port and golden rows.** `ss-ai/src/actions.rs` transcribes `0xabdd50` and the three priorities that do not need the navigator. `tools/ai/golden_target.py` replays in `tools/vehicle/emu.py`, on the exe bytes, (a) 120 `chain` rows: `0x5204c0` (skill, entry 4 speed) and then the whole of `0x524ac0` on the record it fills (human and override variants, error history, previous steering), and (b) 120 `select` rows: `0xabdd50` over 1 to 5 actions of the three classes, with their real priority functions, the debug global and the three record bytes. `ss/ss-ai/tests/target_speed.rs` compares every output bit for bit (`Follower::dest_speed` followed by `Driver::drive`; `actions::select`); both pass with 0 mismatches. `AiOptions::exe_target_speed` (off by default) feeds `Target::speed` to the control chain unscaled.
+
+**[obs] Measured.** AI-only races as in section 6b (`probe`, skill 0.8, `001Default`, rubber banding on, one lap, 8 cars, release, subtrack a; `AI_EXE_TARGET=1` selects the option); first / last finisher, mean lap, respawns, arrival order (racer index, 0 = the car of slot 1):
+
+| Level | Scaling kept (default) | `exe_target_speed` |
+|---|---|---|
+| graveyard | 110.1 / 121.9 s, mean 116.3, 3, 0,1,5,7,3,6,4,2 | 100.0 / 130.1 s, mean 110.4, 8, 3,0,5,1,6,4,2,7 |
+| docks | 116.8 / 129.1 s, mean 124.5, 1, 1,2,6,5,7,4,3,0 | 97.8 / 110.5 s, mean 104.1, 0, 0,1,2,3,5,4,6,7 |
+| nem_downtown | 51.4 / 59.9 s, mean 55.6, 0, 0,1,7,3,5,6,2,4 | 47.7 / 66.0 s, mean 52.7, 1, 0,1,3,7,5,2,6,4 |
+| nem_training | 46.2 / 61.0 s, mean 51.1, 2, 1,6,3,4,7,5,2,0 | 44.0 / 62.3 s, mean 53.3, 6, 2,6,7,0,3,4,5,1 |
+| downtown | 130.2 / 156.8 s, mean 140.1, 5, 0,7,6,3,2,4,5,1 | 114.9 / 144.8 s, mean 127.5, 6, 0,3,7,2,6,4,1,5 |
+| airport_test_03 | 128.6 / 155.6 s, mean 140.2, 19, 1,2,6,4,0,7,5,3 | 114.2 / 140.5 s, mean 124.8, 20, 3,5,7,0,4,1,6,2 |
+
+- **[obs]** Without the second scaling the mean lap falls by 5 % (graveyard), 16 % (docks), 5 % (nem_downtown), 9 % (downtown) and 11 % (airport) and rises by 4 % on nem_training; the arrival order changes on all six circuits; respawns change by +5, -1, +1, +4, +1 and +1. The first finisher on docks covers 4,344 m in 97.8 s (99.4 mph on average against a limit of 100 mph): on the open circuits the cars sit at the cap.
+- **[inf]** The pace of the original AI cannot be arbitrated: no AI-only timing of the original exists, and the vehicle side at the cap (grip, the stuck monitor, the unmodelled Respawn and TurnAround actions) is not measured against the original at 100 mph. The decoding supports removing the scaling; the pace does not yet prove it, so the default stays on the earlier behaviour and every pinned figure (`check_ai_race.py`, `check_e2_powerplay_ai.py`, `check_f23_ai_speed_factor.py`, the `ai` and `pp_ai` tests) is unchanged. Switching the default would change all six lap figures above and re-pin those checks.
+- **[?]** The value of `0xd72640` in a plain race, the Drift line, the HoldFormation, TurnAround and Respawn updates, and the limit of 100 mph for every AI car (docs/44 section 2).
+- Check `specs/checks/check_s28_ai_target_speed.py`.
 
 ## 7. Mistakes (also in the R4b report)
 

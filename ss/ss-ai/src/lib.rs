@@ -3,6 +3,7 @@
 //! output. No I/O (parameter files arrive as `&str`), no dependency on the vehicle or physics crates.
 //! Specification: `docs/30-ai-crate.md`; checks: `specs/checks/check_ai_crate.py`.
 
+pub mod actions;
 pub mod control;
 pub mod curve;
 pub mod dcb;

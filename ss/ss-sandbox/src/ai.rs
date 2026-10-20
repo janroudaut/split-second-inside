@@ -49,11 +49,14 @@ pub struct AiOptions {
     /// `RaceSetupOverlay/AI/Distance to keep the lane at the start of the race` (metres of track): 200 in 17 of the 21 overlay files, 140 and 100 in
     /// the others, 0 without overlay. While a car has covered less the look-ahead stays on its own lane **[inf: the overlay of a plain race]**.
     pub keep_lane_m: f32,
+    /// The destination speed is the follower's (`0x5204c0`) as the control chain `0x524ac0` reads it, with no further skill scaling (docs/44 section 6c);
+    /// off: it is also scaled by the speed-multiplier curve, the stand-in of the earlier sandbox.
+    pub exe_target_speed: bool,
 }
 
 impl Default for AiOptions {
     fn default() -> Self {
-        AiOptions { count: 7, file: 0, skill: 0.8, drive_player: false, rubber_band: true, close_groundless: true, keep_lane_m: 200.0 }
+        AiOptions { count: 7, file: 0, skill: 0.8, drive_player: false, rubber_band: true, close_groundless: true, keep_lane_m: 200.0, exe_target_speed: false }
     }
 }
 
@@ -71,6 +74,7 @@ pub struct Shared {
     setting: DifficultySetting,
     cfg: skill::Config,
     rubber_band: bool,
+    exe_target_speed: bool,
 }
 
 /// One AI driver: planner, follower, steering memory and the controls of the current frame.
@@ -186,7 +190,7 @@ impl Pilot {
             is_human: false,
             flag_169c: false,
         };
-        let target = DriveTarget { pos: [t.aim[0], t.aim[2]], dest_speed: t.speed * sh.setting.speed_multiplier_at(self.skill), controls_override: None };
+        let target = DriveTarget { pos: [t.aim[0], t.aim[2]], dest_speed: if sh.exe_target_speed { t.speed } else { t.speed * sh.setting.speed_multiplier_at(self.skill) }, controls_override: None };
         let c = self.driver.drive(&drive_in, &target, self.prev_steer);
         self.prev_steer = c.steer;
         let at = input.pos;
@@ -357,6 +361,7 @@ impl Ai {
             setting,
             cfg,
             rubber_band: o.rubber_band,
+            exe_target_speed: o.exe_target_speed,
         };
         let rivals = vec![Some(Rival::default()); 1 + cars.len()];
         Ok(Ai { cars, shared, player: o.drive_player.then(|| Pilot::new(o.skill, None)), circuit: track.circuit, rivals })
