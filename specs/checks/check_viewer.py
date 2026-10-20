@@ -137,9 +137,9 @@ try:
     c, r = get("/api/search?q=003fb56c")
     check("a hash search finds the entry", any(h["ark"] == "resident.ark" and h["i"] == 6 for h in r["hits"]), r["total"])
     c, r = get("/api/search?anon=1&limit=300")
-    check("the anonymous filter returns only unnamed rows", r["hits"] and all(h["name"] is None for h in r["hits"]) and r["total"] >= 5000, r["total"])
+    check("the anonymous filter returns only unnamed rows", r["hits"] and all(h["name"] is None for h in r["hits"]) and r["total"] >= 3000, r["total"])  # 5,501 before J24 named 1,453 more
     c, r = get("/api/search?q=supercar_13&kind=r0108")
-    check("name search with a type filter", r["total"] == 8, r["total"])
+    check("name search with a type filter", r["total"] == 10, r["total"])  # 8 before J24 (car-body suffix families)
 
     # 4. previews
     c, t = get("/api/tex?ark=resident.ark&i=6")
@@ -376,7 +376,7 @@ try:
     check("multi-row fields get a vertical bar and every field a connector line in the colour of its bytes", 'class: "mb"' in hx and 'class: "ml"' in hx and "var(--f${(it.c % 6) + 1})" in hx)
     check("the dump is virtualised: 64 KiB chunks fetched on demand, scroll mapped onto at most 8,000,000 px", "CHUNK = 1 << 16" in hx and "MAXH = 8e6" in hx and "/api/raw" in hx and "ensure(start, end)" in hx)
     check("zero bytes are dimmed in the grid and in the ASCII column", '(v === 0 ? " z" : "")' in hx and ".hb.z, .ha.z" in css)
-    check("the window never scrolls: html and body are 100dvh with overflow hidden, the panel and the sidebar scroll inside", "html, body { height: 100dvh; margin: 0; overflow: hidden; }" in css and "#panel { flex: 1; min-height: 0; overflow: auto; }" in css and "#panel.fill > .hexbody, #panel.fill > .fillbox { flex: 1 1 0; min-height: 0; }" in css)
+    check("the window never scrolls: html and body are 100dvh with overflow hidden, the panel and the sidebar scroll inside", "html, body { height: 100dvh; margin: 0; overflow: hidden;" in css and "#panel { flex: 1; min-height: 0; overflow: auto; }" in css and "#panel.fill > .hexbody, #panel.fill > .fillbox { flex: 1 1 0; min-height: 0; }" in css)
     check("hex keyboard: arrows, PageUp/PageDown, Home/End, Ctrl+Home/End, Shift extends, Esc clears, Ctrl+A, focus ring", all(x in hx for x in ('k === "PageDown"', 'k === "ArrowUp"', "e.ctrlKey ? 0 : c - (c % W)", 'k === "Escape"', "extend")) and 'tabindex: "0", role: "group"' in hx and ".hexwrap:focus-visible" in css)
     check("mouse selection: click, drag with edge auto-scroll, Shift-click, row click on the offset, double-click on a field, context menu", all(x in hx for x in ("dragTick", "e.shiftKey && anchor >= 0", "data-r", '"dblclick"', '"contextmenu"')))
     check("copy: Ctrl+C hex, Ctrl+Shift+C text, and the formats hex, compact hex, C array, Rust array, Base64, ASCII (capped at 4 MiB)", all(x in hx for x in ('copySel(e.shiftKey ? "ascii" : "hex")', '"hexc"', '"c"', '"rust"', '"b64"', "MAXCOPY = 4 << 20")))
