@@ -86,7 +86,7 @@ impl Session {
 
     /// The hand-over to `Career::finish_race` for the human (racer 0): the classification at the time of the call and the race time of the human's end.
     pub fn outcome(&self) -> ss_career::Outcome {
-        ss_career::Outcome { order: self.order(), time: self.finished_at[0].unwrap_or(self.now), score: -1, stats: [0; 7] }
+        ss_career::Outcome { order: self.order(), time: self.finished_at[0].unwrap_or(self.now), score: -1, stats: [0; 7], scores: Vec::new() }
     }
 }
 

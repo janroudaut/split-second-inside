@@ -1915,6 +1915,7 @@ dependencies = [
  "ss-gfx-formats",
  "ss-gfx-vm",
  "ss-hud",
+ "ss-modes",
  "ss-settings",
 ]
 

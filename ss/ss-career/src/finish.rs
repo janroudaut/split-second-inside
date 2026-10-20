@@ -2,7 +2,7 @@
 //! in the order of the exe's end-of-race handler `0x802870`: leaderboard write (`0x795b60`), then the championship hook (`0x801440`).
 use crate::career::{Career, EventState, Outcome, Reward};
 use crate::data::EventKind;
-use crate::records::{board_name, time_score};
+use crate::records::{board_name, points_score, time_score};
 
 /// What was raced. For a season event the track, subtrack and mode come from the season file and the three fields are ignored.
 #[derive(Clone, Copy, Debug)]
@@ -13,12 +13,14 @@ pub struct Played<'a> {
     pub mode: &'a str,
 }
 
-/// One line of the final classification: `place` 0-based, `racer` 0 the human, `points` the `ChampionshipPointRewards` entry of the place.
+/// One line of the final classification: `place` 0-based, `racer` 0 the human, `points` the `ChampionshipPointRewards` entry of the place, `score` the racer's
+/// score in a points mode.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Row {
     pub place: usize,
     pub racer: usize,
     pub points: i32,
+    pub score: Option<i32>,
 }
 
 /// One driver of the championship standings after the event (`FUN_008018a0`): `rank_delta` is the new rank minus the old one (positive = lost
@@ -47,6 +49,8 @@ pub struct Summary {
     /// Place of the human (0-based) in `rows`.
     pub human_place: Option<usize>,
     pub time: f32,
+    /// The results show scores instead of times (the outcome carried per-racer scores).
+    pub points_mode: bool,
     pub reward: Reward,
     /// `FUN_00801440` wrote the championship table.
     pub championship_written: bool,
@@ -81,7 +85,8 @@ impl Career {
 
         let name = self.board_for(p);
         let previous = self.profile.records.best(&self.boards, &name);
-        let score = time_score(Self::centiseconds(o.time));
+        let points_mode = !o.scores.is_empty();
+        let score = if points_mode { points_score(o.score) } else { time_score(Self::centiseconds(o.time)) };
         let board = (human_place.is_some() && self.boards.find(&name).is_some()).then(|| {
             self.record_board(&self.boards.clone(), &name, score);
             let now = self.profile.records.best(&self.boards, &name);
@@ -109,13 +114,14 @@ impl Career {
         } else {
             Vec::new()
         };
-        let rows = o.order.iter().enumerate().map(|(place, &racer)| Row { place, racer, points: self.season.point_rewards.get(place).copied().unwrap_or(0) }).collect();
+        let rows = o.order.iter().enumerate().map(|(place, &racer)| Row { place, racer, points: self.season.point_rewards.get(place).copied().unwrap_or(0), score: o.scores.get(racer).copied() }).collect();
         let after = self.unlocked_cars();
         Summary {
             event: p.event,
             rows,
             human_place,
             time: o.time,
+            points_mode,
             reward,
             championship_written,
             standings,
@@ -155,7 +161,7 @@ mod tests {
     fn outcome(human: usize, time: f32) -> Outcome {
         let mut order: Vec<usize> = (1..8).collect();
         order.insert(human, 0);
-        Outcome { order, time, score: -1, stats: [0; 7] }
+        Outcome { order, time, score: -1, stats: [0; 7], scores: Vec::new() }
     }
 
     #[test]
@@ -173,6 +179,21 @@ mod tests {
         assert_eq!(c.profile.records.best(&c.boards, "DOWNTOWN_A_QUICKRACE"), Some(b.score));
         let better = c.finish_race(&q, &outcome(0, 120.0)).board.unwrap();
         assert!(better.improved);
+    }
+
+    #[test]
+    fn a_points_mode_writes_the_score_not_the_time_and_keeps_every_racer_s_score() {
+        let mut c = career();
+        c.boards = Boards::parse(r#"<Leaderboard Name="DOWNTOWN_A_NEMESIS"/>"#);
+        let mut o = outcome(1, 171.3);
+        o.score = 834_635;
+        o.scores = vec![834_635, 900_000, 700_000, 600_000, 500_000, 400_000, 300_000, 200_000];
+        let s = c.finish_race(&Played { event: None, track: "downtown", subtrack: 'a', mode: "Nemesis" }, &o);
+        let b = s.board.unwrap();
+        assert_eq!((b.score, b.improved, s.points_mode), (834_635, true, true));
+        assert_eq!(s.rows.iter().map(|r| r.score).collect::<Vec<_>>()[..3], [Some(900_000), Some(834_635), Some(700_000)]);
+        let time = c.finish_race(&Played { event: None, track: "downtown", subtrack: 'a', mode: "QuickRace" }, &outcome(0, 90.0));
+        assert!(!time.points_mode && time.rows.iter().all(|r| r.score.is_none()));
     }
 
     #[test]

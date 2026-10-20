@@ -19,13 +19,15 @@ pub struct Reward {
 }
 
 /// What a finished race hands to the career: `order[n]` is the racer that finished n-th (0 = the human), `score` -1 when the mode has none,
-/// `stats` the seven counters of an episode gained during the race.
+/// `stats` the seven counters of an episode gained during the race. `scores` holds the points of every racer (index = racer) in a points mode and is empty
+/// in a time mode: the choice of `[esi + 0x2c] == 1` in `0x802870`, which writes `0x5f5e100 - T` for a time and the integer `score` otherwise (docs/49 section 5c).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Outcome {
     pub order: Vec<usize>,
     pub time: f32,
     pub score: i32,
     pub stats: [i32; 7],
+    pub scores: Vec<i32>,
 }
 
 #[derive(Clone, Debug)]
@@ -313,7 +315,7 @@ mod tests {
     #[test]
     fn finish_event_records_the_position_and_the_standings() {
         let mut c = Career::new(season(), Profile::named("x"));
-        let out = |order: &[usize]| Outcome { order: order.to_vec(), time: 61.5, score: -1, stats: [0; 7] };
+        let out = |order: &[usize]| Outcome { order: order.to_vec(), time: 61.5, score: -1, stats: [0; 7], scores: Vec::new() };
         assert_eq!(c.finish_event(0, 0, &out(&[2, 0, 1])).credits, 40);
         assert_eq!(c.profile.episodes[0].events[0].position, 1);
         assert_eq!(c.finish_event(0, 5, &out(&[0, 1])), Reward::default(), "a locked event records nothing");

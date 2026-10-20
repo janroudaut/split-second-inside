@@ -260,7 +260,7 @@ impl Sim {
             (Some(ai), _) => ai.standings(track, (self.finished_at, race.distance(track))).iter().map(|s| s.racer).collect(),
             _ => vec![0],
         };
-        Some(ss_career::Outcome { order, time, score: -1, stats: [0; 7] })
+        Some(ss_career::Outcome { order, time, score: -1, stats: [0; 7], scores: Vec::new() })
     }
 
     /// HUD data of the race (`None` without one); the place counts the AI cars when there are any.

@@ -6,6 +6,7 @@ edition.workspace = true
 [dependencies]
 ss-assets = { path = "../ss-assets" }
 ss-career = { path = "../ss-career" }
+ss-modes = { path = "../ss-modes" }
 ss-gfx-formats = { path = "../ss-gfx-formats" }
 ss-gfx-vm = { path = "../ss-gfx-vm" }
 ss-hud = { path = "../ss-hud" }

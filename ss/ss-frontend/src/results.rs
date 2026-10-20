@@ -69,9 +69,14 @@ pub fn calls(s: &Summary, ctx: &Context, page: usize) -> Vec<Call> {
     };
     let mut v = vec![call("HideAll", vec![]), name];
     if page == 0 {
-        v.extend([call("HideChampionshipData", vec![]), call("HideChampionshipDeltaData", vec![]), statics, call("SetResultsData", vec![text("TEXT_EVENT_RESULTS"), text("TEXT_TIME"), Arg::Bool(false)])]);
+        v.extend([call("HideChampionshipData", vec![]), call("HideChampionshipDeltaData", vec![]), statics, call("SetResultsData", vec![text("TEXT_EVENT_RESULTS"), text(if s.points_mode { "TEXT_LOBBY_POINTS" } else { "TEXT_TIME" }), Arg::Bool(false)])]);
         for (n, r) in s.rows.iter().enumerate() {
-            let data = if r.racer == 0 { race_time(hundredths) } else { String::new() };
+            let data = match (s.points_mode, r.score) {
+                (true, Some(n)) => ss_modes::results::points_text(n),
+                (true, None) => String::new(),
+                _ if r.racer == 0 => race_time(hundredths),
+                _ => String::new(),
+            };
             let active = if r.racer == 0 { 1.0 } else { 0.0 };
             v.push(call("SetResultsRow", vec![Arg::Num((n + 1) as f64), text(position_string(ctx.dict, r.place)), text(racer_name(ctx, r.racer)), text(data), Arg::Num(active), Arg::Num(-1.0), Arg::Num(-1.0)]));
             v.push(show(n + 1));

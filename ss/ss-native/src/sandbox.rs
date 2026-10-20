@@ -405,7 +405,7 @@ fn menu_shots(args: &Args, dir: &Path, pref: &Pref) -> Result<(), String> {
         let order = |place: usize| {
             let mut o: Vec<usize> = (1..8).collect();
             o.insert(place - 1, 0);
-            ss_sandbox::menu::Outcome { order: o, time, score: -1, stats: [0; 7] }
+            ss_sandbox::menu::Outcome { order: o, time, score: -1, stats: [0; 7], scores: Vec::new() }
         };
         let played = |event| ss_sandbox::menu::Played { event, track: "downtown", subtrack: 'a', mode: "QuickRace" };
         if let Some((ep, ev)) = event {

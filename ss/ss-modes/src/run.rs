@@ -165,7 +165,8 @@ impl Survival {
         others.sort_by(|&a, &b| generated[b].total_cmp(&generated[a]));
         let mut order = others;
         order.insert(place, 0);
-        ss_career::Outcome { order, time: self.finished_at.unwrap_or(self.clock), score: self.points(), stats: [0; 7] }
+        let scores = (0..8).map(|r| if r == 0 { self.points() } else { generated[r] as i32 }).collect();
+        ss_career::Outcome { order, time: self.finished_at.unwrap_or(self.clock), score: self.points(), stats: [0; 7], scores }
     }
 
     /// Metres per second of the slowest and fastest truck, for a log line.
