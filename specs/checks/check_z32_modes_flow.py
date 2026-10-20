@@ -115,7 +115,7 @@ check("cargo test -p ss-modes -p ss-hud: the Elimination cues, the mode layouts 
       and "the_time_trial_layout_shows_the_target_time_and_no_power_bar ... ok" in r.stdout and "a_boundary_crossed_in_the_zone_beeps_by_band_and_outside_it_counts_the_last_five ... ok" in r.stdout, (r.stdout[-200:] + r.stderr[-200:]).replace("\n", " "))
 r = run(["cargo", "test", "--release", "-p", "ss-sandbox", "--test", "modes_flow", "--", "--nocapture", "--test-threads=1"])
 check("menu -> mode -> sim -> results on the real data: Elimination with the autopilot, a human eliminated first (cue sequence), Time Trial (generated times, TIMETRIAL board)",
-      r.returncode == 0 and ("3 passed" in r.stdout or "skipped" in r.stderr), (r.stdout[-300:] + r.stderr[-200:]).replace("\n", " "))
+      r.returncode == 0 and (re.search(r"[34] passed; 0 failed", r.stdout) or "skipped" in r.stderr), (r.stdout[-300:] + r.stderr[-200:]).replace("\n", " "))
 print(*[l for l in r.stdout.splitlines() if "FIG modes_flow" in l], sep="\n")
 for t in ("elimination", "time_trial"):
     r = run(["cargo", "test", "--release", "-p", "ss-sandbox", "--test", t, "--", "--nocapture"])
