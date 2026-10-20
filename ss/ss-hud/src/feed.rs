@@ -96,20 +96,21 @@ pub const CHASE_QUICKRACE: Layout = Layout {
     action: (0.25, 0.533594),
     show_lap: true,
     target_time: None,
+    timer: None,
     power_bar: true,
 };
 
 /// `GameModeHUDs/elimination.params`, Chase: the lap element is off (docs/51 section 4); the countdown and target-position elements are off in every section of the file.
 pub const CHASE_ELIMINATION: Layout = Layout { show_lap: false, ..CHASE_QUICKRACE };
 
-/// `GameModeHUDs/timetrial.params`, Chase: no lap, no power bar, the target time on. Its `Enable Timer Element` is on too, but the clips that element drives are not in
-/// `dialsinfo.gfx` (docs/51 section 4), so it draws nothing and is not fed.
+/// `GameModeHUDs/timetrial.params`, Chase: no lap, no power bar, the target time and the timer (`mc_largeTimer`, `LargeTimer*`) on.
 pub const CHASE_TIME_TRIAL: Layout = Layout {
     position: (0.0968749, 0.5117188),
     lap: (0.6523438, 0.5),
     action: (0.25, 0.553906),
     show_lap: false,
     target_time: Some((0.7101563, 0.5515625)),
+    timer: Some((0.6656249, 0.1921875)),
     power_bar: false,
 };
 
@@ -121,6 +122,8 @@ pub struct Layout {
     pub show_lap: bool,
     /// `Enable Target Time Element` and its position.
     pub target_time: Option<(f64, f64)>,
+    /// `Enable Timer Element` and its position (`cTimerElement`, vtable `0xbd1488`).
+    pub timer: Option<(f64, f64)>,
     /// `Power Bar Turned On`.
     pub power_bar: bool,
 }
@@ -133,6 +136,7 @@ pub struct HudMovies {
     last: RaceHud,
     started: bool,
     target: Option<String>,
+    clock: Option<(i32, i32, i32)>,
     overlay: Option<Overlay>,
 }
 
@@ -169,6 +173,7 @@ impl HudMovies {
             last: RaceHud::default(),
             started: false,
             target: None,
+            clock: None,
             overlay: None,
         };
         h.start(layout);
@@ -208,6 +213,10 @@ impl HudMovies {
         if let Some((x, y)) = l.target_time {
             call(i, "SetTargetTimePositionOverride", &[Arg::Num(x), Arg::Num(y)]);
             call(i, "TimerTargetShow", &[]);
+        }
+        if let Some((x, y)) = l.timer {
+            call(i, "LargeTimerPositionOverride", &[Arg::Num(x), Arg::Num(y)]);
+            call(i, "LargeTimerShow", &[]);
         }
         call(i, "InfoBarShow", &[]);
         call(i, "PositionShow", &[]);
@@ -287,6 +296,20 @@ impl HudMovies {
             call(&mut self.info, "SetTargetTime", &[Arg::Str(text.into())]);
             self.target = Some(text.into());
         }
+    }
+
+    /// The timer element's value (`0x5596f0`): whole minutes and seconds of `seconds` and the hundredths of the fraction, each sent only when it changes
+    /// (`cTimerElement` `0x56a130`). Nothing happens when the layout has no timer.
+    pub fn set_race_time(&mut self, seconds: f32) {
+        let n = seconds.max(0.0) as i32;
+        let cur = (n / 60, n % 60, ((seconds.max(0.0) - n as f32) * 100.0) as i32);
+        let old = self.clock.unwrap_or((-1, -1, -1));
+        for (v, o, f) in [(cur.0, old.0, "LargeTimerSetMins"), (cur.1, old.1, "LargeTimerSetSecs"), (cur.2, old.2, "LargeTimerSetHundreths")] {
+            if v != o {
+                call(&mut self.info, f, &[Arg::Num(f64::from(v))]);
+            }
+        }
+        self.clock = Some(cur);
     }
 
     /// Pushes the changes since the last call into the movies, then advances them by `dt` seconds.

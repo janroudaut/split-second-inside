@@ -83,6 +83,9 @@ impl HudLayer {
         if let (Some(label), Some(mode)) = (&self.countdown, &sim.elimination) {
             self.movies.set_countdown(label, mode.elim.racers[0].remaining);
         }
+        if self.layout.timer.is_some() {
+            self.movies.set_race_time(h.race_time);
+        }
         if let (Some(_), Some(t)) = (self.layout.target_time, &sim.time_trial) {
             self.movies.set_target_time(&clock(t[1]));
         }

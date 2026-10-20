@@ -192,3 +192,19 @@ fn the_time_trial_layout_shows_the_target_time_and_no_power_bar() {
     assert!(info.iter().any(|t| t == "01:54.00"), "{info:?}");
     assert!(!info.iter().any(|t| t == "TR"));
 }
+
+#[test]
+fn the_time_trial_timer_shows_the_race_time() {
+    let Some(d) = dir() else { return };
+    let lib = FontLib::new(&load(&d, "_unnamed/48533c4e.gfx"));
+    let mut h = HudMovies::new(&load(&d, "ui/hud/dialsinfo.gfx"), &load(&d, "ui/hud/dialspower.gfx"), &load(&d, "ui/hud/hud.gfx"), &lib, Labels::french(), ss_hud::feed::CHASE_TIME_TRIAL);
+    h.set_race_time(83.47);
+    for _ in 0..90 {
+        h.update(&race(), 1.0 / 30.0);
+    }
+    let info = texts(&h.info);
+    println!("FIG hud.timer_texts={info:?}");
+    for want in ["23", "47"] {
+        assert!(info.iter().any(|t| t == want), "{want} in {info:?}");
+    }
+}
