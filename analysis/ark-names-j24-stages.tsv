@@ -1,0 +1,34 @@
+stage	grade	new	candidates	chance_hits_bound	note
+car family _mid	A	188	200	2.16532e-05	
+car family _xlow	A	186	200	2.16532e-05	
+car family _bodypaint	A	47	50	7.08969e-06	
+car family _damagemap	A	47	50	7.08969e-06	
+seclusion files	A	16	88	3.27826e-07	
+level takedown camera files	A	81	5825	0.000160036	
+level params families	A	45	80325	0.00374042	
+directory x repeated basename	A	57	40768	0.0377119	
+text tokens as package stems (10 or more stems hit in the directory)	A	330	545543505	0.000185269	decoy run (entry hashes shifted by 0x9e3779b9): 0 false rows
+text tokens as package stems (the same token hits in 3 or more directories)	A	40	545543505	0.00110012	decoy run (entry hashes shifted by 0x9e3779b9): 0 false rows
+sibling extension .model	A	0	8554	0.00091416	
+sibling extension .shaderinst	A	0	8554	0.00101573	
+sibling extension .shaders	A	0	8554	0.000926109	
+sibling extension .fxc	A	0	8554	0.000926109	
+sibling extension .textures	A	0	8554	0.0012129	
+sibling extension .mcl	A	22	8554	0.00101573	
+sibling extension .streamtex	A	47	8554	0.000870344	
+sibling extension .parts	A	46	8554	0.000870344	
+sibling extension .phys	A	46	8554	0.000161322	
+sibling extension .deform	A	47	8554	0.000870344	
+sibling extension .rdata	A	3	8554	0.000870344	
+sibling extension .tex.crcs	A	5	8554	0.000870344	
+sibling extension .low.textures	A	193	8554	0.0012129	
+sibling extension .low.streamtex	A	0	8554	0.000870344	
+sibling extension .low.model	A	0	8554	0.00091416	
+sibling extension .stream	A	0	8554	0.000870344	
+sibling extension .bin	A	0	8554	0.000870344	
+sibling extension .low.fxc	A	0	8554	0.000926109	
+sibling extension .low.shaders	A	0	8554	0.000926109	
+sibling extension .low.shaderinst	A	0	8554	0.00101573	
+sibling extension .xml	A	0	8554	0.00234415	
+sibling extension .params	A	0	8554	0.00234415	
+level folder added or removed	B	7	261505	0.241902	
