@@ -11,6 +11,10 @@ fn walk(dir: &Path, ext: &str, out: &mut Vec<PathBuf>) {
     let Ok(rd) = std::fs::read_dir(dir) else { return };
     for e in rd.flatten() {
         let p = e.path();
+        // out/preview and out/viewer hold copies of extracted files
+        if p.is_dir() && p.parent().is_some_and(|q| q.ends_with("out")) && matches!(p.file_name().and_then(|n| n.to_str()), Some("preview" | "viewer")) {
+            continue;
+        }
         if p.is_dir() {
             walk(&p, ext, out);
         } else if p.extension().is_some_and(|x| x == ext) {

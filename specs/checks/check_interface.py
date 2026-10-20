@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 import zlib
 
 import capstone
-from common import GAME, ROOT, check, done, hash_path
+from common import GAME, ROOT, check, done, hash_path, out_glob
 
 EXE = GAME + "/SplitSecond.exe"
 exe = open(EXE, "rb").read()
@@ -125,7 +125,7 @@ def swf(b):
     return fr >> 8, tags
 
 
-files = sorted(glob.glob(ROOT + "/out/**/*.gfx", recursive=True))
+files = sorted(out_glob(ROOT + "/out/**/*.gfx"))
 raw = {f: open(f, "rb").read() for f in files}
 check("136 .gfx files exist under out/ (78 named + 58 known only by hash), all in the resident archive",
       len(files) == 136 and all("/out/resident/" in f for f in files)

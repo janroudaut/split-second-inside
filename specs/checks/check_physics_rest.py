@@ -21,7 +21,7 @@ import struct
 import capstone
 import pefile
 from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_OP_REG, X86_REG_ESP
-from common import GAME, ROOT, check, done
+from common import GAME, ROOT, check, done, out_glob
 
 EXE = GAME + "/SplitSecond.exe"
 exe = open(EXE, "rb").read()
@@ -720,12 +720,12 @@ check("the mode string is the tweak \"game_setup/havok_tool\" (string, empty by 
       TW["game_setup/havok_tool"]["kind"] == "string" and TW["game_setup/havok_tool"]["addr"] == 0xD73ECC and {owner(r) for r in refs_dword(0xD73ECC)} == {0x53BFB0, 0xB398D0, 0xB662D0, 0xB93FF0} and [owner(r) for r in refs_dword(0xD73ECC)].count(0x53BFB0) == 3)
 import glob
 GROUPS = collections.Counter()
-for fpath in glob.glob(ROOT + "/out/**/*.params", recursive=True):
+for fpath in out_glob(ROOT + "/out/**/*.params"):
     for line in open(fpath, encoding="latin1"):
         if re.match(r"^/[^ ]*:\s*$", line):
             GROUPS[line.strip().rstrip(":").split("/")[1]] += 1
 phys_groups = set()
-for fpath in glob.glob(ROOT + "/out/**/*.params", recursive=True):
+for fpath in out_glob(ROOT + "/out/**/*.params"):
     for line in open(fpath, encoding="latin1"):
         if line.startswith("/Physics") or line.startswith("/HavokVDB") or line.startswith("/game_setup"):
             phys_groups.add(line.strip().rstrip(":"))
@@ -789,7 +789,7 @@ check("HavokExtensions::cConeAndTwistConstraintData and cUniversalJointData are 
       all(HIER[k + "@HavokExtensions"][0] == "hkpConstraintData" and len(VT[k][0][1]) == 12 and a in calls(b) for k, (a, b) in cc.items())
       and HIER["cConeAndTwistData@Vehicle"] == ["cDynamicPartConstraintData@Vehicle"] and HIER["cUniversalJointConstraintData@Vehicle"] == ["cDynamicPartConstraintData@Vehicle"])
 import glob as _glob
-W57 = _glob.glob(ROOT + "/out/**/*.w57", recursive=True)
+W57 = out_glob(ROOT + "/out/**/*.w57")
 blobs = [open(f, "rb").read() for f in W57]
 cls = {b"HavokTriggerPhantomExportUserDataContainer": 14, b"HavokTriggerSystemExportUserData": 19, b"HavokAreaOfEffectExportUserDataContainer": 19, b"HavokFurnitureObjectExportUserData": 16,
        b"HavokRespotBoxExportUserDataContainer": 10, b"HavokAnimatedSystemExportUserDataContainer": 14, b"SingleBody_UD": 27, b"CompoundBody_UD": 16}

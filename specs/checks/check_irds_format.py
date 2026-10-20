@@ -10,11 +10,11 @@
 """
 import os
 import sys
-from common import ROOT, check, done
+from common import ROOT, check, done, out_glob
 sys.path.insert(0, os.path.join(ROOT, "tools/formats"))
 import irds
 
-fl = sorted(__import__("glob").glob(os.path.join(ROOT, "out/**/*.irds"), recursive=True))
+fl = sorted(out_glob(os.path.join(ROOT, "out/**/*.irds")))
 parsed, fail, tails, hdr8, ns, bad_inv, cls, smap, smap_ok = 0, 0, 0, 0, 0, 0, 0, 0, 0
 recs = 0
 for f in fl:

@@ -2,8 +2,11 @@
 import glob
 import os
 import struct
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.append(ROOT + "/specs/checks")
+from common import out_glob, out_walk  # noqa: E402,F401
 GAME = "/mnt/c/Program Files (x86)/Disney Interactive Studios/Split Second"
 EXE = GAME + "/SplitSecond.exe"
 M = 0xFFFFFFFF

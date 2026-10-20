@@ -10,7 +10,7 @@
 """
 import os
 import re
-from common import ROOT, check, done
+from common import ROOT, check, done, out_walk
 
 KINDS = {
     "directory": re.compile(r"^!directory: /.*$"),
@@ -20,7 +20,7 @@ KINDS = {
 }
 files = bad_lines = lines = 0
 examples = []
-for dp, _d, fs in os.walk(os.path.join(ROOT, "out")):
+for dp, _d, fs in out_walk(os.path.join(ROOT, "out")):
     for f in fs:
         p = os.path.join(dp, f)
         with open(p, "rb") as fh:

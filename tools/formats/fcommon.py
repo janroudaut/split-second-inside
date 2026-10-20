@@ -1,11 +1,13 @@
-import glob, os, struct
+import glob, os, struct, sys
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'out')
 OUT = os.path.normpath(OUT)
+sys.path.append(os.path.join(OUT, '..', 'specs', 'checks'))
+from common import out_glob  # noqa: E402
 
 
 def files(ext):
-    return sorted(glob.glob(os.path.join(OUT, '**', '*.' + ext), recursive=True))
+    return sorted(out_glob(os.path.join(OUT, '**', '*.' + ext)))
 
 
 class Reader:

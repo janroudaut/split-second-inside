@@ -9,7 +9,7 @@ import glob
 import os
 import re
 
-from common import ROOT, check, done, hash_path
+from common import ROOT, check, done, hash_path, out_glob
 
 rows = list(csv.DictReader(open(ROOT + "/analysis/ark-names.tsv"), delimiter="\t"))
 p11 = [r for r in rows if r["method"].startswith("P11 ")]
@@ -58,7 +58,7 @@ check("per-car coronas.params: 30 of 109 candidates; Vehicles/CrashState/Generic
       len(by["vehicles/bodies/<car>/coronas.params"]) == 30 and by["Vehicles/CrashState/Generic.params"] == ["vehicles/crashstate/generic.params"])
 
 sky = set()
-for p in glob.glob(ROOT + "/out/**/_unnamed/*.txt", recursive=True):
+for p in out_glob(ROOT + "/out/**/_unnamed/*.txt"):
     sky |= {m.decode().lower() for m in re.findall(rb"Filename = ([A-Za-z0-9_]+);", open(p, "rb").read())}
 check("skydome/<Filename>.model: the 11 distinct Filename values of the light-rig params are 11 r0108 entries (the sky domes of docs/40)",
       len(sky) == 11 and sorted(by["skydome/<Filename>.model"]) == sorted(f"skydome/{s}.model" for s in sky))

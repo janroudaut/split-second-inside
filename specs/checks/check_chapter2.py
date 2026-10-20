@@ -17,7 +17,7 @@ import struct
 import subprocess
 
 import capstone
-from common import GAME, ROOT, SSARK, arks, check, done, hash_path
+from common import GAME, ROOT, SSARK, arks, check, done, hash_path, out_glob
 
 EXE = GAME + "/SplitSecond.exe"
 exe = open(EXE, "rb").read()
@@ -331,14 +331,14 @@ check("text entries: 3,123, of which 1,302 start with '!directory: /' (settings 
       text_kind["params"] == 1302 and sum(text_kind.values()) == 3123, dict(text_kind))
 dds = collections.Counter()
 none = 0
-for p in glob.glob(ROOT + "/out/**/*.sxet", recursive=True):
+for p in out_glob(ROOT + "/out/**/*.sxet"):
     b = open(p, "rb").read()
     k = [m.start() for m in re.finditer(re.escape(b"DDS \x7c\x00\x00\x00"), b)]
     none += not k
     for i in k:
         dds[b[i + 84:i + 88]] += 1
 check("1,230 SXET containers hold 10,654 DDS headers (DXT1 5,977, DXT4 4,015, DXT5 116, uncompressed 546); 100 containers hold none",
-      len(glob.glob(ROOT + "/out/**/*.sxet", recursive=True)) == 1230 and sum(dds.values()) == 10654
+      len(out_glob(ROOT + "/out/**/*.sxet")) == 1230 and sum(dds.values()) == 10654
       and (dds[b"DXT1"], dds[b"DXT4"], dds[b"DXT5"], dds[b"\0\0\0\0"], none) == (5977, 4015, 116, 546, 100), (dict(dds), none))
 check("the executable has no format-signature constant for IRDS, RDHS, SXET, CXF or the packfile magic (resources are read by position, not by sniffing)",
       not any(m in text for m in (b"IRDS", b"RDHS", b"SXET", b"CXF\0", bytes.fromhex("57e0e05710c0c010"))))

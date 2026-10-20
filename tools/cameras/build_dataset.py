@@ -6,6 +6,8 @@ import classes
 import params
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
+sys.path.append(os.path.join(ROOT, "specs", "checks"))
+from common import out_glob  # noqa: E402
 
 # First matching rule wins; labels are inferred from parameter names, the class (analysis/camera-classes.tsv) is the measured identity.
 RULES = [
@@ -53,7 +55,7 @@ def sections():
 
 def sections_of(prefix):
     prefix = prefix if prefix.startswith("!") else "!directory: " + prefix
-    for f in sorted(glob.glob(os.path.join(ROOT, "out/**/*.txt"), recursive=True)):
+    for f in sorted(out_glob(os.path.join(ROOT, "out/**/*.txt"))):
         with open(f, errors="replace") as fh:
             text = fh.read()
         if not text.startswith(prefix):

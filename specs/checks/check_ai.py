@@ -18,7 +18,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "cameras"))
 import params  # noqa: E402
-from common import GAME, ROOT, check, done, hash_path  # noqa: E402
+from common import GAME, ROOT, check, done, hash_path, out_walk  # noqa: E402
 
 EXE = GAME + "/SplitSecond.exe"
 d = open(EXE, "rb").read()
@@ -281,7 +281,7 @@ check("0x5190c0 builds 'AI/AI_%s.params' (per level) and 0x51b960 'SSAI/%s/%s.pa
       "005190c0" in fmt["AI/AI_%s.params"] and "0051b960" in fmt["SSAI/%s/%s.params"] and "0051b960" in fmt["%s-%s"])
 check("AI track data: 0x49d850 reads Track.logicinfo, Track.checkpoints, Track.linkorigins, Track.lip; 0x49d490 reads Track.nis",
       all("0049d850" in fmt[f"%s/Track.{e}"] for e in ("logicinfo", "checkpoints", "linkorigins", "lip")) and "0049d490" in fmt["%s/Track.nis"])
-hs = {f.split(".")[0] for _dp, _d, fs in os.walk(os.path.join(ROOT, "out")) for f in fs}
+hs = {f.split(".")[0] for _dp, _d, fs in out_walk(os.path.join(ROOT, "out")) for f in fs}
 lv = ["airport_test_03", "docks", "downtown", "end_sequence", "graveyard", "powerplant", "nem_downtown", "nem_graveyard", "nem_storm",
       "nem_training", "nem_warehouse", "airport"]
 subs = [""] + list("abcdef") + lv
@@ -364,7 +364,7 @@ check("max speeds are monotone in the turn radius for every car (20 m <= 40 m <=
           <= pc[f"/SSAI/PerCarInfo/{c}/Driving"]["Max Speed for Turn Radius of 40 meters"][0]
           <= pc[f"/SSAI/PerCarInfo/{c}/Driving"]["Max Speed for Turn Radius of 60 meters"][0] for c in cars))
 ov = []
-for dp, _d, fs in os.walk(os.path.join(ROOT, "out")):
+for dp, _d, fs in out_walk(os.path.join(ROOT, "out")):
     for f in fs:
         p = os.path.join(dp, f)
         with open(p, "rb") as fh:
@@ -405,7 +405,7 @@ check("EvolutionConfig: 6 variables x 8 test slots = 48 'TestN' groups, the vari
 validn = sum(1 for k in tests if ev[k].get("Valid", (False,))[0] is True)
 check("EvolutionConfig: only 15 of the 48 test slots are marked Valid (the others are unused)", validn == 15, validn)
 rs = []
-for dp, _d, fs in os.walk(os.path.join(ROOT, "out")):
+for dp, _d, fs in out_walk(os.path.join(ROOT, "out")):
     for f in fs:
         p = os.path.join(dp, f)
         with open(p, "rb") as fh:

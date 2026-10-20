@@ -12,7 +12,7 @@ import re
 import struct
 
 from capstone import CS_ARCH_X86, CS_MODE_32, Cs
-from common import GAME, ROOT, check, done
+from common import GAME, ROOT, check, done, out_glob
 
 exe = open(GAME + "/SplitSecond.exe", "rb").read()
 SECS = [(0x401000, 0x1000, 0x799F91), (0xB9B000, 0x79B000, 0x159837), (0xCF5000, 0x8F5000, 0x70000)]
@@ -173,7 +173,7 @@ check("0x48ba40 calls 0x54d350 / 0x54d700, which register / unregister string, f
       {0x54D350, 0x54D700} <= callees(0x48BA40) and {0x487C50, 0x487AE0, 0x487B40} <= callees(0x54D350)
       and all(struct.pack("<I", 0xB9B000 + exe.index(b"\0" + t + b"\0", 0x79B000) + 1 - 0x79B000) in code(0x54D350, SIZE[0x54D350]) for t in (b"/a; Name", b"/b; Fade In Time")))
 slashless, ppd_names = collections.Counter(), 0
-for p in glob.glob(ROOT + "/out/**/*.txt", recursive=True):
+for p in out_glob(ROOT + "/out/**/*.txt"):
     data = open(p, "rb").read()
     if not data.startswith(b"!directory:"):
         continue

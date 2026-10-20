@@ -15,6 +15,7 @@ import re
 import sys
 
 import lib
+from lib import out_glob
 import numpy as np
 
 ROOT = lib.ROOT
@@ -37,7 +38,7 @@ SNIFF = {".params": b"!directory", ".xml": b"<", ".fsb": b"FSB4", ".fev": b"FEV1
 def heads():
     """{hash: first bytes of the extracted payload}."""
     out = {}
-    for p in glob.glob(ROOT + "/out/**/_unnamed/*", recursive=True):
+    for p in out_glob(ROOT + "/out/**/_unnamed/*"):
         out.setdefault(int(os.path.basename(p)[:8], 16), open(p, "rb").read(16))
     return out
 
@@ -148,7 +149,7 @@ def scan_paths():
     """Path-like strings of the extracted data (text-ish files only)."""
     pat = re.compile(rb"[A-Za-z0-9_.\-/\\ ]{5,200}")
     paths = set()
-    for p in glob.glob(ROOT + "/out/**/*", recursive=True):
+    for p in out_glob(ROOT + "/out/**/*"):
         if not os.path.isfile(p) or os.path.getsize(p) > 30_000_000 or p.rsplit(".", 1)[-1] in ("r0108", "bin", "sxet"):
             continue
         for m in pat.findall(open(p, "rb").read()):
@@ -162,7 +163,7 @@ def scan_paths():
 def path_lists():
     """Files that are NUL- or newline-separated lists of paths (frontend-style name tables)."""
     out = set()
-    for p in glob.glob(ROOT + "/out/**/_unnamed/*.txt", recursive=True):
+    for p in out_glob(ROOT + "/out/**/_unnamed/*.txt"):
         b = open(p, "rb").read()
         if b[:1] in b"<!{[" or b"\n" not in b[:5000]:
             continue
@@ -175,7 +176,7 @@ def path_lists():
 def dirlists():
     """NUL-separated name lists (files called dirlist in the game): returns {basename}."""
     names = set()
-    for p in glob.glob(ROOT + "/out/**/e48e91f7.txt", recursive=True):
+    for p in out_glob(ROOT + "/out/**/e48e91f7.txt"):
         names |= {lib.norm(x) for x in open(p, "rb").read().decode("latin1").split("\0") if x}
     return names
 

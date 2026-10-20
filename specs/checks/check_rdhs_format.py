@@ -11,11 +11,11 @@
 import glob
 import os
 import sys
-from common import ROOT, check, done
+from common import ROOT, check, done, out_glob
 sys.path.insert(0, os.path.join(ROOT, "tools/formats"))
 import rdhs
 
-fl = sorted(glob.glob(os.path.join(ROOT, "out/**/*.rdhs"), recursive=True))
+fl = sorted(out_glob(os.path.join(ROOT, "out/**/*.rdhs")))
 c = dict(parsed=0, tail=0, ver=0, blocks=0, inv=0, s1=0, s2=0, s34=0, pos=0, var=0)
 names = set()
 for f in fl:

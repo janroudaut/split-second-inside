@@ -10,10 +10,10 @@
 import csv
 import os
 import re
-from common import GAME, ROOT, check, done
+from common import GAME, ROOT, check, done, out_walk
 
 out = os.path.join(ROOT, "out")
-cfg = [os.path.join(dp, f) for dp, _d, fs in os.walk(out) for f in fs
+cfg = [os.path.join(dp, f) for dp, _d, fs in out_walk(out) for f in fs
        if f.endswith(".txt") and open(os.path.join(dp, f), "rb").read(30).startswith(b"!directory: /Vehicles/Config")]
 check("71 files under /Vehicles/Config", len(cfg) == 71, f"count={len(cfg)}")
 

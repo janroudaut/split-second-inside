@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 import capstone
 from capstone.x86 import X86_OP_IMM, X86_OP_MEM
 
-from common import GAME, ROOT, check, done
+from common import GAME, ROOT, check, done, out_glob
 
 exe = open(GAME + "/SplitSecond.exe", "rb").read()
 TEXT = exe[0x1000:0x1000 + 0x799F91]
@@ -247,7 +247,7 @@ dur = sorted(h[3] for h in hel)
 check("active window 2.22 to 10.08 s, median 4.0 s", abs(dur[0] - 2.22) < 0.01 and abs(dur[-1] - 10.08) < 0.01
       and abs(dur[len(dur) // 2 - 1] / 2 + dur[len(dur) // 2] / 2 - 4.0) < 0.01, (dur[0], dur[len(dur) // 2], dur[-1]))
 seq = set()
-for f in glob.glob(ROOT + "/out/**/*.txt", recursive=True):
+for f in out_glob(ROOT + "/out/**/*.txt"):
     seq.update(s.lower() for s in re.findall(r"^!directory: /CameraDirector/TakeDownSequences/([^/\s]+)$",
                                             open(f, errors="replace").read(), re.M))
 us = [h for h in hel if h[1] == "true"]

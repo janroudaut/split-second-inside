@@ -281,7 +281,7 @@ check("player::actions lists the same classes in the same order (flag set and cl
       "FollowCloseRacingLine, Drift, Respawn, TurnAround, HoldFormation" in src and "FollowRacingLine, Respawn, TurnAround, HoldFormation" in src
       and "TruckFollowRacingLine, NemesisBlockVehicle" in src and "TriggerPowerplay, GainPowerBar, TriggerNemesis" in src
       and "DroneFollowRacingLane" in src and "TutorialDroneFollowRacingLine" in src)
-hits = subprocess.run("find out -type f -size -2000k -print0 | xargs -0 grep -l -a -e Forza-like -e PIController -e DrivingControlProcessor",
+hits = subprocess.run("find out \\( -path out/preview -o -path out/viewer \\) -prune -o -type f -size -2000k -print0 | xargs -0 grep -l -a -e Forza-like -e PIController -e DrivingControlProcessor",
                       shell=True, cwd=ROOT, capture_output=True, text=True).stdout.split()
 check("no extracted file under 2 MB sets the control tweaks (Forza-like flag, PIController/*, DrivingControlProcessor/*): the .data values are the ones in force",
       hits == [], hits)

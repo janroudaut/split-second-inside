@@ -15,7 +15,7 @@ import subprocess
 
 import pefile
 
-from common import GAME, ROOT, check, done
+from common import GAME, ROOT, check, done, out_glob
 
 EXE = GAME + "/SplitSecond.exe"
 exe = open(EXE, "rb").read()
@@ -126,14 +126,14 @@ check("leaderboard_def.xml: 61 <Leaderboard> entries, all Platform=\"ALL\"; 59 c
       and all("RVID=" in e for e in ents if e not in both) and sum("WEEKLY_" in e for e in ents if e not in both) == 2, f"{len(ents)}/{len(both)}")
 check("leaderboard_def.xml header comments name PS3 (NPID), Xenon (XLeaderboardID, XReadID, XWriteID) and Rendez-Vous (RVID)",
       all(t in lb for t in ("// PS3", "// Xenon", "// Rendez-Vous", "NPID", "XReadID", "XWriteID", "RVID")), "")
-lod = glob.glob(OUT + "/**/playerlod*", recursive=True)
+lod = out_glob(OUT + "/**/playerlod*")
 check("the only PlayerLOD params file in out/ is playerlod_ps3.params (the PC build loads the `_ps3` name)",
       [os.path.basename(x) for x in lod] == ["playerlod_ps3.params"], f"{lod}")
 t360 = {"default.global_regs": 18, "global_shader_combos/global_shader_combos.fxc": 175, "global_shader_combos/global_shader_combos.shaders": 14,
         "global_shader_combos/global_light_shader_combos.fxc": 2256}
 got = {k: rg_count("[A-Za-z_@0-9]*360[A-Za-z_0-9]*", f"{OUT}/resident/{k}") for k in t360}
 check("the 360 names (deferred_lighting_*Tex360, MB_matMotion360) occur in the shipped PC shader data", got == t360, f"{got}")
-cxf = subprocess.run(["find", OUT, "-name", "*.cxf"], capture_output=True, text=True).stdout.split()
+cxf = out_glob("**/*.cxf")
 check("CXF count: 1,271 in out/, 925 of them in resident (docs/09, 11, 15 and 18 still say 931)",
       len(cxf) == 1271 and sum("/resident/" in x for x in cxf) == 925, f"{len(cxf)}")
 

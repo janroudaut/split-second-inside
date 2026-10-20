@@ -16,7 +16,7 @@ import struct
 
 import capstone
 import pefile
-from common import GAME, ROOT, check, done
+from common import GAME, ROOT, check, done, out_glob
 
 EXE = GAME + "/SplitSecond.exe"
 exe = open(EXE, "rb").read()
@@ -346,12 +346,12 @@ check("no vehicle-kit function address appears as a 4-byte word anywhere in the 
       not any(raw.values()), {hex(f): v for f, v in raw.items() if v})
 check("no vehicle-kit vtable is stored by code outside the block (24 outside classes listed earlier contain none of them)", not ({hkv[v] for v in outv} & set(veh)) or {hkv[v] for v in outv} & set(veh) == {"hkpVehicleRaycastWheelCollide"}, sorted({hkv[v] for v in outv} & set(veh)))
 names_in_packs = collections.Counter()
-for fpath in sorted(glob.glob(ROOT + "/out/**/*.w57", recursive=True)):
+for fpath in sorted(out_glob(ROOT + "/out/**/*.w57")):
     d = open(fpath, "rb").read()
     for x in set(re.findall(rb"\x09([A-Za-z_][A-Za-z0-9_]{2,60})\x00", d)):
         names_in_packs[x.decode()] += 1
 check("none of the 14 vehicle-kit class names occurs in the class-name section of any of the 193 packfiles (no vehicle data, not even reflection)",
-      len(glob.glob(ROOT + "/out/**/*.w57", recursive=True)) == 193 and not any(n in names_in_packs for n in veh), [n for n in veh if n in names_in_packs])
+      len(out_glob(ROOT + "/out/**/*.w57")) == 193 and not any(n in names_in_packs for n in veh), [n for n in veh if n in names_in_packs])
 rej = [n for n in HIER if n.startswith("cRejectRaycastChassisListener")]
 check("the game's cRejectRaycastChassisListener (both namespaces) derives from hkpPhantomOverlapListener, not from the kit's hkpRejectRayChassisListener",
       len(rej) == 2 and all("hkpPhantomOverlapListener" in HIER[n] and "hkpRejectRayChassisListener" not in HIER[n] for n in rej), rej)

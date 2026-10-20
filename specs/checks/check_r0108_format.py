@@ -20,13 +20,13 @@ import os
 import struct
 import sys
 import numpy as np
-from common import ROOT, check, done
+from common import ROOT, check, done, out_glob
 sys.path.insert(0, os.path.join(ROOT, "tools/formats"))
 import r0108
 from link_streams import stream_stem
 
 OUT = os.path.join(ROOT, "out")
-fl = sorted(glob.glob(f"{OUT}/**/*.r0108", recursive=True))
+fl = sorted(out_glob(f"{OUT}/**/*.r0108"))
 c = dict(magic=0, A=0, B=0, Bnodes=0, Bdesc=0, fail=0, minmax=0, nodes=0, bound=0, same=0, foot_int=0, foot_ext=0, n_int=0, n_ext=0,
          ext_static=0, ext_bin=0, ext_hdr=0, ext_size=0, meshes=0, draws=0, good=0, models=0, union_ok=0)
 for f in fl:

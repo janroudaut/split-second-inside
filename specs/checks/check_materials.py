@@ -30,7 +30,7 @@ import sys
 import zlib
 
 import capstone
-from common import GAME, ROOT, check, done
+from common import GAME, ROOT, check, done, out_walk
 
 sys.path.insert(0, os.path.join(ROOT, "tools/formats"))
 import cxf  # noqa: E402
@@ -72,7 +72,7 @@ check("the crate forbids unsafe code and does no I/O (no std::fs / std::net / Fi
 
 # ---------------------------------------------------------------- 2. corpus by magic
 M = collections.defaultdict(list)
-for root, _, fl in os.walk(OUT):
+for root, _, fl in out_walk(OUT):
     for fn in fl:
         p = os.path.join(root, fn)
         with open(p, "rb") as fh:
@@ -221,7 +221,7 @@ entries = resolved = models = 0
 unres_by = collections.Counter()
 per_mat = collections.defaultdict(set)
 passes = set()
-for root, _, fl in os.walk(OUT):
+for root, _, fl in out_walk(OUT):
     for fn in fl:
         p = os.path.join(root, fn)
         with open(p, "rb") as fh:

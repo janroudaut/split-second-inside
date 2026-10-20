@@ -7,7 +7,7 @@ import glob
 import os
 import re
 import struct
-from common import GAME, ROOT, check, done
+from common import GAME, ROOT, check, done, out_glob
 
 
 def read(p):
@@ -46,7 +46,7 @@ d34 = read("docs/34-level-crate.md")
 check("docs/34 states the merge (8,114 names, stream 5,413), the P11 table (9,119) and the P18 table (9,132)", "8,114 names, stream group 8 -> 5,413" in d34 and "raised the table to 9,119 names" in d34 and "to 9,132 (13 resident names)" in d34)
 
 # Shaders (docs/09, 11, 15, 18)
-cxf = glob.glob(ROOT + "/out/**/*.cxf", recursive=True)
+cxf = out_glob(ROOT + "/out/**/*.cxf")
 res = [f for f in cxf if "/out/resident/" in f]
 check("1,271 .cxf files in out/, 925 in resident", (len(cxf), len(res)) == (1271, 925), (len(cxf), len(res)))
 for d in ("09-rtti-and-ark-classes", "11-wasm-architecture", "15-original-game-architecture", "18-rust-skeleton"):
@@ -80,7 +80,7 @@ check("the exe holds the path of PlayerLOD_ps3.params with a Resident(noassert) 
 imm = struct.pack("<I", 0xC17B50)
 site = [hex(va(m.start() + 1)) for m in re.finditer(b"\x68" + re.escape(imm), exe)]
 check("one push of that path, immediate at 0x7b1577 (function 0x7b1540)", site == ["0x7b1577"], site)
-pl = [f for f in glob.glob(ROOT + "/out/**/*", recursive=True) if "playerlod" in f.lower()]
+pl = [f for f in out_glob(ROOT + "/out/**/*") if "playerlod" in f.lower()]
 check("out/ holds exactly one PlayerLOD file", len(pl) == 1, [os.path.basename(f) for f in pl])
 check("docs/21 cites the load site, not 'a setting'", "0x7b1577" in read("docs/21-decision-registry.md") and "name of a setting" not in read("docs/21-decision-registry.md").replace("corrected from \"name of a setting\"", ""))
 

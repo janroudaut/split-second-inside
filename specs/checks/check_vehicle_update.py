@@ -21,7 +21,7 @@ import subprocess
 import sys
 
 import numpy as np
-from common import GAME, ROOT, check, done, hash_path
+from common import GAME, ROOT, check, done, hash_path, out_walk
 
 sys.path.insert(0, os.path.join(ROOT, "tools/vehicle"))
 import capstone  # noqa: E402
@@ -738,7 +738,7 @@ check("steering example: atan(0.01) = 0.572938 deg, 30 + that = 30.572939; drag 
 
 # the 71 configuration files and their archive names
 cars = {}
-for dp, _d, fs_ in os.walk(os.path.join(ROOT, "out")):
+for dp, _d, fs_ in out_walk(os.path.join(ROOT, "out")):
     for f_ in fs_:
         if f_.endswith(".txt"):
             head = open(os.path.join(dp, f_), "rb").read(120)

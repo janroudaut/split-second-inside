@@ -167,7 +167,7 @@ cited in three or more of the chapters 3 to 13 and 15 appears here.
 ## 3. The checks and the claims they lock
 
 Every file of `specs/checks/` is listed with the claim it measures. `specs/README.md` carries a shorter table (17 rows when this annex was written); the
-list below is built from the docstrings of the files themselves and lists the 124 files that existed on 2026-10-19. The `Ch.` column of the rows added in phase 2 gives the chapter whose subject the check serves, not the number of a `docs/` note. `Ch.` is the chapter the check locks, `—` when it serves a working note.
+list below is built from the docstrings of the files themselves and lists the 136 files that existed on 2026-10-20. The `Ch.` column of the rows added in phase 2 gives the chapter whose subject the check serves, not the number of a `docs/` note. `Ch.` is the chapter the check locks, `—` when it serves a working note.
 
 | Check | Claim measured | Ch. |
 |---|---|---|
@@ -306,6 +306,8 @@ list below is built from the docstrings of the files themselves and lists the 12
 | `check_vehicle_registrars.py` | the 17 sibling registrars of `0x8df100` and the settings table they define (227 lines) | 6 |
 | `check_vehicle_registry.py` | the Chassis registrar `0x8df100`: 2,053 occurrences in the registered group, data ranges equal code ranges, nine mass slots | 6 |
 | `check_viewer.py` | the local data viewer `tools/viewer/` (docs/50): loopback-only bind, foreign Host and path traversal refused, no network reference, writes only under `out/viewer/`; the index equals `ssark list` and an independent LZSS decode, hex pages are slices, names and filters, SXET image offsets, FSB / Tonic WAV lengths, model, lane, Bink and save-tree responses, the size-map rows (`/api/map`) against `/api/entry`, the install unchanged | — |
+| `check_preview_viewer.py` | the static export of the data viewer (`tools/preview/export_viewer.py` into `out/preview/viewer/`): a column file per index source, an entry file and a raw file of length `min(size, limit)` per archive entry, 300 random raw files equal to the independent decoder `ssark-cat`, texture, model, sound and video lists lying inside their files, an export of at most 2 GB, and default pages that do not load the adapter | — |
+| `check_r0108_variant_b_preview.py` | the viewer draws `r0108` variant B (float16 vertices) through the reference parser: every entry whose word 1 is not 0x10 parses and yields a mesh, a mesh is trusted when its vertices fall inside its node's bounding box (`score >= 0.9`), every mesh of the powerplay archives passes and the ones that do not are all in `resident.ark` | — |
 
 ---
 

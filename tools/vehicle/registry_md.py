@@ -3,9 +3,12 @@ import csv
 import os
 import re
 import statistics
+import sys
 from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.append(ROOT + "/specs/checks")
+from common import out_walk  # noqa: E402
 rows = list(csv.DictReader(open(os.path.join(ROOT, "analysis/vehicle-registry-all.tsv")), delimiter="\t"))
 default, grp = {}, None
 for line in open(os.path.join(ROOT, "out/resident/_unnamed/974adf53.txt"), encoding="latin1"):
@@ -17,7 +20,7 @@ for line in open(os.path.join(ROOT, "out/resident/_unnamed/974adf53.txt"), encod
 
 
 vals = defaultdict(list)
-for dp, _d, fs in os.walk(os.path.join(ROOT, "out")):
+for dp, _d, fs in out_walk():
     for f in fs:
         p = os.path.join(dp, f)
         if f.endswith(".txt") and open(p, "rb").read(30).startswith(b"!directory: /Vehicles/Config"):

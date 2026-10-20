@@ -23,7 +23,7 @@ import re
 import subprocess
 import sys
 from collections import defaultdict
-from common import ROOT, GAME, check, done
+from common import ROOT, GAME, check, done, out_walk
 
 sys.path.insert(0, os.path.join(ROOT, "tools/vehicle"))
 import registry_extract as rx
@@ -68,7 +68,7 @@ loose = {b: gap for b, gap in tiled if gap}
 check("14 of the 17 sub-blocks followed by another end exactly where the next starts (4-byte rounding); gaps: Suspension 0x54, Steering 4, Chassis 4",
       len(tiled) == 17 and loose == {"0xcb0": 0x54, "0xea0": 4, "0x1120": 4}, f"gaps={loose}")
 
-cfg = [os.path.join(dp, f) for dp, _d, fs in os.walk(os.path.join(ROOT, "out")) for f in fs
+cfg = [os.path.join(dp, f) for dp, _d, fs in out_walk(os.path.join(ROOT, "out")) for f in fs
        if f.endswith(".txt") and open(os.path.join(dp, f), "rb").read(30).startswith(b"!directory: /Vehicles/Config")]
 files = []
 for p in cfg:

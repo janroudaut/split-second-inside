@@ -13,6 +13,7 @@ import sys
 import numpy as np
 
 import lib
+from lib import out_glob
 import resolve
 from resolve import CLEAN, R as _R
 
@@ -44,7 +45,7 @@ def vdb():
 def contents():
     """{hash: text of the extracted entry} for text entries."""
     out = {}
-    for p in glob.glob(ROOT + "/out/**/_unnamed/*.txt", recursive=True):
+    for p in out_glob(ROOT + "/out/**/_unnamed/*.txt"):
         out.setdefault(int(os.path.basename(p)[:8], 16), p)
     return out
 
@@ -81,7 +82,7 @@ def main():
     r.stage("car models frontend/bodies/%s/%s.model", "A", [f"vehicles/frontend/bodies/{c}/{c}.model" for c in cars], len(cars), r.targets_for(".model"))
     r.stage("Vehicles/CrashState/Generic.params", "A", ["vehicles/crashstate/generic.params"], 1, r.targets_for(".params"))
     sky = set()
-    for p in glob.glob(ROOT + "/out/**/_unnamed/*.txt", recursive=True):
+    for p in out_glob(ROOT + "/out/**/_unnamed/*.txt"):
         sky.update(m.lower() for m in re.findall(rb"Filename = ([A-Za-z0-9_]+);", open(p, "rb").read()) for m in [m.decode()])
     r.stage("skydome/<Filename>.model", "A", [f"skydome/{s}.model" for s in sky], len(sky), r.targets_for(".model"))
     rigs = set()

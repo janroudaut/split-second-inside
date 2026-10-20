@@ -13,6 +13,7 @@ import re
 import sys
 
 import lib
+from lib import out_glob
 import numpy as np
 import resolve
 
@@ -41,7 +42,7 @@ def vocabularies(rows):
     for line in open(ROOT + "/analysis/strings.tsv").read().splitlines()[1:]:
         trusted |= tokens_of(line.split("\t")[1].encode("latin1", "replace")) if "\t" in line else set()
     wide = set(trusted)
-    for p in glob.glob(ROOT + "/out/**/_unnamed/*", recursive=True):
+    for p in out_glob(ROOT + "/out/**/_unnamed/*"):
         if p.rsplit(".", 1)[-1] in ("txt", "gfx"):
             wide |= tokens_of(open(p, "rb").read(2_000_000))
     return trusted, wide

@@ -24,7 +24,7 @@ import subprocess
 import sys
 
 import numpy as np
-from common import GAME, ROOT, check, done
+from common import GAME, ROOT, check, done, out_glob, out_walk
 
 sys.path.insert(0, os.path.join(ROOT, "tools/formats"))
 import r0108  # noqa: E402
@@ -102,7 +102,7 @@ check("Rust kinds equal the bounded Python census (r0108, IRDS, RDHS, CXF, SXET,
 # ---------------------------------------------------------------- 3. r0108: Python parser on every file with the magic
 totals = collections.Counter()
 odd = collections.Counter()
-for dp, _d, fs in os.walk(os.path.join(ROOT, "out")):
+for dp, _d, fs in out_walk(os.path.join(ROOT, "out")):
     for f in fs:
         path = os.path.join(dp, f)
         with open(path, "rb") as fh:
@@ -156,7 +156,7 @@ check("meshes of the odd files (internal streams): the Rust totals are the docum
 # ---------------------------------------------------------------- 4. SXET layout (independent Python walk)
 c = collections.Counter()
 FM = {b"DXT1": 33, b"DXT4": 36, b"DXT5": 37, b"\0\0\0\0": 2}
-for f in sorted(glob.glob(os.path.join(ROOT, "out/**/*.sxet"), recursive=True)):
+for f in sorted(out_glob(os.path.join(ROOT, "out/**/*.sxet"))):
     d = open(f, "rb").read()
     if len(d) < 0x40:
         continue
@@ -224,7 +224,7 @@ check("Rust agrees: 9,767 entries have an image and all agree; 278 cube maps and
 sys.path.insert(0, os.path.join(ROOT, "tools/cameras"))
 ASSIGN = re.compile(r"^(?:\t|    )('(?:[^'\\]|\\.)*'|[^\s=]+) = (.*?);\s*$")
 tot = collections.Counter()
-for dp, _d, fs in os.walk(os.path.join(ROOT, "out")):
+for dp, _d, fs in out_walk(os.path.join(ROOT, "out")):
     for f in fs:
         path = os.path.join(dp, f)
         with open(path, "rb") as fh:

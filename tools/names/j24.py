@@ -19,6 +19,7 @@ import sys
 from math import exp, factorial
 
 import lib
+from lib import out_glob
 import numpy as np
 
 ROOT = lib.ROOT

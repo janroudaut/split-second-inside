@@ -8,7 +8,7 @@ import glob
 import json
 import os
 import re
-from common import GAME, ROOT, arks, check, done
+from common import GAME, ROOT, arks, check, done, out_glob
 
 
 def numbers(para):
@@ -38,7 +38,7 @@ c17 = open(ROOT + "/specs/checks/check_chapters_0_15_16_17.py", encoding="utf-8"
 check("1,271 shaders (CXF files), 931 the early note", "CXF count: 1,271" in c17 and "still say 931" in c17)
 d = json.load(open(ROOT + "/analysis/camera-knowledge.json"))
 check("2,791 camera data sections (check_camera_dataset.py recounts them)", d["sections"] == 2791 and "len(ids) == d[\"sections\"]" in open(ROOT + "/specs/checks/check_camera_dataset.py").read())
-g = glob.glob(ROOT + "/out/**/ArtificialGravity.params", recursive=True) or glob.glob(ROOT + "/out/**/artificialgravity.params", recursive=True)
+g = out_glob(ROOT + "/out/**/ArtificialGravity.params") or out_glob(ROOT + "/out/**/artificialgravity.params")
 check("the shipped ArtificialGravity.params sets Gravity = 16.0", bool(g) and re.search(r"Gravity\D*16\.0", open(g[0], errors="replace").read()), g)
 check("the blog quotes no mistake count (it was 165 and stale)", "165" not in blog)
 done()

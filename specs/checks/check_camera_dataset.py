@@ -11,10 +11,10 @@ import glob
 import json
 import re
 import statistics
-from common import ROOT, check, done
+from common import ROOT, check, done, out_glob
 
 ids = set()
-for f in glob.glob(ROOT + "/out/**/*.txt", recursive=True):
+for f in out_glob(ROOT + "/out/**/*.txt"):
     with open(f, errors="replace") as fh:
         ids.update(re.findall(r"^!directory: /Cameras/Data/(\S+)$", fh.read(), re.M))
 d = json.load(open(ROOT + "/analysis/camera-knowledge.json"))

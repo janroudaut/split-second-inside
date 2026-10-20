@@ -4,13 +4,14 @@ import os
 import re
 
 import lib
+from lib import out_glob
 from resolve import TEXT_EXT, TYPED, dirs_of
 
 
 def audio_pool():
     """Identifier-like strings of the FMOD event/bank files (project and wave bank names)."""
     pool = set()
-    for p in glob.glob(lib.ROOT + "/out/**/_unnamed/*.txt", recursive=True):
+    for p in out_glob(lib.ROOT + "/out/**/_unnamed/*.txt"):
         b = open(p, "rb").read()
         if b[:4] in (b"FEV1", b"FSB4"):
             pool.update(m.lower().decode() for m in re.findall(rb"[A-Za-z][A-Za-z0-9_ ]{2,40}", b))

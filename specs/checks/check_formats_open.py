@@ -23,7 +23,7 @@ import re
 import struct
 import sys
 import numpy as np
-from common import GAME, ROOT, check, done
+from common import GAME, ROOT, check, done, out_walk
 
 sys.path.insert(0, os.path.join(ROOT, "tools/formats"))
 import irds  # noqa: E402
@@ -201,7 +201,7 @@ check("the other 8 all belong to one model (graveyard, c14a787d)", len(odd) == 1
 
 # ---------------------------------------------------------------- S: SRDS and CXF
 magic = collections.defaultdict(list)
-for root, _, fl in os.walk(OUT):
+for root, _, fl in out_walk(OUT):
     for fn in fl:
         p = os.path.join(root, fn)
         with open(p, "rb") as fh:

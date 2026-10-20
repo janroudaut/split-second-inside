@@ -14,10 +14,10 @@
 import csv
 import os
 import re
-from common import ROOT, check, done
+from common import ROOT, check, done, out_walk
 
 rows = list(csv.DictReader(open(os.path.join(ROOT, "analysis/vehicle-chassis-registry.tsv")), delimiter="\t"))
-cfg = [os.path.join(dp, f) for dp, _d, fs in os.walk(os.path.join(ROOT, "out")) for f in fs
+cfg = [os.path.join(dp, f) for dp, _d, fs in out_walk(os.path.join(ROOT, "out")) for f in fs
        if f.endswith(".txt") and open(os.path.join(dp, f), "rb").read(30).startswith(b"!directory: /Vehicles/Config")]
 key = {(r["group"], r["name"]): r for r in rows}
 seen = {k: 0 for k in key}

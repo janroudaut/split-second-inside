@@ -286,7 +286,7 @@ try:
     outs = collections.defaultdict(collections.Counter)
     known = {key(n): n for n in ("opaque alphatest shadow_opaque shadow_alphatest corona decal_alphablend pre_zed opaque_far opaquebackdrop unlit decal_alphatest alpha default "
                                  "posh_alpha alphatest_reflection opaque_reflection skydome ss_water alpha_motion").split()}
-    for arch in sorted(os.listdir(OUT)):
+    for arch in sorted(a for a in os.listdir(OUT) if a not in ("preview", "viewer")):
         base = os.path.join(OUT, arch)
         names, ps = {}, {}
         for f in glob.glob(base + "/**/*.irds", recursive=True):

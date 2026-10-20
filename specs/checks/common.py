@@ -7,6 +7,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GAME = "/mnt/c/Program Files (x86)/Disney Interactive Studios/Split Second"
 SSARK = os.path.join(ROOT, "ssark/target/release/ssark")
+OUT = os.path.join(ROOT, "out")
+OUT_SKIP = tuple(os.path.join(OUT, d) for d in ("preview", "viewer"))  # static exports and viewer caches: copies of extracted files
 _results = []
 
 
@@ -17,6 +19,20 @@ def check(claim, ok, detail=""):
 
 def done():
     sys.exit(0 if all(_results) else 1)
+
+
+def out_walk(top=OUT):
+    """os.walk over extracted data, pruning out/preview and out/viewer."""
+    for dp, dirs, fs in os.walk(top):
+        dirs[:] = [d for d in dirs if os.path.join(dp, d) not in OUT_SKIP]
+        yield dp, dirs, fs
+
+
+def out_glob(pattern):
+    """Recursive glob over extracted data, minus out/preview and out/viewer (pattern relative to out/ or absolute)."""
+    if not os.path.isabs(pattern):
+        pattern = os.path.join(OUT, pattern)
+    return [f for f in glob.glob(pattern, recursive=True) if not f.startswith(tuple(s + os.sep for s in OUT_SKIP))]
 
 
 def arks():

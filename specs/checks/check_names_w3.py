@@ -10,7 +10,7 @@ import os
 import struct
 import subprocess
 
-from common import GAME, ROOT, arks, check, done, hash_path
+from common import GAME, ROOT, arks, check, done, hash_path, out_glob
 
 rd = lambda p: open(os.path.join(ROOT, p)).read()
 rows = list(csv.DictReader(open(ROOT + "/analysis/ark-names.tsv"), delimiter="\t"))
@@ -43,7 +43,7 @@ check("merging the table again adds and replaces nothing (idempotent)", "0 added
 
 # what is left, by first bytes of the extracted payload (anonymous set before W3 = current anonymous set + the W3 hashes)
 files = {}
-for p in glob.glob(ROOT + "/out/**/_unnamed/*", recursive=True):
+for p in out_glob(ROOT + "/out/**/_unnamed/*"):
     files.setdefault(int(os.path.basename(p)[:8], 16), p)
 uni = set()
 for p in arks():

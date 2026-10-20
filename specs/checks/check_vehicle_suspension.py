@@ -17,7 +17,7 @@ import struct
 import subprocess
 import sys
 
-from common import GAME, ROOT, check, done, hash_path
+from common import GAME, ROOT, check, done, hash_path, out_walk
 
 sys.path.insert(0, os.path.join(ROOT, "tools/vehicle"))
 import capstone  # noqa: E402
@@ -93,7 +93,7 @@ check("the 12 surface slots are named, in order, by the table 0xd3c258 that the 
 check("0x8c3590 reads `%s%s.rdata` (0xc35cd8) next to the .params file and hands it to 0x8da170 (365 bytes, ret 4), which reads two header words then 4 x 3 floats and calls the hub setter 0x8e1cc0 (393 bytes, ret 4)",
       cstr(data, 0xC35CD8) == "%s%s.rdata" and 0x8DA170 in calls(0x8C3590) and calls(0x8DA170) == [0x403010, 0x403080, 0x8E1CC0] and (F[0x8E1CC0], retn(0x8E1CC0)) == (393, "4"))
 cars = {}
-for dp, _, fs_ in os.walk(os.path.join(ROOT, "out")):
+for dp, _, fs_ in out_walk(os.path.join(ROOT, "out")):
     for f_ in fs_:
         if f_.endswith(".txt"):
             m_ = re.match(rb"!directory: /Vehicles/Config/([^\r\n/]*)", open(os.path.join(dp, f_), "rb").read(120))

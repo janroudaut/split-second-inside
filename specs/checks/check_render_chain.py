@@ -12,7 +12,7 @@ import struct
 import sys
 import json
 import capstone
-from common import GAME, ROOT, check, done
+from common import GAME, ROOT, check, done, out_glob
 
 sys.path.insert(0, os.path.join(ROOT, "tools/shaders"))
 import d3d9dis as D  # noqa: E402
@@ -190,7 +190,7 @@ import glob  # noqa: E402
 CONST = {"1/2.2": 0.454545, "2.2": 2.2, "12.92": 12.92, "1.055": 1.055, "0.0031308": 0.0031308, "0.055": 0.055}
 hits = {k: 0 for k in CONST}
 total = 0
-for f in glob.glob(f"{ROOT}/out/**/*.cxf", recursive=True) + glob.glob(f"{ROOT}/out/resident/global_shader_combos/*.fxc"):
+for f in out_glob(f"{ROOT}/out/**/*.cxf") + glob.glob(f"{ROOT}/out/resident/global_shader_combos/*.fxc"):
     for _, c in D.scan(open(f, "rb").read()):
         total += 1
         for i in D.decode(c)[0]:

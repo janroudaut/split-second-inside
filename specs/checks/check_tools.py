@@ -15,7 +15,7 @@ import struct
 import sys
 
 import capstone
-from common import GAME, ROOT, check, done
+from common import GAME, ROOT, check, done, out_walk
 
 exe = open(GAME + "/SplitSecond.exe", "rb").read()
 md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
@@ -194,7 +194,7 @@ print("   names with 'NN;' prefix:", sum(1 for n in nm_s | nm_d if re.search(r"/
 
 # ---------------------------------------------------------------- C. .params files <-> registered names
 files = []
-for dp, _d, fs in os.walk(os.path.join(ROOT, "out")):
+for dp, _d, fs in out_walk(os.path.join(ROOT, "out")):
     for f in fs:
         p = os.path.join(dp, f)
         with open(p, "rb") as fh:

@@ -11,7 +11,7 @@ import io
 import os
 import re
 import struct
-from common import GAME, ROOT, check, done
+from common import GAME, ROOT, check, done, out_walk
 
 exe = open(GAME + "/SplitSecond.exe", "rb").read()
 
@@ -67,7 +67,7 @@ check("exactly two strings of the exe start with 'Vehicles/Handling/Default' (bo
 check("no other string of the exe mentions 'Handling/Default' or a '/Mods/' path",
       len(re.findall(rb"Handling/Default", exe)) == 2 and len(re.findall(rb"/Mods/", exe)) == 2)
 hdrs = []
-for dp, _d, fs in os.walk(ROOT + "/out"):
+for dp, _d, fs in out_walk(ROOT + "/out"):
     for f in fs:
         if f.endswith(".txt"):
             h = open(os.path.join(dp, f), "rb").read(60)

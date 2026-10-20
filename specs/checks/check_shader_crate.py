@@ -14,7 +14,7 @@ import os
 import re
 import subprocess
 import sys
-from common import ROOT, check, done
+from common import ROOT, check, done, out_glob
 
 sys.path.insert(0, os.path.join(ROOT, "tools/shaders"))
 sys.path.insert(0, os.path.dirname(__file__))
@@ -23,7 +23,7 @@ import shader_golden  # noqa: E402
 
 SKIP = {31, 47, 48, 81, 82, 83, 0xFFFE}
 
-files = glob.glob(f"{ROOT}/out/**/*.cxf", recursive=True) + glob.glob(f"{ROOT}/out/resident/global_shader_combos/*.fxc")
+files = out_glob(f"{ROOT}/out/**/*.cxf") + glob.glob(f"{ROOT}/out/resident/global_shader_combos/*.fxc")
 total, distinct, hist = 0, set(), collections.Counter()
 for f in files:
     for _, b in D.scan(open(f, "rb").read()):

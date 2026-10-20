@@ -13,7 +13,7 @@ import glob
 import os
 import struct
 import sys
-from common import ROOT, check, done
+from common import ROOT, check, done, out_glob
 sys.path.insert(0, os.path.join(ROOT, "tools/formats"))
 import irds, rdhs, r0108
 from relations import family, scope, name_pairs
@@ -22,7 +22,7 @@ OUT = os.path.join(ROOT, "out")
 
 
 def files(e):
-    return sorted(glob.glob(f"{OUT}/**/*.{e}", recursive=True))
+    return sorted(out_glob(f"{OUT}/**/*.{e}"))
 
 
 R = {}

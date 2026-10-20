@@ -17,7 +17,7 @@ import struct
 
 import capstone
 import pefile
-from common import GAME, ROOT, check, done, hash_path
+from common import GAME, ROOT, check, done, hash_path, out_glob, out_walk
 
 EXE = GAME + "/SplitSecond.exe"
 exe = open(EXE, "rb").read()
@@ -114,7 +114,7 @@ stub = ins(0xB79080)
 check("0xb79080 (about 90 bytes, the type-info stub) calls 0x691310 and is not itself the target of any call or jump",
       fsize[0xB79080] < 100 and any(i.mnemonic == "call" and i.operands[0].imm == 0x691310 for i in stub)
       and not any(text[i] in (0xE8, 0xE9) and TL + i + 5 + struct.unpack_from("<i", text, i + 1)[0] == 0xB79080 for i in range(len(text) - 4)))
-packs = sorted(glob.glob(ROOT + "/out/**/*.w57", recursive=True))
+packs = sorted(out_glob(ROOT + "/out/**/*.w57"))
 blob = b"".join(open(p, "rb").read() for p in packs)
 check("193 packfiles; none contains the name of any of the 14 kit classes (not even as reflection data)",
       len(packs) == 193 and not [c for c in kit if c.encode() in blob], [c for c in kit if c.encode() in blob])
@@ -292,7 +292,7 @@ def tree(p):
     return out
 
 
-cfg = [os.path.join(dp, f) for dp, _d, fs in os.walk(ROOT + "/out") for f in fs
+cfg = [os.path.join(dp, f) for dp, _d, fs in out_walk(ROOT + "/out") for f in fs
        if f.endswith(".txt") and open(os.path.join(dp, f), "rb").read(30).startswith(b"!directory: /Vehicles/Config")]
 check("tree A: 71 files under /Vehicles/Config", len(cfg) == 71, len(cfg))
 check("the Default file 974adf53 is the hash of vehicles/handling/configs/default.params, and holds 24 groups",
