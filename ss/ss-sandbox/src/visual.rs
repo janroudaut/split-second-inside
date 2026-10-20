@@ -257,6 +257,7 @@ fn car_constants(scene: &mut Scene, r: &Rig, palette: Option<[[f32; 3]; 3]>, sur
     scene.set_engine_constant("sslighting_diffuse2", &[v4(r.kicker.0)]);
     scene.set_engine_constant("sslighting_light_dir2", &[v4(r.kicker.1)]);
     scene.set_engine_constant("sslighting_reflectionConstants", &[[r.light.packing, emissive_scale, 1.0, 0.0]]);
+    scene.set_engine_constant("sslighting_constants1", &ss_scene::lighting::constants1(&r.light));
     scene.set_engine_constant("ss_deferred_gbuffer_globalFace", &[[1.0, 0.0, 0.0, 0.0]]);
     let debug: Option<Vec<f32>> = std::env::var("SS_PAINT").ok().map(|v| v.split(',').filter_map(|x| x.parse().ok()).collect());
     let palette = match debug.as_deref() {
@@ -393,6 +394,24 @@ pub(crate) async fn load_lighting(device: &wgpu::Device, queue: &wgpu::Queue, re
     Ok((p, r.clone()))
 }
 
+/// `SS_CAM_YAW` / `SS_CAM_PITCH` (degrees): turns the camera about the world vertical, then about its right axis, to look at the sky of a
+/// frame from the heading of another one (a measurement switch, off by default).
+fn turn_for_measurement(cam: &mut ss_camera::Camera) {
+    let num = |k: &str| std::env::var(k).ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0).to_radians();
+    let (yaw, pitch) = (num("SS_CAM_YAW"), num("SS_CAM_PITCH"));
+    if yaw == 0.0 && pitch == 0.0 {
+        return;
+    }
+    let (sy, cy) = yaw.sin_cos();
+    for v in cam.basis.iter_mut() {
+        *v = [v[0] * cy + v[2] * sy, v[1], -v[0] * sy + v[2] * cy];
+    }
+    let (sp, cp) = pitch.sin_cos();
+    let [_, u, f] = cam.basis;
+    cam.basis[1] = std::array::from_fn(|i| u[i] * cp - f[i] * sp);
+    cam.basis[2] = std::array::from_fn(|i| f[i] * cp + u[i] * sp);
+}
+
 impl Visual {
     pub async fn new(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, size: (u32, u32), format: wgpu::TextureFormat, o: &Options) -> Visual {
         let tex = Textures::new(a);
@@ -428,9 +447,11 @@ impl Visual {
         let car_body = load_car(device, queue, a, &tex, &res_lib, rig.as_ref(), env.as_ref(), o, &mut stats).await;
         if let Some(r) = &rig {
             level.set_engine_constant("sslighting_radiosityTweaks", &[r.radiosity]);
+            level.set_engine_constant("sslighting_constants1", &ss_scene::lighting::constants1(&r.light));
             level.set_engine_constant("sslighting_reflectionConstants", &reflection(r.light.packing));
             for w in &mut wheels {
                 w.scene.set_engine_constant("sslighting_reflectionConstants", &reflection(r.light.packing));
+                w.scene.set_engine_constant("sslighting_constants1", &ss_scene::lighting::constants1(&r.light));
             }
         }
         let sky = match &rig {
@@ -479,7 +500,12 @@ impl Visual {
     fn place(&self, queue: &wgpu::Queue, cam: &ss_scene::Camera, car: &CarPlacement, class: usize) {
         self.level.set_camera_for(queue, cam, &ss_scene::scene::IDENTITY, class);
         if let Some(l) = &self.powerplay {
-            l.set_packing(self.lighting.as_ref().map_or(1.0, |(_, r)| r.light.packing));
+            if let Some((_, r)) = &self.lighting {
+                l.set_packing(r.light.packing);
+                l.set_constants1(&ss_scene::lighting::constants1(&r.light));
+            } else {
+                l.set_packing(1.0);
+            }
             l.place(queue, cam);
         }
         if let Some(b) = &self.car_body {
@@ -548,6 +574,7 @@ impl Visual {
         let orbit = Self::orbit(car, camera);
         let mut eye_cam = orbit.unwrap_or_else(|| camera.clone());
         eye_cam.far = self.far;
+        turn_for_measurement(&mut eye_cam);
         let cam = chase::scene_camera(&eye_cam, w, h);
         let main_levels = self.sectors.as_ref().map_or_else(Vec::new, |m| m.levels(cam.eye, &cam.planes()));
         lap("levels");

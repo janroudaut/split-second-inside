@@ -20,6 +20,8 @@ pub struct LightRig {
     pub diffuse: [[f32; 3]; 6],
     /// `sslighting_constants1.w`: scale of unlit pixels (the sky).
     pub unlit_scale: f32,
+    /// `sslighting_constants1.z` (`Lighting/Emissive/Emissive Scale`): the factor of the emissive term of the material shaders.
+    pub emissive_scale: f32,
     /// `sslighting_reflectionConstants.x` (`Lighting/Unlit/Sigmoid offset`): the `k` of the `x / (x + k)` packing of RT2, shared with the material shaders.
     pub packing: f32,
     /// `lightscattering_extinction_per_metre`, `_ls_constants`, `_inscattering_color_to`, `_from` (registers c27..c30) of the
@@ -276,3 +278,8 @@ impl LightPass {
 }
 
 pub const RAMP: u32 = 256;
+
+/// `sslighting_constants1` as the material shaders read it: only `z` and `w` are rig data (`x`, `y` are the depth terms of the lighting pass).
+pub fn constants1(rig: &LightRig) -> [[f32; 4]; 1] {
+    [[0.0, 0.0, rig.emissive_scale, rig.unlit_scale]]
+}

@@ -155,3 +155,20 @@ fn the_rig_is_picked_like_the_exe() {
     assert_eq!(Rig::pick(&lines, 'B', "midday_02"), 3);
     assert_eq!(Rig::pick(&lines, 'C', "midday"), 0, "no line for the subtrack: line 0");
 }
+
+/// The rig names its colour-cube directory (`Lighting/ColorCube/Set Name`, field `+0x390` of the exe's rig) and feeds `Lighting/Emissive/Emissive Scale`
+/// to `sslighting_constants1.z` of the material shaders: docs/40 section 28.
+#[test]
+fn the_rig_names_its_cube_set_and_emissive_scale() {
+    let data = data_or_skip!();
+    let resident = common::resident(&data);
+    let (_, main, statics, stream) = common::levels(&data).into_iter().find(|l| l.0 == "downtown").unwrap();
+    let a = Archives { resident: &resident, main: &main, statics: &statics, stream: &stream };
+    for (rig, set, emissive, sky) in [("midday", "Midday", 4.0, 1.0), ("sunrise", "Sunrise", 4.0, 1.1), ("sunset_02", "Sunset", 3.32, 1.33)] {
+        let r = Rig::load_requested(&a, "downtown", 'A', Some(rig)).filter(|r| r.name == rig).or_else(|| Rig::load_requested(&a, "downtown", 'C', Some(rig))).filter(|r| r.name == rig).unwrap();
+        assert_eq!(r.cube_set, set, "{rig}");
+        assert!((r.light.emissive_scale - emissive).abs() < 1e-5 && (r.light.unlit_scale - sky).abs() < 1e-5, "{rig}");
+        assert_eq!(ss_scene::lighting::constants1(&r.light)[0][2..], [r.light.emissive_scale, r.light.unlit_scale]);
+        assert!(ss_sandbox::archives::entry(a.main, &format!("colorcubes/{}/default.textures", set.to_ascii_lowercase())).is_some(), "{rig}");
+    }
+}

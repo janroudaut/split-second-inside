@@ -16,6 +16,8 @@ pub struct Rig {
     pub radiosity: [f32; 4],
     /// `Lighting/sun shadow/single player`.
     pub shadow: ss_scene::shadow::ShadowRig,
+    /// `Lighting/ColorCube/Set Name`: the directory of `colorcubes/` the rig's cubes are read from (field `+0x390` of the exe's rig).
+    pub cube_set: String,
     /// `Lighting/Params/Post Process`: the post-process settings file of the level archive (`params/<name>`).
     pub post_file: String,
     /// `Lighting/ambience_vehicle`: ambient, sky and ground colours of a car.
@@ -133,6 +135,7 @@ impl Rig {
                 specular: colour(p, "Lighting/sun", "specular"),
                 diffuse,
                 unlit_scale: f("Lighting/Emissive", "Sky Emissive Scale"),
+                emissive_scale: f("Lighting/Emissive", "Emissive Scale"),
                 packing: Some(f("Lighting/Unlit", "Sigmoid offset")).filter(|k| *k > 0.0).unwrap_or(1.0),
                 scatter: {
                     let g = "Lighting/ATV_LS";
@@ -152,6 +155,7 @@ impl Rig {
                 let ps3 = format!("{g}/ps3");
                 ss_scene::shadow::ShadowRig { range: f(g, "range"), split_weight: f(g, "split weight"), fadeout: f(g, "fadeout range"), filter_scale: f(g, "filter scale"), bias: [0, 1, 2].map(|k| f(&ps3, &format!("bias{k}"))) }
             },
+            cube_set: text(p, "Lighting/ColorCube", "Set Name").unwrap_or_default(),
             post_file: text(p, "Lighting/Params", "Post Process").unwrap_or_default(),
             sky: text(p, "Lighting/Sky", "Filename").unwrap_or_default(),
             sky_rotation: f("Lighting/Sky", "Rotation"),

@@ -332,12 +332,16 @@ fn cube_entry(a: &Archives, rig: &str, state: Option<&str>) -> Option<Vec<u8>> {
     names.iter().find_map(|n| entry(a.main, n))
 }
 
-/// The colour-cube set of a rig: its own name, else the set the level ships for that time of day (`Morning` for `sunrise`, which no level names a set after) **[inf]**.
-fn cube_set(a: &Archives, rig: &str) -> String {
-    if cube_entry(a, rig, None).is_none() && rig.eq_ignore_ascii_case("sunrise") && cube_entry(a, "morning", None).is_some() {
+/// The colour-cube set of a rig: its `Set Name` (docs/40 section 28), else its own name, else the set the level ships for that time of day (`Morning` for `sunrise`) **[inf]**.
+fn cube_set(a: &Archives, rig: &Rig) -> String {
+    let has = |set: &str| entry(a.main, &format!("colorcubes/{}/default.textures", set.to_ascii_lowercase())).is_some();
+    if !rig.cube_set.is_empty() && has(&rig.cube_set) {
+        return rig.cube_set.to_ascii_lowercase();
+    }
+    if !has(&rig.name) && rig.name.eq_ignore_ascii_case("sunrise") && has("morning") {
         return "morning".into();
     }
-    rig.to_owned()
+    rig.name.clone()
 }
 
 async fn load_cube(device: &wgpu::Device, queue: &wgpu::Queue, container: &[u8]) -> Option<wgpu::TextureView> {
@@ -361,7 +365,7 @@ impl Post {
         let st = state.zip(db.as_ref()).map(|(name, db)| State { name, db, skip: std::env::var("SS_POST_SKIP").map(|v| v.split(',').map(str::to_owned).collect()).unwrap_or_default() });
         let mut params = params_of(&base, st).ok_or("post-process file without tone mapper or bloom settings")?;
         let mut chain = PostChain::new(device);
-        let set = std::env::var("SS_CUBE_SET").unwrap_or_else(|_| cube_set(a, &rig.name));
+        let set = std::env::var("SS_CUBE_SET").unwrap_or_else(|_| cube_set(a, rig));
         let cube = match cube_entry(a, &set, std::env::var("SS_CUBE").ok().as_deref().or(state)) {
             Some(c) => load_cube(device, queue, &c).await,
             None => None,

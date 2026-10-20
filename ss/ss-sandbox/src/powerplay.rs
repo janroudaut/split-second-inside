@@ -319,6 +319,12 @@ impl Layer {
         }
     }
 
+    pub fn set_constants1(&self, v: &[[f32; 4]; 1]) {
+        for d in self.draws.values().chain(self.placed.iter().map(|p| &p.draw)).chain(self.rest.iter().flat_map(|r| r.1.iter().map(|x| &x.1))) {
+            d.scene.set_engine_constant("sslighting_constants1", v);
+        }
+    }
+
     pub fn place(&self, queue: &wgpu::Queue, cam: &Camera) {
         for d in self.draws.values().chain(self.placed.iter().map(|p| &p.draw)).chain(self.rest.iter().flat_map(|r| r.1.iter().map(|x| &x.1))).filter(|d| d.visible) {
             d.scene.set_camera_model(queue, cam, &d.model);
