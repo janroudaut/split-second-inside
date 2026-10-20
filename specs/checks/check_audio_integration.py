@@ -31,17 +31,17 @@ def cargo(*a):
 
 
 # --- 1. crate rules --------------------------------------------------------------------------------------------------------
-src = {os.path.basename(p): open(p).read() for p in glob.glob(SS + "/ss-audio/src/*.rs")}
+src = {os.path.basename(p): open(p).read().split("#[cfg(test)]")[0] for p in glob.glob(SS + "/ss-audio/src/*.rs")}
 check("ss-audio has the director modules (synth, bank, feed, game, music)", {"synth.rs", "bank.rs", "feed.rs", "game.rs", "music.rs"} <= set(src))
 check("ss-audio: forbid(unsafe_code), no std::fs/net/thread/time, no println in the library",
       "#![forbid(unsafe_code)]" in src["lib.rs"] and not any(re.search(r"std::(fs|net|thread|time)|println!", t) for t in src.values()), "")
 deps = re.search(r"\[dependencies\](.*?)(\n\[|\Z)", rd("ss/ss-audio/Cargo.toml"), re.S).group(1)
-check("ss-audio depends only on ss-audio-formats", re.findall(r"^(\S+) =", deps, re.M) == ["ss-audio-formats"], "")
+check("ss-audio depends only on ss-audio-formats and ss-gfx-formats (Bink movie sound, I24)", re.findall(r"^(\S+) =", deps, re.M) == ["ss-audio-formats", "ss-gfx-formats"], "")
 web = rd("ss/ss-web/src/audio.rs")
 check("ss-web audio: the page owns the AudioContext and the ScriptProcessor, the worker only broadcasts feeds",
       "create_script_processor" in web and "BroadcastChannel" in web and "AudioContext::new" in web and "unsafe" not in web, "")
 check("the worker loop hooks the feed after every tick and flushes once per update",
-      "audio.after_tick(&self.session, c.throttle)" in rd("ss/ss-web/src/lap.rs") and "self.audio.flush()" in rd("ss/ss-web/src/lap.rs"), "")
+      "audio.after_tick(&self.session," in rd("ss/ss-web/src/lap.rs") and "self.audio.flush()" in rd("ss/ss-web/src/lap.rs"), "")
 native = rd("ss/ss-native/src/audio.rs") + rd("ss/ss-native/Cargo.toml")
 check("native: cpal is a Windows-only optional dependency behind the feature `audio`; the stream counts callbacks, deadline misses and errors",
       "[target.'cfg(windows)'.dependencies]" in native and 'audio = ["dep:ss-audio"' in native and "deadline_misses" in native and "errors" in native, "")

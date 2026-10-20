@@ -88,8 +88,8 @@ check("the four crates forbid unsafe", all("#![forbid(unsafe_code)]" in rd(f"ss/
 
 d46, d44, d40 = rd("docs/46-powerplays.md"), rd("docs/44-ai-drivers.md"), rd("docs/40-lighting.md")
 check("docs/46 section 6.1, docs/44 section 5b and docs/40 section 22.5 carry the findings",
-      "### 6.1 The systems before their powerplay starts (task B2)" in d46 and "### 5b. Standing powerplay systems (task B2)" in d44 and "corrected in task B2" in d40)
-sec = d46.split("### 6.1 The systems before")[1].split("## 7. Rewind")[0]
+      re.search(r"^### 6\.1 .*\(task B2\)$", d46, re.M) and re.search(r"^### 5b\. .*\(task B2\)$", d44, re.M) and "corrected in task B2" in d40)
+sec = d46.split("### 6.1 ")[1].split("## 7. Rewind")[0]
 check("docs/46 section 6.1 uses no first person", not re.search(r"\b(I|we|my|our)\b", sec))
 annex = rd("docs/review/17-annexes.md")
 n_files = len([f for f in os.listdir(os.path.join(ROOT, "specs/checks")) if f.startswith("check_") and f.endswith(".py")])
