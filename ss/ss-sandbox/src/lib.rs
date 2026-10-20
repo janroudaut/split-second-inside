@@ -34,6 +34,7 @@ pub mod race;
 pub mod rewind;
 pub mod session;
 pub mod sim;
+pub mod survival;
 
 pub use archives::Archives;
 pub use sim::{Buttons, Options, Sim, Tick};

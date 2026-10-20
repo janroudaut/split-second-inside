@@ -39,11 +39,14 @@ pub struct Options {
     pub game_mode: Option<String>,
     /// The seven generated times of a Time Trial (`ss_modes::timetrial::ai_times`, entry 0 unused); they place the lap in [`Sim::outcome`].
     pub time_trial: Option<[f32; 8]>,
+    /// The seven generated scores of a Survival event (`ss_modes::survival::PlaceTables::generate`, entry 0 unused): with `game_mode` `Nemesis` they start the
+    /// convoy run of `crate::survival` and place the human's score in [`Sim::outcome`].
+    pub survival: Option<[f32; 8]>,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { level: "downtown".into(), subtrack: 'a', light_rig: None, car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, flying_start: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase, game_mode: None, time_trial: None }
+        Options { level: "downtown".into(), subtrack: 'a', light_rig: None, car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, flying_start: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase, game_mode: None, time_trial: None, survival: None }
     }
 }
 
@@ -76,6 +79,8 @@ pub struct Sim {
     /// The elimination rules of the game mode (`Options::game_mode`), fed with the distances of the eight racers while the race runs.
     pub elimination: Option<ss_modes::Session>,
     pub time_trial: Option<[f32; 8]>,
+    /// The Survival rules (docs/51 section 9), fed with the distance and speed of the human while the race runs.
+    pub survival: Option<crate::survival::Run>,
     /// The human was eliminated: the car brakes where it stands.
     halted: bool,
     /// `Menu/Elimination/*` events owed to the human since the last [`Sim::take_sounds`].
@@ -128,13 +133,20 @@ impl Sim {
             (Some(m), Some(ao)) => entry(a.resident, &ss_modes::setup::file_of(m)).and_then(|b| ss_modes::Session::new(&ss_modes::Setup::parse(&String::from_utf8_lossy(&b)), ao.count + 1)),
             _ => None,
         };
-        let laps = if elimination.is_some() { u32::MAX } else { o.laps };
+        let survival = match (&o.game_mode, o.survival) {
+            (Some(m), Some(scores)) => {
+                let read = |p: &str| entry(a.resident, p).map(|b| ss_modes::Setup::parse(&String::from_utf8_lossy(&b)));
+                read(&ss_modes::setup::file_of(m)).zip(read("gamelogic/nemesis/trucktemplate.params")).map(|(s, t)| crate::survival::Run::new(s, t, scores))
+            }
+            _ => None,
+        };
+        let laps = if elimination.is_some() || survival.is_some() { u32::MAX } else { o.laps };
         let (track, race) = if o.race || o.ai.is_some() { (Some(Track::load(a, lv, o.subtrack)?), Some(if o.flying_start { Race::flying(laps) } else { Race::new(laps) })) } else { (None, None) };
         let ai = match (&o.ai, &track) {
             (Some(ao), Some(t)) => Some(Ai::new(a, ao, lv, o.subtrack, laps, o.slot, &o.car, &car.spec, t, &mut level.world)?),
             _ => None,
         };
-        Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, elimination, time_trial: o.time_trial, halted: false, sounds: Vec::new(), finished_at: None, rewind: CarRewind::default(), rest, buttons: Buttons::default(), last_report: Report::default(), last_drive: Controls::default() })
+        Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, elimination, time_trial: o.time_trial, survival, halted: false, sounds: Vec::new(), finished_at: None, rewind: CarRewind::default(), rest, buttons: Buttons::default(), last_report: Report::default(), last_drive: Controls::default() })
     }
 
     /// Puts the animated systems of the powerplays in the world at the first pose of their clips, with their bodies (docs/46 section 6): those whose name contains
@@ -224,6 +236,21 @@ impl Sim {
                 }
             }
         }
+        let mut respot = false;
+        if let (Some(sv), Some(race), Some(track)) = (&mut self.survival, &self.race, &self.track) {
+            if race.phase == crate::race::Phase::Racing && !step.replaying {
+                let q = self.level.world.body(self.car.body).tf.rot;
+                if teleported {
+                    sv.teleported();
+                }
+                sv.update(track.circuit, race.distance(track), self.last_report.speed_mph, 1.0 - 2.0 * (q.x * q.x + q.z * q.z), self.last_drive.brake > 0.1 || self.last_drive.handbrake, FIXED_DT);
+                respot = sv.respot_now;
+                self.halted |= sv.over();
+            }
+        }
+        if respot {
+            teleported |= self.respawn();
+        }
         let q = self.level.world.body(self.car.body).tf.rot;
         Tick { origin, rot: [q.x, q.y, q.z, q.w], report: self.last_report.clone(), teleported, replaying: step.replaying }
     }
@@ -252,6 +279,9 @@ impl Sim {
         if let Some(mode) = &self.elimination {
             return mode.finished(0).then(|| mode.outcome());
         }
+        if let Some(sv) = &self.survival {
+            return sv.run.as_ref().filter(|r| r.over()).map(|r| r.outcome(&sv.scores));
+        }
         let (race, track) = (self.race.as_ref()?, self.track.as_ref()?);
         self.finished_at?;
         let time = race.hud(0, 1).race_time;
@@ -268,6 +298,9 @@ impl Sim {
         let (race, track) = (self.race.as_ref()?, self.track.as_ref()?);
         if let Some(mode) = &self.elimination {
             return Some(race.hud(mode.racers() - 1, mode.order().iter().position(|&r| r == 0)? as u32 + 1));
+        }
+        if let Some(sv) = &self.survival {
+            return Some(race.hud(sv.scores.len() - 1, sv.place() as u32 + 1));
         }
         if let Some(t) = &self.time_trial {
             return Some(race.hud(t.len() - 1, ss_modes::timetrial::place(race.hud(0, 1).race_time, t) as u32 + 1));

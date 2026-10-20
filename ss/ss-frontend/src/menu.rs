@@ -15,6 +15,8 @@ pub struct MenuData {
     pub modes: Vec<String>,
     /// (id, label)
     pub tracks: Vec<(String, String)>,
+    /// Levels only the season offers (the Survival tracks): a season event on one opens, the quick-play track list does not show it.
+    pub season_tracks: Vec<String>,
     pub cars: Vec<(String, String)>,
 }
 
@@ -141,7 +143,7 @@ impl Menu {
                         EventView {
                             label: format!("{}  {}  {} {}  {}", v + 1, ev.game_mode.to_ascii_uppercase(), level.to_ascii_uppercase(), ev.sub_track, state),
                             open: c.event_state(e, v) != EventState::Locked,
-                            track: if self.data.tracks.iter().any(|t| t.0 == level) { level } else { String::new() },
+                            track: if self.data.tracks.iter().any(|t| t.0 == level) || self.data.season_tracks.contains(&level) { level } else { String::new() },
                             fixed_car: ev.fixed_car.as_ref().map(|f| f.to_ascii_lowercase()),
                         }
                     })

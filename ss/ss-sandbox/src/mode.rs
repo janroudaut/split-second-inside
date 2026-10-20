@@ -7,6 +7,7 @@ use ss_assets::ark::ArkSource;
 use ss_career::data::DcbInfo;
 use ss_career::Career;
 use ss_modes::setup::{file_of, Setup};
+use ss_modes::survival::PlaceTables;
 use ss_modes::timetrial::{ai_times, overlay_path, randomness, time_to_beat, Curve};
 use ss_modes::{Kind, Rules};
 
@@ -40,6 +41,17 @@ pub fn options(resident: &dyn ArkSource, career: Option<&Career>, event: Option<
             });
             let ai = base.ai.clone().map(|a| AiOptions { count: 0, ..a });
             Options { ai, race: true, laps: rules.laps.unwrap_or(1), game_mode: Some(ev.game_mode.clone()), time_trial: times, ..base }
+        }
+        Kind::Survival => {
+            let overlay = setup(resident, &overlay_path(&ev.track, &ev.sub_track, ev.variation));
+            let Some(tables) = overlay.as_ref().and_then(PlaceTables::from_overlay) else { return base };
+            let mut seed = (e * 16 + v) as u32 ^ 0x5eed_5a17;
+            let mut rand = move || {
+                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                (seed >> 8) as f32 / (1u32 << 24) as f32
+            };
+            let ai = base.ai.clone().map(|a| AiOptions { count: 0, ..a });
+            Options { ai, race: true, game_mode: Some(ev.game_mode.clone()), survival: Some(tables.generate(e as i32, &mut rand)), ..base }
         }
         _ => base,
     }

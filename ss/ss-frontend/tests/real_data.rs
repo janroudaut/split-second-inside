@@ -138,6 +138,7 @@ fn the_menu_walks_from_the_title_to_a_race_and_saves_settings() {
         modes: vec!["TEXT_GAMEMODE_NAME_RACE".into()],
         tracks: vec![("downtown".into(), "DOWNTOWN".into()), ("docks".into(), "DOCKS".into())],
         cars: vec![("a".into(), "A".into())],
+        ..Default::default()
     };
     let store = Rc::new(RefCell::new(MemoryStorage::default()));
     let mut m = Menu::new(&src, Language::French, data, Settings::default(), Env::default(), Box::new(Shared(store.clone()))).unwrap();

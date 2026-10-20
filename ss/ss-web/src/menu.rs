@@ -8,7 +8,7 @@ use js_sys::Array;
 use ss_engine::{Pad, button};
 use ss_game::{DisplayHost, DisplayLoop};
 use ss_render::Renderer;
-use ss_sandbox::menu::{MenuLayer, TRACKS};
+use ss_sandbox::menu::{MenuLayer, SEASON_TRACKS, TRACKS};
 use ss_sandbox::Options;
 use std::future::Future;
 use ss_settings::{Key, Raw, RawEvent};
@@ -25,7 +25,7 @@ const KEYBOARD_PAD: u32 = 1000;
 /// The levels of the menu whose three archives were picked.
 fn available_levels(names: &[String]) -> Vec<&'static str> {
     let has = |n: String| names.iter().any(|x| *x == n);
-    TRACKS.iter().map(|t| t.0).filter(|l| has(format!("{l}.ark")) && has(format!("{l}.static.ark")) && has(format!("{l}.stream.ark"))).collect()
+    TRACKS.iter().map(|t| t.0).chain(SEASON_TRACKS).filter(|l| has(format!("{l}.ark")) && has(format!("{l}.static.ark")) && has(format!("{l}.stream.ark"))).collect()
 }
 
 fn find(files: &[File], name: &str) -> Result<File, String> {

@@ -44,6 +44,9 @@ pub struct Survival {
     pending: Option<f32>,
     pub finished_at: Option<f32>,
     pub sudden_death_at: Option<f32>,
+    /// Trucks paid so far and the points of the last payment (`cScoreTruckOvertake` output `+0x6c`), for the overtake message of the HUD (`0x4c43f0`).
+    pub awards: u32,
+    pub last_award: i32,
 }
 
 const WRECK_LEVEL_COOLDOWN: f32 = 3.0;
@@ -73,6 +76,8 @@ impl Survival {
             pending: None,
             finished_at: None,
             sudden_death_at: None,
+            awards: 0,
+            last_award: 0,
         })
     }
 
@@ -120,8 +125,10 @@ impl Survival {
             self.trucks_passed += net;
         }
         self.wreck_level_loss(f);
-        if let Some((s, _)) = self.truck_score.update(self.trucks_passed) {
+        if let Some((s, whole)) = self.truck_score.update(self.trucks_passed) {
             self.score += s;
+            self.awards += 1;
+            self.last_award = whole;
         }
         if let Some(s) = self.distance_score.update(f.distance, false) {
             self.score += s;

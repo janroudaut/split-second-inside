@@ -235,11 +235,15 @@ impl Convoy {
         }
         let mut p = Passes::default();
         for (k, t) in self.trucks.iter().enumerate() {
-            let player_ahead = wrap(self.circuit, player_s - t.s) > 0.0;
-            match (self.ahead[k], player_ahead) {
-                (Some(false), true) => p.overtaken += 1,
-                (Some(true), false) => p.undertaken += 1,
-                _ => {}
+            let gap = wrap(self.circuit, player_s - t.s);
+            let player_ahead = gap > 0.0;
+            // The sign also flips at the antipode of the wrap, half a circuit away: not a pass.
+            if gap.abs() < self.circuit / 4.0 {
+                match (self.ahead[k], player_ahead) {
+                    (Some(false), true) => p.overtaken += 1,
+                    (Some(true), false) => p.undertaken += 1,
+                    _ => {}
+                }
             }
             self.ahead[k] = Some(player_ahead);
         }
@@ -276,6 +280,19 @@ mod tests {
         assert_eq!(aoe.fire_interval(0, false), 0.3);
         assert_eq!(aoe.fire_interval(100, false), 0.2);
         assert_eq!(aoe.fire_interval(0, true), 0.2);
+    }
+
+    #[test]
+    fn a_stopped_player_gains_nothing_when_the_convoy_laps_it() {
+        let speed = TruckSpeedConfig { drive: 60.0, slowdown: 0.6, initial: 1.0, per_level: 0.075, max: 1.3, boost: SUDDEN_DEATH_BOOST };
+        let mut c = Convoy::new(1700.0, 0.0, &[50.0, 100.0, 150.0], speed);
+        let (mut over, mut under) = (0, 0);
+        for _ in 0..60 * 200 {
+            let p = c.update(1.0 / 60.0, 0.0, 0, 1.0, false);
+            (over, under) = (over + p.overtaken, under + p.undertaken);
+        }
+        assert_eq!(over, 0, "a truck coming round from behind never counts as overtaken");
+        assert!(under >= 3, "{under}");
     }
 
     #[test]

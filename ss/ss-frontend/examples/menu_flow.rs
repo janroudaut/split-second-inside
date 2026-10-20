@@ -19,6 +19,7 @@ fn main() {
         modes: vec!["TEXT_GAMEMODE_NAME_RACE".into(), "TEXT_GAMEMODE_NAME_CHAMPRACE".into()],
         tracks: ["downtown", "docks", "airport", "powerplant", "graveyard"].map(|t| (t.to_string(), t.to_uppercase())).to_vec(),
         cars: ["ryback_brawler", "ryback_thunder", "hanzo_gsx"].map(|t| (t.to_string(), t.replace('_', " ").to_uppercase())).to_vec(),
+        ..Default::default()
     };
     let env = Env {
         resolutions: vec![(1280, 720), (1920, 1080), (2560, 1440)],

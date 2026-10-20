@@ -36,6 +36,7 @@ fn main() {
         modes: vec!["TEXT_GAMEMODE_NAME_RACE".into()],
         tracks: ["downtown", "docks", "airport_test_03", "powerplant", "graveyard"].map(|t| (t.to_string(), t.to_uppercase())).to_vec(),
         cars: cars.iter().map(|c| (c.to_ascii_lowercase(), c.replace('_', " ").to_uppercase())).collect(),
+        ..Default::default()
     };
     let mut m = Menu::new(&dir, Language::from_lang(1), data, Settings::default(), Env::default(), Box::new(MemoryStorage::default())).expect("menu");
     m.attach_career(&dir, career, Box::new(MemoryStorage::default())).expect("career");

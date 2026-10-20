@@ -30,6 +30,9 @@ impl Source for ResidentSource<'_> {
 /// Levels the sandbox can load (docs/34).
 pub const TRACKS: [(&str, &str); 5] = [("downtown", "DOWNTOWN"), ("docks", "DOCKS"), ("airport_test_03", "AIRPORT"), ("powerplant", "POWER PLANT"), ("graveyard", "GRAVEYARD")];
 
+/// Survival levels: reached through the season only (docs/51 section 9).
+pub const SEASON_TRACKS: [&str; 4] = ["nem_downtown", "nem_graveyard", "nem_storm", "nem_warehouse"];
+
 /// Vehicle ids of `vehicles/vehicledatabase.xml` in `CarSelectOrder`, lower case.
 pub fn vehicle_ids(xml: &str) -> Vec<String> {
     let attr = |tag: &str, k: &str| tag.split_once(&format!(" {k}=\"")).and_then(|(_, r)| r.split_once('"')).map(|(v, _)| v.to_string());
@@ -50,6 +53,7 @@ pub fn menu_data(resident: &dyn ArkSource) -> MenuData {
     MenuData {
         modes: vec!["TEXT_GAMEMODE_NAME_RACE".into()],
         tracks: TRACKS.iter().map(|t| (t.0.to_string(), t.1.to_string())).collect(),
+        season_tracks: SEASON_TRACKS.iter().map(|t| t.to_string()).collect(),
         cars: cars.into_iter().map(|c| (c.clone(), c.replace('_', " ").to_ascii_uppercase())).collect(),
     }
 }
@@ -74,6 +78,7 @@ impl MenuLayer {
     pub fn with_tracks(device: &wgpu::Device, format: wgpu::TextureFormat, resident: &dyn ArkSource, lang: Language, settings: Settings, env: Env, storage: Box<dyn Storage>, keep: &dyn Fn(&str) -> bool) -> Result<MenuLayer, String> {
         let mut data = menu_data(resident);
         data.tracks.retain(|t| keep(&t.0));
+        data.season_tracks.retain(|t| keep(t));
         let menu = Menu::new(&ResidentSource(resident), lang, data, settings, env, storage).ok_or("the front-end movies or string table are missing from resident.ark")?;
         Ok(MenuLayer { menu, overlay: Overlay::new(device, format), backdrop: None, lit: false })
     }
