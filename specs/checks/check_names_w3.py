@@ -53,9 +53,10 @@ for p in arks():
         if s:
             uni.add(hh)
 anon = uni - {int(r["hash"], 16) for r in rows}
-check("26,665 entries, 22,692 resolved, 3,973 anonymous", (len(uni), len(rows), len(anon)) == (26665, 22692, 3973))
+j24 = {int(r["hash"], 16) for r in rows if r["method"].startswith("J24 ")}
+check("26,665 entries, 24,145 resolved (22,692 before the J24 rules), 2,520 anonymous (3,973 before)", (len(uni), len(rows), len(anon), len(j24)) == (26665, 24145, 2520, 1453))
 if files:
-    pre = anon | {int(r["hash"], 16) for r in w3}
+    pre = anon | j24 | {int(r["hash"], 16) for r in w3}
     sig = [b"FEV1", b"FSB4", b"RIFF", b"DDS ", b"BIK", b"OggS", b"TONIC", b"<?xml", b"<Root", b"{", b"!directory"]
     c = collections.Counter()
     for h in pre:
