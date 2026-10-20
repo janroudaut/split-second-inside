@@ -143,6 +143,9 @@ pub struct Args {
     /// `--menu-shots <dir> [--menu-keys enter,down,...]`: the live menu path (3D backdrop included) drawn offscreen, one `menu_<n>.png` after each key.
     pub menu_shots: Option<PathBuf>,
     pub menu_keys: Option<String>,
+    /// `--menu-outcome <place>:<seconds>[:<episode>,<event>]` with `--menu-shots`: after the keys, ends a synthetic 8-car race (the human 1-based `place`,
+    /// no simulation) through the real result hook and writes `menu_result.png`; for a later event of an episode the earlier ones are first won.
+    pub menu_outcome: Option<String>,
 }
 
 impl Args {
@@ -187,6 +190,7 @@ impl Args {
             "--menu" => self.menu = true,
             "--menu-shots" => self.menu_shots = Some(value()?.into()),
             "--menu-keys" => self.menu_keys = Some(value()?),
+            "--menu-outcome" => self.menu_outcome = Some(value()?),
             "--fe-layer" => self.fe_layer = Some(value()?),
             "--fe-camera" => self.fe_camera = Some(value()?),
             "--fe-frame" => self.fe_frame = Some(num(value()?)? as u32),
@@ -208,7 +212,11 @@ impl Args {
     }
 
     pub fn game_dir(&self) -> Result<PathBuf, String> {
-        self.game_dir.clone().or_else(|| std::env::var_os("SS_GAME_DIR").map(PathBuf::from)).ok_or_else(|| "the game folder is needed: --game-dir <path> or SS_GAME_DIR".into())
+        let beside = || {
+            let exe = std::env::current_exe().ok()?.parent()?.to_path_buf();
+            [exe, std::env::current_dir().ok()?].into_iter().find(|d| d.join("data/resident.ark").is_file())
+        };
+        self.game_dir.clone().or_else(|| std::env::var_os("SS_GAME_DIR").map(PathBuf::from)).or_else(beside).ok_or_else(|| "the game folder is needed: --game-dir <path>, SS_GAME_DIR, or put the executable next to the game's data folder".into())
     }
 
     pub fn resident(&self) -> Result<FileArk, String> {
@@ -388,6 +396,43 @@ fn menu_shots(args: &Args, dir: &Path, pref: &Pref) -> Result<(), String> {
         let p = dir.join(format!("menu_{n:02}.png"));
         std::fs::write(&p, ss_sandbox::png::encode(size.0, size.1, &rgba)).map_err(|e| format!("{}: {e}", p.display()))?;
         println!("{} stage {:?} ({:.1} s)", p.display(), layer.menu.flow.stage, t0.elapsed().as_secs_f32());
+    }
+    if let Some(spec) = &args.menu_outcome {
+        let mut it = spec.split(':');
+        let place: usize = it.next().and_then(|v| v.parse().ok()).filter(|p| (1..=8).contains(p)).ok_or("--menu-outcome: place 1..8")?;
+        let time: f32 = it.next().and_then(|v| v.parse().ok()).ok_or("--menu-outcome: seconds")?;
+        let event = it.next().map(|e| e.split_once(',').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?))).ok_or("--menu-outcome: episode,event")).transpose()?;
+        let order = |place: usize| {
+            let mut o: Vec<usize> = (1..8).collect();
+            o.insert(place - 1, 0);
+            ss_sandbox::menu::Outcome { order: o, time, score: -1, stats: [0; 7] }
+        };
+        let played = |event| ss_sandbox::menu::Played { event, track: "downtown", subtrack: 'a', mode: "QuickRace" };
+        if let Some((ep, ev)) = event {
+            for v in 0..ev {
+                layer.finish_race(&resident, &played(Some((ep, v))), &order(1));
+            }
+        }
+        let summary = layer.finish_race(&resident, &played(event), &order(place)).cloned().ok_or("the results screen did not open")?;
+        println!("{summary:?}");
+        if let Some(r) = layer.menu.results() {
+            r.failed.iter().for_each(|f| println!("results movie refused: {f}"));
+        }
+        let pages = layer.menu.results().map_or(0, |r| r.pages.len());
+        for page in 0..pages {
+            if page > 0 {
+                layer.menu.key(Key::Accept);
+            }
+            for _ in 0..args.fe_frame.unwrap_or(75) {
+                layer.menu.update(1.0 / 30.0);
+                pollster::block_on(layer.prepare(&device, &queue, &resident, size));
+                layer.draw(&device, &queue, &view, size, 1.0 / 30.0);
+            }
+            let rgba = ss_sandbox::png::read_rgba(&device, &queue, &out);
+            let p = dir.join(if page == 0 { "menu_result.png".to_string() } else { format!("menu_result_{}.png", page + 1) });
+            std::fs::write(&p, ss_sandbox::png::encode(size.0, size.1, &rgba)).map_err(|e| format!("{}: {e}", p.display()))?;
+            println!("{}", p.display());
+        }
     }
     Ok(())
 }

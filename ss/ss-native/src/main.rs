@@ -53,6 +53,22 @@ struct Game {
 /// The keyboard is a virtual pad with this id.
 const KEYBOARD_PAD: u32 = 1000;
 
+/// A race started from the menu: the layer waits for the result hook, then comes back with the results screen.
+struct RaceCtx {
+    layer: ss_sandbox::menu::MenuLayer,
+    event: Option<(usize, usize)>,
+    track: String,
+    subtrack: char,
+    /// Game tick at which the result was recorded.
+    done_at: Option<u64>,
+}
+
+/// Ticks between the player's finish and the results screen **[?]**: the exe's end-of-race sequence was not timed.
+const RESULTS_DELAY_TICKS: u64 = 240;
+
+/// The port's only game mode is the quick race; its leaderboard name is `QUICKRACE` (docs/49 section 5c).
+const BOARD_MODE: &str = "QuickRace";
+
 struct Host {
     game: Option<Game>,
     /// Front-end menus (`--menu`) until a race is picked.
@@ -63,8 +79,8 @@ struct Host {
     /// `resident.ark`, kept open for the 3D layers of the menu.
     resident: Option<crate::sandbox::FileArk>,
     frame_at: Instant,
-    /// The menu layer kept for the result hook while a season event is raced.
-    career: Option<(ss_sandbox::menu::MenuLayer, (usize, usize))>,
+    /// The menu layer kept for the result hook while a race from the menu runs.
+    career: Option<RaceCtx>,
     router: pads::PadRouter,
     /// What the settings screen offers; its `pads` follow the router.
     env: ss_settings::Env,
@@ -141,7 +157,7 @@ impl DisplayHost for Host {
                             self.menu_audio = None;
                         }
                         self.input.push(PadEvent::Connected(KEYBOARD_PAD));
-                        self.career = self.menu.take().zip(sel.event);
+                        self.career = self.menu.take().map(|layer| RaceCtx { layer, event: sel.event, track: options.level.clone(), subtrack: options.subtrack, done_at: None });
                     }
                     Err(e) => eprintln!("{e}"),
                 }
@@ -162,13 +178,13 @@ impl DisplayHost for Host {
                 }
                 g.ticks += 1;
                 g.session.tick_with(&c, b);
-                if self.career.is_some() {
-                    if let Some(o) = g.session.sim.outcome() {
-                        if let Some((mut layer, ev)) = self.career.take() {
-                            let r = layer.record_outcome(ev, &o);
-                            eprintln!("career: event {ev:?} finished {:?}, reward {r:?}", o.order);
-                            layer.menu.warnings.iter().for_each(|w| eprintln!("profile: {w}"));
-                        }
+                if let Some(ctx) = self.career.as_mut().filter(|c| c.done_at.is_none()) {
+                    if let (Some(o), Some(r)) = (g.session.sim.outcome(), &self.resident) {
+                        let played = ss_sandbox::menu::Played { event: ctx.event, track: &ctx.track, subtrack: ctx.subtrack, mode: BOARD_MODE };
+                        let summary = ctx.layer.finish_race(r, &played, &o).cloned();
+                        eprintln!("career: race {:?} finished {:?}, summary {:?}", ctx.event, o.order, summary.as_ref().map(|s| (s.reward, s.board.clone(), s.championship_written)));
+                        ctx.layer.menu.warnings.iter().for_each(|w| eprintln!("profile: {w}"));
+                        ctx.done_at = Some(g.ticks);
                     }
                 }
                 if let (Some(l), Some(t)) = (g.visual.powerplay.as_mut(), g.session.last.as_ref()) {
@@ -194,6 +210,11 @@ impl DisplayHost for Host {
                     }
                 }
             }
+        }
+        let back = matches!((&self.career, &self.game), (Some(RaceCtx { done_at: Some(t), .. }), Some(g)) if g.ticks >= t + RESULTS_DELAY_TICKS);
+        if back {
+            self.game = None;
+            self.menu = self.career.take().map(|c| c.layer);
         }
     }
 

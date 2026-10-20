@@ -194,8 +194,9 @@ struct LapHost {
     cpu_ms: Vec<f64>,
     stamps: Vec<f64>,
     audio: crate::audio::Tx, // audio
-    /// Menu layer and season event handed over by the menu: consumed by the result hook when the player finishes.
-    career: Option<(ss_sandbox::menu::MenuLayer, (usize, usize))>,
+    /// The menu layer handed over by the menu: consumed by the result hook when the player finishes (the profile is written; the worker does not
+    /// return to the menu, docs/49 section 5d).
+    career: Option<crate::menu::Pending>,
 }
 
 const WINDOW: usize = 600;
@@ -214,9 +215,10 @@ impl DisplayHost for LapHost {
             self.audio.after_tick(&self.session, self.session.sim.last_drive.throttle); // audio
             if self.career.is_some() {
                 if let Some(o) = self.session.sim.outcome() {
-                    if let Some((mut layer, ev)) = self.career.take() {
-                        let r = layer.record_outcome(ev, &o);
-                        say("stage", &format!("career: event {ev:?} finished {:?}, reward {r:?}", o.order));
+                    if let Some(mut p) = self.career.take() {
+                        let played = ss_sandbox::menu::Played { event: p.event, track: &p.track, subtrack: p.subtrack, mode: "QuickRace" };
+                        let s = p.layer.finish_race(&*p.resident, &played, &o).cloned();
+                        say("stage", &format!("career: race {:?} finished {:?}, reward {:?}, board {:?}", p.event, o.order, s.as_ref().map(|s| s.reward), s.as_ref().and_then(|s| s.board.clone())));
                     }
                 }
             }

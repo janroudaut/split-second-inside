@@ -58,12 +58,12 @@ check("the podium and better-than-stored gate of record_championship", "p < 3" i
 check("Sim::outcome builds the order from the AI standings; Menu and MenuLayer forward it",
       "pub fn outcome" in rd("ss/ss-sandbox/src/sim.rs") and "pub fn record_outcome" in rd("ss/ss-frontend/src/menu.rs") and "pub fn record_outcome" in rd("ss/ss-sandbox/src/menu.rs"))
 native = rd("ss/ss-native/src/main.rs")
-check("ss-native keeps the menu layer during a season race and calls the hook once", "self.career = self.menu.take().zip(sel.event)" in native and "layer.record_outcome(ev, &o)" in native)
+check("ss-native keeps the menu layer during a race and calls the end-of-race hook once (W30: Career::finish_race, which runs finish_event)", "RaceCtx { layer, event: sel.event" in native and "finish_race(r, &played, &o)" in native and "self.finish_event(e, v, o)" in rd("ss/ss-career/src/finish.rs"))
 web, wlap, wmenu = rd("ss/ss-web/src/settings.rs"), rd("ss/ss-web/src/lap.rs"), rd("ss/ss-web/src/menu.rs")
 check("web: profile_load / profile_save over localStorage, every access guarded (Result, no unwrap or expect)",
       "pub fn profile_load" in web and "pub fn profile_save" in web and not re.search(r"\.(unwrap|expect)\(", web))
 check("web: the worker attaches the career with a PostStorage 'profile', the race hands the menu layer to LapHost, which calls the hook",
-      'PostStorage(RefCell::new((!profile.is_empty()).then_some(profile)), "profile")' in wmenu and "take_pending()" in wlap and "layer.record_outcome(ev, &o)" in wlap)
+      'PostStorage(RefCell::new((!profile.is_empty()).then_some(profile)), "profile")' in wmenu and "take_pending()" in wlap and "finish_race(&*p.resident" in wlap)
 page, worker = rd("tools/web-test/lap.html"), rd("tools/web-test/lap-worker.js")
 check("web-test page loads the profile at start and saves each posted 'profile' message; the worker passes it on",
       "profile: profile_load()" in page and 'm.type === "profile"' in page and "profile_save(m.text)" in page and "m.settings, m.profile" in worker)

@@ -2,6 +2,7 @@
 //! Behind `--menu` in `ss-native`; the race starts from the `Selection` the menu returns.
 use crate::archives::entry;
 use ss_assets::ark::{find, ArkSource};
+pub use ss_career::{Outcome, Played};
 use ss_career::data::{car_ids, Catalog, Season};
 use ss_career::original::{import, Names};
 use ss_career::{Career, Profile};
@@ -123,7 +124,8 @@ impl MenuLayer {
             }
             (None, None) => (Profile::named("Player"), Vec::new()),
         };
-        let career = Career::new(season, profile);
+        let mut career = Career::new(season, profile);
+        career.boards = text("ui/network/leaderboard_def.xml").map(|x| ss_career::Boards::parse(&x)).unwrap_or_default();
         store.store(&career.profile.to_text())?;
         self.menu.attach_career(&ResidentSource(resident), career, store).ok_or("the season card movie is missing")?;
         Ok(warnings)
@@ -135,6 +137,11 @@ impl MenuLayer {
     }
 
     /// `size` and `dt` (seconds) feed the 3D backdrop, when there is one.
+    /// End of any race: career, local leaderboard, profile and the results screen (docs/49 section 5d).
+    pub fn finish_race(&mut self, resident: &dyn ArkSource, played: &ss_career::Played, outcome: &ss_career::Outcome) -> Option<&ss_career::Summary> {
+        self.menu.finish_race(&ResidentSource(resident), played, outcome)
+    }
+
     pub fn draw(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, view: &wgpu::TextureView, size: (u32, u32), dt: f32) {
         self.lit = self.backdrop.as_mut().is_some_and(|b| b.render(device, queue, view, size, dt));
         let mut canvas = Canvas::new(SIZE.0, SIZE.1);

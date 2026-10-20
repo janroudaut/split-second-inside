@@ -32,18 +32,20 @@ pub struct Outcome {
 pub struct Career {
     pub season: Season,
     pub profile: Profile,
+    /// Leaderboard definitions (`ui/network/leaderboard_def.xml`); empty records no board.
+    pub boards: crate::records::Boards,
 }
 
 impl Career {
     /// Pads the profile to the season's shape and settles the play order, as the exe does after loading a profile.
     pub fn new(season: Season, mut profile: Profile) -> Career {
         profile.episodes.resize(EPISODES, Default::default());
-        let mut c = Career { season, profile };
+        let mut c = Career { season, profile, boards: Default::default() };
         c.assign_play_order();
         c
     }
 
-    fn event(&self, ep: usize, ev: usize) -> Option<&Event> {
+    pub(crate) fn event(&self, ep: usize, ev: usize) -> Option<&Event> {
         self.season.episodes.get(ep)?.events.get(ev)
     }
 
@@ -124,7 +126,7 @@ impl Career {
 
     /// Points of a driver: each cell of the championship table holds a finishing position, -1 for none, indexing `ChampionshipPointRewards`
     /// (`FUN_00775fe0` sums `rewards[cell]` over the twelve episodes).
-    fn driver_points(&self, driver: usize) -> i32 {
+    pub(crate) fn driver_points(&self, driver: usize) -> i32 {
         self.profile.champ_table[driver].iter().filter(|&&c| c >= 0).map(|&c| self.season.point_rewards.get(c as usize).copied().unwrap_or(0)).sum()
     }
 

@@ -5,6 +5,7 @@ use ss_hud::Canvas;
 use ss_settings::{Env, Key, RawEvent, Settings, SettingsScreen, Storage};
 
 use crate::flow::{EpisodeView, EventView, Flow, Selection, Stage};
+use crate::results::{self, Results};
 use crate::screens::{Assets, Language, MainMenu, PromptBar, Source, Title};
 
 /// What the lists offer.
@@ -33,6 +34,7 @@ pub struct Menu {
     bar: PromptBar,
     settings: Settings,
     screen: Option<SettingsScreen>,
+    results: Option<Results>,
     env: Env,
     storage: Box<dyn Storage>,
     shown: Option<Stage>,
@@ -49,7 +51,7 @@ impl Menu {
         let title = Title::new(&assets, src)?;
         let main = MainMenu::new(&assets, src, &PORT_CARDS)?;
         let bar = PromptBar::new(&assets, src)?;
-        Some(Menu { assets, flow, data, title, main, bar, settings, screen: None, env, storage, shown: None, career: None, warnings: Vec::new(), sounds: Vec::new() })
+        Some(Menu { assets, flow, data, title, main, bar, settings, screen: None, results: None, env, storage, shown: None, career: None, warnings: Vec::new(), sounds: Vec::new() })
     }
 
     /// Attaches the career: the season card appears and the season lists follow its progress. `store` keeps the profile text.
@@ -84,6 +86,33 @@ impl Menu {
         }
         self.refresh_season();
         Some(r)
+    }
+
+    /// End of a race (docs/49 section 5d): updates the career and the local leaderboard, writes the profile, returns to the list the race was chosen
+    /// from and opens the results screen. `None` without a career or when the results movie is missing.
+    pub fn finish_race(&mut self, src: &dyn Source, played: &ss_career::Played, o: &ss_career::Outcome) -> Option<&ss_career::Summary> {
+        let (c, store) = self.career.as_mut()?;
+        let summary = c.finish_race(played, o);
+        if let Err(e) = store.store(&c.profile.to_text()) {
+            self.warnings.push(e);
+        }
+        let player = c.profile.name.clone();
+        let episode = played.event.map_or(Default::default(), |(e, _)| ["1", "2", "3"].map(|n| match self.assets.dict.text(&format!("TEXT_EPISODE{}_NAME_LINE{n}", e + 1)) {
+            "BLANK" => String::new(),
+            t => t.to_string(),
+        }));
+        let track_id = played.event.and_then(|(e, v)| c.season.episodes.get(e)?.events.get(v)).map_or(played.track.to_string(), |ev| ev.track.to_ascii_lowercase());
+        let track = self.data.tracks.iter().find(|t| t.0 == track_id).map_or(track_id.to_uppercase(), |t| t.1.clone());
+        let mode = self.data.modes.first().map_or(String::new(), |k| self.assets.dict.text(k).to_string());
+        self.refresh_season();
+        self.flow.after_race();
+        let ctx = results::Context { dict: &self.assets.dict, player: &player, episode_index: played.event.map(|e| e.0), episode, track: &track, mode: &mode };
+        self.results = Results::new(&self.assets, src, summary, &ctx);
+        self.results.as_ref().map(|r| &r.summary)
+    }
+
+    pub fn results(&self) -> Option<&Results> {
+        self.results.as_ref()
     }
 
     fn refresh_season(&mut self) {
@@ -154,6 +183,28 @@ impl Menu {
     }
 
     pub fn key(&mut self, k: Key) {
+        if let Some(r) = &mut self.results {
+            let n = r.items.len();
+            match k {
+                Key::Up if n > 0 => r.selected = (r.selected + n - 1) % n,
+                Key::Down if n > 0 => r.selected = (r.selected + 1) % n,
+                Key::Back => self.results = None,
+                Key::Accept => match r.selected {
+                    0 => {
+                        if !r.next_page() {
+                            self.results = None;
+                        }
+                    }
+                    1 => {
+                        self.results = None;
+                        self.flow.stage = Stage::Race;
+                    }
+                    _ => {}
+                },
+                _ => {}
+            }
+            return;
+        }
         if let Some(s) = &mut self.screen {
             s.key(k);
             if s.closed() {
@@ -195,6 +246,9 @@ impl Menu {
     }
 
     pub fn update(&mut self, dt: f64) {
+        if let Some(r) = &mut self.results {
+            r.advance(dt);
+        }
         self.title.advance(dt);
         self.main.advance(dt);
         self.bar.advance(dt);
@@ -229,6 +283,15 @@ impl Menu {
 
     /// `layer3d`: a 3D layer is drawn behind, so the main menu's cards are not drawn flat.
     pub fn draw_over(&self, c: &mut Canvas, layer3d: bool) {
+        if let Some(r) = &self.results {
+            r.draw(c);
+            let (size, x) = (c.h as f32 * 0.045, c.w as f32 * 0.08);
+            for (n, it) in r.items.iter().enumerate() {
+                let y = c.h as f32 * 0.74 + n as f32 * size * 1.3;
+                self.assets.lib.draw_text(c, LIST_FONT, it, (x, y), size, if n == r.selected { CYAN } else { GREY });
+            }
+            return;
+        }
         match self.flow.stage {
             Stage::Title => self.title.draw(c),
             Stage::MainMenu if layer3d => self.main.draw_bar(c),

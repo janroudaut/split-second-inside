@@ -216,6 +216,13 @@ impl Flow {
         self.season.get(self.episode).and_then(|e| e.events.get(self.event)).is_some_and(|e| e.open && !e.track.is_empty())
     }
 
+    /// The race is over: back to the list it was chosen from.
+    pub fn after_race(&mut self) {
+        if self.stage == Stage::Race {
+            self.stage = if self.from_season { Stage::Event } else { Stage::MainMenu };
+        }
+    }
+
     /// Settings hands control back with this.
     pub fn close_settings(&mut self) {
         if self.stage == Stage::Settings {

@@ -6,12 +6,14 @@
 pub mod bin;
 pub mod career;
 pub mod data;
+pub mod finish;
 pub mod hash;
 pub mod leaf;
 pub mod original;
 pub mod profile;
 pub mod records;
 
+pub use finish::{BoardResult, Played, Row, Standing, Summary};
 pub use career::{Career, EventState, Outcome, Reward};
 pub use data::{Catalog, Criterion, Event, EventKind, Season};
 pub use profile::{EpisodeProgress, EventResult, Profile};

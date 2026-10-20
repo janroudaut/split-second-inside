@@ -223,19 +223,27 @@ fn spin() {
     std::mem::forget(slot);
 }
 
-thread_local! {
-    /// The menu layer and season event of the race being started, for the result hook of `LapHost`.
-    static PENDING: RefCell<Option<(Layer, (usize, usize))>> = const { RefCell::new(None) };
+/// What the result hook of `LapHost` needs once the race started from the menu ends.
+pub(crate) struct Pending {
+    pub layer: Layer,
+    pub event: Option<(usize, usize)>,
+    pub track: String,
+    pub subtrack: char,
+    pub resident: Rc<BlobArk>,
 }
 
-pub(crate) fn take_pending() -> Option<(Layer, (usize, usize))> {
+thread_local! {
+    static PENDING: RefCell<Option<Pending>> = const { RefCell::new(None) };
+}
+
+pub(crate) fn take_pending() -> Option<Pending> {
     PENDING.with(|p| p.borrow_mut().take())
 }
 
 async fn start_race(h: MenuHost) {
     let sel = h.menu.menu.selection();
-    if let Some(ev) = sel.as_ref().and_then(|s| s.event) {
-        PENDING.with(|p| *p.borrow_mut() = Some((h.menu, ev)));
+    if let Some(s) = &sel {
+        PENDING.with(|p| *p.borrow_mut() = Some(Pending { layer: h.menu, event: s.event, track: s.track.clone(), subtrack: Options::default().subtrack, resident: h.resident.clone() }));
     }
     let res = async {
         let sel = sel.ok_or("no selection")?;
