@@ -64,7 +64,7 @@ Downtown subtrack A is `midday` (sky `Skydome_Midday`, rotation 247, sun rotatio
 - **Season race**: `0x414050` reads the rig name of the current (episode, event) with `0x772ab0` -> `0x775350`, i.e. the `LightRigName` attribute of the `Event` in `ui/logic/season.xml` (field `+0x9c`, registered by the event reader `0x77a020`), and stores it at `+0x2f0` of the race setup. The same event supplies the track and the subtrack.
 - **No event (quick play, command line)**: the tweaks `game_setup/sub_track` and `game_setup/light_rig` default to `A` and `default` (`0x412fc0`); no line is named `default`, so the first line of the subtrack is taken (`sunrise` on airport_test_03 A).
 
-All 72 events of the season name a (subtrack, rig) pair that is a line of their level; 30 of them are not the first line of the subtrack (for example airport_test_03 A `midday` x3 of the 7 events on that subtrack, downtown A `sunset_02`, docks C `midday_03`). Per-event table and per-level quick-play defaults: `specs/data/g1-rig-choice.tsv`. The first event of episode 1 is airport_test_03 A `midday`: this is the event of every original capture of A1/C1 (section 24.1). **[?]** The lookup of the environment by name (`0x7902e0`, a keyed map) was not traced; the port compares level names without case, as the season writes `Downtown` and the file `downtown`.
+All 72 events of the season name a (subtrack, rig) pair that is a line of their level; 30 of them are not the first line of the subtrack (for example airport_test_03 A `midday` x3 of the 7 events on that subtrack, downtown A `sunset_02`, docks C `midday_03`). Per-event table and per-level quick-play defaults: `specs/data/g1-rig-choice.tsv`. The first event of episode 1 is airport_test_03 A `midday`: this is the event of every original capture of A1/C1 (section 24.1); K25 added events 2 to 4 of episode 1 and three quick-play levels: the rule holds on all seven conditions (section 27.1). **[?]** The lookup of the environment by name (`0x7902e0`, a keyed map) was not traced; the port compares level names without case, as the season writes `Downtown` and the file `downtown`.
 
 Port: `Rig::pick` (rule above), `Rig::index_requested` / `load_requested` (`SS_RIG` still overrides), `Options::light_rig`, `Season::rig_request` (subtrack letter and rig name of an event); `ss-native` passes both when a season event starts. Check `specs/checks/check_g1_rig_choice.py`.
 
@@ -664,7 +664,7 @@ Regions (3x3, `compare_look.py`): the mean luma difference of the top row went f
 - **[inf]** The comparison assumes, as sections 22 and 25 did, that no post-process state is active in `orig_idle`; frames in state mode (Start Grid, `--hud`, `--race`) were not re-measured after this change, and the section 21 fade figures predate it.
 - Adaptation is per rendered frame, as in the exe (no frame time in `0xae11f0`), so at a display rate above the original's it is faster in wall-clock time.
 - The thresholds of claim 7 of the check are regression guards set after seeing the result, not an independent validation.
-- Only one rig and pose of the original is captured (the second capture `d6`/`e0` is the same pose at twice the resolution); no other event, rig or exposure condition was invented.
+- Only one rig and pose of the original was captured at C22 time (the second capture `d6`/`e0` is the same pose at twice the resolution); K25 (section 27) added six conditions on three levels and left the constants unchanged: the gaps there are not attributable to the tone chain.
 
 ### 26.6 Mistakes of this task
 
