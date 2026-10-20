@@ -14,6 +14,7 @@ pub mod feed;
 pub mod fevplay;
 pub mod game;
 pub mod grain;
+pub mod limiter;
 pub mod mixer;
 pub mod movie;
 pub mod music;

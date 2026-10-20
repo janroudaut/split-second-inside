@@ -590,6 +590,8 @@ fn main() {
     for w in warnings {
         eprintln!("settings: {w}");
     }
+    #[cfg(all(windows, feature = "audio"))]
+    audio::LIMITER.store(sandbox.audio_limiter || stored.audio_limiter, std::sync::atomic::Ordering::Relaxed);
     let setting = setting.unwrap_or(stored.display.rate);
     let pref = if pref == Pref::Auto { stored.display.adapter.clone() } else { pref };
     if let Some(r) = sandbox::headless(&sandbox, &pref) {

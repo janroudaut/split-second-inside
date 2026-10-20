@@ -203,6 +203,26 @@ const TYRE_SURFACES: [&str; 5] = ["", "Tarmac", "Gravel", "Sand", "Water"];
 const MASTER: f32 = 0.8;
 
 impl GameAudio {
+    /// Opt-in (docs/42 section 12): soft limiter on the output, with the DC high-pass when `dc_block`.
+    pub fn enable_limiter(&self, dc_block: bool) {
+        if let Ok(mut m) = self.mixer.lock() {
+            let rate = m.sample_rate();
+            m.set_limiter(Some(crate::limiter::Limiter::new(rate, dc_block)));
+        }
+    }
+
+    /// `Some(dc_block)` turns the limiter on, `None` off.
+    pub fn set_limiter(&self, on: Option<bool>) {
+        match on {
+            Some(dc) => self.enable_limiter(dc),
+            None => {
+                if let Ok(mut m) = self.mixer.lock() {
+                    m.set_limiter(None);
+                }
+            }
+        }
+    }
+
     pub fn new(rate: u32, sounds: SoundSet, music: Music) -> Self {
         let mut mixer = Mixer::new(rate);
         mixer.master = MASTER;

@@ -133,6 +133,7 @@ pub struct Args {
     pub menu: bool,
     /// `--audio-test <seconds>`: scripted feed through the real output device, counters printed (docs/42 section 5.4).
     pub audio_test: Option<f32>,
+    pub audio_limiter: bool,
     /// `--music-track <n>`: the `InGame_Track_nn` music event set (1 by default; the original's choice per level is not decoded).
     pub music_track: Option<u32>,
     /// `--fe-layer <name>`: offscreen picture of a front-end screen's 3D layer (docs/47 section 2.6), from `--fe-camera`, video frame `--fe-frame`.
@@ -167,6 +168,7 @@ impl Args {
             "--audio-test" => self.audio_test = Some(value()?.parse::<f32>().map_err(|_| "--audio-test: not a number".to_string())?),
             "--music-track" => self.music_track = Some(num(value()?)? as u32),
             "--hud" => self.hud = true,
+            "--audio-limiter" => self.audio_limiter = true,
             "--intro" => self.intro = true,
             "--flying-start" => self.flying_start = true,
             "--camera" => self.camera = Some(value()?),

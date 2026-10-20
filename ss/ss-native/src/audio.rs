@@ -38,6 +38,24 @@ pub struct Stats {
     pub late_callbacks: AtomicU64,
     pub block_frames_min: AtomicU32,
     pub block_frames_max: AtomicU32,
+    /// Output limiter (opt-in): frames seen, frames with a gain below 1, the largest reduction and the summed reduction, in milli-dB.
+    pub lim_frames: AtomicU64,
+    pub lim_reduced: AtomicU64,
+    pub lim_max_mdb: AtomicU64,
+    pub lim_sum_mdb: AtomicU64,
+}
+
+/// Set by `--audio-limiter` or the settings file's `[audio] limiter = true`; `SS_AUDIO_LIMITER` also turns it on.
+pub static LIMITER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// `SS_AUDIO_LIMITER`: unset, empty or `0` leaves it to the flag and the settings; `nodc` is the limiter without the DC high-pass; anything else is both.
+fn limiter_choice() -> Option<bool> {
+    let v = std::env::var("SS_AUDIO_LIMITER").unwrap_or_default();
+    match v.as_str() {
+        "" | "0" => LIMITER.load(Relaxed).then_some(true),
+        "nodc" => Some(false),
+        _ => Some(true),
+    }
 }
 
 /// What the callback hands to the device, kept for the offline analysis of `SS_AUDIO_CAPTURE` (docs/42 section 11).
@@ -353,6 +371,10 @@ impl NativeAudio {
             notes_events.extend(n);
             game.use_event_bank(bank);
         }
+        if let Some(dc) = limiter_choice() {
+            game.enable_limiter(dc);
+            notes_events.push(format!("limiter: on (ceiling {}, look-ahead {} ms, release {} ms, DC high-pass {})", ss_audio::limiter::THRESHOLD, ss_audio::limiter::LOOKAHEAD_S * 1e3, ss_audio::limiter::RELEASE_S * 1e3, dc));
+        }
         let mixer = game.mixer.clone();
         let started = Instant::now();
         let stats = backend.stats.clone();
@@ -362,6 +384,12 @@ impl NativeAudio {
                 let (n, peak) = m.take_clip_stats();
                 stats.clipped.fetch_add(n, Relaxed);
                 stats.peak_bits.fetch_max(peak.to_bits(), Relaxed);
+                if let Some(l) = m.take_limiter_stats() {
+                    stats.lim_frames.fetch_add(l.frames, Relaxed);
+                    stats.lim_reduced.fetch_add(l.reduced_frames, Relaxed);
+                    stats.lim_max_mdb.fetch_max((l.max_db * 1e3) as u64, Relaxed);
+                    stats.lim_sum_mdb.fetch_add((l.sum_db * 1e3) as u64, Relaxed);
+                }
             }
             Err(_) => out.fill(0.0),
         }))?;
@@ -427,6 +455,10 @@ impl NativeAudio {
             ),
             format!("audio: director {} updates, cues {:?}, powerplay cues without a recording {}", self.game.stats.updates, self.game.stats.played, self.game.stats.missing_cues),
         ];
+        let lf = s.lim_frames.load(Relaxed);
+        if lf > 0 {
+            v.push(format!("audio: limiter {} frames, {} reduced; gain reduction max {:.2} dB, mean {:.3} dB", lf, s.lim_reduced.load(Relaxed), s.lim_max_mdb.load(Relaxed) as f64 / 1e3, s.lim_sum_mdb.load(Relaxed) as f64 / 1e3 / lf as f64));
+        }
         v.extend(self.game.music.started.iter().map(|(c, n)| format!("audio: music {c:?} started {n}")));
         v
     }

@@ -77,6 +77,7 @@ pub struct Mixer {
     clipped: u64,
     peak: f32,
     mono: Vec<f32>,
+    limiter: Option<crate::limiter::Limiter>,
 }
 
 /// Constant-power pan; a stereo clip is rescaled so that a centred voice passes unchanged.
@@ -88,7 +89,7 @@ fn channel_gains(p: &VoiceParams, stereo: bool) -> [f32; 2] {
 
 impl Mixer {
     pub fn new(rate: u32) -> Self {
-        Mixer { rate, voices: Vec::new(), sources: Vec::new(), master: 1.0, clipped: 0, peak: 0.0, mono: Vec::new() }
+        Mixer { rate, voices: Vec::new(), sources: Vec::new(), master: 1.0, clipped: 0, peak: 0.0, mono: Vec::new(), limiter: None }
     }
 
     pub fn sample_rate(&self) -> u32 {
@@ -190,8 +191,23 @@ impl Mixer {
             let v = *s * self.master;
             self.peak = self.peak.max(v.abs());
             self.clipped += u64::from(v.abs() > 1.0);
-            *s = v.clamp(-1.0, 1.0);
+            *s = v;
         }
+        if let Some(l) = &mut self.limiter {
+            l.process(out);
+        }
+        for s in out.iter_mut() {
+            *s = s.clamp(-1.0, 1.0);
+        }
+    }
+
+    /// Opt-in output limiter, applied after the master gain and before the final clamp; `take_clip_stats` keeps counting the mix as it enters it.
+    pub fn set_limiter(&mut self, l: Option<crate::limiter::Limiter>) {
+        self.limiter = l;
+    }
+
+    pub fn take_limiter_stats(&mut self) -> Option<crate::limiter::LimiterStats> {
+        self.limiter.as_mut().map(|l| l.take_stats())
     }
 
     /// `(samples beyond full scale before the clamp, largest pre-clamp magnitude)` since the last call.
@@ -249,5 +265,21 @@ mod tests {
         assert!(out.iter().all(|&x| x == 1.0));
         assert_eq!(m.take_clip_stats(), (8, 1.5));
         assert_eq!(m.take_clip_stats(), (0, 0.0));
+    }
+
+    #[test]
+    fn the_limiter_is_off_by_default_and_holds_the_ceiling_when_set() {
+        let mut m = Mixer::new(48_000);
+        m.add_source(Box::new(|b: &mut [f32]| b.fill(1.5)));
+        let mut out = [0.0; 2 * 480];
+        m.render(&mut out);
+        assert!(out.iter().all(|&x| x == 1.0) && m.take_limiter_stats().is_none());
+        m.set_limiter(Some(crate::limiter::Limiter::new(48_000, false)));
+        for _ in 0..4 {
+            m.render(&mut out);
+        }
+        assert!(out.iter().all(|&x| (0.0..=crate::limiter::THRESHOLD * 1.0001).contains(&x)));
+        assert_eq!(m.take_clip_stats().1, 1.5);
+        assert!(m.take_limiter_stats().unwrap().max_db > 4.0);
     }
 }

@@ -1,7 +1,8 @@
 // Page side of the sound (docs/42 section 5.5): owns the AudioContext, receives the feeds the worker broadcasts, starts on a user gesture.
-import init, { audio_start, audio_feed, audio_msg, audio_stats, audio_demo_feed, audio_capture, audio_capture_take, audio_probe } from "./pkg/ss_web.js";
+import init, { audio_limiter, audio_start, audio_feed, audio_msg, audio_stats, audio_demo_feed, audio_capture, audio_capture_take, audio_probe } from "./pkg/ss_web.js";
 
 await init();
+if (new URLSearchParams(location.search).get("audio-limiter") === "1") audio_limiter(true);
 const ch = new BroadcastChannel("ss-audio");
 ch.onmessage = (e) => (e.data instanceof Float32Array ? audio_feed(e.data) : audio_msg(e.data));
 const start = () => { try { const r = audio_start(); ch.postMessage({ hello: 1 }); return r; } catch (e) { return String(e); } };

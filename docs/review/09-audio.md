@@ -464,6 +464,8 @@ zones (§1.2), the roles of `cAudioManager::Update`'s subsystems (§3.4) and eve
 Its "9 bundles" assertion measured the names resolved when it was written and is superseded by [`check_tonic.py`](../../specs/checks/check_tonic.py) (about 1 min: the 60 grain files and 118 FMOD files by path hash, 211 names, the grain format walked to the last byte of all 60 files, the IMA block headers);
 the decode of the banks, the 255 events and the port crates are locked by [`check_audio_crate.py`](../../specs/checks/check_audio_crate.py) (about 3.5 min) and [`check_audio_integration.py`](../../specs/checks/check_audio_integration.py).
 
+Port side: the original's `DynamicMixer` presets are not ported and the sum of music, engine and effects clips in every race (`docs/42` section 11). The port adds an opt-in output limiter, off by default and not derived from the original (`docs/42` section 12, task U29): it removes the clipping and the engine's DC offset of the six measured scenarios at a mean reduction of 0.02 to 0.29 dB, and says nothing about what the original does.
+
 ## 12. Mistakes made on the way
 See `docs/mistakes.md` (entries for the supervisor to log): "unused" concluded from an absence in `calls.tsv` (`registerDSP`, `0x8634c0`), imports taken for the
 FMOD API actually used, `this` read from `ecx` when the constructor copies it into `edi`, FEV projects taken for file names without checking the disk, and (mistake 562) **the engine recordings declared absent from the install, and "9 bundles"**, concluded from the names resolved at the time while the entries were anonymous in `resident.ark`.

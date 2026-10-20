@@ -198,6 +198,7 @@ struct Pending {
 }
 
 thread_local! {
+    static LIMITER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static PAGE: RefCell<Option<Page>> = const { RefCell::new(None) };
     static PENDING: RefCell<Pending> = RefCell::new(Pending::default());
 }
@@ -293,6 +294,17 @@ fn now_ms() -> f64 {
     web_sys::window().and_then(|w| w.performance()).map_or(0.0, |p| p.now())
 }
 
+/// Opt-in output limiter with the DC high-pass (docs/42 section 12); off by default. Effective at the next [`audio_start`], or at once if the audio is running.
+#[wasm_bindgen]
+pub fn audio_limiter(on: bool) {
+    LIMITER.set(on);
+    PAGE.with(|p| {
+        if let Some(p) = p.borrow().as_ref() {
+            p.game.set_limiter(on.then_some(true));
+        }
+    });
+}
+
 /// Creates the context and starts pulling audio. Call it from a user gesture: without one the context stays `suspended` (autoplay policy).
 #[wasm_bindgen]
 pub fn audio_start() -> Result<String, JsError> {
@@ -305,6 +317,9 @@ pub fn audio_start() -> Result<String, JsError> {
     let mut game = GameAudio::new(rate, SoundSet::stand_ins(rate), Music::default());
     game.stop_loops();
     game.event_log = Some(Vec::new());
+    if LIMITER.get() {
+        game.enable_limiter(true);
+    }
     let mixer = game.mixer.clone();
     let counters = Arc::new(Counters::default());
     let capture = Arc::new(Mutex::new(Capture::default()));

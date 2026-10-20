@@ -15,6 +15,8 @@
 //! opacity = 0.6                 # 0.1 .. 1.0
 //! left_handed = false
 //! haptics = false
+//! [audio]                      # written only when on
+//! limiter = false               # opt-in output limiter with DC high-pass (docs/42 section 12)
 //! [pad "045e:028e"]             # vendor:product in hex, or name:<lower-case device name>
 //! name = Xbox 360 Controller
 //! bind.throttle = axis:5:+, btn:0
@@ -104,6 +106,7 @@ pub fn adapter_name(p: &Pref) -> String {
 pub struct Settings {
     pub display: Display,
     pub touch: TouchSettings,
+    pub audio_limiter: bool,
     /// Pad profiles by [`crate::PadInfo::key`]; a pad without an entry uses the default profile (C7).
     pub pads: Vec<(String, Profile)>,
 }
@@ -152,6 +155,7 @@ impl Settings {
             left_handed: t.get("left_handed").is_some_and(|v| *v == "true"),
             haptics: t.get("haptics").is_some_and(|v| *v == "true"),
         };
+        s.audio_limiter = ini.section("audio").get("limiter").is_some_and(|v| *v == "true");
         for ((sec, key), kv) in &ini.sections {
             if sec == "pad" && !key.is_empty() {
                 let (p, w) = Profile::from_pairs(kv);
@@ -169,6 +173,9 @@ impl Settings {
         o += &format!("[display]\nfullscreen = {}\nwidth = {}\nheight = {}\nrate = {}\nadapter = {}\n\n", d.fullscreen, d.width, d.height, rate_name(d.rate), adapter_name(&d.adapter));
         let t = &self.touch;
         o += &format!("[touch]\nmode = {}\nscale = {}\nopacity = {}\nleft_handed = {}\nhaptics = {}\n", t.mode.name(), t.scale, t.opacity, t.left_handed, t.haptics);
+        if self.audio_limiter {
+            o += "\n[audio]\nlimiter = true\n";
+        }
         for (key, p) in &self.pads {
             o += &format!("\n[pad \"{}\"]\n", quote(key));
             o += &p.to_text();
@@ -234,5 +241,14 @@ mod tests {
     #[test]
     fn empty_file_is_the_default() {
         assert_eq!(Settings::parse("").0, Settings::default());
+    }
+
+    #[test]
+    fn audio_limiter_is_off_by_default_written_only_when_on_and_round_trips() {
+        let (s, w) = Settings::parse("[audio]\nlimiter = true\n");
+        assert!(s.audio_limiter && w.is_empty());
+        assert_eq!(Settings::parse(&s.to_text()).0, s);
+        assert!(!Settings::default().to_text().contains("[audio]"));
+        assert!(!Settings::parse("[audio]\nlimiter = maybe\n").0.audio_limiter);
     }
 }

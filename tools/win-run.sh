@@ -5,7 +5,7 @@
 # First-lap slice: SS_GAME_DIR=<game folder> tools/win-run.sh 0 --level downtown [--png N --out "$(wslpath -w <dir>)"]; SS_GAME_DIR is translated to a Windows path.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export CARGO_TARGET_DIR="$PWD/scratchpad/win/target" CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-3}" WSLENV=SS_FRAMES:SS_SPIN_MS:SS_ADAPTER:SS_FX:SS_FX_DEMO:SS_MB:SS_DOF:SS_ORBIT:SS_GAME_DIR/p:SS_AI_ENGINES:SS_AUDIO_CAPTURE/p:SS_CONFIG/p:SS_REST:SS_AUDIO_OFF
+export CARGO_TARGET_DIR="$PWD/scratchpad/win/target" CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-3}" WSLENV=SS_FRAMES:SS_SPIN_MS:SS_ADAPTER:SS_FX:SS_FX_DEMO:SS_MB:SS_DOF:SS_ORBIT:SS_GAME_DIR/p:SS_AI_ENGINES:SS_AUDIO_CAPTURE/p:SS_CONFIG/p:SS_REST:SS_AUDIO_OFF:SS_AUDIO_LIMITER
 (cd ss && cargo build -q -p ss-native --release --target x86_64-pc-windows-gnu ${SS_FEATURES:+--features "$SS_FEATURES"})
 exe=scratchpad/win/ss-native.exe
 cp "$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/release/ss-native.exe" "$exe"
