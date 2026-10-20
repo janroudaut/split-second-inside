@@ -52,6 +52,16 @@ if os.path.exists(exe_path):
           at(0x52BE00, 8) == "d9051402c600c204" and at(0x52A3B0, 12) == "803da028d7000075168b4424" and at(0x51F2C3, 7) == "803d4026d70000")
     check("0xd72640 has one writer, 0x786c1d (byte from +0x49 of an event record); the context update calls 0xa469d0 (action manager) at 0x52881a",
           at(0x786C1D, 6) == "88154026d700" and at(0x52881A, 5) == "e8b1e15100" and len(re.findall(rb"\x40\x26\xd7\x00", exe[0x1000:0x1000 + 0x799F91])) == 2)
+    check("0x4be250 is called at 0x4bf13b after the loop store of 0x4bee50 (0x4bf021); its mode-3 and drone tweaks are MGF/nemdrones/speedmultiplier (0xd11b54) and Enable drone match speed (0xd11b5c)",
+          at(0x4BF13B, 5) == "e810f1ffff" and at(0x4BF021, 8) == "f30f118048050000" and at(0xB6DFE2, 10) == "68541bd10068d07dbb00"
+          and exe[0xBB7DD0 - 0x400000:].startswith(b"MGF/nemdrones/speedmultiplier\0") and exe[0xBB7DF0 - 0x400000:].startswith(b"MGF/nemdrones/Enable drone match speed with nearest truck\0") and at(0xB6E000, 5) == "685c1bd100")
+    stores = [hex(0x401000 + m.start()) for m in re.finditer(rb"\xd9[\x98-\x9f]\x0c\x16\x00\x00|\xf3\x0f\x11[\x80-\xbf]\x0c\x16\x00\x00|\x89[\x80-\xbf]\x0c\x16\x00\x00", exe[0x1000:0x1000 + 0x799F91])]
+    check("car+0x160c (the speed limit of the pedals) has three stores in the AI record fillers (0x4bdc11, 0x4be36b, 0x4bee16) and two in an unrelated object (0x824d4f, 0x824fb9)",
+          stores == ["0x4bdc11", "0x4be36b", "0x4bee16", "0x824d4f", "0x824fb9"], stores)
+    text = exe[0x1000:0x1000 + 0x799F91]
+    readers = [hex(0x401000 + m.start()) for g_ in (b"\x74\x88\xd5\x00", b"\x7c\x88\xd5\x00") for m in re.finditer(re.escape(g_), text) if text[m.start() - 1:m.start()] != b"\x68"]
+    check("the DrivingAI Min / Max speed globals 0xd58874 / 0xd5887c have one reader each (the displacement bytes outside the registering push), both inside 0xa46f50, which is slot 13 of the FollowClose vtable",
+          word(0xBC17B4 + 52) == 0xA46F50 and len(readers) == 2 and all(0xA46F50 <= int(r, 16) < 0xA47020 for r in readers), readers)
     g = subprocess.run(["python3", "tools/ai/golden_target.py", "check"], cwd=ROOT, capture_output=True, text=True)
     check("golden file equals what the interpreter produces from the exe now", g.returncode == 0, (g.stdout + g.stderr)[-200:].replace("\n", " "))
 else:
