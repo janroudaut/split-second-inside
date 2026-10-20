@@ -132,6 +132,11 @@ check("anonymous by group and sniffed type: resident text 789, sxet 153, cxf 216
                                   ("resident", "r0108"): 215, ("resident", "bin"): 79, ("resident", "gfx"): 22, ("resident", "none"): 22, ("powerplays", "none"): 10,
                                   ("level", "txt"): 140, ("level", "bin"): 149, ("level", "sxet"): 59, ("level", "cxf"): 57, ("level", "irds"): 57, ("level", "rdhs"): 57,
                                   ("level", "r0108"): 39, ("level", "w57"): 1, ("powerplays", "txt"): 24}), dict(cls))
-check("anonymous text: 336 settings trees, 264 xml, 254 empty `<Root FileVersion=\"0.1000000\"/>` files (33 bytes), 99 other text; 40 anonymous `streamtex` payloads (each pairs with an anonymous `.textures` set)",
-      dict(sub) == {"settings tree": 336, "xml": 264, "empty root xml": 254, "other text": 99, "streamtex": 40}, dict(sub))
+inv = lambda e: pow(pow(31, len(e), 1 << 32), -1, 1 << 32)
+stem_sx = {((h - hash_path(".textures")) * inv(".textures")) & 0xFFFFFFFF for h in anon if files.get(h, "").endswith(".sxet")}
+stem_st = [((h - hash_path(".streamtex")) * inv(".streamtex")) & 0xFFFFFFFF for h in anon if files.get(h, "").endswith(".bin") and open(files[h], "rb").read(8)[4:8] == b"DDS "]
+check("anonymous text: 336 settings trees, 264 xml, 254 empty `<Root FileVersion=\"0.1000000\"/>` files (33 bytes), 99 other text; 40 anonymous `streamtex` payloads, and the stem of each (hash minus `.streamtex`) is the stem of an anonymous `.textures` set (40 of 40)",
+      dict(sub) == {"settings tree": 336, "xml": 264, "empty root xml": 254, "other text": 99, "streamtex": 40} and len(stem_st) == 40 and all(s in stem_sx for s in stem_st), dict(sub))
+exes = ["%s/%s/%s.parts", "%s/%s/%s.phys", "%s/%s/%s.deform", "%s.low.textures", "Vehicles/Bodies/%s/%s.rdata", "%s(noassert)|%s/%s.streamtex", "Seclusion(noassert)|Environments/Levels/%s/Subtracks/%s/%s_%s.seclusion"]
+check("the sibling and seclusion rules follow format strings of the executable: " + ", ".join(exes), all(e.encode() + b"\x00" in exe for e in exes), [e for e in exes if e.encode() + b"\x00" not in exe])
 done()
