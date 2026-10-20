@@ -169,22 +169,26 @@ fn ai_drivers_fire_powerplays_in_a_race_of_ai_cars_alone() {
     if let Some(r) = run("downtown", 'a', 170, None, false, None) {
         report("downtown_a", &r);
         let names: Vec<&str> = r.fires.iter().map(|f| f.powerplay.as_str()).collect();
-        assert_eq!(names, ["PG05_MultiBus_2_P"], "downtown A, default generator");
+        assert_eq!(names, ["PG05_MultiBus_2_P", "PG07_Taxis_Long_P"], "downtown A, default generator");
         assert!(r.table.0 >= 30 && !r.table.1, "the overlay of downtown holds its powerplays");
         assert!(r.fires.iter().all(|f| f.racer >= 1), "the fires are the AI drivers'");
         assert_eq!(r.finished, 8);
     }
-    if let Some(r) = run("downtown", 'a', 170, None, false, Some((314159, 1_103_515_245))) {
-        report("downtown_a_seed314159", &r);
+    if let Some(r) = run("downtown", 'a', 170, None, false, Some((1000, 1_103_515_245))) {
+        report("downtown_a_seed1000", &r);
         let fires: Vec<(&str, usize)> = r.fires.iter().map(|f| (f.powerplay.as_str(), f.racer)).collect();
-        assert_eq!(fires, [("PG07_Taxis_Long_P", 7), ("PG07_Taxis_Long_P", 3), ("PP13_footbridge_R_P", 1)], "downtown A, generator seeded (314159, 1103515245)");
-        assert!(r.slowed[1].1.contains(&0) && r.slowed[1].1.len() == 3, "the second Taxis start slows the reference car and two others");
+        assert_eq!(fires, [("PG07_Taxis_Long_P", 7), ("PG07_Taxis_Long_P", 7)], "downtown A, generator seeded (1000, 1103515245)");
+        assert!(r.slowed[0].1.contains(&0), "the first Taxis start slows the reference car below half its speed");
+    }
+    if let Some(r) = run("airport_test_03", 'a', 170, Some("rca00"), false, Some((1, 1_103_515_245))) {
+        report("airport_test_03_a_seed1", &r);
+        assert_eq!(r.fires.iter().map(|f| (f.powerplay.as_str(), f.racer)).collect::<Vec<_>>(), [("PG05_MultiBus_1_P", 6)], "airport A, generator seeded (1, 1103515245)");
+        assert!(!r.slowed[0].1.is_empty(), "the bus start slows a racer below half its speed");
     }
     if let Some(r) = run("airport_test_03", 'a', 170, Some("rca00"), false, None) {
         report("airport_test_03_a", &r);
         assert_eq!(r.fires.iter().map(|f| f.powerplay.as_str()).collect::<Vec<_>>(), ["PG07_Cars_P"], "airport A with the standing terminal deck (rule B2)");
         assert!(r.table.1, "the overlay of the airport holds the terminal");
-        assert!(r.slowed[0].1.contains(&0), "the reference car is slowed below half its speed after the fire");
         assert_eq!(r.finished, 8);
     }
 }

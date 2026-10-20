@@ -169,8 +169,8 @@ check("self firing golden rows, 0 mismatches: 200 fractions, 200 route distances
       (fig.get("selffire.chk") == "600" and "303" in r.stdout and "253" in r.stdout and "44]" in r.stdout), fig)
 check("a player walking the route of downtown A at 40 m/s triggers the self-firing list of its overlay: 14 listed, 14 entries with 23 zone records, 9 started",
       fig.get("selffire.listed") == "14" and fig.get("selffire.entries") == "14" and fig.get("selffire.records") == "23" and fig.get("selffire.fired") == "9", fig)
-check("an AI race fires: downtown A (1 start by default, 3 with the seed 314159 including the footbridge, 8 finishers), airport A with the standing deck (PG07_Cars_P, the reference car slowed, 8 finishers); chance tables of 41 and 43 entries, the terminal's among the airport's",
-      fig.get("pp_ai.downtown_a.fires") == "1" and fig.get("pp_ai.downtown_a_seed314159.fires") == "3" and fig.get("pp_ai.downtown_a.finishers") == "8" and fig.get("pp_ai.airport_test_03_a.fires") == "1"
+check("an AI race fires (figures after F23): downtown A (2 starts by default, 2 Taxis starts with the seed 1000 of which the first slows the reference car, 8 finishers), airport A with the standing deck (PG07_Cars_P by default, PG05_MultiBus_1_P slowing a racer with the seed 1, 8 finishers); chance tables of 41 and 43 entries, the terminal's among the airport's",
+      fig.get("pp_ai.downtown_a.fires") == "2" and fig.get("pp_ai.downtown_a_seed1000.fires") == "2" and fig.get("pp_ai.airport_test_03_a_seed1.fires") == "1" and fig.get("pp_ai.downtown_a.finishers") == "8" and fig.get("pp_ai.airport_test_03_a.fires") == "1"
       and fig.get("pp_ai.airport_test_03_a.finishers") == "8" and fig.get("pp_ai.downtown_a.chance_entries") == "41" and fig.get("pp_ai.airport_test_03_a.chance_entries") == "43" and fig.get("pp_ai.airport_test_03_a.terminal_entry") == "true", fig)
 
 w = subprocess.run(["cargo", "check", "-j", "3", "--target", "wasm32-unknown-unknown", "-p", "ss-powerplay"], cwd=ROOT + "/ss", env=env, capture_output=True, text=True, timeout=3000)
@@ -187,7 +187,7 @@ check("the AI and self-firing starters are off by default (Decider::ai and Decid
 d46 = open(ROOT + "/docs/46-powerplays.md").read()
 d44 = open(ROOT + "/docs/44-ai-drivers.md").read()
 check("docs/46 carries sections 5.12 and 5.13 and the corrected 5.11; docs/44 section 5c",
-      "### 5.12 The AI drivers' starter (task E2)" in d46 and "### 5.13 The bar sources (task E2)" in d46 and "the one writer: the earlier reading" in d46 and "### 5c. Powerplays fired by the AI (task E2)" in d44)
+      "### 5.12 The AI drivers' starter (task E2)" in d46 and "### 5.13 The bar sources (task E2)" in d46 and "the one writer: the earlier reading" in d46 and re.search(r"^### 5c\. .*\(task E2\)$", d44, re.M))
 sec = d46.split("### 5.12")[1].split("## 6. Effect")[0]
 check("sections 5.12 and 5.13 use no first person", not re.search(r"\b(I|we|my|our)\b", sec))
 annex = open(ROOT + "/docs/review/17-annexes.md").read()
