@@ -381,7 +381,7 @@ for ark in pp.arks:
         if head[:4] == bytes.fromhex("01000800"):
             pm += 1
             pn += h in named
-check("the powerplay archives hold 2,646 model entries, 2,621 of them with a recovered name (1,031 before the R1 rules; the 25 left are not model references of the timelines)", (pm, pn) == (2646, 2621), (pm, pn))
+check("the powerplay archives hold 2,646 model entries, 2,636 of them with a recovered name (1,031 before the R1 rules, 2,621 before J24; the 10 left have no source that states their names)", (pm, pn) == (2646, 2636), (pm, pn))
 
 # ---------------------------------------------------------------- 7. AI track
 tr = collections.Counter()

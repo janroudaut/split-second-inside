@@ -181,7 +181,7 @@ flowchart LR
 | Timeline references of the powerplay definitions (distinct per subtrack) | 799 | 793 (the missing one is `barrel_water_T.xml`, referenced by 6 subtracks) |
 | Streamed textures of the sector info | 5,409 | 5,409 |
 
-**[obs]** The powerplay archives hold 2,646 model entries of which 2,621 have a recovered name (1,031 before the R1 rules of `docs/03`, which found the `<level>/generic/` copies, the `aa/` ambient models and the part-numbered pre/post models `_mpr0..5`, `_mpo0..5`); among the type-5 names that do not resolve are the collision proxies ending in `_i` (`rca00_coll_walls3_i`), which name physics objects, not models **[inf]**. The remaining names stay **[?]**; no loader string builds them (`0x7a7b30` formats `%s%s%cGeneric%c%s%c%s` and `%s%s%c%s%c%s`, arguments not traced).
+**[obs]** The powerplay archives hold 2,646 model entries of which 2,636 have a recovered name (2,621 before the J24 rules, 1,031 before the R1 rules of `docs/03`, which found the `<level>/generic/` copies, the `aa/` ambient models and the part-numbered pre/post models `_mpr0..5`, `_mpo0..5`); among the type-5 names that do not resolve are the collision proxies ending in `_i` (`rca00_coll_walls3_i`), which name physics objects, not models **[inf]**. The remaining names stay **[?]**; no loader string builds them (`0x7a7b30` formats `%s%s%cGeneric%c%s%c%s` and `%s%s%c%s%c%s`, arguments not traced).
 
 ## 5. The AI track
 
