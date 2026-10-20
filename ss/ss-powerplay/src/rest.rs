@@ -4,7 +4,7 @@ use crate::library::{timeline_path, Library};
 use crate::pose::{self, Affine};
 use crate::runner::affine_of;
 use ss_level::powerplay::Effect;
-use ss_physics::{filter::{info, LAYER_ENVIRONMENT}, v3, BodyDesc, BodyId, World};
+use ss_physics::{filter::{info, LAYER_CARWHEELS, LAYER_ENVIRONMENT}, v3, BodyDesc, BodyId, World};
 use std::collections::{BTreeSet, HashMap};
 
 #[derive(Debug, Clone)]
@@ -24,14 +24,14 @@ pub struct Rest {
     pub names: HashMap<BodyId, String>,
 }
 
-fn standing(e: &Effect) -> bool {
+pub fn standing(e: &Effect) -> bool {
     let n = e.name.to_ascii_lowercase().replace('\\', "/");
     e.kind == 5 && !n.contains("/pre/") && !n.contains("/post/")
 }
 
 /// Models a timeline reveals with a script event (`ShowStandardTimelineModels`, `ShowPostTimelineModels`): they start hidden. The others are drawn from the start;
 /// the end of the timeline hides them with `HideStandardTimelineModels` **[inf]**.
-fn hidden_at_rest(tl: &ss_level::powerplay::Timeline) -> BTreeSet<&str> {
+pub fn hidden_at_rest(tl: &ss_level::powerplay::Timeline) -> BTreeSet<&str> {
     let mut out = BTreeSet::new();
     for e in &tl.effects {
         for ev in e.extra.iter().filter(|c| c.name == "Event" && matches!(c.attr("Type"), Some("ShowStandardTimelineModels" | "ShowPostTimelineModels"))) {
@@ -105,6 +105,24 @@ impl Rest {
             world.remove_body(id);
         }
         self.pieces.retain(|p| p.model != model);
+    }
+
+    /// Keeps only the standing bodies that a downward ray from one of `samples` (4 m above, 12 m below) hits within `depth` of the sample's height, and removes the others. Returns the authored names of the removed bodies.
+    pub fn keep_carrying(&mut self, world: &mut World, samples: &[[f32; 3]], depth: f32) -> Vec<String> {
+        let wheels = info(LAYER_CARWHEELS, 0);
+        let carrying: BTreeSet<BodyId> = samples
+            .iter()
+            .filter_map(|p| world.cast_ray(v3(p[0], p[1] + 4.0, p[2]), v3(p[0], p[1] - 12.0, p[2]), wheels, None).filter(|h| (h.position.y - p[1]).abs() <= depth))
+            .map(|h| h.body)
+            .collect();
+        let drop: Vec<BodyId> = self.names.keys().copied().filter(|id| !carrying.contains(id)).collect();
+        let mut dropped = Vec::new();
+        for id in drop {
+            world.remove_body(id);
+            dropped.extend(self.names.remove(&id));
+            self.bodies.values_mut().for_each(|v| v.retain(|b| *b != id));
+        }
+        dropped
     }
 
     pub fn bodies(&self) -> usize {

@@ -120,8 +120,9 @@ impl Sim {
         Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, finished_at: None, rewind: CarRewind::default(), rest, buttons: Buttons::default(), last_report: Report::default(), last_drive: Controls::default() })
     }
 
-    /// Puts the animated systems of the powerplays (all, or those whose name contains `only`) in the world at the first pose of their clips, with their
-    /// bodies (docs/46 section 9). Off by default: without it the world is the level's alone.
+    /// Puts the animated systems of the powerplays in the world at the first pose of their clips, with their bodies (docs/46 section 6): those whose name contains
+    /// `only` as they are authored (`Some("")` every one), or, with `None`, every one reduced to the bodies that carry the open racing line where the level has no ground (docs/46 section 6.2).
+    /// Off by default: without it the world is the level's alone.
     pub fn attach_rest(&mut self, a: &Archives, pps: &[&dyn ss_assets::ark::ArkSource], o: &Options, only: Option<&str>) -> Result<(), String> {
         self.rest = Some(bind_rest(&mut self.level.world, a, o, pps, only)?);
         Ok(())
@@ -229,10 +230,43 @@ impl Sim {
     }
 }
 
+/// Spacing of the samples taken along the racing line, and depth under the line beyond which the ground is not the road (metres).
+const SAMPLE_M: f32 = 3.0;
+pub const GAP_DEPTH_M: f32 = 1.5;
+
+/// Centre-line segments of the links of the sections open at the start of the race.
+pub fn open_racing_line(a: &Archives, level: &str, subtrack: char) -> Result<Vec<([f32; 3], [f32; 3])>, String> {
+    let lane = Ai::load_lane(a, level, subtrack)?;
+    Ok(lane.links.iter().filter(|l| lane.sections[l.section].extra[0] == 1.0f32.to_bits()).map(|l| (lane.nodes[l.start].pos, lane.nodes[l.end].pos)).collect())
+}
+
+/// Points of the open racing line with no ground within `GAP_DEPTH_M` under them in `world` (a ray from 4 m above to 12 m below, on the wheels' layer).
+pub fn racing_line_gaps(world: &ss_physics::World, line: &[([f32; 3], [f32; 3])]) -> Vec<[f32; 3]> {
+    let wheels = ss_physics::filter::info(ss_physics::filter::LAYER_CARWHEELS, 0);
+    let mut out = Vec::new();
+    for (p, q) in line {
+        let len = ((q[0] - p[0]).powi(2) + (q[2] - p[2]).powi(2)).sqrt();
+        let n = (len / SAMPLE_M).ceil().max(1.0) as usize;
+        for k in 0..=n {
+            let t = k as f32 / n as f32;
+            let at = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+            if world.cast_ray(v3(at[0], at[1] + 4.0, at[2]), v3(at[0], at[1] - 12.0, at[2]), wheels, None).is_none_or(|h| h.position.y < at[1] - GAP_DEPTH_M) {
+                out.push(at);
+            }
+        }
+    }
+    out
+}
+
 fn bind_rest(world: &mut ss_physics::World, a: &Archives, o: &Options, pps: &[&dyn ss_assets::ark::ArkSource], only: Option<&str>) -> Result<ss_powerplay::rest::Rest, String> {
     let la = ss_level::description::LevelArchives { name: &o.level, main: a.main, stream: a.stream, powerplays: pps.to_vec(), resident: Some(a.resident) };
     let lib = ss_powerplay::library::Library::build(&la, o.subtrack)?;
     let needle = only.map(str::to_ascii_lowercase);
     let defs = (0..lib.defs.len()).filter(|&i| needle.as_ref().is_none_or(|n| lib.defs[i].name.to_ascii_lowercase().contains(n)));
-    Ok(ss_powerplay::rest::Rest::bind(world, &lib, defs))
+    let gaps = if only.is_none() { Some(racing_line_gaps(world, &open_racing_line(a, &o.level, o.subtrack)?)) } else { None };
+    let mut rest = ss_powerplay::rest::Rest::bind(world, &lib, defs);
+    if let Some(g) = gaps {
+        rest.keep_carrying(world, &g, GAP_DEPTH_M);
+    }
+    Ok(rest)
 }

@@ -256,11 +256,11 @@ pub fn headless(args: &Args, pref: &Pref) -> Option<Result<(), String>> {
 }
 
 /// The powerplay systems that stand in the world before their powerplay starts (docs/46 section 9): `None` none, `Some(None)` every powerplay, `Some(Some(name))` those
-/// whose name contains it. `SS_REST` sets it (`0` none, `1` every powerplay, else a name part); by default only the airport's terminal (`rca00`), the one level where
-/// the original's standing deck was measured. Other levels lose AI races to their blocking proxies (docs/44 section 5).
+/// whose name contains it. `SS_REST` sets it (`0` none, `1` every powerplay reduced to the bodies that carry the open racing line, `all` every powerplay as authored, else a name part);
+/// by default only the airport's terminal (`rca00`), the one level where the original's standing deck was measured (docs/46 section 6).
 pub fn rest_filter(level: &str) -> Option<Option<String>> {
     match std::env::var("SS_REST") {
-        Ok(v) if !v.is_empty() => (v != "0").then(|| (v != "1").then_some(v)),
+        Ok(v) if !v.is_empty() => (v != "0").then(|| (v != "1").then(|| if v == "all" { String::new() } else { v })),
         _ => (level == "airport_test_03").then(|| Some("rca00".to_owned())),
     }
 }

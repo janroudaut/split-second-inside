@@ -73,6 +73,8 @@ pub struct Layer {
     pub drive: Option<u64>,
     /// Systems standing before their powerplay starts (docs/46 section 9), with the draw of each; a model whose timeline plays is released.
     rest: Option<(ss_powerplay::rest::Rest, Vec<(String, Draw)>, bool)>,
+    /// Open racing line the standing bodies must carry (every powerplay stands, `Sim::attach_rest` with `None`).
+    rest_line: Option<Vec<([f32; 3], [f32; 3])>>,
     /// Only the standing systems: no trigger, no timeline (a race that wants the deck and not the powerplays).
     pub passive: bool,
     /// A race of AI cars whose drivers fire the powerplays themselves ([`Layer::enable_race`], docs/46 section 5.12).
@@ -181,7 +183,7 @@ impl Layer {
         }
         let mut pp = Powerplays::new(lib);
         pp.decider.switches.always_triggerable = true;
-        Ok(Layer { pp, draws, parts, placed, swapped: BTreeSet::new(), def, site: w, started: false, missing_models: missing, audio: Vec::new(), drive: std::env::var("SS_PP_DRIVE").ok().and_then(|v| v.parse().ok()), rest: None, passive: false, drivers: None, last_fired: Vec::new(), fx: if crate::fx::Fx::from_env() { crate::fx::PpFx::new(a, crate::fx::light_of(a, level, subtrack)) } else { None } })
+        Ok(Layer { pp, draws, parts, placed, swapped: BTreeSet::new(), def, site: w, started: false, missing_models: missing, audio: Vec::new(), drive: std::env::var("SS_PP_DRIVE").ok().and_then(|v| v.parse().ok()), rest: None, rest_line: None, passive: false, drivers: None, last_fired: Vec::new(), fx: if crate::fx::Fx::from_env() { crate::fx::PpFx::new(a, crate::fx::light_of(a, level, subtrack)) } else { None } })
     }
 
     /// Stands the animated systems of the powerplays (all, or those whose name contains `only`) in the race: drawn at the first pose of their clips, their
@@ -205,6 +207,7 @@ impl Layer {
             draw.visible = true;
             draws.push((p.model.clone(), draw));
         }
+        self.rest_line = only.is_none().then(|| crate::sim::open_racing_line(a, level, subtrack).unwrap_or_default());
         self.rest = Some((rest, draws, false));
     }
 
@@ -234,7 +237,11 @@ impl Layer {
     pub fn tick(&mut self, queue: &wgpu::Queue, world: &mut World, vehicles: &[Vehicle], dynamic: &[BodyId]) {
         if self.passive {
             if let Some((rest, _, added)) = self.rest.as_mut().filter(|r| !r.2) {
+                let gaps = self.rest_line.as_ref().map(|l| crate::sim::racing_line_gaps(world, l));
                 rest.add_bodies(world, &self.pp.lib);
+                if let Some(g) = gaps {
+                    rest.keep_carrying(world, &g, crate::sim::GAP_DEPTH_M);
+                }
                 *added = true;
             }
             return;
@@ -258,7 +265,11 @@ impl Layer {
         self.swapped.extend(out.pieces.iter().map(|p| p.model.clone()));
         if let Some((rest, draws, added)) = &mut self.rest {
             if !*added {
+                let gaps = self.rest_line.as_ref().map(|l| crate::sim::racing_line_gaps(world, l));
                 rest.add_bodies(world, &self.pp.lib);
+                if let Some(g) = gaps {
+                    rest.keep_carrying(world, &g, crate::sim::GAP_DEPTH_M);
+                }
                 *added = true;
             }
             for p in &out.pieces {

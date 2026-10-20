@@ -117,13 +117,13 @@ fn the_two_points_of_a_link_are_a_box_around_its_end_nodes() {
     }
 }
 
-/// `AI_REST=1` (every powerplay) or `AI_REST=<name>`: the animated systems stand in the world before the AI is built (docs/46 section 9).
+/// `AI_REST=1` (every powerplay reduced to the bodies that carry the open racing line), `all` (every powerplay as authored) or `<name>`: the animated systems stand in the world before the AI is built.
 fn sim(a: &Archives, o: &Options) -> Sim {
     match std::env::var("AI_REST") {
         Ok(v) if !v.is_empty() => {
             let pps = common::powerplays(&common::game_data().unwrap());
             let pps: Vec<&dyn ArkSource> = pps.iter().map(|p| p as &dyn ArkSource).collect();
-            Sim::new_with_rest(a, o, &pps, (v != "1").then_some(v.as_str())).unwrap()
+            Sim::new_with_rest(a, o, &pps, (v != "1").then_some(if v == "all" { "" } else { v.as_str() })).unwrap()
         }
         _ => Sim::new(a, o).unwrap(),
     }
