@@ -41,6 +41,7 @@ fn main() {
         }
         if mode == "timetrial" {
             hud.set_target_time("01:54.00");
+            hud.set_race_time(std::env::var("RACE_TIME").ok().and_then(|v| v.parse().ok()).unwrap_or(83.47));
         }
     }
     let s = h as f32 / 1600.0 * 1.76;

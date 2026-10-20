@@ -2,7 +2,7 @@
 ported in ss-modes (docs/51 sections 5 and 7).
 
 Claims:
-  1. Time Trial: the exe has no medal, gold, silver, bronze or ghost string; the only goal setting it registers is `LapTimeGoals/Goals Enabled` (a cell nothing reads);
+  1. Time Trial: the exe has no medal, silver, bronze, time-goal or ghost string (its one `gold` is the season tile label of a first place, `0x4dd040`); the only goal setting it registers is `LapTimeGoals/Goals Enabled` (a cell nothing reads);
      the three goal values exist in one stray overlay the exe has no key for. The lap clock is the Timer element (`cTimerElement`, `LargeTimer*`, `mc_largeTimer`)
      fed by `0x5596f0` with the laps output's `+0x3c`. `Use Hardcore Powerplays` is read by nothing. The generator `0x78d110` multiplies the cell of the Air Revenge
      randomness key, not its own.
@@ -59,8 +59,11 @@ else:
 nm = lambda n: os.path.join(res, "_unnamed", "%08x.txt" % hash_path(n))
 if os.path.isdir(res):
     stray = [f for f in os.listdir(os.path.join(res, "_unnamed")) if f.endswith(".txt") and "Gold time goal" in open(os.path.join(res, "_unnamed", f), errors="replace").read()]
-    check("the three goal values (Bronze 100, Silver 90, Gold 80 s) exist in exactly one resident file, an overlay with 1 lap that no track path points to",
-          stray == ["64930ef3.txt"] and all(s in open(os.path.join(res, "_unnamed", stray[0])).read() for s in ("'Bronze time goal' = 100.0", "'Silver time goal' = 90.0", "'Gold time goal' = 80.0")))
+    ev = re.findall(r'<Event [^>]*Track="(\w+)" SubTrack="(\w)" Variation="(\d+)"', rd("out/resident/ui/logic/season.xml"))
+    used = {hash_path(f"gamelogic/tracks/{t.lower()}/params/racesetupoverlay_{s.lower()}{v if int(v) > 1 else ''}.params") for t, s, v in ev}
+    f_path = hash_path("gamelogic/tracks/docks/params/racesetupoverlay_f.params")
+    check("the three goal values (Bronze 100, Silver 90, Gold 80 s) exist in exactly one resident file, the overlay of docks sub-track F (1 lap), which none of the 72 season events uses",
+          stray == ["64930ef3.txt"] and f_path == 0x64930EF3 and f_path not in used and len(ev) == 72 and all(s in open(os.path.join(res, "_unnamed", stray[0])).read() for s in ("'Bronze time goal' = 100.0", "'Silver time goal' = 90.0", "'Gold time goal' = 80.0")))
     tt = open(os.path.join(res, "gamemodehuds/timetrial.params")).read()
     chase = tt.split("/RaceSetupHUD/Chase:")[1].split("/RaceSetupHUD/Splitscreen")[0]
     check("timetrial.params Chase enables the Timer element at (0.6656249, 0.1921875) and the Target Time element at (0.7101563, 0.5515625), no 2D race time",
@@ -101,6 +104,8 @@ if os.path.exists(db) and os.path.exists(exe_path):
                  (0x8236B6, "add", "dword ptr [esi + 0x2c], 1"), (0x8236C1, "call", "0x84a100"), (0x791870, "mov", "al, byte ptr [0xd7eab0]"), (0x791880, "fld", "dword ptr [0xd36d58]"), (0x791890, "fld", "dword ptr [0xd36d50]"), (0x7918A0, "fld", "dword ptr [0xd36d70]"),
                  (0x7918B0, "fld", "dword ptr [0xd36d68]"), (0x7918C0, "fld", "dword ptr [0xd36d60]"), (0xB7C762, "push", "0xd36d50"), (0xB7C767, "push", "0xc10ee4"), (0xB7C792, "push", "0xd36d58"), (0xB7C797, "push", "0xc10f1c")])
           and text(0xC10EE4) == b"RaceSetup/Scoring/HelicopterDestroyed/Base Value (Low)" and text(0xC10F1C) == b"RaceSetup/Scoring/HelicopterDestroyed/Base Value (High)")
+    check("nothing else reads the IsDestroyable cell: the only instruction of the image with a +0x293c operand is the test at 0x4e7558 (the registrar 0x4f8030 writes it through edi + 0xc)",
+          [a for a, in c.execute("select addr from insns where ops like '%0x293c]%'")] == [0x4E7558])
     check("cNemesisPlayerTriggerableComponent tail 0x4e7522..0x4e76fa: destroy at damage >= +0x2930 through 0x4e6f30 once (+0x48), health fraction 1 - damage / life clamped [0, 1] only when +0x293c is set (the IsDestroyable cell, edi + 0xc in the registrar 0x4f8030), else -1; stage (damage - 1) / 4 at record +0x590; byte +0x35 (set by the destroy path) to the manager +0x855c",
           allat([(0x4E7525, "cmp", "ecx, dword ptr [edi + 0x2930]"), (0x4E753D, "call", "0x4e6f30"), (0x4E7558, "cmp", "byte ptr [edi + 0x293c], bl"), (0x4E75A4, "movss", "dword ptr [edx + ebp + 0x828], xmm0"), (0x4E75C6, "movss", "dword ptr [ecx + ebp + 0x828], xmm0"),
                  (0x4E76EA, "mov", "dword ptr [ecx + ebp + 0x590], eax"), (0x4E76FA, "mov", "byte ptr [ebp + 0x855c], dl"), (0x4E6FC8, "mov", "byte ptr [esi + 0x35], bl"), (0x4F8119, "push", "0xbbe2a8"), (0x4F8120, "add", "edi, 0xc")])
