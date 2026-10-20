@@ -6,6 +6,7 @@ pub mod elimination;
 pub mod rank;
 pub mod session;
 pub mod setup;
+pub mod survival;
 pub mod timetrial;
 
 pub use elimination::{Config as EliminationConfig, Danger, Elimination, Racer};
