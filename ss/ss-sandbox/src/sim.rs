@@ -37,11 +37,13 @@ pub struct Options {
     /// Season `GameMode` name (docs/51): `Elimination` with `ai` runs the time-based elimination of its setup file and replaces the lap finish. Other names, and `None`,
     /// change nothing.
     pub game_mode: Option<String>,
+    /// The seven generated times of a Time Trial (`ss_modes::timetrial::ai_times`, entry 0 unused); they place the lap in [`Sim::outcome`].
+    pub time_trial: Option<[f32; 8]>,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { level: "downtown".into(), subtrack: 'a', light_rig: None, car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, flying_start: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase, game_mode: None }
+        Options { level: "downtown".into(), subtrack: 'a', light_rig: None, car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, flying_start: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase, game_mode: None, time_trial: None }
     }
 }
 
@@ -73,6 +75,11 @@ pub struct Sim {
     pub ai: Option<Ai>,
     /// The elimination rules of the game mode (`Options::game_mode`), fed with the distances of the eight racers while the race runs.
     pub elimination: Option<ss_modes::Session>,
+    pub time_trial: Option<[f32; 8]>,
+    /// The human was eliminated: the car brakes where it stands.
+    halted: bool,
+    /// `Menu/Elimination/*` events owed to the human since the last [`Sim::take_sounds`].
+    sounds: Vec<&'static str>,
     /// Tick at which the player's race ended.
     pub finished_at: Option<u64>,
     pub rewind: CarRewind,
@@ -127,7 +134,7 @@ impl Sim {
             (Some(ao), Some(t)) => Some(Ai::new(a, ao, lv, o.subtrack, laps, o.slot, &o.car, &car.spec, t, &mut level.world)?),
             _ => None,
         };
-        Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, elimination, finished_at: None, rewind: CarRewind::default(), rest, buttons: Buttons::default(), last_report: Report::default(), last_drive: Controls::default() })
+        Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, elimination, time_trial: o.time_trial, halted: false, sounds: Vec::new(), finished_at: None, rewind: CarRewind::default(), rest, buttons: Buttons::default(), last_report: Report::default(), last_drive: Controls::default() })
     }
 
     /// Puts the animated systems of the powerplays in the world at the first pose of their clips, with their bodies (docs/46 section 6): those whose name contains
@@ -173,6 +180,7 @@ impl Sim {
         let launching = self.race.as_ref().is_some_and(Race::launching);
         let drive = match &mut self.ai {
             _ if launching => Controls { throttle: 1.0, ..Controls::default() },
+            _ if self.halted => Controls { brake: 1.0, handbrake: true, ..Controls::default() },
             _ if busy || hand_back => Controls::default(),
             Some(ai) if ai.player.is_some() => ai.player_controls(&self.level.world, &self.car, self.ticks, player.1).unwrap_or(*c),
             _ => *c,
@@ -205,7 +213,15 @@ impl Sim {
         if let (Some(mode), Some(race), Some(track), Some(ai)) = (&mut self.elimination, &self.race, &self.track, &self.ai) {
             if race.phase == crate::race::Phase::Racing && !step.replaying {
                 let distance: Vec<f32> = std::iter::once(race.distance(track)).chain(ai.cars.iter().map(|c| c.race.distance(track))).collect();
+                let out = mode.out.len();
                 mode.update(FIXED_DT, &distance);
+                self.sounds.extend(mode.cue(0).map(ss_modes::sound::Cue::event));
+                for &racer in &mode.out[out..] {
+                    match racer {
+                        0 => self.halted = true,
+                        k => self.ai.as_mut().expect("elimination needs ai").cars[k - 1].halted = true,
+                    }
+                }
             }
         }
         let q = self.level.world.body(self.car.body).tf.rot;
@@ -224,6 +240,11 @@ impl Sim {
         true
     }
 
+    /// The sounds the game owes the human since the last call (event names of the front-end bank).
+    pub fn take_sounds(&mut self) -> Vec<&'static str> {
+        std::mem::take(&mut self.sounds)
+    }
+
     /// Result of the race once the player has finished (`None` before, or without a race). `order` lists the racers by finish: the player's rank is
     /// fixed at the finish tick, the AI cars behind it follow in the standings at the time of the call. The scoring modes and the episode counters
     /// other than the time have no source in the sandbox: no score, zero counters.
@@ -233,11 +254,13 @@ impl Sim {
         }
         let (race, track) = (self.race.as_ref()?, self.track.as_ref()?);
         self.finished_at?;
-        let order = match &self.ai {
-            Some(ai) => ai.standings(track, (self.finished_at, race.distance(track))).iter().map(|s| s.racer).collect(),
-            None => vec![0],
+        let time = race.hud(0, 1).race_time;
+        let order = match (&self.ai, &self.time_trial) {
+            (_, Some(t)) => ss_modes::timetrial::order(time, t),
+            (Some(ai), _) => ai.standings(track, (self.finished_at, race.distance(track))).iter().map(|s| s.racer).collect(),
+            _ => vec![0],
         };
-        Some(ss_career::Outcome { order, time: race.hud(0, 1).race_time, score: -1, stats: [0; 7] })
+        Some(ss_career::Outcome { order, time, score: -1, stats: [0; 7] })
     }
 
     /// HUD data of the race (`None` without one); the place counts the AI cars when there are any.
@@ -245,6 +268,9 @@ impl Sim {
         let (race, track) = (self.race.as_ref()?, self.track.as_ref()?);
         if let Some(mode) = &self.elimination {
             return Some(race.hud(mode.racers() - 1, mode.order().iter().position(|&r| r == 0)? as u32 + 1));
+        }
+        if let Some(t) = &self.time_trial {
+            return Some(race.hud(t.len() - 1, ss_modes::timetrial::place(race.hud(0, 1).race_time, t) as u32 + 1));
         }
         let Some(ai) = &self.ai else { return Some(race.hud(0, race.place(track, &[]))) };
         let place = ai.standings(track, (self.finished_at, race.distance(track))).iter().position(|s| s.racer == 0)? as u32 + 1;

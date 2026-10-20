@@ -12,6 +12,7 @@ pub mod frontend3d;
 pub mod fx;
 pub mod hud;
 pub mod menu;
+pub mod mode;
 pub mod textures;
 pub mod visual;
 pub mod input;

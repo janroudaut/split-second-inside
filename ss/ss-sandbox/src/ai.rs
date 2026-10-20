@@ -259,6 +259,8 @@ pub struct AiCar {
     pub race: Race,
     pub pilot: Pilot,
     pub finished_at: Option<u64>,
+    /// Eliminated (docs/51 section 4.4): the car brakes where it stands.
+    pub halted: bool,
 }
 
 pub struct Ai {
@@ -344,7 +346,7 @@ impl Ai {
             let (p, r) = (slot.position, slot.rotation);
             let q = frame_from_forward_up(v3(r[0][0], r[0][1], r[0][2]), v3(r[1][0], r[1][1], r[1][2]));
             let pilot = Pilot::new(o.skill, script(cars.len()));
-            cars.push(AiCar { slot: k + 1, car: Car::spawn(world, spec.clone(), v3(p[0], p[1], p[2]), q), race: Race::new(laps), pilot, finished_at: None });
+            cars.push(AiCar { slot: k + 1, car: Car::spawn(world, spec.clone(), v3(p[0], p[1], p[2]), q), race: Race::new(laps), pilot, finished_at: None, halted: false });
         }
         let cfg = skill::Config { block: setting.clone(), amplitudes: Default::default(), buffer_m: SKILL_BUFFER_M, human_skill: 1.0 };
         let mut lane = Self::load_lane(a, level, subtrack)?;
@@ -429,7 +431,11 @@ impl Ai {
             }
             let c = &mut self.cars[i];
             c.car.sim.f.v548 = self.shared.setting.engine_speed_factor(c.pilot.skill, false, false, None);
-            let drive = if racing { c.pilot.controls } else { Controls::default() };
+            let drive = match (racing, c.halted) {
+                (_, true) => Controls { brake: 1.0, handbrake: true, ..Controls::default() },
+                (true, _) => c.pilot.controls,
+                _ => Controls::default(),
+            };
             c.car.update(world, &drive, materials, FIXED_DT);
             let o = c.car.origin(world);
             c.race.update(track, [o.x, o.y, o.z]);

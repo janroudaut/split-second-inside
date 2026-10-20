@@ -242,8 +242,15 @@ pub(crate) fn take_pending() -> Option<Pending> {
 
 async fn start_race(h: MenuHost) {
     let sel = h.menu.menu.selection();
-    if let Some(s) = &sel {
-        PENDING.with(|p| *p.borrow_mut() = Some(Pending { layer: h.menu, event: s.event, track: s.track.clone(), subtrack: Options::default().subtrack, resident: h.resident.clone() }));
+    let options = sel.as_ref().map(|s| {
+        let request = s.event.and_then(|e| h.menu.menu.career()?.season.rig_request(e).map(|(sub, rig)| (sub.to_ascii_lowercase(), rig.to_owned())));
+        let (subtrack, light_rig) = request.map_or((Options::default().subtrack, None), |(sub, rig)| (sub, Some(rig)));
+        let mut options = Options { level: s.track.clone(), car: s.car.clone(), race: true, subtrack, light_rig, ..Options::default() };
+        super::lap::tune(&mut options, &h.tune);
+        ss_sandbox::mode::options(&*h.resident, h.menu.menu.career(), s.event, options)
+    });
+    if let (Some(s), Some(o)) = (&sel, &options) {
+        PENDING.with(|p| *p.borrow_mut() = Some(Pending { layer: h.menu, event: s.event, track: s.track.clone(), subtrack: o.subtrack, resident: h.resident.clone() }));
     }
     let res = async {
         let sel = sel.ok_or("no selection")?;
@@ -253,8 +260,7 @@ async fn start_race(h: MenuHost) {
         let stream = BlobArk::open(find(&h.files, &format!("{}.stream.ark", sel.track))?)?;
         let t1 = now_ms();
         say("stage", &format!("race {} {}: tables {:.0} ms", sel.track, sel.car, t1 - t0));
-        let mut options = Options { level: sel.track, car: sel.car, race: true, ..Options::default() };
-        super::lap::tune(&mut options, &h.tune);
+        let options = options.ok_or("no selection")?;
         launch(h.renderer, [&*h.resident, &main, &statics, &stream], &options, h.rate, [t0, t1, t1]).await.map_err(|e| format!("{e:?}"))
     }
     .await;
