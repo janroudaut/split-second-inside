@@ -211,7 +211,7 @@ impl DisplayHost for LapHost {
         for _ in 0..ticks {
             let t = self.session.tick_with(&c, b);
             self.peak_mph = self.peak_mph.max(t.report.speed_mph);
-            self.audio.after_tick(&self.session, c.throttle); // audio
+            self.audio.after_tick(&self.session, self.session.sim.last_drive.throttle); // audio
             if self.career.is_some() {
                 if let Some(o) = self.session.sim.outcome() {
                     if let Some((mut layer, ev)) = self.career.take() {

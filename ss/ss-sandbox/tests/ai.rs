@@ -66,6 +66,20 @@ fn ai_off_adds_no_car_and_no_ai_state() {
 }
 
 #[test]
+fn the_applied_controls_are_the_pilots_not_the_keyboards() {
+    with_archives("downtown", |a| {
+        let o = Options { race: true, ai: Some(AiOptions { count: 1, drive_player: true, ..AiOptions::default() }), ..Options::default() };
+        let mut s = Sim::new(a, &o).unwrap();
+        let mut best = 0.0f32;
+        for _ in 0..60 * 12 {
+            s.tick_with(&Controls::default(), Default::default());
+            best = best.max(s.last_drive.throttle);
+        }
+        assert!(best > 0.5, "a driven player's tick records the pilot's throttle ({best}), whatever the keyboard held");
+    });
+}
+
+#[test]
 fn eight_cars_are_on_the_eight_slots_and_the_hud_counts_them() {
     with_archives("graveyard", |a| {
         let o = Options { level: "graveyard".into(), ai: Some(AiOptions::default()), ..Options::default() };

@@ -73,6 +73,10 @@ pub struct Mixer {
     voices: Vec<Option<Voice>>,
     sources: Vec<Source>,
     pub master: f32,
+    /// Samples whose level before the final clamp exceeded full scale, and the largest such level; both are read and reset by `take_clip_stats`.
+    clipped: u64,
+    peak: f32,
+    mono: Vec<f32>,
 }
 
 /// Constant-power pan; a stereo clip is rescaled so that a centred voice passes unchanged.
@@ -84,7 +88,7 @@ fn channel_gains(p: &VoiceParams, stereo: bool) -> [f32; 2] {
 
 impl Mixer {
     pub fn new(rate: u32) -> Self {
-        Mixer { rate, voices: Vec::new(), sources: Vec::new(), master: 1.0 }
+        Mixer { rate, voices: Vec::new(), sources: Vec::new(), master: 1.0, clipped: 0, peak: 0.0, mono: Vec::new() }
     }
 
     pub fn sample_rate(&self) -> u32 {
@@ -172,18 +176,27 @@ impl Mixer {
             }
         }
         if !self.sources.is_empty() {
-            let mut mono = vec![0.0; frames];
+            self.mono.clear();
+            self.mono.resize(frames, 0.0);
             for src in &mut self.sources {
-                src(&mut mono);
+                src(&mut self.mono);
             }
-            for (f, m) in mono.iter().enumerate() {
+            for (f, m) in self.mono.iter().enumerate() {
                 out[f * 2] += m;
                 out[f * 2 + 1] += m;
             }
         }
         for s in out.iter_mut() {
-            *s = (*s * self.master).clamp(-1.0, 1.0);
+            let v = *s * self.master;
+            self.peak = self.peak.max(v.abs());
+            self.clipped += u64::from(v.abs() > 1.0);
+            *s = v.clamp(-1.0, 1.0);
         }
+    }
+
+    /// `(samples beyond full scale before the clamp, largest pre-clamp magnitude)` since the last call.
+    pub fn take_clip_stats(&mut self) -> (u64, f32) {
+        (std::mem::take(&mut self.clipped), std::mem::take(&mut self.peak))
     }
 }
 
@@ -225,5 +238,16 @@ mod tests {
         let (s, e) = c.loop_frames.unwrap();
         assert_eq!(e + 1, 3600);
         assert!((c.data[e] - c.data[s]).abs() < 0.2);
+    }
+
+    #[test]
+    fn counts_what_the_clamp_cuts() {
+        let mut m = Mixer::new(100);
+        m.add_source(Box::new(|b: &mut [f32]| b.fill(1.5)));
+        let mut out = [0.0; 8];
+        m.render(&mut out);
+        assert!(out.iter().all(|&x| x == 1.0));
+        assert_eq!(m.take_clip_stats(), (8, 1.5));
+        assert_eq!(m.take_clip_stats(), (0, 0.0));
     }
 }

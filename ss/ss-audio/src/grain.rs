@@ -691,10 +691,11 @@ impl GrainEngine {
         self.rpm_cur
     }
 
-    /// [`GrainEngine::render`] with the targets of the last [`GrainEngine::drive`].
+    /// [`GrainEngine::render`] with the targets of the last [`GrainEngine::drive`]; silent until the first one (the device callback can run before the first state frame).
     pub fn render_driven(&mut self, out: &mut [f32]) {
-        let (rpm, load) = self.driven.unwrap_or((0.0, 0.0));
-        self.render(rpm, load, out);
+        if let Some((rpm, load)) = self.driven {
+            self.render(rpm, load, out);
+        }
     }
 
     /// `rpm` in 0..1 from idle to the limiter, `load` in 0..1; both are the targets of the updates that fall inside this

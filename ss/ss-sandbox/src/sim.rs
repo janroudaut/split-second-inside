@@ -75,6 +75,8 @@ pub struct Sim {
     pub rest: Option<ss_powerplay::rest::Rest>,
     buttons: Buttons,
     last_report: Report,
+    /// The controls the car was driven with on the last tick: the keyboard's, or the pilot's, the launch's or none.
+    pub last_drive: Controls,
 }
 
 impl Sim {
@@ -115,7 +117,7 @@ impl Sim {
             (Some(ao), Some(t)) => Some(Ai::new(a, ao, lv, o.subtrack, o.laps, o.slot, &o.car, &car.spec, t, &mut level.world)?),
             _ => None,
         };
-        Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, finished_at: None, rewind: CarRewind::default(), rest, buttons: Buttons::default(), last_report: Report::default() })
+        Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, finished_at: None, rewind: CarRewind::default(), rest, buttons: Buttons::default(), last_report: Report::default(), last_drive: Controls::default() })
     }
 
     /// Puts the animated systems of the powerplays (all, or those whose name contains `only`) in the world at the first pose of their clips, with their
@@ -164,6 +166,7 @@ impl Sim {
             Some(ai) if ai.player.is_some() => ai.player_controls(&self.level.world, &self.car, self.ticks, player.1).unwrap_or(*c),
             _ => *c,
         };
+        self.last_drive = drive;
         let started = launching || self.race.as_ref().is_some_and(|r| r.phase != crate::race::Phase::Countdown);
         let tick = self.ticks;
         let step = self.rewind.substep(&mut self.level.world, &mut self.car, |w, car| {
