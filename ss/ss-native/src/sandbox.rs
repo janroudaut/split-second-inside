@@ -368,18 +368,7 @@ fn menu_shots(args: &Args, dir: &Path, pref: &Pref) -> Result<(), String> {
     });
     let view = out.create_view(&Default::default());
     let keys = args.menu_keys.clone().unwrap_or_default();
-    let mut steps: Vec<Option<Key>> = vec![None];
-    for k in keys.split(',').filter(|k| !k.is_empty()) {
-        steps.push(Some(match k {
-            "up" => Key::Up,
-            "down" => Key::Down,
-            "left" => Key::Left,
-            "right" => Key::Right,
-            "enter" => Key::Accept,
-            "esc" => Key::Back,
-            other => return Err(format!("--menu-keys: unknown key {other}")),
-        }));
-    }
+    let steps: Vec<Option<Key>> = std::iter::once(None).chain(menu_key_list(&keys)?.into_iter().map(Some)).collect();
     let t0 = std::time::Instant::now();
     for (n, k) in steps.iter().enumerate() {
         if let Some(k) = k {
@@ -441,4 +430,21 @@ fn offscreen_png(args: &Args, frames: u32, pref: &Pref) -> Result<(), String> {
         println!("{}: tick {}, {:.1} % lit, mean change {:.2}", p.display(), shot.tick, shot.lit * 100.0, shot.change);
     }
     Ok(())
+}
+
+/// `up,down,left,right,enter,esc` as menu keys.
+pub fn menu_key_list(keys: &str) -> Result<std::collections::VecDeque<ss_frontend::flow::Key>, String> {
+    use ss_frontend::flow::Key;
+    keys.split(',')
+        .filter(|k| !k.is_empty())
+        .map(|k| match k {
+            "up" => Ok(Key::Up),
+            "down" => Ok(Key::Down),
+            "left" => Ok(Key::Left),
+            "right" => Ok(Key::Right),
+            "enter" => Ok(Key::Accept),
+            "esc" => Ok(Key::Back),
+            other => Err(format!("--menu-keys: unknown key {other}")),
+        })
+        .collect()
 }

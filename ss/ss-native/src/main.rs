@@ -44,6 +44,8 @@ struct Game {
     visual: ss_sandbox::visual::Visual,
     letterbox: ss_sandbox::letterbox::Letterbox,
     view: u32,
+    /// Ticks since the race was built, the clock of `--script` in the window.
+    ticks: u64,
     #[cfg(all(windows, feature = "audio"))]
     audio: Option<audio::NativeAudio>,
 }
@@ -73,7 +75,13 @@ struct Host {
     state: InputState,
     ticks: u64,
     pad_debug: Option<Instant>,
+    /// `--menu-keys` in the window: one key every `MENU_KEY_TICKS` ticks, as if typed.
+    menu_keys: std::collections::VecDeque<ss_frontend::flow::Key>,
+    /// `--script` in the window replaces the keyboard's controls.
+    script: Option<ss_sandbox::replay::Script>,
 }
+
+const MENU_KEY_TICKS: u64 = 45;
 
 impl DisplayHost for Host {
     fn sleep_ms(&mut self, _: u32) {}
@@ -104,8 +112,14 @@ impl DisplayHost for Host {
     }
 
     fn update(&mut self, ticks: u32) {
+        let before = self.ticks;
         self.ticks += u64::from(ticks);
         if let Some(m) = &mut self.menu {
+            if self.ticks / MENU_KEY_TICKS > before / MENU_KEY_TICKS {
+                if let Some(k) = self.menu_keys.pop_front() {
+                    m.menu.key(k);
+                }
+            }
             m.menu.update(f64::from(ticks) / 60.0);
             #[cfg(all(windows, feature = "audio"))]
             {
@@ -139,10 +153,14 @@ impl DisplayHost for Host {
         self.router.synthesize(&mut self.input);
         self.state = self.input.poll();
         if let Some(g) = &mut self.game {
-            let c = ss_sandbox::input::controls(&self.state);
+            let mut c = ss_sandbox::input::controls(&self.state);
             let b = ss_sandbox::input::buttons(&self.state);
             g.session.camera_button(ss_sandbox::input::camera_button(&self.state));
             for _ in 0..ticks {
+                if let Some(sc) = &self.script {
+                    c = sc.at(g.ticks);
+                }
+                g.ticks += 1;
                 g.session.tick_with(&c, b);
                 if self.career.is_some() {
                     if let Some(o) = g.session.sim.outcome() {
@@ -162,7 +180,7 @@ impl DisplayHost for Host {
                 }
                 #[cfg(all(windows, feature = "audio"))]
                 if let Some(a) = &mut g.audio {
-                    a.tick(&g.session, c.throttle, g.visual.powerplay.as_mut().map(|l| std::mem::take(&mut l.audio)).unwrap_or_default());
+                    a.tick(&g.session, g.session.sim.last_drive.throttle, g.visual.powerplay.as_mut().map(|l| std::mem::take(&mut l.audio)).unwrap_or_default());
                 }
             }
             if let (Some(last), Some(t)) = (&mut self.pad_debug, &g.session.last) {
@@ -275,7 +293,7 @@ fn load_game(sb: &sandbox::Args, renderer: &Renderer, options: &ss_sandbox::Opti
             println!("{l}");
         }
     }
-    Ok(Game { session, visual, letterbox: ss_sandbox::letterbox::Letterbox::new(renderer.device(), renderer.format()), view: sb.view.unwrap_or(0), #[cfg(all(windows, feature = "audio"))] audio })
+    Ok(Game { session, visual, letterbox: ss_sandbox::letterbox::Letterbox::new(renderer.device(), renderer.format()), view: sb.view.unwrap_or(0), ticks: 0, #[cfg(all(windows, feature = "audio"))] audio })
 }
 
 /// The settings file: `SS_CONFIG` or the user's config folder (`ss_settings::storage`); never the original game's folders.
@@ -432,10 +450,14 @@ impl ApplicationHandler for App {
         if game.is_some() {
             input.push(PadEvent::Connected(KEYBOARD_PAD));
         }
+        let menu_keys = sandbox::menu_key_list(self.sandbox.menu_keys.as_deref().unwrap_or_default()).unwrap_or_else(|e| {
+            eprintln!("{e}");
+            Default::default()
+        });
         let router = std::mem::replace(&mut self.router, pads::PadRouter::new(Default::default()));
         #[cfg(all(windows, feature = "audio"))]
         let menu_audio = if menu.is_some() { self.sandbox.game_dir().ok().and_then(|d| self.sandbox.resident().ok().and_then(|r| audio::NativeAudio::open(&d, "downtown", 1, None, Some(ss_sandbox::audio::event_bank(&r)), &[]).map_err(|e| eprintln!("no menu sound: {e}")).ok())).map(|mut a| { a.menu_only(); a }) } else { None };
-        self.host = Some(Host { game, menu, #[cfg(all(windows, feature = "audio"))] menu_audio, resident: resident_ark, frame_at: Instant::now(), career: None, router, env, sandbox: self.sandbox.clone(), renderer, gilrs, input, state: InputState::default(), ticks: 0, pad_debug: self.sandbox.pad_debug.then(Instant::now) });
+        self.host = Some(Host { game, menu, #[cfg(all(windows, feature = "audio"))] menu_audio, resident: resident_ark, frame_at: Instant::now(), career: None, router, env, sandbox: self.sandbox.clone(), renderer, gilrs, input, state: InputState::default(), ticks: 0, pad_debug: self.sandbox.pad_debug.then(Instant::now), menu_keys, script: self.sandbox.script.as_deref().and_then(|t| ss_sandbox::replay::Script::parse(t).map_err(|e| eprintln!("{e}")).ok()) });
         self.t0 = Instant::now();
         window.request_redraw();
         self.window = Some(window);

@@ -1,0 +1,7 @@
+scenario	seconds	callbacks	frames_over_clock	mix_us_mean	mix_us_max	mix_ms_p99	deadline_misses	late_callbacks	stream_errors	gap_ms_max	latency_ms_mean	latency_ms_max	peak_pre_clamp	samples_cut	capture_full_scale_samples	rms_db_active_mean	rms_db_active_max	dc_offset	events	near_line_ratio_median	near_line_error_pct
+atest	12.11	1205	0.996	38.0	777.4	0.188	0	0	0	12.6	31.5	31.8	1.195	36	36	-19.4	-14.9	0.0	2		
+menu	36.97	3692	0.999	10.6	201.9	0.057	0	0	0	16.1	31.6	31.9	0.843	0	0	-25.8	-10.0	-0.0003	9		
+race	64.79	6473	0.999	171.2	3304.0	1.438	0	0	0	14.2	31.4	31.8	1.708	1666	1666	-14.3	-9.7	-0.0228	1	3.9	5.7
+ai	62.42	6237	0.999	163.0	4026.4	1.28	0	0	0	14.9	31.5	31.8	1.795	4663	4663	-13.5	-7.7	-0.0353	1	3.5	6.1
+coll	53.04	5295	0.999	158.5	3180.3	1.354	0	0	0	15.6	31.4	31.8	1.919	6749	6749	-13.2	-8.6	-0.0156	13	5.0	6.8
+eng	51.93	5186	0.999	70.0	3558.3	0.812	0	0	0	16.0	31.5	31.8	1.363	693	693	-16.2	-10.7	-0.0225	13	7.3	5.4
