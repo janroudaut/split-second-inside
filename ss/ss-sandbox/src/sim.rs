@@ -34,11 +34,14 @@ pub struct Options {
     pub flying_start: bool,
     /// Camera of the player's car at the start (`--camera chase|bumper|bonnet`); the button cycles chase and bumper.
     pub camera: ss_camera::camera_set::PlayerCameraKind,
+    /// Season `GameMode` name (docs/51): `Elimination` with `ai` runs the time-based elimination of its setup file and replaces the lap finish. Other names, and `None`,
+    /// change nothing.
+    pub game_mode: Option<String>,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { level: "downtown".into(), subtrack: 'a', light_rig: None, car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, flying_start: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase }
+        Options { level: "downtown".into(), subtrack: 'a', light_rig: None, car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, flying_start: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase, game_mode: None }
     }
 }
 
@@ -68,6 +71,8 @@ pub struct Sim {
     pub track: Option<Track>,
     pub race: Option<Race>,
     pub ai: Option<Ai>,
+    /// The elimination rules of the game mode (`Options::game_mode`), fed with the distances of the eight racers while the race runs.
+    pub elimination: Option<ss_modes::Session>,
     /// Tick at which the player's race ended.
     pub finished_at: Option<u64>,
     pub rewind: CarRewind,
@@ -112,12 +117,17 @@ impl Sim {
         let ahead = std::env::var("SS_SPAWN_AHEAD").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0);
         let origin = v3(p[0] + r[0][0] * ahead, p[1] + r[0][1] * ahead, p[2] + r[0][2] * ahead);
         let car = Car::spawn(&mut level.world, spec, origin, q);
-        let (track, race) = if o.race || o.ai.is_some() { (Some(Track::load(a, lv, o.subtrack)?), Some(if o.flying_start { Race::flying(o.laps) } else { Race::new(o.laps) })) } else { (None, None) };
-        let ai = match (&o.ai, &track) {
-            (Some(ao), Some(t)) => Some(Ai::new(a, ao, lv, o.subtrack, o.laps, o.slot, &o.car, &car.spec, t, &mut level.world)?),
+        let elimination = match (&o.game_mode, &o.ai) {
+            (Some(m), Some(ao)) => entry(a.resident, &ss_modes::setup::file_of(m)).and_then(|b| ss_modes::Session::new(&ss_modes::Setup::parse(&String::from_utf8_lossy(&b)), ao.count + 1)),
             _ => None,
         };
-        Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, finished_at: None, rewind: CarRewind::default(), rest, buttons: Buttons::default(), last_report: Report::default(), last_drive: Controls::default() })
+        let laps = if elimination.is_some() { u32::MAX } else { o.laps };
+        let (track, race) = if o.race || o.ai.is_some() { (Some(Track::load(a, lv, o.subtrack)?), Some(if o.flying_start { Race::flying(laps) } else { Race::new(laps) })) } else { (None, None) };
+        let ai = match (&o.ai, &track) {
+            (Some(ao), Some(t)) => Some(Ai::new(a, ao, lv, o.subtrack, laps, o.slot, &o.car, &car.spec, t, &mut level.world)?),
+            _ => None,
+        };
+        Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, elimination, finished_at: None, rewind: CarRewind::default(), rest, buttons: Buttons::default(), last_report: Report::default(), last_drive: Controls::default() })
     }
 
     /// Puts the animated systems of the powerplays in the world at the first pose of their clips, with their bodies (docs/46 section 6): those whose name contains
@@ -192,6 +202,12 @@ impl Sim {
                 self.finished_at = Some(self.ticks);
             }
         }
+        if let (Some(mode), Some(race), Some(track), Some(ai)) = (&mut self.elimination, &self.race, &self.track, &self.ai) {
+            if race.phase == crate::race::Phase::Racing && !step.replaying {
+                let distance: Vec<f32> = std::iter::once(race.distance(track)).chain(ai.cars.iter().map(|c| c.race.distance(track))).collect();
+                mode.update(FIXED_DT, &distance);
+            }
+        }
         let q = self.level.world.body(self.car.body).tf.rot;
         Tick { origin, rot: [q.x, q.y, q.z, q.w], report: self.last_report.clone(), teleported, replaying: step.replaying }
     }
@@ -212,6 +228,9 @@ impl Sim {
     /// fixed at the finish tick, the AI cars behind it follow in the standings at the time of the call. The scoring modes and the episode counters
     /// other than the time have no source in the sandbox: no score, zero counters.
     pub fn outcome(&self) -> Option<ss_career::Outcome> {
+        if let Some(mode) = &self.elimination {
+            return mode.finished(0).then(|| mode.outcome());
+        }
         let (race, track) = (self.race.as_ref()?, self.track.as_ref()?);
         self.finished_at?;
         let order = match &self.ai {
@@ -224,6 +243,9 @@ impl Sim {
     /// HUD data of the race (`None` without one); the place counts the AI cars when there are any.
     pub fn hud(&self) -> Option<Hud> {
         let (race, track) = (self.race.as_ref()?, self.track.as_ref()?);
+        if let Some(mode) = &self.elimination {
+            return Some(race.hud(mode.racers() - 1, mode.order().iter().position(|&r| r == 0)? as u32 + 1));
+        }
         let Some(ai) = &self.ai else { return Some(race.hud(0, race.place(track, &[]))) };
         let place = ai.standings(track, (self.finished_at, race.distance(track))).iter().position(|s| s.racer == 0)? as u32 + 1;
         Some(race.hud(ai.cars.len(), place))

@@ -1964,6 +1964,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ss-modes"
+version = "0.1.0"
+dependencies = [
+ "ss-career",
+]
+
+[[package]]
 name = "ss-native"
 version = "0.1.0"
 dependencies = [
@@ -2049,6 +2056,7 @@ dependencies = [
  "ss-hud",
  "ss-level",
  "ss-materials",
+ "ss-modes",
  "ss-particles",
  "ss-physics",
  "ss-powerplay",

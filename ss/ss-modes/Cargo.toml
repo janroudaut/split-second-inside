@@ -1,0 +1,7 @@
+[package]
+name = "ss-modes"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ss-career = { path = "../ss-career" }
