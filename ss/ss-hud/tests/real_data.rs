@@ -148,3 +148,47 @@ fn the_power_bar_ring_draws_segments() {
     );
     assert!(lit > 1000);
 }
+
+fn texts(m: &ss_hud::Movie) -> Vec<String> {
+    m.vm.render_nodes().into_iter().filter_map(|n| if let NodeKind::Text { text, .. } = n.kind { Some(text) } else { None }).filter(|t| !t.is_empty()).collect()
+}
+
+#[test]
+fn the_elimination_layout_hides_the_lap_and_the_countdown_shows_the_whole_seconds() {
+    let Some(d) = dir() else { return };
+    let lib = FontLib::new(&load(&d, "_unnamed/48533c4e.gfx"));
+    let mut h = HudMovies::new(&load(&d, "ui/hud/dialsinfo.gfx"), &load(&d, "ui/hud/dialspower.gfx"), &load(&d, "ui/hud/hud.gfx"), &lib, Labels::french(), ss_hud::feed::CHASE_ELIMINATION);
+    h.attach_overlay(&load(&d, "ui/hud/timeroverlay.gfx"), &lib);
+    for r in [-1.0, 25.3, 25.2, 9.5] {
+        h.set_countdown("ELIMINATION IN", r);
+        h.update(&race(), 1.0 / 30.0);
+    }
+    for _ in 0..90 {
+        h.update(&race(), 1.0 / 30.0);
+    }
+    let info = texts(&h.info);
+    assert!(!info.iter().any(|t| t == "TR"), "no lap label: {info:?}");
+    assert!(info.iter().any(|t| t == "8"), "the position stays: {info:?}");
+    let top = h.overlay_texts();
+    assert!(top.iter().any(|t| t == "10"), "ceil(9.5) is shown: {top:?}");
+    let mut g = HudMovies::new(&load(&d, "ui/hud/dialsinfo.gfx"), &load(&d, "ui/hud/dialspower.gfx"), &load(&d, "ui/hud/hud.gfx"), &lib, Labels::french(), ss_hud::feed::CHASE_ELIMINATION);
+    g.attach_overlay(&load(&d, "ui/hud/timeroverlay.gfx"), &lib);
+    g.set_countdown("ELIMINATION IN", 25.3);
+    g.update(&race(), 1.0 / 30.0);
+    assert!(g.overlay_texts().iter().any(|t| t == "26"), "ceil(25.3) comes from the call, the movie's own texts do not hold it: {:?}", g.overlay_texts());
+    println!("FIG hud.countdown_texts={top:?}");
+}
+
+#[test]
+fn the_time_trial_layout_shows_the_target_time_and_no_power_bar() {
+    let Some(d) = dir() else { return };
+    let lib = FontLib::new(&load(&d, "_unnamed/48533c4e.gfx"));
+    let mut h = HudMovies::new(&load(&d, "ui/hud/dialsinfo.gfx"), &load(&d, "ui/hud/dialspower.gfx"), &load(&d, "ui/hud/hud.gfx"), &lib, Labels::french(), ss_hud::feed::CHASE_TIME_TRIAL);
+    h.set_target_time("01:54.00");
+    for _ in 0..90 {
+        h.update(&race(), 1.0 / 30.0);
+    }
+    let info = texts(&h.info);
+    assert!(info.iter().any(|t| t == "01:54.00"), "{info:?}");
+    assert!(!info.iter().any(|t| t == "TR"));
+}

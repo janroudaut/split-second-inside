@@ -83,8 +83,8 @@ impl DisplayHost for Host<'_> {
     }
     fn render(&mut self, alpha: f32) {
         self.frame += 1;
-        if let (Some(h), Some(d)) = (&mut self.hud, self.session.sim.hud()) {
-            h.update(&d, 1.0 / f64::from(self.cfg.hz));
+        if let Some(h) = &mut self.hud {
+            h.update_sim(&self.session.sim, 1.0 / f64::from(self.cfg.hz));
         }
         if self.bench {
             let (cam, car) = self.session.frame(alpha);
@@ -151,7 +151,7 @@ pub async fn run_with(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'
         view_formats: &[],
     });
     let stats = visual.stats.clone();
-    let hud = if cfg.hud { Some(crate::hud::HudLayer::new(device, format, a.resident, ss_hud::feed::Labels::french())?) } else { None };
+    let hud = if cfg.hud { Some(crate::hud::HudLayer::for_mode(device, format, a.resident, ss_hud::feed::Labels::french(), o.game_mode.as_deref(), ss_frontend::screens::Language::French)?) } else { None };
     let letterbox = crate::letterbox::Letterbox::new(device, format);
     let mut host = Host { device, queue, session, visual, target, script, cfg, hud, letterbox, pp_view, frame: 0, prev: None, bench: std::env::var_os("SS_BENCH").is_some(), shots: Vec::new() };
     let mut lp = DisplayLoop::new(cfg.rate);

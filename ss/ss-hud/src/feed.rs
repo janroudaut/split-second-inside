@@ -94,6 +94,23 @@ pub const CHASE_QUICKRACE: Layout = Layout {
     position: (0.1375, 0.5),
     lap: (0.6914063, 0.5),
     action: (0.25, 0.533594),
+    show_lap: true,
+    target_time: None,
+    power_bar: true,
+};
+
+/// `GameModeHUDs/elimination.params`, Chase: the lap element is off (docs/51 section 4); the countdown and target-position elements are off in every section of the file.
+pub const CHASE_ELIMINATION: Layout = Layout { show_lap: false, ..CHASE_QUICKRACE };
+
+/// `GameModeHUDs/timetrial.params`, Chase: no lap, no power bar, the target time on. Its `Enable Timer Element` is on too, but the clips that element drives are not in
+/// `dialsinfo.gfx` (docs/51 section 4), so it draws nothing and is not fed.
+pub const CHASE_TIME_TRIAL: Layout = Layout {
+    position: (0.0968749, 0.5117188),
+    lap: (0.6523438, 0.5),
+    action: (0.25, 0.553906),
+    show_lap: false,
+    target_time: Some((0.7101563, 0.5515625)),
+    power_bar: false,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -101,6 +118,11 @@ pub struct Layout {
     pub position: (f64, f64),
     pub lap: (f64, f64),
     pub action: (f64, f64),
+    pub show_lap: bool,
+    /// `Enable Target Time Element` and its position.
+    pub target_time: Option<(f64, f64)>,
+    /// `Power Bar Turned On`.
+    pub power_bar: bool,
 }
 
 pub struct HudMovies {
@@ -110,7 +132,21 @@ pub struct HudMovies {
     labels: Labels,
     last: RaceHud,
     started: bool,
+    target: Option<String>,
+    overlay: Option<Overlay>,
 }
+
+/// `timeroverlay.gfx` and the exe's feed of the Elimination countdown (`0x4c5760`, `0x55ca60`, docs/51 section 4): the label once, the whole seconds when they
+/// change, the count animation from `COUNT_ANIMATION_S` down.
+struct Overlay {
+    movie: Movie,
+    started: bool,
+    last: Option<i32>,
+    counting: bool,
+}
+
+/// `[element + 0x4c4]` set to 10 by the constructor `0x55bd20`.
+pub const COUNT_ANIMATION_S: i32 = 10;
 
 fn call(m: &mut Movie, name: &str, args: &[Arg]) {
     let _ = m.vm.invoke(name, args);
@@ -132,6 +168,8 @@ impl HudMovies {
             labels,
             last: RaceHud::default(),
             started: false,
+            target: None,
+            overlay: None,
         };
         h.start(layout);
         h
@@ -139,7 +177,8 @@ impl HudMovies {
 
     /// Binds the external images of the three movies through `lookup(stem)`; returns how many bitmaps are bound.
     pub fn attach_bitmaps(&mut self, mut lookup: impl FnMut(&str) -> Option<crate::Image>) -> usize {
-        [&mut self.info, &mut self.power, &mut self.message].into_iter().map(|m| m.attach_bitmaps(&mut lookup)).sum()
+        let timer = self.overlay.as_mut().map(|o| &mut o.movie);
+        [Some(&mut self.info), Some(&mut self.power), Some(&mut self.message), timer].into_iter().flatten().map(|m| m.attach_bitmaps(&mut lookup)).sum()
     }
 
     fn start(&mut self, l: Layout) {
@@ -166,22 +205,88 @@ impl HudMovies {
             "SetActionPositionOverride",
             &[Arg::Num(l.action.0), Arg::Num(l.action.1)],
         );
+        if let Some((x, y)) = l.target_time {
+            call(i, "SetTargetTimePositionOverride", &[Arg::Num(x), Arg::Num(y)]);
+            call(i, "TimerTargetShow", &[]);
+        }
         call(i, "InfoBarShow", &[]);
         call(i, "PositionShow", &[]);
-        call(i, "LapShow", &[]);
-        call(p, "PowerBarShow", &[]);
+        call(i, if l.show_lap { "LapShow" } else { "LapHide" }, &[]);
+        if l.power_bar {
+            call(p, "PowerBarShow", &[]);
+        }
         for f in MSG_INIT {
             call(&mut self.message, f, &[]);
         }
         self.message
             .vm
             .set_path("theMessage._visible", &Arg::Bool(false));
-        call(p, "ChaseCamPowerBarShow", &[]);
+        if l.power_bar {
+            call(p, "ChaseCamPowerBarShow", &[]);
+        }
         let lap = self.labels.lap.clone();
         i.vm.set_path(
             "Dials_Info.lapcounter.laps_txt.laps_divider_txt.text",
             &Arg::Str(lap),
         );
+    }
+
+    /// Translates the `TEXT_...` placeholders the three movies carry as static text (the engine's translator, docs/43 section 3).
+    pub fn set_localizer(&mut self, f: std::rc::Rc<dyn Fn(&str) -> Option<String>>) {
+        let timer = self.overlay.as_mut().map(|o| &mut o.movie);
+        for m in [Some(&mut self.info), Some(&mut self.power), Some(&mut self.message), timer].into_iter().flatten() {
+            let f = f.clone();
+            m.set_localizer(move |k| f(k));
+        }
+    }
+
+    /// Loads `timeroverlay.gfx` for [`HudMovies::set_countdown`]: minutes and milliseconds off (`0x55c420`, `0x55c480`), the overlay hidden until a value comes.
+    pub fn attach_overlay(&mut self, gfx: &GfxFile, lib: &FontLib) {
+        let mut movie = Movie::new(gfx, lib);
+        call(&mut movie, "SetMinutesEnabled", &[Arg::Bool(false)]);
+        call(&mut movie, "SetMillisecondsEnabled", &[Arg::Bool(false)]);
+        call(&mut movie, "HideRaceEnds", &[]);
+        self.overlay = Some(Overlay { movie, started: false, last: None, counting: false });
+    }
+
+    /// Texts the countdown overlay currently holds, for tests.
+    pub fn overlay_texts(&self) -> Vec<String> {
+        let Some(o) = &self.overlay else { return Vec::new() };
+        o.movie.vm.render_nodes().into_iter().filter_map(|n| if let ss_gfx_vm::NodeKind::Text { text, .. } = n.kind { Some(text) } else { None }).filter(|t| !t.is_empty()).collect()
+    }
+
+    /// The Elimination countdown: `remaining` is the window's seconds left, `label` the text of `TEXT_ELIMINATION_IN`. Nothing is sent while `ceil(remaining)` is -1
+    /// (no window yet, `0xba0d54`).
+    pub fn set_countdown(&mut self, label: &str, remaining: f32) {
+        let Some(o) = &mut self.overlay else { return };
+        let sec = remaining.ceil() as i32;
+        if sec == -1 || o.last == Some(sec) {
+            return;
+        }
+        if !o.started {
+            o.started = true;
+            call(&mut o.movie, "ShowRaceEnds", &[]);
+            call(&mut o.movie, "SetTimerString", &[Arg::Str(label.into())]);
+        }
+        let counting = sec <= COUNT_ANIMATION_S;
+        if counting != o.counting {
+            o.counting = counting;
+            if counting {
+                call(&mut o.movie, "PlayElimCountAnimation", &[]);
+            } else {
+                call(&mut o.movie, "EnableFlashAnimation", &[Arg::Bool(false)]);
+            }
+        }
+        o.last = Some(sec);
+        call(&mut o.movie, "SetRaceEndsSec", &[Arg::Num(f64::from(sec))]);
+    }
+
+    /// `SetTargetTime` of the time-trial target element (`mc_timeTrialTarget`).
+    pub fn set_target_time(&mut self, text: &str) {
+        if self.target.as_deref() != Some(text) {
+            call(&mut self.info, "SetTargetTime", &[Arg::Str(text.into())]);
+            self.target = Some(text.into());
+        }
     }
 
     /// Pushes the changes since the last call into the movies, then advances them by `dt` seconds.
@@ -249,6 +354,9 @@ impl HudMovies {
         self.info.advance(dt);
         self.power.advance(dt);
         self.message.advance(dt);
+        if let Some(o) = &mut self.overlay {
+            o.movie.advance(dt);
+        }
     }
 
     /// Draws the three movies. `info_view` maps infobar movie pixels to canvas pixels, `power_view` the power bar's, `message_view` the 2D messages'.
@@ -262,9 +370,13 @@ impl HudMovies {
     ) -> Stats {
         let mut s = self.info.render(canvas, info_view, opt);
         for st in [
-            self.power.render(canvas, power_view, opt),
-            self.message.render(canvas, message_view, opt),
-        ] {
+            Some(self.power.render(canvas, power_view, opt)),
+            Some(self.message.render(canvas, message_view, opt)),
+            self.overlay.as_ref().map(|o| o.movie.render(canvas, message_view, opt)),
+        ]
+        .into_iter()
+        .flatten()
+        {
             s.bitmap_fills += st.bitmap_fills;
             s.missing_glyphs += st.missing_glyphs;
             s.nodes += st.nodes;
