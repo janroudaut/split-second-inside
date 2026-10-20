@@ -124,6 +124,14 @@ fn models_over_all_archives() {
             t.add(dk, m.draws.len() as u64);
             t.add(mk, ms.len() as u64);
             t.add(gk, ms.iter().filter(|x| x.score > 0.95).count() as u64);
+            for x in ms.iter().filter(|x| m.draws[x.draw].wide()) {
+                t.add("wide_meshes", 1);
+                t.add("wide_good", u64::from(x.score > 0.95));
+                t.add("wide_triangles_not_fanned", u64::from(x.indices.chunks_exact(3).filter(|t| t[1] == 0).count() * 10 < x.indices.len() / 3));
+            }
+            t.add("big_not_wide", m.draws.iter().filter(|d| d.count > 0xFFFF && !d.wide()).count() as u64);
+            t.add("wide_bound", m.nodes.iter().filter(|n| n.buffer.is_some() && n.draw.is_some_and(|d| m.draws[d].wide())).count() as u64);
+            t.add("wide_draws", m.draws.iter().filter(|d| d.wide()).count() as u64);
             if !is_b && !resident_ext && !m.bounds.is_empty() && !m.nodes.is_empty() && !ms.is_empty() {
                 let (mut lo, mut hi) = ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]);
                 for x in &ms {
@@ -183,13 +191,19 @@ fn models_over_all_archives() {
     // the 55 external models of resident find their .bin in resident itself (docs/17 section 6.2)
     assert_eq!((t.get("R_external"), t.get("R_ext_bin"), t.get("R_ext_hdr_ok"), t.get("R_ext_size_ok"), t.get("ext_missing")), (55, 55, 55, 55, 0));
     assert_eq!(t.get("B_good"), 4_337);
+    // bit 1 of the draw offset marks 32-bit indices (V29): 87 draws, all above 65,535 indices, and no 16-bit draw has that bit; each one bound to a node gives a mesh, none a fan to vertex 0
+    let wide = t.get("wide_draws");
+    assert_eq!(wide, 87);
+    assert_eq!(t.get("big_not_wide"), 0);
+    assert_eq!(t.get("wide_meshes"), t.get("wide_bound"));
+    assert_eq!(t.get("wide_triangles_not_fanned"), t.get("wide_meshes"));
     // docs/17: the union of the meshes matches the header box for 11,021 of 11,265 models (+11 / +11 for the odd files)
-    assert_eq!((t.get("union_models"), t.get("union_ok")), (11_276, 11_032));
+    assert_eq!((t.get("union_models"), t.get("union_ok")), (11_276, 11_035));
     assert_eq!(t.get("B_footer_ok"), 965);
     assert_eq!(t.get("A_footer_int_ok"), 7_111);
     assert_eq!((t.get("A_nodes"), t.get("A_draw_eq_node")), (299_537, 299_338));
-    assert_eq!((t.get("A_draws_decoded"), t.get("A_meshes"), t.get("A_good")), (298_593, 298_477, 297_222));
-    assert_eq!((t.get("B_draws"), t.get("B_meshes")), (6_067, 6_066));
+    assert_eq!((t.get("A_draws_decoded"), t.get("A_meshes"), t.get("A_good")), (298_593, 298_503, 297_248));
+    assert_eq!((t.get("B_draws"), t.get("B_meshes")), (6_067, 6_067));
     assert_eq!((t.get("B_groups"), t.get("B_sizes_ok")), (1_907, 1_907));
     let rows = t.get("B_rows");
     assert_eq!(rows - t.get("B_pos_eq"), 376);

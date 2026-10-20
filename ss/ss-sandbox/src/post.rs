@@ -23,6 +23,9 @@ pub struct Post {
     skip: Vec<String>,
 }
 
+/// Group prefix of the front-end's post-process database (`0x4535c0`, `0x48ba40`).
+pub const FRONTEND_DB: &str = "UI/Frontend/PostProcessingDatabase";
+
 /// The names of the 36 slots of the exe's state table (`0xd6fcb8`, 0x4c bytes each), in table order: the order of the static initialisers.
 pub const SLOTS: [&str; 36] = [
     "Crash",
@@ -225,6 +228,7 @@ pub struct State<'a> {
 /// The states in force over the level's settings, in the order the exe applies them (`0x48e680`: from the last table slot down to the first), with
 /// the factor each one is blended in by (`0x54ffa0`).
 struct Src<'a> {
+    prefix: &'a str,
     base: &'a Params,
     db: Option<&'a Params>,
     states: Vec<(&'a str, f32)>,
@@ -235,7 +239,7 @@ impl Src<'_> {
     fn overwrites(&self, state: &str, overwrite: &str) -> bool {
         let Some(db) = self.db else { return false };
         !self.skip.iter().any(|k| overwrite.starts_with(k.as_str()))
-            && db.entries.iter().any(|e| e.group == format!("PostProcessDatabase/{state}") && e.name.ends_with(overwrite) && e.value == Value::Bool(true))
+            && db.entries.iter().any(|e| e.group == format!("{}/{state}", self.prefix) && e.name.ends_with(overwrite) && e.value == Value::Bool(true))
     }
 
     /// The level's value, blended towards each overwriting state by its factor (`0x54e5c0`: floats lerp).
@@ -245,7 +249,7 @@ impl Src<'_> {
             if !self.overwrites(s, overwrite) {
                 continue;
             }
-            if let Some(sv) = self.db.and_then(|db| get(db, &format!("PostProcessDatabase/{s}/{group}"), name)) {
+            if let Some(sv) = self.db.and_then(|db| get(db, &format!("{}/{s}/{group}", self.prefix), name)) {
                 v = Some(v.map_or(sv, |b| b + (sv - b) * f));
             }
         }
@@ -257,7 +261,7 @@ impl Src<'_> {
         let mut v = get(self.base, &format!("PostProcess/{group}"), name);
         for &(s, f) in &self.states {
             if f > 0.0 && self.overwrites(s, overwrite) {
-                if let Some(sv) = self.db.and_then(|db| get(db, &format!("PostProcessDatabase/{s}/{group}"), name)) {
+                if let Some(sv) = self.db.and_then(|db| get(db, &format!("{}/{s}/{group}", self.prefix), name)) {
                     v = Some(sv);
                 }
             }
@@ -286,7 +290,12 @@ pub fn params_of(base: &Params, state: Option<State>) -> Option<PostParams> {
 
 /// [`params_of`] with several states blended in; `states` lists them in the order they are applied.
 pub fn blended(base: &Params, db: Option<&Params>, states: &[(&str, f32)], skip: &[String]) -> Option<PostParams> {
-    let src = Src { base, db, states: states.to_vec(), skip };
+    blended_in("PostProcessDatabase", base, db, states, skip)
+}
+
+/// [`blended`] over a database whose groups are `<prefix>/<state>/<group>` (the front-end's is `UI/Frontend/PostProcessingDatabase`).
+pub fn blended_in(prefix: &str, base: &Params, db: Option<&Params>, states: &[(&str, f32)], skip: &[String]) -> Option<PostParams> {
+    let src = Src { prefix, base, db, states: states.to_vec(), skip };
     let t = |n: &str| src.get("SSToneMapper", TONE, n);
     let b = |n: &str| src.get("SSBloom", BLOOM, n);
     let (key, scale, speed) = (t("c; Exposure Key")?, t("e; Exposure Scale")?, t("d; Exposure Speed")?);
@@ -435,6 +444,15 @@ impl Post {
         self.params = p;
     }
 
+    /// The front-end's chain: `ui/frontend/params/postprocess.params` under one state of `postprocessdb.params` at full strength (no colour cube
+    /// ships with the front-end, so the grade keeps its gradient and vignette only).
+    pub fn frontend(device: &wgpu::Device, caps: Caps, base: Params, db: &Params, state: &str, size: (u32, u32)) -> Result<Post, String> {
+        let mut params = blended_in(FRONTEND_DB, &base, Some(db), &[(state, 1.0)], &[]).ok_or("front-end post-process file without tone mapper or bloom settings")?;
+        params.grade = params.grade.map(|g| Grade { input_blend: 0.0, ..g });
+        let rt = RenderTargets::new(device, caps, size.0, size.1).map_err(|e| e.0)?;
+        Ok(Post { chain: PostChain::new(device), rt, params, primed: false, base, db: None, machine: StateMachine::new(&parse(b"")), default_cube: None, state_cubes: Vec::new(), skip: Vec::new() })
+    }
+
     pub fn resize(&mut self, device: &wgpu::Device, size: (u32, u32)) {
         if let Ok(rt) = RenderTargets::new(device, self.rt.caps, size.0, size.1) {
             self.rt = rt;
@@ -511,6 +529,17 @@ mod tests {
         let off = weights("Area Of Effect", 0.0);
         let first = factor(&mut m, 2, 1.0 / 60.0, &off);
         assert!((first - (at - 1.0 / 30.0)).abs() < 0.05, "the fade-out starts at the factor reached: {first} from {at}");
+    }
+
+    #[test]
+    fn the_frontend_state_overwrites_tone_and_bloom_under_its_own_prefix() {
+        let base = parse(b"/PostProcess/SSToneMapper:\n\t'c; Exposure Key' = 0.25 (0.0, 5.0);\n\t'e; Exposure Scale' = 1.0 (0.0, 1.0);\n\t'd; Exposure Speed' = 0.4 (0.0, 1.0);\n\t'f; Min Average Luminance' = 0.5 (0.0, 1.0);\n\t'g; Max Average Luminance' = 5.0 (0.0, 5.0);\n\t'b; White Luminance' = 1.0 (0.0, 5.0);\n/PostProcess/SSBloom:\n\t'b; Threshold' = 1.0 (0.0, 5.0);\n\t'c; Tone_r' = 1.0 (0.0, 5.0);\n\t'c; Tone_g' = 1.0 (0.0, 5.0);\n\t'c; Tone_b' = 1.0 (0.0, 5.0);\n\t'd; Blur Passes' = 6 (1, 6);\n\t'e; Blur Amount' = 8.0 (1.0, 10.0);\n\t'f; Curve' = 2.0 (1.0, 10.0);\n\t'g; Exposure Scale' = 0.3 (0.0, 1.0);\n");
+        let db = parse(b"/UI/Frontend/PostProcessingDatabase/Frontend 10:\n\t'd; Overwrite Tone Mapping Configuration' = true;\n/UI/Frontend/PostProcessingDatabase/Frontend 10/SSToneMapper:\n\t'c; Exposure Key' = 0.125 (0.0, 5.0);\n");
+        let p = blended_in(FRONTEND_DB, &base, Some(&db), &[("Frontend 10", 1.0)], &[]).unwrap();
+        assert_eq!(p.tone.exposure.a, 0.125);
+        assert_eq!(p.blur_passes, 6);
+        let none = blended(&base, Some(&db), &[("Frontend 10", 1.0)], &[]).unwrap();
+        assert_eq!(none.tone.exposure.a, 0.25);
     }
 
     #[test]

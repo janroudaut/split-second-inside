@@ -133,6 +133,14 @@ pub struct Loader {
     banks: BankCache,
     /// The front-end light rig `lightrigs/timeofday_01` and the lighting stage; `None` draws the albedo.
     light: Option<Rc<(LightPass, Rig)>>,
+    /// `ui/frontend/params/postprocess.params` and `postprocessdb.params`.
+    post_files: Option<Rc<(ss_assets::params::Params, ss_assets::params::Params)>>,
+}
+
+/// The post-process state of a layer: the integer under its name in `UI/Frontend/PostProcessingDatabase` (1 to 15) names `Frontend NN`; 0 is none.
+pub fn post_state(db: &ss_assets::params::Params, layer: &str) -> Option<String> {
+    let n = crate::rig::get(db, crate::post::FRONTEND_DB, layer)? as u32;
+    (1..=15).contains(&n).then(|| format!("Frontend {n:02}"))
 }
 
 /// The light rig of the front-end: `0x4630f0` passes `timeofday_01` with the directory `UI/Frontend/Models`, which `lightrigs/<name>/<name>.params` follows.
@@ -150,7 +158,12 @@ impl BankCache {
 
 impl Loader {
     pub fn new(resident: &dyn ArkSource) -> Loader {
-        Loader { lib: Library::from_ark(resident), shaders: ShaderCache::default(), banks: BankCache::default(), light: None }
+        Loader { lib: Library::from_ark(resident), shaders: ShaderCache::default(), banks: BankCache::default(), light: None, post_files: Self::post_files(resident) }
+    }
+
+    fn post_files(resident: &dyn ArkSource) -> Option<Rc<(ss_assets::params::Params, ss_assets::params::Params)>> {
+        let p = |n: &str| entry(resident, n).map(|d| ss_assets::params::parse(&d));
+        Some(Rc::new((p("ui/frontend/params/postprocess.params")?, p("ui/frontend/params/postprocessdb.params")?)))
     }
 
     /// Builds the lighting stage from the front-end rig (skipped when `SS_FE_UNLIT` is set or the rig is missing).
@@ -159,8 +172,7 @@ impl Loader {
             return self;
         }
         if let Some(d) = entry(resident, RIG) {
-            let mut rig = Rig::from_params("timeofday_01".into(), &ss_assets::params::parse(&d));
-            rig.light.packing = 1.0; // SS_FE_K is tuned against a unit packing
+            let rig = Rig::from_params("timeofday_01".into(), &ss_assets::params::parse(&d));
             if std::env::var_os("SS_FE_TIME").is_some() {
                 eprintln!("{rig:#?}");
             }
@@ -187,6 +199,7 @@ pub struct Layer3d {
     pub stats: Stats,
     pub targets: Targets,
     resolve: crate::visual::Resolve,
+    post: Option<std::cell::RefCell<crate::post::Post>>,
     format: wgpu::TextureFormat,
     light: Option<Rc<(LightPass, Rig)>>,
 }
@@ -264,8 +277,8 @@ fn water_pass() -> Option<ss_scene::Pass> {
     }
 }
 
-/// `sslighting_reflectionConstants.x` of the front-end models, chosen by eye (1 whitens the floor, 20 gives the dark floor of the capture) **[?]**.
-const BAKED_K: f32 = 20.0;
+/// Race number of the front-end car: the default of `0x484740` (`mov esi, 0x63`) outside a race, with no vehicle record.
+const FE_RACE_NUMBER: i32 = 99;
 
 /// Fixed exposure of the lit front-end picture (`SS_FE_EXPOSURE`).
 fn exposure() -> f32 {
@@ -333,7 +346,7 @@ pub fn bink_frame(bytes: &[u8], n: usize) -> Option<(u32, u32, Vec<u8>)> {
 
 impl Layer3d {
     #[allow(clippy::too_many_arguments)]
-    pub async fn load(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, loader: &mut Loader, insts: &[Inst], size: (u32, u32), format: wgpu::TextureFormat, feed: Feed<'_>) -> Layer3d {
+    pub async fn load(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, loader: &mut Loader, layer: &str, insts: &[Inst], size: (u32, u32), format: wgpu::TextureFormat, feed: Feed<'_>) -> Layer3d {
         let mut stats = Stats::default();
         let mut items = Vec::new();
         for p in insts {
@@ -380,13 +393,13 @@ impl Layer3d {
             scene.water_pass = water_pass();
             if let Some(l) = &loader.light {
                 scene.set_engine_constant("gbuffer_MotionID", &crate::visual::MOTION_ID);
-                let k: f32 = std::env::var("SS_FE_K").ok().and_then(|v| v.parse().ok()).unwrap_or(BAKED_K);
-                scene.set_engine_constant("sslighting_reflectionConstants", &[[k, 1.0, 0.0, 0.0]]);
+                scene.set_engine_constant("sslighting_reflectionConstants", &crate::visual::reflection(l.1.light.packing));
+                scene.set_engine_constant("sslighting_constants1", &ss_scene::lighting::constants1(&l.1.light));
                 scene.set_engine_constant("sslighting_radiosityTweaks", &[l.1.radiosity]);
             }
             if let (Some(l), Some(car)) = (&loader.light, car_of(file)) {
                 let a = crate::archives::Archives { resident, main: resident, statics: resident, stream: resident };
-                crate::visual::car_look(&mut scene, device, queue, &a, car, &l.1, 1);
+                crate::visual::car_look(&mut scene, device, queue, &a, car, &l.1, FE_RACE_NUMBER);
             }
             scene.swap_shader_cache(&mut loader.shaders);
             let r = scene.add_model_textured(device, Some((queue, &bank)), &m, stream, &[&loader.lib], 1).await;
@@ -409,7 +422,14 @@ impl Layer3d {
         }
         let targets = Targets::new(device, size.0, size.1);
         let resolve = crate::visual::Resolve::new(device, &targets, format);
-        Layer3d { items, stats, targets, resolve, format, light: loader.light.clone() }
+        let caps = ss_render::targets::Caps { rgba16f: true, r32f: true, depth: None };
+        let post = loader
+            .post_files
+            .as_ref()
+            .filter(|_| loader.light.is_some() && !format.is_srgb() && std::env::var_os("SS_FE_FIXED_EXPOSURE").is_none())
+            .and_then(|f| crate::post::Post::frontend(device, caps, f.0.clone(), &f.1, &post_state(&f.1, layer)?, size).ok())
+            .map(std::cell::RefCell::new);
+        Layer3d { items, stats, targets, resolve, post, format, light: loader.light.clone() }
     }
 
     /// Moves the cards to the slots of `new` (see [`instances`]); a card absent from `new` is hidden.
@@ -448,6 +468,9 @@ impl Layer3d {
         if size != self.targets.size && size.0 > 0 && size.1 > 0 {
             self.targets = Targets::new(device, size.0, size.1);
             self.resolve = crate::visual::Resolve::new(device, &self.targets, self.format);
+            if let Some(p) = &self.post {
+                p.borrow_mut().resize(device, size);
+            }
         }
     }
 
@@ -463,7 +486,10 @@ impl Layer3d {
             Some(l) => {
                 l.0.encode(device, queue, &mut enc, &self.targets, cam, &l.1.light, None);
                 Scene::render_forward(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0], false);
-                self.resolve.draw_fixed(queue, &mut enc, view, exposure());
+                let posted = self.post.as_ref().is_some_and(|p| p.borrow_mut().encode(&mut enc, &self.targets.hdr, view, self.format).is_ok());
+                if !posted {
+                    self.resolve.draw_fixed(queue, &mut enc, view, exposure());
+                }
             }
             None => {
                 Scene::render_forward(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0], true);
@@ -655,7 +681,7 @@ pub async fn shot(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn Ark
     let feed = card_feed(movies, menu.as_ref(), selected, frame);
     let t0 = Clock::start();
     let mut loader = Loader::new(resident).with_light(device, queue, resident).await;
-    let scene = Layer3d::load(device, queue, resident, &mut loader, &insts, size, wgpu::TextureFormat::Rgba8Unorm, &*feed).await;
+    let scene = Layer3d::load(device, queue, resident, &mut loader, layer, &insts, size, wgpu::TextureFormat::Rgba8Unorm, &*feed).await;
     let load_s = t0.secs();
     let rgba = scene.render(device, queue, &cam, 0.0);
     let s = &scene.stats;
@@ -756,7 +782,7 @@ impl Backdrop {
                     Some(l) => l,
                     None => return,
                 };
-                let loaded = Layer3d::load(device, queue, resident, &mut loader, &insts, size, self.format, &*feed).await;
+                let loaded = Layer3d::load(device, queue, resident, &mut loader, name, &insts, size, self.format, &*feed).await;
                 self.loader = Some(loader);
                 self.log.push(format!("layer {name}: {} models, {} draws, {} missing textures, {:.1} s", loaded.stats.models, loaded.stats.draws, loaded.stats.missing_textures, t0.secs()));
                 self.layers.insert(key.clone(), loaded);
@@ -820,6 +846,14 @@ mod tests {
         assert!((angle(&m, 0.0) + amp).abs() < 1e-5);
         let half = amp * 4.0 / 2.0 / (0.5 * 30.0);
         assert!((angle(&m, half) - amp).abs() < 1e-4);
+    }
+
+    #[test]
+    fn a_layer_names_its_post_state_by_the_integer_of_the_database() {
+        let db = ss_assets::params::parse(b"/UI/Frontend/PostProcessingDatabase:\n\tFE_vehicle_select = 10 (0, 15);\n\tFE_start_game = 0 (0, 15);\n");
+        assert_eq!(post_state(&db, "FE_vehicle_select").as_deref(), Some("Frontend 10"));
+        assert_eq!(post_state(&db, "FE_start_game"), None);
+        assert_eq!(post_state(&db, "FE_unknown"), None);
     }
 
     #[test]

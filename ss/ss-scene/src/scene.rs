@@ -139,8 +139,6 @@ pub struct Report {
 }
 
 const NO_SECTOR: u32 = u32::MAX;
-/// Draws above this many indices hold 32-bit indices (front-end bodies: all above 68,556 do, all below 60,804 do not).
-const WIDE_DRAW: usize = 0xFFFF;
 
 struct Draw {
     pass: Pass,
@@ -557,7 +555,7 @@ impl Scene {
             let (dr, b) = (model.draws[di], model.buffers[bi]);
             let (mut first, cnt) = (dr.first_index(), dr.count as usize);
             let vb_end = b.offset as usize + b.count as usize * b.stride as usize;
-            if cnt > WIDE_DRAW {
+            if dr.wide() {
                 // 32-bit indices, rewritten once as 16-bit ones at the end of the model's index buffer.
                 first = *widened.entry(di).or_insert_with(|| {
                     let at = ib_u16.len();
@@ -572,7 +570,8 @@ impl Scene {
                     }
                 });
             }
-            let ok = decl.stride == b.stride
+            let shadow = matches!(pass, Pass::ShadowOpaque | Pass::ShadowAlphaTest);
+            let ok = (decl.stride == b.stride || shadow && decl.stride < b.stride)
                 && cnt % 3 == 0
                 && cnt > 0
                 && ib_u16.get(first..first + cnt).is_some_and(|s| s.iter().all(|&x| u32::from(x) < b.count))
@@ -589,7 +588,8 @@ impl Scene {
                     continue;
                 }
             };
-            let (input, gaps) = VertexInput::of(decl, &vs_sh);
+            let (mut input, gaps) = VertexInput::of(decl, &vs_sh);
+            input.stride = b.stride;
             rep.input_gaps += gaps;
             let state = pass.state_with(&self.tweaks);
             let alpha_ref = state.alpha_test;

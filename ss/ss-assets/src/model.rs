@@ -64,6 +64,11 @@ pub struct Draw {
 }
 
 impl Draw {
+    /// Bit 1 of the stored offset marks 32-bit indices (value below 65,536, then a zero half-word); the other draws have `offset % 8 == 0`.
+    pub fn wide(&self) -> bool {
+        self.offset % 8 == 2
+    }
+
     pub fn first_index(&self) -> usize {
         (self.offset / 8) as usize
     }
@@ -370,9 +375,22 @@ impl Model {
             };
             let decl = &self.decls[decl_i as usize];
             let (first, cnt) = (dr.first_index(), dr.count as usize);
-            let Some(sl) = ib.get(first..sat(first, cnt)) else { continue };
+            let wide: Vec<u16>;
+            let sl: &[u16] = if dr.wide() {
+                // 32-bit indices (value below 65,536, then a zero half-word)
+                let Some(r) = stream.get(first * 2..sat(first * 2, cnt * 4)).filter(|r| r.len() == cnt * 4) else { continue };
+                let w: Vec<u32> = r.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+                if w.iter().any(|&x| x > 0xFFFF) {
+                    continue;
+                }
+                wide = w.iter().map(|&x| x as u16).collect();
+                &wide
+            } else {
+                let Some(sl) = ib.get(first..sat(first, cnt)) else { continue };
+                sl
+            };
             let vb_end = b.offset as usize + b.count as usize * b.stride as usize;
-            if dr.offset % 8 != 0 || cnt % 3 != 0 || cnt == 0 || sl.iter().any(|&x| x as u32 >= b.count) || vb_end > stream.len() {
+            if dr.offset % 8 & !2 != 0 || cnt % 3 != 0 || cnt == 0 || sl.iter().any(|&x| x as u32 >= b.count) || vb_end > stream.len() {
                 continue;
             }
             let vb = &stream[b.offset as usize..vb_end];

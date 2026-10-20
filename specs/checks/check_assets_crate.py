@@ -148,9 +148,9 @@ check("pass entries: 317,767 over the 12,361 files, 317,608 (docs/17 section 5.6
 check("variant A: 299,537 nodes of which 299,521 bound (Rust equals Python); the .r0108 files alone have the 299,460 nodes of docs/17, so the odd files add 77",
       totals["A_nodes"] == fig["model.A_nodes"] == 299537 and totals["bound_nodes_A"] == fig["model.A_nodes_bound"] == 299521 and totals["A_nodes"] - odd["A_nodes"] == 299460,
       (totals["A_nodes"], odd["A_nodes"], totals["bound_nodes_A"]))
-check("meshes of the odd files (internal streams): the Rust totals are the documented figures plus the odd files (A 298,400 + , B 6,034 +)",
-      fig["model.A_meshes"] == 298400 + odd["A_meshes"] + 0 and fig["model.A_good"] == 297145 + odd["A_good"]
-      and fig["model.B_meshes"] == 6034 + odd["B_meshes"] and fig["model.B_draws"] == 6035 + odd["B_draws"],
+check("meshes of the odd files (internal streams): the Rust totals are the documented figures plus the odd files (A 298,426 + , B 6,035 +; V29: the 32-bit draws add 26 A and 1 B meshes to the T28 figures)",
+      fig["model.A_meshes"] == 298426 + odd["A_meshes"] + 0 and fig["model.A_good"] == 297171 + odd["A_good"]
+      and fig["model.B_meshes"] == 6035 + odd["B_meshes"] and fig["model.B_draws"] == 6035 + odd["B_draws"],
       (fig["model.A_meshes"], odd["A_meshes"], fig["model.A_good"], odd["A_good"], fig["model.B_meshes"], odd["B_meshes"]))
 
 # ---------------------------------------------------------------- 4. SXET layout (independent Python walk)

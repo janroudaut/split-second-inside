@@ -232,6 +232,16 @@ def _inbox(pos, node):
     return float(((pos >= lo - pad) & (pos <= hi + pad)).all(1).mean())
 
 
+def wide_indices(st, first, cnt):
+    """Indices of a wide draw as u16 (values below 65,536); empty when the bytes are missing or a value is larger."""
+    import numpy as np
+    raw = st[first * 2:first * 2 + cnt * 4].tobytes()
+    if len(raw) != cnt * 4:
+        return np.zeros(0, '<u2')
+    w = np.frombuffer(raw, dtype='<u4')
+    return w.astype('<u2') if w.max() <= 0xFFFF else np.zeros(0, '<u2')
+
+
 def meshes(d, r, stream):
     """One mesh per node: draw indices, vertices of the buffer named by the node binding.
     `score` (share of used vertices inside the node box) is an independent validation."""
@@ -255,8 +265,8 @@ def meshes(d, r, stream):
             continue
         decl_i, mat, pas = pick
         decl = r['decls'][decl_i]
-        sl = ib[off // 8: off // 8 + cnt]
-        if off % 8 or cnt % 3 or cnt == 0 or len(sl) != cnt or sl.max() >= b['count'] \
+        sl = wide_indices(st, off // 8, cnt) if off % 8 == 2 else ib[off // 8: off // 8 + cnt]
+        if off % 8 not in (0, 2) or cnt % 3 or cnt == 0 or len(sl) != cnt or sl.max() >= b['count'] \
                 or b['stride'] != decl['stride'] or b['offset'] + b['count'] * b['stride'] > len(st):
             continue
         vb = st[b['offset']:b['offset'] + b['count'] * b['stride']].reshape(b['count'], b['stride'])
