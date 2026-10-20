@@ -924,3 +924,9 @@ Chronological. Format: *what happened → cause → fix*.
 783. **L25 first clipping counter read 0 (counted after the hard clamp)**: counted before the clamp.
 784. **`SS_AUDIO_OFF` not forwarded through WSL interop (L25)**: not in `WSLENV`, three identical bisect runs; added to `WSLENV` and re-run.
 785. **L25 draft doc sentence cited a run where the mute flags had not taken effect (L25)**: corrected to the engine-muted run (-54 dB against -6.8 dB); window count and tyre-events claim corrected.
+786. **K25 walk script pressed Enter on the unclassified main menu and entered Saison**: the 'main' class is recognised late; `--stop-at-main` added.
+787. **K25 `--pages` assumed two briefing pages everywhere**: event 4 has one, go.py failed and a quick-play run filmed the briefing for 22 s; page count made an option.
+788. **K25 whole-frame EMD read as a rig test (first table said G1 failed on event 4)**: the road stretches in shadow depend on the car pose (plate vs slot 1 + 5 m); replaced by the chromaticity of a sky box; whole-frame statistics are not a rig test.
+789. **K25 first sky boxes for events 2 and 3 landed on trees and a billboard**: moved after looking at crops.
+790. **K25 staged shared docs with `git update-index` and another session's commit swept the partial staging**: docs/40 sentences (25db171) and the annex row (0690678) landed under other messages; stage and commit in one chain.
+791. **K25 shell typo `$rig_$sz` made two renders share one output directory**: harmless (files copied right after rendering).
