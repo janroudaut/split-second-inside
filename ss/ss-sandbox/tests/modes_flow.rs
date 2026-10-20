@@ -190,3 +190,84 @@ fn a_time_trial_event_from_the_menu_is_a_lap_alone_placed_among_generated_times(
     assert!(results_lit(&mut menu) > 20_000, "the results movie draws");
     println!("FIG modes_flow.time_trial.lap_s={:.2} modes_flow.time_trial.place={place} modes_flow.time_trial.board={name}", lap.time);
 }
+
+#[test]
+fn a_survival_event_from_the_menu_runs_the_convoy_ends_on_the_sudden_death_wreck_and_shows_points() {
+    let data = data_or_skip!();
+    let resident = common::resident(&data);
+    let season = Season::parse(&text(&resident, "ui/logic/season.xml"));
+    let (ep, ev) = (0..12).flat_map(|e| (0..6).map(move |v| (e, v))).find(|&(e, v)| season.episodes[e].events.get(v).is_some_and(|x| x.game_mode == "Nemesis")).expect("a Survival event");
+    let mut menu = menu_at(&resident, ep);
+    let autopilot = Options { ai: Some(AiOptions { drive_player: true, ..AiOptions::default() }), ..Options::default() };
+    let (sel, o) = pick(&mut menu, &resident, ep, ev, autopilot);
+    let event = menu.career().unwrap().season.episodes[ep].events[ev].clone();
+    assert_eq!((o.game_mode.as_deref(), o.race, o.ai.as_ref().map(|a| a.count)), (Some("Nemesis"), true, Some(0)), "the mode of the event, the human alone");
+    let scores = o.survival.expect("the seven generated scores");
+    assert!(scores[1..].iter().all(|&s| s >= 10_000.0 && s % 100.0 == 0.0), "{scores:?}");
+    let level = common::levels(&data).into_iter().find(|l| l.0 == o.level).unwrap();
+    let a = archives(&level, &resident);
+    let mut sim = Sim::new(&a, &o).unwrap();
+    assert!(sim.survival.is_some() && sim.elimination.is_none());
+    let drive = Controls { throttle: 1.0, ..Controls::default() };
+    // The autopilot drives; the test takes the wheel for a straight run at the wall twice: once early (a wreck costs no life), once in sudden death (it ends the race).
+    let mut pilot = sim.ai.as_mut().and_then(|a| a.player.take());
+    assert!(pilot.is_some(), "the caller's autopilot is kept");
+    sim.ai.as_mut().unwrap().player = pilot.take();
+    let (mut ticks, mut sudden, mut wrecks, mut early_wreck_state) = (0u32, None, 0u32, None);
+    let mut last_state = 0;
+    let mut human = false;
+    while sim.outcome().is_none() && ticks < 60 * 420 {
+        let sv = sim.survival.as_ref().unwrap();
+        let racing_s = sv.run.as_ref().map_or(0.0, |r| r.clock);
+        let take = (racing_s > 20.0 && wrecks == 0) || sudden.is_some();
+        if take && !human {
+            pilot = sim.ai.as_mut().unwrap().player.take();
+            human = true;
+        } else if !take && human {
+            sim.ai.as_mut().unwrap().player = pilot.take();
+            human = false;
+        }
+        sim.tick(&drive);
+        ticks += 1;
+        let sv = sim.survival.as_ref().unwrap();
+        if sv.state() == 3 && last_state != 3 {
+            wrecks += 1;
+            early_wreck_state.get_or_insert((sv.run.as_ref().unwrap().lives.lives, sv.run.as_ref().unwrap().lives.sudden_death));
+        }
+        last_state = sv.state();
+        if sudden.is_none() && sv.run.as_ref().is_some_and(|r| r.lives.sudden_death) {
+            sudden = Some(ticks);
+        }
+    }
+    let outcome = sim.outcome().expect("the sudden-death wreck ended the race");
+    let run = sim.survival.as_ref().unwrap().run.as_ref().unwrap();
+    assert!(run.lives.out_of_lives && sudden.is_some(), "sudden death began at tick {sudden:?}");
+    assert_eq!(early_wreck_state, Some((1, false)), "the first wreck came before sudden death and cost no life");
+    assert!(wrecks >= 2, "two wrecks, the car put back at the checkpoint after the first: {wrecks}");
+    assert_eq!((outcome.scores.len(), outcome.score), (8, run.points()));
+    assert_eq!(outcome.order.iter().position(|&r| r == 0), Some(scores[1..].iter().filter(|&&g| g > run.points() as f32).count()), "placed among the generated scores");
+
+    let src = ResidentSource(&resident);
+    let played = Played { event: sel.event, track: &sel.track, subtrack: o.subtrack, mode: "QuickRace" };
+    let s = menu.finish_race(&src, &played, &outcome).expect("results").clone();
+    let name = format!("{}_{}_NEMESIS", event.track.to_ascii_uppercase(), event.sub_track.to_ascii_uppercase());
+    let board = s.board.as_ref().expect("NEMESIS has a points board");
+    assert_eq!((board.name.as_str(), s.points_mode), (name.as_str(), true));
+    assert_eq!(board.score, run.points() as u64, "the points, not 100,000,000 minus the time");
+    let r = menu.results().unwrap();
+    assert!(r.failed.is_empty(), "{:?}", r.failed);
+    let heading = r.pages[0].iter().find(|c| c.name == "SetResultsData").unwrap();
+    assert!(format!("{:?}", heading.args).contains("TEXT_LOBBY_POINTS"), "{:?}", heading.args);
+    let human = outcome.order.iter().position(|&x| x == 0).unwrap();
+    let row = r.pages[0].iter().filter(|c| c.name == "SetResultsRow").nth(human).unwrap();
+    assert!(format!("{:?}", row.args).contains(&ss_modes::results::points_text(run.points())), "{:?}", row.args);
+    assert!(results_lit(&mut menu) > 20_000, "the results movie draws");
+    println!(
+        "FIG modes_flow.survival.event={ep}/{ev}/{:?} modes_flow.survival.ticks={ticks} modes_flow.survival.sudden_tick={} modes_flow.survival.wrecks={wrecks} modes_flow.survival.passed={} modes_flow.survival.points={} modes_flow.survival.place={:?} modes_flow.survival.board={name}",
+        event.fixed_car,
+        sudden.unwrap_or(0),
+        run.trucks_passed,
+        run.points(),
+        s.human_place
+    );
+}

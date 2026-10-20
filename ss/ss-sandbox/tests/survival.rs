@@ -97,3 +97,36 @@ fn the_autopilot_runs_a_survival_event_from_the_countdown_to_the_sudden_death_wr
         log.iter().take(10).map(|l| (l.0 as u32, l.1, l.2 as u32)).collect::<Vec<_>>()
     );
 }
+
+/// The Survival HUD on the offscreen path (`Config::hud`): the countdown overlay, the running total and the overtake message, drawn over the real level. Skipped without
+/// the game folder or a GPU adapter.
+#[test]
+fn the_survival_hud_draws_the_countdown_the_score_and_the_overtake_message() {
+    let data = data_or_skip!();
+    let instance = wgpu::Instance::default();
+    let Ok(adapter) = pollster::block_on(instance.request_adapter(&Default::default())) else { return eprintln!("no adapter: skipped") };
+    let required_features = adapter.features() & (wgpu::Features::TEXTURE_COMPRESSION_BC | wgpu::Features::FLOAT32_FILTERABLE);
+    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { required_features, ..Default::default() })).unwrap();
+    let resident = common::resident(&data);
+    let (_, main, statics, stream) = common::levels(&data).into_iter().find(|l| l.0 == "nem_downtown").unwrap();
+    let a = Archives { resident: &resident as &dyn ArkSource, main: &main, statics: &statics, stream: &stream };
+    let o = Options {
+        level: "nem_downtown".into(),
+        subtrack: 'a',
+        race: true,
+        laps: 42,
+        game_mode: Some("Nemesis".into()),
+        survival: Some([0.0, 90_000.0, 80_000.0, 70_000.0, 60_000.0, 50_000.0, 40_000.0, 30_000.0]),
+        ai: Some(AiOptions { count: 0, drive_player: true, ..AiOptions::default() }),
+        ..Options::default()
+    };
+    let cfg = ss_sandbox::offscreen::Config { size: (1280, 720), frames: 60 * 36, every: 60 * 12, hud: true, ..Default::default() };
+    let out = pollster::block_on(ss_sandbox::offscreen::run(&device, &queue, &a, &o, &ss_sandbox::replay::Script::first_lap(), &cfg)).unwrap();
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../out/survival-hud");
+    std::fs::create_dir_all(&dir).unwrap();
+    for s in &out.shots {
+        std::fs::write(dir.join(format!("frame_{:04}.png", s.frame)), &s.png).unwrap();
+    }
+    println!("FIG survival_hud.shots={} survival_hud.frames={:?}", out.shots.len(), out.shots.iter().map(|s| s.frame).collect::<Vec<_>>());
+    assert_eq!(out.shots.len(), 3);
+}

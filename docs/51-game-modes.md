@@ -2,7 +2,7 @@
 
 **The question.** The port runs one kind of event, a lap race against seven cars. The season has 72 events and the quick-play menu offers six game modes. **Which modes exist in the data, how many events use each, what rules does the executable give each one, and which of them does the port run?** The answer decides what the next gameplay work is: a mode that fills 11 events of 72 is a sixth of the career.
 
-> Provenance: written by Claude under human direction (task Y31). Code: `ss/ss-modes/` (new crate: `setup.rs`, `rank.rs`, `elimination.rs`, `session.rs`, `timetrial.rs`), `Options::game_mode` and `Sim::elimination` in `ss/ss-sandbox/src/sim.rs`; tests `ss/ss-modes/tests/real_data.rs`, `ss/ss-sandbox/tests/elimination.rs`, `ss/ss-sandbox/tests/time_trial.rs`; check `specs/checks/check_y31_game_modes.py`. Task Z32 added `ss/ss-sandbox/src/mode.rs`, `ss/ss-modes/src/sound.rs`, the HUD layouts and countdown overlay of `ss/ss-hud/src/feed.rs`, `ss/ss-sandbox/tests/modes_flow.rs` and `specs/checks/check_z32_modes_flow.py` (sections 4 and 5). Task N32 added `ss/ss-modes/src/survival.rs`, `convoy.rs`, `run.rs` and `results.rs`, `ss/ss-modes/tests/golden.rs` and `tests/survival.rs`, `ss/ss-sandbox/tests/survival.rs`, `tools/modes/golden_n32.py`, `specs/data/modes-golden-*.tsv` and `specs/checks/check_n32_survival.py` (section 6). Task B33 added `ss/ss-modes/src/heli.rs`, `ss/ss-modes/tests/heli.rs`, `tools/modes/golden_b33.py`, `specs/data/modes-golden-{heliscore,helidamage,airrevenge,airstrike,timetrial}.tsv`, the Timer element of `ss-hud` and `specs/checks/check_b33_modes_rest.py` (sections 5.1 and 6.13). Tags: **[obs]** measured by that check or by a test on the data or the exe bytes, **[inf]** chosen or deduced, **[?]** open. Nothing was run in the original and no debugger or Ghidra session was used: the exe is read through `analysis/analysis.sqlite` and a capstone disassembly of the file.
+> Provenance: written by Claude under human direction (task Y31). Code: `ss/ss-modes/` (new crate: `setup.rs`, `rank.rs`, `elimination.rs`, `session.rs`, `timetrial.rs`), `Options::game_mode` and `Sim::elimination` in `ss/ss-sandbox/src/sim.rs`; tests `ss/ss-modes/tests/real_data.rs`, `ss/ss-sandbox/tests/elimination.rs`, `ss/ss-sandbox/tests/time_trial.rs`; check `specs/checks/check_y31_game_modes.py`. Task Z32 added `ss/ss-sandbox/src/mode.rs`, `ss/ss-modes/src/sound.rs`, the HUD layouts and countdown overlay of `ss/ss-hud/src/feed.rs`, `ss/ss-sandbox/tests/modes_flow.rs` and `specs/checks/check_z32_modes_flow.py` (sections 4 and 5). Task N32 added `ss/ss-modes/src/survival.rs`, `convoy.rs`, `run.rs` and `results.rs`, `ss/ss-modes/tests/golden.rs` and `tests/survival.rs`, `ss/ss-sandbox/tests/survival.rs`, `tools/modes/golden_n32.py`, `specs/data/modes-golden-*.tsv` and `specs/checks/check_n32_survival.py` (section 6). Task B33 added `ss/ss-modes/src/heli.rs`, `ss/ss-modes/tests/heli.rs`, `tools/modes/golden_b33.py`, `specs/data/modes-golden-{heliscore,helidamage,airrevenge,airstrike,timetrial}.tsv`, the Timer element of `ss-hud` and `specs/checks/check_b33_modes_rest.py` (sections 5.1 and 6.13). Task A33 added `ss/ss-sandbox/src/survival.rs`, `ss/ss-modes/tests/real_data.rs` counts, `ss/ss-sandbox/tests/modes_flow.rs` (Survival test), `ss/ss-hud/tests/survival.rs` and `specs/checks/check_a33_survival_flow.py` (section 6.14). Tags: **[obs]** measured by that check or by a test on the data or the exe bytes, **[inf]** chosen or deduced, **[?]** open. Nothing was run in the original and no debugger or Ghidra session was used: the exe is read through `analysis/analysis.sqlite` and a capstone disassembly of the file.
 
 ## 1. Result: eight season modes, three kinds of port state
 
@@ -13,11 +13,11 @@
 | `FinalChampRace` | Race | 1 (championship) | as `ChampRace`, laps overridden to 3 | **playable** |
 | `Elimination` | Elimination | 11 (9 + 2) | Time Based windows 60 s then 6 x 20 s, delay 0.1 s, ends on elimination and on "last x players" (1), laps ignored, AI file `Elimination` | **partial**: started from the menu (native and web loops), rules, HUD countdown, sounds, braking victims, career hand-over; open: the camera of an eliminated player, the ranking of an eliminated car, section 7 |
 | `TimeTrial` | Time Trial | 11 (5 + 6; all 11 fix the car) | 1 lap, 1 player plus generated times, goals enabled, hardcore self-firing powerplays on, triggered ones off, ranked by Total Race Time | **partial**: started from the menu, generated times with the profile's DCB and the episode modifier, target-time HUD and lap clock, places (sections 5, 5.1); the exe has no ghost and no medal, the hardcore flag is dead; the self-firing powerplays of the mode are not wired |
-| `Nemesis` | Survival | 8 (7 + 1) | `nem_*` tracks, 1 player, 45 s countdown refilled by overtaking trucks, 1 life, Nemesis on, 42 laps, ranked by Score then Distance | **headless only**: rules, score, places and a trial on `nem_downtown` (section 6); not started by the loops |
+| `Nemesis` | Survival | 8 (7 + 1) | `nem_*` tracks, 1 player, 45 s countdown refilled by overtaking trucks, 1 life, Nemesis on, 42 laps, ranked by Score then Distance | **partial**: started from the season by both loops, the convoy as points on the circuit, the wreck read from the car, HUD on the offscreen path (section 6.14) |
 | `HelicopterSurvival` | Air Strike | 4 (2 + 2) | 1 player, 3 lives, Nemesis (helicopter) on, ends on lives or Nemesis destroyed, ranked by Score | absent from the loops; the damage, the score, the generated scores and the end of the race are ported and checked against the exe bytes (section 6.13) |
 | `HelicopterRevenge` | Air Revenge | 5 (4 + 1) | 1 player, Nemesis on, ends when the Nemesis is destroyed, ranked by Total Race Time | absent from the loops; ported as above, ranked by time (section 6.13) |
 
-Events by state **[obs]** (`tests/real_data.rs`, `modes.counts=[33, 11, 11, 8, 4, 5, 0]`): playable 33, partial 22, absent 17, of 72. By `Type`: Race 33, Elimination 11, Time Trial 11, Survival 8, Air Strike 4, Air Revenge 5, Other 0. **Elimination and Time Trial tie at 11 events; Elimination was taken first because 9 of its events are qualifiers (a Time Trial has 5), and because it is the only non-race mode offered in all three play modes (single player, multiplayer, split screen) of `ui/logic/trackfiltration.xml`.** The quick-play catalogue lists 11 sub-tracks for `QuickRace`, `TimeTrial` and `Elimination`, 4 for `Nemesis` and 5 for each helicopter mode.
+Events by state **[obs]** (`tests/real_data.rs`, `modes.counts=[33, 11, 11, 8, 4, 5, 0]`): playable 33, partial 30, absent 9, of 72. By `Type`: Race 33, Elimination 11, Time Trial 11, Survival 8, Air Strike 4, Air Revenge 5, Other 0. **Elimination and Time Trial tie at 11 events; Elimination was taken first because 9 of its events are qualifiers (a Time Trial has 5), and because it is the only non-race mode offered in all three play modes (single player, multiplayer, split screen) of `ui/logic/trackfiltration.xml`.** The quick-play catalogue lists 11 sub-tracks for `QuickRace`, `TimeTrial` and `Elimination`, 4 for `Nemesis` and 5 for each helicopter mode.
 
 **Detonator is not a mode.** The word appears in the exe only as the front-end popup movie `FE_detonator_Popup.gfx` and the barrel texts `Detonation Time`; no setup file, no event and no catalogue entry carries it **[obs]** (`analysis/strings.tsv`, 8 hits). `gamelogic/gamemodes/demolition.params` exists (948 settings, no `Type`) and is the name of the AI difficulty file of `Nemesis` (`Demolition`), not an event mode.
 
@@ -337,13 +337,13 @@ Arrays: the 21-sample graphs of the release mechanic and of `MissileDamageVsSpee
 
 | Measure | Value |
 |---|---|
-| Trucks passed when the race ended | 49 |
-| Sudden death begins | 165.0 s of race time (45 s of countdown plus the awards) |
-| End of the race | 171.3 s (5 s of the test's delay, 1.25 s of wait, one frame) |
-| Points | 834,635 (the sum of `5,000 + 500 (n - 1)` for n = 1..49 is 833,000, plus the distance score) |
+| Trucks passed when the race ended | 22 |
+| Sudden death begins | 144.0 s of race time (45 s of countdown plus the awards) |
+| End of the race | 150.3 s (5 s of the test's delay, 1.25 s of wait, one frame) |
+| Points | 227,055 (the sum of `5,000 + 500 (n - 1)` for n = 1..22 is 225,500, plus the distance score) |
 | Place among the generated scores | first (0-based 0), 50 credits, a `NEMESIS` board entry |
 
-The autopilot is much faster than the trucks (24 to 27 m/s once they speed up), which makes the trial a check of the rule chain, not of the difficulty; the trucks are points (no model, no collision, no barrels, no respot), and the wreck is injected.
+The autopilot is much faster than the trucks (24 to 27 m/s once they speed up), which makes the trial a check of the rule chain, not of the difficulty; the trucks are points (no model, no collision, no barrels, no respot), and the wreck is injected. The first version of this table (49 trucks, 834,635 points) included phantom passes, see 6.14.
 
 ### 6.10 Air Strike and Air Revenge
 
@@ -414,6 +414,53 @@ Their results go to the boards `NEMESIS` and `HELICOPTERSURVIVAL` by points and 
 
 **Not done.** The helicopter's motion on the AI links and its weapon, the wave score, the health display, the HUD elements and sounds, the start from the menu (the loops are another task's), and the offscreen kinematic run: the pure session above is exercised by tests, but no sandbox race drives it, because the powerplay hits on a moving helicopter need the entity.
 
+### 6.14 Playing it: from the menu to the finish (A33)
+
+**The question.** Section 6.9 ran the rules on a bare track. **What does it take for a Survival event picked in the season to start, show a HUD, end and reach the results screen in the port, and what do the files and the exe say about each step?** Everything below was read statically (`analysis/analysis.sqlite`, `tools/q.py`, the capstone disassembly); nothing ran the original. The one-shot facts are locked by `check_a33_survival_flow.py`.
+
+| Part | State | Mark |
+|---|---|---|
+| `mode::options` for `Nemesis`: the seven generated scores, no AI car, the caller's pilot kept; the loops need no change (both already call it) | wired | **[obs]** setup and overlay values, **[inf]** the seeded generator |
+| `Sim` runs `ss_sandbox::survival::Run` while the race is on: convoy, countdown, lives, score; the car stops when the run ends; `outcome()` and `hud()` follow | wired | **[inf]** trucks as points, wreck detector |
+| Season events on `nem_*` open from the menu (`MenuData::season_tracks`) | wired, native and web | **[obs]** |
+| HUD: countdown overlay (`TEXT_COUNTDOWN`), large score, overtake message | drawn on the offscreen path, the only HUD path (section 4.2) | **[obs]** feeds, **[inf]** two sources (below) |
+| Results: points column, `NEMESIS` board written with the points | wired | **[obs]** selector `0x802870`, **[inf]** the other racers' column |
+| `Kind::status` of Survival | `Partial` | |
+
+**Options and the sim.** `mode::options` reads `racesetupoverlay_<sub>.params` of the event's track, builds `PlaceTables` and calls `generate` with the season's 0-based episode index, a seeded congruential generator standing for the engine's `0x576540` **[inf]**; the overlays list the episodes 0-based (`nem_downtown` lists 4 and 10, the season holds it in the episodes numbered 5 and 11) **[obs]**. `Options::survival` carries the seven scores. The sim keeps `laps = u32::MAX` for the mode (the 42 laps of the file are never run out) and builds the run on the first racing tick, when the circuit and the start distance are known. The human is the only car (`AiOptions::count` 0; a pilot given by the caller still drives for tests).
+
+**The wreck source is a stand-in [inf].** The rider state of `cVehicleState` comes from the vehicle's crash machine (`[ebp+0xc]` of `0x431f70`), which the sim does not run (section 6.5). `survival::Run` reads a wreck from the car: at least 35 mph lost within the last 2 s, ending under 60 % of the peak, while the driver is not braking; or 1.5 s upside down. It then holds state 2 for 0.5 s and state 3 for 1.5 s and puts the car back at the checkpoint with `Sim::respawn`. The first window was 0.25 s long and never fired: a car scraping a wall at full throttle loses its speed over about 2 s (83 mph to 8 mph in 114 ticks on `nem_storm`), a hard stop is not what a wall does here. `respot_busy` is always false, so the life goes at the rising edge as in the files.
+
+**A bug of the convoy stand-in (N32), fixed.** `Convoy::update` counted every sign change of `wrap(player - truck)`. The sign also flips at the antipode of the wrap, half a circuit away from the truck, where nobody passes anybody: a stopped player gained a truck per lap per truck, and the earlier trial's figures included such phantom passes. A pass now counts only when the gap is under a quarter of the circuit (`a_stopped_player_gains_nothing_when_the_convoy_laps_it`). The 6.9 table is re-measured. The index rule of `0x4f0b20` (a pass counts only when the truck's index is `(trucks passed + 1) mod 8`) is still not ported, so a truck passed, lost and passed again pays twice **[?]**.
+
+**The HUD feeds [obs].** `GameModeHUDs/nemesis.params`, Chase: Action, Large Score, Multiplier, Opponent Score and Position on; Lap, Lives, Score, Timer and the Elimination elements off; the power bar off; `Is Timer Using Countdown` true. That last flag is `[HUD config + 0x95]` (the registrar `0x7cdd20` stores the key at `0x7cdf6f`, the getter is `0x7cdc20`).
+
+| What | Where in the exe | Port |
+|---|---|---|
+| Countdown | `0x4c5110`, taken when the flag `+0x95` is set and the countdown output (slot 6) is enabled (`[out+4]`): label `TEXT_COUNTDOWN` (`0xbb8354`), minutes and milliseconds off, `ceil(remaining)` posted as message 2 to the race-ends overlay only while it is above 0 (`0x4c51c1..0x4c51c9`) | `HudMovies::set_survival_countdown`; at 0 the overlay keeps its last value |
+| Large Score | message `0x30` (`0x4c33a0`, from the per-player stats struct field `+0x64`) calls `0x56af60` on the Score element (`+0xfc`) and the Large Score element (`+0x124`, built by `0x56ae50`, command `SetLargeScore`) | `show_large_score` and `set_large_score`; the field is taken to be the running total **[inf]** |
+| Overtake message | `0x4c43f0`, when the Nemesis output flag `+0x438` is set: message `0x73` with `TEXT_OVERTAKE` (`0xbce690`) and the points field `+0x6c`, to the action element (`+0xe8`, `0x55f1c0`) | `show_overtake`; the points are the truck award (5,000 + 500 (n - 1)) **[inf]** that the field is that award |
+| Not fed | the Multiplier element (`+0x120`, `NemesisMultiplier*`; messages `0x78` and `0x7a` of the same function, a pip every third truck); the Opponent Score element (`+0x100`, command `SetSecondaryScore`, fed by `0x4c61f0` with the score of another player found by `0x4c5070`: none in a single-player event); the "+N" award message (`0x55c7d0`, `ceil(remaining - previous)` when the countdown rises in state 6); the sudden-death flag of the overlay (`0x55c340`, `Lives +0x1a`) | |
+
+No section of `nemesis.params` enables the Lives element, so lives are not drawn (only the helicopter files enable it). The strings `Trucks Overtaken Score` and `Final Countdown` that section 6.11 listed as HUD elements belong to the debug text function `0x42e0f0` (with `Time countdown: %f` and `Lives remaining: %d`), not to the HUD.
+
+**Results [obs].** `0x802870` chooses the score it writes to the leaderboard by `[esi + 0x2c]`: equal to 1 it is `0x5f5e100 - T` of the racer's timer (`0x8029eb`, `0x802a0e`), otherwise the integer at `[[record + 0x328] + 0x24] + 0xc`, sign-extended (`0x802aaa..0x802abb`). The port decides the same way from the outcome: `Outcome::scores` holds the points of the eight racers in a points mode and is empty in a time mode; `Career::finish_race` then writes `points_score` and `Summary::points_mode` makes the results movie show `TEXT_LOBBY_POINTS` and `points_text` for every row. Before this task `finish_race` wrote a time score whatever the mode, and N32's trial only asserted that a board was written. The seven other racers' column is the generated score; what the original shows in the time mode for them (nothing here) is **[?]**.
+
+**Measured [obs]** (`modes_flow.rs`, the menu keys to the first Survival event, `nem_storm` A, the autopilot driving, the test taking the wheel for a straight run at the wall twice):
+
+| Measure | Value |
+|---|---|
+| Walk | title, main menu, season, episode 3, its second event; the car is chosen on the vehicle screen (no fixed car) |
+| First wreck (after 20 s of race clock) | state 3, 1 life left, not in sudden death |
+| Sudden death begins | tick 9,779 (163 s) |
+| Race ends | tick 10,062 (167.7 s): the second wreck, 1.25 s of wait |
+| Trucks passed, points | 44, 700,260 |
+| Place among the generated scores, board | first; `NEM_STORM_A_NEMESIS` holds 700,260 |
+
+`survival_hud_*` frames (offscreen, 1280 x 720, French strings, `nem_downtown`, the autopilot) show the countdown overlay at the top centre (36 s after 12 s, 65 s after 24 s with the awards, 75 s at 36 s), the running total (15, 31,060, 64,105), the overtake message (`DOUBLER` for `TEXT_OVERTAKE`) and the position (8th of 8, then 4th at 64,105 points among 90,000 to 30,000) **[obs]**.
+
+**What stays missing.** The trucks are not drawn, so a human sees the countdown refill but not the convoy; there are no barrels, drones, respot after a wreck beyond the car being put back, intro, Nemesis audio or takedown cameras; the crash machine would replace the wreck detector; the interactive loops draw no HUD at all (section 4.2). The mode is `Partial`.
+
 ## 7. Open **[?]**
 
 - The frame time `0xd72320` of the delay and whether the logic frame is 1/30 or 1/60 s.
@@ -454,6 +501,12 @@ Their results go to the boards `NEMESIS` and `HELICOPTERSURVIVAL` by points and 
 20. **(B33) The first score port kept x87 intermediates in f64** (6 of the 129 kill rows of the golden differed in the last bit); the interpreter rounds every operation to f32 and so does the port. The first `Curve::eval` associated the interpolation as `lo + diff x t` with `t = u x inv`, one unit in the last place from `0x579220`; the Air Revenge rows caught it.
 21. **(B33) The first Air Strike golden wrote the score table for players 1..7**; the code reads players 2..8 of an eight-cell table. The damage golden hooks the destroy path, so its manager byte is the pass-through of `+0x35`, not the destroyed state; the test says so.
 22. **(B33) The first Air Strike session test wrecked inside the first second**, where the lives rule (clock above 1.0) pays nothing; and a compile break came from another session's uncommitted `Outcome::scores` field, so `Session::finish` returns its own `Finish`.
+
+19. **(A33) The convoy stand-in counted the antipode of the wrap as a pass.** A stopped car 'passed' twenty trucks in a minute; the first N32 figures (49 trucks, 834,635 points) held such passes. Fix: a pass counts only under a quarter of the circuit; the table of 6.9 is re-measured.
+20. **(A33) The 0.25 s impact window of the first wreck detector never fired**: a wall scrape at full throttle takes about 2 s to stop the car. A 2 s window with a 'not braking' condition replaced it.
+21. **(A33) `0x560970` was first read as the Large Score element's setter**: it belongs to the Opponent Score element (`SetSecondaryScore`, stored at `+0x100`); the Large Score is fed by message `0x30`. Found by following the stores of the element table, not the name of the string.
+22. **(A33) 'Trucks Overtaken Score' and 'Final Countdown' as HUD elements (section 6.11)**: both strings sit in the debug function `0x42e0f0`.
+23. **(A33) `HudLayer::for_mode` read the string table with `entry()` on an `_unnamed/...` path**, which only an extracted folder resolves; the offscreen path over `resident.ark` failed with 'no string table' (the Elimination countdown, section 4.2, had the same latent defect). It goes through `ResidentSource` now.
 
 ## What this note settled
 
