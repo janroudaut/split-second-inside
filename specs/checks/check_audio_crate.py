@@ -148,11 +148,11 @@ check("sweep spectrum: dominant peak / playback ratio stays between 33 and 48 Hz
       len(ratios) >= 8 and all(33 < q < 48 for q in ratios), str([round(q) for q in ratios]))
 
 # --- crate hygiene ----------------------------------------------------------------------------------------------------
-src = "".join(open(p).read() for p in glob.glob(SS + "/ss-audio/src/*.rs"))
+src = "".join(open(p).read().split("#[cfg(test)]")[0] for p in glob.glob(SS + "/ss-audio/src/*.rs"))  # unit-test modules (G23 golden rows) may print FIG lines
 deps = re.search(r"\[dependencies\](.*?)(\n\[|\Z)", open(SS + "/ss-audio/Cargo.toml").read(), re.S).group(1)
-check("ss-audio: forbid(unsafe_code), no std::fs/net/thread/time in the library, the only dependency is ss-audio-formats (bytes in, samples out)",
+check("ss-audio: forbid(unsafe_code), no std::fs/net/thread/time in the library, the only dependencies are ss-audio-formats and ss-gfx-formats (bytes in, samples out; the latter for Bink movie sound, I24)",
       "#![forbid(unsafe_code)]" in src and not re.search(r"std::(fs|net|thread|time)|File::|println!", src)
-      and re.findall(r"^(\S+) =", deps, re.M) == ["ss-audio-formats"], "")
+      and re.findall(r"^(\S+) =", deps, re.M) == ["ss-audio-formats", "ss-gfx-formats"], "")
 r = cargo("check", "-q", "-p", "ss-audio", "--target", "wasm32-unknown-unknown")
 check("ss-audio builds for wasm32", r.returncode == 0, r.stderr[-200:])
 if "x86_64-pc-windows-gnu" in subprocess.run(["rustup", "target", "list", "--installed"], capture_output=True, text=True).stdout:
