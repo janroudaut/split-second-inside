@@ -21,6 +21,7 @@ pub mod percar_gen;
 pub mod player;
 pub mod queue;
 pub mod racing;
+pub mod respot;
 pub mod skill;
 pub mod tweaks_gen;
 

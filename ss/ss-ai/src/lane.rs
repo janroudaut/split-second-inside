@@ -18,6 +18,10 @@ pub struct Node {
     pub frac: Option<f32>,
     /// Word 0 of the node extra (0 in all 3,954 nodes of the game).
     pub extra0: u32,
+    /// Bytes `+0x28..+0x2b` of the node extra: can respot here, a direction flag of the respot walk, crash zone, drop zone.
+    pub flags: [u8; 4],
+    /// Word 9 of the node extra: `Respot Speed Overwrite` in mph (0 in all but 16 of the 3,954 nodes).
+    pub respot_speed: f32,
 }
 
 #[derive(Debug, Clone, PartialEq)]
