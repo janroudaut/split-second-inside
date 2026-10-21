@@ -111,7 +111,9 @@ impl ContactListener for ChassisListener {
         let (other, key) = if e.body_a == self.car { (e.body_b, e.key_b) } else { (e.body_a, e.key_a) };
         let material = s.snap.materials.get(&other).and_then(|m| m.get(key as usize)).copied().unwrap_or(ss_vehicle::suspension::DEFAULT_MATERIAL);
         let gate = judge(&mut s, self.car, e, material);
-        s.added.push((e.clone(), gate));
+        if !e.reject {
+            s.added.push((e.clone(), gate));
+        }
     }
 
     fn contact_removed(&mut self, e: &ContactEvent) {
@@ -119,6 +121,52 @@ impl ContactListener for ChassisListener {
             if let Ok(mut s) = self.queue.lock() {
                 s.removed.push(e.collision_type as u32);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ss_physics::math::V3;
+    use ss_vehicle::chassis_filter::FilterTweaks;
+
+    fn contact(car: BodyId) -> ContactEvent {
+        ContactEvent {
+            body_a: BodyId(0),
+            body_b: car,
+            user_a: 0,
+            user_b: 0,
+            layer_a: 9,
+            layer_b: 3,
+            collision_type: 2,
+            position: V3::ZERO,
+            normal: V3::Y,
+            dist: 0.0,
+            key_a: 0,
+            key_b: 0,
+            friction: 0.0,
+            restitution: 0.0,
+            reject: false,
+            mass: [0.0, 1000.0],
+            motion: [MotionType::Fixed, MotionType::Dynamic],
+            inv_mass_scale: [1.0, 1.0],
+            impulse: 0.0,
+        }
+    }
+
+    /// A rejected point never reaches the event slot nor the reaction slot of the original; queuing its event would raise the vehicle's contact counters for good.
+    #[test]
+    fn a_rejected_point_queues_no_event() {
+        let car = BodyId(1);
+        for (reject_all, queued) in [(false, 1), (true, 0)] {
+            let queue = Queue::default();
+            queue.lock().unwrap().snap.tweaks = Some(FilterTweaks { reject_all, ..FilterTweaks::default() });
+            let mut listener = ChassisListener { car, queue: queue.clone() };
+            let mut e = contact(car);
+            listener.contact_added(&mut e);
+            assert_eq!(e.reject, reject_all);
+            assert_eq!(queue.lock().unwrap().added.len(), queued);
         }
     }
 }
