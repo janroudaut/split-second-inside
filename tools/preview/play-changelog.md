@@ -1,5 +1,8 @@
 <!-- Newest first. One entry per published build that changes what a tester sees. The automatic list of commits is appended by build_hub.py. -->
 
+### 2026-10-22
+- **Pixel probe** for the black-screen bug: every 90 frames the worker reads nine rows of the frame it just drew, and **Copy debug** now has a `picture:` line (share of lit pixels). `picture: BLACK` means the GPU drew a black frame; a high percentage with a black window means the picture is drawn but not shown by the browser.
+
 ### 2026-10-21
 - **HUD cost**: the race HUD (added with the browser HUD of the modes work) is drawn by the CPU at the size of the picture, which took about 120 ms a frame in a large window. It is now drawn at 720p at most and stretched to the window; a **HUD** option on the start page (or `?hud=1080`, `hud=99999`, `hud=0`) picks 1080p, full size or off.
 - **Copy debug** and **+ screenshot** buttons, always visible at the bottom left (also on the start page and on a black screen): the report now carries the GPU adapter and the options; the screenshot asks which tab to share. Paste the result in a bug report.

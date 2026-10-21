@@ -238,7 +238,7 @@ function hudUpdate() {
 const report = () => [
   "Split/Second inside, browser build report", `time: ${new Date().toISOString()}`, `page: ${location.origin}${location.pathname}${location.search}`,
   `browser: ${navigator.userAgent}`, `screen: ${screen.width}x${screen.height} @${devicePixelRatio}x, cpu threads ${navigator.hardwareConcurrency}, memory ${navigator.deviceMemory ?? "?"} GB`,
-  `gpu: ${lap.gpuInfo || "(not queried)"}`, `options: faster start ${$("fast").checked}, ai ${$("ai").value}, hud ${$("hud").value}`, `canvas css: ${$("c").clientWidth}x${$("c").clientHeight}, scheme ${matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"}`, `state: ${lap.state}`, `started: ${JSON.stringify(lap.stats)}`, `live: ${JSON.stringify(lap.live)}`, `errors: ${JSON.stringify(lap.errors)}`, `fps history (1 per second, oldest first): ${lap.hist.map((v) => Math.round(v)).join(" ")}`, "--- log (last 120 lines) ---", ...lap.logs.slice(-120),
+  `gpu: ${lap.gpuInfo || "(not queried)"}`, `options: faster start ${$("fast").checked}, ai ${$("ai").value}, hud ${$("hud").value}`, `canvas css: ${$("c").clientWidth}x${$("c").clientHeight}, scheme ${matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"}`, `picture: ${picText()}`, `state: ${lap.state}`, `started: ${JSON.stringify(lap.stats)}`, `live: ${JSON.stringify(lap.live)}`, `errors: ${JSON.stringify(lap.errors)}`, `fps history (1 per second, oldest first): ${lap.hist.map((v) => Math.round(v)).join(" ")}`, "--- log (last 120 lines) ---", ...lap.logs.slice(-120),
 ].join("\n");
 const flash = (b, t) => { const old = b.dataset.t || (b.dataset.t = b.textContent); b.textContent = t; b.classList.add("toast"); setTimeout(() => { b.textContent = old; b.classList.remove("toast"); }, 1800); };
 async function copyText(text) {
@@ -274,6 +274,10 @@ $("dbgshot").onclick = copyReport;
 $("ovcopy").onclick = copyReport;
 $("hmore").onclick = () => { const n = hudPref.get() === "full" ? "compact" : "full"; hudPref.set(n); log(`hud: ${n} (fps now ${lap.live ? lap.live.fps : "?"})`); hudApply(); hudUpdate(); };
 addEventListener("keydown", (e) => { if (e.code === "F3") { e.preventDefault(); hudCycle(); hudUpdate(); } });
+function picText() {
+  const v = lap.live && lap.live.picture;
+  return v === undefined ? "(no stats yet)" : v === -2 ? "(surface cannot be read back)" : v < 0 ? "(not measured yet)" : v === 0 ? "BLACK: 0 of 1000 sampled pixels lit, the frame is drawn but black" : `${(v / 10).toFixed(1)} % of sampled pixels lit`;
+}
 window.lap_report = report;
 // ---- pause (no CPU/GPU) and exit ----
 function setPause(on) {

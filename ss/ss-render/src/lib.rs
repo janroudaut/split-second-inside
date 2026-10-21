@@ -16,7 +16,25 @@ impl std::fmt::Display for RenderError {
     }
 }
 
+/// Share of non-black pixels on sampled rows of the presented frame, in permille; -1 until a probe lands.
+#[derive(Default)]
+pub struct Probe {
+    permille: std::sync::atomic::AtomicI32,
+    busy: std::sync::atomic::AtomicBool,
+}
+
+const PROBE_ROWS: u32 = 9;
+const PROBE_EVERY: u64 = 90;
+
+impl Probe {
+    pub fn permille(&self) -> i32 {
+        self.permille.load(std::sync::atomic::Ordering::Relaxed)
+    }
+}
+
 pub struct Renderer {
+    probe: Option<std::sync::Arc<Probe>>,
+    frames: u64,
     pub adapter_info: wgpu::AdapterInfo,
     surface: wgpu::Surface<'static>,
     device: wgpu::Device,
@@ -84,6 +102,10 @@ impl Renderer {
         if let Some(m) = present_mode {
             config.present_mode = m;
         }
+        // wgpu does not list COPY_SRC for canvas surfaces, which the browser accepts.
+        if cfg!(target_arch = "wasm32") || surface.get_capabilities(adapter).usages.contains(wgpu::TextureUsages::COPY_SRC) {
+            config.usage |= wgpu::TextureUsages::COPY_SRC;
+        }
         surface.configure(&device, &config);
 
         let module = device.create_shader_module(wgpu::include_wgsl!("triangle.wgsl"));
@@ -115,7 +137,7 @@ impl Renderer {
             cache: None,
         });
         let depth = depth_view(&device, config.width, config.height);
-        Ok(Self { adapter_info: adapter.get_info(), surface, device, queue, config, pipeline, max_dim, depth })
+        Ok(Self { probe: None, frames: 0, adapter_info: adapter.get_info(), surface, device, queue, config, pipeline, max_dim, depth })
     }
 
     pub fn resize(&mut self, width: u32, height: u32) {
@@ -149,7 +171,69 @@ impl Renderer {
             _ => return,
         };
         draw(&self.device, &self.queue, &frame.texture.create_view(&Default::default()));
+        self.frames += 1;
+        if let Some(p) = self.probe.clone().filter(|_| self.frames % PROBE_EVERY == 1) {
+            self.sample(&frame.texture, p);
+        }
         self.queue.present(frame);
+    }
+
+    /// Turns on the pixel probe; `None` when the surface cannot be copied from. Read it with [`Probe::permille`].
+    pub fn enable_probe(&mut self) -> Option<std::sync::Arc<Probe>> {
+        if !self.config.usage.contains(wgpu::TextureUsages::COPY_SRC) {
+            return None;
+        }
+        let p = std::sync::Arc::new(Probe { permille: (-1).into(), busy: false.into() });
+        self.probe = Some(p.clone());
+        Some(p)
+    }
+
+    /// Copies a few full rows of the frame to a buffer and counts the pixels whose colour is not black.
+    fn sample(&self, tex: &wgpu::Texture, p: std::sync::Arc<Probe>) {
+        use std::sync::atomic::Ordering::Relaxed;
+        let (w, h) = (self.config.width, self.config.height);
+        let bgra = match self.config.format {
+            wgpu::TextureFormat::Bgra8Unorm => true,
+            wgpu::TextureFormat::Rgba8Unorm => false,
+            _ => return,
+        };
+        if p.busy.swap(true, Relaxed) {
+            return;
+        }
+        let pitch = (w * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
+        let buf = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("probe"),
+            size: u64::from(pitch * PROBE_ROWS),
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut enc = self.device.create_command_encoder(&Default::default());
+        for i in 0..PROBE_ROWS {
+            let y = (h - 1) * (i + 1) / (PROBE_ROWS + 1);
+            enc.copy_texture_to_buffer(
+                wgpu::TexelCopyTextureInfo { texture: tex, mip_level: 0, origin: wgpu::Origin3d { x: 0, y, z: 0 }, aspect: wgpu::TextureAspect::All },
+                wgpu::TexelCopyBufferInfo { buffer: &buf, layout: wgpu::TexelCopyBufferLayout { offset: u64::from(i * pitch), bytes_per_row: Some(pitch), rows_per_image: None } },
+                wgpu::Extent3d { width: w, height: 1, depth_or_array_layers: 1 },
+            );
+        }
+        self.queue.submit([enc.finish()]);
+        let b = buf.clone();
+        buf.map_async(wgpu::MapMode::Read, .., move |r| {
+            if let (Ok(()), Ok(data)) = (r, b.get_mapped_range(..)) {
+                let (mut lit, mut total) = (0u32, 0u32);
+                for row in data.chunks(pitch as usize) {
+                    for px in row[..(w * 4) as usize].chunks_exact(4) {
+                        let (a, c) = if bgra { (px[2], px[0]) } else { (px[0], px[2]) };
+                        total += 1;
+                        lit += u32::from(a > 8 || px[1] > 8 || c > 8);
+                    }
+                }
+                drop(data);
+                b.unmap();
+                p.permille.store((lit * 1000 / total.max(1)) as i32, Relaxed);
+            }
+            p.busy.store(false, Relaxed);
+        });
     }
 
     pub fn size(&self) -> (u32, u32) {

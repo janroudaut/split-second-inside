@@ -200,6 +200,7 @@ struct LapHost {
     session: Session,
     visual: Visual,
     renderer: Renderer,
+    probe: Option<std::sync::Arc<ss_render::Probe>>,
     state: InputState,
     ticks: u64,
     peak_mph: f32,
@@ -446,7 +447,7 @@ pub async fn lap_start(canvas: OffscreenCanvas, files: Array, level: String, bc:
 }
 
 /// Loads the level of `options` from the four archives and starts the game loop on `renderer` (`LAP`). `t` holds the start, tables and GPU instants.
-pub(crate) async fn launch(renderer: Renderer, arks: [&BlobArk; 4], options: &Options, rate: RateSetting, t: [f64; 3]) -> Result<String, JsError> {
+pub(crate) async fn launch(mut renderer: Renderer, arks: [&BlobArk; 4], options: &Options, rate: RateSetting, t: [f64; 3]) -> Result<String, JsError> {
     let fail = |e: String| JsError::new(&e);
     let [t0, t_tables, t_gpu] = t;
     let [resident, main, statics, stream] = arks;
@@ -486,7 +487,7 @@ pub(crate) async fn launch(renderer: Renderer, arks: [&BlobArk; 4], options: &Op
         h.frames_between = 3;
         h
     }) };
-    let host = LapHost { session, visual, renderer, state: InputState::default(), ticks: 0, peak_mph: 0.0, cpu_ms: Vec::new(), stamps: Vec::new(), hud, audio: crate::audio::Tx::new(&a, &options.car), career: crate::menu::take_pending() };
+    let host = LapHost { probe: renderer.enable_probe(), session, visual, renderer, state: InputState::default(), ticks: 0, peak_mph: 0.0, cpu_ms: Vec::new(), stamps: Vec::new(), hud, audio: crate::audio::Tx::new(&a, &options.car), career: crate::menu::take_pending() };
     let mut lp = Loop { caps: web_caps(mhz), dloop: DisplayLoop::default(), pacer: None, due: 0.0, last: None, frames: 0, host };
     let p = lp.apply(rate);
     stats.pop();
@@ -559,7 +560,7 @@ pub fn lap_stats() -> String {
         cpu.sort_by(f64::total_cmp);
         let car = h.session.last.as_ref().map_or(0.0, |t| f64::from(t.report.speed_mph));
         format!(
-            "{{\"frames\":{},\"ticks\":{},\"fps\":{:.1},\"gap_p50_ms\":{:.1},\"gap_p95_ms\":{:.1},\"gap_max_ms\":{:.1},\"cpu_mean_ms\":{:.2},\"cpu_max_ms\":{:.2},\"speed_mph\":{car:.1},\"peak_mph\":{:.1},\"wasm_mb\":{:.0},\"phase\":\"game\",\"canvas\":[{},{}]}}",
+            "{{\"frames\":{},\"ticks\":{},\"fps\":{:.1},\"gap_p50_ms\":{:.1},\"gap_p95_ms\":{:.1},\"gap_max_ms\":{:.1},\"cpu_mean_ms\":{:.2},\"cpu_max_ms\":{:.2},\"speed_mph\":{car:.1},\"peak_mph\":{:.1},\"wasm_mb\":{:.0},\"phase\":\"game\",\"picture\":{},\"canvas\":[{},{}]}}",
             l.frames,
             h.ticks,
             if span > 0.0 { (h.stamps.len() - 1) as f64 / span * 1e3 } else { 0.0 },
@@ -570,6 +571,7 @@ pub fn lap_stats() -> String {
             cpu.last().copied().unwrap_or(0.0),
             h.peak_mph,
             wasm_mb(),
+            h.probe.as_ref().map_or(-2, |p| p.permille()),
             h.renderer.size().0,
             h.renderer.size().1
         )
