@@ -387,6 +387,7 @@ def write_docsify(groups, titles, static_diagrams=False):
   <script src="../assets/docs-widgets.js"></script>
   <script src="../assets/docs-trail.js"></script>
   <script src="../assets/docs-hole.js"></script>
+  <script src="../assets/docs-prov.js"></script>
   <script src="../assets/docs-sticky.js"></script>
   <script src="../assets/docs-layout.js"></script>
   <script src="../assets/docs-topics.js"></script>
@@ -895,7 +896,20 @@ def skimify(text):
             out.append("\n\n".join(blocks))
         para.clear()
 
+    quote = []
+
+    def flush_quote():
+        if quote:
+            inner = skimify("\n".join(re.sub(r"^>\s?", "", q) for q in quote))
+            out.append("\n".join((">" if not ln.strip() else "> " + ln) for ln in inner.split("\n")))
+            quote.clear()
+
     for l in lines:
+        if l.startswith(">") and not fence:
+            flush()
+            quote.append(l)
+            continue
+        flush_quote()
         if l.startswith("```"):
             flush()
             fence = not fence
@@ -908,6 +922,7 @@ def skimify(text):
             flush()
             out.append(l)
     flush()
+    flush_quote()
     return "\n".join(out)
 
 

@@ -13,6 +13,7 @@ pub mod sound;
 pub mod setup;
 pub mod survival;
 pub mod timetrial;
+pub mod wreck;
 
 pub use elimination::{Config as EliminationConfig, Danger, Elimination, Racer};
 pub use rank::{rank_of, Key, Order, Row};

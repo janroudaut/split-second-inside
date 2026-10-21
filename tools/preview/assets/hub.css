@@ -367,3 +367,5 @@ html.rb-open .rb-tip { z-index: 90; }
 .rb-hole { flex-wrap: wrap; overflow: visible; white-space: normal; row-gap: 2px; }
 .rb-hole-step, .rb-hole-cur { display: inline-block; max-width: 17ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .rb-hole-more { padding: 0 6px; font: 600 11.5px system-ui, sans-serif; color: var(--d-acc); background: none; border: 1px dashed var(--d-line); border-radius: 2px; cursor: pointer; }
+.prov-more { margin: .3em 0 0; padding: 2px 10px; font: 600 12px system-ui, sans-serif; color: var(--d-acc); background: none; border: 1px solid var(--d-line); border-radius: 2px; cursor: pointer; } .prov-more:hover { border-color: var(--d-acc); }
+.prov-rest { margin-top: .6em; }
