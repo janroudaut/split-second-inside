@@ -301,14 +301,14 @@ fn camtrace_file(args: &Args, path: &Path) -> Result<(), String> {
     let o = args.options();
     attach_rest(&mut session.sim, &files, &o)?;
     let track = ss_sandbox::race::Track::load(&files.archives(), &o.level, o.subtrack).ok();
-    let mut tsv = String::from("tick\tline_car\tline_cam\tmph\tcar_x\tcar_y\tcar_z\tcam_x\tcam_y\tcam_z\tfwd_x\tfwd_y\tfwd_z\tup_x\tup_y\tup_z\tfov_deg\n");
+    let mut tsv = String::from("tick\tline_car\tline_cam\tmph\tcar_x\tcar_y\tcar_z\tcam_x\tcam_y\tcam_z\tfwd_x\tfwd_y\tfwd_z\tup_x\tup_y\tup_z\tfov_deg\thdg_x\thdg_z\n");
     for tick in 0..args.ticks.unwrap_or(720) {
         let c = script.at(tick);
         let mph = session.tick(&c).report.speed_mph;
         let (cam, car) = session.frame(1.0);
         let (f, u) = (cam.basis[2], cam.basis[1]);
         let side = |p: [f32; 3]| track.as_ref().map_or(f32::NAN, |t| t.line_side(p).0);
-        tsv.push_str(&format!("{tick}\t{:.3}\t{:.3}\t{mph:.3}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.5}\t{:.5}\t{:.5}\t{:.5}\t{:.5}\t{:.5}\t{:.4}\n", side([car.model[12], car.model[13], car.model[14]]), side(cam.pos), car.model[12], car.model[13], car.model[14], cam.pos[0], cam.pos[1], cam.pos[2], f[0], f[1], f[2], u[0], u[1], u[2], cam.fov.to_degrees()));
+        tsv.push_str(&format!("{tick}\t{:.3}\t{:.3}\t{mph:.3}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.5}\t{:.5}\t{:.5}\t{:.5}\t{:.5}\t{:.5}\t{:.4}\t{:.5}\t{:.5}\n", side([car.model[12], car.model[13], car.model[14]]), side(cam.pos), car.model[12], car.model[13], car.model[14], cam.pos[0], cam.pos[1], cam.pos[2], f[0], f[1], f[2], u[0], u[1], u[2], cam.fov.to_degrees(), car.model[8], car.model[10]));
     }
     std::fs::write(path, tsv).map_err(|e| format!("{}: {e}", path.display()))?;
     println!("camera trace written to {}", path.display());

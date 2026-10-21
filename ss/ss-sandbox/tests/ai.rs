@@ -142,17 +142,18 @@ struct Result {
 
 #[allow(clippy::too_many_arguments)]
 fn race(a: &Archives, level: &str, sub: char, file: usize, skill: f32, rubber_band: bool, laps: u32, max_s: u32) -> Result {
+    let idle = std::env::var_os("AI_IDLE");
     let count: usize = std::env::var("AI_COUNT").ok().and_then(|v| v.parse().ok()).unwrap_or(7);
     let o = Options {
         level: level.into(),
         subtrack: sub,
         race: true,
         laps,
-        ai: Some(AiOptions { count, file, skill, drive_player: true, rubber_band, close_groundless: true, keep_lane_m: std::env::var("AI_KEEP").ok().and_then(|v| v.parse().ok()).unwrap_or(200.0), exe_target_speed: std::env::var_os("AI_EXE_TARGET").is_some() }),
+        ai: Some(AiOptions { count, file, skill, drive_player: idle.is_none(), rubber_band, close_groundless: true, keep_lane_m: std::env::var("AI_KEEP").ok().and_then(|v| v.parse().ok()).unwrap_or(200.0), exe_target_speed: std::env::var_os("AI_EXE_TARGET").is_some() }),
         ..Options::default()
     };
     let mut s = sim(a, &o);
-    let all = |s: &Sim| s.finished_at.is_some() && s.ai.as_ref().unwrap().cars.iter().all(|c| c.finished_at.is_some());
+    let all = |s: &Sim| (idle.is_some() || s.finished_at.is_some()) && s.ai.as_ref().unwrap().cars.iter().all(|c| c.finished_at.is_some());
     // AI_TRACE=step,from,to in ticks (default every 120 ticks)
     let trace_range: Option<(u32, u32, u32)> = std::env::var("AI_TRACE").ok().map(|v| {
         let p: Vec<u32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
@@ -195,7 +196,7 @@ fn race(a: &Archives, level: &str, sub: char, file: usize, skill: f32, rubber_ba
     Result {
         finish: std::iter::once(s.finished_at).chain(ai.cars.iter().map(|c| c.finished_at)).map(secs).collect(),
         laps: std::iter::once(lap(s.race.as_ref().unwrap())).chain(ai.cars.iter().map(|c| lap(&c.race))).collect(),
-        respawns: std::iter::once(ai.player.as_ref().unwrap().respawns).chain(ai.cars.iter().map(|c| c.pilot.respawns)).collect(),
+        respawns: std::iter::once(ai.player.as_ref().map_or(0, |p| p.respawns)).chain(ai.cars.iter().map(|c| c.pilot.respawns)).collect(),
         order,
         done: std::iter::once(s.race.as_ref().unwrap().laps_done).chain(ai.cars.iter().map(|c| c.race.laps_done)).collect(),
         circuit: track.circuit,
@@ -208,7 +209,7 @@ fn figures(key: &str, r: &Result) {
     let best = all_laps.iter().cloned().fold(f32::MAX, f32::min);
     let mean = all_laps.iter().sum::<f32>() / all_laps.len().max(1) as f32;
     println!(
-        "FIG ai.{key}.circuit_m={:.0} ai.{key}.finishers={} ai.{key}.first_s={:.1} ai.{key}.last_s={:.1} ai.{key}.best_lap_s={best:.1} ai.{key}.mean_lap_s={mean:.1} ai.{key}.laps_done={} ai.{key}.respawns={} ai.{key}.order={} ai.{key}.finish={} ai.{key}.lapsdone={:?}",
+        "FIG ai.{key}.circuit_m={:.0} ai.{key}.finishers={} ai.{key}.first_s={:.1} ai.{key}.last_s={:.1} ai.{key}.best_lap_s={best:.1} ai.{key}.mean_lap_s={mean:.1} ai.{key}.laps_done={} ai.{key}.respawns={} ai.{key}.order={} ai.{key}.finish={} ai.{key}.lapsdone={:?} ai.{key}.laps={}",
         r.circuit,
         done.len(),
         done.iter().cloned().fold(f32::MAX, f32::min),
@@ -217,7 +218,8 @@ fn figures(key: &str, r: &Result) {
         r.respawns.iter().sum::<u32>(),
         r.order.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(","),
         r.finish.iter().map(|x| x.map_or("-".into(), |v| format!("{v:.1}"))).collect::<Vec<_>>().join(","),
-        r.done
+        r.done,
+        r.laps.iter().map(|l| l.iter().map(|v| format!("{v:.1}")).collect::<Vec<_>>().join("/")).collect::<Vec<_>>().join(",")
     );
 }
 
@@ -241,7 +243,8 @@ fn probe() {
     let (level, sub) = (std::env::var("AI_LEVEL").unwrap_or("graveyard".into()), std::env::var("AI_SUB").unwrap_or("a".into()).chars().next().unwrap());
     let max_s: u32 = std::env::var("AI_SECS").ok().and_then(|v| v.parse().ok()).unwrap_or(300);
     let rb = std::env::var("AI_RB").map_or(true, |v| v != "0");
-    let Some(r) = with_archives(&level, |a| race(a, &level, sub, 0, 0.8, rb, 1, max_s)) else { return eprintln!("game data absent: skipped") };
+    let laps: u32 = std::env::var("AI_LAPS").ok().and_then(|v| v.parse().ok()).unwrap_or(1);
+    let Some(r) = with_archives(&level, |a| race(a, &level, sub, 0, 0.8, rb, laps, max_s)) else { return eprintln!("game data absent: skipped") };
     figures(&format!("probe.{level}.{sub}"), &r);
 }
 
