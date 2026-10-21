@@ -48,11 +48,13 @@ pub struct Options {
     /// The vehicle's crash machine runs for the human of a plain race, an Elimination or a Time Trial, and a wreck is respotted by the link search (docs/51 section 6.18).
     /// Off keeps every replay bit for bit; a Survival or helicopter event has its own wreck handling.
     pub wrecks: bool,
+    /// With `wrecks`, the AI cars run the crash machine and the respot too (they all have the chassis contact callback either way). Off until the AI pace in bends is restored (docs/44 section 5f).
+    pub ai_wrecks: bool,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { level: "downtown".into(), subtrack: 'a', light_rig: None, car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, flying_start: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase, game_mode: None, time_trial: None, survival: None, heli: None, wrecks: false }
+        Options { level: "downtown".into(), subtrack: 'a', light_rig: None, car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, flying_start: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase, game_mode: None, time_trial: None, survival: None, heli: None, wrecks: false, ai_wrecks: false }
     }
 }
 
@@ -180,7 +182,10 @@ impl Sim {
                 None => Ai::load_lane(a, lv, o.subtrack).ok(),
             };
             let gate = entry(a.resident, "gamelogic/racesetupstatic.params").map(|b| ss_modes::wreck::AiGateConfig::from_static(&ss_modes::Setup::parse(&String::from_utf8_lossy(&b))));
-            times.zip(gate).zip(crash).zip(lane).and_then(|(((t, g), c), l)| crate::wrecks::Wrecks::new(t, g, &c, l))
+            times.zip(gate).zip(crash).zip(lane).and_then(|(((t, g), c), l)| crate::wrecks::Wrecks::new(t, g, &c, l)).map(|mut w| {
+                w.ai_wrecks = o.ai_wrecks;
+                w
+            })
         } else {
             None
         };

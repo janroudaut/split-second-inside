@@ -1,6 +1,6 @@
 //! Lap times of an AI-only race against an idle human, with the options of the race modes (docs/44 section 5d).
 //!
-//!     Z_LEVEL=downtown Z_LAPS=2 Z_WRECKS=1 Z_PP=1 Z_EXE=1 cargo test --release -p ss-sandbox --test z37_second_lap -- --ignored --nocapture
+//!     Z_LEVEL=downtown Z_LAPS=2 Z_WRECKS=1 Z_AIW=1 Z_PP=1 Z_EXE=1 cargo test --release -p ss-sandbox --test z37_second_lap -- --ignored --nocapture
 //!
 //! `Z_TRACE=1` prints a line per change of an AI car's rider state or crash state (`T car<i> t=<s after the go> rider= crash= respots= speed= pos= link= lap=`), `Z_EVERY=<ticks>` a
 //! line per car every that many ticks (`S`, `Z_CAR=<i>` for one car), `Z_SECS` the time limit (420 s).
@@ -34,6 +34,7 @@ fn lap_times() {
         laps,
         ai: Some(AiOptions { file: std::env::var("Z_FILE").ok().and_then(|v| v.parse().ok()).unwrap_or(0), exe_target_speed: flag("Z_EXE"), drive_player: false, rubber_band: std::env::var("Z_RB").map_or(true, |v| v != "0"), ..AiOptions::default() }),
         wrecks: flag("Z_WRECKS"),
+        ai_wrecks: flag("Z_AIW"),
         ..Options::default()
     };
     let mut sim = Sim::new(&a, &o).unwrap();
@@ -50,7 +51,7 @@ fn lap_times() {
                 if every > 0 && sim.ticks % every == 0 && std::env::var("Z_CAR").map_or(true, |v| v == i.to_string()) {
                     let o = c.car.origin(&sim.level.world);
                     let v = sim.level.world.body(c.car.body).lin_vel;
-                    println!("S car{i} t={:.1} speed={:.1} pos=({:.0},{:.0},{:.0}) link={:?} lat={:.2} target_mph={:.0} respawns={} lap={}", sim.ticks as f32 / 60.0 - 3.0, (v.x * v.x + v.z * v.z).sqrt(), o.x, o.y, o.z, c.pilot.route().1.map(|p| p.link), c.pilot.route().1.map_or(-1.0, |p| p.lateral), c.pilot.last.as_ref().map_or(-1.0, |l| l.0.speed), c.pilot.respawns, c.race.lap_ticks.len());
+                    println!("S car{i} t={:.1} speed={:.1} pos=({:.0},{:.0},{:.0}) link={:?} lat={:.2} target_mph={:.0} respawns={} lap={} state={} ctl=({:.2},{:.2},{:.2})", sim.ticks as f32 / 60.0 - 3.0, (v.x * v.x + v.z * v.z).sqrt(), o.x, o.y, o.z, c.pilot.route().1.map(|p| p.link), c.pilot.route().1.map_or(-1.0, |p| p.lateral), c.pilot.last.as_ref().map_or(-1.0, |l| l.0.speed), c.pilot.respawns, c.race.lap_ticks.len(), c.car.sim.f.state, c.car.sim.input.p38, c.car.sim.input.p18, c.car.sim.input.steer);
                 }
                 let Some(w) = c.wreck.as_ref() else { continue };
                 let key = (w.rider.state, crash, w.respots);

@@ -34,6 +34,8 @@ pub struct Wrecks {
     /// The generator of the crash machine (`0xd48974`), shared by every car that runs it.
     pub rng: Lcg,
     attached: bool,
+    /// The AI cars run the crash machine and the respot ([`Options::ai_wrecks`](crate::Options::ai_wrecks)).
+    pub ai_wrecks: bool,
     /// The link the human was last tracked on in an open section (`cRespot+0x98`).
     pub last: Option<usize>,
     crash_at: Option<[f32; 3]>,
@@ -126,7 +128,7 @@ impl Wrecks {
         let crash = Arc::new(CrashText::parse(crash)?.config().0);
         let cfg = ForcedConfig { wrong_way_s: 6.0, manual: false, wrong_way_disabled: false, debug_3a: false };
         let curve = Curve::new(gate.curve.clone(), gate.curve_max, gate.curve_scale);
-        Some(Wrecks { wreck: Wreck::new(times, cfg), lane, crash, rng: Lcg::AT_START, attached: false, last: None, crash_at: None, target: None, respots: 0, since_respot_s: 0.0, gate, curve })
+        Some(Wrecks { wreck: Wreck::new(times, cfg), lane, crash, rng: Lcg::AT_START, attached: false, ai_wrecks: false, last: None, crash_at: None, target: None, respots: 0, since_respot_s: 0.0, gate, curve })
     }
 
     /// Starts the crash machine and the chassis listener of the human's car and of every AI car, once each.
@@ -137,9 +139,12 @@ impl Wrecks {
             cars.push(car);
             self.attached = true;
         }
-        for c in ai.into_iter().flat_map(|a| a.cars.iter_mut()).filter(|c| c.wreck.is_none()) {
-            c.car.enable_crash(self.crash.clone());
-            c.wreck = Some(AiWreck::default());
+        let ai_wrecks = self.ai_wrecks;
+        for c in ai.into_iter().flat_map(|a| a.cars.iter_mut()).filter(|c| c.car.contacts.is_none()) {
+            if ai_wrecks {
+                c.car.enable_crash(self.crash.clone());
+                c.wreck = Some(AiWreck::default());
+            }
             cars.push(&mut c.car);
         }
         if !cars.is_empty() {

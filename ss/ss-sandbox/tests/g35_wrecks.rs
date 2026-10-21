@@ -13,7 +13,7 @@ fn with<R>(level: &str, f: impl FnOnce(&Archives) -> R) -> Option<R> {
 }
 
 fn race(level: &str, wrecks: bool) -> Options {
-    Options { level: level.into(), subtrack: 'a', race: true, ai: Some(AiOptions { count: 7, drive_player: true, ..AiOptions::default() }), wrecks, ..Options::default() }
+    Options { level: level.into(), subtrack: 'a', race: true, ai: Some(AiOptions { count: 7, drive_player: true, ..AiOptions::default() }), wrecks, ai_wrecks: wrecks, ..Options::default() }
 }
 
 #[test]
@@ -183,7 +183,7 @@ fn the_wreck_and_respot_work_in_an_elimination_and_a_time_trial() {
     use ss_modes::wreck::rider;
     for (mode, ai) in [("Elimination", Some(AiOptions { count: 7, ..AiOptions::default() })), ("TimeTrial", None)] {
         let Some(()) = with("downtown", |a| {
-            let o = Options { level: "downtown".into(), subtrack: 'a', race: true, ai, game_mode: Some(mode.into()), time_trial: (mode == "TimeTrial").then_some([0.0, 60.0, 70.0, 80.0, 90.0, 100.0, 110.0, 120.0]), wrecks: true, ..Options::default() };
+            let o = Options { level: "downtown".into(), subtrack: 'a', race: true, ai, game_mode: Some(mode.into()), time_trial: (mode == "TimeTrial").then_some([0.0, 60.0, 70.0, 80.0, 90.0, 100.0, 110.0, 120.0]), wrecks: true, ai_wrecks: true, ..Options::default() };
             let mut sim = Sim::new(a, &o).unwrap();
             let drive = ss_driving::car::Controls { throttle: 1.0, ..Default::default() };
             let (mut crash_t, mut back_t, mut mph) = (0u32, 0u32, 0.0f32);
