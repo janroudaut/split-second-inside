@@ -43,6 +43,7 @@ struct Game {
     session: ss_sandbox::Session,
     visual: ss_sandbox::visual::Visual,
     letterbox: ss_sandbox::letterbox::Letterbox,
+    hud: Option<ss_sandbox::hud::HudLayer>,
     view: u32,
     /// Ticks since the race was built, the clock of `--script` in the window.
     ticks: u64,
@@ -240,12 +241,17 @@ impl DisplayHost for Host {
             self.renderer.render_with(|d, q, view| m.draw(d, q, view, size, dt));
             return;
         }
-        match &self.game {
+        let dt = self.frame_at.elapsed().as_secs_f64();
+        self.frame_at = Instant::now();
+        match &mut self.game {
             Some(g) => {
                 let (cam, car) = g.session.frame(alpha);
                 let (bars, size) = (g.session.letterbox(), self.renderer.size());
                 self.renderer.render_with(|d, q, view| {
                     g.visual.render(d, q, view, &cam, &car, g.view);
+                    if let Some(h) = &mut g.hud {
+                        h.frame(d, q, view, size, &g.session.sim, dt);
+                    }
                     if bars > 0.0 {
                         let mut enc = d.create_command_encoder(&Default::default());
                         g.letterbox.draw(&mut enc, view, size, bars);
@@ -325,7 +331,9 @@ fn load_game(sb: &sandbox::Args, renderer: &Renderer, options: &ss_sandbox::Opti
             println!("{l}");
         }
     }
-    Ok(Game { session, visual, letterbox: ss_sandbox::letterbox::Letterbox::new(renderer.device(), renderer.format()), view: sb.view.unwrap_or(0), ticks: 0, #[cfg(all(windows, feature = "audio"))] audio })
+    let lang = ss_frontend::screens::Language::from_lang(std::env::var("SS_LANG").ok().and_then(|v| v.parse().ok()).unwrap_or(1));
+    let hud = ss_sandbox::hud::HudLayer::for_loop(renderer.device(), renderer.format(), a.resident, options.game_mode.as_deref(), lang);
+    Ok(Game { session, visual, letterbox: ss_sandbox::letterbox::Letterbox::new(renderer.device(), renderer.format()), hud, view: sb.view.unwrap_or(0), ticks: 0, #[cfg(all(windows, feature = "audio"))] audio })
 }
 
 /// The settings file: `SS_CONFIG` or the user's config folder (`ss_settings::storage`); never the original game's folders.

@@ -193,6 +193,7 @@ struct LapHost {
     /// Milliseconds spent in `DisplayLoop::frame`, newest last (at most `WINDOW` frames).
     cpu_ms: Vec<f64>,
     stamps: Vec<f64>,
+    hud: Option<ss_sandbox::hud::HudLayer>,
     audio: crate::audio::Tx, // audio
     /// The menu layer handed over by the menu: consumed by the result hook when the player finishes (the profile is written; the worker does not
     /// return to the menu, docs/49 section 5d).
@@ -229,7 +230,14 @@ impl DisplayHost for LapHost {
     fn render(&mut self, alpha: f32) {
         let (cam, car) = self.session.frame(alpha);
         let visual = &self.visual;
-        self.renderer.render_with(|d, q, view| visual.render(d, q, view, &cam, &car, 0));
+        let (hud, sim, size) = (&mut self.hud, &self.session.sim, self.renderer.size());
+        let dt = self.stamps.last().map_or(0.0, |t| (now_ms() - t) / 1e3);
+        self.renderer.render_with(|d, q, view| {
+            visual.render(d, q, view, &cam, &car, 0);
+            if let Some(h) = hud {
+                h.frame(d, q, view, size, sim, dt);
+            }
+        });
     }
 }
 
@@ -329,7 +337,8 @@ pub(crate) async fn launch(renderer: Renderer, arks: [&BlobArk; 4], options: &Op
         wasm_mb()
     );
     let mhz = measure_refresh_mhz().await;
-    let host = LapHost { session, visual, renderer, state: InputState::default(), ticks: 0, peak_mph: 0.0, cpu_ms: Vec::new(), stamps: Vec::new(), audio: crate::audio::Tx::new(&a, &options.car), career: crate::menu::take_pending() };
+    let hud = ss_sandbox::hud::HudLayer::for_loop(renderer.device(), renderer.format(), a.resident, options.game_mode.as_deref(), ss_frontend::screens::Language::English);
+    let host = LapHost { session, visual, renderer, state: InputState::default(), ticks: 0, peak_mph: 0.0, cpu_ms: Vec::new(), stamps: Vec::new(), hud, audio: crate::audio::Tx::new(&a, &options.car), career: crate::menu::take_pending() };
     let mut lp = Loop { caps: web_caps(mhz), dloop: DisplayLoop::default(), pacer: None, due: 0.0, last: None, frames: 0, host };
     let p = lp.apply(rate);
     stats.pop();

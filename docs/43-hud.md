@@ -73,12 +73,33 @@ The menus use the same format (`ui/frontend/flash/*.gfx`, 33 movies, plus the ty
 - `hud.gfx` messages: `ShowNewMessage` measures text through `textWidth` / `_width` (return 0 in the VM), so the backers draw and the text does not.
 - The countdown is not in the HUD movies (no countdown function in any of them); the red/green lights are in the level.
 - Power-play prompts (`powerplayicons.gfx`, `Hud2DPPHighlight`), timers and the split-screen sections are not fed.
-- The window path of `ss-native` does not draw the HUD (offscreen `--png N --hud` does): the call is in `ss-sandbox/src/offscreen.rs`.
+- The loops draw the HUD since C34 (section 9); no window or web canvas was looked at.
 - Original screenshots with the `DÉRAPAGE` label were not found among the captured frames; the label is rendered but not compared.
 
 > **Update (P17, `docs/47`):** the `DICT` offset is self-relative and the strings are now read from the files (section 4 of docs/47); `textWidth`, `_width` and bitmap fills exist for the `FE_*` banks.
 >
 > **Update (R2, `docs/47` section 5.1): the HUD bitmaps are found.** The 116 real-size images are the `u32 size | DDS` entries of `ui/hud/textures/hud.streamtex`: the exe (`0xb1c190`) opens `<dir>/<name>.streamtex` next to every doubled bank (`UI/HUD/Textures` + `Hud`). `ss_frontend::screens::load_bank([path::HUD])` decodes them (116 images), `HudMovies::attach_bitmaps` binds 86 bitmaps in the three movies, and `ss-sandbox` `HudLayer` does it at start-up. On the 2560 x 1600 offscreen render (`ss-frontend/examples/race_hud`, CPU) against `scratchpad/ref/f_001.png`: the position and lap blocks gain their brackets and backer, the figures, glows and placement are unchanged; the power ring now has its real art but at power 0 every lit segment still draws (the original shows only faint arcs there), so the ring's initial state and its own placement are open **[?]**. 56 bitmap fills are now drawn in the infobar frame. One of the 56 references of `hud.gfx` (`HUD_message_interlacing`) is in no bank.
+
+## 9. The HUD in the interactive loops (C34)
+
+**The question.** The HUD was drawn by the offscreen path only. **What does a loop have to call each frame so that the race HUD and the mode HUDs follow the live `Sim`, and does the power-bar arc belong in every layout?**
+
+**The call [obs].** `ss_sandbox::hud::HudLayer::frame(device, queue, view, size, sim, dt)` is the whole interface. It calls `update_sim` (the race data of `Sim::hud()`, then the mode feeds of docs/51: Elimination countdown, Time Trial target time and race time, Survival countdown, large score and overtake message), rasterises the movies on the CPU at the surface size (`HudLayer::canvas`) and draws the overlay pass over the scene, before the letterbox bars as on the offscreen path. It returns without drawing when `Sim::hud()` is `None` (a free-drive sim). The native loop builds the layer in `load_game` from `Options::game_mode` and `SS_LANG` (default English), the web loop in `launch` (English labels: the lap worker is not told the page language). `dt` is the wall time between two renders, capped at 0.1 s. The overlay textures are rasterised at 30 fps (the rate of the movies) and redrawn from the texture in between, because one canvas costs 14.4 ms at 1280 x 720 in a release build (native CPU; the wasm build and larger windows are slower and unmeasured) **[obs]**.
+
+**The power-bar arc [inf].** The layouts of Time Trial and Survival turn `Power Bar Turned On` off, yet the offscreen frames showed the cyan arc (docs/51 section 6.14). Read in the exe: `SwitchOnDials` is unconditional (event 3 of `cPowerBarElement`, posted once by `0x567160` from the component's activation `0x568040` and from the HUD message switch `0x559420`; neither reads the flag), so the A33 guess about the movie was right. The flag acts elsewhere: the power-level feed `0x4c6840` returns when the getter `0x7cdc10` (`[config + 0x94]`) is clear, so no `SetPowerLevel` is ever sent, and `0x55a300` hands the flag to `cPowerBarComponent` (`0x568060`, `[component + 0x90]`), whose per-frame slot 5 `0x568080` (placement and draw of the component) returns at once when it is clear. `HudMovies` therefore neither feeds nor renders the power movie when the layout turns the bar off. With the flag on, `PowerBarShow` is posted by `0x567030` from the element's enable bytes (event 5, else event 6) **[obs]**. That the draw path is skipped is read from the code, not compared with an original frame **[?]**.
+
+**Measured [obs]** (`tests/hud_loops.rs`, 1280 x 720, resolved over black, `downtown` and `nem_downtown`, the autopilot, no GPU):
+
+| Layout | Lit pixels | Cyan (arc) | Top-centre band (overlay) | Lower half (infobar) |
+|---|---|---|---|---|
+| Plain race, 6 s of racing | 12,997 | 3,934 | 0 | 12,248 |
+| Elimination, 20 s | 17,911 | 3,832 | 7,187 | 10,071 |
+| Time Trial, 6 s | 10,180 | 75 | 0 | 10,180 |
+| Survival, 12 s | 10,831 | 64 | 7,229 | 3,602 |
+
+The residual cyan of the two layouts without a power bar is text and glow, not the arc. A free-drive sim feeds nothing. Locked by `specs/checks/check_c34_hud_loops.py`.
+
+**Open [?].** Nothing was drawn in a window (headless rule): the surface path (`Overlay` over the swap chain, format and alpha) is the offscreen one, but a real window and the web canvas are unseen. The per-frame canvas is a full-size CPU pass (a dirty rectangle is the upgrade). The web HUD language follows no page setting.
 
 ## 8. Mistakes
 

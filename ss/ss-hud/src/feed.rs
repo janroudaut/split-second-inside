@@ -145,6 +145,8 @@ pub struct HudMovies {
     target: Option<String>,
     clock: Option<(i32, i32, i32)>,
     overlay: Option<Overlay>,
+    /// `Power Bar Turned On`: the power movie is neither fed (`0x4c6840`) nor drawn (`0x568080`) without it.
+    power_on: bool,
 }
 
 /// `timeroverlay.gfx` and the exe's feed of the Elimination countdown (`0x4c5760`, `0x55ca60`, docs/51 section 4): the label once, the whole seconds when they
@@ -182,6 +184,7 @@ impl HudMovies {
             target: None,
             clock: None,
             overlay: None,
+            power_on: layout.power_bar,
         };
         h.start(layout);
         h
@@ -400,7 +403,7 @@ impl HudMovies {
             .into_iter()
             .enumerate()
         {
-            if first || d.power[k] != l.power[k] {
+            if self.power_on && (first || d.power[k] != l.power[k]) {
                 call(&mut self.power, name, &[Arg::Num(d.power[k] as f64)]);
             }
         }
@@ -435,7 +438,7 @@ impl HudMovies {
     ) -> Stats {
         let mut s = self.info.render(canvas, info_view, opt);
         for st in [
-            Some(self.power.render(canvas, power_view, opt)),
+            self.power_on.then(|| self.power.render(canvas, power_view, opt)),
             Some(self.message.render(canvas, message_view, opt)),
             self.overlay.as_ref().map(|o| o.movie.render(canvas, message_view, opt)),
         ]

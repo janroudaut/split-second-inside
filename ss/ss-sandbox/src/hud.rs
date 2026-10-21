@@ -18,11 +18,14 @@ const SCALE: f32 = 1.76 / 1600.0;
 
 pub struct HudLayer {
     movies: HudMovies,
-    overlay: Overlay,
+    overlay: Option<Overlay>,
     layout: Layout,
     /// `TEXT_ELIMINATION_IN` in the language of the string table; set when the countdown overlay is loaded.
     countdown: Option<String>,
     survival: Option<SurvivalFeed>,
+    /// Seconds since the overlay textures were rasterised, and their size: the movies run at 30 fps, so [`HudLayer::frame`] rasterises at that rate.
+    since: f64,
+    uploaded: (u32, u32),
 }
 
 /// What the Survival HUD has sent so far: the strings (`TEXT_COUNTDOWN`, `TEXT_OVERTAKE`), the last total and the trucks already announced.
@@ -59,6 +62,19 @@ impl HudLayer {
     }
 
     pub fn for_mode(device: &wgpu::Device, format: wgpu::TextureFormat, resident: &dyn ArkSource, labels: Labels, game_mode: Option<&str>, lang: Language) -> Result<HudLayer, String> {
+        let mut layer = Self::headless(resident, labels, game_mode, lang)?;
+        layer.overlay = Some(Overlay::new(device, format));
+        Ok(layer)
+    }
+
+    /// The loops' HUD: labels of the language, built from the options' mode; `None` (and a line on stderr) when an asset is missing.
+    pub fn for_loop(device: &wgpu::Device, format: wgpu::TextureFormat, resident: &dyn ArkSource, game_mode: Option<&str>, lang: Language) -> Option<HudLayer> {
+        let labels = if lang == Language::French { Labels::french() } else { Labels::english() };
+        Self::for_mode(device, format, resident, labels, game_mode, lang).map_err(|e| eprintln!("no HUD: {e}")).ok()
+    }
+
+    /// Everything but the GPU overlay: [`HudLayer::canvas`] still rasterises, [`HudLayer::draw`] draws nothing.
+    pub fn headless(resident: &dyn ArkSource, labels: Labels, game_mode: Option<&str>, lang: Language) -> Result<HudLayer, String> {
         let layout = layout_of(game_mode);
         let kind = game_mode.and_then(ss_modes::Kind::of_season_mode);
         let elimination = kind == Some(ss_modes::Kind::Elimination);
@@ -82,7 +98,7 @@ impl HudLayer {
             movies.set_localizer(Rc::new(move |k| dict.get(k).map(str::to_string)));
         }
         movies.attach_bitmaps(|stem| bank.get(stem).cloned());
-        Ok(HudLayer { movies, overlay: Overlay::new(device, format), layout, countdown, survival: survival_feed })
+        Ok(HudLayer { movies, overlay: None, layout, countdown, survival: survival_feed, since: 0.0, uploaded: (0, 0) })
     }
 
     pub fn data(h: &Hud) -> RaceHud {
@@ -95,8 +111,8 @@ impl HudLayer {
     }
 
     /// [`HudLayer::update`] plus the mode's elements: the Elimination countdown and the time to beat of a Time Trial (`time_trial[1]`).
-    pub fn update_sim(&mut self, sim: &crate::Sim, dt: f64) {
-        let Some(h) = sim.hud() else { return };
+    pub fn update_sim(&mut self, sim: &crate::Sim, dt: f64) -> bool {
+        let Some(h) = sim.hud() else { return false };
         self.update(&h, dt);
         if let (Some(label), Some(mode)) = (&self.countdown, &sim.elimination) {
             self.movies.set_countdown(label, mode.elim.racers[0].remaining);
@@ -118,18 +134,43 @@ impl HudLayer {
         if let (Some(_), Some(t)) = (self.layout.target_time, &sim.time_trial) {
             self.movies.set_target_time(&clock(t[1]));
         }
+        true
     }
 
-    /// Rasterises the movies at `size` and draws them over `target`.
-    pub fn draw(&mut self, queue: &wgpu::Queue, enc: &mut wgpu::CommandEncoder, target: &wgpu::TextureView, size: (u32, u32)) {
+    /// Rasterises the movies at `size` on the CPU.
+    pub fn canvas(&self, size: (u32, u32)) -> Canvas {
         let (w, h) = (size.0 as usize, size.1 as usize);
         let s = SCALE * size.1 as f32;
         let info = [s, 0.0, 0.0, s, CENTER.0 * w as f32 - 512.0 * s, CENTER.1 * h as f32 - 256.0 * s];
         let ms = size.1 as f32 / 720.0;
         let mut canvas = Canvas::new(w, h);
         self.movies.render(&mut canvas, &info, &info, &[ms, 0.0, 0.0, ms, 0.0, 0.0], &Options::default());
-        let (over, add) = canvas.to_overlay();
-        self.overlay.upload(queue, size.0, size.1, &over, &add);
-        self.overlay.draw(enc, target);
+        canvas
+    }
+
+    /// Rasterises the movies at `size` and draws them over `target`.
+    pub fn draw(&mut self, queue: &wgpu::Queue, enc: &mut wgpu::CommandEncoder, target: &wgpu::TextureView, size: (u32, u32)) {
+        let (over, add) = self.canvas(size).to_overlay();
+        if let Some(o) = &mut self.overlay {
+            o.upload(queue, size.0, size.1, &over, &add);
+            o.draw(enc, target);
+        }
+    }
+
+    /// What an interactive loop calls once per rendered frame, after the scene: feeds the movies from the live sim and draws them over `view`.
+    pub fn frame(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, view: &wgpu::TextureView, size: (u32, u32), sim: &crate::Sim, dt: f64) {
+        if !self.update_sim(sim, dt.clamp(0.0, 0.1)) {
+            return;
+        }
+        self.since += dt;
+        let mut enc = device.create_command_encoder(&Default::default());
+        if self.since >= 1.0 / 30.0 || self.uploaded != size {
+            self.since = 0.0;
+            self.uploaded = size;
+            self.draw(queue, &mut enc, view, size);
+        } else if let Some(o) = &self.overlay {
+            o.draw(&mut enc, view);
+        }
+        queue.submit([enc.finish()]);
     }
 }
