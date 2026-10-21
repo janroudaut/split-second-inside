@@ -8,7 +8,7 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const here = () => { const [r, q] = location.hash.replace(/^#\/?/, "").split("?id="); return { r: r || "README", id: q || "" }; };
   const titleOf = () => { const h = document.querySelector(".markdown-section h1"); return (h ? h.textContent : document.title).replace(/^\s*\d+[a-z]?\s*[—:-]\s*/, "").split(":")[0].trim().slice(0, 40); };
-  let bar = null;
+  let bar = null, showAll = false;
 
   document.addEventListener("ss-dig-step", e => {
     const st = e.detail, h = here();
@@ -27,7 +27,12 @@
     bar.setAttribute("aria-label", "Your path down the rabbit hole");
     bar.append(el("span", "rb-hole-l", "🐰 Path"));
     const cur = here().r;
+    const fold = !showAll && trail.length > 5;
     trail.forEach((s, i) => {
+      if (fold && i > 0 && i < trail.length - 3) {
+        if (i === 1) { const m = el("button", "rb-hole-more", `… ${trail.length - 4} more`); m.type = "button"; m.title = "Show the whole path"; m.onclick = () => { showAll = true; render(trail); }; bar.append(el("span", "rb-hole-sep", "›"), m); }
+        return;
+      }
       if (i) bar.append(el("span", "rb-hole-sep", s.s ? `› ${s.s} ›` : "›"));
       const last = i === trail.length - 1, a = el(last ? "b" : "a", last ? "rb-hole-cur" : "rb-hole-step", (s.peek ? "👁 " : "") + s.t);
       if (!last) {

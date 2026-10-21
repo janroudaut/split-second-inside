@@ -348,7 +348,7 @@
     const dive = subject => openPanel(file, here, list, subject);
     const go = el("button", "rb-stub-go", "🐰 Down the rabbit hole: " + list.map(x => x.t).join(" · ")); go.type = "button"; go.onclick = () => dive();
     box.append(go, rnd);
-    const mk = cls => { const b = el("button", cls, "🐰 Rabbit hole"); b.type = "button"; b.title = "Down the rabbit hole: the subjects of this page and where they lead"; b.onclick = () => dive(); return b; };
+    const mk = cls => { const b = el("button", cls, "🐰 Rabbit hole"); b.type = "button"; b.title = "Down the rabbit hole: the subjects of this page and where they lead"; b.onclick = () => (panel ? closePanel() : dive()); return b; };
     document.querySelector(".hubnav")?.append(mk("hubnav-rb"));
     const up = sec.querySelector(".sticky-bar .sb-up");
     if (up) up.before(mk("sb-rb"));
