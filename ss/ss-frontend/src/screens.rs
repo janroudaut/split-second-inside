@@ -139,6 +139,7 @@ impl PromptBar {
         let mut movie = a.movie(src, path::PROMPT_BAR)?;
         call(&mut movie, "main.gotoAndPlay", &[Arg::str("On")]);
         call(&mut movie, "main.bar_mc.gotoAndPlay", &[Arg::str("ScrollOn")]);
+        movie.vm.set_path("main.version_txt.text", &Arg::str(""));
         Some(PromptBar { movie, dict: a.dict.clone() })
     }
 
