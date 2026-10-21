@@ -110,6 +110,43 @@ Tags: `[film]` = `go.py` / `ref.sh film` frames with timestamps (640x400 reducti
 
 - Against the rest frame of A1 the port's sky, road and rail match the `midday` light rig (sky 51 92 95 against 45 96 97 in the original) and not the default `sunrise` (93 96 116); the selector of the time of day in the original was not found (docs/40 section 24.1). The body's navy comes from the exe's `pow(colour, 2.2)` on the palette (section 24.2).
 
+### Follow-up (W35): AI pace from passes, steering ramp, wall contact, with the window open
+
+Tags: `[film]` frames with timestamps (`tools/ref/run_film.py`: walk, then one film, game muted through its own audio session by `tools/ref/mute.ps1`, stopped in `finally`); `[port]` `ss-native --camtrace` and `ss-sandbox` `tests/ai.rs probe` (`AI_IDLE=1`, `AI_LAPS`, `AI_EXE_TARGET=1`). Figures in `tools/ref/measurements.tsv` (`w35_*`), data in `specs/data/w35/`, check `specs/checks/check_w35_original_pace_steering.py`.
+
+**AI pace (goal 1).**
+
+- `[obs]` No results screen was reached. An idle player never gets one: 630 s of shots on the 3-lap airport race and 870 s of film show the race going on (HUD `TR 1/3`, position 8/8) long after the AI leader has finished (about 371 s). The AI finishing times are not displayed unless the player finishes; driving three laps through scancodes without a speed or position read-back was not attempted.
+- `[film]` What can be read instead is the moment the first AI car reaches the idle player at the lap line, once per lap (diff of consecutive frames, `pass_events.py`; the car then touches the player, label DERAPAGE, and the player is pushed forward, so laps 2 and 3 carry an offset of about 1 to 2 s). Airport A (season event 1, 3 laps), go 6.0 s on the film clock: passes at 127.8, 251.5 and 377.0 s, i.e. 121.8, 245.5 and 371.0 s after go. Downtown A (season event 2, 'Centre ville', 2 laps), go about 1.9 s: 138.3 and 290.7 s, i.e. 136.4 and 288.8 s after go. The lap-1 pack reaches the line over about 10 s.
+- `[port]` Same levels, idle player, 7 AI cars, default difficulty file, skill 0.8, rubber banding on. Cumulative time of the first car, placeholder / `exe_target_speed`: airport 124.9, 256.9, 387.9 / 125.5, 255.0, 377.9 s; downtown 134.9, 264.8 / 132.0, 260.0 s.
+
+| original / port | lap 1 | lap 2 | lap 3 (end) |
+|---|---|---|---|
+| airport A, placeholder | 0.975 | 0.956 | 0.956 |
+| airport A, exe_target_speed | 0.970 | 0.963 | 0.982 |
+| downtown A, placeholder | 1.011 | 1.091 (end) | |
+| downtown A, exe_target_speed | 1.033 | 1.111 (end) | |
+
+- `[inf]` On the airport the port's first car is within 2 to 4 percent of the original with either target speed (the original is slightly faster); the exe option is closer at the end (0.98 against 0.96) and the same on lap 1. On downtown A lap 1 agrees within 3 percent and the second lap of the original is about 150 s against 125 to 130 s in the port: the exe option widens that gap (1.11 against 1.09). Two tracks do not separate the options: the difference between them (1 to 2 percent) is below the error of the method (about 2 s on 120 s, the rolling start credits the original with about 1.5 s, the player's offset, the event's own difficulty file and skill not known **[?]**). No default is changed. The long second lap on downtown is not explained (the AI's powerplays and traffic are not in the port's AI-only race **[?]**).
+
+**Steering (goal 2).**
+
+- `[film]` Method: the scripted keys of `D3` (right 0.25 s, left 0.6 s, right 0.6 s, left 0.25 s from go + 1.5 s, throttle held) and `D4`, `D4b`, `D5` (1.0 s hold at about 30 to 38 mph); the camera yaw rate is the phase correlation of a skyline band between frames (`yaw_proxy.py`, 640x400 frames about 110 ms apart, degrees from the port's field of view, 0.125 degree per pixel), compared with the port's camera forward vector for the same keys (`--camtrace`, go at tick 300 mapped to the film's go).
+- `[obs]` Over 2.8 to 7.9 s of `D3` the original's camera yaw rate against the port's: correlation 0.94, lag +0.15 s, scale 0.90; left hold 0.6 s peaks 35.4 and 34.7 deg/s, right hold 0.6 s 27.5 and 40.8 deg/s; a repeat (`D3b`) gives correlation 0.86, lag +0.20 s, scale 0.77 (peaks 19 and 40 deg/s for the left hold): the repeatability of the original's peaks is about 30 percent. The 0.25 s taps stay under 10 deg/s in the original and 15 in the port.
+- `[obs]` Low speed, 1.0 s hold (`D4`, `D4b`, `D5`, three runs): original and port agree through the first 0.7 s of the key (right: -24, -21 against -13, -21 deg/s at 0.6 and 0.7 s in `D4`; `D4b` within 3 deg/s of `D4`; left +26 against +24 in `D5`). The lag fit of `D3` (original later by 0.15 s) is inside the 0.15 s synchronisation error (go is estimated as 5.05 s after the Enter, the film starts 3.2 to 3.5 s after it).
+- `[inf]` The steering ramp, the keyboard yaw ramp and the saturation of the port's driving model are not contradicted: no parameter change is proposed. The estimate has an error of 30 percent, so a ramp or rate difference below that cannot be seen.
+
+**Wall contact (goal 3).**
+
+- `[obs]` No speed read exists for the original (no speedometer, `[flow]` of the road texture gives noise: 100 to 300 px per second changes sign from frame to frame), so no speed ratio was measured. What was measured is the yaw reaction and whether the car keeps moving.
+- `[film]` Guard rail at a shallow angle (`D4`, `D4b` right rail, `D5` left rail, about 10 degrees of heading, 33 to 38 mph, 0.8 s after the key): the original's camera yaw rate collapses within 0.1 to 0.2 s of its peak and reverses on the right rail (-24 to +9 deg/s in `D4`, -21 to +14 in `D4b`; +26 to +10 in `D5`, no reversal), sparks and rail blur follow for about 2 s and the car keeps going along the rail; the image-change rate of the lower half after contact (250 to 390 per second) stays in the range of the free runs (170 to 420). Speed after / speed before is therefore **[inf]** 0.7 or more.
+- `[port]` Same keys: the contact comes about 0.2 s later and the speed falls from 36.2 to 17.6 mph in one tick, then 8.1 mph (`D4`: 0.49, then 0.22); `D5` 39.8 to 19.2 then 1.3 mph; the car is turned into the wall and stays there. The port's contact loses far more speed than the original's glancing hit. The exe solver is off, as asked: this is the placeholder contact; whether the exe solver reproduces the original's reaction is not tested here.
+- `[film]` A harder hit (`D3`, left key at film 10.13 s after about 55 mph **[inf]**, the speed is the port's for the same script): the camera cuts to the crash camera (label ACCIDENT) 0.8 s after the key and the car is back on the road about 3.2 s later (`w35_wall_wreck`). An earlier left hold of 1.1 s (`D2`) scraped the left rail for 0.5 s without a wreck. The threshold that separates a scrape from a wreck was not found.
+
+**Other findings.** The game rewrites byte 2910 of `_4a616e.sav` (one increment per walk into a race, size unchanged), which is the difference mistake 848 found before any run of that session; the live file was not restored from a backup in this task. The original's briefing has one or two pages from run to run (the tutorial page), so `run_film.py` presses Enter until the screen leaves the briefing. Per-process mute through the Windows audio session worked on the first poll after the window appeared (the intro movies before it may have played for a second or two).
+
+Method limits: one launch per film, go estimated within 0.15 s, 30 percent error on the yaw proxy, the port's start lateral position is not the original's, field of view assumed from the port.
+
 ## 7. What the captures can arbitrate next
 
 - Render: same-state screenshots (menu, vehicle screen, grid) against the `ss-render` output for layout, colour and resolution handling; the 2560x1600 client area gives the original's viewport at the physical size.
