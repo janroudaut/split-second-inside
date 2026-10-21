@@ -877,7 +877,7 @@ impl Backdrop {
             };
             let Some(to) = pose else { return };
             if !self.layers.contains_key(&key) {
-                self.layers.retain(|k, _| !k.starts_with("FE_vehicle_select/") || !key.starts_with("FE_vehicle_select/"));
+                self.layers.clear();
                 let t0 = Clock::start();
                 self.selected = selected;
                 let mut insts = instances(&layer, cards.max(1), self.selected);
@@ -888,7 +888,7 @@ impl Backdrop {
                 let mv = move |p: &str| std::fs::read(dir.join(p)).ok();
                 let feed = card_feed(&mv, menu, self.selected, 0);
                 let mut loader = match self.loader.take() {
-                    Some(l) if self.layers.is_empty() => l.with_light(device, queue, resident).await,
+                    Some(l) if l.light.is_none() => l.with_light(device, queue, resident).await,
                     Some(l) => l,
                     None => return,
                 };

@@ -16,7 +16,7 @@ fn setup(resident: &dyn ArkSource, path: &str) -> Option<Setup> {
     entry(resident, path).map(|b| Setup::parse(&String::from_utf8_lossy(&b)))
 }
 
-/// `base` with the mode of event `(episode, event)` applied; `base` itself for a plain race, a quick-play start or an unreadable setup.
+/// `base` with the mode of event `(episode, event)` applied; `base` itself for a quick-play start or an unreadable setup. A plain race gets its seven opponents.
 /// `base.ai` is kept as the caller's (a pilot on the player's car stays), only its size and difficulty file follow the mode.
 ///
 /// The races of the game (plain, Elimination, Time Trial) also run the crash machine and the respot of the human (`Options::wrecks`, docs/51 section 6.18); Survival and the
@@ -31,6 +31,11 @@ fn apply(resident: &dyn ArkSource, career: Option<&Career>, event: Option<(usize
     let Some(ev) = career.season.episodes.get(e).and_then(|x| x.events.get(v)) else { return base };
     let Some(rules) = setup(resident, &file_of(&ev.game_mode)).and_then(|s| Rules::from_setup(&s)) else { return base };
     match rules.kind {
+        Kind::Race => {
+            let count = rules.max_players.saturating_sub(1) as usize;
+            let ai = base.ai.clone().map_or(AiOptions { count, ..AiOptions::default() }, |a| AiOptions { count, ..a });
+            Options { ai: Some(ai), race: true, ..base }
+        }
         Kind::Elimination => {
             let count = rules.max_players.saturating_sub(1) as usize;
             let file = ss_ai::difficulty::FILES.iter().position(|f| *f == "elimination").unwrap_or(0);

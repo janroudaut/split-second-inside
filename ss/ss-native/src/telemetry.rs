@@ -80,7 +80,26 @@ pub fn line(s: &str) {
     }
 }
 
-/// Called once per presented frame with the time in seconds: one line per 30 s window with the rate and the worst frame gap.
+static COST: Mutex<[f64; 2]> = Mutex::new([0.0; 2]);
+
+/// Adds its lifetime to the update (`false`) or render (`true`) total of the current 30 s window.
+pub struct Cost(Instant, bool);
+
+impl Cost {
+    pub fn new(render: bool) -> Self {
+        Cost(Instant::now(), render)
+    }
+}
+
+impl Drop for Cost {
+    fn drop(&mut self) {
+        if let Ok(mut c) = COST.lock() {
+            c[usize::from(self.1)] += self.0.elapsed().as_secs_f64();
+        }
+    }
+}
+
+/// Called once per presented frame with the time in seconds: one line per 30 s window with the rate, the worst frame gap and the mean time inside update and render.
 pub fn frame(now: f64) {
     if LOG.get().is_none() {
         return;
@@ -94,7 +113,9 @@ pub fn frame(now: f64) {
     w.1 = now;
     w.2 += 1;
     if now - w.0 >= WINDOW_S {
-        let line_ = format!("frames: {} in {:.0} s = {:.1} fps, worst gap {:.1} ms", w.2, now - w.0, f64::from(w.2) / (now - w.0), w.3 * 1e3);
+        let c = COST.lock().map(|mut c| std::mem::take(&mut *c)).unwrap_or_default();
+        let n = f64::from(w.2);
+        let line_ = format!("frames: {} in {:.0} s = {:.1} fps, worst gap {:.1} ms, update {:.1} ms, render {:.1} ms per frame", w.2, now - w.0, n / (now - w.0), w.3 * 1e3, c[0] / n * 1e3, c[1] / n * 1e3);
         *w = (now, now, 1, 0.0);
         drop(w);
         line(&line_);

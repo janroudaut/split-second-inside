@@ -130,6 +130,7 @@ impl DisplayHost for Host {
     }
 
     fn update(&mut self, ticks: u32) {
+        let _cost = telemetry::Cost::new(false);
         let before = self.ticks;
         self.ticks += u64::from(ticks);
         if let Some(m) = &mut self.menu {
@@ -232,6 +233,7 @@ impl DisplayHost for Host {
     }
 
     fn render(&mut self, alpha: f32) {
+        let _cost = telemetry::Cost::new(true);
         if let Some(m) = &mut self.menu {
             let size = self.renderer.size();
             let dt = self.frame_at.elapsed().as_secs_f32().min(0.1);

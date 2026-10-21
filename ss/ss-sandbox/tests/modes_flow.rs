@@ -73,6 +73,16 @@ fn archives<'a>(data: &'a (String, common::FileArk, common::FileArk, common::Fil
 }
 
 #[test]
+fn a_plain_season_race_has_seven_opponents() {
+    let data = data_or_skip!();
+    let resident = common::resident(&data);
+    let mut menu = menu_at(&resident, 0);
+    let (_, o) = pick(&mut menu, &resident, 0, 1, Options::default());
+    assert_eq!(menu.career().unwrap().season.episodes[0].events[1].game_mode, "QuickRace");
+    assert_eq!((o.game_mode.as_deref(), o.ai.as_ref().map(|a| a.count), o.race), (None, Some(7), true));
+}
+
+#[test]
 fn an_elimination_event_from_the_menu_runs_the_mode_and_ends_on_the_results_screen() {
     let data = data_or_skip!();
     let resident = common::resident(&data);
