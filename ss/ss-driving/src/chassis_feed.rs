@@ -44,6 +44,19 @@ pub struct ChassisListener {
     pub queue: Queue,
 }
 
+/// The listeners of several cars on one world, in order.
+pub struct ChassisListeners(pub Vec<ChassisListener>);
+
+impl ContactListener for ChassisListeners {
+    fn contact_added(&mut self, e: &mut ContactEvent) {
+        self.0.iter_mut().for_each(|l| l.contact_added(e));
+    }
+
+    fn contact_removed(&mut self, e: &ContactEvent) {
+        self.0.iter_mut().for_each(|l| l.contact_removed(e));
+    }
+}
+
 /// `0x665a10`: the friction of a point is stored as the index of the first table entry that is at least the value.
 pub fn quantise_friction(f: f32) -> f32 {
     FRICTION_DECODE[FRICTION_DECODE.partition_point(|&t| t < f).min(255)]

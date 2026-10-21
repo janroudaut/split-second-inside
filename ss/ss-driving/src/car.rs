@@ -363,10 +363,21 @@ impl Car {
     /// Routes the contacts of the car body to the chassis collision callback (`ss_vehicle::chassis_callback`) at the start of each update, and
     /// lets the filter `0x8c67f0` and the response `0x8c6e10` decide on every new contact point (`ss_driving::chassis_feed`). Replaces the world's listener.
     pub fn enable_contacts(&mut self, world: &mut World) {
-        let queue = crate::chassis_feed::Queue::default();
-        world.set_listener(Some(Box::new(crate::chassis_feed::ChassisListener { car: self.body, queue: queue.clone() })));
-        self.contacts = Some(queue);
-        self.refresh_listener(world);
+        Car::enable_contacts_for(&mut [self], world);
+    }
+
+    /// [`Car::enable_contacts`] for several cars at once: the world holds one listener, so a second call would leave the first car without its callback.
+    pub fn enable_contacts_for(cars: &mut [&mut Car], world: &mut World) {
+        let mut chain = Vec::with_capacity(cars.len());
+        for car in cars.iter_mut() {
+            let queue = crate::chassis_feed::Queue::default();
+            chain.push(crate::chassis_feed::ChassisListener { car: car.body, queue: queue.clone() });
+            car.contacts = Some(queue);
+        }
+        world.set_listener(Some(Box::new(crate::chassis_feed::ChassisListeners(chain))));
+        for car in cars.iter() {
+            car.refresh_listener(world);
+        }
     }
 
     /// The spark records the chassis filter queued since the last call (`0x8da8b0`), for the effects and sound feeds.
@@ -538,6 +549,15 @@ impl Car {
         self.sim.f.grip_scale = 1.0;
     }
 
+    /// The crash triggers the vehicle reset `0x8bd0a0` clears (`veh+0x185c`, `+0x1860`, `+0x1864..0x1867`, `+0x186a`, `+0x1874`, `+0x1878`): left set, a flip puts the car
+    /// back in a crash state on the tick after its respot.
+    fn clear_crash_triggers(&mut self) {
+        let f = &mut self.sim.f;
+        f.flag_185c = false;
+        let m = &mut f.mode;
+        (m.b1864, m.b1865, m.b1866, m.b1867, m.b1878, m.b186a, m.other_vehicle, m.event) = (false, false, false, false, false, false, false, None);
+    }
+
     /// Puts the stopped car with its origin at `origin` and the frame `rot`: velocities cleared, rays re-placed, mode machine reset (`reset_mode`).
     pub fn respawn(&mut self, world: &mut World, origin: V3, rot: Quat) {
         let (id, com) = (self.body, self.spec.com);
@@ -548,6 +568,7 @@ impl Car {
         self.prev_motion = (V3::ZERO, V3::ZERO);
         self.toi_types.clear();
         self.reset_mode();
+        self.clear_crash_triggers();
         world.set_phantom_aabb(self.phantom, aabb_of(self.sim.phantom_box));
     }
 

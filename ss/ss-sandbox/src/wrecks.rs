@@ -130,15 +130,19 @@ impl Wrecks {
 
     /// Starts the crash machine and the chassis listener of the human's car and of every AI car, once each.
     pub fn attach(&mut self, car: &mut Car, world: &mut World, ai: Option<&mut Ai>) {
+        let mut cars: Vec<&mut Car> = Vec::new();
         if !self.attached {
             car.enable_crash(self.crash.clone());
-            car.enable_contacts(world);
+            cars.push(car);
             self.attached = true;
         }
         for c in ai.into_iter().flat_map(|a| a.cars.iter_mut()).filter(|c| c.wreck.is_none()) {
             c.car.enable_crash(self.crash.clone());
-            c.car.enable_contacts(world);
             c.wreck = Some(AiWreck::default());
+            cars.push(&mut c.car);
+        }
+        if !cars.is_empty() {
+            Car::enable_contacts_for(&mut cars, world);
         }
     }
 

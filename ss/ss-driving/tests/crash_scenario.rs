@@ -140,3 +140,46 @@ fn a_slow_touch_goes_through_the_filter_the_response_and_the_reaction() {
     assert!(after_touch_vz > -0.3 * peak, "the response removes the bounce (restitution byte 0): {after_touch_vz} after {peak}");
     assert_eq!(car.sim.f.state, ss_vehicle::sim::NORMAL_STATE, "a slow touch is not a crash");
 }
+
+#[test]
+fn cars_enabled_together_all_keep_their_contact_callbacks() {
+    let Some(d) = data() else { return eprintln!("game data absent: skipped") };
+    let (cfg, _) = CrashText::parse(&d.crash).unwrap().config();
+    let cfg = Arc::new(cfg);
+    let mut w = World::shipped();
+    w.add_body(BodyDesc::fixed(Shape::cuboid(300.0, 1.0, 300.0), Tf::at(v3(0.0, -1.0, 0.0))).layer(info(LAYER_ENVIRONMENT, 0)));
+    w.add_body(BodyDesc::fixed(Shape::cuboid(150.0, 3.0, 1.0), Tf::at(v3(0.0, 3.0, 12.0))).layer(info(LAYER_ENVIRONMENT, 0)));
+    let mut cars: Vec<Car> = [-30.0, 0.0, 30.0].iter().map(|&x| Car::spawn(&mut w, d.spec.clone(), v3(x, 0.9, 0.0), Quat::IDENTITY)).collect();
+    for c in cars.iter_mut() {
+        c.enable_crash(cfg.clone());
+    }
+    Car::enable_contacts_for(&mut cars.iter_mut().collect::<Vec<_>>(), &mut w);
+    let mut rng = Lcg::AT_START;
+    let (go, idle) = (Controls { throttle: 0.25, ..Default::default() }, Controls::default());
+    let mut touched = [false; 3];
+    for step in 0..900 {
+        w.step();
+        for (k, c) in cars.iter_mut().enumerate() {
+            c.update_with_crash(&mut w, if step < 120 { &idle } else { &go }, &(), FIXED_DT, &mut rng);
+            touched[k] |= c.sim.f.counter_1c > 0;
+        }
+    }
+    assert_eq!(touched, [true; 3], "each car's callback saw the touch of the wall");
+}
+
+#[test]
+fn the_respawn_clears_the_crash_triggers_of_the_vehicle_reset() {
+    let Some(d) = data() else { return eprintln!("game data absent: skipped") };
+    let (cfg, _) = CrashText::parse(&d.crash).unwrap().config();
+    let mut w = world();
+    let mut car = Car::spawn(&mut w, d.spec, v3(0.0, 0.9, 0.0), Quat::IDENTITY);
+    car.enable_crash(Arc::new(cfg));
+    car.sim.f.mode.b1864 = true;
+    car.sim.f.mode.b1878 = true;
+    car.sim.f.flag_185c = true;
+    car.sim.f.state = 3;
+    car.respawn(&mut w, v3(0.0, 0.9, 0.0), Quat::IDENTITY);
+    let (m, f) = (&car.sim.f.mode, &car.sim.f);
+    assert!(!m.b1864 && !m.b1865 && !m.b1866 && !m.b1867 && !m.b1878 && !m.b186a && !m.other_vehicle && m.event.is_none() && !f.flag_185c);
+    assert_eq!(f.state, ss_vehicle::sim::NORMAL_STATE);
+}
