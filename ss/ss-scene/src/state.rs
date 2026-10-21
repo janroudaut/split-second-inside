@@ -30,6 +30,8 @@ pub enum Pass {
     OpaqueFarReflection,
     SkyReflection,
     SpriteReflection,
+    /// The `ss_water` key, which has no state setter in the exe (docs/35): the state-cache defaults, no blend (the shader composes with the scene copy `water_scene_copy`).
+    Water,
 }
 
 impl Pass {
@@ -74,6 +76,7 @@ impl Pass {
             Pass::OpaqueFarReflection => "opaque_far",
             Pass::SkyReflection => "skydome",
             Pass::SpriteReflection => "default",
+            Pass::Water => "ss_water",
         }
     }
 
@@ -88,7 +91,7 @@ impl Pass {
 
     pub fn phase(self) -> Phase {
         match self {
-            Pass::Alpha | Pass::Corona => Phase::Forward,
+            Pass::Alpha | Pass::Corona | Pass::Water => Phase::Forward,
             Pass::ShadowOpaque | Pass::ShadowAlphaTest => Phase::Shadow,
             Pass::OpaqueReflection | Pass::AlphaTestReflection => Phase::PlanarReflection,
             Pass::OpaqueNearReflection | Pass::OpaqueFarReflection | Pass::SkyReflection | Pass::SpriteReflection => Phase::Reflection,
@@ -130,6 +133,7 @@ impl Pass {
             Pass::DecalMul => decal(ZERO, SRCCOLOR),
             Pass::DecalAlphaTest => PassState { blend: None, ..decal(ONE, ZERO) },
             Pass::Skydome => PassState { depth_write: false, ..base },
+            Pass::Water => PassState { masks: [7, 0, 0], ..base },
             Pass::PoshAlpha => PassState {
                 blend: Some(D3dBlend { src: SRCALPHA, dst: INVSRCALPHA, op: ADD, alpha: Some((ONE, ZERO, ADD)) }),
                 masks: [0xf, 0xf, 7],
@@ -355,6 +359,14 @@ mod tests {
         for n in ["unlit", "ss_water", "default", "alpha_motion", "opaque_far", "lightprepass"] {
             assert_eq!(Pass::from_key(ss_materials::passes::pass_key(n)), None);
         }
+    }
+
+    #[test]
+    fn the_water_pass_has_no_setter_so_it_keeps_the_baseline_blend() {
+        assert_eq!(ss_materials::passes::pass_key(Pass::Water.name()), ss_materials::passes::pass_key("ss_water"));
+        assert!(pass("ss_water").is_none_or(|p| p.variants.iter().all(|v| v.definite.is_empty() && v.guarded.is_empty())));
+        assert_eq!(Pass::Water.state().blend, None);
+        assert_eq!(Pass::Water.phase(), Phase::Forward);
     }
 
     #[test]

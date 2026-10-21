@@ -187,7 +187,7 @@ pub struct Scene {
     models: Vec<ModelGpu>,
     draws: Vec<Draw>,
     /// `draws[pass_ranges[pass as usize]]` are the draws of a pass (valid after `finish`).
-    pass_ranges: [std::ops::Range<usize>; 20],
+    pass_ranges: [std::ops::Range<usize>; 21],
     finished: bool,
     /// Calls recorded since the last `take_counts`: draws, pipeline sets, bind-group sets, vertex-buffer sets.
     counts: Cell<[u32; 4]>,
@@ -491,6 +491,11 @@ impl Scene {
 
     pub fn pipeline_count(&self) -> usize {
         self.pipelines.len()
+    }
+
+    /// Whether any draw is of the water pass (the frame then needs a copy of the lit colour before the forward phase).
+    pub fn has_water(&self) -> bool {
+        self.draws.iter().any(|d| d.pass == Pass::Water)
     }
 
     pub fn draw_count(&self) -> usize {
@@ -905,7 +910,7 @@ pub const GBUFFER_PASSES: [Pass; 10] = [
 ];
 
 /// Forward phase after the lighting stage: `0x4b7340`, `0x4b6840`.
-pub const FORWARD_PASSES: [Pass; 2] = [Pass::Alpha, Pass::Corona];
+pub const FORWARD_PASSES: [Pass; 3] = [Pass::Water, Pass::Alpha, Pass::Corona];
 
 /// The colour and depth targets of the scene phases at one render size.
 pub struct Targets {

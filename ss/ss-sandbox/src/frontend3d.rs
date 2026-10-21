@@ -210,6 +210,8 @@ pub struct Layer3d {
     planar: Option<Planar>,
     /// The sun's cascaded shadow map, off unless `SS_FE_SHADOW` is set: the original capture shows no shadow under the car.
     shadow: Option<ss_scene::shadow::ShadowTargets>,
+    /// `water_scene_copy` (`0x455700`): the lit colour before the forward phase, the refraction source of the glass; the size it was loaded at.
+    water_copy: wgpu::Texture,
 }
 
 /// The plane of a layer's `reflection` placeholder (`0x465930` on the placeholder object; the placeholders are already in world coordinates, like the car's).
@@ -280,13 +282,14 @@ pub fn car_instance(layer: &Layer, car: &str) -> Option<Inst> {
     Some(Inst { model, world: ph.transform, card: None, parent: None, base: format!("vehicles/frontend/bodies/{car}/{car}") })
 }
 
-/// The pass the glass shards' `ss_water` key is drawn in **[?]** (`SS_FE_WATER` = `alpha`, `decal_add`, `opaque`, `none`).
+/// The pass of the glass shards' `ss_water` key: `Water`, with the scene copy bound (docs/47); `SS_FE_WATER` = `alpha`, `decal_add`, `opaque`, `none` keep the old stand-ins.
 fn water_pass() -> Option<ss_scene::Pass> {
     match std::env::var("SS_FE_WATER").as_deref() {
         Ok("none") => None,
         Ok("opaque") => Some(ss_scene::Pass::Opaque),
         Ok("decal_add") => Some(ss_scene::Pass::DecalAdd),
-        _ => Some(ss_scene::Pass::Alpha),
+        Ok("alpha") => Some(ss_scene::Pass::Alpha),
+        _ => Some(ss_scene::Pass::Water),
     }
 }
 
@@ -404,11 +407,62 @@ pub fn bink_frame(bytes: &[u8], n: usize) -> Option<(u32, u32, Vec<u8>)> {
 impl Layer3d {
     #[allow(clippy::too_many_arguments)]
     pub async fn load(device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, loader: &mut Loader, layer: &str, insts: &[Inst], plane: Option<[f32; 4]>, size: (u32, u32), format: wgpu::TextureFormat, feed: Feed<'_>) -> Layer3d {
-        let mut stats = Stats::default();
+        let mut pending = LayerLoad::new(device, loader, layer, insts.to_vec(), plane, size, format);
+        loop {
+            if let Some(l) = pending.step(device, queue, resident, loader, feed, f32::INFINITY).await {
+                return l;
+            }
+        }
+    }
+}
+
+/// A layer being loaded a few models per call, so that the window can keep drawing and pumping events between the calls.
+pub struct LayerLoad {
+    layer: String,
+    insts: Vec<Inst>,
+    next: usize,
+    items: Vec<Item>,
+    stats: Stats,
+    shadow: Option<ss_scene::shadow::ShadowTargets>,
+    planar: Option<Planar>,
+    water_copy: wgpu::Texture,
+    size: (u32, u32),
+    format: wgpu::TextureFormat,
+}
+
+impl LayerLoad {
+    pub fn new(device: &wgpu::Device, loader: &Loader, layer: &str, insts: Vec<Inst>, plane: Option<[f32; 4]>, size: (u32, u32), format: wgpu::TextureFormat) -> LayerLoad {
         let shadow = loader.light.as_ref().filter(|_| std::env::var_os("SS_FE_SHADOW").is_some()).map(|_| ss_scene::shadow::ShadowTargets::new(device));
         let planar = plane.filter(|_| loader.light.is_some()).map(|p| Planar::new(device, size, p, loader.reflection));
-        let mut items = Vec::new();
-        for p in insts {
+        let water_copy = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("water_scene_copy"),
+            size: wgpu::Extent3d { width: size.0, height: size.1, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: ss_scene::graph::HDR_FORMAT,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        LayerLoad { layer: layer.to_owned(), insts, next: 0, items: Vec::new(), stats: Stats::default(), shadow, planar, water_copy, size, format }
+    }
+
+    /// Fraction of the models loaded.
+    pub fn progress(&self) -> f32 {
+        self.next as f32 / self.insts.len().max(1) as f32
+    }
+
+    /// Loads models until `budget` seconds have passed; the layer once the last one is in.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn step(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, resident: &dyn ArkSource, loader: &mut Loader, feed: Feed<'_>, budget: f32) -> Option<Layer3d> {
+        let slice = Clock::start();
+        let LayerLoad { layer, insts, next, items, stats, shadow, planar, water_copy, size, format } = self;
+        let (size, format) = (*size, *format);
+        let layer = layer.as_str();
+        let water_view = water_copy.create_view(&Default::default());
+        while *next < insts.len() && (*next == 0 || slice.secs() < budget) {
+            let p = &insts[*next];
+            *next += 1;
             let file = p.base.as_str();
             let Some(d) = entry(resident, &format!("{file}.model")) else {
                 stats.not_found.push(p.model.file.clone());
@@ -450,6 +504,9 @@ impl Layer3d {
             let t_scene = Clock::start();
             let mut scene = Scene::new(device, queue);
             scene.water_pass = water_pass();
+            scene.set_named_view("ss_water_runtime_tRenderTexture", water_view.clone());
+            scene.set_engine_constant("ss_water_runtime_fInvVP", &[[1.0 / size.0 as f32, 1.0 / size.1 as f32, 1.0, 0.0]]);
+            scene.set_engine_constant("ss_ui_glass_GlassUVScale", &[[0.0, 0.0, 1.0, 1.0]]);
             scene.srgb_samplers = match std::env::var("SS_FE_SRGB").as_deref() {
                 Ok("none") => Vec::new(),
                 Ok(v) => v.split(',').map(str::to_owned).collect(),
@@ -495,6 +552,9 @@ impl Layer3d {
             }
             items.push(Item { name: p.model.name.clone(), file: p.model.file.clone(), inst: p.clone(), scene, swaps: swapped, from: p.world, to: p.world, k: 1.0, hidden: false });
         }
+        if *next < insts.len() {
+            return None;
+        }
         let targets = Targets::new(device, size.0, size.1);
         let resolve = crate::visual::Resolve::new(device, &targets, format);
         let caps = ss_render::targets::Caps { rgba16f: true, r32f: true, depth: None };
@@ -504,8 +564,11 @@ impl Layer3d {
             .filter(|_| loader.light.is_some() && !format.is_srgb() && std::env::var_os("SS_FE_FIXED_EXPOSURE").is_none())
             .and_then(|f| crate::post::Post::frontend(device, caps, f.0.clone(), &f.1, &post_state(&f.1, layer)?, size).ok())
             .map(std::cell::RefCell::new);
-        Layer3d { items, stats, targets, resolve, post, format, light: loader.light.clone(), planar, shadow }
+        Some(Layer3d { items: std::mem::take(items), stats: std::mem::take(stats), targets, resolve, post, format, light: loader.light.clone(), planar: planar.take(), shadow: shadow.take(), water_copy: water_copy.clone() })
     }
+}
+
+impl Layer3d {
 
     /// Moves the cards to the slots of `new` (see [`instances`]); a card absent from `new` is hidden.
     pub fn retarget(&mut self, new: &[Inst]) {
@@ -591,6 +654,10 @@ impl Layer3d {
                     ss_scene::lighting::ShadowFrame { map: &st.map, constants }
                 });
                 l.0.encode(device, queue, &mut enc, &self.targets, cam, &l.1.light, frame.as_ref());
+                if self.items.iter().filter(vis).any(|i| i.scene.has_water()) {
+                    let (w, h) = (self.targets.size.0.min(self.water_copy.width()), self.targets.size.1.min(self.water_copy.height()));
+                    enc.copy_texture_to_texture(self.targets.hdr.as_image_copy(), self.water_copy.as_image_copy(), wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 });
+                }
                 Scene::render_forward(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0], false);
                 let posted = self.post.as_ref().is_some_and(|p| p.borrow_mut().encode(&mut enc, &self.targets.hdr, view, self.format).is_ok());
                 if !posted {
@@ -727,12 +794,14 @@ pub type Movies<'a> = &'a dyn Fn(&str) -> Option<Vec<u8>>;
 /// card's Flash movie (`TEXT_SEASON`...) in the `FE_MediaModule03_Movie.gfx` surface.
 pub fn card_feed<'a>(movies: Movies<'a>, menu: Option<&'a ss_frontend::screens::MainMenu>, selected: usize, frame: u32) -> Box<dyn Fn(&Inst, &ss_frontend::map::Swap) -> Option<(u32, u32, Vec<u8>)> + 'a> {
     let noise = movies("Screens/All/FE_MM_Static.bik").and_then(|b| bink_frame(&b, frame as usize));
+    // The panels of the other screens take their video from the screen class (no player here); `FE_Placeholder.bik` is the neutral picture of the data.
+    let placeholder = movies("Screens/All/FE_Placeholder.bik").and_then(|b| bink_frame(&b, frame as usize));
     Box::new(move |i: &Inst, s: &ss_frontend::map::Swap| {
         // The plate is the render target of `VehicleSelectName.gfx`, which draws nothing at rest; the bank's loading placeholder must not show.
         if s.kind == SwapKind::Gfx && s.replacement.eq_ignore_ascii_case("VehicleSelectName.gfx") {
             return Some((1, 1, vec![0; 4]));
         }
-        let k = i.card?;
+        let Some(k) = i.card else { return if s.kind == SwapKind::Bink { placeholder.clone() } else { None } };
         match s.kind {
             SwapKind::Bink => {
                 if k != selected && noise.is_some() {
@@ -835,13 +904,18 @@ pub struct Backdrop {
     clock: f32,
     selected: usize,
     pub log: Vec<String>,
+    /// The layer being loaded a slice per frame: its key, the load, the loader it borrows, the start time.
+    pending: Option<(String, LayerLoad, Loader, Clock)>,
 }
+
+/// Seconds of loading per frame while a layer loads (the window draws and pumps events in between).
+const LOAD_SLICE_S: f32 = 0.1;
 
 impl Backdrop {
     pub fn new(resident: &dyn ArkSource, movies: std::path::PathBuf, format: wgpu::TextureFormat) -> Result<Backdrop, String> {
         let xml = entry(resident, "ui/frontend/frontendmapv2.xml").ok_or("ui/frontend/frontendmapv2.xml is missing from resident.ark")?;
         let map = ss_frontend::map::Map::parse(&String::from_utf8_lossy(&xml))?;
-        Ok(Backdrop { map, loader: Some(Loader::new(resident)), layers: HashMap::new(), format, movies, active: None, from: None, to: None, blend: 1.0, clock: 0.0, selected: 0, log: Vec::new() })
+        Ok(Backdrop { map, loader: Some(Loader::new(resident)), layers: HashMap::new(), format, movies, active: None, from: None, to: None, blend: 1.0, clock: 0.0, selected: 0, log: Vec::new(), pending: None })
     }
 
     /// Makes the layer of `stage` the active one, loading it when it is new (`size`: the window), and moves the cards to the menu's selection.
@@ -877,25 +951,39 @@ impl Backdrop {
             };
             let Some(to) = pose else { return };
             if !self.layers.contains_key(&key) {
-                self.layers.clear();
-                let t0 = Clock::start();
-                self.selected = selected;
-                let mut insts = instances(&layer, cards.max(1), self.selected);
-                if let (true, Some(c)) = (name == "FE_vehicle_select", car) {
-                    insts.extend(car_instance(&layer, c));
+                if let Some((_, stale, loader, _)) = self.pending.take_if(|p| p.0 != key) {
+                    drop(stale);
+                    self.loader = Some(loader);
                 }
+                if self.pending.is_none() {
+                    self.layers.clear();
+                    self.selected = selected;
+                    let mut insts = instances(&layer, cards.max(1), self.selected);
+                    if let (true, Some(c)) = (name == "FE_vehicle_select", car) {
+                        insts.extend(car_instance(&layer, c));
+                    }
+                    let loader = match self.loader.take() {
+                        Some(l) if l.light.is_none() => l.with_light(device, queue, resident).await,
+                        Some(l) => l,
+                        None => return,
+                    };
+                    self.pending = Some((key.clone(), LayerLoad::new(device, &loader, name, insts, reflection_plane(&layer), size, self.format), loader, Clock::start()));
+                }
+                let Some((pkey, mut load, mut loader, t0)) = self.pending.take() else { return };
                 let dir = self.movies.clone();
                 let mv = move |p: &str| std::fs::read(dir.join(p)).ok();
                 let feed = card_feed(&mv, menu, self.selected, 0);
-                let mut loader = match self.loader.take() {
-                    Some(l) if l.light.is_none() => l.with_light(device, queue, resident).await,
-                    Some(l) => l,
-                    None => return,
-                };
-                let loaded = Layer3d::load(device, queue, resident, &mut loader, name, &insts, reflection_plane(&layer), size, self.format, &*feed).await;
-                self.loader = Some(loader);
-                self.log.push(format!("layer {name}: {} models, {} draws, {} missing textures, {:.1} s", loaded.stats.models, loaded.stats.draws, loaded.stats.missing_textures, t0.secs()));
-                self.layers.insert(key.clone(), loaded);
+                match load.step(device, queue, resident, &mut loader, &*feed, LOAD_SLICE_S).await {
+                    Some(loaded) => {
+                        self.loader = Some(loader);
+                        self.log.push(format!("layer {name}: {} models, {} draws, {} missing textures, {:.1} s", loaded.stats.models, loaded.stats.draws, loaded.stats.missing_textures, t0.secs()));
+                        self.layers.insert(key.clone(), loaded);
+                    }
+                    None => {
+                        self.pending = Some((pkey, load, loader, t0));
+                        return;
+                    }
+                }
             }
             self.from = self.to.take().or_else(|| Some(to.clone()));
             self.to = Some(to);
