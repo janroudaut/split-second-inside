@@ -53,6 +53,7 @@ pub struct Cfg {
     dodge_power: f32,
     perfect_power: f32,
     bar: bool,
+    lose_power: bool,
 }
 
 fn curve(t: &Setup, g: &str, k: &str, max_key: &str) -> Curve {
@@ -101,6 +102,7 @@ impl Cfg {
             dodge_power: s("Logic/PowerBar/MissileWave", "Missile Dodge", 0.0),
             perfect_power: s("Logic/PowerBar/MissileWave", "Perfect Wave Bonus", 0.0),
             bar: setup.flag("Logic/PowerBar", "Enabled") && setup.flag("Logic/PowerBar/MissileWave", "Enabled"),
+            lose_power: setup.flag("Logic/PowerBar/Wrecked", "Lose All Power if Wrecked"),
         }
     }
 }
@@ -363,6 +365,9 @@ impl Run {
             self.rider_time = 0.0;
             self.crashes += 1;
             self.combo = 0;
+            if self.cfg.lose_power {
+                self.power = 0.0;
+            }
             self.level = (self.level - self.cfg.levels_lost).max(0.0);
             if let Some(w) = &mut self.wave {
                 w.hit = true;

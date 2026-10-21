@@ -49,6 +49,8 @@ if all(os.path.exists(p) for p in setups.values()):
     check("Air Strike: Logic/PowerBar disabled; Air Revenge: enabled with MissileWave (dodge 5, perfect wave bonus 30) and Scoring/MissileWave off",
           "Enabled = false;" in group(s, "Logic/PowerBar") and "Enabled = true;" in group(r, "Logic/PowerBar") and "'Missile Dodge' = 5.0" in group(r, "Logic/PowerBar/MissileWave")
           and "'Perfect Wave Bonus' = 30.0" in group(r, "Logic/PowerBar/MissileWave") and "Enabled = false;" in group(r, "Scoring/MissileWave"))
+    check("PowerBar/Wrecked: 'Lose All Power if Wrecked' is true in Air Revenge and false in Air Strike",
+          "'Lose All Power if Wrecked' = true;" in group(r, "Logic/PowerBar/Wrecked") and "'Lose All Power if Wrecked' = false;" in group(s, "Logic/PowerBar/Wrecked"))
     check("Powerbar levels: 33, 66 and 100 percent", all(f"activate level {k}" in group(r, "Powerbar") for k in (1, 2, 3)) and "= 33 " in group(r, "Powerbar") and "= 66 " in group(r, "Powerbar"))
     for name, want in (("survival", ("0.2687499", "0.440625", "'Power Bar Turned On' = false")), ("revenge", ("0.6812499", "0.7539063", "'Power Bar Turned On' = true"))):
         t = open(os.path.join(res, f"gamemodehuds/helicopter{name}.params"), encoding="latin1").read()
@@ -88,6 +90,9 @@ if os.path.exists(db):
     check("0x79cae0 (Time Trial), 0x79cbd0 (Air Revenge) and 0x79cc40 (Air Strike) each call the DCB getter 0x7d7b50 once, on the object at +0x988",
           all(len(v) == 1 for v in calls.values()), calls)
     gens = {0x79CBD0: "0x78d3b0", 0x79CC40: "0x78d530", 0x79CAE0: "0x78d110"}
+    check("the profile's four DCBs 'RaceDCB', 'ChopperDCB', 'NemesisDCB', 'TimeTrialDCB' (0xba3f0c, 0xba3f00, 0xba3ef4, 0xba3ee4) have one user, the registrar 0x41afa0",
+          all(xrefs(a) == [(w, "imm")] for a, w in ((0xBA3F0C, "41b08e"), (0xBA3F00, "41b0b9"), (0xBA3EF4, "41b0e4"), (0xBA3EE4, "41b10f")))
+          and c.execute("select printf('%x', max(addr)) from functions where addr<=0x41b08e").fetchone()[0] == "41afa0")
     check("... and then the generator of their mode: 0x78d3b0, 0x78d530, 0x78d110",
           all(c.execute("select count(*) from insns where addr between ? and ? and mnem='call' and ops=?", (a, a + 0x70, g)).fetchone()[0] == 1 for a, g in gens.items()))
 else:

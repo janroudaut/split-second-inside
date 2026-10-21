@@ -63,7 +63,7 @@ pub fn options(resident: &dyn ArkSource, career: Option<&Career>, event: Option<
             };
             let results = overlay.as_ref().and_then(|o| match rules.kind {
                 Kind::AirStrike => Some(StrikeTable::from_overlay(o)?.generate(rand)),
-                _ => revenge_times(o, career.profile.dcb[3] + episode_modifier(resident, career, e), &mut rand),
+                _ => revenge_times(o, career.profile.dcb[1] + episode_modifier(resident, career, e), &mut rand),
             });
             let Some(results) = results else { return base };
             let ai = base.ai.clone().map(|a| AiOptions { count: 0, ..a });
