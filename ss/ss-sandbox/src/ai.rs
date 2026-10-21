@@ -207,6 +207,17 @@ impl Pilot {
         self.controls
     }
 
+    /// The pilot starts over on the lane at `p` after a respot: planner, follower and steering memory are fresh (as after [`Pilot::unstick`]).
+    pub fn restart_at(&mut self, sh: &Shared, p: [f32; 3]) {
+        self.idle_s = 0.0;
+        self.sample = None;
+        self.fell = false;
+        self.planner = Planner::new();
+        self.follower = Follower::default();
+        self.prev_steer = 0.0;
+        self.planner.init(&sh.lane, p, &mut self.own_rng);
+    }
+
     /// Origin and orientation to put a stuck car back on the racing line `RESPAWN_AHEAD` metres further along its route, once per
     /// `STUCK_FRAMES`; the planner starts over there.
     pub fn unstick(&mut self, sh: &Shared, world: &World, car: &Car) -> Option<(V3, Quat)> {
@@ -261,6 +272,8 @@ pub struct AiCar {
     pub finished_at: Option<u64>,
     /// Eliminated (docs/51 section 4.4): the car brakes where it stands.
     pub halted: bool,
+    /// The crash machine and the respot of this car (`Options::wrecks`, docs/51 section 6.18).
+    pub wreck: Option<crate::wrecks::AiWreck>,
 }
 
 pub struct Ai {
@@ -346,7 +359,7 @@ impl Ai {
             let (p, r) = (slot.position, slot.rotation);
             let q = frame_from_forward_up(v3(r[0][0], r[0][1], r[0][2]), v3(r[1][0], r[1][1], r[1][2]));
             let pilot = Pilot::new(o.skill, script(cars.len()));
-            cars.push(AiCar { slot: k + 1, car: Car::spawn(world, spec.clone(), v3(p[0], p[1], p[2]), q), race: Race::new(laps), pilot, finished_at: None, halted: false });
+            cars.push(AiCar { slot: k + 1, car: Car::spawn(world, spec.clone(), v3(p[0], p[1], p[2]), q), race: Race::new(laps), pilot, finished_at: None, halted: false, wreck: None });
         }
         let cfg = skill::Config { block: setting.clone(), amplitudes: Default::default(), buffer_m: SKILL_BUFFER_M, human_skill: 1.0 };
         let mut lane = Self::load_lane(a, level, subtrack)?;
@@ -406,7 +419,8 @@ impl Ai {
     }
 
     /// One tick of every AI car, after the world step; `go` is false during the countdown. `player` is the player's finish tick and distance.
-    pub fn update(&mut self, world: &mut World, materials: &dyn ss_driving::car::MaterialMap, track: &Track, go: bool, tick: u64, player: (Option<u64>, f32), player_car: &Car) {
+    #[allow(clippy::too_many_arguments)]
+    pub fn update(&mut self, world: &mut World, materials: &dyn ss_driving::car::MaterialMap, track: &Track, go: bool, tick: u64, player: (Option<u64>, f32), player_car: &Car, mut crash: Option<&mut ss_vehicle::crash_ctx::Lcg>) {
         let frame = go && tick % STEP_TICKS == 0;
         let standings = frame.then(|| self.standings(track, player));
         for i in 0..self.cars.len() {
@@ -419,7 +433,8 @@ impl Ai {
                     self.view(&c.race, c.race.distance(track), place(i + 1), place(0), player.1, c.race.race_ticks)
                 });
                 let c = &mut self.cars[i];
-                if let Some((p, q)) = c.pilot.unstick(&self.shared, world, &c.car) {
+                let wrecked = c.wreck.as_ref().is_some_and(|w| w.busy(&c.car));
+                if let Some((p, q)) = (!wrecked).then(|| c.pilot.unstick(&self.shared, world, &c.car)).flatten() {
                     c.car.respawn(world, p, q);
                     c.race.teleported();
                 }
@@ -436,7 +451,10 @@ impl Ai {
                 (true, _) => c.pilot.controls,
                 _ => Controls::default(),
             };
-            c.car.update(world, &drive, materials, FIXED_DT);
+            match (c.wreck.is_some(), crash.as_deref_mut()) {
+                (true, Some(rng)) => c.car.update_with_crash(world, &drive, materials, FIXED_DT, rng),
+                _ => c.car.update(world, &drive, materials, FIXED_DT),
+            };
             let o = c.car.origin(world);
             c.race.update(track, [o.x, o.y, o.z]);
             if c.race.phase == Phase::Finished && c.finished_at.is_none() {

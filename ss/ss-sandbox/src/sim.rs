@@ -45,11 +45,14 @@ pub struct Options {
     /// The seven generated results of an Air Strike (scores) or Air Revenge (times) event, entry 0 unused: with `game_mode` `HelicopterSurvival` or `HelicopterRevenge`
     /// they start the helicopter run of `crate::heli` and place the human in [`Sim::outcome`].
     pub heli: Option<[f32; 8]>,
+    /// The vehicle's crash machine runs for the human of a plain race, an Elimination or a Time Trial, and a wreck is respotted by the link search (docs/51 section 6.18).
+    /// Off keeps every replay bit for bit; a Survival or helicopter event has its own wreck handling.
+    pub wrecks: bool,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { level: "downtown".into(), subtrack: 'a', light_rig: None, car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, flying_start: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase, game_mode: None, time_trial: None, survival: None, heli: None }
+        Options { level: "downtown".into(), subtrack: 'a', light_rig: None, car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, flying_start: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase, game_mode: None, time_trial: None, survival: None, heli: None, wrecks: false }
     }
 }
 
@@ -86,6 +89,8 @@ pub struct Sim {
     pub survival: Option<crate::survival::Run>,
     /// The Air Strike or Air Revenge run (docs/51 section 6.16), fed with the position and speed of the human while the race runs.
     pub heli: Option<crate::heli::Run>,
+    /// The crash machine and the respot of the human outside Survival (`Options::wrecks`).
+    pub wrecks: Option<crate::wrecks::Wrecks>,
     /// The human was eliminated: the car brakes where it stands.
     halted: bool,
     /// `Menu/Elimination/*` events owed to the human since the last [`Sim::take_sounds`].
@@ -167,7 +172,19 @@ impl Sim {
             (Some(ao), Some(t)) => Some(Ai::new(a, ao, lv, o.subtrack, laps, o.slot, &o.car, &car.spec, t, &mut level.world)?),
             _ => None,
         };
-        Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, elimination, time_trial: o.time_trial, survival, heli, halted: false, sounds: Vec::new(), finished_at: None, rewind: CarRewind::default(), rest, buttons: Buttons::default(), last_report: Report::default(), last_drive: Controls::default() })
+        let wrecks = if o.wrecks && race.is_some() && survival.is_none() && heli.is_none() {
+            let times = entry(a.resident, &ss_modes::setup::file_of(o.game_mode.as_deref().unwrap_or("quickrace"))).map(|b| ss_modes::wreck::WreckTimes::from_setup(&ss_modes::Setup::parse(&String::from_utf8_lossy(&b))));
+            let crash = entry(a.resident, "vehicles/crashstate/generic.params").map(|b| String::from_utf8_lossy(&b).into_owned());
+            let lane = match &ai {
+                Some(ai) => Some(ai.shared.lane.clone()),
+                None => Ai::load_lane(a, lv, o.subtrack).ok(),
+            };
+            let gate = entry(a.resident, "gamelogic/racesetupstatic.params").map(|b| ss_modes::wreck::AiGateConfig::from_static(&ss_modes::Setup::parse(&String::from_utf8_lossy(&b))));
+            times.zip(gate).zip(crash).zip(lane).and_then(|(((t, g), c), l)| crate::wrecks::Wrecks::new(t, g, &c, l))
+        } else {
+            None
+        };
+        Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, elimination, time_trial: o.time_trial, survival, heli, wrecks, halted: false, sounds: Vec::new(), finished_at: None, rewind: CarRewind::default(), rest, buttons: Buttons::default(), last_report: Report::default(), last_drive: Controls::default() })
     }
 
     /// Puts the animated systems of the powerplays in the world at the first pose of their clips, with their bodies (docs/46 section 6): those whose name contains
@@ -199,7 +216,8 @@ impl Sim {
         if hand_back {
             self.rewind.hand_back_left -= FIXED_DT;
         }
-        if let (Some(ai), false) = (&mut self.ai, busy) {
+        let wrecked = self.wrecks.as_ref().is_some_and(|w| w.wreck.rider.state != ss_modes::wreck::rider::ON_TRACK || crate::wrecks::Wrecks::crashing(&self.car));
+        if let (Some(ai), false, false) = (&mut self.ai, busy, wrecked) {
             if let Some((o, q)) = ai.player_unstick(&self.level.world, &self.car) {
                 self.car.respawn(&mut self.level.world, o, q);
                 self.rewind.manager.restart();
@@ -224,19 +242,44 @@ impl Sim {
         if let Some(sv) = &mut self.survival {
             sv.attach(&mut self.car, &mut self.level.world);
         }
+        if let Some(wr) = &mut self.wrecks {
+            wr.attach(&mut self.car, &mut self.level.world, self.ai.as_mut());
+        }
         let step = self.rewind.substep(&mut self.level.world, &mut self.car, |w, car| {
             w.step();
-            let r = match self.survival.as_mut().and_then(|s| s.rng.as_mut()) {
-                Some(rng) => car.update_with_crash(w, &drive, &self.level.materials, FIXED_DT, rng),
-                None => car.update(w, &drive, &self.level.materials, FIXED_DT),
+            let r = match (self.survival.as_mut().and_then(|s| s.rng.as_mut()), self.wrecks.as_mut()) {
+                (Some(rng), _) => car.update_with_crash(w, &drive, &self.level.materials, FIXED_DT, rng),
+                (None, Some(wr)) => car.update_with_crash(w, &drive, &self.level.materials, FIXED_DT, &mut wr.rng),
+                (None, None) => car.update(w, &drive, &self.level.materials, FIXED_DT),
             };
             self.last_report = r;
             if let (Some(ai), Some(track)) = (&mut self.ai, &self.track) {
-                ai.update(w, &self.level.materials, track, started, tick, player, car);
+                ai.update(w, &self.level.materials, track, started, tick, player, car, self.wrecks.as_mut().map(|wr| &mut wr.rng));
             }
         });
         self.ticks += 1;
         teleported |= step.started;
+        if let (Some(wr), Some(race)) = (&mut self.wrecks, &self.race) {
+            if race.phase == crate::race::Phase::Racing && !step.replaying {
+                let others: Vec<[f32; 3]> = self.ai.as_ref().map_or_else(Vec::new, |ai| ai.cars.iter().map(|c| {
+                    let o = c.car.origin(&self.level.world);
+                    [o.x, o.y, o.z]
+                }).collect());
+                if wr.update(&mut self.car, &mut self.level.world, &others, FIXED_DT) {
+                    self.rewind.manager.restart();
+                    teleported = true;
+                    if let Some(ai) = &mut self.ai {
+                        let o = self.car.origin(&self.level.world);
+                        if let Some(p) = ai.player.as_mut() {
+                            p.restart_at(&ai.shared, [o.x, o.y, o.z]);
+                        }
+                    }
+                }
+                if let Some(ai) = &mut self.ai {
+                    wr.update_ai(ai, &mut self.level.world, &self.car, FIXED_DT);
+                }
+            }
+        }
         let origin = self.car.origin(&self.level.world);
         if let (Some(race), Some(track)) = (&mut self.race, &self.track) {
             if teleported || step.ended {

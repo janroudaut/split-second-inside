@@ -38,6 +38,7 @@ pub mod sim;
 pub mod heli;
 pub mod survival;
 pub mod trucks;
+pub mod wrecks;
 
 pub use archives::Archives;
 pub use sim::{Buttons, Options, Sim, Tick};

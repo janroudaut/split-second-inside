@@ -375,6 +375,16 @@ impl Wreck {
         Wreck { times, cfg, rider: Rider::default(), camera: Camera::default(), started: false, wrong_way: false }
     }
 
+    /// The link search found no place: `0x43b7c0` returns before it sets the output `+0xc`, so no respot starts on this update.
+    pub fn cancel_start(&mut self) {
+        self.started = false;
+    }
+
+    /// `cRespot` output `+0xc` of the last update.
+    pub fn started(&self) -> bool {
+        self.started
+    }
+
     pub fn update(&mut self, f: &Frame) -> Out {
         self.camera.update(f.dt, f.crash);
         let previous_state = self.rider.state;
@@ -429,6 +439,20 @@ pub struct AiGateConfig {
     pub extra_s: f32,
     /// `Maximum Delay Duration` of the near-player delay (3 s).
     pub near_max_s: f32,
+}
+
+impl AiGateConfig {
+    /// `RaceSetupStatic` (`gamelogic/racesetupstatic.params`): `Logic/Respot/Delay` and `Logic/Respot/NearPlayerDelay`.
+    pub fn from_static(s: &Setup) -> AiGateConfig {
+        let (d, n) = ("RaceSetupStatic/Logic/Respot/Delay", "RaceSetupStatic/Logic/Respot/NearPlayerDelay");
+        AiGateConfig {
+            pop_in: s.flag(d, "AI Pop In Prevention System Enabled"),
+            pop_out: s.flag(d, "AI Pop Out Prevention System Enabled"),
+            extra_s: s.num(d, "Additional Seconds Allowed to Wait for Visibility Delays").unwrap_or(0.0),
+            max_delay_s: s.num(d, "Maximum Respot Delay Time for Non Human Players (Used for VehicleVisibility delays)").unwrap_or(0.0),
+            near_max_s: s.num(n, "Maximum Delay Duration").unwrap_or(0.0),
+        }
+    }
 }
 
 /// Another racer as the gate sees it: its rider state, whether its respot started this frame, and the seconds since its last respot (`cRespot` output `+8`).

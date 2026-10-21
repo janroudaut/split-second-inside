@@ -18,7 +18,15 @@ fn setup(resident: &dyn ArkSource, path: &str) -> Option<Setup> {
 
 /// `base` with the mode of event `(episode, event)` applied; `base` itself for a plain race, a quick-play start or an unreadable setup.
 /// `base.ai` is kept as the caller's (a pilot on the player's car stays), only its size and difficulty file follow the mode.
+///
+/// The races of the game (plain, Elimination, Time Trial) also run the crash machine and the respot of the human (`Options::wrecks`, docs/51 section 6.18); Survival and the
+/// helicopter events have their own.
 pub fn options(resident: &dyn ArkSource, career: Option<&Career>, event: Option<(usize, usize)>, base: Options) -> Options {
+    let o = apply(resident, career, event, base);
+    Options { wrecks: o.race && o.survival.is_none() && o.heli.is_none(), ..o }
+}
+
+fn apply(resident: &dyn ArkSource, career: Option<&Career>, event: Option<(usize, usize)>, base: Options) -> Options {
     let Some((career, (e, v))) = career.zip(event) else { return base };
     let Some(ev) = career.season.episodes.get(e).and_then(|x| x.events.get(v)) else { return base };
     let Some(rules) = setup(resident, &file_of(&ev.game_mode)).and_then(|s| Rules::from_setup(&s)) else { return base };
