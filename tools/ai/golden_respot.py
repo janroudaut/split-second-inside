@@ -213,7 +213,7 @@ def quick():
     """The first rows of each kind of the first track, regenerated in a few seconds: a prefix of what `write` produced."""
     r = random.Random(3501)
     name, lip = next(iter(lips().items()))
-    got = opn_rows(r, name, lip) + slot_rows(r, name, lip, 25) + choose_rows(r, name, lip, 6)
+    got = opn_rows(r, name, lip) + slot_rows(r, name, lip) + choose_rows(r, name, lip, 6)
     want = open(OUT).read().splitlines()
     first = {k: [l for l in want if l.startswith(k + " ")][:len(v)] for k, v in (("opn", [1] * 140), ("slot", [1] * 25), ("choose", [1] * 6))}
     mine = {k: [l for l in got if l.startswith(k + " ")] for k in first}

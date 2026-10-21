@@ -57,7 +57,9 @@ Route state **[obs]**: the section extra word 0 is the route's weight/open flag.
   Per-car turn speeds come from `ssai/percarinfo.params` (the car's name). Cars that finish keep driving; the AI starts when the countdown ends.
 - Respawn **[inf]/[obs]**: the stuck monitor `0x52d3e0` (state 1, test `0x52d1f0`): the car has not moved 2 m (`0xd17f24` = 4 m^2) from its last sample for more than 2.0 s (`0xbc4434`)
   puts it back on the racing line 15 m further along its route; a car more than 25 m below the lane is also put back **[inf]**. The other states of the monitor (zero-weight section,
-  wrong way) read fields (`car+0x1624/0x1628`) and a parameter object (`0xd6acd8`) that are not modelled.
+  wrong way) read fields (`car+0x1624/0x1628`) and a parameter object (`0xd6acd8`) that are not modelled. With `Options::wrecks` (docs/51 6.18) an AI car whose crash machine left state `0x1d`
+  is held and respotted by the rider machine of `cRespot` (`ss_sandbox::wrecks::AiWreck`), and this monitor does not fire while the car is wrecked or being put back: **[obs]** over four 120 s races
+  (downtown, docks, graveyard, powerplant) the monitor fires 41 times without the machine and 18 with it, and 19 respots come from wrecks. The monitor stays for a car that is stuck without a wreck.
 - `close_groundless_branches` **[inf]**: sections of an optional branch (the section before it forks) with at least 3 links and 30 % of them without ground in the physics world are closed.
   The exe closes routes by script; the missing road of those branches (bridges and ramps of the powerplays) belongs to hkPPs bodies whose shapes `ss-driving` does not read (many have no shape).
   Without it half the cars of graveyard A fall into the gap of sections 19/20.
