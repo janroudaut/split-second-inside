@@ -362,3 +362,5 @@ html.rb-open .rb-tip { z-index: 90; }
 .rb-pmap .rb-head h4 { margin: 0; } .rb-pmap .rb-lead { display: none; }
 .rabbit.rb-stub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 2.2em 0 1em; padding: 10px 14px; background: var(--d-soft); border: 1px solid var(--d-line); border-left: 3px solid var(--d-acc); border-radius: 2px; }
 .rb-stub-go { flex: 1 1 320px; text-align: left; padding: 4px 0; font: 600 14px/1.4 system-ui, sans-serif; color: var(--d-acc); background: none; border: 0; cursor: pointer; } .rb-stub-go:hover { text-decoration: underline; } .rb-stub .rb-random { margin: 0; }
+.rb-detail { cursor: pointer; } .rb-dh { font: 700 11px system-ui, sans-serif; fill: var(--d-fg); } .rb-ds { font: 11px system-ui, sans-serif; fill: var(--d-mut); } .rb-detail:hover .rb-dh { fill: var(--d-acc); text-decoration: underline; }
+.rb-pmap.alone ~ .rb-pbody, .rb-pmap.alone ~ .rb-pfoot { display: none; }

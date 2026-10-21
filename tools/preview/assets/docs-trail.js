@@ -65,7 +65,7 @@
     const title = cut(here, tall ? 22 : 28), subs = list.map((s, i) => ({ ...s, more: Math.max(0, s.r.length - 2), pages: s.r.slice(0, open.has(i) ? 2 : 6).map(r => ({ r, t: cut(r.title, cutN) })) }));
     const wC = tw(title) + 8, wS = Math.max(...subs.map(s => tw(s.t, s.more))), wP = Math.max(60, ...subs.flatMap(s => s.pages.map(p => tw(p.t, 1))));
     const leaves = subs.reduce((t, s) => t + Math.max(1, s.pages.length), 0);
-    const gap = tall ? 0 : Math.max(36, Math.min(150, (W - 2 * PAD - wC - wS - wP - 16) / 2));
+    const wide = !tall && W >= 820, gap = tall ? 0 : wide ? 44 : Math.max(36, Math.min(150, (W - 2 * PAD - wC - wS - wP - 16) / 2));
     const H = tall ? PAD * 2 + ROW * (1 + subs.length + subs.reduce((t, s) => t + s.pages.length, 0)) : PAD * 2 + ROW * leaves;
     const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "rb-map", role: "img", "aria-label": `Mind map: ${subs.length} subjects of this page and where they are discussed`, style: `height:${H}px` });
     const box = (x, y, text, cls, w, extra = {}, badge = "", onBadge = null, bcls = "rb-more") => {
@@ -82,6 +82,7 @@
     const edges = sv("g", { class: "rb-edges" }), nodes = sv("g");
     svg.append(edges, nodes);
     const xC = PAD, xS = tall ? PAD + 22 : PAD + wC + gap, xP = tall ? xS + 22 : xS + wS + gap;
+    const details = [];
     let row = 0;
     const placed = subs.map(s => {
       if (tall) { const sy = PAD + ROW * (++row + 0.5); const ps = s.pages.map(p => ({ ...p, y: PAD + ROW * (++row + 0.5) })); return { s, sy, ps }; }
@@ -104,6 +105,7 @@
         let link;
         const pg = box(xP, p.y, p.t, "p", tall ? tw(p.t, 1) : wP, {}, String(p.r.n), () => showTip(link, s, p.r, true), "rb-count");
         link = sv("a", { href: route(p.r.to), class: "rb-link" }, pg.g);
+        details.push({ s, r: p.r, y: p.y });
         link.addEventListener("click", e => { e.preventDefault(); showTip(link, s, p.r, true); });
         link.style.setProperty("--c", col);
         link.addEventListener("pointerenter", show); tipOn(link, s, p.r);
@@ -111,6 +113,21 @@
       });
     });
     nodes.append(box(xC, cy, title, "c", wC).g);
+    const dx = xP + wP + 26, room = W - dx - PAD;
+    if (wide && room >= 200) {
+      const chars = Math.floor(room / 5.7);
+      loadCtx().then(() => {
+        if (!svg.isConnected) return;
+        for (const d of details) {
+          const c = ((ctx[d.s.t] || {})[d.r.to] || [])[0];
+          if (!c) continue;
+          const [slug, head, snip] = c, a = sv("a", { href: route(d.r.to) + "?id=" + slug, class: "rb-detail" });
+          a.append(sv("text", { x: dx, y: d.y - 3, class: "rb-dh" }, cut(head.replace(/^\d+(\.\d+)*\.?\s*/, ""), chars)), sv("text", { x: dx, y: d.y + 10, class: "rb-ds" }, cut(snip.replace(/^…/, ""), chars + 6)));
+          a.append(sv("title", {}, `${head}: ${snip}`));
+          nodes.append(a);
+        }
+      });
+    }
     return svg;
   };
 
