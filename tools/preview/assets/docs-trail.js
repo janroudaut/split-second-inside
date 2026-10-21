@@ -116,7 +116,7 @@
 
   // the original mind map: the page in the middle, its subjects around it, the two pages that discuss each one most beyond
   const radial = (here, list, caption, W) => {
-    const H = Math.round(Math.max(380, Math.min(W * 0.62, innerHeight * 0.85))), cx = W / 2, cy = H / 2, n = list.length, small = W < 560;
+    const H = Math.round(Math.max(340, Math.min(W * 0.5, innerHeight * 0.52))), cx = W / 2, cy = H / 2, n = list.length, small = W < 560;
     const tw = (t, badge) => Math.max(54, t.length * 6.6 + 18 + (badge ? 22 : 0));
     const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "rb-map", role: "img", "aria-label": `Mind map: ${n} subjects of this page and where they are discussed`, style: `height:${H}px` });
     const edges = sv("g", { class: "rb-edges" }), nodes = sv("g");
@@ -249,33 +249,30 @@
     const top = stack[stack.length - 1];
     panel.querySelector(".rb-pcrumbs").replaceChildren(...stack.flatMap((e, i) => [...(i ? [el("span", "rb-psep", "›")] : []), (() => { const b = el(i === stack.length - 1 ? "b" : "button", "rb-pstep", e.label); if (i < stack.length - 1) { b.type = "button"; b.onclick = () => { stack = stack.slice(0, i + 1); render(); }; } return b; })()]));
     panel.querySelector(".rb-pback").hidden = stack.length < 2;
-    const body = panel.querySelector(".rb-pbody"), foot = panel.querySelector(".rb-pfoot");
-    body.replaceChildren(); foot.replaceChildren();
+    const mapBox = panel.querySelector(".rb-pmap"), body = panel.querySelector(".rb-pbody"), foot = panel.querySelector(".rb-pfoot");
+    mapBox.replaceChildren(); body.replaceChildren(); foot.replaceChildren();
     body.scrollTop = 0;
-    if (top.kind === "hole") {
-      const h = makeHole(top.file, top.here, top.list, "rb-phole");
-      body.append(h); h.start();
-      if (top.subject) setTimeout(() => [...h.querySelectorAll(".rb-s")].find(g => g.textContent.replace(/[+−\d]+$/, "").trim() === top.subject)?.dispatchEvent(new Event("pointerenter")), 120);
-      return;
+    const file = top.file, hole = top.kind === "hole";
+    const list = hole ? top.list : listFor(file);
+    mapBox.classList.toggle("alone", hole);
+    if (list.length) {
+      const h = makeHole(file, hole ? top.here : titleOfPage(file), list, "rb-phole");
+      mapBox.append(h); h.start();
+      if (top.subject) setTimeout(() => { [...h.querySelectorAll(".rb-s")].find(g => g.textContent.replace(/[+−\d]+$/, "").trim() === top.subject)?.dispatchEvent(new Event("pointerenter")); hideTip(true); }, 150);
     }
+    if (hole) return;
     const sec = el("div", "markdown-section rb-psec");
     sec.append(el("p", "rb-pload", "Reading the section…"));
     body.append(sec);
-    getMd(top.file).then(md => {
+    getMd(file).then(md => {
       if (stack[stack.length - 1] !== top) return;
       const part = md && top.id ? sectionOf(md, top.id) : md;
-      if (!part) { sec.replaceChildren(el("p", "", "This section could not be shown here (the page may be split into parts)."), Object.assign(el("a", "", "Open the page"), { href: route(top.file) })); return; }
+      if (!part) { sec.replaceChildren(el("p", "", "This section could not be shown here (the page may be split into parts)."), Object.assign(el("a", "", "Open the page"), { href: route(file) })); return; }
       sec.innerHTML = vmRef && vmRef.compiler ? vmRef.compiler.compile(part.slice(0, 14000)) : "";
       sec.querySelectorAll("a[href]").forEach(a => { const h = a.getAttribute("href"); if (h && !/^(https?:|#\/|mailto:)/.test(h) && !h.startsWith("#")) a.setAttribute("target", "_self"); });
       sec.querySelectorAll(".mermaid, .dg").forEach(x => x.remove());
-      const more = listFor(top.file);
-      if (more.length) {
-        const d = el("details", "rb-pmore"); d.append(el("summary", "", "🐰 Subjects of this page"));
-        const h = makeHole(top.file, titleOfPage(top.file), more, "rb-phole"); d.append(h); d.ontoggle = () => d.open && h.start();
-        foot.append(d);
-      }
     });
-    const open = el("a", "rb-popen", "Open the page ↗"); open.href = route(top.file) + (top.id ? "?id=" + top.id : "");
+    const open = el("a", "rb-popen", "Open the page ↗"); open.href = route(file) + (top.id ? "?id=" + top.id : "");
     open.onclick = () => { try { sessionStorage.setItem("ss-hole-next", JSON.stringify({ subject: top.subject || "" })); } catch (e) { /* storage blocked */ } closePanel(); };
     foot.append(open);
   };
@@ -286,7 +283,7 @@
       back.type = x.type = "button"; back.title = "Back"; x.title = "Close (Esc)";
       back.onclick = () => { if (stack.length > 1) { stack.pop(); render(); } }; x.onclick = closePanel;
       head.append(back, el("span", "rb-pcrumbs"), x);
-      panel.append(head, el("div", "rb-pbody"), el("div", "rb-pfoot"));
+      panel.append(head, el("div", "rb-pmap"), el("div", "rb-pbody"), el("div", "rb-pfoot"));
       document.body.append(panel); document.documentElement.classList.add("rb-open");
     }
     if (!stack.length || stack[0].file !== file) stack = [{ kind: "hole", file, here, list, label: "🐰 " + here, subject }];
@@ -327,12 +324,13 @@
     const list = listFor(file).length ? listFor(file) : listFor(file.replace(/\/[^/]+\.md$/, ".md"));
     if (!list || !list.length) return;
     const h1 = sec.querySelector("h1"), here = hereOf(h1);
-    const box = makeHole(file, here, list);
+    const box = el("aside", "rabbit rb-stub");
     const rnd = el("button", "rb-random", "🐰 Surprise me"); rnd.type = "button";
     rnd.onclick = () => { const keys = Object.keys(data.byPage); location.hash = "#/" + keys[Math.floor(Math.random() * keys.length)].replace(/\.md$/, ""); };
-    box.append(rnd);
     sec.append(box);
     const dive = subject => openPanel(file, here, list, subject);
+    const go = el("button", "rb-stub-go", "🐰 Down the rabbit hole: " + list.map(x => x.t).join(" · ")); go.type = "button"; go.onclick = () => dive();
+    box.append(go, rnd);
     const mk = cls => { const b = el("button", cls, "🐰 Rabbit hole"); b.type = "button"; b.title = "Down the rabbit hole: the subjects of this page and where they lead"; b.onclick = () => dive(); return b; };
     document.querySelector(".hubnav")?.append(mk("hubnav-rb"));
     const up = sec.querySelector(".sticky-bar .sb-up");
@@ -343,7 +341,6 @@
       for (const s of list) { const c = el("button", "rb-chip", s.t); c.type = "button"; c.title = `${s.n} mentions here · ${s.r.length} pages talk about it`; c.onclick = () => dive(s.t); chips.append(c); }
       (h1.nextElementSibling && /lvl|topics/.test(h1.nextElementSibling.className) ? h1.nextElementSibling : h1).after(chips);
     }
-    box.start();
   };
   window.$docsify = window.$docsify || {};
   window.$docsify.plugins = (window.$docsify.plugins || []).concat((hook, vm) => hook.doneEach(() => setTimeout(() => load().then(() => decorate(vm)), 500)));
