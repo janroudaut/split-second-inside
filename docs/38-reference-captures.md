@@ -179,6 +179,15 @@ Every capture of sections 6 to 8 came from one event (season episode 1, event 1)
 3. **Whole-frame EMD read as a rig test** before the poses were compared; the first table said the rule failed on event 4. Replaced by the sky box after looking at the frames.
 4. **The first sky boxes of events 3 and 2 landed on trees and a billboard**; moved by looking at crops.
 
+### Follow-up (S36): elimination HUD, original against the port, same event
+
+Tags: `[film]` `tools/ref/run_film.py s36_e3 --event 3 --count 8 --interval 1500 --scale 1` (game muted through its audio session, stopped in `finally`; the live save before and after is byte-identical, 0 differing bytes); `[port]` `ss-native --menu` in the window with menu keys to season event 3, client area 1280 x 720, window shot after the level load. Evidence: `scratchpad/S36/orig_e3_007.png` (original, 2560 x 1600) and `port_e3_countdown.png`. Figures in `tools/ref/measurements.tsv` (`s36_hud_elimination_compare`).
+
+- `[obs]` Countdown: both draw the number at the top centre between two thin horizontal lines, red-orange italic digits with a glow. Centre of the digits original (0.50, 0.13) of the frame, port (0.50, 0.12); digit group width 4.5 and 4.7 percent of the width. No difference larger than the reading error (about 1 percent).
+- `[obs]` Position block ("8E /8" in the original, "2ND/8" in the port): same two-part block under the car, same x (0.42). The original block sits at y 0.72 right under the car, the port's at 0.79; the chase camera of the two differs (car width 26 percent of the frame in the original, 31 in the port), so the offset is not attributed to the HUD **[?]**. The original shows the position suffix mid-animation on the grid (a red-framed "E" next to "8"), the port the settled suffix: animation phase differs between the two shots, not compared.
+- `[obs]` Speed ring: at standstill the original shows only a faint thin ring; the port draws lit cyan segments around the car. Whether the original lights its segments on the grid with the engine idle was not checked (one frame); finding, nothing changed.
+- `[?]` Time Trial target block and a plain race HUD from the original were not filmed in this pass (time); the port's plain race frame (airport, `1ST/8`, `LAP 1/3`) is in `scratchpad/S36/c_e3a_1.png`. No position or string was plainly wrong, so no HUD hunk was made.
+
 ## What this note settled
 
 | Question | Answer | Mark |
