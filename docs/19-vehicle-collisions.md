@@ -740,6 +740,31 @@ at load time (action `Physics/RigidBodies/Families/Apply`), which explains the 1
 - **[?]** Readers of `+0x7c` and `+0x80` of the Chassis block ("lighter if AI", "remote cars lighter"), which the contact response does not read; the writers of
   the thresholds at object offsets `+0x11bc` and `+0x11c0` that the event handler reads (no registered setting covers them).
 
+## 7. A rail contact is judged by the chassis callback: why the free-drive slice scraped 0.49 and the original does not (H36)
+
+Question (docs/38, W35 wall contact): at about 10 degrees of heading and 33 to 38 mph the original keeps scraping the guard rail (speed after / before `[inf]` 0.7 or more) while the port fell from 36.2 to 17.6 to 8.1 mph (0.49, then 0.22); at about 55 mph the original wrecks (crash camera 0.8 s after the key) and the port did not.
+
+**Cause `[obs]`.** The two port runs of W35 were made in the free-drive slice (`ss-native --camtrace`, no `--hud`, `--ai` or `--flying-start`): `Sim` built no chassis callback for the car there (`Car::enable_contacts` was only called by the crash machine of `Options::wrecks`, which needs a race, and by Survival). Without the callback the solver used the bodies' own materials: car family friction 0.5 and restitution 0.4 against the static layer (1.0 and 1.0), mixed to friction 0.72 (the 8-bit table of `0x665a10`) and restitution 0.63. A rail contact then bounced the car (velocity component along the rail normal reversed at 0.63 of its size, friction 0.72 on the tangent). In the original every chassis contact goes through the response `0x8c6e10` (section 3): type 2 (chassis against scenery, layers 9 and 3) sets the restitution byte from `cfg+0x1158` and the friction from `cfg+0x115c` or `cfg+0x1160` when the car is in the normal state `0x1d`, and the constructor `0x8deee0` leaves those unregistered words at 0 (docs/review/06b section 13.10: "a car's skin has no friction and no restitution against scenery unless the car is in a crash motion"). `ss_vehicle::chassis_response` already ports that rule, replayed against the golden file `vehicle-golden-callbackresp.tsv`; the listener `ss_driving::chassis_feed` applies it to every new contact point. With it, the rail points of the same hit carry friction 0.00 and restitution 0.00.
+
+**Change.** `ss_sandbox::Sim::build` calls `Car::enable_contacts` for the car of a slice without a race (a race either runs the crash machine, which does it, or keeps the previous behaviour: the AI-driven player of the pinned powerplay figures changes when the listener is added, so races are left to `Options::wrecks`, set by `ss_sandbox::mode::options` for every plain race, Elimination and Time Trial). Nothing in `ss-physics` or `ss-vehicle` changed: the solver, the restitution and friction clamps, `collision.rs` (speed loss and yaw correction, section 3) and the crash thresholds of E34 were already the executable's.
+
+**Figures** (`ss-sandbox/tests/h36_collision.rs`, truck_03, airport_test_03 A, slot 8; the keys of D4: throttle from 2.5 s, right held from 6.0 to 7.0 s):
+
+| | before (listener absent) | after |
+|---|---|---|
+| speed before the contact | 36.9 mph | 36.9 mph |
+| in the contact tick | 17.6 mph (0.48) | 30.0 mph (0.81) |
+| 15 ticks later | 8.1 mph (0.22, W35 figure) | 29.3 mph (0.79) |
+| friction / restitution of the rail points | 0.72 / 0.63 | 0.00 / 0.00 |
+
+The original's ratio is not measured (no speedometer), only bounded `[inf]` at 0.7 or more; the port is inside the bound. The one-tick loss of 19 percent comes (`[inf]`) from the normal component of the velocity (the contact normal is 10 degrees off the road, the hit about 38 degrees off the rail after a full-lock second), not from friction.
+
+**The wreck `[obs]` on the port, race with `Options::wrecks`** (same level and car, full throttle from the go, right held 1.0 s from 5.0 and from 5.6 s): the first hit, 51.7 mph into the rail, scrapes (44.4 mph 15 ticks later, car stays in state `0x1d`); the second, 57.1 mph, takes the crash machine to the motion state `0x16` in the contact tick (40.0 mph after 15 ticks, tumbling) and the respot of section 6.18 of docs/51 follows. The threshold is the E34 machine's (impulse and speed of the event record, `crash_state.rs`), unchanged; it depends on the angle as well as the speed, so 55 mph is a bracket (51.7 no, 57.1 yes) and not a value. The free-drive slice has no crash machine (it needs the rng and the respot of a race), so a wreck in `--camtrace` needs a race.
+
+**Contact time `[inf]`.** In the D4 port trace the car is 1.80 m off its start line 0.2 s before the contact and 2.75 m at the contact: the original's contact 0.2 s earlier at the same keys is a rail about 0.95 m closer to the car's start line. The collision geometry (rail triangles, car box) is the level's and the car file's; the start lateral position of slot 8 is not the original's (docs/38 method limits), so the offset is attributed to the start position, not to a skin width, a ray length or the steering response (the yaw rates agree to 5 deg/s up to the contact, W35). Not separable from the data at hand.
+
+**Not done.** `exe_solver` stays off: the only reference of the original is the camera yaw and an image-change proxy, no speed or position series, so no end-to-end comparison can arbitrate the executable solver. Races without `Options::wrecks` (AI cars, the helicopter modes) still run their cars without the callback. Check `specs/checks/check_h36_collision_feel.py`.
+
 ## What this note settled
 
 | Question | Answer | Mark |
@@ -750,6 +775,7 @@ at load time (action `Physics/RigidBodies/Families/Apply`), which explains the 1
 | Where do the numbers live? | two trees: A `/Vehicles/Config/<name>` (71 files, linked by name) and B `/Vehicles/Handling/Default` (nothing reads it) | [obs] |
 | How faithful is the schema? | 2,053 occurrences with `(min, max)` identical to the code's registration | [obs] (`check_vehicle_registry.py`) |
 | What makes the arcade crash feel? | asymmetric inverse-mass scales by vehicle category (standard, drone, boss) and normal-flattening thresholds | [inf] on the reading, [obs] on the values |
+| Why did the free-drive slice lose half its speed on a rail? | no chassis callback was attached there: body materials (friction 0.72, restitution 0.63) instead of the response's 0 and 0 | [obs] (H36) |
 | Does the wheel ray hit its own car? | no: `cRejectRaycastChassisListener` is the self-exclusion filter | [obs] |
 
 ## Method

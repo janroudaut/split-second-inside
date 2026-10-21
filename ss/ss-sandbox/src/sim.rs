@@ -138,7 +138,7 @@ impl Sim {
         let q = frame_from_forward_up(v3(r[0][0], r[0][1], r[0][2]), v3(r[1][0], r[1][1], r[1][2]));
         let ahead = std::env::var("SS_SPAWN_AHEAD").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0);
         let origin = v3(p[0] + r[0][0] * ahead, p[1] + r[0][1] * ahead, p[2] + r[0][2] * ahead);
-        let car = Car::spawn(&mut level.world, spec, origin, q);
+        let mut car = Car::spawn(&mut level.world, spec, origin, q);
         let elimination = match (&o.game_mode, &o.ai) {
             (Some(m), Some(ao)) => entry(a.resident, &ss_modes::setup::file_of(m)).and_then(|b| ss_modes::Session::new(&ss_modes::Setup::parse(&String::from_utf8_lossy(&b)), ao.count + 1)),
             _ => None,
@@ -184,6 +184,9 @@ impl Sim {
         } else {
             None
         };
+        if race.is_none() {
+            car.enable_contacts(&mut level.world);
+        }
         Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, elimination, time_trial: o.time_trial, survival, heli, wrecks, halted: false, sounds: Vec::new(), finished_at: None, rewind: CarRewind::default(), rest, buttons: Buttons::default(), last_report: Report::default(), last_drive: Controls::default() })
     }
 

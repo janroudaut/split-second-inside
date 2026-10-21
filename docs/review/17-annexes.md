@@ -167,7 +167,7 @@ cited in three or more of the chapters 3 to 13 and 15 appears here.
 ## 3. The checks and the claims they lock
 
 Every file of `specs/checks/` is listed with the claim it measures. `specs/README.md` carries a shorter table (17 rows when this annex was written); the
-list below is built from the docstrings of the files themselves and lists the 158 files that existed on 2026-10-21. The `Ch.` column of the rows added in phase 2 gives the chapter whose subject the check serves, not the number of a `docs/` note. `Ch.` is the chapter the check locks, `—` when it serves a working note.
+list below is built from the docstrings of the files themselves and lists the 159 files that existed on 2026-10-21. The `Ch.` column of the rows added in phase 2 gives the chapter whose subject the check serves, not the number of a `docs/` note. `Ch.` is the chapter the check locks, `—` when it serves a working note.
 
 | Check | Claim measured | Ch. |
 |---|---|---|
@@ -330,6 +330,7 @@ list below is built from the docstrings of the files themselves and lists the 15
 | `check_v35_window_run.py` | the first look at the port in a real window, native and browser (task V35, docs/45 section 13): the frame rates of the native window and of the page (14.0 fps in a race with the render at 63.6 ms, the HUD pass about 25 ms of it, Vulkan and uncapped unchanged, 20 to 22 fps in the browser), the front-end keeping one 3D layer (GPU out of memory at the vehicle screen), the plain season race with seven opponents, the update and render cost in the session log, the captures of out/v35 and the docs section | — |
 | `check_w35_original_pace_steering.py` | AI pace, steering and wall contact measured on the running original (task W35, docs/38 W35): the first AI car's passes of the idle player (airport A 121.8 / 245.5 / 371.0 s after go, downtown A 136.4 / 288.8 s) against the port's idle-player AI races with the placeholder and the exe target speed (ratios 0.96 to 0.98 on the airport, 1.01 to 1.11 on downtown), the camera yaw rate of the original against the port (correlation 0.94, scale 0.90) and the rail contact (original yaw collapses, port loses over half its speed in one tick), the docs and this row | — |
 | `check_p36_perf.py` | the native window's frame rate in a race (task P36, docs/45 section 14): 12.5 fps before, the old L25 binary as slow (no code regression), 23.1 with the Dx12 frame-latency waitable object off (the 0.5 s presentation stall), 29.1 with the HUD dirty rows; the instance option, the dirty-row canvas and its equivalence test, the prompt bar clearing TEXT_VERSION, the docs and this row | — |
+| `check_h36_collision_feel.py` | a rail contact goes through the chassis collision callback (task H36, docs/19 section 7): scenery points get no friction and no restitution in the normal state (golden rows), the free-drive slice attaches the callback, the D4 keys keep a speed ratio above 0.7 (0.49 before), a 51.7 mph rail hit scrapes and a 57.1 mph one wrecks | — |
 
 ---
 
