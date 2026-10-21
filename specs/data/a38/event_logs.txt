@@ -1,0 +1,178 @@
+# A38 event logs of the Z37 probe (ss/ss-sandbox/tests/z37_second_lap.rs, Z_TRACE / Z_EVERY): T = change of an AI car's rider state or crash state (t in seconds after the go), S = periodic line.
+# 1. HEAD 1597b4b, airport_test_03, 3 laps, wrecks on (rider 1 CRASHING, 2 respot started, 3 PERFORM_RESPOT, 0 back on track); only the seventh car has the contact callback.
+T car6 t=20.20 rider=1 crash=true (state 22) respots=0 speed=16.4m/s pos=(-33,-1,186) link=423 lap=0
+T car3 t=20.53 rider=1 crash=true (state 23) respots=0 speed=17.5m/s pos=(-10,-1,159) link=426 lap=0
+T car3 t=29.63 rider=2 crash=true (state 23) respots=0 speed=5.4m/s pos=(16,-201,113) link=430 lap=0
+T car3 t=30.13 rider=3 crash=false (state 29) respots=1 speed=31.3m/s pos=(-18,-0,161) link=425 lap=0
+T car3 t=30.15 rider=0 crash=false (state 29) respots=1 speed=31.2m/s pos=(-17,-0,160) link=425 lap=0
+T car6 t=33.43 rider=2 crash=true (state 22) respots=0 speed=6.6m/s pos=(-56,-201,150) link=425 lap=0
+T car6 t=33.93 rider=3 crash=false (state 29) respots=1 speed=31.3m/s pos=(-45,9,302) link=423 lap=0
+T car6 t=33.95 rider=0 crash=false (state 29) respots=1 speed=31.2m/s pos=(-45,9,302) link=423 lap=0
+T car4 t=35.15 rider=1 crash=true (state 23) respots=0 speed=18.7m/s pos=(241,10,-334) link=142 lap=0
+T car4 t=37.18 rider=2 crash=true (state 23) respots=0 speed=2.2m/s pos=(235,10,-333) link=142 lap=0
+T car4 t=37.68 rider=3 crash=false (state 29) respots=1 speed=31.3m/s pos=(238,10,-322) link=142 lap=0
+T car4 t=37.70 rider=0 crash=false (state 29) respots=1 speed=31.2m/s pos=(238,10,-323) link=142 lap=0
+T car1 t=48.57 rider=1 crash=true (state 23) respots=0 speed=15.9m/s pos=(242,10,-331) link=142 lap=0
+T car1 t=50.60 rider=2 crash=true (state 23) respots=0 speed=6.8m/s pos=(232,10,-344) link=165 lap=0
+T car1 t=51.10 rider=3 crash=false (state 29) respots=1 speed=31.3m/s pos=(238,10,-322) link=142 lap=0
+T car1 t=51.12 rider=0 crash=false (state 29) respots=1 speed=31.2m/s pos=(238,10,-323) link=142 lap=0
+T car3 t=98.02 rider=1 crash=true (state 1) respots=1 speed=11.7m/s pos=(230,10,-179) link=145 lap=0
+T car3 t=100.05 rider=2 crash=true (state 1) respots=1 speed=5.9m/s pos=(239,10,-173) link=145 lap=0
+T car3 t=100.55 rider=3 crash=false (state 29) respots=2 speed=31.3m/s pos=(241,10,-181) link=460 lap=0
+T car3 t=100.57 rider=0 crash=false (state 29) respots=2 speed=31.2m/s pos=(241,10,-182) link=460 lap=0
+T car6 t=107.85 rider=1 crash=true (state 23) respots=1 speed=16.9m/s pos=(209,10,-283) link=159 lap=0
+T car6 t=109.88 rider=2 crash=true (state 23) respots=1 speed=18.8m/s pos=(223,10,-302) link=162 lap=0
+T car6 t=110.38 rider=3 crash=false (state 29) respots=2 speed=31.3m/s pos=(217,10,-205) link=398 lap=0
+T car6 t=110.40 rider=0 crash=false (state 29) respots=2 speed=31.2m/s pos=(217,10,-206) link=398 lap=0
+T car6 t=140.32 rider=1 crash=true (state 3) respots=2 speed=35.3m/s pos=(-266,10,-374) link=11 lap=0
+T car6 t=142.35 rider=2 crash=true (state 3) respots=2 speed=21.1m/s pos=(-289,10,-375) link=48 lap=0
+T car6 t=142.85 rider=3 crash=false (state 29) respots=3 speed=31.3m/s pos=(-249,11,-391) link=11 lap=0
+T car6 t=142.87 rider=0 crash=false (state 29) respots=3 speed=31.2m/s pos=(-250,11,-391) link=11 lap=0
+T car1 t=148.15 rider=1 crash=true (state 17) respots=1 speed=28.6m/s pos=(-16,5,136) link=427 lap=1
+T car0 t=192.32 rider=1 crash=true (state 23) respots=0 speed=15.8m/s pos=(242,10,-331) link=142 lap=1
+T car0 t=194.35 rider=2 crash=true (state 23) respots=0 speed=5.0m/s pos=(229,13,-342) link=165 lap=1
+T car0 t=194.85 rider=3 crash=false (state 29) respots=1 speed=31.3m/s pos=(238,10,-322) link=142 lap=1
+T car0 t=194.87 rider=0 crash=false (state 29) respots=1 speed=31.2m/s pos=(238,10,-323) link=142 lap=1
+T car6 t=197.38 rider=1 crash=true (state 23) respots=3 speed=18.6m/s pos=(-893,11,350) link=306 lap=0
+T car6 t=199.42 rider=2 crash=true (state 23) respots=3 speed=17.3m/s pos=(-887,9,379) link=307 lap=0
+T car6 t=199.92 rider=3 crash=false (state 29) respots=4 speed=31.3m/s pos=(-914,11,338) link=305 lap=0
+T car6 t=199.93 rider=0 crash=false (state 29) respots=4 speed=31.2m/s pos=(-914,11,339) link=305 lap=0
+T car5 t=226.72 rider=1 crash=true (state 24) respots=0 speed=15.7m/s pos=(-213,10,-463) link=274 lap=1
+T car5 t=228.75 rider=2 crash=true (state 24) respots=0 speed=0.6m/s pos=(-212,11,-441) link=332 lap=1
+T car5 t=229.25 rider=3 crash=false (state 29) respots=1 speed=31.3m/s pos=(-196,10,-466) link=72 lap=1
+T car5 t=229.27 rider=0 crash=false (state 29) respots=1 speed=31.2m/s pos=(-196,10,-466) link=72 lap=1
+T car6 t=263.27 rider=1 crash=true (state 23) respots=4 speed=15.2m/s pos=(31,0,20) link=427 lap=1
+T car3 t=265.08 rider=1 crash=true (state 23) respots=2 speed=20.8m/s pos=(-213,10,-463) link=274 lap=1
+T car3 t=267.12 rider=2 crash=true (state 23) respots=2 speed=3.9m/s pos=(-212,12,-441) link=332 lap=1
+T car3 t=267.62 rider=3 crash=false (state 29) respots=3 speed=31.3m/s pos=(-196,10,-466) link=72 lap=1
+T car3 t=267.63 rider=0 crash=false (state 29) respots=3 speed=31.2m/s pos=(-196,10,-466) link=72 lap=1
+T car2 t=300.67 rider=1 crash=true (state 2) respots=0 speed=33.3m/s pos=(233,10,-180) link=145 lap=2
+T car2 t=302.70 rider=2 crash=true (state 2) respots=0 speed=21.4m/s pos=(218,10,-173) link=397 lap=2
+T car2 t=303.20 rider=3 crash=false (state 29) respots=1 speed=31.3m/s pos=(241,10,-181) link=460 lap=2
+T car2 t=303.22 rider=0 crash=false (state 29) respots=1 speed=31.2m/s pos=(241,10,-182) link=460 lap=2
+T car2 t=307.38 rider=1 crash=true (state 23) respots=1 speed=18.3m/s pos=(244,10,-315) link=141 lap=2
+T car2 t=309.42 rider=2 crash=true (state 23) respots=1 speed=4.8m/s pos=(230,10,-315) link=164 lap=2
+T car2 t=309.92 rider=3 crash=false (state 29) respots=2 speed=31.3m/s pos=(241,10,-303) link=141 lap=2
+T car2 t=309.93 rider=0 crash=false (state 29) respots=2 speed=31.2m/s pos=(241,10,-303) link=141 lap=2
+T car2 t=311.03 rider=1 crash=true (state 23) respots=2 speed=16.8m/s pos=(240,10,-335) link=142 lap=2
+T car2 t=313.07 rider=2 crash=true (state 23) respots=2 speed=9.0m/s pos=(222,10,-338) link=164 lap=2
+T car2 t=313.57 rider=3 crash=false (state 29) respots=3 speed=31.3m/s pos=(238,10,-322) link=142 lap=2
+T car2 t=313.58 rider=0 crash=false (state 29) respots=3 speed=31.2m/s pos=(238,10,-323) link=142 lap=2
+T car3 t=382.78 rider=1 crash=true (state 23) respots=3 speed=18.2m/s pos=(241,10,-334) link=142 lap=2
+T car3 t=384.82 rider=2 crash=true (state 23) respots=3 speed=2.1m/s pos=(234,10,-335) link=142 lap=2
+T car3 t=385.32 rider=3 crash=false (state 29) respots=4 speed=31.3m/s pos=(238,10,-322) link=142 lap=2
+T car3 t=385.33 rider=0 crash=false (state 29) respots=4 speed=31.2m/s pos=(238,10,-323) link=142 lap=2
+T car3 t=386.70 rider=1 crash=true (state 3) respots=4 speed=30.2m/s pos=(222,10,-353) link=165 lap=2
+T car3 t=388.73 rider=2 crash=true (state 3) respots=4 speed=4.9m/s pos=(226,10,-368) link=166 lap=2
+T car3 t=389.23 rider=3 crash=false (state 29) respots=5 speed=31.3m/s pos=(224,10,-346) link=164 lap=2
+T car3 t=389.25 rider=0 crash=false (state 29) respots=5 speed=31.2m/s pos=(224,10,-346) link=164 lap=2
+# 2. The AI gate of the same run, car 1 held in CRASHING by the pop-in test (G = rider time, timed_out, forced, found, seen = stand-in view, in_view_s, view = 0 inside the view, accumulators)
+G car1 rt=2.0 timed_out=true forced=false found=true seen=false in_view_s=0.0 view=1 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 0.0, near_player_s: 0.0 }
+G car1 rt=2.0 timed_out=true forced=false found=true seen=true in_view_s=8.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 0.016666668, near_player_s: 0.0 }
+G car1 rt=4.0 timed_out=true forced=false found=true seen=true in_view_s=10.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 2.0166655, near_player_s: 0.0 }
+G car1 rt=6.0 timed_out=true forced=false found=true seen=true in_view_s=11.9 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 3.999997, near_player_s: 0.0 }
+G car1 rt=8.0 timed_out=true forced=false found=true seen=true in_view_s=13.9 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 6.0000234, near_player_s: 0.0 }
+G car1 rt=10.0 timed_out=true forced=false found=true seen=true in_view_s=15.9 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 8.00005, near_player_s: 0.0 }
+G car1 rt=12.0 timed_out=true forced=false found=true seen=true in_view_s=18.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 10.0166855, near_player_s: 0.0 }
+G car1 rt=14.0 timed_out=true forced=false found=true seen=true in_view_s=20.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 12.016655, near_player_s: 0.0 }
+G car1 rt=16.0 timed_out=true forced=false found=true seen=true in_view_s=22.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 14.016624, near_player_s: 0.0 }
+G car1 rt=18.0 timed_out=true forced=false found=true seen=true in_view_s=24.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 16.016594, near_player_s: 0.0 }
+G car1 rt=20.0 timed_out=true forced=false found=true seen=true in_view_s=26.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 18.016563, near_player_s: 0.0 }
+G car1 rt=22.0 timed_out=true forced=false found=true seen=true in_view_s=28.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 20.016533, near_player_s: 0.0 }
+G car1 rt=24.0 timed_out=true forced=false found=true seen=true in_view_s=30.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 22.016502, near_player_s: 0.0 }
+G car1 rt=26.0 timed_out=true forced=false found=true seen=true in_view_s=32.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 24.016472, near_player_s: 0.0 }
+G car1 rt=28.0 timed_out=true forced=false found=true seen=true in_view_s=34.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 26.016441, near_player_s: 0.0 }
+G car1 rt=30.0 timed_out=true forced=false found=true seen=true in_view_s=36.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 28.01641, near_player_s: 0.0 }
+G car1 rt=32.0 timed_out=true forced=false found=true seen=true in_view_s=38.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 30.01638, near_player_s: 0.0 }
+G car1 rt=34.0 timed_out=true forced=false found=true seen=true in_view_s=40.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 32.01635, near_player_s: 0.0 }
+G car1 rt=36.0 timed_out=true forced=false found=true seen=true in_view_s=42.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 34.01632, near_player_s: 0.0 }
+G car1 rt=38.0 timed_out=true forced=false found=true seen=true in_view_s=44.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 36.01629, near_player_s: 0.0 }
+G car1 rt=40.0 timed_out=true forced=false found=true seen=true in_view_s=46.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 38.01626, near_player_s: 0.0 }
+G car1 rt=42.0 timed_out=true forced=false found=true seen=true in_view_s=48.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 40.016228, near_player_s: 0.0 }
+G car1 rt=44.0 timed_out=true forced=false found=true seen=true in_view_s=50.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 42.016197, near_player_s: 0.0 }
+G car1 rt=46.0 timed_out=true forced=false found=true seen=true in_view_s=52.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 44.016167, near_player_s: 0.0 }
+G car1 rt=48.0 timed_out=true forced=false found=true seen=true in_view_s=54.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 45.782806, near_player_s: 0.0 }
+G car1 rt=50.0 timed_out=true forced=false found=true seen=true in_view_s=56.0 view=0 near=false gate=AiGate { pop_out_s: 0.0, pop_in_s: 47.782776, near_player_s: 0.0 }
+# 3. A38 before the crash-trigger fix (callbacks on all cars): graveyard car 2, respotted at (596, 174, 239) every 2.57 s, the crash state 0 two ticks after each respot (first 14 events of 489)
+T car2 t=104.07 rider=1 crash=true (state 0) respots=0 speed=14.9m/s pos=(610,166,237) link=315 lap=0
+T car2 t=106.10 rider=2 crash=true (state 0) respots=0 speed=12.9m/s pos=(636,133,250) link=317 lap=0
+T car2 t=106.60 rider=3 crash=false (state 29) respots=1 speed=31.2m/s pos=(596,174,238) link=316 lap=0
+T car2 t=106.62 rider=0 crash=true (state 0) respots=1 speed=31.2m/s pos=(596,174,239) link=316 lap=0
+T car2 t=106.63 rider=1 crash=true (state 0) respots=1 speed=31.1m/s pos=(596,174,239) link=316 lap=0
+T car2 t=108.67 rider=2 crash=true (state 0) respots=1 speed=31.3m/s pos=(605,177,301) link=1 lap=0
+T car2 t=109.17 rider=3 crash=false (state 29) respots=2 speed=31.2m/s pos=(596,174,238) link=316 lap=0
+T car2 t=109.18 rider=0 crash=true (state 0) respots=2 speed=31.2m/s pos=(596,174,239) link=316 lap=0
+T car2 t=109.20 rider=1 crash=true (state 0) respots=2 speed=31.1m/s pos=(596,174,239) link=316 lap=0
+T car2 t=111.23 rider=2 crash=true (state 0) respots=2 speed=31.3m/s pos=(606,177,302) link=1 lap=0
+T car2 t=111.73 rider=3 crash=false (state 29) respots=3 speed=31.2m/s pos=(596,174,238) link=316 lap=0
+T car2 t=111.75 rider=0 crash=true (state 0) respots=3 speed=31.2m/s pos=(596,174,239) link=316 lap=0
+T car2 t=111.77 rider=1 crash=true (state 0) respots=3 speed=31.1m/s pos=(596,174,239) link=316 lap=0
+T car2 t=113.80 rider=2 crash=true (state 0) respots=3 speed=31.3m/s pos=(606,177,302) link=1 lap=0
+# 4. The same respot, tick by tick (t=106.5.. s; D = rider, state, up vector, height, vertical speed, wheels on the ground, time since contact, b1864 = veh+0x1864): b1864 stays set through the respot at 106.600
+D car2 t=106.583 rider=2 state=0 up=(0.89,0.27,-0.36) y=120.01 vy=-23.6 wheels=1 t8c=0.00 b1864=true
+D car2 t=106.600 rider=3 state=29 up=(-0.00,1.00,-0.06) y=173.58 vy=2.0 wheels=1 t8c=0.00 b1864=true
+D car2 t=106.617 rider=0 state=0 up=(-0.00,1.00,-0.06) y=173.61 vy=1.9 wheels=1 t8c=0.00 b1864=true
+D car2 t=106.633 rider=1 state=0 up=(-0.00,1.00,-0.06) y=173.64 vy=1.7 wheels=0 t8c=0.00 b1864=true
+# 5. A38, graveyard, 2 laps, 420 s: the 43 crash classifications (kind 2 = contact, hit kind 1 = head-on, corner = a corner ray hit, mph = the car's speed, v = closing speed, pick = state)
+CLS kind=2 human=false speed_frac=0.75 mph=81.4 hit_kind=1 v=55.5 corner=true r=0.238 pick=22
+CLS kind=2 human=false speed_frac=0.70 mph=75.5 hit_kind=1 v=69.7 corner=true r=0.247 pick=23
+CLS kind=2 human=false speed_frac=0.44 mph=47.9 hit_kind=1 v=47.3 corner=true r=0.994 pick=23
+CLS kind=2 human=false speed_frac=0.39 mph=41.8 hit_kind=1 v=41.2 corner=true r=0.304 pick=22
+CLS kind=2 human=false speed_frac=0.61 mph=66.0 hit_kind=1 v=65.9 corner=false r=0.360 pick=1
+CLS kind=2 human=false speed_frac=0.79 mph=85.8 hit_kind=1 v=85.4 corner=true r=0.037 pick=23
+CLS kind=2 human=false speed_frac=0.62 mph=67.3 hit_kind=0 v=51.7 corner=true r=0.172 pick=2
+CLS kind=2 human=false speed_frac=0.79 mph=85.8 hit_kind=1 v=85.5 corner=true r=0.961 pick=24
+CLS kind=2 human=false speed_frac=0.42 mph=45.3 hit_kind=1 v=42.1 corner=true r=0.424 pick=22
+CLS kind=2 human=false speed_frac=0.38 mph=41.5 hit_kind=1 v=41.6 corner=true r=0.864 pick=23
+CLS kind=2 human=false speed_frac=0.79 mph=85.8 hit_kind=1 v=85.6 corner=true r=0.864 pick=24
+CLS kind=2 human=false speed_frac=0.79 mph=85.7 hit_kind=1 v=85.5 corner=true r=0.590 pick=24
+CLS kind=2 human=false speed_frac=0.46 mph=49.7 hit_kind=1 v=48.8 corner=true r=0.148 pick=22
+CLS kind=2 human=false speed_frac=0.44 mph=47.3 hit_kind=1 v=46.9 corner=true r=0.236 pick=22
+CLS kind=2 human=false speed_frac=0.39 mph=41.6 hit_kind=1 v=40.4 corner=true r=0.234 pick=22
+CLS kind=2 human=false speed_frac=0.44 mph=47.8 hit_kind=1 v=47.4 corner=true r=0.974 pick=23
+CLS kind=2 human=false speed_frac=0.43 mph=46.7 hit_kind=1 v=46.3 corner=true r=0.299 pick=22
+CLS kind=2 human=false speed_frac=0.59 mph=63.6 hit_kind=1 v=61.6 corner=true r=0.218 pick=23
+CLS kind=2 human=false speed_frac=0.70 mph=75.9 hit_kind=1 v=74.0 corner=true r=0.473 pick=23
+CLS kind=2 human=false speed_frac=0.68 mph=73.2 hit_kind=1 v=72.0 corner=true r=0.347 pick=23
+CLS kind=2 human=false speed_frac=0.74 mph=80.4 hit_kind=1 v=74.8 corner=true r=0.966 pick=23
+CLS kind=2 human=false speed_frac=0.50 mph=54.3 hit_kind=1 v=54.3 corner=true r=0.708 pick=23
+CLS kind=2 human=false speed_frac=0.48 mph=52.1 hit_kind=1 v=42.2 corner=true r=0.383 pick=22
+CLS kind=2 human=false speed_frac=0.48 mph=51.6 hit_kind=1 v=51.6 corner=true r=0.486 pick=22
+CLS kind=2 human=false speed_frac=0.68 mph=73.2 hit_kind=1 v=68.6 corner=true r=0.983 pick=23
+CLS kind=2 human=false speed_frac=0.50 mph=54.2 hit_kind=1 v=54.1 corner=true r=0.479 pick=22
+CLS kind=2 human=false speed_frac=0.55 mph=59.9 hit_kind=1 v=47.4 corner=true r=0.050 pick=22
+CLS kind=2 human=false speed_frac=0.51 mph=55.4 hit_kind=1 v=54.3 corner=true r=0.188 pick=22
+CLS kind=2 human=false speed_frac=0.47 mph=51.1 hit_kind=1 v=50.8 corner=true r=0.166 pick=22
+CLS kind=2 human=false speed_frac=0.59 mph=64.1 hit_kind=1 v=63.6 corner=true r=0.928 pick=23
+CLS kind=2 human=false speed_frac=0.65 mph=69.8 hit_kind=0 v=62.1 corner=true r=0.820 pick=9
+CLS kind=2 human=false speed_frac=0.39 mph=42.5 hit_kind=1 v=41.6 corner=true r=0.544 pick=23
+CLS kind=2 human=false speed_frac=0.47 mph=50.3 hit_kind=1 v=47.6 corner=true r=0.064 pick=22
+CLS kind=2 human=false speed_frac=0.74 mph=79.5 hit_kind=1 v=79.0 corner=true r=0.499 pick=23
+CLS kind=2 human=false speed_frac=0.40 mph=43.0 hit_kind=1 v=43.2 corner=true r=0.754 pick=23
+CLS kind=2 human=false speed_frac=0.44 mph=47.5 hit_kind=1 v=46.6 corner=true r=0.470 pick=22
+CLS kind=2 human=false speed_frac=0.59 mph=63.6 hit_kind=1 v=60.2 corner=true r=0.916 pick=23
+CLS kind=2 human=false speed_frac=0.49 mph=52.8 hit_kind=1 v=49.4 corner=true r=0.669 pick=23
+CLS kind=2 human=false speed_frac=0.44 mph=47.9 hit_kind=1 v=47.1 corner=true r=0.749 pick=23
+CLS kind=2 human=false speed_frac=0.46 mph=49.3 hit_kind=1 v=46.3 corner=true r=0.909 pick=23
+CLS kind=2 human=false speed_frac=0.59 mph=64.2 hit_kind=1 v=58.8 corner=true r=0.489 pick=22
+CLS kind=2 human=false speed_frac=0.47 mph=51.1 hit_kind=1 v=48.9 corner=true r=0.487 pick=22
+CLS kind=2 human=false speed_frac=0.49 mph=52.7 hit_kind=1 v=52.6 corner=true r=0.516 pick=23
+# 6. A38, graveyard car 1 into the bend at (780, 89, 270): the follower's target (target_mph) stays above 110 while the lateral coordinate goes from 0.85 to 1.31 and the car hits the wall at 36 m/s
+S car1 t=19.5 speed=33.3 pos=(889,107,311) link=Some(236) lat=0.87 target_mph=111 respawns=0 lap=0
+S car1 t=19.7 speed=34.0 pos=(883,106,309) link=Some(236) lat=0.87 target_mph=114 respawns=0 lap=0
+S car1 t=19.9 speed=34.6 pos=(876,105,307) link=Some(236) lat=0.88 target_mph=114 respawns=0 lap=0
+S car1 t=20.1 speed=35.1 pos=(869,104,305) link=Some(237) lat=0.87 target_mph=114 respawns=0 lap=0
+S car1 t=20.3 speed=35.7 pos=(863,103,303) link=Some(237) lat=0.87 target_mph=116 respawns=0 lap=0
+S car1 t=20.5 speed=36.2 pos=(856,102,301) link=Some(237) lat=0.86 target_mph=116 respawns=0 lap=0
+S car1 t=20.7 speed=36.7 pos=(849,100,299) link=Some(238) lat=0.85 target_mph=116 respawns=0 lap=0
+S car1 t=20.9 speed=37.1 pos=(842,99,297) link=Some(238) lat=0.85 target_mph=118 respawns=0 lap=0
+S car1 t=21.1 speed=37.4 pos=(835,98,295) link=Some(239) lat=0.85 target_mph=118 respawns=0 lap=0
+S car1 t=21.3 speed=37.7 pos=(827,97,292) link=Some(239) lat=0.85 target_mph=120 respawns=0 lap=0
+S car1 t=21.5 speed=38.0 pos=(820,95,290) link=Some(226) lat=0.87 target_mph=120 respawns=0 lap=0
+S car1 t=21.7 speed=38.1 pos=(813,94,287) link=Some(226) lat=0.92 target_mph=119 respawns=0 lap=0
+S car1 t=21.9 speed=38.3 pos=(806,93,285) link=Some(226) lat=0.97 target_mph=123 respawns=0 lap=0
+S car1 t=22.1 speed=38.4 pos=(799,92,282) link=Some(226) lat=1.00 target_mph=123 respawns=0 lap=0
+S car1 t=22.3 speed=38.5 pos=(791,90,280) link=Some(228) lat=0.58 target_mph=121 respawns=0 lap=0
+S car1 t=22.5 speed=38.6 pos=(784,90,277) link=Some(228) lat=1.02 target_mph=126 respawns=0 lap=0
+S car1 t=22.7 speed=36.7 pos=(779,89,272) link=Some(228) lat=1.25 target_mph=126 respawns=0 lap=0
+S car1 t=22.9 speed=24.2 pos=(776,88,267) link=Some(228) lat=1.26 target_mph=126 respawns=0 lap=0

@@ -1,6 +1,9 @@
 //! Lap times of an AI-only race against an idle human, with the options of the race modes (docs/44 section 5d).
 //!
 //!     Z_LEVEL=downtown Z_LAPS=2 Z_WRECKS=1 Z_PP=1 Z_EXE=1 cargo test --release -p ss-sandbox --test z37_second_lap -- --ignored --nocapture
+//!
+//! `Z_TRACE=1` prints a line per change of an AI car's rider state or crash state (`T car<i> t=<s after the go> rider= crash= respots= speed= pos= link= lap=`), `Z_EVERY=<ticks>` a
+//! line per car every that many ticks (`S`, `Z_CAR=<i>` for one car), `Z_SECS` the time limit (420 s).
 mod common;
 use ss_assets::ark::ArkSource;
 use ss_driving::car::Controls;
@@ -35,8 +38,31 @@ fn lap_times() {
     };
     let mut sim = Sim::new(&a, &o).unwrap();
     let mut pr = flag("Z_PP").then(|| PpRace::new(&sim, &a, &pps, &o, o.ai.as_ref().unwrap().file).unwrap());
+    let trace = flag("Z_TRACE");
+    let every: u64 = std::env::var("Z_EVERY").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+    let mut last = [(0u32, false, 0u32); 8];
     for _ in 0..60 * secs + 180 {
         sim.tick(&Controls::default());
+        if trace || every > 0 {
+            let ai = sim.ai.as_ref().unwrap();
+            for (i, c) in ai.cars.iter().enumerate() {
+                let crash = ss_sandbox::wrecks::Wrecks::crashing(&c.car);
+                if every > 0 && sim.ticks % every == 0 && std::env::var("Z_CAR").map_or(true, |v| v == i.to_string()) {
+                    let o = c.car.origin(&sim.level.world);
+                    let v = sim.level.world.body(c.car.body).lin_vel;
+                    println!("S car{i} t={:.1} speed={:.1} pos=({:.0},{:.0},{:.0}) link={:?} lat={:.2} target_mph={:.0} respawns={} lap={}", sim.ticks as f32 / 60.0 - 3.0, (v.x * v.x + v.z * v.z).sqrt(), o.x, o.y, o.z, c.pilot.route().1.map(|p| p.link), c.pilot.route().1.map_or(-1.0, |p| p.lateral), c.pilot.last.as_ref().map_or(-1.0, |l| l.0.speed), c.pilot.respawns, c.race.lap_ticks.len());
+                }
+                let Some(w) = c.wreck.as_ref() else { continue };
+                let key = (w.rider.state, crash, w.respots);
+                if last[i] != key {
+                    let o = c.car.origin(&sim.level.world);
+                    let v = sim.level.world.body(c.car.body).lin_vel;
+                    let link = c.pilot.route().1.map(|p| p.link as i64).unwrap_or(-1);
+                    println!("T car{i} t={:.2} rider={} crash={} (state {}) respots={} speed={:.1}m/s pos=({:.0},{:.0},{:.0}) link={link} lap={}", sim.ticks as f32 / 60.0 - 3.0, w.rider.state, crash, c.car.sim.f.state, w.respots, (v.x * v.x + v.z * v.z).sqrt(), o.x, o.y, o.z, c.race.lap_ticks.len());
+                    last[i] = key;
+                }
+            }
+        }
         if let Some(pr) = pr.as_mut() {
             pr.tick(&mut sim);
         }
@@ -48,7 +74,7 @@ fn lap_times() {
     let laps_s: Vec<String> = ai.cars.iter().map(|c| c.race.lap_ticks.iter().map(|&t| format!("{:.1}", t as f32 / 60.0)).collect::<Vec<_>>().join("/")).collect();
     let fires = pr.as_ref().map_or(0, |p| p.drivers.fires.len());
     let wrecks: u32 = ai.cars.iter().map(|c| c.wreck.as_ref().map_or(0, |w| w.respots)).sum();
-    println!("Z37 {level} wrecks={} pp={} exe={} fires={fires} respawns={} respots={wrecks} laps={}", flag("Z_WRECKS"), flag("Z_PP"), flag("Z_EXE"), ai.cars.iter().map(|c| c.pilot.respawns).sum::<u32>(), laps_s.join(","));
+    println!("Z37 {level} wrecks={} pp={} exe={} fires={fires} respawns={} respots={wrecks} finished={}/{} laps={}", flag("Z_WRECKS"), flag("Z_PP"), flag("Z_EXE"), ai.cars.iter().map(|c| c.pilot.respawns).sum::<u32>(), ai.cars.iter().filter(|c| c.finished_at.is_some()).count(), ai.cars.len(), laps_s.join(","));
     if let Some(p) = &pr {
         for f in &p.drivers.fires {
             println!("Z37FIRE racer {} {} at {:.1}s", f.racer, f.powerplay, f.tick as f32 / 60.0 - 3.0);

@@ -1,0 +1,60 @@
+# A38 (docs/51 section 6.19): AI-only races of the Z37 probe (ss/ss-sandbox/tests/z37_second_lap.rs): 7 AI cars, idle human on the grid, subtrack a, skill 0.8, rubber banding on, release,
+# Options::wrecks on except [no wrecks]. Laps: airport_test_03 3, the others 2. Time limit 420 s after the go (600 s where marked). finished = cars with all laps done; first / last = cumulative time of the
+# first / last of them; respots = rider-machine respots of the AI cars; respawns = stuck-monitor respawns; laps_done = laps recorded over the 7 cars.
+# [before] = HEAD 1597b4b (Z37). [listener old way] = the three gate / speed / respawn fixes with the contact callback given to the last car only. [after] = HEAD 2fb699c. [no wrecks] = the same races without the crash machine.
+
+# time limit 420 s
+airport_test_03 [before] finished=2/7 first=389.2 last=414.9 respots=16 respawns=29 laps_done=14/21
+airport_test_03 [listener old way] finished=4/7 first=389.6 last=418.9 respots=17 respawns=32 laps_done=18/21
+airport_test_03 [after] finished=0/7 first=- last=- respots=42 respawns=23 laps_done=7/21
+airport_test_03 [no wrecks] finished=6/7 first=387.9 last=398.8 respots=0 respawns=41 laps_done=20/21
+downtown [before] finished=6/7 first=269.1 last=278.7 respots=12 respawns=6 laps_done=13/14
+downtown [listener old way] finished=6/7 first=269.8 last=284.2 respots=6 respawns=6 laps_done=13/14
+downtown [after] finished=0/7 first=- last=- respots=48 respawns=14 laps_done=7/14
+downtown [no wrecks] finished=7/7 first=264.9 last=307.9 respots=0 respawns=6 laps_done=14/14
+docks [before] finished=6/7 first=229.7 last=254.9 respots=6 respawns=3 laps_done=13/14
+docks [listener old way] finished=6/7 first=229.6 last=239.7 respots=5 respawns=2 laps_done=13/14
+docks [after] finished=4/7 first=344.4 last=413.8 respots=37 respawns=7 laps_done=11/14
+docks [no wrecks] finished=7/7 first=229.6 last=255.2 respots=0 respawns=4 laps_done=14/14
+graveyard [before] finished=7/7 first=219.7 last=283.9 respots=4 respawns=4 laps_done=14/14
+graveyard [listener old way] finished=7/7 first=219.7 last=275.7 respots=5 respawns=3 laps_done=14/14
+graveyard [after] finished=1/7 first=418.1 last=418.1 respots=45 respawns=27 laps_done=8/14
+graveyard [no wrecks] finished=7/7 first=220.3 last=230.8 respots=0 respawns=3 laps_done=14/14
+powerplant [before] finished=7/7 first=220.1 last=270.2 respots=18 respawns=33 laps_done=14/14
+powerplant [listener old way] finished=7/7 first=221.7 last=240.7 respots=15 respawns=20 laps_done=14/14
+powerplant [after] finished=5/7 first=225.3 last=403.2 respots=54 respawns=64 laps_done=12/14
+powerplant [no wrecks] finished=7/7 first=237.6 last=271.7 respots=0 respawns=76 laps_done=14/14
+
+# time limit 600 s
+airport_test_03 [before] finished=5/7 first=389.2 last=488.0 respots=16 respawns=35 laps_done=17/21 limit=600
+airport_test_03 [after] finished=0/7 first=- last=- respots=66 respawns=29 laps_done=9/21 limit=600
+downtown [before] finished=6/7 first=269.1 last=278.7 respots=17 respawns=6 laps_done=13/14 limit=600
+downtown [after] finished=3/7 first=523.5 last=569.2 respots=66 respawns=17 laps_done=10/14 limit=600
+docks [before] finished=7/7 first=229.7 last=464.0 respots=6 respawns=3 laps_done=14/14 limit=600
+docks [after] finished=7/7 first=344.4 last=521.5 respots=45 respawns=8 laps_done=14/14 limit=600
+graveyard [before] finished=7/7 first=219.7 last=283.9 respots=4 respawns=4 laps_done=14/14 limit=600
+graveyard [after] finished=7/7 first=418.1 last=547.5 respots=60 respawns=39 laps_done=14/14 limit=600
+powerplant [before] finished=7/7 first=220.1 last=270.2 respots=18 respawns=33 laps_done=14/14 limit=600
+powerplant [after] finished=7/7 first=225.3 last=563.4 respots=70 respawns=76 laps_done=14/14 limit=600
+
+# raw lines of the probe (laps per car, seconds; empty = no lap finished)
+airport_test_03 [before] raw Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=29 respots=16 laps=141.0/146.9,142.4,133.7/133.0/148.2,195.8/146.3,131.9/122.8/134.5,152.6/150.2,237.9
+downtown [before] raw Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=6 respots=12 laps=132.6/136.5,141.3/130.1,145.2/129.9,143.3/130.1,147.5/129.1,149.2/129.5,364.8
+docks [before] raw Z37 docks wrecks=true pp=false exe=false fires=0 respawns=3 respots=6 laps=116.9/112.8,119.6/113.0,121.2/113.6,122.9/117.9,124.8/130.1,121.4/115.1,228.9
+graveyard [before] raw Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=4 respots=4 laps=112.2/107.5,119.1/108.8,114.1/107.6,120.6/109.0,117.5/108.6,122.6/108.8,115.8/168.1
+powerplant [before] raw Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=33 respots=18 laps=119.1/104.3,112.6/109.3,131.1/121.3,117.8/128.9,114.5/118.3,116.2/103.9,131.8/138.4
+airport_test_03 [listener old way] raw Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=32 respots=17 finished=4/7 laps=140.8/161.9,139.6/137.3,133.7/124.1/136.2,142.7/145.2/131.0,132.5/134.8/122.3,158.9/116.7/141.3,172.7/231.7
+downtown [listener old way] raw Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=6 respots=6 finished=6/7 laps=132.6/137.2,141.4/131.1,145.2/131.6,143.2/131.8,147.1/131.4,156.0/128.2,370.5
+docks [listener old way] raw Z37 docks wrecks=true pp=false exe=false fires=0 respawns=2 respots=5 finished=6/7 laps=116.9/112.7,119.4/113.0,122.9/113.4,124.4/113.7,126.2/113.5,121.3/113.3,242.4
+graveyard [listener old way] raw Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=3 respots=5 finished=7/7 laps=112.2/107.5,119.1/108.7,114.1/107.6,120.6/108.9,117.5/108.7,122.6/108.6,115.8/159.9
+powerplant [listener old way] raw Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=20 respots=15 finished=7/7 laps=119.0/120.5,122.8/117.9,120.7/116.1,119.3/108.3,116.1/105.6,131.3/103.9,117.5/120.7
+airport_test_03 [after] raw Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=23 respots=42 laps=385.9,353.8,137.1/223.7,378.7,319.2,,200.7
+downtown [after] raw Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=14 respots=48 laps=331.2,275.4,361.2,283.9,415.9,269.6,319.9
+docks [after] raw Z37 docks wrecks=true pp=false exe=false fires=0 respawns=7 respots=37 laps=182.9,124.5/226.6,135.5/278.3,255.1,159.8/216.6,128.5/215.9,258.0
+graveyard [after] raw Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=27 respots=45 laps=219.4,314.0,185.2/232.9,225.1,177.7,230.0,264.3
+powerplant [after] raw Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=64 respots=54 laps=115.7/116.7,209.5/191.0,119.8/132.9,116.9/108.4,235.2,194.4/208.8,272.9
+airport_test_03 [no wrecks] raw Z37 airport_test_03 wrecks=false pp=false exe=false fires=0 respawns=41 respots=0 laps=127.9/129.0/136.4,148.2/128.6/120.1,124.9/133.1/131.6,165.5/122.0,142.3/123.8/121.8,144.0/125.3/122.5,149.6/122.9/126.3
+downtown [no wrecks] raw Z37 downtown wrecks=false pp=false exe=false fires=0 respawns=6 respots=0 laps=134.9/130.0,143.1/130.8,144.9/131.6,146.5/131.6,158.7/129.8,140.1/128.9,166.5/141.4
+docks [no wrecks] raw Z37 docks wrecks=false pp=false exe=false fires=0 respawns=4 respots=0 laps=117.1/112.5,119.1/128.8,120.8/113.5,123.0/113.2,124.9/115.6,130.0/112.8,142.4/112.8
+graveyard [no wrecks] raw Z37 graveyard wrecks=false pp=false exe=false fires=0 respawns=3 respots=0 laps=112.2/108.1,119.0/108.3,114.0/108.1,120.6/108.4,117.4/108.2,122.4/108.4,115.8/108.2
+powerplant [no wrecks] raw Z37 powerplant wrecks=false pp=false exe=false fires=0 respawns=76 respots=0 laps=126.0/111.6,124.0/119.9,130.8/117.8,129.5/125.7,129.5/117.8,124.9/121.0,127.5/144.2
