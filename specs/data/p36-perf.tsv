@@ -1,0 +1,8 @@
+# P36 (docs/45 section 14): native window, RTX 3070 Ti Laptop (Dx12), 1280x720, 30 Hz plan, --level downtown --ai 3, no audio. fps over one scripted run after the load; scratch profile.
+scenario	build	fps	note
+race_ai3	HEAD b71630d	12.5	700 frames, intervals 35.9..530.8 ms
+race_ai3	L25 exe (ss-native-l25.exe, audio feature)	16.0	700 frames, intervals 30..517 ms: same stall
+race_ai3	HEAD, frame-latency waitable object off (WGPU_DX12_USE_FRAME_LATENCY_WAITABLE_OBJECT=none)	23.1	300 frames, intervals 37..62 ms
+race_ai3	HEAD + waitable off + HUD dirty rows (2ed99e0)	29.1	900 frames, intervals 31..69 ms, log line 28.3 fps, update 5.4 ms, render 21.1 ms
+menu_title	HEAD b71630d	29.5	500 frames
+menu_title	2ed99e0	30.0	500 frames
