@@ -5,6 +5,7 @@
 
 pub mod actions;
 pub mod control;
+pub mod curvature;
 pub mod curve;
 pub mod dcb;
 pub mod difficulty;

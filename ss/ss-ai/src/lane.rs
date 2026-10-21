@@ -22,6 +22,11 @@ pub struct Node {
     pub flags: [u8; 4],
     /// Word 9 of the node extra: `Respot Speed Overwrite` in mph (0 in all but 16 of the 3,954 nodes).
     pub respot_speed: f32,
+    /// Word 1 of the node extra: the speed in mph an AI car is respotted at from here when above 0 (285 of the 3,954 nodes, docs/51 section 6.19).
+    pub ai_respot_mph: f32,
+    /// First link into and out of the node (`+0x20` and `+0x30` of the node record): the neighbours of the centre-line spline.
+    pub first_in: Option<usize>,
+    pub first_out: Option<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

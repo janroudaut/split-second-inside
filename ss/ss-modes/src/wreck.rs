@@ -430,7 +430,7 @@ pub fn human_speed(times: &WreckTimes, link_override_mph: f32, lead: Option<(f32
 }
 
 /// `Logic/Respot/Delay` and `NearPlayerDelay` of `RaceSetupStatic` (`0xd066de`, `0xd066df`, `0xd066e0`, `0xd066e4`, `0xd066f8`).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct AiGateConfig {
     pub pop_out: bool,
     pub pop_in: bool,
@@ -442,12 +442,18 @@ pub struct AiGateConfig {
     /// `Minimum Time to Player` (`0xd066f0`, 0.75 s) and `Near Player Arc Half Angle` (`0xd066f4`, 30), which `0x439800` takes to the cosine as radians **[obs]**.
     pub near_min_s: f32,
     pub near_arc: f32,
+    /// `Logic/Respot/TrackCurvature`: the look-ahead distances and weights of the curvature, and the curve from it to the speed an AI car is respotted at (`0xd6b070`).
+    pub curv_dist: [f32; 3],
+    pub curv_weight: [f32; 3],
+    pub curve: Vec<f32>,
+    pub curve_max: f32,
+    pub curve_scale: f32,
 }
 
 impl AiGateConfig {
     /// `RaceSetupStatic` (`gamelogic/racesetupstatic.params`): `Logic/Respot/Delay` and `Logic/Respot/NearPlayerDelay`.
     pub fn from_static(s: &Setup) -> AiGateConfig {
-        let (d, n) = ("RaceSetupStatic/Logic/Respot/Delay", "RaceSetupStatic/Logic/Respot/NearPlayerDelay");
+        let (d, n, c) = ("RaceSetupStatic/Logic/Respot/Delay", "RaceSetupStatic/Logic/Respot/NearPlayerDelay", "RaceSetupStatic/Logic/Respot/TrackCurvature");
         AiGateConfig {
             pop_in: s.flag(d, "AI Pop In Prevention System Enabled"),
             pop_out: s.flag(d, "AI Pop Out Prevention System Enabled"),
@@ -456,6 +462,11 @@ impl AiGateConfig {
             near_max_s: s.num(n, "Maximum Delay Duration").unwrap_or(0.0),
             near_min_s: s.num(n, "Minimum Time to Player").unwrap_or(0.0),
             near_arc: s.num(n, "Near Player Arc Half Angle").unwrap_or(0.0),
+            curv_dist: std::array::from_fn(|k| s.num(c, &format!("Point {k}: Distance")).unwrap_or([10.0, 50.0, 100.0][k])),
+            curv_weight: std::array::from_fn(|k| s.num(c, &format!("Point {k}: Weight")).unwrap_or([0.5, 0.3, 0.2][k])),
+            curve: s.list(c, "CurvatureVsSpeed"),
+            curve_max: s.num(c, "CurvatureVsSpeed_SpeedMax").unwrap_or(1.0),
+            curve_scale: s.num(c, "CurvatureVsSpeed_OrdinateScale").unwrap_or(1.0),
         }
     }
 }

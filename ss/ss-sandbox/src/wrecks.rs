@@ -1,7 +1,9 @@
 //! The crash machine and the respot outside Survival (docs/51 section 6.18): a car's crash machine leaves state `0x1d`, the rider machine of `ss_modes::wreck` holds it until
 //! the respot, and it is put back where the link search of `ss_ai::respot` says. The human is `Wrecks`, each AI car an `AiWreck`. Off unless `Options::wrecks` is set.
 use crate::ai::Ai;
+use ss_ai::curvature::{AiSpeed, Curvature};
 use ss_ai::lane::Lane;
+use ss_ai::Curve;
 use ss_ai::respot::{self, Pick, Probe};
 use ss_driving::car::{frame_from_forward_up, Car};
 use ss_driving::crash_params::CrashText;
@@ -41,6 +43,8 @@ pub struct Wrecks {
     /// Seconds since the human's last respot (`cRespot` output `+8`).
     since_respot_s: f32,
     gate: AiGateConfig,
+    /// `CurvatureVsSpeed` (`0xd6b070`).
+    curve: Curve,
 }
 
 /// The crash machine and respot of one AI car: its rider machine, the gate of `0x43a450` and the place found when the respot starts.
@@ -92,12 +96,15 @@ impl Probe for World3<'_> {
 
 /// The place `0x44b8c0` finds for car `own` (0 is the human, `1 + i` the AI car `i`) and the speed and heading it is put back with.
 #[allow(clippy::too_many_arguments)]
-fn find(lane: &Lane, world: &World, reject: BodyId, own: usize, last: Option<usize>, crash: [f32; 3], cars: &[[f32; 3]], times: &WreckTimes) -> Option<Target> {
+fn find(lane: &Lane, world: &World, reject: BodyId, own: usize, last: Option<usize>, crash: [f32; 3], cars: &[[f32; 3]], times: &WreckTimes, ai_speed: Option<&AiSpeed>) -> Option<Target> {
     let others: Vec<[f32; 3]> = cars.iter().enumerate().filter(|&(k, _)| k != own).map(|(_, p)| *p).collect();
     let probe = World3 { world, reject, others: &others };
     let pick = respot::respot(lane, &probe, own, last, crash, cars)?;
     let heading = respot::heading(lane, pick.link, pick.pos)?;
-    let (speed, _) = ss_modes::wreck::human_speed(times, lane.nodes[lane.links[pick.link].start].respot_speed, None);
+    let speed = match ai_speed {
+        Some(rule) => rule.speed(lane, pick.link, pick.pos),
+        None => ss_modes::wreck::human_speed(times, lane.nodes[lane.links[pick.link].start].respot_speed, None).0,
+    };
     Some(Target { pick, heading, speed })
 }
 
@@ -118,7 +125,8 @@ impl Wrecks {
     pub fn new(times: WreckTimes, gate: AiGateConfig, crash: &str, lane: Lane) -> Option<Wrecks> {
         let crash = Arc::new(CrashText::parse(crash)?.config().0);
         let cfg = ForcedConfig { wrong_way_s: 6.0, manual: false, wrong_way_disabled: false, debug_3a: false };
-        Some(Wrecks { wreck: Wreck::new(times, cfg), lane, crash, rng: Lcg::AT_START, attached: false, last: None, crash_at: None, target: None, respots: 0, since_respot_s: 0.0, gate })
+        let curve = Curve::new(gate.curve.clone(), gate.curve_max, gate.curve_scale);
+        Some(Wrecks { wreck: Wreck::new(times, cfg), lane, crash, rng: Lcg::AT_START, attached: false, last: None, crash_at: None, target: None, respots: 0, since_respot_s: 0.0, gate, curve })
     }
 
     /// Starts the crash machine and the chassis listener of the human's car and of every AI car, once each.
@@ -168,7 +176,7 @@ impl Wrecks {
         if out.started {
             let mut cars = vec![pos];
             cars.extend_from_slice(others);
-            self.target = find(&self.lane, world, car.body, 0, self.last, self.crash_at.unwrap_or(pos), &cars, &self.wreck.times);
+            self.target = find(&self.lane, world, car.body, 0, self.last, self.crash_at.unwrap_or(pos), &cars, &self.wreck.times, None);
             if self.target.is_none() {
                 self.wreck.cancel_start();
             }
@@ -225,7 +233,8 @@ impl Wrecks {
             let mut due = false;
             if w.rider.state != rider::NO_UPDATE && (w.rider.state == rider::CRASHING || forced) {
                 if forced || timed_out {
-                    found = find(&self.lane, world, c.car.body, 1 + i, w.last, w.crash_at.unwrap_or(pos), &cars, &self.wreck.times);
+                    let rule = AiSpeed { curvature: Curvature { dist: self.gate.curv_dist, weight: self.gate.curv_weight }, curve: &self.curve, top_mph: c.car.sim.cfg.high_speed_effects.m_high_speed_mph };
+                    found = find(&self.lane, world, c.car.body, 1 + i, w.last, w.crash_at.unwrap_or(pos), &cars, &self.wreck.times, Some(&rule));
                 }
                 let (view, near) = found.map_or((10.0, false), |t| {
                     let near = near_player(&movers, 1 + i, t.pick.pos, t.heading, t.speed, self.gate.near_min_s, self.gate.near_arc);

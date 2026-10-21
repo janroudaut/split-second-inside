@@ -187,7 +187,7 @@ fn ai_gate_matches_the_original() {
     let (mut go, mut acc) = (0, [0; 3]);
     for (n, (i, o)) in rows(include_str!("../../../specs/data/modes-golden-aigate.tsv")).iter().enumerate() {
         let times = WreckTimes { human: 3.0, ai: f(i, "fwai"), scale: [1.0; 8], rolling_mph: 0.0 };
-        let cfg = AiGateConfig { pop_out: i["ipopout"] != 0, pop_in: i["ipopin"] != 0, max_delay_s: f(i, "fd0"), extra_s: f(i, "fd4"), near_max_s: f(i, "fd8"), near_min_s: 0.75, near_arc: 30.0 };
+        let cfg = AiGateConfig { pop_out: i["ipopout"] != 0, pop_in: i["ipopin"] != 0, max_delay_s: f(i, "fd0"), extra_s: f(i, "fd4"), near_max_s: f(i, "fd8"), near_min_s: 0.75, near_arc: 30.0, curv_dist: [10.0, 50.0, 100.0], curv_weight: [0.5, 0.3, 0.2], curve: Vec::new(), curve_max: 1.0, curve_scale: 1.0 };
         let others: Vec<Other> = (0..i["icnt"]).filter(|&k| k != i["ime"]).enumerate().map(|(q, _)| Other { state: i[&format!("ost{q}")], started: i[&format!("ostarted{q}")] != 0, since_respot_s: f(i, &format!("fsince{q}")) }).collect();
         let cam = camera::Flags { new_crash: i["icrashcam"] != 0, ..camera::Flags::default() };
         let ai = i["ihuman"] == 0;
