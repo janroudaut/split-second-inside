@@ -371,3 +371,9 @@ html.rb-open .rb-tip { z-index: 90; }
 .prov-rest { margin-top: .6em; }
 .markdown-section :not(pre) > code { overflow-wrap: anywhere; }
 @media (max-width: 640px) { .markdown-section table { display: block; overflow-x: auto; } }
+
+.hubnav-offline { margin-left: auto; flex: none; height: 30px; padding: 0 10px; border: 1px solid var(--hn-line); border-radius: 2px; background: transparent; color: var(--hn-mut); font: inherit; font-size: .85em; cursor: pointer; white-space: nowrap; }
+.hubnav-offline:hover { color: var(--hn-acc); }
+.hubnav-offline[data-state="on"] { color: var(--hn-acc); }
+.hubnav-offline:disabled { opacity: .7; cursor: progress; }
+@media (max-width: 640px) { .hubnav-offline { display: none; } }

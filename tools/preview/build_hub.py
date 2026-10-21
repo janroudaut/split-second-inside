@@ -450,6 +450,22 @@ def version_assets():
         page.write_text(text, encoding="utf-8")
 
 
+def write_offline(static_diagrams):
+    """offline.json (what the Offline button caches) and sw.js at the site root."""
+    files = ["", "docs/"]
+    skip = () if not static_diagrams else ("vendor/mermaid", "vendor/docsify-mermaid")
+    for top in ("index.html", "xref.json"):
+        files.append(top)
+    for d in ("docs", "assets", "vendor", "extras"):
+        for f in sorted((OUT / d).rglob("*")):
+            rel = f.relative_to(OUT).as_posix()
+            if f.is_file() and not rel.endswith(".gz") and not rel.startswith(skip):
+                files.append(rel)
+    size = sum((OUT / f).stat().st_size for f in files if f and (OUT / f).is_file())
+    (OUT / "offline.json").write_text(json.dumps({"files": files, "bytes": size}, separators=(",", ":")), encoding="utf-8")
+    shutil.copy(Path(__file__).parent / "sw.js", OUT / "sw.js")
+
+
 PAPERS = [
     ("blog.md", "Gravity is 16, except for the cars", "The engine from the inside: a 30 fps picture over a 60 Hz simulation, a rewind authored by level designers, and cars that skip Havok's vehicle kit."),
     ("post-2-data.md", "What 4.3 GiB of unnamed data holds", "How file names came back from hashes, what the 37,113 entries are, and the map of references between them."),
@@ -1169,6 +1185,7 @@ def main():
     (OUT / "xref.json").write_text(json.dumps(
         {k: {key: [{"doc": d, "title": t} for d, t in v.items()] for key, v in d.items()} for k, d in xref.items()},
         ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    write_offline(static_diagrams)
     print(f"docs: {len(titles)} pages; xref: {len(xref['ark'])} archives, {len(xref['path'])} entries", file=sys.stderr)
 
 

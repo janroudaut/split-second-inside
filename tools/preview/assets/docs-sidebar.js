@@ -25,7 +25,12 @@
       }
     }
   };
+  /* Tablet portrait (769-1100 px): docsify keeps the 300 px sidebar open, so it starts closed and closes after each page change. */
+  const tablet = () => innerWidth > 768 && innerWidth <= 1100;
+  let wasTablet = false;
+  const fold = () => { document.body.classList.toggle("close", tablet()); wasTablet = tablet(); };
+  window.addEventListener("resize", () => { if (tablet() !== wasTablet) fold(); });
   window.$docsify = window.$docsify || {};
-  window.$docsify.plugins = (window.$docsify.plugins || []).concat(hook => hook.doneEach(prepare));
+  window.$docsify.plugins = (window.$docsify.plugins || []).concat(hook => { hook.doneEach(prepare); hook.doneEach(() => { if (tablet()) fold(); }); });
   window.addEventListener("resize", prepare);
 })();

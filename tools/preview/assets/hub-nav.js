@@ -66,6 +66,7 @@
     document.documentElement.classList.toggle("hubnav-fixed", mode === "fixed");
     if (!bar.isConnected) document.body.prepend(bar);
   };
+  if (!here.startsWith("viewer") && !here.startsWith("play")) document.head.append(Object.assign(document.createElement("script"), { src: new URL("assets/offline.js", root).href }));
   window.addEventListener("hashchange", refresh);
   document.addEventListener("DOMContentLoaded", refresh);
   if (document.readyState !== "loading") refresh();
