@@ -10,7 +10,7 @@ import glob
 SAV = glob.glob("/mnt/c/Users/*/Documents/Disney Interactive Studios/Split Second/_4a616e.sav")[0]
 MUTE = subprocess.check_output(["wslpath", "-w", HERE + "/mute.ps1"], text=True).strip()
 ap = argparse.ArgumentParser(); ap.add_argument("name"); ap.add_argument("--count", type=int, default=300); ap.add_argument("--interval", type=int, default=200)
-ap.add_argument("--scale", type=int, default=8); ap.add_argument("--schedule", default=""); ap.add_argument("--region", default=""); ap.add_argument("--event", type=int, default=1); ap.add_argument("--quick", type=int, default=-1); a = ap.parse_args()
+ap.add_argument("--scale", type=int, default=8); ap.add_argument("--schedule", default=""); ap.add_argument("--region", default=""); ap.add_argument("--event", type=int, default=1); ap.add_argument("--quick", type=int, default=-1); ap.add_argument("--episode", type=int, default=0); a = ap.parse_args()
 OUT = R + "/scratchpad/W35/film"; BK = R + "/scratchpad/W35"; os.makedirs(OUT, exist_ok=True)
 def ref(*x, out=None):
     env = dict(os.environ, REF_OUT=out) if out else os.environ
@@ -28,7 +28,11 @@ try:
         for _ in range(a.quick): ref("keys", "-Steps", "right:1500:300")
         ref("keys", "-Steps", "enter:100:300")
         if walk("--stop-at-brief"): sys.exit("walk failed")
-    elif a.event > 1:
+    elif a.event > 1 or a.episode > 0:
+        if a.episode > 0:
+            if walk("--stop-at-episode"): sys.exit("episode not reached")
+            time.sleep(2)
+            for _ in range(a.episode): ref("keys", "-Steps", "right:1500:300")
         if walk("--stop-at-event"): sys.exit("event not reached")
         time.sleep(2)
         for _ in range(a.event - 1): ref("keys", "-Steps", "right:1500:300")

@@ -415,7 +415,7 @@ impl HudMovies {
             .into_iter()
             .enumerate()
         {
-            if self.power_on && (first || d.power[k] != l.power[k]) {
+            if self.power_on && ((first && (k == 0 || d.power[k] > 0.0)) || d.power[k] != l.power[k]) {
                 call(&mut self.power, name, &[Arg::Num(d.power[k] as f64)]);
             }
         }

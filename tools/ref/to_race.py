@@ -39,6 +39,9 @@ def main(timeout=240):
         if scr == "main" and "--stop-at-main" in sys.argv:
             print(f"{time.time() - t0:6.1f} main menu reached")
             return 0
+        if scr == "episode" and "--stop-at-episode" in sys.argv:
+            print(f"{time.time() - t0:6.1f} episode screen reached")
+            return 0
         if scr == "event" and "--stop-at-event" in sys.argv:
             print(f"{time.time() - t0:6.1f} event screen reached")
             return 0

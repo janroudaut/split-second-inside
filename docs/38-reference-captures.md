@@ -188,6 +188,15 @@ Tags: `[film]` `tools/ref/run_film.py s36_e3 --event 3 --count 8 --interval 1500
 - `[obs]` Speed ring: at standstill the original shows only a faint thin ring; the port draws lit cyan segments around the car. Whether the original lights its segments on the grid with the engine idle was not checked (one frame); finding, nothing changed.
 - `[?]` Time Trial target block and a plain race HUD from the original were not filmed in this pass (time); the port's plain race frame (airport, `1ST/8`, `LAP 1/3`) is in `scratchpad/S36/c_e3a_1.png`. No position or string was plainly wrong, so no HUD hunk was made.
 
+### Follow-up (T36): plain race HUD and the power ring
+
+Tags: `[film]` `tools/ref/run_film.py t36_e1 / t36_e1e --event 1 ... --schedule "8000:up:down,22000:up:up"` (muted through its audio session, stopped in `finally`, live save identical before and after); `[port]` `ss-native --menu` window, client 1280 x 720; `[static]` `dialspower.gfx` action block (disassembly) and `ss-hud` probe. Evidence in `scratchpad/T36/` (`t36_e1_002.png`, `e1e_all.png`, `e1e_crops.png`, `port_e1c_3.png`, `port_e1fix_3c.png`); figures in `tools/ref/measurements.tsv` (`t36_hud_plain_race_compare`).
+
+- `[obs]` Plain race (airport, event 1): the original's blocks are `8E /8` at (0.42, 0.72) and `TR 1/3` at (0.59, 0.72) of the frame, under the car, unchanged from standstill to 8 s of driving. The port draws the same two blocks at (0.42, 0.76) and (0.58, 0.76); the labels are `8TH/8` and `LAP 1/3` only because that run used the English table (the French install gives `E` and `TR`). The original also posts a 2D message `À 5.3s DE LA 7E PLACE` about 2 s after go (not compared; docs/43 section 7).
+- `[obs]` Power ring: the original shows only a faint thin ring, at standstill and while driving at speed with the throttle held (power 0), so the lit segments are not speed-driven. The port lit the lower-left arc at power 0.
+- `[obs]` Cause (probe over the VM): `SetPowerLevel2(p)` and `SetPowerLevel3(p)` set the frame to `19 + 18 p/100` and `37 ...`, i.e. they assume the lower levels are full (level 2 at 0 lights 9 pips, level 3 at 0 lights 18 of 27); the port fed all three levels with 0 at start. After the fix only level 1 is fed at start unless a higher level is above 0: all 27 pips and fills are hidden at power 0. `[inf]` that the engine feeds a level only when it is the charging one is not read from the exe.
+- `[?]` Time Trial (event (3, 1)) was not filmed: `run_film.py` gained `--episode N` (and `to_race.py --stop-at-episode`) for it, untested; the port walk to that event with `down` keys stayed on the episode screen.
+
 ## What this note settled
 
 | Question | Answer | Mark |
