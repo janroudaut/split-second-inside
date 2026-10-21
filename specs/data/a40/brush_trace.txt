@@ -1,0 +1,19 @@
+# A40: downtown car 0 (body 65), the wall brush of docs/44 section 5f at t = 14.4 s after the go, at HEAD 6475f97 (guard: Z_LEVEL=downtown Z_LAPS=2 Z_WRECKS=1) with temporary stderr lines in a working tree (not committed).
+# Previous ticks (the car brushes the wall at lateral 0.12, three scenery points per tick, dv of the tick 0.16 to 0.26 m/s, no A40T line): see docs/44 section 5g.
+# tick of the jump: velocity of the car before the tick (end of the previous vehicle update) and after the world step, and the line of the continuous collision (TOI) of that step.
+velocity_before 34.03 -2.77 -18.29
+velocity_after 13.48 -2.36 -34.11
+heading_forward 0.88 -0.07 -0.47
+solver_dv_over_8_mps none
+# the sweep of the car box (half 0.85 0.93 2.37, centre -1146.03 9.57 155.18, displacement 0.57 -0.05 -0.31) found two candidates; the earlier one is taken
+toi_candidate t=0.724 normal 0.887 -0.071 -0.456 tri -1143.14 9.17 154.61 -1135.49 7.32 150.43 -1139.31 8.79 152.52
+toi_candidate t=0.712 normal 0.793 -0.022 0.609 tri -1143.14 9.17 154.61 -1141.82 9.53 155.78 -1145.64 9.82 157.89
+toi_applied t=0.712 normal 0.793 -0.022 0.609 vrel 15.84 restitution 0.63
+# the contact points of the step (all kept by the filter, friction 0 and restitution 0 by the response): the wall face, normal A to B
+point -1143.60 8.48 154.86 normal -0.479 -0.003 -0.878 dist -0.0009
+point -1143.56 9.15 154.83 normal -0.479 -0.003 -0.878 dist 0.0019
+point -1143.50 10.01 154.80 normal -0.491 -0.006 -0.871 dist 0.0080
+# the wall triangles that share the vertex -1143.14 9.17 154.61 with the second candidate (the wall plane, normal -0.479 0 -0.878)
+wall_tri -1143.14 9.17 154.61 -1135.49 7.32 150.43 -1139.31 8.79 152.52
+# the same tick with the vehicle ignoring the events (the swept box reaches the wall triangle first, at t = 0.053, with the face normal)
+noev_candidate t=0.053 normal 0.480 0.010 0.877

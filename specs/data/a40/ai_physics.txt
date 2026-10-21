@@ -1,0 +1,19 @@
+# A40: the physics file of an AI car against the human's, as the vehicle database names them (out/resident/vehicles/vehicledatabase.xml: Musclecar_12 has HumanPhysicsFile="Musclecar_01" and AIPhysicsFile="AIMusclecar_01"), read from the resident archive
+# (vehicles/handling/configs/<name>.params) by a throw-away test of ss-driving at HEAD 6475f97 (not committed). A key is a group path and a name of the file; the AI files carry the same 352 keys as Musclecar_01 (the truck files 353).
+# file | keys that differ from musclecar_01 | keys
+aimusclecar_01 | 103 | 352
+aimusclecar_01b | 104 | 352
+aimusclecar_01c | 104 | 352
+aimusclecar_04 | 105 | 352
+aisupercar_01 | 106 | 352
+aisupercar_03c | 106 | 352
+aisupercar_04 | 106 | 352
+aitruck_01 | 125 | 353
+aitruck_04 | 118 | 353
+supercar_01 | 105 | 353
+# the differences of aimusclecar_01 against musclecar_01 that the vehicle reads while it scrapes a wall or crashes (musclecar_01 -> aimusclecar_01)
+Collision/CrashCriterion/'006;Speed Change On Collision For Crash - Forward - Environment' | 40.0 -> 30.0
+Collision/CrashCriterion/'000;Area of affect increases crash vulnerability by' | 1.0 -> 5.0
+Collision/'004;UndersteerOnCarCollisions' | 0.2 -> 1.0
+Chassis/CarCarCollisions/'003;Make shunted cars lighter on collisions by this amount' | 4.0 -> 20.0
+Engine/'000;AccelerationVsSpeed_Speed(mph)Max' | 160.0 -> 135.0

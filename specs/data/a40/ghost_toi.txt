@@ -1,0 +1,35 @@
+# A40: the continuous-collision (TOI) hits, the one-tick skid onsets and the finishers of the Z37 probe (7 AI cars and an idle human, 420 s, Z_LAPS=2 Z_WRECKS=1, guard: ai_wrecks off), per level and per configuration.
+# The configurations are switches of a measurement tree at HEAD 6475f97 (temporary environment variables, not committed): head = the tree before A40; weld = + TOI weld rejection (ccd.rs); events = + no event for a rejected point (chassis_feed.rs); both = A40.
+# toi = accepted impacts of the continuous collision with a positive closing speed; ghost_accepted = of those, the ones whose witness is a vertex/edge shared with another triangle and whose normal is outside the cone of the faces around it (the rule of ccd.rs, computed for every configuration);
+# ghost_rejected = candidates the rule dropped; skid_onset = ticks in which the angle between the velocity and the heading of a car above 10 m/s jumps by more than 20 degrees to more than 25; respawns = pilot respawns of the 7 cars; max_counter = largest value of veh+0x1c over the cars at every 1200th step (- = not logged).
+# config | level | toi | ghost_accepted | ghost_rejected | skid_onset | finished_of_7 | respawns | max_counter
+head | downtown | 133 | 26 | 0 | 105 | 3 | 16 | -
+head | docks | 133 | 15 | 0 | 50 | 3 | 6 | -
+head | graveyard | 84 | 18 | 0 | 65 | 3 | 49 | -
+head | powerplant | 115 | 22 | 0 | 66 | 5 | 98 | -
+head | airport_test_03 | 114 | 31 | 0 | 75 | 1 | 25 | -
+weld | downtown | 75 | 0 | 62 | 58 | 7 | 4 | -
+weld | docks | 166 | 0 | 245 | 46 | 5 | 5 | -
+weld | graveyard | 78 | 0 | 94 | 68 | 3 | 33 | -
+weld | powerplant | 132 | 0 | 232 | 68 | 2 | 67 | -
+weld | airport_test_03 | 179 | 0 | 296 | 93 | 1 | 26 | -
+events | downtown | 48 | 8 | 0 | 41 | 7 | 2 | 0
+events | docks | 32 | 5 | 0 | 10 | 7 | 1 | 0
+events | graveyard | 18 | 2 | 0 | 6 | 7 | 14 | 3
+events | powerplant | 65 | 16 | 0 | 33 | 7 | 90 | 3
+events | airport_test_03 | 194 | 48 | 0 | 95 | 6 | 36 | 4
+both | downtown | 51 | 0 | 41 | 35 | 7 | 2 | 4
+both | docks | 9 | 0 | 15 | 2 | 7 | 0 | 0
+both | graveyard | 12 | 0 | 8 | 3 | 7 | 3 | 0
+both | powerplant | 48 | 0 | 46 | 21 | 7 | 46 | 3
+both | airport_test_03 | 153 | 0 | 228 | 64 | 7 | 11 | 4
+nocb_head | downtown | 68 | 5 | 0 | 49 | 7 | 6 | -
+nocb_head | docks | 19 | 5 | 0 | 4 | 7 | 4 | -
+nocb_head | graveyard | 13 | 2 | 0 | 5 | 7 | 3 | -
+nocb_head | powerplant | 44 | 16 | 0 | 28 | 7 | 76 | -
+nocb_head | airport_test_03 | 102 | 21 | 0 | 91 | 7 | 34 | -
+nocb_weld | downtown | 50 | 0 | 12 | 33 | 7 | 4 | -
+nocb_weld | docks | 8 | 0 | 7 | 3 | 7 | 1 | -
+nocb_weld | graveyard | 13 | 0 | 3 | 6 | 7 | 4 | -
+nocb_weld | powerplant | 37 | 0 | 22 | 21 | 7 | 44 | -
+nocb_weld | airport_test_03 | 64 | 0 | 34 | 66 | 7 | 20 | -

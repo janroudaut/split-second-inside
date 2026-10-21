@@ -1,0 +1,26 @@
+# A40: the chassis-skin contacts (collision type 2) the listener judged in the first 120 s of the graveyard run (Z_SECS=120, HEAD 6475f97 with a temporary print in chassis_feed::judge), by material of the triangle, direction and verdict.
+# floor = contact direction y below -0.9 (towards the ground), wall = |y| below 0.5, slope = the rest; 428 of the 429 rejected contacts are floor contacts on a non-road material (not 14 to 23), the wall rule of 0x8c67f0.
+# material | kind | rejected | count
+1 | floor | true | 89
+1 | wall | false | 1
+3 | floor | false | 137
+3 | floor | true | 172
+3 | slope | false | 3
+3 | wall | false | 16
+3 | wall | true | 1
+10 | floor | false | 1
+10 | floor | true | 167
+10 | slope | false | 1
+10 | wall | false | 1
+14 | floor | false | 7
+14 | slope | false | 43
+14 | wall | false | 327
+17 | ceiling | false | 1
+17 | floor | false | 33
+17 | slope | false | 2
+17 | wall | false | 1410
+20 | floor | false | 10
+20 | wall | false | 314
+21 | ceiling | false | 5
+21 | slope | false | 3
+21 | wall | false | 681

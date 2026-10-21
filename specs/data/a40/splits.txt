@@ -1,0 +1,12 @@
+# A40: finishers of 7 in 420 s (pilot respawns) on the Z37 probe with the TOI weld rejection on, the events of rejected points still queued (the state after the weld commit and before the event commit), callbacks on every AI car, guard (ai_wrecks off),
+# with one part of the callback switched off at a time by a temporary environment variable of a measurement tree at HEAD 6475f97 (not committed). The A39 split (docs/44 section 5f) was measured with the weld rejection off.
+# variant | downtown | docks | graveyard | powerplant | airport_test_03
+callback complete | 7 (4) | 5 (5) | 3 (33) | 2 (67) | 1 (26)
+the vehicle ignores the events (NOEV) | 7 (3) | 7 (0) | 7 (3) | 7 (47) | 7 (23)
+the listener does not reject (NOREJ) | 7 (1) | 7 (1) | 7 (6) | 7 (34) | 7 (21)
+the listener sets no friction nor restitution (NOFR) | 4 (18) | 4 (12) | 1 (35) | 3 (63) | 2 (37)
+the listener rejects walls only (floor contacts kept) | - | 6 (0) | 7 (5) | 7 (34) | 6 (21)
+the listener rejects floors only (wall contacts kept) | - | 5 (5) | 3 (27) | 2 (63) | 1 (24)
+the sweep of the continuous collision honours the per-triangle filter info | 7 (3) | 5 (12) | 3 (40) | 4 (86) | 1 (22)
++ the impact of the continuous collision goes through the listener (reject) | 7 (3) | 7 (5) | 4 (29) | 4 (86) | 1 (21)
++ and takes the listener's restitution | 4 (11) | 6 (8) | 2 (17) | 3 (90) | 1 (19)

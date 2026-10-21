@@ -1,0 +1,18 @@
+# A40: the contact counter veh+0x1c (counter_1c; counters[0] and [1] equal it) of the 8 cars of the graveyard run (body 35 is the idle human, 36 to 42 the AI cars) at every 1200th physics step, guard run Z_LEVEL=graveyard Z_LAPS=2 Z_WRECKS=1 (21 samples at HEAD, 11 after).
+# head = events of rejected points queued (HEAD 6475f97, weld rejection off); a40 = no event for a rejected point. A counter above 0 is a car in contact with scenery for the contact flags and the crash input; the reaction that lowers it fires only for points that stayed in the manifold.
+head body 35 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+head body 36 0 12 54 54 148 151 148 161 226 224 376 376 376 376 376 376 376 376 376 376 486
+head body 37 0 0 16 118 114 114 114 114 114 167 233 233 233 233 233 233 233 235 376 412 419
+head body 38 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 21 24 24 24 24 24
+head body 39 0 0 0 0 0 0 0 0 0 0 0 0 0 18 85 81 227 264 264 264 377
+head body 40 0 0 13 13 13 13 13 13 101 101 101 101 101 101 101 101 101 101 101 101 101
+head body 41 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 10 71 71 71 223 223
+head body 42 0 0 20 20 20 22 68 68 340 358 455 451 468 493 493 493 493 493 552 549 549
+a40 body 35 0 0 0 0 0 0 0 0 0 0 0
+a40 body 36 0 0 0 0 0 0 0 0 0 0 0
+a40 body 37 0 0 0 0 0 0 0 0 0 0 0
+a40 body 38 0 0 0 0 0 0 0 0 0 0 0
+a40 body 39 0 0 0 0 0 0 0 0 0 0 0
+a40 body 40 0 0 0 0 0 0 0 0 0 0 0
+a40 body 41 0 0 0 0 0 0 0 0 0 0 0
+a40 body 42 0 0 0 0 0 0 0 0 0 0 0
