@@ -5,7 +5,7 @@ use ss_ai::lane::Lane;
 use ss_ai::respot::{self, Pick, Probe};
 use ss_driving::car::{frame_from_forward_up, Car};
 use ss_driving::crash_params::CrashText;
-use ss_modes::wreck::{camera, rider, AiGate, AiGateConfig, AiGateIn, ForcedConfig, ForcedIn, Frame, Other, Rider, RiderIn, Wreck, WreckTimes};
+use ss_modes::wreck::{arrival, camera, near_player, rider, AiGate, AiGateConfig, AiGateIn, ForcedConfig, ForcedIn, Frame, Mover, Other, Rider, RiderIn, Viewer, Wreck, WreckTimes};
 use ss_physics::{filter, v3, BodyId, World, V3};
 use ss_vehicle::crash_ctx::Lcg;
 use ss_vehicle::crash_state::CrashConfig;
@@ -17,12 +17,6 @@ pub const NO_COLLISION_S: f32 = 0.25;
 const CLEAR_HALF_WIDTH_M: f32 = 2.5;
 const CLEAR_HALF_LENGTH_M: f32 = 25.0;
 const CAR_HALF_M: [f32; 2] = [1.0, 2.5];
-/// What the stand-ins for the human's camera see **[inf]**: a car inside this half angle and range is in view; `NearPlayerDelay` has its own half angle (30 degrees) and time.
-const VIEW_COS: f32 = 0.819;
-const VIEW_RANGE_M: f32 = 400.0;
-const NEAR_COS: f32 = 0.866;
-const NEAR_TIME_S: f32 = 0.75;
-
 #[derive(Clone, Copy, Debug)]
 pub struct Target {
     pub pick: Pick,
@@ -59,7 +53,6 @@ pub struct AiWreck {
     crash_at: Option<[f32; 3]>,
     target: Option<Target>,
     since_respot_s: f32,
-    in_view_s: f32,
     pub respots: u32,
 }
 
@@ -192,28 +185,22 @@ impl Wrecks {
     }
 
     /// One racing tick for the AI cars: the same rider machine, the gate of `0x43a450` instead of the human's trigger, the same search and reset. The cars are visited in
-    /// order, so that the one that is respotted first holds the others back for `RESPOT_SPACING_S`. `view` stands in for the human's camera **[inf]**.
+    /// order, so that the one that is respotted first holds the others back for `RESPOT_SPACING_S`. The human is the one viewer of the `VehicleVisibility` queries.
     pub fn update_ai(&mut self, ai: &mut Ai, world: &mut World, human: &Car, dt: f32) {
         let h = human.origin(world);
-        let (hv, hf) = (world.body(human.body).lin_vel, world.body(human.body).tf.rot.rotate(v3(0.0, 0.0, 1.0)));
-        let hfwd = [hf.x, hf.z];
+        let hb = world.body(human.body);
+        let (hv, hf) = (hb.lin_vel, hb.tf.rot.rotate(v3(0.0, 0.0, 1.0)));
+        let viewers = [Viewer { pos: [h.x, h.y, h.z], vel: [hv.x, hv.y, hv.z], dir: [hf.x, hf.y, hf.z] }];
         let mut cars: Vec<[f32; 3]> = vec![[h.x, h.y, h.z]];
-        cars.extend(ai.cars.iter().map(|c| {
+        let mut movers = vec![Mover { pos: cars[0], vel: viewers[0].vel, state: self.wreck.rider.state }];
+        for c in &ai.cars {
             let o = c.car.origin(world);
-            [o.x, o.y, o.z]
-        }));
+            let v = world.body(c.car.body).lin_vel;
+            cars.push([o.x, o.y, o.z]);
+            movers.push(Mover { pos: [o.x, o.y, o.z], vel: [v.x, v.y, v.z], state: c.wreck.as_ref().map_or(rider::ON_TRACK, |w| w.rider.state) });
+        }
         let mut others: Vec<Other> = vec![Other { state: self.wreck.rider.state, started: self.wreck.started(), since_respot_s: self.since_respot_s }];
         others.extend(ai.cars.iter().map(|c| c.wreck.as_ref().map_or(Other { state: rider::ON_TRACK, started: false, since_respot_s: f32::MAX }, |w| Other { state: w.rider.state, started: w.started, since_respot_s: w.since_respot_s })));
-        let speed = (hv.x * hv.x + hv.z * hv.z).sqrt().max(1.0);
-        let in_view_of = |p: [f32; 3]| -> (bool, bool) {
-            let d = [p[0] - h.x, p[2] - h.z];
-            let dist = (d[0] * d[0] + d[1] * d[1]).sqrt();
-            if dist == 0.0 {
-                return (true, true);
-            }
-            let cos = (d[0] * hfwd[0] + d[1] * hfwd[1]) / (dist * (hfwd[0] * hfwd[0] + hfwd[1] * hfwd[1]).sqrt().max(1e-6));
-            (dist < VIEW_RANGE_M && cos > VIEW_COS, cos > NEAR_COS && dist / speed < NEAR_TIME_S)
-        };
         let ai_shared = &ai.shared;
         for i in 0..ai.cars.len() {
             let c = &mut ai.cars[i];
@@ -229,8 +216,7 @@ impl Wrecks {
             if crash && w.crash_at.is_none() {
                 w.crash_at = Some(pos);
             }
-            let (seen, _) = in_view_of(pos);
-            w.in_view_s = if seen { w.in_view_s + dt } else { 0.0 };
+            let here = arrival(&viewers, pos);
             w.rider.step(dt, &RiderIn { racing_word: 6, phase: 6, crash, started: w.started, human: false, ..RiderIn::default() });
             let fin = ForcedIn { y: pos[1], rider_state: w.rider.state, rider_performing: w.rider.performing, racing_word: 6, ..ForcedIn::default() };
             let (forced, _) = ss_modes::wreck::forced(&self.wreck.cfg, &fin);
@@ -241,8 +227,10 @@ impl Wrecks {
                 if forced || timed_out {
                     found = find(&self.lane, world, c.car.body, 1 + i, w.last, w.crash_at.unwrap_or(pos), &cars, &self.wreck.times);
                 }
-                let spot = found.map(|t| t.pick.pos);
-                let (view_seen, near) = spot.map_or((false, false), in_view_of);
+                let (view, near) = found.map_or((10.0, false), |t| {
+                    let near = near_player(&movers, 1 + i, t.pick.pos, t.heading, t.speed, self.gate.near_min_s, self.gate.near_arc);
+                    (arrival(&viewers, t.pick.pos).view, near)
+                });
                 let others_of_me: Vec<Other> = others.iter().enumerate().filter(|&(k, _)| k != 1 + i).map(|(_, o)| *o).collect();
                 let gate_in = AiGateIn {
                     take_down_or_rubber_neck: false,
@@ -250,9 +238,9 @@ impl Wrecks {
                     ai: true,
                     timed_out,
                     victim: false,
-                    in_view: seen,
-                    in_view_s: w.in_view_s,
-                    view: if view_seen { 0.0 } else { 1.0 },
+                    in_view: here.approaching,
+                    in_view_s: here.seconds,
+                    view,
                     has_link: found.is_some(),
                     near_player: near,
                 };

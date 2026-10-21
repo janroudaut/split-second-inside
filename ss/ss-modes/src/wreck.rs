@@ -439,6 +439,9 @@ pub struct AiGateConfig {
     pub extra_s: f32,
     /// `Maximum Delay Duration` of the near-player delay (3 s).
     pub near_max_s: f32,
+    /// `Minimum Time to Player` (`0xd066f0`, 0.75 s) and `Near Player Arc Half Angle` (`0xd066f4`, 30), which `0x439800` takes to the cosine as radians **[obs]**.
+    pub near_min_s: f32,
+    pub near_arc: f32,
 }
 
 impl AiGateConfig {
@@ -451,6 +454,8 @@ impl AiGateConfig {
             extra_s: s.num(d, "Additional Seconds Allowed to Wait for Visibility Delays").unwrap_or(0.0),
             max_delay_s: s.num(d, "Maximum Respot Delay Time for Non Human Players (Used for VehicleVisibility delays)").unwrap_or(0.0),
             near_max_s: s.num(n, "Maximum Delay Duration").unwrap_or(0.0),
+            near_min_s: s.num(n, "Minimum Time to Player").unwrap_or(0.0),
+            near_arc: s.num(n, "Near Player Arc Half Angle").unwrap_or(0.0),
         }
     }
 }
@@ -461,6 +466,89 @@ pub struct Other {
     pub state: u32,
     pub started: bool,
     pub since_respot_s: f32,
+}
+
+/// `Time before player arrives at AI cut off point` (`0xd03da8`): the executable's value, no file sets the key.
+pub const ARRIVAL_CUTOFF_S: f32 = 2.0;
+
+/// A human racer as the `VehicleVisibility` component (`0x431050`) copies it each frame: position (`+4`), velocity (`+0x14`) and the vector at `+0x34` of the vehicle output
+/// (the car's forward axis **[inf]**).
+#[derive(Clone, Copy, Debug)]
+pub struct Viewer {
+    pub pos: [f32; 3],
+    pub vel: [f32; 3],
+    pub dir: [f32; 3],
+}
+
+/// What `0x430e50` and `0x431120` make of a point and the humans (replayed on the interpreter, `tools/modes/golden_a38.py`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Arrival {
+    /// `0x430e50`: the smallest `distance / (2 x speed)` over the humans faster than 1 m/s, plus 1 for one that has the point behind it; 10 with none.
+    pub view: f32,
+    /// Component output `+0xc` and `+0x10`: a human with the point ahead of it, and the smallest `distance / speed` of those (10 with none).
+    pub approaching: bool,
+    pub seconds: f32,
+}
+
+fn unit(v: [f32; 3]) -> [f32; 3] {
+    let n = ((v[0] * v[0] + v[1] * v[1]) + v[2] * v[2]).sqrt();
+    if n == 0.0 {
+        [0.0; 3]
+    } else {
+        [v[0] / n, v[1] / n, v[2] / n]
+    }
+}
+
+/// `0x430e50` and `0x431120` for the point `p`. A human at 1 m/s or less counts for neither: an idle human never holds an AI car back.
+pub fn arrival(viewers: &[Viewer], p: [f32; 3]) -> Arrival {
+    let mut a = Arrival { view: 10.0, approaching: false, seconds: 10.0 };
+    for v in viewers {
+        let speed2 = (v.vel[0] * v.vel[0] + v.vel[1] * v.vel[1]) + v.vel[2] * v.vel[2];
+        if speed2 <= 1.0 {
+            continue;
+        }
+        let speed = speed2.sqrt();
+        let d = [p[0] - v.pos[0], p[1] - v.pos[1], p[2] - v.pos[2]];
+        let len = ((d[0] * d[0] + d[1] * d[1]) + d[2] * d[2]).sqrt();
+        let (dn, wn) = (unit(d), unit(v.dir));
+        let ahead = dn[0] * wn[0] + dn[1] * wn[1] + dn[2] * wn[2] >= 0.0;
+        let t = len / (ARRIVAL_CUTOFF_S * speed) + if ahead { 0.0 } else { 1.0 };
+        a.view = a.view.min(t);
+        if ahead && a.seconds > len / speed {
+            a.seconds = len / speed;
+            a.approaching = true;
+        }
+    }
+    a
+}
+
+/// Another racer as `0x439800` sees it: position, velocity and rider state (states 1 to 3, a wreck being put back, do not count: `0x431a20`).
+#[derive(Clone, Copy, Debug)]
+pub struct Mover {
+    pub pos: [f32; 3],
+    pub vel: [f32; 3],
+    pub state: u32,
+}
+
+/// `0x439800`: a respot at `p`, heading `h` (unit) at `speed` m/s, is near a racer in the arc of `cos(arc)` ahead of or behind it that it reaches (or that reaches it) within
+/// `min_s` seconds. `own` is skipped; every other racer counts, AI cars too.
+pub fn near_player(movers: &[Mover], own: usize, p: [f32; 3], h: [f32; 3], speed: f32, min_s: f32, arc: f32) -> bool {
+    let cos = f64::from(arc).cos() as f32;
+    movers.iter().enumerate().any(|(k, m)| {
+        if k == own || (1..=3).contains(&m.state) {
+            return false;
+        }
+        let closing = speed - ((m.vel[0] * m.vel[0] + m.vel[1] * m.vel[1]) + m.vel[2] * m.vel[2]).sqrt();
+        let d = [m.pos[0] - p[0], m.pos[1] - p[1], m.pos[2] - p[2]];
+        let len = ((d[0] * d[0] + d[1] * d[1]) + d[2] * d[2]).sqrt();
+        let dn = unit(d);
+        let dot = h[0] * dn[0] + h[1] * dn[1] + h[2] * dn[2];
+        if dot.abs() < cos {
+            return false;
+        }
+        let t = len / closing * if dot < 0.0 { -1.0 } else { 1.0 };
+        min_s > t && t >= 0.0
+    })
 }
 
 /// Seconds that another racer's respot keeps this one waiting (`0xc6fe50`).
@@ -474,10 +562,10 @@ pub struct AiGateIn<'a> {
     pub timed_out: bool,
     /// `0x439680`: a victim of wreckage still being waited for.
     pub victim: bool,
-    /// Output of the component of global `0xd03dfc`: `+0xc` flag and `+0x10` seconds (the car is in a human's view and for how long).
+    /// Output of the component of global `0xd03dfc` for this car: `+0xc` flag and `+0x10` seconds ([`Arrival`]: a human is heading for the car, and in how long).
     pub in_view: bool,
     pub in_view_s: f32,
-    /// `0x430e50` of the respot point: under 1 the point is in a human's view.
+    /// `0x430e50` of the respot point ([`Arrival::view`]): under 1 a human reaches the point within two seconds.
     pub view: f32,
     pub has_link: bool,
     /// `0x439800`: the point is near a human (`Minimum Time to Player`, `Near Player Arc Half Angle`).
