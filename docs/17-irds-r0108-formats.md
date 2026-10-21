@@ -21,9 +21,9 @@ Decoding **from the extracted data alone** (`out/`), without the executable or G
 
 - Relations established between files: IRDS → RDHS (100%), IRDS → SXET textures (99.8%), r0108 → IRDS (99.85% to 100%
   depending on the family), r0108 `.static` → `.bin` of the `.stream` by a naming rule (4,220 / 4,220 external) **[obs]**.
-- **Extracted geometry**: 298,400 meshes (internal streams + external streams of the `.static` files);
-  the box of the union of the meshes equals the header box (deviation < 0.5% of the diagonal) for 11,021 / 11,265
-  models (97.8%) **[obs]**. Footers [1,0,0,P,0]: 7,100 / 7,139; [1,1]: 4,220 / 4,246 (the 26 others have no buffers) **[obs]**. Viewable examples: `analysis/formats/*.obj` and `*.png`.
+- **Extracted geometry**: 298,426 meshes (internal streams + external streams of the `.static` files);
+  the box of the union of the meshes equals the header box (deviation < 0.5% of the diagonal) for 11,024 / 11,265
+  models (97.9%) **[obs]**. Footers [1,0,0,P,0]: 7,100 / 7,139; [1,1]: 4,220 / 4,246 (the 26 others have no buffers) **[obs]**. Viewable examples: `analysis/formats/*.obj` and `*.png`.
 - What remains **[?]**: see § 8.
 
 ## 2. Method: strict parsers, one hypothesis at a time, ground truth from the file itself
@@ -190,14 +190,14 @@ is not necessarily known: zero words of the nodes and entries, for example).
 
 ### 5.4 Geometry: validation **[obs]**
 
-- Check `check_r0108_format.py` (internal streams and external streams of the `.static` files): 298,400 meshes decoded out of 298,516 draws;
-  **297,145 (99.58%)** have ≥ 95% of their vertices inside the box of their node (+5%) **[obs]**. The 1,255 meshes outside the box
+- Check `check_r0108_format.py` (internal streams and external streams of the `.static` files): 298,426 meshes decoded out of 298,516 draws;
+  **297,171 (99.58%)** have ≥ 95% of their vertices inside the box of their node (+5%) **[obs]**. The 1,255 meshes outside the box
   are all internal, in half-floats; 1,247 exceed the node box by at most **half a float16 step at their coordinate magnitude** (float16 spacing is 0.5 between 512 and 1,024 and 1.0 between 1,024 and 2,048, in
   units of the level, against a tolerance of 5% of a box a few units wide), so the box is exact and the vertex is rounded: no per-node scale **[obs]**
   (`check_formats_open.py`). The other 8 are in one model (`levels/graveyard/_unnamed/c14a787d.r0108`, nodes 259 to 267, x beyond the box by 15 to 124); draw = node index
   holds there, so the binding is not the cause; cause **[?]**.
 - Box of the union of the meshes against header box (`tools/formats/validate_bbox.py`): 11,265 models compared,
-  11,021 (97.8%) within 0.5% of the diagonal (check) **[obs]**; outside the check: 11,254 within 5%, median deviation 0.
+  11,024 (97.9%) within 0.5% of the diagonal (check) **[obs]**; outside the check: 11,254 within 5%, median deviation 0.
 - Examples (`analysis/formats/`):
   - `downtown_001c0f98.obj/.png`: 12 parts, 13,199 vertices, 9,149 triangles; box `[-27.00 -12.51 -152.12]`..
     `[25.83 9.34 67.56]` against `[-27.01 -12.51 -152.12]`..`[25.83 9.34 67.57]` in the header; rendering: road deck
@@ -239,7 +239,7 @@ flowchart LR
 - **Reading [inf]**: bone indices and blend weights. Evidence: the `RDHS` vertex inputs `indices` (usage 2, `BLENDINDICES`, 4 components, 12,683 blocks) and `weights` (usage 1,
   `BLENDWEIGHT`, 1,838 blocks); the shader `skin.ops` of the data names `vertexBoneIndex` and `vertexWeight` among its constants; the exe has a vertex-texture skinning path
   (strings `vertexTextureSkinning_packedData` at `0xc27c40`, used by `0x846ca0`, and `…_motionIDTexture`, used by `0x846ed0`; RTTI `cVertTexSkinning`).
-- **Where the meshes lie [obs]**: of the 6,034 meshes decoded (6,035 draws), the 2,889 whose vertices carry weights all lie inside their node box; the 1,729 meshes whose vertices
+- **Where the meshes lie [obs]**: of the 6,035 meshes decoded (6,035 draws), the 2,889 whose vertices carry weights all lie inside their node box; the 1,730 meshes whose vertices
   have zero weight and which lie outside the box exceed it by more than a float16 step (it is not rounding); 135 zero-weight meshes lie inside; the 1,281 meshes of buffers without a group lie inside. **[inf]** The
   zero-weight meshes are in a local space moved by a bone or instance transform. Only 1,606 of the 10,568 variant B entries linked to a block of their own archive name an `RDHS` block that declares `weights`
   (against 4 of 55,519 for variant A, `analysis` script outside the checks **[inf]**), so "variant B = skinned model" is too strong: it is a model with these streams.
@@ -446,7 +446,7 @@ family statistics, ids, sampler states, `X`, declaration signatures.
 | Where is the shader bytecode? | in the `CXF` files; the `SRDS` sections of `RDHS` are always empty, and the 5,330 block names match the `CXF` blocks archive by archive | **[obs]** |
 | How are models linked to streams? | `.bin` name = hash of model path + `.stream` (4,220 / 4,220 external models) | **[obs]** |
 | What are the pass keys? | CRC-32 (no final inversion) of lower-case pass names, 18 of 19 from exe strings | **[obs]** |
-| Is the geometry right? | 297,145 of 298,400 meshes (99.58%) inside their node box; 11,021 / 11,265 models within 0.5% of the header box | **[obs]** |
+| Is the geometry right? | 297,171 of 298,426 meshes (99.58%) inside their node box; 11,024 / 11,265 models within 0.5% of the header box | **[obs]** |
 | What is variant B? | variant A body behind a prefix, plus three vertex streams per buffer; read as bone indices and weights | **[inf]** |
 
 **What is not known yet.** The role of the extra unit in 673 variant B groups and the reader of the prefix in the executable; vertex attributes other than position (uv, normals, tangents) are not extracted; the 2,013 shader names that match no string; the original file extensions; the prefix of the streamed texture names; the 226 non-DDS `.bin` payloads of resident; why draw offsets are expressed in units of four bytes (section 8 keeps the full list).

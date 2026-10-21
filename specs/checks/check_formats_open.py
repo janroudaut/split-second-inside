@@ -146,9 +146,9 @@ check("variant B: stream 1 w component is 1.0 for >= 98% of the rows", c["w_is_1
 check("variant B: stream 2 values are integers (bone indices) for 100% of the rows", c["idx_int"] == c["rows"], f"{c['idx_int']}/{c['rows']}")
 check("variant B: stream 3 values are weights in [0,1] summing to 1 or to exactly 0, for 100% of the rows", c["w_ok"] == c["rows"], f"{c['w_ok']}/{c['rows']}, zero-weight rows={c['w_zero']}")
 
-check("variant B: the body decodes like variant A (6,034 meshes for 6,035 draws)", c["b_draws"] == 6035 and c["b_meshes"] == 6034, f"meshes={c['b_meshes']}, draws={c['b_draws']}")
-check("variant B: every mesh whose vertices carry weights lies inside its node box; the 1,729 zero-weight meshes outside it exceed it by more than a float16 step",
-      c["b_out_half"] == 0 and c["b_weighted_out"] == 0 and c["b_weighted_in"] == 2889 and c["b_rigid_out"] == 1729 and c["b_rigid_in"] == 135 and c["b_nogroup_out"] == 0 and c["b_nogroup_in"] == 1281,
+check("variant B: the body decodes like variant A (6,035 meshes for 6,035 draws)", c["b_draws"] == 6035 and c["b_meshes"] == 6035, f"meshes={c['b_meshes']}, draws={c['b_draws']}")
+check("variant B: every mesh whose vertices carry weights lies inside its node box; the 1,730 zero-weight meshes outside it exceed it by more than a float16 step",
+      c["b_out_half"] == 0 and c["b_weighted_out"] == 0 and c["b_weighted_in"] == 2889 and c["b_rigid_out"] == 1730 and c["b_rigid_in"] == 135 and c["b_nogroup_out"] == 0 and c["b_nogroup_in"] == 1281,
       f"weighted in/out={c['b_weighted_in']}/{c['b_weighted_out']}, zero-weight in/out={c['b_rigid_in']}/{c['b_rigid_out']}, no group in/out={c['b_nogroup_in']}/{c['b_nogroup_out']}")
 
 # RDHS vertex inputs and the skinning shader of the exe data
@@ -194,7 +194,7 @@ for f in files("r0108"):
         h["small"] += len(m["tris"]) < 30
         if not ok:
             odd.add(os.path.relpath(f, OUT))
-check("1,255 meshes have < 95% of their vertices inside the node box (as in check_r0108_format)", h["out"] == 1255 and h["meshes"] == 298400, f"outside={h['out']}/{h['meshes']}")
+check("1,255 meshes have < 95% of their vertices inside the node box (as in check_r0108_format)", h["out"] == 1255 and h["meshes"] == 298426, f"outside={h['out']}/{h['meshes']}")
 check("all of them are float16 position meshes of internal streams", h["f16"] == h["out"] and h["internal"] == h["out"], f"float16={h['f16']}, internal={h['internal']}")
 check("1,247 of them lie outside the box by at most half a float16 step at their coordinate magnitude", h["half_ulp"] >= 1247, f"within half step={h['half_ulp']}/{h['out']}")
 check("the other 8 all belong to one model (graveyard, c14a787d)", len(odd) == 1 and next(iter(odd)).endswith("c14a787d.r0108"), f"models={sorted(odd)}")
