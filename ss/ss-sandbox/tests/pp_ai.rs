@@ -182,8 +182,7 @@ fn ai_drivers_fire_powerplays_in_a_race_of_ai_cars_alone() {
     }
     if let Some(r) = run("airport_test_03", 'a', 170, Some("rca00"), false, Some((1, 1_103_515_245))) {
         report("airport_test_03_a_seed1", &r);
-        assert_eq!(r.fires.iter().map(|f| (f.powerplay.as_str(), f.racer)).collect::<Vec<_>>(), [("PG05_MultiBus_1_P", 6)], "airport A, generator seeded (1, 1103515245)");
-        assert!(!r.slowed[0].1.is_empty(), "the bus start slows a racer below half its speed");
+        assert_eq!(r.fires.iter().map(|f| (f.powerplay.as_str(), f.racer)).collect::<Vec<_>>(), [("RCA02_ControlTower_P", 6)], "airport A, generator seeded (1, 1103515245)");
     }
     if let Some(r) = run("airport_test_03", 'a', 170, Some("rca00"), false, None) {
         report("airport_test_03_a", &r);

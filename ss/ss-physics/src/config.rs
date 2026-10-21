@@ -84,6 +84,9 @@ pub struct WorldConfig {
     /// `(high, low)` periods in seconds; `None` = never deactivate. Havok's own defaults are not in the exe [?].
     pub deactivation_periods: Option<(f32, f32)>,
     pub continuous: bool,
+    /// `enableToiWeldRejection` (on in the shipped cinfo): a time of impact on the vertex or edge of a mesh triangle that other triangles share is dropped when its normal is not one a
+    /// face around that feature could produce (`ccd::weld_rejected`).
+    pub toi_weld_rejection: bool,
     pub max_linear_velocity: f32,
     /// `None` derives twice the speed gravity adds in one step; the cinfo holds HK_REAL_MAX with unknown semantics (docs/25 section 3).
     pub contact_resting_velocity: Option<f32>,
@@ -113,6 +116,7 @@ impl Default for WorldConfig {
             deactivation_distance: DEACTIVATION_REFERENCE_DISTANCE,
             deactivation_periods: DEACTIVATION_PERIODS,
             continuous: true,
+            toi_weld_rejection: true,
             max_linear_velocity: EXPECTED_MAX_LINEAR_VELOCITY,
             contact_resting_velocity: None,
             penetration_recovery_max_speed: 5.0,

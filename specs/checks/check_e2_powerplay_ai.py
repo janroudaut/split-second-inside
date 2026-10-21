@@ -169,7 +169,7 @@ check("self firing golden rows, 0 mismatches: 200 fractions, 200 route distances
       (fig.get("selffire.chk") == "600" and "303" in r.stdout and "253" in r.stdout and "44]" in r.stdout), fig)
 check("a player walking the route of downtown A at 40 m/s triggers the self-firing list of its overlay: 14 listed, 14 entries with 23 zone records, 9 started",
       fig.get("selffire.listed") == "14" and fig.get("selffire.entries") == "14" and fig.get("selffire.records") == "23" and fig.get("selffire.fired") == "9", fig)
-check("an AI race fires (figures after F23): downtown A (2 starts by default, 2 Taxis starts with the seed 1000 of which the first slows the reference car, 8 finishers), airport A with the standing deck (PG07_Cars_P by default, PG05_MultiBus_1_P slowing a racer with the seed 1, 8 finishers); chance tables of 41 and 43 entries, the terminal's among the airport's",
+check("an AI race fires (figures after F23): downtown A (2 starts by default, 2 Taxis starts with the seed 1000 of which the first slows the reference car, 8 finishers), airport A with the standing deck (PG07_Cars_P by default, RCA02_ControlTower_P with the seed 1 after A40, 8 finishers); chance tables of 41 and 43 entries, the terminal's among the airport's",
       fig.get("pp_ai.downtown_a.fires") == "2" and fig.get("pp_ai.downtown_a_seed1000.fires") == "2" and fig.get("pp_ai.airport_test_03_a_seed1.fires") == "1" and fig.get("pp_ai.downtown_a.finishers") == "8" and fig.get("pp_ai.airport_test_03_a.fires") == "1"
       and fig.get("pp_ai.airport_test_03_a.finishers") == "8" and fig.get("pp_ai.downtown_a.chance_entries") == "41" and fig.get("pp_ai.airport_test_03_a.chance_entries") == "43" and fig.get("pp_ai.airport_test_03_a.terminal_entry") == "true", fig)
 

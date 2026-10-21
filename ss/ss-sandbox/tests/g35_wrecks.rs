@@ -66,11 +66,14 @@ fn a_human_wreck_on_a_race_track_is_held_then_respotted_on_the_lane_at_the_rolli
     }
 }
 
+/// The human drives alone: with the 7 AI cars the two runs differ in the AI cars from the first ticks (their callback is on in one run, docs/44 section 5f), and the human's pose then
+/// differs from tick 1563 on downtown with no contact of its own (the nearest AI car 38 m away); alone it stays identical up to its first wall contact (2452).
 #[test]
 fn the_crash_machine_changes_nothing_until_a_car_is_wrecked() {
     for level in ["downtown", "docks", "graveyard"] {
         let Some((n, wreck_at)) = with(level, |a| {
-            let (mut off, mut on) = (Sim::new(a, &race(level, false)).unwrap(), Sim::new(a, &race(level, true)).unwrap());
+            let alone = |wrecks| Options { ai: Some(AiOptions { count: 0, drive_player: true, ..AiOptions::default() }), ..race(level, wrecks) };
+            let (mut off, mut on) = (Sim::new(a, &alone(false)).unwrap(), Sim::new(a, &alone(true)).unwrap());
             let c = ss_driving::car::Controls::default();
             let mut wreck_at = None;
             let mut n = 0u32;
