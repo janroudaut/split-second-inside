@@ -97,7 +97,7 @@ check("menu -> Survival event -> sim -> sudden-death wreck -> results with point
       r.returncode == 0 and ("4 passed" in r.stdout or "skipped" in r.stderr), (r.stdout[-300:] + r.stderr[-200:]).replace("\n", " "))
 print(*[l for l in r.stdout.splitlines() if "FIG modes_flow.survival" in l], sep="\n")
 r = run(["cargo", "test", "--release", "-p", "ss-sandbox", "--test", "survival", "--", "--nocapture", "--test-threads=1"])
-check("the N32 trial on nem_downtown and the offscreen Survival HUD frames", r.returncode == 0 and ("2 passed" in r.stdout or "skipped" in r.stderr), (r.stdout[-300:] + r.stderr[-200:]).replace("\n", " "))
+check("the N32 trial on nem_downtown and the offscreen Survival HUD frames", r.returncode == 0 and ("4 passed" in r.stdout or "skipped" in r.stderr), (r.stdout[-300:] + r.stderr[-200:]).replace("\n", " "))
 print(*[l for l in r.stdout.splitlines() if "FIG survival" in l], sep="\n")
 r = run(["cargo", "check", "--target", "wasm32-unknown-unknown", "-p", "ss-career", "-p", "ss-modes", "-p", "ss-hud", "-p", "ss-frontend", "-p", "ss-sandbox", "-p", "ss-web"])
 check("wasm32 builds ss-career, ss-modes, ss-hud, ss-frontend, ss-sandbox and ss-web", r.returncode == 0, r.stderr[-200:])
