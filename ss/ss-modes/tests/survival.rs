@@ -86,7 +86,7 @@ fn a_wreck_while_the_countdown_runs_costs_no_life() {
 fn passing_the_convoy_pays_time_and_score_and_raises_the_level() {
     let Some((n, t, o)) = files() else { return };
     let mut s = Survival::new(&n, &t, 1777.0, 0.0, &STARTS).unwrap();
-    run(&mut s, &mut 0.0, 90.0, 30.0, None);
+    run(&mut s, &mut 0.0, 90.0, 60.0, None);
     assert!(s.trucks_passed >= 8, "{}", s.trucks_passed);
     assert_eq!(s.level(), s.trucks_passed);
     assert!(s.points() > 5000 * 8, "{}", s.points());

@@ -178,9 +178,17 @@ pub struct Convoy {
     pub pack: f32,
     /// m/s per second towards the target speed **[inf]**: `cNemesisKeyframedPhysicsComponent/Acceleration` 50, units not read.
     pub acceleration: f32,
-    /// Whether the player was ahead of each truck on the last frame.
-    ahead: Vec<Option<bool>>,
+    /// Whether each truck was inside the pass zone (ahead of the player by less than [`ZONE_M`]) on its last tested frame: `[truck + 0x176 + player]`.
+    in_zone: Vec<bool>,
+    /// Seconds left of the 1 s pause that follows a count, per truck (`truck + 0x180`).
+    pause: Vec<f32>,
+    /// Index of the last truck counted; the next one counted must be `(last + 1) mod trucks` (`0x4f0d20`) **[inf]**: the writer of the original's field (`[block + 0xc]`) is not traced.
+    pub last: i32,
 }
+
+/// Length of the zone ahead of the player in which a truck is tracked (`0xba60e8`, 20 m) and the pause after a count (`0xba0b20`, 1 s).
+pub const ZONE_M: f32 = 20.0;
+pub const PAUSE_S: f32 = 1.0;
 
 /// Signed distance from `a` to `b` along a circuit of length `len`, in `(-len/2, len/2]`.
 pub fn wrap(len: f32, d: f32) -> f32 {
@@ -198,32 +206,38 @@ impl Convoy {
     pub fn new(circuit: f32, player_s: f32, starts: &[f32], speed: TruckSpeedConfig) -> Convoy {
         let trucks = starts.iter().map(|&d| Truck { s: (player_s + d) % circuit, v: 0.0, mode: mode::DRIVE }).collect::<Vec<_>>();
         let n = trucks.len();
-        Convoy { circuit, trucks, speed, far: 150.0, pack: 170.0, acceleration: 50.0 * MPH, ahead: vec![None; n] }
+        Convoy { circuit, trucks, speed, far: 150.0, pack: 170.0, acceleration: 50.0 * MPH, in_zone: vec![false; n], pause: vec![0.0; n], last: -1 }
     }
 
-    /// `0x4e4f30` as read: a truck speeds up while a human is within `far` metres behind it (unless a truck sits within `pack` metres behind it),
-    /// otherwise it slows down unless a truck is within `pack` metres behind it **[inf]: the sign convention of the circuit distance is not settled**.
+    /// `0x4e4f30` (`0x4e5090..0x4e5135` human test, `0x4e51c9..0x4e5243` and `0x4e5314..0x4e5347` truck tests): a truck with a human within `far` metres behind it speeds up
+    /// unless another truck is within `pack` metres ahead of it (then it slows down); with no human that close it slows down unless another truck is within `pack` metres behind it
+    /// (then it speeds up). The near bound `0xd71d48` is a NaN in the image, a tweak set at run time **[inf]**: 0.
     pub fn modes(&self, player_s: f32) -> Vec<u32> {
         let len = self.circuit;
-        (0..self.trucks.len())
+        let t = &self.trucks;
+        (0..t.len())
             .map(|k| {
-                let gap = wrap(len, self.trucks[k].s - player_s);
-                let near_player = gap > 0.0 && gap < self.far;
-                let truck_behind = (0..self.trucks.len()).any(|j| {
-                    let d = wrap(len, self.trucks[k].s - self.trucks[j].s);
-                    j != k && d > 0.0 && d < self.pack
-                });
-                match (near_player, truck_behind) {
-                    (true, false) => mode::SPEED_UP,
-                    (true, true) => mode::SLOW,
-                    (false, true) => mode::SPEED_UP,
-                    (false, false) => mode::SLOW,
+                let gap = wrap(len, t[k].s - player_s);
+                let other = |ahead: bool| {
+                    (0..t.len()).any(|j| {
+                        let d = if ahead { wrap(len, t[j].s - t[k].s) } else { wrap(len, t[k].s - t[j].s) };
+                        j != k && d > 0.0 && d < self.pack
+                    })
+                };
+                if gap > 0.0 && gap < self.far {
+                    if other(true) { mode::SLOW } else { mode::SPEED_UP }
+                } else if other(false) {
+                    mode::SPEED_UP
+                } else {
+                    mode::SLOW
                 }
             })
             .collect()
     }
 
-    /// One frame: modes, speeds, motion, then the crossing test against the player at `player_s` (distance raced, unwrapped).
+    /// One frame: modes, speeds, motion, then `UpdateOvertake` (`0x4f0b20`) against the player at `player_s` (distance raced, unwrapped): a truck that was inside the zone
+    /// ahead of the player and is now behind it is passed; the pass pays (`overtaken`) only when it is the next truck of the order, otherwise it is `undertaken`.
+    /// A truck overtaking the player counts nothing.
     pub fn update(&mut self, dt: f32, player_s: f32, level: i32, scale: f32, sudden_death: bool) -> Passes {
         let modes = self.modes(player_s);
         for (t, m) in self.trucks.iter_mut().zip(modes) {
@@ -234,18 +248,24 @@ impl Convoy {
             t.s = (t.s + t.v * dt) % self.circuit;
         }
         let mut p = Passes::default();
+        let n = self.trucks.len() as i32;
         for (k, t) in self.trucks.iter().enumerate() {
-            let gap = wrap(self.circuit, player_s - t.s);
-            let player_ahead = gap > 0.0;
-            // The sign also flips at the antipode of the wrap, half a circuit away: not a pass.
-            if gap.abs() < self.circuit / 4.0 {
-                match (self.ahead[k], player_ahead) {
-                    (Some(false), true) => p.overtaken += 1,
-                    (Some(true), false) => p.undertaken += 1,
-                    _ => {}
-                }
+            self.pause[k] -= dt;
+            if self.pause[k] > 0.0 {
+                continue;
             }
-            self.ahead[k] = Some(player_ahead);
+            let gap = wrap(self.circuit, t.s - player_s);
+            let inside = gap > 0.0 && gap < ZONE_M;
+            if self.in_zone[k] && !inside && gap < ZONE_M / 2.0 {
+                if (self.last + 1).rem_euclid(n) == k as i32 {
+                    p.overtaken += 1;
+                    self.last = k as i32;
+                } else {
+                    p.undertaken += 1;
+                }
+                self.pause[k] = PAUSE_S;
+            }
+            self.in_zone[k] = inside;
         }
         p
     }
@@ -291,8 +311,61 @@ mod tests {
             let p = c.update(1.0 / 60.0, 0.0, 0, 1.0, false);
             (over, under) = (over + p.overtaken, under + p.undertaken);
         }
-        assert_eq!(over, 0, "a truck coming round from behind never counts as overtaken");
-        assert!(under >= 3, "{under}");
+        assert_eq!((over, under), (0, 0), "a truck coming round from behind counts nothing");
+    }
+
+    fn test_speed() -> TruckSpeedConfig {
+        TruckSpeedConfig { drive: 60.0, slowdown: 0.6, initial: 1.0, per_level: 0.075, max: 1.3, boost: SUDDEN_DEATH_BOOST }
+    }
+
+    /// The player at `from` runs to `to` at 30 m/s against trucks that stand still.
+    fn run(c: &mut Convoy, from: f32, to: f32) -> Passes {
+        let mut total = Passes::default();
+        let mut s = from;
+        while s < to {
+            s += 0.5;
+            for t in &mut c.trucks {
+                t.v = 0.0;
+            }
+            c.acceleration = 0.0;
+            let p = c.update(1.0 / 60.0, s, 0, 1.0, false);
+            total.overtaken += p.overtaken;
+            total.undertaken += p.undertaken;
+        }
+        total
+    }
+
+    #[test]
+    fn a_truck_passed_lost_and_passed_again_pays_once() {
+        let mut c = Convoy::new(1700.0, 0.0, &[50.0, 100.0, 150.0], test_speed());
+        let first = run(&mut c, 0.0, 120.0);
+        assert_eq!((first.overtaken, first.undertaken, c.last), (2, 0, 1));
+        // A wreck puts the player back before the first truck: passing trucks 0 and 1 again is out of order and pays nothing.
+        let again = run(&mut c, 0.0, 120.0);
+        assert_eq!((again.overtaken, again.undertaken), (0, 2));
+        // The next truck of the order still pays.
+        let third = run(&mut c, 120.0, 170.0);
+        assert_eq!((third.overtaken, third.undertaken, c.last), (1, 0, 2));
+    }
+
+    #[test]
+    fn the_order_wraps_after_the_last_truck() {
+        let mut c = Convoy::new(1700.0, 0.0, &[50.0, 100.0], test_speed());
+        assert_eq!(run(&mut c, 0.0, 120.0).overtaken, 2);
+        // The player laps the circuit and meets truck 0 again: it is next in the order.
+        let lap = run(&mut c, 120.0, 1700.0 + 60.0);
+        assert_eq!((lap.overtaken, lap.undertaken, c.last), (1, 0, 0));
+    }
+
+    #[test]
+    fn a_pass_pauses_the_truck_for_a_second() {
+        let mut c = Convoy::new(1700.0, 0.0, &[50.0], test_speed());
+        assert_eq!(run(&mut c, 0.0, 60.0).overtaken, 1);
+        // Back in the zone within the pause: neither the entry nor the exit is tested.
+        c.pause[0] = PAUSE_S;
+        c.in_zone[0] = false;
+        let p = c.update(1.0 / 60.0, 40.0, 0, 1.0, false);
+        assert_eq!((p.overtaken, p.undertaken, c.in_zone[0]), (0, 0, false));
     }
 
     #[test]
@@ -301,7 +374,7 @@ mod tests {
         let mut c = Convoy::new(1700.0, 0.0, &[50.0, 100.0, 150.0], speed);
         let (mut s, mut total) = (0.0f32, 0);
         for _ in 0..60 * 40 {
-            s += 33.0 / 60.0;
+            s += 40.0 / 60.0;
             total += c.update(1.0 / 60.0, s, total, 1.0, false).overtaken;
         }
         assert_eq!(total, 3);
