@@ -92,9 +92,9 @@ The foreword's suggested order, with the data side first.
 At the end of most notes, a 🐰 *Down the rabbit hole* block maps the subjects the page touches (a glossary term, a format, a name that keeps coming back) and where each is discussed most.
 
 1. **Overview** (the default on a wide screen): the page in the middle, its subjects around it, and beyond each the two pages that talk about it most, with the number of mentions on the right edge. **Paths** lays the same thing out in columns (page, subjects, pages), where the `−` / `+n` badge folds or unfolds the extra pages; it is the one used on a narrow screen.
-2. **Hover or click a page** to see where the subject comes up there: section titles and the sentence around it, each one a link to that section. A click keeps the card open (Esc closes it).
+2. **Click the 🐰** (top bar, the *Go down* chips under the title, or the bar that follows you down the page): the map opens in a **side panel**. **Hover or click a page** to see where the subject comes up there (section titles and the sentence around it); **click one of those** and the section itself is read in the panel, without leaving the note you are on. Links inside the section go on digging; the ← button and the path at the top of the panel step back, and *Open the page ↗* goes there for real. The note keeps its own copy of the map at its end.
 3. **By chapter** lays the same subjects along the chapter numbers, to see when in the story a subject appears; **List** is the plain version. Both open the same card.
-4. **The path**: once you enter a page from the map, a small bar at the bottom right keeps the pages you went through; click an earlier one to climb back up, or *End* to stop.
+4. **The path**: a small bar at the bottom right keeps what you went through (👁 marks a section read in the panel, the others are pages); click an earlier step to climb back up, or *End* to stop.
 
 **To audit one claim**
 

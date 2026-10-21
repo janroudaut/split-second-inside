@@ -810,6 +810,114 @@ def _words(t):
     return len(re.sub(r"<svg.*?</svg>", "", t, flags=re.S).split())
 
 
+ABBR = {"e.g", "i.e", "vs", "etc", "cf", "no", "approx", "fig", "sec"}
+
+
+def _sentences(line):
+    """Splits a paragraph line after a full stop that is outside parentheses, brackets and code and is followed by a capital, a tag or a link."""
+    out, depth, code, start = [], 0, False, 0
+    for i, ch in enumerate(line):
+        if ch == "`":
+            code = not code
+        elif not code:
+            if ch in "([":
+                depth += 1
+            elif ch in ")]":
+                depth = max(0, depth - 1)
+            elif ch in ".!?" and depth == 0 and i + 2 < len(line) and line[i + 1] == " " and (line[i + 2].isupper() or line[i + 2] in "*[`("):
+                word = re.search(r"([A-Za-z.]+)$", line[start:i])
+                if ch != "." or not (word and word.group(1).lower().rstrip(".") in ABBR):
+                    out.append(line[start:i + 1])
+                    start = i + 2
+    out.append(line[start:])
+    return [x for x in out if x.strip()]
+
+
+def _clauses(piece):
+    """Cuts at the semicolons outside parentheses, brackets and code."""
+    out, depth, code, start = [], 0, False, 0
+    for i, ch in enumerate(piece):
+        if ch == "`":
+            code = not code
+        elif not code:
+            if ch in "([":
+                depth += 1
+            elif ch in ")]":
+                depth = max(0, depth - 1)
+            elif ch == ";" and depth == 0 and piece[i + 1:i + 2] == " ":
+                out.append(piece[start:i].strip())
+                start = i + 2
+    out.append(piece[start:].strip())
+    return [c for c in out if c]
+
+
+def skimify(text):
+    """Output only: a paragraph longer than 450 characters is cut after a sentence into blocks of 260 characters or more, so a note reads as short blocks (the sources are untouched)."""
+    lines, out, para, fence = text.split("\n"), [], [], False
+    plain = lambda l: l.strip() and not re.match(r"^(\s{2,}|#|\||>|<|[-*+] |\d+[.)] |!\[|:::|\[\^|---|===)", l)
+
+    def flush():
+        if not para:
+            return
+        text = " ".join(l.strip() for l in para)
+        if len(text) < 450:
+            out.append("\n".join(para))
+        else:
+            pieces, cur = [], ""
+            for sent in _sentences(text):
+                if cur and sent.startswith("**"):
+                    pieces.append(cur)
+                    cur = ""
+                cur = f"{cur} {sent}".strip()
+                if len(cur) >= 260:
+                    pieces.append(cur)
+                    cur = ""
+            if cur:
+                if len(cur) > 60 or not pieces:
+                    pieces.append(cur)
+                else:
+                    pieces[-1] += " " + cur
+            blocks = []
+            for pc in pieces:
+                cl = _clauses(pc) if len(pc) > 600 and len(_sentences(pc)) == 1 else []
+                if len(cl) >= 4:
+                    tag = re.match(r"^\*\*\[[^\]]+\]\*\* ", cl[0])
+                    label = re.match(r"^\*\*[^*]+:\*\* ", cl[0])
+                    lead = ""
+                    if tag:
+                        cl = [cl[0][tag.end():]] + cl[1:]
+                    elif label:
+                        lead, cl = label.group(0).strip() + "\n", [cl[0][label.end():]] + cl[1:]
+                    up = lambda c: c[0].upper() + c[1:] if c[0].islower() else c
+                    blocks.append(lead + "\n".join("- " + (tag.group(0) if tag else "") + up(c) for c in cl))
+                else:
+                    blocks.append(pc)
+            out.append("\n\n".join(blocks))
+        para.clear()
+
+    for l in lines:
+        if l.startswith("```"):
+            flush()
+            fence = not fence
+            out.append(l)
+        elif fence:
+            out.append(l)
+        elif plain(l):
+            para.append(l)
+        else:
+            flush()
+            out.append(l)
+    flush()
+    return "\n".join(out)
+
+
+def skim_docs(titles):
+    for rel in sorted(k for k in titles if k.endswith(".md") and k not in ("guide.md", "play.md", "viz.md", "roadmap.md", "topics.md", "entities.md", "highlights.md", "trivia.md")):
+        p = OUT / "docs" / rel
+        if p.exists():
+            p.write_text(skimify(p.read_text(encoding="utf-8")), encoding="utf-8")
+
+
 def split_long_docs(titles):
     """Long notes are shown as an index plus parts of about SPLIT_GROUP_WORDS words (cut at `## `); the sources are untouched."""
     out = OUT / "docs"
@@ -1020,6 +1128,7 @@ def main():
     xref, titles = build_docs(teasers)
     static_diagrams = prerender_mermaid()
     split_long_docs(titles)
+    skim_docs(titles)
     groups = sidebar_groups()
     write_entities(xref, titles)
     write_highlights(teasers, titles)

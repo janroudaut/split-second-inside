@@ -47,7 +47,9 @@
     const a = node.getBoundingClientRect(), t = tip.getBoundingClientRect();
     const x = Math.max(8, Math.min(innerWidth - t.width - 8, a.left + a.width / 2 - t.width / 2));
     const below = a.bottom + 8 + t.height < innerHeight || a.top - 8 - t.height < 0;
-    tip.style.left = x + scrollX + "px"; tip.style.top = Math.max(8, below ? a.bottom + 8 : a.top - t.height - 8) + scrollY + "px";
+    const fixed = !!node.closest?.(".rb-panel");
+    tip.style.position = fixed ? "fixed" : "absolute";
+    tip.style.left = x + (fixed ? 0 : scrollX) + "px"; tip.style.top = Math.max(8, below ? a.bottom + 8 : a.top - t.height - 8) + (fixed ? 0 : scrollY) + "px";
   };
   const tipOn = (node, s, r) => { node.addEventListener("pointerenter", () => showTip(node, s, r)); node.addEventListener("focus", () => showTip(node, s, r)); node.addEventListener("pointerleave", () => hideTip()); node.addEventListener("blur", () => hideTip()); };
   addEventListener("pointerdown", e => { if (tip && !tip.contains(e.target) && !e.target.closest?.(".rb-count, .rb-link")) hideTip(true); }); addEventListener("keydown", e => e.key === "Escape" && hideTip(true));
@@ -178,25 +180,19 @@
     return svg;
   };
 
-  const decorate = vm => {
-    const sec = document.querySelector(".markdown-section");
-    if (!sec || !data) return;
-    sec.querySelector(".rabbit")?.remove();
-    document.querySelector(".hubnav-rb")?.remove();
-    const file = (vm.route && vm.route.file) || "";
-    const list = listFor(file) .length ? listFor(file) : listFor(file.replace(/\/[^/]+\.md$/, ".md"));
-    if (!list || !list.length) return;
-    const h1 = sec.querySelector("h1");
-    const here = h1 ? (h1.textContent || "").replace(/^\s*\d+[a-z]?\s*[—:-]\s*/, "").split(":")[0].trim() : "this page";
-    const box = el("aside", "rabbit");
-    const head = el("div", "rb-head");
+  let vmRef = null;
+  const titleOfPage = file => (data && data.pages[file]) || file.replace(/\.md$/, "");
+  const hereOf = h1 => (h1 ? (h1.textContent || "").replace(/^\s*\d+[a-z]?\s*[—:-]\s*/, "").split(":")[0].trim() : "this page");
+
+  // the four views of the map for one page, in one box (used at the end of a note and inside the panel)
+  const makeHole = (file, here, list, cls = "rabbit") => {
+    const box = el("aside", cls), head = el("div", "rb-head");
     const mapBtn = el("button", "rb-tab", "Paths"), radBtn = el("button", "rb-tab", "Overview"), chapBtn = el("button", "rb-tab", "By chapter"), listBtn = el("button", "rb-tab", "List");
     mapBtn.title = "Columns: this page, its subjects, then the pages that discuss each one (fold or unfold the extra pages)"; radBtn.title = "This page in the middle, its subjects around it, the two best pages for each"; chapBtn.title = "The same subjects laid along the chapter numbers: where in the story each one appears"; listBtn.title = "Plain text, one subject per line";
     mapBtn.type = radBtn.type = chapBtn.type = listBtn.type = "button";
     head.append(el("h4", "", "🐰 Down the rabbit hole"), el("span", "rb-lead", "The subjects this page touches, and where each is discussed most."), el("span", "rb-tabs", ""));
     head.lastChild.append(radBtn, mapBtn, chapBtn, listBtn);
-    const caption = el("p", "rb-cap", "Hover a subject for its meaning, click a page to go there.");
-    const body = el("div", "rb-body");
+    const caption = el("p", "rb-cap", "Hover a subject for its meaning; click a page to read the section here."), body = el("div", "rb-body");
     let mode = "map";
     const width = () => Math.max(300, Math.round(body.clientWidth || 800));
     const opened = new Set() /* subjects folded back to two pages */, toggle = i => { opened.has(i) ? opened.delete(i) : opened.add(i); drawMap(); };
@@ -217,19 +213,137 @@
     const tab = (b, f) => () => { for (const t of [mapBtn, radBtn, chapBtn, listBtn]) t.classList.toggle("on", t === b); mode = b === listBtn ? "list" : mode; f(); };
     mapBtn.onclick = tab(mapBtn, drawMap); radBtn.onclick = tab(radBtn, drawRad); chapBtn.onclick = tab(chapBtn, drawChap); listBtn.onclick = tab(listBtn, drawList);
     let lastW = 0;
-    new ResizeObserver(() => { const w = width(); if (Math.abs(w - lastW) < 24 || !box.isConnected) return; lastW = w; radBtn.hidden = w < 560; if (w < 560 && mode === "rad") { mapBtn.click(); return; } if (mode === "map") drawMap(); else if (mode === "rad") drawRad(); else if (mode === "chap") drawChap(); }).observe(body);
+    new ResizeObserver(() => { const w = width(); if (Math.abs(w - lastW) < 24 || !box.isConnected) return; lastW = w; radBtn.hidden = w < 700; if (w < 700 && mode === "rad") { mapBtn.click(); return; } if (mode === "map") drawMap(); else if (mode === "rad") drawRad(); else if (mode === "chap") drawChap(); }).observe(body);
+    box.append(head, body);
+    box.start = () => { radBtn.hidden = width() < 700; (radBtn.hidden ? mapBtn : radBtn).click(); };
+    return box;
+  };
+
+  // ---- the panel: the map and, when you follow a page, the section itself; each step is kept in the stack
+  const slugOf = (text, seen) => {
+    let t = text.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*_~]/g, "").replace(/&/g, "&amp;").replace(/'/g, "&#39;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    let sl = t.toLowerCase().trim().replace(/<[^>\d]+>/g, "").replace(/[ -⁯⸀-⹿\\'!"#$%&()*+,./:;<=>?@[\]^`{|}~]/g, "").replace(/\s/g, "-").replace(/-+/g, "-").replace(/^(\d)/, "_$1");
+    const n = seen[sl]; seen[sl] = n === undefined ? 0 : n + 1;
+    return n === undefined ? sl : `${sl}-${n + 1}`;
+  };
+  const sectionOf = (md, id) => {
+    const lines = md.split("\n"), seen = {};
+    let fence = false, from = -1, level = 0;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].startsWith("```")) fence = !fence;
+      const m = !fence && /^(#{1,6})\s+(.*?)(?:\s+:id=\S+)?\s*$/.exec(lines[i]);
+      if (!m) continue;
+      if (from >= 0 && m[1].length <= level) return lines.slice(from, i).join("\n");
+      if (from < 0 && slugOf(m[2], seen) === id) { from = i; level = m[1].length; }
+    }
+    return from >= 0 ? lines.slice(from).join("\n") : null;
+  };
+  const mdCache = new Map();
+  const getMd = file => mdCache.get(file) || (mdCache.set(file, fetch(file.replace(/^\/+/, "")).then(r => (r.ok ? r.text() : "")).catch(() => "")), mdCache.get(file));
+
+  let panel = null, stack = [];
+  const closePanel = () => { panel?.remove(); panel = null; stack = []; hideTip(true); document.documentElement.classList.remove("rb-open"); };
+  const emitStep = st => document.dispatchEvent(new CustomEvent("ss-dig-step", { detail: st }));
+  const render = () => {
+    if (!panel) return;
+    const top = stack[stack.length - 1];
+    panel.querySelector(".rb-pcrumbs").replaceChildren(...stack.flatMap((e, i) => [...(i ? [el("span", "rb-psep", "›")] : []), (() => { const b = el(i === stack.length - 1 ? "b" : "button", "rb-pstep", e.label); if (i < stack.length - 1) { b.type = "button"; b.onclick = () => { stack = stack.slice(0, i + 1); render(); }; } return b; })()]));
+    panel.querySelector(".rb-pback").hidden = stack.length < 2;
+    const body = panel.querySelector(".rb-pbody"), foot = panel.querySelector(".rb-pfoot");
+    body.replaceChildren(); foot.replaceChildren();
+    body.scrollTop = 0;
+    if (top.kind === "hole") {
+      const h = makeHole(top.file, top.here, top.list, "rb-phole");
+      body.append(h); h.start();
+      if (top.subject) setTimeout(() => [...h.querySelectorAll(".rb-s")].find(g => g.textContent.replace(/[+−\d]+$/, "").trim() === top.subject)?.dispatchEvent(new Event("pointerenter")), 120);
+      return;
+    }
+    const sec = el("div", "markdown-section rb-psec");
+    sec.append(el("p", "rb-pload", "Reading the section…"));
+    body.append(sec);
+    getMd(top.file).then(md => {
+      if (stack[stack.length - 1] !== top) return;
+      const part = md && top.id ? sectionOf(md, top.id) : md;
+      if (!part) { sec.replaceChildren(el("p", "", "This section could not be shown here (the page may be split into parts)."), Object.assign(el("a", "", "Open the page"), { href: route(top.file) })); return; }
+      sec.innerHTML = vmRef && vmRef.compiler ? vmRef.compiler.compile(part.slice(0, 14000)) : "";
+      sec.querySelectorAll("a[href]").forEach(a => { const h = a.getAttribute("href"); if (h && !/^(https?:|#\/|mailto:)/.test(h) && !h.startsWith("#")) a.setAttribute("target", "_self"); });
+      sec.querySelectorAll(".mermaid, .dg").forEach(x => x.remove());
+      const more = listFor(top.file);
+      if (more.length) {
+        const d = el("details", "rb-pmore"); d.append(el("summary", "", "🐰 Subjects of this page"));
+        const h = makeHole(top.file, titleOfPage(top.file), more, "rb-phole"); d.append(h); d.ontoggle = () => d.open && h.start();
+        foot.append(d);
+      }
+    });
+    const open = el("a", "rb-popen", "Open the page ↗"); open.href = route(top.file) + (top.id ? "?id=" + top.id : "");
+    open.onclick = () => { try { sessionStorage.setItem("ss-hole-next", JSON.stringify({ subject: top.subject || "" })); } catch (e) { /* storage blocked */ } closePanel(); };
+    foot.append(open);
+  };
+  const openPanel = (file, here, list, subject) => {
+    if (!panel) {
+      panel = el("aside", "rb-panel"); panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "Down the rabbit hole");
+      const head = el("div", "rb-phead"), back = el("button", "rb-pback", "←"), x = el("button", "rb-px", "✕");
+      back.type = x.type = "button"; back.title = "Back"; x.title = "Close (Esc)";
+      back.onclick = () => { if (stack.length > 1) { stack.pop(); render(); } }; x.onclick = closePanel;
+      head.append(back, el("span", "rb-pcrumbs"), x);
+      panel.append(head, el("div", "rb-pbody"), el("div", "rb-pfoot"));
+      document.body.append(panel); document.documentElement.classList.add("rb-open");
+    }
+    if (!stack.length || stack[0].file !== file) stack = [{ kind: "hole", file, here, list, label: "🐰 " + here, subject }];
+    else { stack = [stack[0]]; stack[0].subject = subject; }
+    render();
+  };
+  const peek = (to, id, subject) => {
+    if (!panel) return false;
+    const file = to.replace(/^#\/?/, "").split("?")[0].replace(/\.md$/, "") + ".md";
+    const st = { kind: "peek", file, id: id || "", subject: subject || "", label: titleOfPage(file) };
+    stack.push(st); render(); emitStep({ r: file.replace(/\.md$/, ""), id: st.id, t: st.label, s: st.subject, peek: true });
+    return true;
+  };
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && panel) closePanel(); });
+  document.addEventListener("ss-dig-open", e => { if (e.detail && panel) peek("#/" + e.detail.r, e.detail.id, e.detail.s); });
+  // links of the map, of the cards and of the panel open the section in the panel
+  addEventListener("click", e => {
+    const a = e.target.closest?.(".rabbit a[href^='#/'], .rb-tip a[href^='#/'], .rb-panel a[href^='#/']");
+    if (a?.classList.contains("rb-link")) return;
+    if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (a.classList.contains("rb-popen")) return;
+    const [to, id] = a.getAttribute("href").split("?id=");
+    const sub = a.closest(".rb-tip")?.querySelector(".rb-tt")?.textContent.split(" in ")[0] || "";
+    if (!panel && a.closest(".rabbit, .rb-tip")) { const f = (vmRef?.route?.file) || ""; panel = null; openPanel(f, hereOf(document.querySelector(".markdown-section h1")), listFor(f), ""); }
+    if (peek(to, id, sub)) { e.preventDefault(); e.stopPropagation(); hideTip(true); }
+  }, true);
+
+  const decorate = vm => {
+    vmRef = vm;
+    const sec = document.querySelector(".markdown-section");
+    if (!sec || !data) return;
+    sec.querySelector(".rabbit")?.remove();
+    document.querySelector(".hubnav-rb")?.remove();
+    sec.querySelector(".rb-chips")?.remove();
+    sec.querySelector(".sb-rb")?.remove();
+    closePanel();
+    const file = (vm.route && vm.route.file) || "";
+    const list = listFor(file).length ? listFor(file) : listFor(file.replace(/\/[^/]+\.md$/, ".md"));
+    if (!list || !list.length) return;
+    const h1 = sec.querySelector("h1"), here = hereOf(h1);
+    const box = makeHole(file, here, list);
     const rnd = el("button", "rb-random", "🐰 Surprise me"); rnd.type = "button";
     rnd.onclick = () => { const keys = Object.keys(data.byPage); location.hash = "#/" + keys[Math.floor(Math.random() * keys.length)].replace(/\.md$/, ""); };
-    box.append(head, body, rnd);
+    box.append(rnd);
     sec.append(box);
-    const nav = document.querySelector(".hubnav");
-    if (nav) {
-      const b = el("button", "hubnav-rb", "🐰"); b.type = "button"; b.title = "Down the rabbit hole: the subjects of this page and where they lead";
-      b.onclick = () => { box.scrollIntoView({ behavior: "smooth", block: "start" }); box.classList.remove("rb-flash"); void box.offsetWidth; box.classList.add("rb-flash"); };
-      nav.append(b);
+    const dive = subject => openPanel(file, here, list, subject);
+    const mk = cls => { const b = el("button", cls, "🐰 Rabbit hole"); b.type = "button"; b.title = "Down the rabbit hole: the subjects of this page and where they lead"; b.onclick = () => dive(); return b; };
+    document.querySelector(".hubnav")?.append(mk("hubnav-rb"));
+    const up = sec.querySelector(".sticky-bar .sb-up");
+    if (up) up.before(mk("sb-rb"));
+    if (h1) {
+      const chips = el("div", "rb-chips");
+      chips.append(el("span", "rb-chips-l", "🐰 Go down:"));
+      for (const s of list) { const c = el("button", "rb-chip", s.t); c.type = "button"; c.title = `${s.n} mentions here · ${s.r.length} pages talk about it`; c.onclick = () => dive(s.t); chips.append(c); }
+      (h1.nextElementSibling && /lvl|topics/.test(h1.nextElementSibling.className) ? h1.nextElementSibling : h1).after(chips);
     }
-    radBtn.hidden = width() < 560;
-    (radBtn.hidden ? mapBtn : radBtn).click();
+    box.start();
   };
   window.$docsify = window.$docsify || {};
   window.$docsify.plugins = (window.$docsify.plugins || []).concat((hook, vm) => hook.doneEach(() => setTimeout(() => load().then(() => decorate(vm)), 500)));

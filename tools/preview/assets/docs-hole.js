@@ -10,12 +10,15 @@
   const titleOf = () => { const h = document.querySelector(".markdown-section h1"); return (h ? h.textContent : document.title).replace(/^\s*\d+[a-z]?\s*[—:-]\s*/, "").split(":")[0].trim().slice(0, 40); };
   let bar = null;
 
-  addEventListener("click", e => {
-    const a = e.target.closest?.(".rabbit a[href^='#/'], .rb-tip a[href^='#/']");
-    if (!a) return;
-    const tip = a.closest(".rb-tip"), subj = tip?.querySelector(".rb-tt")?.textContent.split(" in ")[0] || a.closest("li")?.querySelector("b")?.textContent || "";
-    set(NEXT, { subject: subj });
-  }, true);
+  document.addEventListener("ss-dig-step", e => {
+    const st = e.detail, h = here();
+    let trail = get(KEY) || [{ r: h.r, t: titleOf(), s: "" }];
+    const i = trail.findIndex(x => x.r === st.r);
+    if (i >= 0) trail = trail.slice(0, i + 1);
+    else trail.push(st);
+    set(KEY, trail);
+    render(trail);
+  });
 
   const render = trail => {
     bar?.remove(); bar = null;
@@ -26,8 +29,11 @@
     const cur = here().r;
     trail.forEach((s, i) => {
       if (i) bar.append(el("span", "rb-hole-sep", s.s ? `› ${s.s} ›` : "›"));
-      const last = i === trail.length - 1, a = el(last ? "b" : "a", last ? "rb-hole-cur" : "rb-hole-step", s.t);
-      if (!last) { a.href = "#/" + s.r + (s.id ? "?id=" + s.id : ""); a.title = "Back to this page"; a.addEventListener("click", () => set(KEY, trail.slice(0, i + 1))); }
+      const last = i === trail.length - 1, a = el(last ? "b" : "a", last ? "rb-hole-cur" : "rb-hole-step", (s.peek ? "👁 " : "") + s.t);
+      if (!last) {
+        a.href = "#/" + s.r + (s.id ? "?id=" + s.id : ""); a.title = s.peek ? "Read this section again" : "Back to this page";
+        a.addEventListener("click", e => { set(KEY, trail.slice(0, i + 1)); if (s.peek) { e.preventDefault(); render(trail.slice(0, i + 1)); document.dispatchEvent(new CustomEvent("ss-dig-open", { detail: s })); } });
+      } else if (s.peek) a.title = "Section open in the panel";
       bar.append(a);
     });
     const x = el("button", "rb-hole-x", "End"); x.type = "button"; x.title = "End the dive and hide this path";
@@ -43,7 +49,7 @@
       set(NEXT, null);
       if (!trail) trail = [{ r: get("ss-hole-from") || "", t: get("ss-hole-from-t") || "", s: "" }].filter(s => s.r);
       const i = trail.findIndex(s => s.r === h.r);
-      if (i >= 0) trail = trail.slice(0, i + 1);
+      if (i >= 0) { trail = trail.slice(0, i + 1); trail[i].peek = false; }
       else trail.push({ r: h.r, id: h.id, t: titleOf(), s: next.subject });
       set(KEY, trail);
     } else if (trail) {
