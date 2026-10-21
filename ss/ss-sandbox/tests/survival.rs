@@ -130,3 +130,61 @@ fn the_survival_hud_draws_the_countdown_the_score_and_the_overtake_message() {
     println!("FIG survival_hud.shots={} survival_hud.frames={:?}", out.shots.len(), out.shots.iter().map(|s| s.frame).collect::<Vec<_>>());
     assert_eq!(out.shots.len(), 3);
 }
+
+/// The convoy on the offscreen path (`Visual` draws the trucks of `CarPlacement::trucks`): frames of the first seconds of the race, the trucks of `Selection0..7` ahead of the start
+/// grid, then two frames taken 20 s later with the autopilot among them. Skipped without the game folder or a GPU adapter.
+#[test]
+fn the_convoy_trucks_are_drawn_on_the_circuit_in_the_offscreen_frames() {
+    let data = data_or_skip!();
+    let instance = wgpu::Instance::default();
+    let Ok(adapter) = pollster::block_on(instance.request_adapter(&Default::default())) else { return eprintln!("no adapter: skipped") };
+    let required_features = adapter.features() & (wgpu::Features::TEXTURE_COMPRESSION_BC | wgpu::Features::FLOAT32_FILTERABLE);
+    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { required_features, ..Default::default() })).unwrap();
+    let resident = common::resident(&data);
+    let (_, main, statics, stream) = common::levels(&data).into_iter().find(|l| l.0 == "nem_downtown").unwrap();
+    let a = Archives { resident: &resident as &dyn ArkSource, main: &main, statics: &statics, stream: &stream };
+    let o = Options {
+        level: "nem_downtown".into(),
+        subtrack: 'a',
+        race: true,
+        laps: 42,
+        game_mode: Some("Nemesis".into()),
+        survival: Some([0.0, 90_000.0, 80_000.0, 70_000.0, 60_000.0, 50_000.0, 40_000.0, 30_000.0]),
+        ai: Some(AiOptions { count: 0, drive_player: true, ..AiOptions::default() }),
+        ..Options::default()
+    };
+    let cfg = ss_sandbox::offscreen::Config { size: (1280, 720), frames: 1350, every: 30, from: 1290, hud: true, ..Default::default() };
+    let t = std::time::Instant::now();
+    let out = pollster::block_on(ss_sandbox::offscreen::run(&device, &queue, &a, &o, &ss_sandbox::replay::Script::first_lap(), &cfg)).unwrap();
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../out/survival-convoy");
+    std::fs::create_dir_all(&dir).unwrap();
+    for s in &out.shots {
+        std::fs::write(dir.join(format!("frame_{:04}.png", s.frame)), &s.png).unwrap();
+    }
+    println!("FIG survival_convoy.shots={} frames={:?} draws={} elapsed_s={:.0}", out.shots.len(), out.shots.iter().map(|s| s.frame).collect::<Vec<_>>(), out.stats.draws, t.elapsed().as_secs_f32());
+    assert_eq!(out.shots.len(), 3);
+}
+
+/// The sim hands the renderer one pose per truck, on the main route, in the order of `Selection0..7`, 50 m apart at the start and each a truck length or more off the start line.
+#[test]
+fn the_sim_places_the_eight_trucks_on_the_route_ahead_of_the_start() {
+    let data = data_or_skip!();
+    let resident = common::resident(&data);
+    let (_, main, statics, stream) = common::levels(&data).into_iter().find(|l| l.0 == "nem_downtown").unwrap();
+    let a = Archives { resident: &resident as &dyn ArkSource, main: &main, statics: &statics, stream: &stream };
+    let o = Options { level: "nem_downtown".into(), subtrack: 'a', race: true, laps: 42, game_mode: Some("Nemesis".into()), survival: Some([0.0; 8]), ai: Some(AiOptions { count: 0, drive_player: true, ..AiOptions::default() }), ..Options::default() };
+    let mut sim = Sim::new(&a, &o).unwrap();
+    assert!(sim.truck_poses().is_empty(), "no convoy before the race starts");
+    while sim.race.as_ref().unwrap().phase != Phase::Racing {
+        sim.tick(&Controls::default());
+    }
+    sim.tick(&Controls::default());
+    let poses = sim.truck_poses();
+    assert_eq!(poses.len(), 8);
+    let start = sim.start.0;
+    let gaps: Vec<f32> = poses.iter().map(|m| ((m[12] - start.x).powi(2) + (m[14] - start.z).powi(2)).sqrt()).collect();
+    println!("FIG truck_distance_to_start_m={gaps:?}");
+    assert!(gaps.windows(2).all(|w| w[1] > w[0] - 1.0), "{gaps:?}");
+    assert!(gaps[0] > 20.0 && gaps[0] < 80.0, "{gaps:?}");
+    assert!(poses.iter().all(|m| (m[8] * m[8] + m[10] * m[10]).sqrt() > 0.5), "the trucks drive along the ground plane");
+}

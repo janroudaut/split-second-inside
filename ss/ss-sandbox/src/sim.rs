@@ -267,6 +267,12 @@ impl Sim {
         true
     }
 
+    /// Poses of the convoy's trucks on the main route of the circuit (`crate::trucks::pose`); empty outside a Survival run.
+    pub fn truck_poses(&self) -> Vec<[f32; 16]> {
+        let (Some(run), Some(track)) = (self.survival.as_ref().and_then(|s| s.run.as_ref()), &self.track) else { return Vec::new() };
+        run.convoy.trucks.iter().filter_map(|t| track.at(t.s)).map(|(p, f)| crate::trucks::pose(p, f)).collect()
+    }
+
     /// The sounds the game owes the human since the last call (event names of the front-end bank).
     pub fn take_sounds(&mut self) -> Vec<&'static str> {
         std::mem::take(&mut self.sounds)

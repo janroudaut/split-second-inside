@@ -60,6 +60,8 @@ pub struct Visual {
     far: f32,
     /// Powerplays (docs/46), off unless a caller sets it.
     pub powerplay: Option<crate::powerplay::Layer>,
+    /// The Nemesis convoy (docs/51 section 6.15): loaded for a Survival event, placed by [`CarPlacement::trucks`].
+    trucks: Option<crate::trucks::Layer>,
     particle_pass: ss_scene::particles::ParticlePass,
     /// Motion blur and depth of field (docs/48 section 6), built when `SS_MB` or `SS_DOF` is set.
     effects: Option<(ss_scene::effects::Effects, Option<f32>, Option<ss_scene::effects::Dof>)>,
@@ -247,7 +249,7 @@ pub(crate) fn car_look(scene: &mut Scene, device: &wgpu::Device, queue: &wgpu::Q
 }
 
 /// Engine constants of the car shaders that come from the rig and the palette (docs/40 section 5).
-fn car_constants(scene: &mut Scene, r: &Rig, palette: Option<[[f32; 3]; 3]>, surface: Option<[[f32; 3]; 3]>, emissive_scale: f32) {
+pub(crate) fn car_constants(scene: &mut Scene, r: &Rig, palette: Option<[[f32; 3]; 3]>, surface: Option<[[f32; 3]; 3]>, emissive_scale: f32) {
     let v4 = |c: [f32; 3]| [c[0], c[1], c[2], 0.0];
     let [amb, sky, ground] = r.ambience_vehicle;
     scene.set_engine_constant("gbuffer_MotionID", &MOTION_ID);
@@ -319,7 +321,7 @@ fn rot_y(a: f32) -> [f32; 16] {
 }
 
 /// Matrix of a wheel in the car frame: spin about the axle, the left wheel is the right model turned half a turn (so its spin reverses), then steering and placement.
-fn wheel_matrix(right: bool, p: &WheelPose) -> [f32; 16] {
+pub(crate) fn wheel_matrix(right: bool, p: &WheelPose) -> [f32; 16] {
     use ss_scene::scene::{mul, IDENTITY};
     let mut t = IDENTITY;
     t[12..15].copy_from_slice(&p.centre);
@@ -478,7 +480,8 @@ impl Visual {
             (Some(r), true, None) => crate::flare::Flare::new(device, queue, a, &tex, &lib, r, size, far).await,
             _ => None,
         };
-        Visual { env, far, prof: crate::prof::Prof::from_env(), sectors: map, shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats, powerplay: None, particle_pass: ss_scene::particles::ParticlePass::new(device, 4096), effects: effects_from_env(device, size), prev_cam: RefCell::new(None), flare, post_clock: std::cell::Cell::new(None) }
+        let trucks = if o.game_mode.as_deref() == Some("Nemesis") { crate::trucks::Layer::load(device, queue, a, &tex, &res_lib, rig.as_ref()).await } else { None };
+        Visual { trucks, env, far, prof: crate::prof::Prof::from_env(), sectors: map, shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats, powerplay: None, particle_pass: ss_scene::particles::ParticlePass::new(device, 4096), effects: effects_from_env(device, size), prev_cam: RefCell::new(None), flare, post_clock: std::cell::Cell::new(None) }
     }
 
     pub fn resize(&mut self, device: &wgpu::Device, format: wgpu::TextureFormat, size: (u32, u32)) {
@@ -511,6 +514,9 @@ impl Visual {
         if let Some(b) = &self.car_body {
             b.set_camera_for(queue, cam, &car.model, class);
         }
+        if let Some(t) = &self.trucks {
+            t.place(queue, cam, &car.trucks, class);
+        }
         for (k, w) in self.wheels.iter().enumerate() {
             let pose = car.wheels.map_or(WheelPose { centre: w.rest, ..Default::default() }, |p| p[k]);
             w.scene.set_camera_for(queue, cam, &ss_scene::scene::mul(&wheel_matrix(w.right, &pose), &car.model), class);
@@ -530,6 +536,7 @@ impl Visual {
             let mut scenes = vec![(&self.level, &c.camera)];
             scenes.extend(self.car_body.iter().map(|b| (b, &c.camera)));
             scenes.extend(self.wheels.iter().map(|w| (&w.scene, &c.camera)));
+            scenes.extend(self.trucks.iter().flat_map(|t| t.scenes(&c.camera, car.trucks.len())));
             scenes.extend(self.powerplay.iter().flat_map(|l| l.scenes(&c.camera)));
             let mut enc = device.create_command_encoder(&Default::default());
             st.render(&mut enc, &scenes, k);
@@ -619,6 +626,7 @@ impl Visual {
         scenes.extend(self.car_body.iter().map(|b| (b, &cam)));
         scenes.extend(self.wheels.iter().map(|w| (&w.scene, &cam)));
         scenes.extend(self.sky.iter().map(|b| (b, &cam)));
+        scenes.extend(self.trucks.iter().flat_map(|t| t.scenes(&cam, car.trucks.len())));
         scenes.extend(self.powerplay.iter().flat_map(|l| l.scenes(&cam)));
         Scene::render_gbuffer(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0]);
         if self.prof.is_some() {
@@ -788,6 +796,8 @@ pub struct CarPlacement {
     pub clock: f64,
     /// Target weights of the `PostProcessDatabase` states this frame.
     pub post: crate::post::PostWeights,
+    /// Poses of the convoy's trucks (`trucks::pose`); empty outside a Survival event.
+    pub trucks: Vec<[f32; 16]>,
 }
 
 /// Untextured box drawn into the G-buffer where the car body mesh would be (the body model is not renderable yet, docs/39 section 7).

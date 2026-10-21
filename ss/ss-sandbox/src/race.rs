@@ -39,6 +39,8 @@ pub struct Track {
     pub line: Checkpoint,
     pub circuit: f32,
     pub nodes: Vec<TrackNode>,
+    /// The main route: from the node with the smallest distance, the end node of each node's first outgoing link, in increasing distance.
+    route: Vec<TrackNode>,
 }
 
 fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -55,10 +57,10 @@ impl Track {
     pub fn new(line: Checkpoint, circuit: f32, origins: &[f32], lip: &ss_level::track::Lip) -> Track {
         let at = |l: usize| origins.get(l).copied();
         let line_at = at(line.link as usize).map_or(0.0, |o| o + line.hit_fraction * at(line.link as usize + 1).map_or(0.0, |n| (n - o).max(0.0)));
-        let nodes = lip
+        let all: Vec<Option<TrackNode>> = lip
             .nodes
             .iter()
-            .filter_map(|n| {
+            .map(|n| {
                 let link = *n.out_links.first()? as usize;
                 let o = at(link)?;
                 let ahead = sub(lip.nodes.get(lip.links.get(link)?.end_node as usize)?.position, n.position);
@@ -67,7 +69,33 @@ impl Track {
                 Some(TrackNode { position: n.position, forward, distance: (o - line_at).rem_euclid(circuit) })
             })
             .collect();
-        Track { line, circuit, nodes }
+        let nodes: Vec<TrackNode> = all.iter().flatten().cloned().collect();
+        let mut route: Vec<TrackNode> = Vec::new();
+        let mut cur = (0..all.len()).filter(|&i| all[i].is_some()).min_by(|&a, &b| all[a].as_ref().map(|n| n.distance).partial_cmp(&all[b].as_ref().map(|n| n.distance)).unwrap_or(std::cmp::Ordering::Equal));
+        while let Some(i) = cur {
+            let Some(n) = &all[i] else { break };
+            if route.last().is_some_and(|l| l.distance >= n.distance) {
+                break;
+            }
+            route.push(n.clone());
+            cur = lip.links.get(lip.nodes[i].out_links[0] as usize).map(|l| l.end_node as usize);
+        }
+        Track { line, circuit, nodes, route }
+    }
+
+    /// Position and unit direction of travel at `s` metres along the main route (wrapped to the circuit), between the two nodes around it.
+    pub fn at(&self, s: f32) -> Option<([f32; 3], [f32; 3])> {
+        let (r, c) = (&self.route, self.circuit);
+        let s = s.rem_euclid(c);
+        let i = r.partition_point(|n| n.distance <= s).checked_sub(1).unwrap_or(r.len().checked_sub(1)?);
+        let (a, b) = (r.get(i)?, r.get((i + 1) % r.len())?);
+        let (da, db) = (a.distance, if b.distance > a.distance { b.distance } else { b.distance + c });
+        let s = if s < da { s + c } else { s };
+        let f = if db > da { ((s - da) / (db - da)).clamp(0.0, 1.0) } else { 0.0 };
+        let d = sub(b.position, a.position);
+        let n = dot(d, d).sqrt();
+        let dir = if n > 1e-3 { [d[0] / n, d[1] / n, d[2] / n] } else { a.forward };
+        Some((std::array::from_fn(|k| a.position[k] + d[k] * f), dir))
     }
 
     /// Loads the `.checkpoints`, `.logicinfo`, `.linkorigins` and `.lip` files of `subtrack` of `level`.
@@ -287,8 +315,15 @@ mod tests {
     /// A straight 1000 m circuit along +x (as a loop in the distance), line at x = 0, a node every 100 m, 25 m half width.
     fn track() -> Track {
         let line = Checkpoint { position: [0.0; 3], rows: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], size: [0.1, 10.0, 25.0], link: 0, hit_fraction: 0.0, next_checkpoint: 0, next_link: 0 };
-        let nodes = (0..10).map(|i| TrackNode { position: [i as f32 * 100.0, 0.0, 0.0], forward: [1.0, 0.0, 0.0], distance: i as f32 * 100.0 }).collect();
-        Track { line, circuit: 1000.0, nodes }
+        let nodes: Vec<TrackNode> = (0..10).map(|i| TrackNode { position: [i as f32 * 100.0, 0.0, 0.0], forward: [1.0, 0.0, 0.0], distance: i as f32 * 100.0 }).collect();
+        Track { line, circuit: 1000.0, route: nodes.clone(), nodes }
+    }
+
+    #[test]
+    fn at_places_a_point_between_the_nodes_and_wraps_the_lap() {
+        let t = track();
+        assert_eq!(t.at(150.0), Some(([150.0, 0.0, 0.0], [1.0, 0.0, 0.0])));
+        assert_eq!(t.at(1000.0 + 25.0).map(|p| p.0), Some([25.0, 0.0, 0.0]));
     }
 
     fn lap(r: &mut Race, t: &Track) {
