@@ -205,6 +205,40 @@ Before F23 (same runs, no engine speed factor on the AI cars): downtown default 
 
 Not done, in addition to section 4: the exe's order of the starter against the planner inside a frame (the starter runs after the physics step here), the scripted entries' check (`0x52c6d0`), the reference player of a race with more than one human, the AI's own bar in a race with a human (the bar of racer 0 is filled like the others' but never spent).
 
+### 5d. Z37: the second lap of the original on downtown A is not reproduced by any option of the port
+
+**The question.** The film of W35 (docs/38) timed the first AI car at the idle player's lap line: downtown A (season event 2, 2 laps) 136.4 s then 288.8 s after the go, i.e. a second lap of 152.4 s; airport (3 laps) 121.8, 245.5 and 371.0 s, i.e. laps of 121.8, 123.7 and 125.5 s. The port's first car took 134.9 s and 264.9 s on downtown (lap 2 of 130.0 s). Which factor of the exe's AI-only race is missing in the port?
+
+**Method.** `ss/ss-sandbox/tests/z37_second_lap.rs` (`Z_LEVEL`, `Z_LAPS`, `Z_WRECKS`, `Z_PP`, `Z_EXE`, `Z_RB`, `Z_FILE`; `--ignored --nocapture`): 7 AI cars, idle human (racer 0 stays on the grid, reference of the rubber banding), subtrack a, skill 0.8, release; `Z_WRECKS` is `Options::wrecks` (crash machine and respot of every AI car, 2 s pauses of G35), `Z_PP` ticks `PpRace` (the AI starters of section 5c), `Z_FILE=3` is `champ.params`. Figures in `specs/data/z37/port_lap_times.txt` (laps per racer). First car, cumulative time of the last lap in seconds (then lap 1, and the three fastest second laps):
+
+| Downtown A, 2 laps | First car, end | Lap 1 | Fastest second laps |
+|---|---|---|---|
+| original (W35) | 288.8 | 136.4 | 152.4 (first car) |
+| default (W35 configuration) | 264.9 | 134.9 | 128.9, 129.8, 130.0 |
+| + wrecks | 269.1 | 132.6 | 129.1, 129.5, 129.9 |
+| + wrecks + powerplays | 269.1 | 132.6 | identical, 0 fires |
+| `exe_target_speed` | 259.9 | 132.0 | 122.5, 123.4, 124.5 |
+| `exe_target_speed` + wrecks + powerplays | 265.0 | 130.3 | 125.9, 127.4, 128.5 |
+| rubber banding off | 255.0 | 129.7 | 125.3, 125.3, 126.7 |
+| `champ.params` | 263.8 | 134.5 | 127.8, 128.1, 129.3 |
+| `champ.params` + wrecks | 260.1 | 132.5 | 127.6, 127.7, 130.4 |
+
+| Airport, 3 laps | First car, end | Lap 1 | Remarks |
+|---|---|---|---|
+| original (W35) | 371.0 | 121.8 | laps 121.8, 123.7, 125.5 |
+| default | 387.9 | 124.9 | 6 of 7 finish in 420 s, 41 respawns |
+| + wrecks | 389.2 | 131.9 | 2 of 7 finish in 420 s |
+| `exe_target_speed` + wrecks | 379.8 | 140.7 | 1 of 7 finishes; one run: 156 respots |
+
+**[obs]** No option of the port reproduces a second lap of 152 s: the second laps of the port stay at 122 to 136 s with every combination, and are as long as or shorter than the first (the first lap carries the standing start). The factors considered:
+
+- **Powerplays: none fire.** With an idle human `PpRace` fires nothing (0 fires, figures identical to the run without it): the AI starter needs the reference car predicted to cross a danger zone (section 5c), and a car on the grid crosses none. The self-firing starter (`0x433950`) runs only in Time Trial (docs/46 section 5.11). The game-event starters (`Powerplay to play on race start / lap complete`: `PGE_Start_P`, `PGE_Lap_L_P`, `PGE_Lap_R_P` in the powerplay archives of airport, downtown, graveyard and powerplant) are not transcribed (docs/46 section 5.6) and cannot be tested here **[?]**; the lap-complete ones are the human's event **[inf]**.
+- **Wrecks (G35): +4.2 s on the end of downtown, not 24 s.** The 12 respots of the 6 finishers add about 2 s each to some cars; the second laps stay at 129 to 130 s. A seventh car stays out for 365 to 397 s on downtown with wrecks (its first lap 364.8 s; 369 to 397 s in the other wrecks runs): a wreck loop of the port, not measured against the original **[?]**. On the airport wrecks make it worse (2 of 7 cars finish three laps in 420 s, 156 respots in the run with `exe_target_speed`) while the original's laps are even: the G35 respot has an AI-only defect on that track, not investigated here.
+- **Difficulty file: not the cause.** The race setups name `Champ` for `Championship` (`gamelogic/gamemodes`, `RaceSetup/AI/Difficulty parameters file`; `001Default` for the quick race) and the port's season races still use `001Default` (docs/45); the files differ in the opponents' start and end distances (-150 to 150 against -250 to 50 m for the first), the powerplay chance multipliers by place and two distances of the race script (150 and 550 m against 100 and 500 m). Run with `champ.params`: 263.8 s, second laps 127.8 to 129.3 s: nothing changes.
+- **Rubber banding and the exe's target speed shorten the port, they do not lengthen it.** Without rubber banding the first car ends at 255.0 s, with `exe_target_speed` at 259.9 s; the original is slower than the port in the second lap only, so a pace parameter shared by both laps cannot explain it.
+
+**[inf]** The second lap of 152 s is not a pace of the cars the port models. Remaining readings: (a) the first pass of the first car leaves the idle player pushed and turned (docs/38: label DERAPAGE, the player pushed forward), so the second approach meets a different obstacle than the grid slot of lap 1 (the port keeps the human's car where it started; the keep-lane rule and the obstacle grid make a car slow behind a blocking body, sections 3b and 5); (b) a scripted event of the downtown route that exists only in the original's AI-only race (game events, a route closed by a started powerplay); (c) the film's reading itself, a pass at the line of a different car than the first (the pack spreads over 10 s on lap 1). No default is changed: no evidence supports any option. Reading (a) is testable in the port by pushing the human car at the first pass; not done.
+
 ## 6. Open problems found on the way
 
 - Fixed: `World::step` did not return with a car at rest on downtown (step 238) and airport_test_03 (within 20 steps). Cause: in `ss-physics` `epa` (`gjk.rs`), a degenerate hull-cylinder pair left the horizon of the polytope open, so the face count multiplied at every iteration (4 faces at iteration 0, 10^3 at 23, 7 x 10^5 at 45; each pass is quadratic in it). Bisect between `6837e96` (good) and `9329c02`: first bad commit in {`ca7a4c7`, `311c328`, `0b82d34`} (the intermediate commits do not build for the probe), that is the R3 integration step changing the poses that reach the pair; the EPA code itself dates from the crate's first commit. `EPA_MAX_FACES` (1024) now ends the expansion with the best face so far; a healthy run holds a few hundred. Regression test `rest_ticks_return` (60 ticks at rest on airport_test_03 under a 300 s watchdog), `check_physics_crate.py`. The replay TSVs (`replay`, `race-replay`) differ from the pre-R3 baselines from tick 26 / 16 (last digit of a quaternion component), before the first cap hit at step 238: that drift is the R3 integration step, not this change, and the baselines predate it. `native_replay` is written by `ss-native` and was not regenerated.

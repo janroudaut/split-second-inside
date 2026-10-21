@@ -1,0 +1,17 @@
+downtown [base] wrecks=false pp=false exe=false fires=0 respawns=6 respots=0 laps=134.9/130.0,143.1/130.8,144.9/131.6,146.5/131.6,158.7/129.8,140.1/128.9,166.5/141.4
+downtown [wrecks] wrecks=true pp=false exe=false fires=0 respawns=6 respots=12 laps=132.6/136.5,141.3/130.1,145.2/129.9,143.3/130.1,147.5/129.1,149.2/129.5,364.8
+downtown [pp] wrecks=false pp=true exe=false fires=0 respawns=6 respots=0 laps=134.9/130.0,143.1/130.8,144.9/131.6,146.5/131.6,158.7/129.8,140.1/128.9,166.5/141.4
+downtown [wrecks+pp] wrecks=true pp=true exe=false fires=0 respawns=6 respots=12 laps=132.6/136.5,141.3/130.1,145.2/129.9,143.3/130.1,147.5/129.1,149.2/129.5,364.8
+downtown [exe] wrecks=false pp=false exe=true fires=0 respawns=6 respots=0 laps=138.5/125.2,132.0/127.9,146.4/141.3,137.5/123.4,145.9/124.5,139.6/125.2,153.3/122.5
+downtown [exe+wrecks+pp] wrecks=true pp=true exe=true fires=0 respawns=7 respots=27 laps=130.3/134.7,145.8/129.5,145.9/125.9,139.1/128.5,199.0/130.9,138.4/127.4,388.5
+downtown [rb_off] wrecks=false pp=false exe=false fires=0 respawns=2 respots=0 laps=129.7/125.3,138.6/126.9,132.8/127.0,140.2/127.6,135.2/126.8,151.4/125.3,137.0/126.7
+downtown [rb_off+wrecks+pp] wrecks=true pp=true exe=false fires=0 respawns=2 respots=6 laps=134.4/125.9,138.2/127.3,132.1/125.9,140.2/127.3,136.4/134.1,150.4/125.4,279.6
+downtown [champ] wrecks=false pp=false exe=false fires=0 respawns=5 respots=0 laps=134.5/129.3,142.6/136.0,144.3/127.8,146.0/129.7,155.9/134.9,140.5/128.1,153.7/147.8
+downtown [champ+wrecks] wrecks=true pp=false exe=false fires=0 respawns=5 respots=15 laps=132.5/127.6,141.4/127.7,147.5/131.3,152.0/135.2,149.4/130.4,144.9/144.1,397.0
+downtown [champ+exe+wrecks] wrecks=true pp=false exe=true fires=0 respawns=9 respots=27 laps=130.3/127.4,135.7/125.2,144.6/125.3,141.0/129.8,147.0/130.8,138.4/126.4,369.3
+airport_test_03 [champ] wrecks=false pp=false exe=false fires=0 respawns=43 respots=0 laps=146.4/121.5/130.7,155.4/154.8,170.0/123.3,138.8/215.0,159.6/135.1,165.8/120.6/124.2,140.3/130.8/120.6
+airport_test_03 [champ+wrecks] wrecks=true pp=false exe=false fires=0 respawns=19 respots=13 laps=135.1/126.6,,144.5/130.0/132.6,147.9/198.5,,171.3/122.5/120.6,146.6
+airport_test_03 [champ+exe+wrecks] wrecks=true pp=false exe=true fires=0 respawns=18 respots=16 laps=125.4/152.2,397.0,126.9/125.8,148.6,,157.8/133.4/125.1,138.2/210.2
+airport_test_03 [base] wrecks=false pp=false exe=false fires=0 respawns=41 respots=0 laps=127.9/129.0/136.4,148.2/128.6/120.1,124.9/133.1/131.6,165.5/122.0,142.3/123.8/121.8,144.0/125.3/122.5,149.6/122.9/126.3
+airport_test_03 [wrecks] wrecks=true pp=false exe=false fires=0 respawns=29 respots=16 laps=141.0/146.9,142.4,133.7/133.0/148.2,195.8/146.3,131.9/122.8/134.5,152.6/150.2,237.9
+airport_test_03 [exe+wrecks] wrecks=true pp=false exe=true fires=0 respawns=12 respots=156 laps=149.5/166.3,,,,,140.7/128.9/110.2,
