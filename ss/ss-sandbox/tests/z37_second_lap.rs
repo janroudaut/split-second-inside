@@ -3,7 +3,7 @@
 //!     Z_LEVEL=downtown Z_LAPS=2 Z_WRECKS=1 Z_AIW=1 Z_PP=1 Z_EXE=1 cargo test --release -p ss-sandbox --test z37_second_lap -- --ignored --nocapture
 //!
 //! `Z_TRACE=1` prints a line per change of an AI car's rider state or crash state (`T car<i> t=<s after the go> rider= crash= respots= speed= pos= link= lap=`), `Z_EVERY=<ticks>` a
-//! line per car every that many ticks (`S`, `Z_CAR=<i>` for one car), `Z_SECS` the time limit (420 s); `Z_DRIVE=1` lets the pilot drive the human's car too (`Z37HUMAN`: its respots and laps); `Z_WALLS=1` prints, per node of the lane, the distance from each edge to the first wall hit by a ray along the node's lateral axis (`W`).
+//! line per car every that many ticks (`S`, `Z_CAR=<i>` for one car), `Z_SECS` the time limit (420 s); `Z_DRIVE=1` lets the pilot drive the human's car too (`Z37HUMAN`: its respots and laps); `Z_WALLS=1` prints, per node of the lane, the distance from each lane edge and from the racing point to the first body hit by a ray along the node's lateral axis (`W`).
 mod common;
 use ss_assets::ark::ArkSource;
 use ss_driving::car::Controls;
@@ -41,23 +41,25 @@ fn lap_times() {
     if flag("Z_WALLS") {
         let lane = &sim.ai.as_ref().unwrap().shared.lane;
         let fi = sim.level.world.body(sim.car.body).filter_info;
-        let (mut tight, mut n) = (0, 0);
+        let (mut edge_tight, mut line_tight, mut line_blocked, mut n) = (0, 0, 0, 0);
         for (k, nd) in lane.nodes.iter().enumerate() {
             let r = ss_ai::lane::rotate(nd.quat, [1.0, 0.0, 0.0]);
-            let c = ss_physics::v3(nd.pos[0], nd.pos[1] + 0.7, nd.pos[2]);
             let rv = ss_physics::v3(r[0], r[1], r[2]);
-            let d = |sgn: f32| sim.level.world.cast_ray(c, c + rv * (sgn * 60.0), fi, Some(sim.car.body)).map_or(f32::NAN, |h| h.fraction * 60.0);
-            let (l, rr) = (d(-1.0), d(1.0));
+            let rp = nd.racing_point();
+            let ray = |from: [f32; 3], sgn: f32| {
+                let c = ss_physics::v3(from[0], from[1] + 0.7, from[2]);
+                sim.level.world.cast_ray(c, c + rv * (sgn * 60.0), fi, Some(sim.car.body)).map_or(f32::INFINITY, |h| h.fraction * 60.0)
+            };
             let half = nd.width * 0.5;
-            let line = nd.frac.unwrap_or(0.5);
-            let (ml, mr) = (l - half, rr - half);
+            let (el, er) = (ray(nd.pos, -1.0) - half, ray(nd.pos, 1.0) - half);
+            let (ll, lr) = (ray(rp, -1.0), ray(rp, 1.0));
             n += 1;
-            if ml < 1.0 || mr < 1.0 {
-                tight += 1;
-            }
-            println!("W node{k} width={:.1} wall_minus_edge_left={:.1} right={:.1} line_frac={:.2}", nd.width, ml, mr, line);
+            edge_tight += (el < 1.0 || er < 1.0) as u32;
+            line_tight += (ll.min(lr) < 1.0) as u32;
+            line_blocked += (ll.min(lr) < 0.01) as u32;
+            println!("W node{k} width={:.1} wall_beyond_edge_left={:.1} right={:.1} line_frac={:.2} wall_from_line_left={:.1} right={:.1}", nd.width, el, er, nd.frac.unwrap_or(0.5), ll, lr);
         }
-        println!("W summary nodes={n} with_wall_within_1m_of_an_edge={tight}");
+        println!("W summary nodes={n} wall_within_1m_of_an_edge={edge_tight} wall_within_1m_of_the_racing_point={line_tight} racing_point_inside_a_wall={line_blocked}");
     }
     let mut pr = flag("Z_PP").then(|| PpRace::new(&sim, &a, &pps, &o, o.ai.as_ref().unwrap().file).unwrap());
     let trace = flag("Z_TRACE");

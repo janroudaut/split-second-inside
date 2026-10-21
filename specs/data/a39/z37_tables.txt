@@ -1,0 +1,85 @@
+# A39 (docs/44 section 5f): AI-only races of the Z37 probe (ss/ss-sandbox/tests/z37_second_lap.rs), 7 AI cars, idle human on the grid, subtrack a, skill 0.8, rubber banding on, release,
+# Options::wrecks on, 420 s limit after the go. Laps: airport_test_03 3, the others 2. finished = cars with all laps done in 420 s; respots = rider-machine respots of the AI cars; respawns = stuck-monitor respawns.
+# [guard 15d6f18] = the commit of Options::ai_wrecks (off), before the material change; [guard HEAD] = commit 4901328 built from a clean archive in its own target directory;
+# [ai_wrecks HEAD] = the same with Z_AIW=1 (the crash machine and the respot of the AI cars); [AI cars without the callback] = the guard with a temporary environment switch that gave the chassis callback to the human only
+# (the same race as the A38 [no wrecks] rows, which ran without Options::wrecks: the figures are identical to the lap).
+
+airport_test_03 [guard 15d6f18] finished=0/7 respots=0 respawns=18
+downtown [guard 15d6f18] finished=0/7 respots=0 respawns=11
+docks [guard 15d6f18] finished=3/7 respots=0 respawns=13
+graveyard [guard 15d6f18] finished=2/7 respots=0 respawns=34
+powerplant [guard 15d6f18] finished=3/7 respots=0 respawns=98
+airport_test_03 [guard HEAD] finished=0/7 respots=0 respawns=28
+downtown [guard HEAD] finished=3/7 respots=0 respawns=16
+docks [guard HEAD] finished=3/7 respots=0 respawns=6
+graveyard [guard HEAD] finished=3/7 respots=0 respawns=49
+powerplant [guard HEAD] finished=5/7 respots=0 respawns=98
+airport_test_03 [ai_wrecks HEAD] finished=0/7 respots=41 respawns=24
+downtown [ai_wrecks HEAD] finished=4/7 respots=26 respawns=7
+docks [ai_wrecks HEAD] finished=5/7 respots=29 respawns=5
+graveyard [ai_wrecks HEAD] finished=2/7 respots=41 respawns=29
+powerplant [ai_wrecks HEAD] finished=7/7 respots=16 respawns=24
+airport_test_03 [AI cars without the callback] finished=6/7 respots=0 respawns=41
+downtown [AI cars without the callback] finished=7/7 respots=0 respawns=6
+docks [AI cars without the callback] finished=7/7 respots=0 respawns=4
+graveyard [AI cars without the callback] finished=7/7 respots=0 respawns=3
+powerplant [AI cars without the callback] finished=7/7 respots=0 respawns=76
+
+# experiments on the working tree with temporary environment switches (not committed), each on the five tracks with Z_AIW=1 unless said otherwise
+airport_test_03 [rubber banding off, Z_RB=0, Z_AIW=1] finished=0/7 respots=47 respawns=12
+downtown [rubber banding off, Z_RB=0, Z_AIW=1] finished=7/7 respots=13 respawns=1
+docks [rubber banding off, Z_RB=0, Z_AIW=1] finished=7/7 respots=23 respawns=0
+graveyard [rubber banding off, Z_RB=0, Z_AIW=1] finished=5/7 respots=36 respawns=21
+powerplant [rubber banding off, Z_RB=0, Z_AIW=1] finished=6/7 respots=26 respawns=40
+airport_test_03 [turn speeds x0.7] finished=1/7 respots=46 respawns=15
+downtown [turn speeds x0.7] finished=7/7 respots=13 respawns=1
+docks [turn speeds x0.7] finished=5/7 respots=19 respawns=3
+graveyard [turn speeds x0.7] finished=3/7 respots=28 respawns=43
+powerplant [turn speeds x0.7] finished=6/7 respots=35 respawns=50
+airport_test_03 [turn speeds x0.5 (the 60 mph floor of 0x51fca0 stays)] finished=0/7 respots=36 respawns=17
+downtown [turn speeds x0.5 (the 60 mph floor of 0x51fca0 stays)] finished=5/7 respots=18 respawns=3
+docks [turn speeds x0.5 (the 60 mph floor of 0x51fca0 stays)] finished=7/7 respots=23 respawns=3
+graveyard [turn speeds x0.5 (the 60 mph floor of 0x51fca0 stays)] finished=3/7 respots=31 respawns=37
+powerplant [turn speeds x0.5 (the 60 mph floor of 0x51fca0 stays)] finished=5/7 respots=34 respawns=57
+airport_test_03 [line band x0 (cars held on the racing line)] finished=0/7 respots=33 respawns=17
+downtown [line band x0 (cars held on the racing line)] finished=6/7 respots=7 respawns=1
+docks [line band x0 (cars held on the racing line)] finished=6/7 respots=15 respawns=11
+graveyard [line band x0 (cars held on the racing line)] finished=5/7 respots=17 respawns=24
+powerplant [line band x0 (cars held on the racing line)] finished=6/7 respots=25 respawns=21
+airport_test_03 [line band x0.3] finished=0/7 respots=39 respawns=12
+downtown [line band x0.3] finished=7/7 respots=4 respawns=1
+docks [line band x0.3] finished=6/7 respots=11 respawns=5
+graveyard [line band x0.3] finished=3/7 respots=41 respawns=24
+powerplant [line band x0.3] finished=7/7 respots=8 respawns=25
+airport_test_03 [veh+0x1758 set on the AI cars, guard] finished=0/7 respots=0 respawns=28
+downtown [veh+0x1758 set on the AI cars, guard] finished=3/7 respots=0 respawns=16
+docks [veh+0x1758 set on the AI cars, guard] finished=3/7 respots=0 respawns=6
+graveyard [veh+0x1758 set on the AI cars, guard] finished=3/7 respots=0 respawns=49
+powerplant [veh+0x1758 set on the AI cars, guard] finished=5/7 respots=0 respawns=98
+airport_test_03 [veh+0x1758 set on the AI cars, Z_AIW=1] finished=0/7 respots=41 respawns=24
+downtown [veh+0x1758 set on the AI cars, Z_AIW=1] finished=4/7 respots=26 respawns=7
+docks [veh+0x1758 set on the AI cars, Z_AIW=1] finished=5/7 respots=29 respawns=5
+graveyard [veh+0x1758 set on the AI cars, Z_AIW=1] finished=2/7 respots=41 respawns=29
+powerplant [veh+0x1758 set on the AI cars, Z_AIW=1] finished=7/7 respots=16 respawns=24
+
+# raw probe lines
+airport_test_03 [guard 15d6f18] raw Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=18 respots=0 finished=0/7 laps=380.6,417.6,193.9/140.3,355.5,325.9,395.5,157.0/217.0
+downtown [guard 15d6f18] raw Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=11 respots=0 finished=0/7 laps=325.6,276.8,313.4,316.4,376.5,382.1,325.4
+docks [guard 15d6f18] raw Z37 docks wrecks=true pp=false exe=false fires=0 respawns=13 respots=0 finished=3/7 laps=221.1,124.3/267.4,121.2/208.3,268.1,222.9,128.5/266.8,262.1
+graveyard [guard 15d6f18] raw Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=34 respots=0 finished=2/7 laps=189.1/214.7,312.3,243.1,233.1,114.5/196.2,364.8,419.1
+powerplant [guard 15d6f18] raw Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=98 respots=0 finished=3/7 laps=180.3,222.3,198.6/216.6,154.5/242.1,200.5/201.9,229.0,246.1
+airport_test_03 [guard HEAD] raw Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=28 respots=0 finished=0/7 laps=326.4,338.2,157.5/229.4,404.4,400.3,365.8,341.5
+downtown [guard HEAD] raw Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=16 respots=0 finished=3/7 laps=316.6,152.4/130.4,312.3,143.1/225.9,149.2/237.1,184.2,150.9
+docks [guard HEAD] raw Z37 docks wrecks=true pp=false exe=false fires=0 respawns=6 respots=0 finished=3/7 laps=127.7/168.6,118.3/114.2,217.4,124.0/166.1,130.4,168.7,176.2
+graveyard [guard HEAD] raw Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=49 respots=0 finished=3/7 laps=224.6,211.8,112.8/154.3,119.8/107.6,217.8,124.3/137.5,275.4
+powerplant [guard HEAD] raw Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=98 respots=0 finished=5/7 laps=169.1,135.4/106.8,134.1/133.4,258.2,132.6/119.2,136.0/153.4,126.1/225.4
+airport_test_03 [ai_wrecks HEAD] raw Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=24 respots=41 finished=0/7 laps=409.8,352.5,134.9/210.2,337.9,325.7,368.8,340.5
+downtown [ai_wrecks HEAD] raw Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=7 respots=26 finished=4/7 laps=355.7,144.3,312.4,142.6/138.1,137.4/156.2,147.1/136.4,151.4/137.8
+docks [ai_wrecks HEAD] raw Z37 docks wrecks=true pp=false exe=false fires=0 respawns=5 respots=29 finished=5/7 laps=122.4/114.9,128.4/237.3,150.4/230.3,124.7/114.3,207.6,149.1/250.6,169.5
+graveyard [ai_wrecks HEAD] raw Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=29 respots=41 finished=2/7 laps=190.5,213.1,112.8/212.8,121.2/209.4,242.6,212.1,202.9
+powerplant [ai_wrecks HEAD] raw Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=24 respots=16 finished=7/7 laps=117.4/109.8,123.7/105.5,131.6/101.6,119.4/122.4,125.3/114.8,121.0/117.0,122.3/103.4
+airport_test_03 [AI cars without the callback] raw Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=41 respots=0 finished=6/7 laps=127.9/129.0/136.4,148.2/128.6/120.1,124.9/133.1/131.6,165.5/122.0,142.3/123.8/121.8,144.0/125.3/122.5,149.6/122.9/126.3
+downtown [AI cars without the callback] raw Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=6 respots=0 finished=7/7 laps=134.9/130.0,143.1/130.8,144.9/131.6,146.5/131.6,158.7/129.8,140.1/128.9,166.5/141.4
+docks [AI cars without the callback] raw Z37 docks wrecks=true pp=false exe=false fires=0 respawns=4 respots=0 finished=7/7 laps=117.1/112.5,119.1/128.8,120.8/113.5,123.0/113.2,124.9/115.6,130.0/112.8,142.4/112.8
+graveyard [AI cars without the callback] raw Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=3 respots=0 finished=7/7 laps=112.2/108.1,119.0/108.3,114.0/108.1,120.6/108.4,117.4/108.2,122.4/108.4,115.8/108.2
+powerplant [AI cars without the callback] raw Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=76 respots=0 finished=7/7 laps=126.0/111.6,124.0/119.9,130.8/117.8,129.5/125.7,129.5/117.8,124.9/121.0,127.5/144.2
