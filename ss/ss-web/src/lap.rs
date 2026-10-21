@@ -153,7 +153,7 @@ static HUD_MAX: AtomicU32 = AtomicU32::new(720);
 
 fn hud_size((w, h): (u32, u32)) -> (u32, u32) {
     let m = HUD_MAX.load(Ordering::Relaxed);
-    if h <= m { (w, h) } else { ((w as f32 * m as f32 / h as f32).round() as u32, m) }
+    if h <= m { (w, h) } else { ((((w as f32 * m as f32 / h as f32) as u32 + 15) / 16 * 16).min(w), m) }
 }
 
 /// Page options of a race as `key=value&...`: `flying=1` (docs/41 section 10), `intro=1`, `laps=N`, `ai=N` opponents, `car=<id>`, `drive=1` the AI also drives the player's car.
