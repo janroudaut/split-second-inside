@@ -112,6 +112,46 @@
     return svg;
   };
 
+  // the original mind map: the page in the middle, its subjects around it, the two pages that discuss each one most beyond
+  const radial = (here, list, caption, W) => {
+    const H = Math.round(Math.max(380, Math.min(W * 0.62, innerHeight * 0.85))), cx = W / 2, cy = H / 2, n = list.length, small = W < 560;
+    const tw = (t, badge) => Math.max(54, t.length * 6.6 + 18 + (badge ? 22 : 0));
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "rb-map", role: "img", "aria-label": `Mind map: ${n} subjects of this page and where they are discussed`, style: `height:${H}px` });
+    const edges = sv("g", { class: "rb-edges" }), nodes = sv("g");
+    svg.append(edges, nodes);
+    const box = (x, y, text, cls, badge = "") => {
+      const h = cls === "c" ? 40 : 28, w = tw(text, badge), bw = badge.length * 6.6 + 12;
+      x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 6 - bw / 2, x)); y = Math.max(h / 2 + 4, Math.min(H - h / 2 - 4, y));
+      const g = sv("g", { class: "rb-n rb-" + cls, transform: `translate(${x - w / 2},${y - h / 2})` }, sv("rect", { width: w, height: h, rx: 3 }), sv("text", { x: (w - (badge ? 8 : 0)) / 2, y: h / 2 + 4, "text-anchor": "middle" }, text));
+      if (badge) g.append(sv("g", { class: "rb-badge", transform: `translate(${w - bw / 2},${h / 2 - 9})` }, sv("rect", { width: bw, height: 18, rx: 9 }), sv("text", { x: bw / 2, y: 13, "text-anchor": "middle" }, badge)));
+      return { g, x, y };
+    };
+    const c = box(cx, cy, cut(here, small ? 18 : 26), "c");
+    list.forEach((s, i) => {
+      const a = -Math.PI / 2 + (i / n) * 2 * Math.PI, col = PAL[i % PAL.length], dx = Math.cos(a), dy = Math.sin(a);
+      const branch = sv("g", { class: "rb-branch", style: `--c:${col}` });
+      edges.append(branch);
+      const sub = box(cx + dx * W * 0.24, cy + dy * H * 0.28, s.t, "s");
+      sub.g.style.setProperty("--c", col); sub.g.setAttribute("tabindex", 0); sub.g.setAttribute("role", "button");
+      branch.append(sv("path", { d: `M${cx},${cy} Q${(cx + sub.x) / 2},${(cy + sub.y) / 2 - 10} ${sub.x},${sub.y}` }));
+      const show = () => { svg.querySelectorAll(".rb-branch,.rb-n").forEach(x => x.classList.remove("on")); branch.classList.add("on"); sub.g.classList.add("on"); describe(caption, s); };
+      sub.g.addEventListener("pointerenter", show); sub.g.addEventListener("focus", show); tipOn(sub.g, s);
+      nodes.append(sub.g);
+      s.r.slice(0, 2).forEach((r, j) => {
+        const side = j ? 1 : -1, t = cut(r.title, small ? 18 : 26), pw = tw(t, 1), sw = tw(s.t), vertical = Math.abs(dy) > 0.6;
+        const p = vertical ? box(sub.x + side * (pw / 2 + 6), sub.y + Math.sign(dy) * 62, t, "p", String(r.n)) : box(sub.x + Math.sign(dx) * (sw / 2 + pw / 2 + 24), sub.y + side * 24, t, "p", String(r.n));
+        branch.append(sv("path", { d: `M${sub.x},${sub.y} L${p.x},${p.y}` }));
+        const link = sv("a", { href: route(r.to), class: "rb-link" }, p.g);
+        link.style.setProperty("--c", col);
+        link.addEventListener("pointerenter", show); tipOn(link, s, r);
+        link.addEventListener("click", e => { e.preventDefault(); showTip(link, s, r, true); });
+        nodes.append(link);
+      });
+    });
+    nodes.append(c.g);
+    return svg;
+  };
+
   const chapNo = to => { const m = /(?:^|\/)(\d+)([a-z]?)-/.exec(to); return m ? +m[1] + (m[2] ? (m[2].charCodeAt(0) - 96) / 10 : 0) : null; };
   const chapters = (here, file, list, caption, W) => {
     const PAD = 14, LAB = Math.min(170, W * 0.3), ROW = 40, top = 30, H = top + PAD + list.length * ROW + 8, MAXC = 52;
@@ -150,16 +190,17 @@
     const here = h1 ? (h1.textContent || "").replace(/^\s*\d+[a-z]?\s*[—:-]\s*/, "").split(":")[0].trim() : "this page";
     const box = el("aside", "rabbit");
     const head = el("div", "rb-head");
-    const mapBtn = el("button", "rb-tab on", "Map"), chapBtn = el("button", "rb-tab", "Chrono"), listBtn = el("button", "rb-tab", "List");
-    mapBtn.type = chapBtn.type = listBtn.type = "button";
+    const mapBtn = el("button", "rb-tab on", "Tree"), radBtn = el("button", "rb-tab", "Mind map"), chapBtn = el("button", "rb-tab", "Chrono"), listBtn = el("button", "rb-tab", "List");
+    mapBtn.type = radBtn.type = chapBtn.type = listBtn.type = "button";
     head.append(el("h4", "", "🐰 Down the rabbit hole"), el("span", "rb-lead", "The subjects this page touches, and where each is discussed most."), el("span", "rb-tabs", ""));
-    head.lastChild.append(mapBtn, chapBtn, listBtn);
+    head.lastChild.append(mapBtn, radBtn, chapBtn, listBtn);
     const caption = el("p", "rb-cap", "Hover a subject for its meaning, click a page to go there.");
     const body = el("div", "rb-body");
     let mode = "map";
     const width = () => Math.max(300, Math.round(body.clientWidth || 800));
     const opened = new Set() /* subjects folded back to two pages */, toggle = i => { opened.has(i) ? opened.delete(i) : opened.add(i); drawMap(); };
     const drawMap = () => { mode = "map"; body.replaceChildren(map(here, list, caption, width(), opened, toggle), caption); };
+    const drawRad = () => { mode = "rad"; body.replaceChildren(radial(here, list, caption, width()), caption); };
     const drawChap = () => { mode = "chap"; body.replaceChildren(chapters(here, file, list, caption, width()), caption); };
     const drawList = () => {
       const ul = el("ul", "rb-list");
@@ -172,10 +213,10 @@
       }
       body.replaceChildren(ul);
     };
-    const tab = (b, f) => () => { for (const t of [mapBtn, chapBtn, listBtn]) t.classList.toggle("on", t === b); mode = b === listBtn ? "list" : mode; f(); };
-    mapBtn.onclick = tab(mapBtn, drawMap); chapBtn.onclick = tab(chapBtn, drawChap); listBtn.onclick = tab(listBtn, drawList);
+    const tab = (b, f) => () => { for (const t of [mapBtn, radBtn, chapBtn, listBtn]) t.classList.toggle("on", t === b); mode = b === listBtn ? "list" : mode; f(); };
+    mapBtn.onclick = tab(mapBtn, drawMap); radBtn.onclick = tab(radBtn, drawRad); chapBtn.onclick = tab(chapBtn, drawChap); listBtn.onclick = tab(listBtn, drawList);
     let lastW = 0;
-    new ResizeObserver(() => { const w = width(); if (Math.abs(w - lastW) < 24 || !box.isConnected) return; lastW = w; if (mode === "map") drawMap(); else if (mode === "chap") drawChap(); }).observe(body);
+    new ResizeObserver(() => { const w = width(); if (Math.abs(w - lastW) < 24 || !box.isConnected) return; lastW = w; radBtn.hidden = w < 560; if (w < 560 && mode === "rad") { mapBtn.click(); return; } if (mode === "map") drawMap(); else if (mode === "rad") drawRad(); else if (mode === "chap") drawChap(); }).observe(body);
     const rnd = el("button", "rb-random", "🐰 Surprise me"); rnd.type = "button";
     rnd.onclick = () => { const keys = Object.keys(data.byPage); location.hash = "#/" + keys[Math.floor(Math.random() * keys.length)].replace(/\.md$/, ""); };
     box.append(head, body, rnd);
