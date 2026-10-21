@@ -91,14 +91,16 @@ The corpus is the 12,361 entries with the `r0108` magic: the 12,346 files of `do
 | stream: internal / external / none (A) | 7,150 / 4,220 / 26 | — | 7,139 / 4,220 / 26 |
 | external `.static` streams: `.bin` by the name rule, header, size | 4,165 / 4,165 / 4,165 | — | 4,165 |
 | external streams of resident (same archive) | 55 / 55 | — | 55 |
-| meshes decoded, inside their node box (A, internal + `.static` external) | 298,477, 297,222 | — | 298,400, 297,145 |
-| union of the meshes against the header box (< 0.5% + 0.1) | 11,032 of 11,276 | — | 11,021 of 11,265 |
-| B: draws / meshes | 6,067 / 6,066 | — | 6,035 / 6,034 |
+| meshes decoded, inside their node box (A, internal + `.static` external) | 298,503, 297,248 | — | 298,426, 297,171 |
+| union of the meshes against the header box (< 0.5% + 0.1) | 11,035 of 11,276 | — | 11,024 of 11,265 |
+| B: draws / meshes | 6,067 / 6,067 | — | 6,035 / 6,035 |
 | B: groups, `16/8/8 · c · m` sizes and contiguity | 1,907 / 1,907 | — | 1,899 |
 | B: rows, positions equal to the buffer (float16 rounding) | 3,485,087, 376 differ | — | 3,473,222, 376 differ |
 | B: bone indices integer, weights in [0,1] summing to 1 or 0 | all rows | — | all rows |
 
 Every difference with the last column is the 15 odd files: the Python check adds exactly 77 A nodes/draws/meshes and 32 B draws/meshes on them (`check_assets_crate.py`).
+
+**The 32-bit index bit (V29, A38 [obs]).** Bit 1 of a draw's offset marks 32-bit indices: 87 draws, all above 65,535 indices, and no 16-bit draw has it. Both decoders read it (`Draw::wide` in `ss-assets/src/model.rs`, `tools/formats/r0108.py`), so the figures above are the post-V29 ones for the Rust crate (`ss-assets/tests/models.rs`: 298,503 A meshes of which 297,248 inside their box, 6,067 B draws and meshes, 11,035 models within the header box, 64 wide meshes bound to a node, none a fan to vertex 0) and for the Python column (298,426, 297,171, 6,035 / 6,035, 11,024 of 11,265). Before V29 the columns read 298,477 / 297,222 / 11,032 / 6,066 (Rust) and 298,400 / 297,145 / 11,021 / 6,034 (Python), 26 A and 1 B meshes fewer; the A38 run of the Rust test (164 s, release) reproduces the Rust figures above.
 
 ## 5. Textures: six DDS shapes, one container that does store names
 
