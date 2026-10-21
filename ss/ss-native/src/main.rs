@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-#[cfg(all(windows, feature = "audio"))]
+#[cfg(feature = "audio")]
 mod audio;
 mod pads;
 mod sandbox;
@@ -48,7 +48,7 @@ struct Game {
     view: u32,
     /// Ticks since the race was built, the clock of `--script` in the window.
     ticks: u64,
-    #[cfg(all(windows, feature = "audio"))]
+    #[cfg(feature = "audio")]
     audio: Option<audio::NativeAudio>,
 }
 
@@ -76,7 +76,7 @@ struct Host {
     /// Front-end menus (`--menu`) until a race is picked.
     menu: Option<ss_sandbox::menu::MenuLayer>,
     /// The sounds of the menu keys (`--menu`): the event bank only, no level.
-    #[cfg(all(windows, feature = "audio"))]
+    #[cfg(feature = "audio")]
     menu_audio: Option<audio::NativeAudio>,
     /// `resident.ark`, kept open for the 3D layers of the menu.
     resident: Option<crate::sandbox::FileArk>,
@@ -139,7 +139,7 @@ impl DisplayHost for Host {
                 }
             }
             m.menu.update(f64::from(ticks) / 60.0);
-            #[cfg(all(windows, feature = "audio"))]
+            #[cfg(feature = "audio")]
             {
                 let sounds = m.menu.take_sounds();
                 if let Some(a) = &mut self.menu_audio {
@@ -158,7 +158,7 @@ impl DisplayHost for Host {
                 match load_game(&self.sandbox, &self.renderer, &options) {
                     Ok(g) => {
                         self.game = Some(g);
-                        #[cfg(all(windows, feature = "audio"))]
+                        #[cfg(feature = "audio")]
                         {
                             self.menu_audio = None;
                         }
@@ -185,11 +185,11 @@ impl DisplayHost for Host {
                 g.ticks += 1;
                 g.session.tick_with(&c, b);
                 let sounds = g.session.sim.take_sounds();
-                #[cfg(all(windows, feature = "audio"))]
+                #[cfg(feature = "audio")]
                 if let Some(a) = &mut g.audio {
                     sounds.into_iter().for_each(|p| a.play_event(p));
                 }
-                #[cfg(not(all(windows, feature = "audio")))]
+                #[cfg(not(feature = "audio"))]
                 drop(sounds);
                 if let Some(ctx) = self.career.as_mut().filter(|c| c.done_at.is_none()) {
                     if let (Some(o), Some(r)) = (g.session.sim.outcome(), &self.resident) {
@@ -207,7 +207,7 @@ impl DisplayHost for Host {
                     let racers = ss_sandbox::powerplay::Layer::racers(&g.session.sim, ss_sandbox::powerplay::Layer::player_vehicle(t));
                     l.tick(self.renderer.queue(), &mut g.session.sim.level.world, &racers, &[]);
                 }
-                #[cfg(all(windows, feature = "audio"))]
+                #[cfg(feature = "audio")]
                 if let Some(a) = &mut g.audio {
                     a.tick(&g.session, g.session.sim.last_drive.throttle, g.visual.powerplay.as_mut().map(|l| std::mem::take(&mut l.audio)).unwrap_or_default());
                 }
@@ -307,7 +307,7 @@ fn load_game(sb: &sandbox::Args, renderer: &Renderer, options: &ss_sandbox::Opti
         }
         visual.powerplay = Some(layer);
     }
-    #[cfg(all(windows, feature = "audio"))]
+    #[cfg(feature = "audio")]
     let audio = sb.game_dir().ok().and_then(|d| {
         let names = audio::pp_names(visual.powerplay.as_ref());
         let mut events = ss_sandbox::audio::event_bank(a.resident);
@@ -328,7 +328,7 @@ fn load_game(sb: &sandbox::Args, renderer: &Renderer, options: &ss_sandbox::Opti
                 au
             })
     });
-    #[cfg(all(windows, feature = "audio"))]
+    #[cfg(feature = "audio")]
     if let Some(au) = &audio {
         for l in &au.notes {
             println!("{l}");
@@ -336,7 +336,7 @@ fn load_game(sb: &sandbox::Args, renderer: &Renderer, options: &ss_sandbox::Opti
     }
     let lang = ss_frontend::screens::Language::from_lang(std::env::var("SS_LANG").ok().and_then(|v| v.parse().ok()).unwrap_or(1));
     let hud = ss_sandbox::hud::HudLayer::for_loop(renderer.device(), renderer.format(), a.resident, options.game_mode.as_deref(), lang);
-    Ok(Game { session, visual, letterbox: ss_sandbox::letterbox::Letterbox::new(renderer.device(), renderer.format()), hud, view: sb.view.unwrap_or(0), ticks: 0, #[cfg(all(windows, feature = "audio"))] audio })
+    Ok(Game { session, visual, letterbox: ss_sandbox::letterbox::Letterbox::new(renderer.device(), renderer.format()), hud, view: sb.view.unwrap_or(0), ticks: 0, #[cfg(feature = "audio")] audio })
 }
 
 /// The settings file: `SS_CONFIG` or the user's config folder (`ss_settings::storage`); never the original game's folders.
@@ -506,9 +506,9 @@ impl ApplicationHandler for App {
             Default::default()
         });
         let router = std::mem::replace(&mut self.router, pads::PadRouter::new(Default::default()));
-        #[cfg(all(windows, feature = "audio"))]
+        #[cfg(feature = "audio")]
         let menu_audio = if menu.is_some() { self.sandbox.game_dir().ok().and_then(|d| self.sandbox.resident().ok().and_then(|r| audio::NativeAudio::open(&d, "downtown", 1, None, Some(ss_sandbox::audio::event_bank(&r)), &[]).map_err(|e| eprintln!("no menu sound: {e}")).ok())).map(|mut a| { a.menu_only(); a }) } else { None };
-        self.host = Some(Host { game, menu, #[cfg(all(windows, feature = "audio"))] menu_audio, resident: resident_ark, frame_at: Instant::now(), career: None, router, env, sandbox: self.sandbox.clone(), renderer, gilrs, input, state: InputState::default(), ticks: 0, pad_debug: self.sandbox.pad_debug.then(Instant::now), menu_keys, script: self.sandbox.script.as_deref().and_then(|t| ss_sandbox::replay::Script::parse(t).map_err(|e| eprintln!("{e}")).ok()) });
+        self.host = Some(Host { game, menu, #[cfg(feature = "audio")] menu_audio, resident: resident_ark, frame_at: Instant::now(), career: None, router, env, sandbox: self.sandbox.clone(), renderer, gilrs, input, state: InputState::default(), ticks: 0, pad_debug: self.sandbox.pad_debug.then(Instant::now), menu_keys, script: self.sandbox.script.as_deref().and_then(|t| ss_sandbox::replay::Script::parse(t).map_err(|e| eprintln!("{e}")).ok()) });
         self.t0 = Instant::now();
         window.request_redraw();
         self.window = Some(window);
@@ -652,7 +652,7 @@ fn main() {
     for w in warnings {
         eprintln!("settings: {w}");
     }
-    #[cfg(all(windows, feature = "audio"))]
+    #[cfg(feature = "audio")]
     audio::LIMITER.store(sandbox.audio_limiter || stored.audio_limiter, std::sync::atomic::Ordering::Relaxed);
     let setting = setting.unwrap_or(stored.display.rate);
     let pref = if pref == Pref::Auto { stored.display.adapter.clone() } else { pref };

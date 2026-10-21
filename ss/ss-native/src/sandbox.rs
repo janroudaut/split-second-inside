@@ -245,9 +245,9 @@ impl Args {
 /// Runs the headless modes; `None` when the arguments ask for the window.
 pub fn headless(args: &Args, pref: &Pref) -> Option<Result<(), String>> {
     if let Some(secs) = args.audio_test {
-        #[cfg(all(windows, feature = "audio"))]
+        #[cfg(feature = "audio")]
         return Some(args.game_dir().and_then(|d| crate::audio::self_test(&d, args.level.as_deref().unwrap_or("downtown"), secs)));
-        #[cfg(not(all(windows, feature = "audio")))]
+        #[cfg(not(feature = "audio"))]
         return Some(Err(format!("--audio-test {secs}: built without the audio feature on Windows")));
     }
     if let Some(path) = &args.replay {

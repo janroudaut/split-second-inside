@@ -23,13 +23,13 @@ Nothing to install, and the build that is updated most often.
 | Platform | Download | Notes |
 |---|---|---|
 | Windows x86-64 | <a href="../native/ss-native-win64.zip" target="_self">ss-native-win64.zip</a> (8 MB) | Vulkan or DirectX 12; sound; XInput and DirectInput pads. The recommended native build. |
-| Linux amd64 | <a href="../native/ss-native-linux-amd64.tgz" target="_self">ss-native-linux-amd64.tgz</a> (6 MB) | Vulkan or OpenGL ES; X11 or Wayland; **no sound yet**. glibc 2.31 or newer. |
+| Linux amd64 | <a href="../native/ss-native-linux-amd64.tgz" target="_self">ss-native-linux-amd64.tgz</a> (6 MB) | Vulkan or OpenGL ES; X11 or Wayland; sound through ALSA (**not heard on a real machine yet**). glibc 2.31 or newer; needs `libasound` and `libudev`. |
 | Linux arm64 (Raspberry Pi 4 and 5, 64-bit OS) | <a href="../native/ss-native-linux-arm64.tgz" target="_self">ss-native-linux-arm64.tgz</a> (5 MB) | Same as Linux amd64; **untested on a real Pi**, expect it to be slow. |
 | macOS | not available | Needs a Mac to build; planned (see the [roadmap](roadmap.md)). |
 
 **Run it.** Copy the executable into the game folder, **next to the `data` folder** (Windows example: `C:\Program Files (x86)\Disney Interactive Studios\Split Second\`), or pass `--game-dir "<path>"`; the game files are only read. Start it for the front-end menu, or with `--level downtown` (others: `docks`, `airport_test_03`, `powerplant`, `graveyard`). On Linux, `chmod +x ss-native` first. Keys: arrows or WASD, Space, R to rewind, T to respawn.
 
-**What they are.** The same Rust port with the simulation, the cameras, the HUD, the AI drivers and (on Windows) the audio described in the notes ([39](39-first-lap.md), [42](42-audio.md), [44](44-ai-drivers.md), [46](46-powerplays.md)).
+**What they are.** The same Rust port with the simulation, the cameras, the HUD, the AI drivers and the audio described in the notes ([39](39-first-lap.md), [42](42-audio.md), [44](44-ai-drivers.md), [46](46-powerplays.md)).
 
 **Caveats.**
 - **Test builds, not a game release**: the notes list what is not reproduced yet, and the picture is an approximation of the original's lighting ([40](40-lighting.md)).

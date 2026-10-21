@@ -1,4 +1,4 @@
-//! Sound of the first-lap slice on the default output device (WASAPI through `cpal`), feature `audio`, Windows only (docs/42 section 5).
+//! Sound of the first-lap slice on the default output device (WASAPI, ALSA or CoreAudio through `cpal`), feature `audio` (docs/42 section 5).
 //! Recordings come from the install's banks where they exist; everything else is a tagged synthesised stand-in (`SoundSet::report`).
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use ss_audio::backend::{AudioBackend, RenderFn};

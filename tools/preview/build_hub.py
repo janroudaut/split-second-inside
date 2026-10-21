@@ -919,7 +919,7 @@ def write_hub(groups, teasers):
     papers = papers_meta(teasers)
     play_section = ('<h2>Try the port <span class="hlinks"><a class="all" href="docs/#/play">notes and caveats →</a><a class="all" href="docs/#/viz">all visualizations →</a></span></h2><div class="archive playcards">'
                     '<a class="feat" href="play/"><b>In the browser (WebAssembly, alpha)</b><small>Nothing to install. Needs Chrome or Edge 113+ and the game\'s data folder; loads in about 20 s on a fast machine, slower than native, may look brighter. Nothing is uploaded.</small></a>'
-                    '<div class="nat"><b>Native builds</b><small>Test builds that read your copy of the game; unsigned, with a local test log (opt-out).</small>'
+                    '<div class="nat"><b>Native builds</b><small>Test builds that read your copy of the game; unsigned, with a local test log (opt-out). Linux sound is new and untested on real hardware.</small>'
                     '<span><a href="native/ss-native-win64.zip">Windows</a><a href="native/ss-native-linux-amd64.tgz">Linux amd64</a><a href="native/ss-native-linux-arm64.tgz">Raspberry Pi (arm64)</a></span></div></div>')
     trivia = load_trivia()
     duo = ""
