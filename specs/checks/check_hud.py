@@ -71,7 +71,7 @@ if la.present() and os.path.exists(os.path.join(ROOT, "out/resident/ui/hud/dials
                 k, _, v = kv.partition("="); fig[k] = v
     check("no missing glyph: both HUD fonts resolve through gfxfontlib", fig.get("hud.missing_glyphs") == "0", fig.get("hud.missing_glyphs"))
     check("infobar draws 14 non-empty texts and 11 filtered (glow) nodes", fig.get("hud.info_texts") == "14" and fig.get("hud.filtered_nodes") == "11", fig)
-    check("bitmap fills skipped: 56 infobar frame, 50 power ring", fig.get("hud.bitmap_fills") == "56" and fig.get("hud.power_bitmap_fills") == "50", fig)
+    check("bitmap fills skipped: 20 in the zero-power race HUD (infobar frame, ring unfed since T36), 42 in the power ring at 100 / 60 / 0", fig.get("hud.bitmap_fills") == "20" and fig.get("hud.power_bitmap_fills") == "42", fig)
     check("bright core of the position block x 968..1029, y 1236..1284 (original: 973..1029, 1236..1283)", [fig.get(k) for k in ("hud.core_x0", "hud.core_x1", "hud.core_y0", "hud.core_y1")] == ["968", "1029", "1236", "1284"], fig)
 else:
     print("SKIP game data absent (Rust figures)")

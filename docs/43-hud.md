@@ -56,7 +56,7 @@ flowchart LR
 - **Text**: `DefineEditText` laid out with `DefineFont3` advances (em 20480 units), alignment, wrap, gutter 2 px; HTML tags are stripped by the VM.
 - **Filters**: glow, drop shadow and blur (box blur, passes) on a private canvas; a filtered ancestor applies to each of its leaves **[inf]**. Glow `0xff0c00` blur 10 strength 2 passes 2 is what makes the red `8`.
 - **Blend modes [obs]**: the shipped HUD movies use Normal (1) and Add (8) and one Screen (4); the 15 rows of docs/35 §9 map to three layers: Multiply to `mul`, Add / Subtract to `add`, the rest to `over`, with Screen, Difference, Invert, Overlay and HardLight drawn as Normal exactly as the exe's table does. Lighten, Darken, Alpha and Erase are approximated as Normal **[inf]** (no shipped movie uses them).
-- **Bitmaps [obs, corrected]**: see the update below; the first finding read: `hud.textures` holds 1 x 1 stubs; its second half of entries has the real sizes (256 x 128 DXT5 ...) but the pixel data is in no extracted `.bin` (the 87 resident DDS files and the 3,025 `.bin` files were searched by size and by name hashes; the entry hash is not `h*31` of any name tried). `Options::bitmap_placeholder` draws a flat tint for layout checks; by default bitmap fills are left undrawn. 56 bitmap fills are skipped in the infobar frame, 50 in the power ring.
+- **Bitmaps [obs, corrected]**: see the update below; the first finding read: `hud.textures` holds 1 x 1 stubs; its second half of entries has the real sizes (256 x 128 DXT5 ...) but the pixel data is in no extracted `.bin` (the 87 resident DDS files and the 3,025 `.bin` files were searched by size and by name hashes; the entry hash is not `h*31` of any name tried). `Options::bitmap_placeholder` draws a flat tint for layout checks; by default bitmap fills are left undrawn. 56 bitmap fills are skipped in the infobar frame, 50 in the power ring. (Since T36 the ring is not fed at power 0, so the render of the zero-power race HUD skips 20 fills in all and the ring test at power 100 / 60 / 0 skips 42.)
 - **Overlay pass**: `ss-render/overlay.rs` uploads the two layers as RGBA8 textures and draws two fullscreen triangles; blend states follow the exe's Normal and Add rows. The canvas is rasterised on the CPU at the target size every frame (ceiling: at 2560 x 1600 this is a full-canvas pass; a dirty rectangle is the upgrade).
 
 ## 5. Placement: the infobar is a 3D quad in the original and a fitted rectangle here
@@ -96,12 +96,12 @@ The menus use the same format (`ui/frontend/flash/*.gfx`, 33 movies, plus the ty
 
 | Layout | Lit pixels | Cyan (arc) | Top-centre band (overlay) | Lower half (infobar) |
 |---|---|---|---|---|
-| Plain race, 6 s of racing | 12,997 | 3,934 | 0 | 12,248 |
-| Elimination, 20 s | 17,911 | 3,832 | 7,187 | 10,071 |
+| Plain race, 6 s of racing | 6,636 | 179 | 0 | 5,887 |
+| Elimination, 20 s | 11,550 | 77 | 7,187 | 3,710 |
 | Time Trial, 6 s | 10,180 | 75 | 0 | 10,180 |
-| Survival, 12 s | 10,831 | 64 | 7,229 | 3,602 |
+| Survival, 12 s | 12,795 | 64 | 7,219 | 5,576 |
 
-The residual cyan of the two layouts without a power bar is text and glow, not the arc. A free-drive sim feeds nothing. Locked by `specs/checks/check_c34_hud_loops.py`.
+The residual cyan of the layouts without a power bar is text and glow, not the arc. Since T36 (docs/38) the power ring is no longer fed at power 0, so the autopilot, which charges nothing in these runs, leaves the ring dark in every layout: the cyan counts fell from about 3,900 (the ring lit at zero) to 77 and 179, and only the plain race still stands apart (179 against at most 77); the earlier figures (12,997 / 3,934 / 12,248 and 17,911 / 3,832 / 10,071 for the race and Elimination, 10,831 / 7,229 / 3,602 for Survival) are those of the lit ring and of the previous feed. A free-drive sim feeds nothing. Locked by `specs/checks/check_c34_hud_loops.py`.
 
 **Open [?].** Update (V35): the HUD was drawn in a native window and in a browser for every mode, see docs/45 section 13 (the pass costs about 25 ms per frame below 30 fps). Until then nothing was drawn in a window (headless rule): the surface path (`Overlay` over the swap chain, format and alpha) is the offscreen one, but a real window and the web canvas are unseen. The per-frame canvas is a full-size CPU pass (a dirty rectangle is the upgrade). The web HUD language follows no page setting.
 

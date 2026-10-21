@@ -16,7 +16,7 @@ const SIZE: (u32, u32) = (1280, 720);
 #[derive(Debug, Default)]
 struct Shot {
     lit: usize,
-    /// Cyan pixels: the power-bar arc.
+    /// Cyan pixels: the power-bar arc once charged; at power 0 the ring is dark and only the plain race keeps some.
     cyan: usize,
     /// Lit pixels in the top-centre band where the race-ends overlay sits.
     top: usize,
@@ -85,10 +85,10 @@ fn each_mode_layout_draws_its_elements_from_the_live_sim() {
     for (n, s) in [("race", &race), ("elimination", &elim), ("timetrial", &tt), ("survival", &sv)] {
         println!("FIG hud_loops.{n}=lit {} cyan {} top {} bar {}", s.lit, s.cyan, s.top, s.bar);
     }
-    assert!(race.lit > 5_000 && race.cyan > 1_000 && race.top == 0, "plain race: infobar and power arc, no overlay: {race:?}");
-    assert!(elim.top > 2_000 && elim.cyan > 1_000, "Elimination: countdown overlay at the top centre, power bar on");
-    assert!(tt.bar > 5_000 && tt.cyan < 300 && tt.top == 0, "Time Trial: target time and timer, power bar off");
-    assert!(sv.top > 2_000 && sv.cyan < 300 && sv.lit > 5_000, "Survival: countdown overlay and score, power bar off");
+    assert!(race.lit > 5_000 && race.cyan > 120 && race.top == 0, "plain race: infobar, no overlay, cyan above the power-less modes: {race:?}");
+    assert!(elim.top > 2_000, "Elimination: countdown overlay at the top centre");
+    assert!(tt.bar > 5_000 && tt.cyan < 120 && tt.top == 0, "Time Trial: target time and timer, power bar off");
+    assert!(sv.top > 2_000 && sv.cyan < 120 && sv.lit > 5_000, "Survival: countdown overlay and score, power bar off");
     assert!(race.px != tt.px && tt.px != sv.px && race.px != elim.px, "the layouts differ");
 
     let free = Options { race: false, ..base };
