@@ -190,7 +190,8 @@
     const here = h1 ? (h1.textContent || "").replace(/^\s*\d+[a-z]?\s*[—:-]\s*/, "").split(":")[0].trim() : "this page";
     const box = el("aside", "rabbit");
     const head = el("div", "rb-head");
-    const mapBtn = el("button", "rb-tab", "Tree"), radBtn = el("button", "rb-tab", "Mind map"), chapBtn = el("button", "rb-tab", "Timeline"), listBtn = el("button", "rb-tab", "List");
+    const mapBtn = el("button", "rb-tab", "Paths"), radBtn = el("button", "rb-tab", "Overview"), chapBtn = el("button", "rb-tab", "By chapter"), listBtn = el("button", "rb-tab", "List");
+    mapBtn.title = "Columns: this page, its subjects, then the pages that discuss each one (fold or unfold the extra pages)"; radBtn.title = "This page in the middle, its subjects around it, the two best pages for each"; chapBtn.title = "The same subjects laid along the chapter numbers: where in the story each one appears"; listBtn.title = "Plain text, one subject per line";
     mapBtn.type = radBtn.type = chapBtn.type = listBtn.type = "button";
     head.append(el("h4", "", "🐰 Down the rabbit hole"), el("span", "rb-lead", "The subjects this page touches, and where each is discussed most."), el("span", "rb-tabs", ""));
     head.lastChild.append(radBtn, mapBtn, chapBtn, listBtn);
