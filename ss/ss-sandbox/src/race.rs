@@ -227,6 +227,13 @@ impl Race {
         self.last_side = None;
     }
 
+    /// The car was put `s` metres along the lap, beyond the window of the node search.
+    pub fn reseed(&mut self, track: &Track, s: f32) {
+        self.teleported();
+        self.progress = s.rem_euclid(track.circuit);
+        self.tracked = true;
+    }
+
     /// One tick with the car origin at `p`.
     pub fn update(&mut self, track: &Track, p: [f32; 3]) {
         if self.phase == Phase::Countdown && self.pre > 0 {

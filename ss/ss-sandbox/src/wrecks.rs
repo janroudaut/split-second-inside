@@ -6,6 +6,7 @@ use ss_ai::lane::Lane;
 use ss_ai::Curve;
 use ss_ai::respot::{self, Pick, Probe};
 use ss_driving::car::{frame_from_forward_up, Car};
+use ss_driving::chassis_feed::Materials;
 use ss_driving::crash_params::CrashText;
 use ss_modes::wreck::{arrival, camera, near_player, rider, AiGate, AiGateConfig, AiGateIn, ForcedConfig, ForcedIn, Frame, Mover, Other, Rider, RiderIn, Viewer, Wreck, WreckTimes};
 use ss_physics::{filter, v3, BodyId, World, V3};
@@ -132,7 +133,7 @@ impl Wrecks {
     }
 
     /// Starts the crash machine and the chassis listener of the human's car and of every AI car, once each.
-    pub fn attach(&mut self, car: &mut Car, world: &mut World, ai: Option<&mut Ai>) {
+    pub fn attach(&mut self, car: &mut Car, world: &mut World, ai: Option<&mut Ai>, materials: &Materials) {
         let mut cars: Vec<&mut Car> = Vec::new();
         if !self.attached {
             car.enable_crash(self.crash.clone());
@@ -148,7 +149,7 @@ impl Wrecks {
             cars.push(&mut c.car);
         }
         if !cars.is_empty() {
-            Car::enable_contacts_for(&mut cars, world);
+            Car::enable_contacts_for(&mut cars, world, materials);
         }
     }
 

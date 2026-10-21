@@ -61,7 +61,7 @@ fn a_car_hits_a_wall_the_crash_motion_runs_and_the_respawn_reset_returns_it() {
     let mut w = world();
     let mut car = Car::spawn(&mut w, d.spec, v3(0.0, 0.9, 0.0), Quat::IDENTITY);
     car.enable_crash(Arc::new(cfg));
-    car.enable_contacts(&mut w);
+    car.enable_contacts(&mut w, &Default::default());
     let mut rng = Lcg::AT_START;
     let (go, brake, idle) = (Controls { throttle: 1.0, ..Default::default() }, Controls { brake: 1.0, ..Default::default() }, Controls::default());
     let normal = ss_vehicle::sim::NORMAL_STATE;
@@ -116,7 +116,7 @@ fn a_slow_touch_goes_through_the_filter_the_response_and_the_reaction() {
     w.add_body(BodyDesc::fixed(Shape::cuboid(150.0, 3.0, 1.0), Tf::at(v3(0.0, 3.0, 12.0))).layer(info(LAYER_ENVIRONMENT, 0)));
     let mut car = Car::spawn(&mut w, d.spec, v3(0.0, 0.9, 0.0), Quat::IDENTITY);
     car.enable_crash(Arc::new(cfg));
-    car.enable_contacts(&mut w);
+    car.enable_contacts(&mut w, &Default::default());
     let mut rng = Lcg::AT_START;
     let (go, idle) = (Controls { throttle: 0.25, ..Default::default() }, Controls::default());
     let (mut touched, mut peak, mut after_touch_vz, mut max_counter) = (None, 0.0f32, f32::MAX, 0);
@@ -153,7 +153,7 @@ fn cars_enabled_together_all_keep_their_contact_callbacks() {
     for c in cars.iter_mut() {
         c.enable_crash(cfg.clone());
     }
-    Car::enable_contacts_for(&mut cars.iter_mut().collect::<Vec<_>>(), &mut w);
+    Car::enable_contacts_for(&mut cars.iter_mut().collect::<Vec<_>>(), &mut w, &Default::default());
     let mut rng = Lcg::AT_START;
     let (go, idle) = (Controls { throttle: 0.25, ..Default::default() }, Controls::default());
     let mut touched = [false; 3];

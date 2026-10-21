@@ -35,10 +35,10 @@ pub struct Level {
     pub props: Vec<BodyId>,
     pub stats: Stats,
     /// `cHavokMeshMaterial.type` of every triangle of each static mesh body
-    pub materials: std::collections::HashMap<BodyId, Vec<u32>>,
+    pub materials: crate::chassis_feed::Materials,
 }
 
-impl crate::car::MaterialMap for std::collections::HashMap<BodyId, Vec<u32>> {
+impl crate::car::MaterialMap for crate::chassis_feed::Materials {
     fn material_type(&self, body: BodyId, triangle: u32) -> u32 {
         self.get(&body).and_then(|m| m.get(triangle as usize)).copied().unwrap_or(ss_vehicle::suspension::DEFAULT_MATERIAL)
     }
@@ -84,5 +84,5 @@ pub fn build(files: &LevelFiles, crop: Option<([f32; 3], [f32; 3])>) -> Result<L
         }
     }
     stats.skipped = skipped.into_iter().collect();
-    Ok(Level { world, statics, props: prop_ids, stats, materials })
+    Ok(Level { world, statics, props: prop_ids, stats, materials: materials.into() })
 }

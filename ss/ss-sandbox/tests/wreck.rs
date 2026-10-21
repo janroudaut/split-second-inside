@@ -84,8 +84,9 @@ fn a_wreck_is_held_by_the_crash_camera_and_respotted_behind_the_next_truck_at_th
     let (target_s, speed) = target.unwrap();
     assert!((mph - 70.0).abs() < 1.5, "the post-crash rolling start speed: {mph}");
     assert!((speed - 70.0 * ss_modes::wreck::MPH).abs() < 1e-3);
-    let gap = (next - s).rem_euclid(sim.track.as_ref().unwrap().circuit);
-    assert!((target_s - s).abs() < 8.0, "the car stands at the target of the respot: {s} vs {target_s}");
+    let gap = (next - target_s).rem_euclid(sim.track.as_ref().unwrap().circuit);
+    let node_spacing = sim.track.as_ref().unwrap().circuit / sim.track.as_ref().unwrap().nodes.len() as f32;
+    assert!((target_s - s).abs() < node_spacing, "the car stands at the target of the respot (progress is read at the track nodes): {s} vs {target_s}");
     assert!((75.0..110.0).contains(&gap), "about 80 m behind the next truck: {gap}");
     println!(
         "FIG wreck.crash_state={crash_state} wreck.crash_tick={} wreck.camera_hold_s={held:.2} wreck.respot_after_s={:.2} wreck.perform_after_s={:.2} wreck.mph={mph:.1} wreck.gap_to_truck_m={gap:.1}",

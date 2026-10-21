@@ -2,6 +2,7 @@
 //! circuit (`ss_modes::convoy`). A wreck is the vehicle's crash machine leaving state `0x1d`; the rider state, the camera that holds the car and the respot are
 //! `ss_modes::wreck`, and the car is put back behind the truck the pass rule expects next.
 use ss_driving::car::Car;
+use ss_driving::chassis_feed::Materials;
 use ss_driving::crash_params::CrashText;
 use ss_modes::run::{Frame, Survival};
 use ss_modes::survival::place_of;
@@ -52,11 +53,11 @@ impl Run {
     }
 
     /// Starts the crash machine of `car` once (idempotent); false when the run has no crash file.
-    pub fn attach(&mut self, car: &mut Car, world: &mut World) -> bool {
+    pub fn attach(&mut self, car: &mut Car, world: &mut World, materials: &Materials) -> bool {
         let Some(cfg) = self.crash.clone() else { return false };
         if self.rng.is_none() {
             car.enable_crash(cfg);
-            car.enable_contacts(world);
+            car.enable_contacts(world, materials);
             self.rng = Some(Lcg::AT_START);
         }
         true

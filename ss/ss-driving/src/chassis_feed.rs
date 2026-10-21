@@ -3,6 +3,7 @@
 //! is kept and with which friction and restitution (`ContactEvent::reject`, `friction`, `restitution`); the event record of `0x8c7570`
 //! is queued for the next vehicle update; on removal the reaction `0x8c6760` is queued. The vehicle numbers the pure functions need
 //! are a snapshot that `Car` refreshes at the end of every update.
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use ss_physics::contact::{ContactEvent, ContactListener};
@@ -10,6 +11,9 @@ use ss_physics::tables::FRICTION_DECODE;
 use ss_physics::{BodyId, MotionType};
 use ss_vehicle::chassis_filter::{filter, FilterTweaks, FilterVeh};
 use ss_vehicle::chassis_response::{response, PeerLink, RespVeh, ResponseCfg};
+
+/// `cHavokMeshMaterial.type` of every triangle of the static mesh bodies, as `Level::materials`.
+pub type Materials = Arc<HashMap<BodyId, Vec<u32>>>;
 
 /// What the listener knows of the car; refreshed by `Car` after each update.
 #[derive(Clone, Debug, Default)]
@@ -20,6 +24,8 @@ pub struct Snap {
     pub tweaks: Option<FilterTweaks>,
     /// chassis frame, `body+0xe0`: three columns and the origin
     pub frame: [[f32; 4]; 4],
+    /// The triangle material the wall rule of the filter reads (`0x8c6550`); without a table every contact has the default material.
+    pub materials: Materials,
 }
 
 #[derive(Debug, Default)]
@@ -64,15 +70,14 @@ pub fn quantise_friction(f: f32) -> f32 {
 
 /// The filter (slot 5) and the response (slot 1) of the chassis callback on one new contact point of the car; returns the gate byte
 /// (`contact+0xa4`) they leave. Used by the listener for manifold points and by the car for the impacts resolved by continuous collision,
-/// which Havok also reports through `contactPointAddedCallback`.
-pub fn judge(s: &mut Shared, car: BodyId, e: &mut ContactEvent) -> bool {
+/// which Havok also reports through `contactPointAddedCallback`. `material`: that of the other body's triangle (`0x8c6550`), the default for an impact with no triangle key.
+pub fn judge(s: &mut Shared, car: BodyId, e: &mut ContactEvent, material: u32) -> bool {
     let chassis_b = Some(e.body_b == car);
     // Havok's direction points towards body A
     let dir = [-e.normal.x, -e.normal.y, -e.normal.z];
     let ty = e.collision_type as u32;
     let tw = s.snap.tweaks.unwrap_or_default();
-    // the material of the triangle is not known here: the default (25) is outside the road range the wall rule skips
-    let f = filter(ty, chassis_b, dir, 0.0, [e.position.x, e.position.y, e.position.z], s.snap.frame, &s.snap.filter, &tw, ss_vehicle::suspension::DEFAULT_MATERIAL);
+    let f = filter(ty, chassis_b, dir, 0.0, [e.position.x, e.position.y, e.position.z], s.snap.frame, &s.snap.filter, &tw, material);
     let r = response(ty, chassis_b, dir, &s.snap.resp, &s.snap.cfg, &PeerLink::default(), false);
     e.reject = f.reject;
     if let Some(b) = r.restitution {
@@ -103,7 +108,9 @@ impl ContactListener for ChassisListener {
             return;
         }
         let Ok(mut s) = self.queue.lock() else { return };
-        let gate = judge(&mut s, self.car, e);
+        let (other, key) = if e.body_a == self.car { (e.body_b, e.key_b) } else { (e.body_a, e.key_a) };
+        let material = s.snap.materials.get(&other).and_then(|m| m.get(key as usize)).copied().unwrap_or(ss_vehicle::suspension::DEFAULT_MATERIAL);
+        let gate = judge(&mut s, self.car, e, material);
         s.added.push((e.clone(), gate));
     }
 

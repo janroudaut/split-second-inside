@@ -190,7 +190,7 @@ impl Sim {
             None
         };
         if race.is_none() {
-            car.enable_contacts(&mut level.world);
+            car.enable_contacts(&mut level.world, &level.materials);
         }
         Ok(Sim { level, car, ticks: 0, start: (origin, q), track, race, ai, elimination, time_trial: o.time_trial, survival, heli, wrecks, halted: false, sounds: Vec::new(), finished_at: None, rewind: CarRewind::default(), rest, buttons: Buttons::default(), last_report: Report::default(), last_drive: Controls::default() })
     }
@@ -248,10 +248,10 @@ impl Sim {
         let started = launching || self.race.as_ref().is_some_and(|r| r.phase != crate::race::Phase::Countdown);
         let tick = self.ticks;
         if let Some(sv) = &mut self.survival {
-            sv.attach(&mut self.car, &mut self.level.world);
+            sv.attach(&mut self.car, &mut self.level.world, &self.level.materials);
         }
         if let Some(wr) = &mut self.wrecks {
-            wr.attach(&mut self.car, &mut self.level.world, self.ai.as_mut());
+            wr.attach(&mut self.car, &mut self.level.world, self.ai.as_mut(), &self.level.materials);
         }
         let step = self.rewind.substep(&mut self.level.world, &mut self.car, |w, car| {
             w.step();
@@ -352,6 +352,9 @@ impl Sim {
         self.car.respawn(&mut self.level.world, v3(p[0], p[1] + crate::race::RESPAWN_HEIGHT, p[2]), q);
         self.level.world.set_velocity(self.car.body, forward * speed, V3::ZERO);
         self.rewind.manager.restart();
+        if let (Some(race), Some(track)) = (&mut self.race, &self.track) {
+            race.reseed(track, s);
+        }
         true
     }
 

@@ -362,15 +362,18 @@ impl Car {
 
     /// Routes the contacts of the car body to the chassis collision callback (`ss_vehicle::chassis_callback`) at the start of each update, and
     /// lets the filter `0x8c67f0` and the response `0x8c6e10` decide on every new contact point (`ss_driving::chassis_feed`). Replaces the world's listener.
-    pub fn enable_contacts(&mut self, world: &mut World) {
-        Car::enable_contacts_for(&mut [self], world);
+    pub fn enable_contacts(&mut self, world: &mut World, materials: &crate::chassis_feed::Materials) {
+        Car::enable_contacts_for(&mut [self], world, materials);
     }
 
     /// [`Car::enable_contacts`] for several cars at once: the world holds one listener, so a second call would leave the first car without its callback.
-    pub fn enable_contacts_for(cars: &mut [&mut Car], world: &mut World) {
+    pub fn enable_contacts_for(cars: &mut [&mut Car], world: &mut World, materials: &crate::chassis_feed::Materials) {
         let mut chain = Vec::with_capacity(cars.len());
         for car in cars.iter_mut() {
             let queue = crate::chassis_feed::Queue::default();
+            if let Ok(mut s) = queue.lock() {
+                s.snap.materials = materials.clone();
+            }
             chain.push(crate::chassis_feed::ChassisListener { car: car.body, queue: queue.clone() });
             car.contacts = Some(queue);
         }
@@ -441,7 +444,7 @@ impl Car {
             // Havok reports the impacts of continuous collision through the same added-callbacks; see `filter_toi_impacts`
             let gate = match q.lock() {
                 Ok(mut s) if self.filter_toi_impacts => {
-                    let g = crate::chassis_feed::judge(&mut s, self.body, &mut ev);
+                    let g = crate::chassis_feed::judge(&mut s, self.body, &mut ev, DEFAULT_MATERIAL);
                     if std::mem::take(&mut s.kicks) > 0 {
                         self.sim.f.t189c = 0.25;
                     }
