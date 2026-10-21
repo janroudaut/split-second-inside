@@ -240,6 +240,9 @@ impl CrashBody for BodyAdapter<'_> {
     }
     /// `0x630f40`: the origin stays where it is, the centre of mass moves to `c` in the body frame.
     fn set_center_of_mass_local(&mut self, c: [f32; 4]) {
+        if p3(c) == self.com_local {
+            return;
+        }
         let mut tf = self.world.body(self.id).tf;
         let origin = tf.pos - tf.rot.rotate(self.com_local);
         self.com_local = p3(c);
