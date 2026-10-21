@@ -317,7 +317,7 @@ fn load_game(sb: &sandbox::Args, renderer: &Renderer, options: &ss_sandbox::Opti
             ss_sandbox::audio::add_ai_engines(&mut events.0, &a, &options.car, session.sim.ai.as_ref().map_or(0, |x| x.cars.len()), &mut rng)
         });
         audio::NativeAudio::open(&d, &options.level, sb.music_track.unwrap_or(1), Some(ss_sandbox::audio::Feeder::new(&a, &options.car).with_level(&a, &options.level)), Some(events), &names)
-            .map_err(|e| eprintln!("no sound: {e}"))
+            .map_err(|e| eprintln!("no sound: {e}{}", if cfg!(target_os = "linux") { " (on Linux the default ALSA device must exist: install libasound2-plugins or pipewire-alsa so that PulseAudio or PipeWire is reachable)" } else { "" }))
             .ok()
             .map(|mut au| {
                 if let Some((picked, notes)) = ai {

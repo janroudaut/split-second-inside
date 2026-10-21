@@ -51,7 +51,7 @@ INSTALL
   Copy ss-native next to the "data" folder of your copy of the game (the files are only read, never modified), or
   point to it with --game-dir. No game data is included here. Needs a Vulkan driver (or OpenGL ES), X11 or Wayland,
   libudev and libasound (ALSA; present on desktop distributions and Raspberry Pi OS, PipeWire and PulseAudio serve it too). Built against glibc 2.31 (Debian 11, Ubuntu 20.04 and newer,
-  Raspberry Pi OS Bullseye and newer). Sound goes through ALSA (not heard on a real machine yet: please report).
+  Raspberry Pi OS Bullseye and newer). Sound goes through ALSA (the default ALSA device must exist: on a desktop it does; in a minimal setup install libasound2-plugins or pipewire-alsa). Not heard on a real machine yet: please report.
 
 RUN
   chmod +x ss-native
