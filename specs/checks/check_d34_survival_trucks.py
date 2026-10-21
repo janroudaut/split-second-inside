@@ -8,7 +8,7 @@ Claims:
   3. Exe, coordination `0x4e4f30`: with a human within `Far Distance` behind the truck the mode is 1 unless another truck is within `Distance (FROM OTHER NEMESIS)` AHEAD (then 2); with no
      human that close it is 2 unless another truck is within that distance BEHIND (then 1). The previous port had the first test the other way round.
   4. Exe, the wreck chain: `cVehicleState` `0x431f70` starts state 2 (race state 6) or 3 from `[cRespot output + 0xc]`; `cRespot` `0x43c2e0` clears it (`0x43c308`) and `0x43ba7d` sets it;
-     the decision is `0x43a420` (manual) or `0x43a450`; the vehicle input `0x4d2730` derives `+0x3e`, `+0x3f`, `+0x40`, `+0x48` from a state word. The producer of that word is not traced.
+     the decision is `0x43a420` (manual) or `0x43a450`; the vehicle input `0x4d2730` derives `+0x3e`, `+0x3f`, `+0x40`, `+0x48` from a state word. The producer of that word was not traced by D34; E34 found it (the camera mode id, docs/51 section 6.17).
   5. Port: the convoy tests (order rule, lost and passed again pays once, wrap, pause), `Track::at`, `trucks::pose`, the sim's poses, the offscreen frames of the convoy, wasm32.
 """
 import mmap

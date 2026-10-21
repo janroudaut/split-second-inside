@@ -243,7 +243,7 @@ fn a_survival_event_from_the_menu_runs_the_convoy_ends_on_the_sudden_death_wreck
     let run = sim.survival.as_ref().unwrap().run.as_ref().unwrap();
     assert!(run.lives.out_of_lives && sudden.is_some(), "sudden death began at tick {sudden:?}");
     assert_eq!(early_wreck_state, Some((1, false)), "the first wreck came before sudden death and cost no life");
-    assert!(wrecks >= 2, "two wrecks, the car put back at the checkpoint after the first: {wrecks}");
+    assert!(wrecks >= 2, "two wrecks, the car put back behind the next truck after the first: {wrecks}");
     assert_eq!((outcome.scores.len(), outcome.score), (8, run.points()));
     assert_eq!(outcome.order.iter().position(|&r| r == 0), Some(scores[1..].iter().filter(|&&g| g > run.points() as f32).count()), "placed among the generated scores");
 
