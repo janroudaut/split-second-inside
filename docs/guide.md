@@ -91,7 +91,7 @@ The foreword's suggested order, with the data side first.
 
 At the end of most notes, a 🐰 *Down the rabbit hole* block maps the subjects the page touches (a glossary term, a format, a name that keeps coming back) and where each is discussed most.
 
-1. **Tree**: the page on the left, its subjects in the middle, and for each the pages that talk about it most, with the number of mentions on the right edge. The `−` / `+n` badge folds or unfolds the extra pages. **Mind map** is the original radial version, with the two best pages per subject.
+1. **Mind map** (the default on a wide screen): the page in the middle, its subjects around it, and beyond each the two pages that talk about it most, with the number of mentions on the right edge. **Tree** lays the same thing out in columns (page, subjects, pages), where the `−` / `+n` badge folds or unfolds the extra pages; it is the one used on a narrow screen.
 2. **Hover or click a page** to see where the subject comes up there: section titles and the sentence around it, each one a link to that section. A click keeps the card open (Esc closes it).
 3. **Chrono** lays the same subjects along the chapter numbers, to see when in the story a subject appears; **List** is the plain version. Both open the same card.
 4. **The path**: once you enter a page from the map, a small bar at the bottom right keeps the pages you went through; click an earlier one to climb back up, or *End* to stop.

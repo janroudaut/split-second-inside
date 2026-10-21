@@ -190,10 +190,10 @@
     const here = h1 ? (h1.textContent || "").replace(/^\s*\d+[a-z]?\s*[—:-]\s*/, "").split(":")[0].trim() : "this page";
     const box = el("aside", "rabbit");
     const head = el("div", "rb-head");
-    const mapBtn = el("button", "rb-tab on", "Tree"), radBtn = el("button", "rb-tab", "Mind map"), chapBtn = el("button", "rb-tab", "Chrono"), listBtn = el("button", "rb-tab", "List");
+    const mapBtn = el("button", "rb-tab", "Tree"), radBtn = el("button", "rb-tab", "Mind map"), chapBtn = el("button", "rb-tab", "Chrono"), listBtn = el("button", "rb-tab", "List");
     mapBtn.type = radBtn.type = chapBtn.type = listBtn.type = "button";
     head.append(el("h4", "", "🐰 Down the rabbit hole"), el("span", "rb-lead", "The subjects this page touches, and where each is discussed most."), el("span", "rb-tabs", ""));
-    head.lastChild.append(mapBtn, radBtn, chapBtn, listBtn);
+    head.lastChild.append(radBtn, mapBtn, chapBtn, listBtn);
     const caption = el("p", "rb-cap", "Hover a subject for its meaning, click a page to go there.");
     const body = el("div", "rb-body");
     let mode = "map";
@@ -227,7 +227,8 @@
       b.onclick = () => { box.scrollIntoView({ behavior: "smooth", block: "start" }); box.classList.remove("rb-flash"); void box.offsetWidth; box.classList.add("rb-flash"); };
       nav.append(b);
     }
-    drawMap();
+    radBtn.hidden = width() < 560;
+    (radBtn.hidden ? mapBtn : radBtn).click();
   };
   window.$docsify = window.$docsify || {};
   window.$docsify.plugins = (window.$docsify.plugins || []).concat((hook, vm) => hook.doneEach(() => setTimeout(() => load().then(() => decorate(vm)), 500)));
