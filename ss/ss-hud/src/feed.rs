@@ -118,6 +118,18 @@ pub const CHASE_TIME_TRIAL: Layout = Layout {
 /// Countdown`). Only the Large Score and the countdown overlay are fed (docs/51 section 9).
 pub const CHASE_SURVIVAL: Layout = Layout { position: (0.0968749, 0.5117188), lap: (0.6523438, 0.5), action: (0.25, 0.553906), show_lap: false, power_bar: false, ..CHASE_QUICKRACE };
 
+/// `GameModeHUDs/helicopterrevenge.params`, Chase: no lap, the power bar on, the target time and the timer on (`Show Race Time In 2D` false).
+/// `helicoptersurvival.params` has the Survival Chase layout exactly (position, action, Large Score, no power bar).
+pub const CHASE_AIR_REVENGE: Layout = Layout {
+    position: (0.1039063, 0.5),
+    lap: (0.6914063, 0.5),
+    action: (0.2390629, 0.566406),
+    show_lap: false,
+    target_time: Some((0.7539063, 0.5671875)),
+    timer: Some((0.6812499, 0.2640625)),
+    power_bar: true,
+};
+
 /// `Large Score Element X` and `Y` of the same section.
 pub const SURVIVAL_LARGE_SCORE: (f64, f64) = (0.2687499, 0.440625);
 

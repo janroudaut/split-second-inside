@@ -49,8 +49,8 @@ fn the_72_events_split_by_mode_as_documented() {
     assert_eq!((names["ChampRace"], names["FinalChampRace"]), (11, 1));
     assert_eq!(by.values().sum::<usize>(), 72);
     let by_status = |s: Status| Kind::ALL.iter().filter(|k| k.status() == s).map(|&k| count(k)).sum::<usize>();
-    assert_eq!((by_status(Status::Playable), by_status(Status::Partial), by_status(Status::Absent)), (33, 30, 9));
-    println!("FIG modes.playable_events=33 modes.partial_events=22 modes.absent_events=17 modes.counts={:?}", Kind::ALL.map(count));
+    assert_eq!((by_status(Status::Playable), by_status(Status::Partial), by_status(Status::Absent)), (33, 39, 0));
+    println!("FIG modes.playable_events=33 modes.partial_events=39 modes.absent_events=0 modes.counts={:?}", Kind::ALL.map(count));
 }
 
 #[test]

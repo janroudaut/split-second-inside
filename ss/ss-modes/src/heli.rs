@@ -240,6 +240,10 @@ impl Machine {
     }
 
     /// Puts the machine in `s` the way the entry points (not decoded for 2, 6, 8) do.
+    pub fn enter(&mut self, s: State) {
+        self.set(s);
+    }
+
     pub fn set_state_for_test(&mut self, s: State) {
         self.set(s);
     }

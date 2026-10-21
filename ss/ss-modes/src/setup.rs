@@ -60,7 +60,7 @@ impl Kind {
     pub fn status(self) -> Status {
         match self {
             Kind::Race => Status::Playable,
-            Kind::Elimination | Kind::TimeTrial | Kind::Survival => Status::Partial,
+            Kind::Elimination | Kind::TimeTrial | Kind::Survival | Kind::AirStrike | Kind::AirRevenge => Status::Partial,
             _ => Status::Absent,
         }
     }
