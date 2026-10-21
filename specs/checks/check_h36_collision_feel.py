@@ -22,7 +22,7 @@ scenery = [l for l in rows if re.search(r"itype=0000000[25] ", l) and "istate=00
 check("the golden file of the response has rows of type 2 or 5 in the normal state (scenery points)", len(rows) > 100 and len(scenery) > 0, f"{len(scenery)} of {len(rows)}")
 
 sim = rd("ss/ss-sandbox/src/sim.rs")
-check("Sim::build attaches the chassis callback to the car of a slice without a race", re.search(r"if race\.is_none\(\) \{\s*car\.enable_contacts\(&mut level\.world\);", sim) is not None)
+check("Sim::build attaches the chassis callback to the car of a slice without a race", re.search(r"if race\.is_none\(\) \{\s*car\.enable_contacts\(&mut level\.world, &level\.materials\);", sim) is not None)
 
 env = dict(os.environ, CARGO_TARGET_DIR=os.path.join(ROOT, "ss/target"), CARGO_BUILD_JOBS="3")
 r = subprocess.run(["cargo", "test", "--release", "-p", "ss-sandbox", "--test", "h36_collision", "--", "--nocapture"], cwd=ROOT + "/ss", env=env, capture_output=True, text=True)

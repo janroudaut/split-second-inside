@@ -135,7 +135,7 @@ check("cargo test -p ss-sandbox --test g35_wrecks: the human chain on downtown a
       r.returncode == 0 and all(f"{x} ... ok" in r.stdout for x in want_t) or "skipped" in r.stderr, (r.stdout[-300:] + r.stderr[-200:]).replace("\n", " "))
 print(*[l for l in r.stdout.splitlines() if "FIG " in l], sep="\n")
 src = rd("ss/ss-sandbox/src/sim.rs")
-check("the options default to no crash machine, so a replay without a wreck is what it was; the app's races turn it on in mode::options", "survival: None, heli: None, wrecks: false }" in src and "wrecks: o.race && o.survival.is_none() && o.heli.is_none()" in rd("ss/ss-sandbox/src/mode.rs"))
+check("the options default to no crash machine, so a replay without a wreck is what it was; the app's races turn it on in mode::options", "survival: None, heli: None, wrecks: false, ai_wrecks: false }" in src and "wrecks: o.race && o.survival.is_none() && o.heli.is_none()" in rd("ss/ss-sandbox/src/mode.rs"))
 r = run(["cargo", "test", "--release", "-p", "ss-sandbox", "--test", "replay", "--test", "wreck", "--test", "survival"])
 check("the replay, the Survival wreck and the Survival tests still pass with the crash machine on in races", r.returncode == 0, (r.stdout[-200:] + r.stderr[-200:]).replace("\n", " "))
 r = run(["cargo", "check", "--target", "wasm32-unknown-unknown", "-p", "ss-ai", "-p", "ss-modes", "-p", "ss-sandbox", "-p", "ss-web"])
