@@ -61,6 +61,7 @@ html.hubnav-fixed body { padding-top: 0; }
 
 /* ---- reading rhythm (docsify): one 1.7 line-height grid, spacing in em so it scales with the text ---- */
 html.hubnav-fixed body { background: var(--d-bg); }
+html.hubnav-fixed .content { padding-top: 0 !important; }
 .sidebar { font-size: 16.5px; background: var(--d-bg); border-right-color: var(--d-line); color: var(--d-fg); }
 .sidebar ul li a { color: var(--d-mut); }
 .sidebar ul li a:hover, .sidebar ul li.active > a { color: var(--d-acc); }
