@@ -41,7 +41,7 @@ Three measurements say what the PC version is.
 
 ## 4. The first wrong turn: XInput
 
-The import table lists `d3d9`, `DINPUT8` and `XINPUT1_3`. **First reading**: the game already speaks XInput, so recent Xbox controllers would be the easy part of the port.
+The import table lists `d3d9`, `DINPUT8` and `XINPUT1_3`. **First reading (corrected just below)**: the game already speaks XInput, so recent Xbox controllers would be the easy part of the port.
 
 **Corrected.** XInput is a single imported function (`XInputSetState`, ordinal 3), used for vibration only; the gamepad itself is read through **DirectInput 8** **[obs]** (`check_input.py`, [`21`](21-decision-registry.md) C6). The lesson is about method: an import says a library is linked, not what it is used for. **[ctx?]** XInput was designed around the Xbox 360 pad, while DirectInput exposes its triggers on a single axis, so "supporting a modern controller" means reproducing the game's own thresholds and mapping, not adding a library.
 

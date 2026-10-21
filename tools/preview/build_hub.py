@@ -834,8 +834,8 @@ def _sentences(line):
     return [x for x in out if x.strip()]
 
 
-def _clauses(piece):
-    """Cuts at the semicolons outside parentheses, brackets and code."""
+def _clauses(piece, sep=";"):
+    """Cuts at the separator (a semicolon or a comma) outside parentheses, brackets and code."""
     out, depth, code, start = [], 0, False, 0
     for i, ch in enumerate(piece):
         if ch == "`":
@@ -845,7 +845,7 @@ def _clauses(piece):
                 depth += 1
             elif ch in ")]":
                 depth = max(0, depth - 1)
-            elif ch == ";" and depth == 0 and piece[i + 1:i + 2] == " ":
+            elif ch == sep and depth == 0 and piece[i + 1:i + 2] == " ":
                 out.append(piece[start:i].strip())
                 start = i + 2
     out.append(piece[start:].strip())
@@ -866,7 +866,7 @@ def skimify(text):
         else:
             pieces, cur = [], ""
             for sent in _sentences(text):
-                if cur and sent.startswith("**"):
+                if cur and (sent.startswith("**") or len(sent) > 400):
                     pieces.append(cur)
                     cur = ""
                 cur = f"{cur} {sent}".strip()
@@ -881,6 +881,11 @@ def skimify(text):
             blocks = []
             for pc in pieces:
                 cl = _clauses(pc) if len(pc) > 600 and len(_sentences(pc)) == 1 else []
+                if len(cl) < 4 and len(pc) > 700 and len(_sentences(pc)) == 1 and ": " not in pc[:200]:
+                    cm = _clauses(pc, ",")
+                    if len(cm) >= 8:
+                        blocks.append("\n".join("- " + c for c in cm))
+                        continue
                 if len(cl) >= 4:
                     tag = re.match(r"^\*\*\[[^\]]+\]\*\* ", cl[0])
                     label = re.match(r"^\*\*[^*]+:\*\* ", cl[0])
@@ -920,16 +925,16 @@ def skimify(text):
             para.append(l)
         else:
             flush()
-            out.append(l)
+            out.append(re.sub(r"`[^`]*`", lambda m: re.sub(r"(?<!\\)\|", r"\\|", m.group(0)), l) if l.startswith("|") else l)
     flush()
     flush_quote()
     return "\n".join(out)
 
 
 def skim_docs(titles):
-    for rel in sorted(k for k in titles if k.endswith(".md") and k not in ("guide.md", "play.md", "viz.md", "roadmap.md", "topics.md", "entities.md", "highlights.md", "trivia.md")):
-        p = OUT / "docs" / rel
-        if p.exists():
+    skip = {"guide.md", "play.md", "viz.md", "roadmap.md", "topics.md", "entities.md", "highlights.md", "trivia.md", "_sidebar.md", "_sidebar-chapters.md"}
+    for p in sorted((OUT / "docs").rglob("*.md")):
+        if p.name not in skip and "diagrams" not in p.parts:
             p.write_text(skimify(p.read_text(encoding="utf-8")), encoding="utf-8")
 
 

@@ -119,7 +119,7 @@ flowchart LR
 
 ### 2.1 Output backends
 
-- **Native**: `ss-native/src/audio.rs` (`cpal` 0.18, WASAPI), behind the Cargo feature `audio` and `cfg(windows)`; `cpal` is a Windows-only optional dependency, so the Linux build is unchanged (cpal needs `alsa.pc` there, which is not installed). Built with `SS_FEATURES=audio tools/win-run.sh` and **run on the Windows host** in task P19 (section 5.4).
+- **Native**: `ss-native/src/audio.rs` (`cpal` 0.18, WASAPI), behind the Cargo feature `audio`; `cpal` is an optional dependency on every native target (WASAPI on Windows, ALSA on Linux and the Raspberry Pi, CoreAudio on macOS, untested). On Linux the build needs `alsa.pc` (or the link-time stub used for the cross builds); at run time the default ALSA device must exist (`libasound2-plugins` or `pipewire-alsa` where PulseAudio or PipeWire serves it), and a clear message says so when it does not. Built with `SS_FEATURES=audio tools/win-run.sh` and **run on the Windows host** in task P19 (section 5.4); the Linux builds were started but **not heard on real hardware**.
 - **Web**: `ss-web/src/audio.rs`, a `ScriptProcessorNode` on the page fed from the worker (section 5.5), run in Windows Chrome 155.
 
 ### 2.2 The 3D and mixer model compared with the original **[inf]**

@@ -43,8 +43,8 @@ check("ss-web audio: the page owns the AudioContext and the ScriptProcessor, the
 check("the worker loop hooks the feed after every tick and flushes once per update",
       "audio.after_tick(&self.session," in rd("ss/ss-web/src/lap.rs") and "self.audio.flush()" in rd("ss/ss-web/src/lap.rs"), "")
 native = rd("ss/ss-native/src/audio.rs") + rd("ss/ss-native/Cargo.toml")
-check("native: cpal is a Windows-only optional dependency behind the feature `audio`; the stream counts callbacks, deadline misses and errors",
-      "[target.'cfg(windows)'.dependencies]" in native and 'audio = ["dep:ss-audio"' in native and "deadline_misses" in native and "errors" in native, "")
+check("native: cpal is an optional dependency behind the feature `audio` (WASAPI, ALSA, CoreAudio); the stream counts callbacks, deadline misses and errors",
+      'cpal = { version = "0.18", optional = true }' in native and "[target.'cfg(windows)'.dependencies]" not in native and 'audio = ["dep:ss-audio"' in native and "deadline_misses" in native and "errors" in native, "")
 check("tools/win-run.sh builds with SS_FEATURES", "SS_FEATURES" in rd("tools/win-run.sh"), "")
 r = cargo("test", "-q", "-p", "ss-audio")
 n = sum(map(int, re.findall(r"(\d+) passed", r.stdout + r.stderr)))

@@ -179,14 +179,14 @@ Resolved: **24,145 / 26,665 (90.5 %)**, against 22,692 before the J24 rules, 22,
 |---|---:|---|
 | stream, static archives | 0 | every sector part is named |
 | powerplays | 24 / 10 | text / no magic |
-| resident and seclusion | 789 / 216 / 217 / 214 / 215 / 153 / 79 (+ 22 `gfx`, 22 without payload) | text / `cxf` / `rdhs` / `irds` / `r0108` / `sxet` / `bin` |
+| resident and seclusion | 749 / 223 / 221 / 220 / 218 / 153 / 121 | text / `cxf` / `rdhs` / `irds` / `r0108` / `sxet` / `bin` |
 | level archives | 140 / 149 / 59 / 39 / 57 / 57 / 57 | text / `bin` / `sxet` / `r0108` / `cxf` / `irds` / `rdhs` |
 
 > Corrected: before the J24 rules the rows read powerplays 48 / 20 / 25 / 19, resident 800 / 379 / 376 / 375 / 372 / 502 / 280 and level 278 / 149 / 71 / 39 / 57 / 57 / 57. Section "J24" classifies the 2,520 left by the kind of the extracted file.
 
 > Corrected: the stream row was ~6,990 before the streamed textures were named (5,405 names, `docs/34`), the powerplays `bin` count was 2,607 before six powerplay files were named, and the earlier powerplays counts were 2,635 / 2,590 / 1,605 and the resident row "~1,200 each"; the sniffed counts of `check_chapter2.py` supersede them (the 2,635 of `docs/17` counts extracted files). The resident row read 1,026 / 930 / 930 / 926 / 923 / 602 / 546 before the P11 rules (the car-model families are now named). Before the R7 names and the W3 rules the table read powerplays 59 / 32 / 25, resident 835 / 394 / 392 / 391 / 387 / 506 / 452 and level 278 / 149 / 92 / 90 / 69 / 69 / 69 (the powerplays text column, 19, was not listed). Before the R1 rules the table read stream ~1,585, static ~3,176, powerplays 2,646 / 2,601 / 1,615 and resident 835 / 786 / 787 / 784 / 780 / 554 / 452.
 
-[inf] What is left is the resident props and particle packages (about 220 packages, `UI/Frontend/Models` excepted), 153 resident texture sets whose stems are not those of their models, 789 resident and 140 level text entries (settings trees whose file name is not their `!directory` header, and empty placeholders), the 149 level `bin` entries (light-rig side files and similar), the backdrop and debris packages of the level archives (57 each) and 34 powerplay leftovers. Their stems occur neither in the exe nor in the shipped text; the archive order shows only the neighbouring directory.
+[inf] What is left is the resident props and particle packages (about 220 packages, `UI/Frontend/Models` excepted), 153 resident texture sets whose stems are not those of their models, 749 resident and 140 level text entries (settings trees whose file name is not their `!directory` header, and empty placeholders), the 149 level `bin` entries (light-rig side files and similar), the backdrop and debris packages of the level archives (57 each) and 34 powerplay leftovers. Their stems occur neither in the exe nor in the shipped text; the archive order shows only the neighbouring directory.
 
 ## R7 addendum: the Tonic engine files and the FMOD projects of `resident.ark` [obs]
 The exe builds `Audio/Tonic/_OutputFiles/%s.%s` (`tonic`, `tonic2`), `Audio/Tonic/_StateEngine/%s.xml` and, inside the bundle, `_CarSpecific/<car>_Specific.xml` and `_CarTypeSpecific/<type>_States.xml`
@@ -287,7 +287,7 @@ Of the 953 text entries 336 are settings trees (`!directory` header), 264 are XM
 - The first car rule labelled the `.deform`, `.parts` and `.phys` children of a grade B texture set grade B; the template argument above makes the parent grade A.
 
 ## Not determined yet
-- [?] Particle, user-interface and truck-part models of the resident archive (215 `r0108`, 214 `irds` after J24): the car, wheel and prop families are named, the rest has no database that lists it.
+- [?] Particle, user-interface and truck-part models of the resident archive (218 `r0108`, 220 `irds` after J24): the car, wheel and prop families are named, the rest has no database that lists it.
 - [?] The level backdrop packages (`backdrop/<name>_backdrop<N>`, 69 each): the prefix is not always a level name (`rcb2_truck02_a_backdrop37`).
 - [?] Whether shaders and textures are addressed by a path hash that includes a prefix other than the plain path
   (the hit rate of `.shaderinst`/`.shaders`/`.fxc`/`.textures` is 3 to 11 against thousands of entries).

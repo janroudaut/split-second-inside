@@ -10,7 +10,7 @@ After a full extraction there are 37,113 entries in the 42 archives, of which 37
 
 > Corrected: this chapter first counted 15,466 entries, the 9 archives of `data/*.ark` only (mistake 19). The counts below are the sniffed magics of `specs/checks/check_chapter2.py`; the extracted-file counts of `docs/17` are slightly lower (12,346 `r0108`, 3,899 `IRDS`, 1,274 `RDHS`, 1,271 `CXF`: typed extensions only, the 6 `RDHS` and 9 `CXF` files with another extension are not counted).
 
-The lesson of the correction is about scope: a statistic taken on the 9 archives at the top of `data/` described 15,466 entries out of 37,113, under half of the corpus (see [01](01-first-contact.md) and `docs/15`).
+The lesson of the corrected count is about scope: a statistic taken on the 9 archives at the top of `data/` described 15,466 entries out of 37,113, under half of the corpus (see [01](01-first-contact.md) and `docs/15`).
 
 ## 2. Eight magics and one absence
 
