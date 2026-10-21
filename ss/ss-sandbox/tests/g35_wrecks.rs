@@ -98,11 +98,12 @@ fn the_crash_machine_changes_nothing_until_a_car_is_wrecked() {
 }
 
 /// The AI cars of a race with the crash machine on: a wreck holds the car for the AI wreck time (2 s), then 0.5 s in the respot state, and the car comes back on the lane at the
-/// rolling start speed. The stuck test of docs/44 fires less often than without the machine.
+/// speed of the AI rule of `0x439400` (docs/51 section 6.19: at most the car's top speed, 100 mph, and what the curvature of the lane allows). The stuck test of docs/44 fires
+/// less often than without the machine.
 #[test]
 fn ai_cars_that_wreck_are_respotted_on_the_lane() {
     use ss_modes::wreck::rider;
-    let (mut respots, mut crashes, mut stucks) = (0u32, Vec::new(), [0u32; 2]);
+    let (mut respots, mut crashes, mut stucks, mut speeds) = (0u32, Vec::new(), [0u32; 2], Vec::new());
     for level in ["downtown", "docks", "graveyard", "powerplant"] {
         let Some(()) = with(level, |a| {
             let mut stuck = [0u32; 2];
@@ -127,7 +128,8 @@ fn ai_cars_that_wreck_are_respotted_on_the_lane() {
                                 let mph = sim.level.world.body(car.car.body).lin_vel.len() * 2.236_936_3;
                                 let on_lane = wr.lane.search([o.x, o.y, o.z], 10.0, 1.5, true);
                                 assert!(on_lane.0.or(on_lane.1).is_some(), "{level}: car {i} is off the lane after its respot");
-                                assert!((mph - 70.0).abs() < 12.0, "{level}: car {i} respotted at {mph:.0} mph");
+                                assert!(mph < 105.0, "{level}: car {i} respotted at {mph:.0} mph");
+                                speeds.push(mph);
                                 respots += 1;
                             }
                             since[i] = (w.rider.state, t);
@@ -144,9 +146,10 @@ fn ai_cars_that_wreck_are_respotted_on_the_lane() {
         };
     }
     let mean = crashes.iter().sum::<f32>() / crashes.len().max(1) as f32;
-    eprintln!("FIG g35.ai.respots={respots} wrecks={} mean_wreck_s={mean:.2} stuck_total_without={} with={}", crashes.len(), stucks[0], stucks[1]);
+    eprintln!("FIG g35.ai.respots={respots} wrecks={} mean_wreck_s={mean:.2} stuck_total_without={} with={} respot_mph_min={:.0} max={:.0}", crashes.len(), stucks[0], stucks[1], speeds.iter().cloned().fold(f32::MAX, f32::min), speeds.iter().cloned().fold(0.0, f32::max));
     assert!(stucks[1] < stucks[0], "the crash machine takes over some of the stuck cases: {stucks:?}");
     assert!(respots >= 5, "{respots} AI respots in four races");
+    assert!(speeds.iter().any(|&v| (v - 70.0).abs() > 12.0), "the curvature of the lane lowers some respots below the human's 70 mph: {speeds:?}");
     assert!((mean - 2.0).abs() < 0.15, "the AI wreck time is 2 s: {mean}");
 }
 
