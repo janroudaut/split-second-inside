@@ -28,6 +28,7 @@ pub struct HudLayer {
     /// Seconds since the overlay textures were rasterised, and their size: the movies run at 30 fps, so [`HudLayer::frame`] rasterises at that rate.
     since: f64,
     uploaded: (u32, u32),
+    scratch: Option<Canvas>,
 }
 
 /// What the Survival HUD has sent so far: the strings (`TEXT_COUNTDOWN`, `TEXT_OVERTAKE`), the last total and the trucks already announced.
@@ -104,7 +105,7 @@ impl HudLayer {
             movies.show_large_score(SURVIVAL_LARGE_SCORE);
         }
         movies.attach_bitmaps(|stem| bank.get(stem).cloned());
-        Ok(HudLayer { movies, overlay: None, layout, countdown, survival: survival_feed, strike_score: None, since: 0.0, uploaded: (0, 0) })
+        Ok(HudLayer { movies, overlay: None, layout, countdown, survival: survival_feed, strike_score: None, since: 0.0, uploaded: (0, 0), scratch: None })
     }
 
     pub fn data(h: &Hud) -> RaceHud {
@@ -152,18 +153,26 @@ impl HudLayer {
 
     /// Rasterises the movies at `size` on the CPU.
     pub fn canvas(&self, size: (u32, u32)) -> Canvas {
-        let (w, h) = (size.0 as usize, size.1 as usize);
-        let s = SCALE * size.1 as f32;
-        let info = [s, 0.0, 0.0, s, CENTER.0 * w as f32 - 512.0 * s, CENTER.1 * h as f32 - 256.0 * s];
-        let ms = size.1 as f32 / 720.0;
-        let mut canvas = Canvas::new(w, h);
-        self.movies.render(&mut canvas, &info, &info, &[ms, 0.0, 0.0, ms, 0.0, 0.0], &Options::default());
+        let mut canvas = Canvas::new(size.0 as usize, size.1 as usize);
+        self.render_into(&mut canvas, size);
         canvas
+    }
+
+    fn render_into(&self, canvas: &mut Canvas, size: (u32, u32)) {
+        let h = size.1 as usize;
+        let s = SCALE * size.1 as f32;
+        let info = [s, 0.0, 0.0, s, CENTER.0 * size.0 as f32 - 512.0 * s, CENTER.1 * h as f32 - 256.0 * s];
+        let ms = size.1 as f32 / 720.0;
+        self.movies.render(canvas, &info, &info, &[ms, 0.0, 0.0, ms, 0.0, 0.0], &Options::default());
     }
 
     /// Rasterises the movies at `size` and draws them over `target`.
     pub fn draw(&mut self, queue: &wgpu::Queue, enc: &mut wgpu::CommandEncoder, target: &wgpu::TextureView, size: (u32, u32)) {
-        let (over, add) = self.canvas(size).to_overlay();
+        let mut canvas = self.scratch.take().filter(|c| (c.w, c.h) == (size.0 as usize, size.1 as usize)).unwrap_or_else(|| Canvas::new(size.0 as usize, size.1 as usize));
+        canvas.clear();
+        self.render_into(&mut canvas, size);
+        let (over, add) = canvas.to_overlay();
+        self.scratch = Some(canvas);
         if let Some(o) = &mut self.overlay {
             o.upload(queue, size.0, size.1, &over, &add);
             o.draw(enc, target);

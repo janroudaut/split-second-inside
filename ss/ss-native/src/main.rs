@@ -417,7 +417,10 @@ impl ApplicationHandler for App {
             attrs = attrs.with_fullscreen(Some(winit::window::Fullscreen::Borderless(None)));
         }
         let window = Arc::new(el.create_window(attrs).unwrap());
-        let instance = wgpu::Instance::default();
+        // The frame-latency waitable object of a DXGI swap chain stalls `get_current_texture` for ~0.5 s every ~0.75 s on the hybrid NVIDIA path (docs/45 section 14).
+        let mut idesc = wgpu::InstanceDescriptor::new_without_display_handle();
+        idesc.backend_options.dx12.latency_waitable_object = wgpu::Dx12UseFrameLatencyWaitableObject::None;
+        let instance = wgpu::Instance::new(idesc.with_env());
         let surface = instance.create_surface(window.clone()).unwrap();
         let size = window.inner_size();
         let mut adapters = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::PRIMARY));

@@ -155,6 +155,8 @@ pub struct Canvas {
     pub over: Vec<[f32; 4]>,
     pub add: Vec<[f32; 3]>,
     pub mul: Vec<[f32; 3]>,
+    /// Rows `lo..hi` that [`Canvas::put`] has written; the rest is untouched.
+    dirty: (usize, usize),
 }
 
 impl Canvas {
@@ -162,10 +164,22 @@ impl Canvas {
         Canvas {
             w,
             h,
+            dirty: (h, 0),
             over: vec![[0.0; 4]; w * h],
             add: vec![[0.0; 3]; w * h],
             mul: vec![[1.0; 3]; w * h],
         }
+    }
+
+    /// Back to the state of [`Canvas::new`], touching only the rows drawn since.
+    pub fn clear(&mut self) {
+        let (lo, hi) = (self.dirty.0 * self.w, (self.dirty.1 * self.w).min(self.w * self.h));
+        if lo < hi {
+            self.over[lo..hi].fill([0.0; 4]);
+            self.add[lo..hi].fill([0.0; 3]);
+            self.mul[lo..hi].fill([1.0; 3]);
+        }
+        self.dirty = (self.h, 0);
     }
 
     /// Draws `rgb` (straight, 0..1) with alpha `a` at pixel `i` under blend mode `mode`.
@@ -173,6 +187,8 @@ impl Canvas {
         if a <= 0.0 {
             return;
         }
+        let y = i / self.w;
+        self.dirty = (self.dirty.0.min(y), self.dirty.1.max(y + 1));
         match mode {
             3 => {
                 for k in 0..3 {
@@ -213,13 +229,15 @@ impl Canvas {
     /// The two layers of the overlay pass as RGBA8: normal (premultiplied) and additive (positive part).
     pub fn to_overlay(&self) -> (Vec<u8>, Vec<u8>) {
         let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
-        let mut over = Vec::with_capacity(self.w * self.h * 4);
-        let mut add = Vec::with_capacity(self.w * self.h * 4);
-        for i in 0..self.w * self.h {
-            let o = self.over[i];
-            over.extend([q(o[0]), q(o[1]), q(o[2]), q(o[3])]);
-            let a = self.add[i];
-            add.extend([q(a[0]), q(a[1]), q(a[2]), 0]);
+        let (mut over, mut add) = (vec![0u8; self.w * self.h * 4], vec![0u8; self.w * self.h * 4]);
+        let rows = self.dirty.0 * self.w..(self.dirty.1 * self.w).min(self.w * self.h);
+        if rows.start < rows.end {
+            let px = rows.clone().zip(over[rows.start * 4..rows.end * 4].chunks_exact_mut(4).zip(add[rows.start * 4..rows.end * 4].chunks_exact_mut(4)));
+            for (i, (d, a)) in px {
+                let (o, p) = (self.over[i], self.add[i]);
+                d.copy_from_slice(&[q(o[0]), q(o[1]), q(o[2]), q(o[3])]);
+                a.copy_from_slice(&[q(p[0]), q(p[1]), q(p[2]), 0]);
+            }
         }
         (over, add)
     }
@@ -238,6 +256,26 @@ mod tests {
         ] {
             acc.line(a, b);
         }
+    }
+
+    #[test]
+    fn overlay_of_dirty_rows_matches_the_full_conversion_and_clear_resets() {
+        let (w, h) = (7, 9);
+        let full = |c: &Canvas| {
+            let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+            let o: Vec<u8> = c.over.iter().flat_map(|p| [q(p[0]), q(p[1]), q(p[2]), q(p[3])]).collect();
+            let a: Vec<u8> = c.add.iter().flat_map(|p| [q(p[0]), q(p[1]), q(p[2]), 0]).collect();
+            (o, a)
+        };
+        let mut c = Canvas::new(w, h);
+        assert_eq!(c.to_overlay(), full(&c));
+        for (i, mode) in [(3 * w + 2, 0), (5 * w + 6, 8), (6 * w, 3), (4 * w + 1, 9)] {
+            c.put(i, [0.9, 0.5, 0.2], 0.7, mode);
+        }
+        assert_eq!(c.to_overlay(), full(&c));
+        c.clear();
+        assert_eq!(c.to_overlay(), full(&Canvas::new(w, h)));
+        assert!(c.mul.iter().all(|m| *m == [1.0; 3]));
     }
 
     #[test]
