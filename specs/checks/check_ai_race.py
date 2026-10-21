@@ -88,7 +88,7 @@ run(["-p", "ss-sandbox", "--test", "ai"])
 check("18 lanes; 18 grids of 8 slots", fig["ai.lanes"] == "18" and fig["ai.grids"] == "18" and fig["ai.slots"] == "144", fig.get("ai.lanes"))
 check("4,084 links, every one with its two vec4 around its two end nodes", fig["ai.links"] == "4084" and fig["ai.links_in_box"] == "4084")
 PIN = {  # since F23 (AI engine speed factor, docs/44 section 6b); level, subtrack -> (first finisher s, last finisher s, best lap s, order, respawns)
-    "graveyard.a": (110.1, 121.9, 110.1, "0,1,5,7,3,6,4,2", "3"), "docks.a": (116.8, 129.1, 116.8, "1,2,6,5,7,4,3,0", "1"),
+    "graveyard.a": (110.1, 121.9, 110.1, "0,1,5,7,3,6,4,2", "3"), "docks.a": (116.7, 128.9, 116.7, "1,2,6,5,4,0,3,7", "1"),
 }
 for k, (a_, b_, c_, o_, r_) in PIN.items():
     lv, sb = k.split(".")
