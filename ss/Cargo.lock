@@ -2066,6 +2066,7 @@ dependencies = [
  "ss-scene",
  "ss-settings",
  "ss-shader",
+ "ss-vehicle",
  "ssark",
  "wgpu",
 ]

@@ -1,20 +1,31 @@
-//! A Survival (`Nemesis`) event on the sim (docs/51 section 9): the rules of `ss_modes::run::Survival` fed with what the car does. The trucks are points on the
-//! circuit (`ss_modes::convoy`), the rider state comes from a wreck detector, and a wrecked car is put back at the last checkpoint.
+//! A Survival (`Nemesis`) event on the sim (docs/51 sections 6.14 and 6.16): the rules of `ss_modes::run::Survival` fed with what the car does. The trucks are points on the
+//! circuit (`ss_modes::convoy`). A wreck is the vehicle's crash machine leaving state `0x1d`; the rider state, the camera that holds the car and the respot are
+//! `ss_modes::wreck`, and the car is put back behind the truck the pass rule expects next.
+use ss_driving::car::Car;
+use ss_driving::crash_params::CrashText;
 use ss_modes::run::{Frame, Survival};
-use ss_modes::survival::{place_of, rider};
+use ss_modes::survival::place_of;
+use ss_modes::wreck::{self, ForcedConfig, ForcedIn, Wreck, WreckTimes};
 use ss_modes::Setup;
+use ss_physics::World;
+use ss_vehicle::crash_ctx::Lcg;
+use std::sync::Arc;
 
-/// Ticks of the speed window the impact test looks back over (2 s).
-const WINDOW: usize = 120;
-/// A wreck is a loss of at least this many mph within the window that leaves under [`KEEP`] of the peak while the driver is not braking **[inf]**: the crash machine
-/// is not wired in the sim, so a car stopped by something stands in for the crash flag the exe's `cVehicleState` takes from the vehicle (`[ebp+0xc]` of `0x431f70`).
-const DROP_MPH: f32 = 35.0;
-const KEEP: f32 = 0.6;
-/// Seconds upside down that count as a wreck **[inf]**.
-const FLIPPED_S: f32 = 1.5;
-/// Rider state timeline after a wreck: state 2 for 0.5 s (docs/51 section 6.5), then the respot (state 3) until the car is back on the track **[inf]**.
-const CRASHED_S: f32 = 0.5;
-const RESPOT_S: f32 = 1.5;
+/// Metres behind the truck that the respot puts the car (`0x43a6a0`, the constant `0xba7e94`).
+pub const BEHIND_M: f32 = 80.0;
+
+/// What the car did on one racing tick.
+#[derive(Clone, Copy, Debug)]
+pub struct Feed {
+    pub circuit: f32,
+    pub distance: f32,
+    pub mph: f32,
+    /// The crash machine of the car is out of normal driving (`veh+0x67c != 0x1d`).
+    pub crash: bool,
+    /// Height of the car (`input 0 + 8`).
+    pub y: f32,
+    pub dt: f32,
+}
 
 pub struct Run {
     pub run: Option<Survival>,
@@ -22,69 +33,75 @@ pub struct Run {
     template: Setup,
     /// The seven generated scores of the track overlay (`mode::options`); entry 0 is the human's slot.
     pub scores: [f32; 8],
-    speeds: [f32; WINDOW],
-    next: usize,
-    flipped: f32,
-    state: u32,
-    state_time: f32,
-    /// A wreck was recognised on the last [`Run::update`]: the sim respawns the car when the respot state begins.
+    wreck: Wreck,
+    crash: Option<Arc<ss_vehicle::crash_state::CrashConfig>>,
+    /// The generator of the crash machine (`0xd48974`), present once the car runs it.
+    pub rng: Option<Lcg>,
+    /// Where the respot in progress puts the car: metres along the main route and the speed, fixed when it started.
+    target: Option<(f32, f32)>,
+    /// The rider is in PERFORM_RESPOT on this tick: the sim puts the car at [`Run::target`].
     pub respot_now: bool,
 }
 
 impl Run {
-    pub fn new(setup: Setup, template: Setup, scores: [f32; 8]) -> Run {
-        Run { run: None, setup, template, scores, speeds: [0.0; WINDOW], next: 0, flipped: 0.0, state: rider::ON_TRACK, state_time: 0.0, respot_now: false }
+    /// `crash`: the text of `vehicles/crashstate/generic.params`; without it the car does not run the crash machine and no wreck is seen.
+    pub fn new(setup: Setup, template: Setup, scores: [f32; 8], crash: Option<&str>) -> Run {
+        let wreck = Wreck::new(WreckTimes::from_setup(&setup), ForcedConfig { wrong_way_s: 6.0, manual: false, wrong_way_disabled: false, debug_3a: false });
+        let crash = crash.and_then(CrashText::parse).map(|t| Arc::new(t.config().0));
+        Run { run: None, setup, template, scores, wreck, crash, rng: None, target: None, respot_now: false }
     }
 
-    /// The car was moved by something other than driving.
-    pub fn teleported(&mut self) {
-        self.speeds = [0.0; WINDOW];
-        self.flipped = 0.0;
+    /// Starts the crash machine of `car` once (idempotent); false when the run has no crash file.
+    pub fn attach(&mut self, car: &mut Car, world: &mut World) -> bool {
+        let Some(cfg) = self.crash.clone() else { return false };
+        if self.rng.is_none() {
+            car.enable_crash(cfg);
+            car.enable_contacts(world);
+            self.rng = Some(Lcg::AT_START);
+        }
+        true
     }
 
-    fn wrecked(&mut self, mph: f32, up_y: f32, braking: bool, dt: f32) -> bool {
-        let peak = self.speeds.iter().copied().fold(0.0, f32::max);
-        self.speeds[self.next] = mph;
-        self.next = (self.next + 1) % WINDOW;
-        self.flipped = if up_y < 0.1 { self.flipped + dt } else { 0.0 };
-        (!braking && peak - mph >= DROP_MPH && mph < peak * KEEP) || self.flipped >= FLIPPED_S
+    /// The respot in progress: metres along the main route (where the car stands after it) and the speed in metres per second.
+    pub fn target(&self) -> Option<(f32, f32)> {
+        self.target
+    }
+
+    /// The truck the pass rule expects next is the one the respot goes behind (`0x43a6a0`, single player: `(passes + 1) mod trucks`).
+    fn respot_target(&self) -> Option<(f32, f32)> {
+        let run = self.run.as_ref()?;
+        let n = run.convoy.trucks.len() as i32;
+        let next = run.convoy.trucks.get((run.convoy.last + 1).rem_euclid(n.max(1)) as usize)?;
+        Some(((next.s - BEHIND_M).rem_euclid(run.convoy.circuit), self.wreck.times.rolling_speed()))
     }
 
     /// One racing tick; `circuit` and `distance` place the convoy on the first call.
-    pub fn update(&mut self, circuit: f32, distance: f32, mph: f32, up_y: f32, braking: bool, dt: f32) {
+    pub fn update(&mut self, f: &Feed) {
         self.respot_now = false;
         if self.run.is_none() {
             let starts: Vec<f32> = (0..8).filter_map(|k| self.setup.num("Nemesis/Demolition", &format!("{k} Initial distance from racing line"))).collect();
-            self.run = Survival::new(&self.setup, &self.template, circuit, distance, &starts);
+            self.run = Survival::new(&self.setup, &self.template, f.circuit, f.distance, &starts);
         }
         if self.run.is_none() || self.over() {
             return;
         }
-        self.state_time += dt;
-        match self.state {
-            rider::ON_TRACK => {
-                if self.wrecked(mph, up_y, braking, dt) {
-                    self.state = rider::CRASHED_RACING;
-                    self.state_time = 0.0;
-                }
-            }
-            rider::CRASHED_RACING if self.state_time >= CRASHED_S => {
-                self.state = rider::PERFORM_RESPOT;
-                self.state_time = 0.0;
-                self.respot_now = true;
-            }
-            rider::PERFORM_RESPOT if self.state_time >= RESPOT_S => {
-                self.state = rider::ON_TRACK;
-                self.teleported();
-            }
-            _ => {}
+        let (rank, out_of_lives) = (self.place() as u32, self.run.as_ref().is_some_and(|r| r.lives.out_of_lives));
+        let out = self.wreck.update(&wreck::Frame { dt: f.dt, crash: f.crash, racing: true, rank, forced: ForcedIn { y: f.y, ..ForcedIn::default() }, lives_gate: true, lives_out: out_of_lives });
+        if out.started {
+            self.target = self.respot_target();
         }
+        self.respot_now = out.perform;
         let run = self.run.as_mut().expect("built above");
-        run.update(&Frame { dt, distance, speed_mph: mph, state: self.state, respot_busy: false, racing: true });
+        run.update(&Frame { dt: f.dt, distance: f.distance, speed_mph: f.mph, state: out.state, respot_busy: self.wreck.wrong_way, racing: true });
     }
 
     pub fn state(&self) -> u32 {
-        self.state
+        self.wreck.rider.state
+    }
+
+    /// The camera mode id the respot reads (`ss_modes::wreck::camera`).
+    pub fn camera_mode(&self) -> u32 {
+        self.wreck.camera.mode
     }
 
     /// 0-based place of the human among the generated scores right now.

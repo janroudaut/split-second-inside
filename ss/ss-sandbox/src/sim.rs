@@ -141,7 +141,8 @@ impl Sim {
         let survival = match (&o.game_mode, o.survival) {
             (Some(m), Some(scores)) => {
                 let read = |p: &str| entry(a.resident, p).map(|b| ss_modes::Setup::parse(&String::from_utf8_lossy(&b)));
-                read(&ss_modes::setup::file_of(m)).zip(read("gamelogic/nemesis/trucktemplate.params")).map(|(s, t)| crate::survival::Run::new(s, t, scores))
+                let crash = entry(a.resident, "vehicles/crashstate/generic.params").map(|b| String::from_utf8_lossy(&b).into_owned());
+                read(&ss_modes::setup::file_of(m)).zip(read("gamelogic/nemesis/trucktemplate.params")).map(|(s, t)| crate::survival::Run::new(s, t, scores, crash.as_deref()))
             }
             _ => None,
         };
@@ -220,9 +221,15 @@ impl Sim {
         self.last_drive = drive;
         let started = launching || self.race.as_ref().is_some_and(|r| r.phase != crate::race::Phase::Countdown);
         let tick = self.ticks;
+        if let Some(sv) = &mut self.survival {
+            sv.attach(&mut self.car, &mut self.level.world);
+        }
         let step = self.rewind.substep(&mut self.level.world, &mut self.car, |w, car| {
             w.step();
-            let r = car.update(w, &drive, &self.level.materials, FIXED_DT);
+            let r = match self.survival.as_mut().and_then(|s| s.rng.as_mut()) {
+                Some(rng) => car.update_with_crash(w, &drive, &self.level.materials, FIXED_DT, rng),
+                None => car.update(w, &drive, &self.level.materials, FIXED_DT),
+            };
             self.last_report = r;
             if let (Some(ai), Some(track)) = (&mut self.ai, &self.track) {
                 ai.update(w, &self.level.materials, track, started, tick, player, car);
@@ -257,14 +264,13 @@ impl Sim {
             }
         }
         let mut respot = false;
+        let mut spot = None;
         if let (Some(sv), Some(race), Some(track)) = (&mut self.survival, &self.race, &self.track) {
             if race.phase == crate::race::Phase::Racing && !step.replaying {
-                let q = self.level.world.body(self.car.body).tf.rot;
-                if teleported {
-                    sv.teleported();
-                }
-                sv.update(track.circuit, race.distance(track), self.last_report.speed_mph, 1.0 - 2.0 * (q.x * q.x + q.z * q.z), self.last_drive.brake > 0.1 || self.last_drive.handbrake, FIXED_DT);
+                let crash = self.car.sim.f.state != ss_vehicle::sim::NORMAL_STATE;
+                sv.update(&crate::survival::Feed { circuit: track.circuit, distance: race.distance(track), mph: self.last_report.speed_mph, crash, y: origin.y, dt: FIXED_DT });
                 respot = sv.respot_now;
+                spot = sv.target();
                 self.halted |= sv.over();
             }
         }
@@ -277,10 +283,25 @@ impl Sim {
             }
         }
         if respot {
-            teleported |= self.respawn();
+            teleported |= match spot {
+                Some((s, speed)) => self.respot_on_route(s, speed),
+                None => self.respawn(),
+            };
         }
         let q = self.level.world.body(self.car.body).tf.rot;
         Tick { origin, rot: [q.x, q.y, q.z, q.w], report: self.last_report.clone(), teleported, replaying: step.replaying }
+    }
+
+    /// The respot of the game logic (docs/51 section 6.17): the car stands `s` metres along the main route, facing the direction of travel and already moving at `speed` m/s
+    /// (`0x8bfb80`: the velocity is the facing times the speed). The rewind history is cleared.
+    pub fn respot_on_route(&mut self, s: f32, speed: f32) -> bool {
+        let Some((p, d)) = self.track.as_ref().and_then(|t| t.at(s)) else { return false };
+        let forward = v3(d[0], d[1], d[2]);
+        let q = frame_from_forward_up(forward, v3(0.0, 1.0, 0.0));
+        self.car.respawn(&mut self.level.world, v3(p[0], p[1] + crate::race::RESPAWN_HEIGHT, p[2]), q);
+        self.level.world.set_velocity(self.car.body, forward * speed, V3::ZERO);
+        self.rewind.manager.restart();
+        true
     }
 
     /// Back to the last checkpoint of the lap: the car stands there, stopped, facing the direction of travel (`Car::respawn`). The rewind

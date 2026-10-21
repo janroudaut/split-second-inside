@@ -11,6 +11,7 @@ ss-scene = { path = "../ss-scene" }
 ss-render = { path = "../ss-render" }
 ss-level = { path = "../ss-level" }
 ss-driving = { path = "../ss-driving" }
+ss-vehicle = { path = "../ss-vehicle" }
 ss-physics = { path = "../ss-physics" }
 ss-camera = { path = "../ss-camera" }
 ss-engine = { path = "../ss-engine" }
