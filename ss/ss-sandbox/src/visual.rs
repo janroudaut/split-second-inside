@@ -119,6 +119,7 @@ async fn add_sectors(scene: &mut Scene, device: &wgpu::Device, queue: &wgpu::Que
         if n % step == 0 {
             crate::progress::say(&format!("level models {n}/{total} ({} draws so far)", stats.draws));
         }
+        crate::progress::yield_now().await;
         let Some(e) = find(models.entries(), h).filter(|e| e.stored > 0) else { continue };
         let Some(d) = models.read(e) else { continue };
         let Ok(m) = Model::parse(&d) else { continue };
@@ -448,6 +449,7 @@ impl Visual {
         };
         crate::progress::say(&format!("level: {} models, {} draws read; finishing the scene", stats.models, stats.draws));
         level.finish();
+        crate::progress::yield_now().await;
         let rig = Rig::load_requested(a, &o.level, o.subtrack.to_ascii_uppercase(), o.light_rig.as_deref());
         let res_lib = Library::from_ark(a.resident);
         crate::progress::say("car: wheels");
@@ -456,6 +458,7 @@ impl Visual {
             Some(r) if std::env::var_os("SS_NO_ENVMAP").is_none() => crate::envmap::EnvMap::new(device, queue, a, &tex, &lib, r).await,
             _ => None,
         };
+        crate::progress::yield_now().await;
         crate::progress::say("car: body, livery, reflections");
         let car_body = load_car(device, queue, a, &tex, &res_lib, rig.as_ref(), env.as_ref(), o, &mut stats).await;
         if let Some(r) = &rig {
@@ -467,6 +470,7 @@ impl Visual {
                 w.scene.set_engine_constant("sslighting_constants1", &ss_scene::lighting::constants1(&r.light));
             }
         }
+        crate::progress::yield_now().await;
         crate::progress::say("sky and lighting");
         let sky = match &rig {
             Some(r) => load_sky(device, queue, a, &tex, &lib, r, &mut stats).await,
@@ -482,19 +486,27 @@ impl Visual {
         stats.pipelines = level.pipeline_count();
         (stats.textures_requested, stats.textures_uploaded) = level.texture_counts();
         crate::progress::say(&format!("post-processing chain ({} pipelines so far, {}/{} textures)", stats.pipelines, stats.textures_uploaded, stats.textures_requested));
+        crate::progress::yield_now().await;
         let targets = Targets::new(device, size.0, size.1);
         let lum = Lum::new(device);
         let caps = ss_render::targets::Caps { rgba16f: true, r32f: true, depth: None };
         let state = std::env::var("SS_POST_STATE").ok().filter(|s| !s.is_empty());
+        crate::progress::say("post: chain");
+        crate::progress::yield_now().await;
         let post = match &rig {
             Some(r) if !format.is_srgb() && std::env::var_os("SS_NO_POST").is_none() => Post::new(device, queue, caps, a, r, size, state.as_deref()).await.map_err(|e| stats.first_error.get_or_insert(e)).ok().map(RefCell::new),
             _ => None,
         };
+        crate::progress::say("post: resolve pass");
+        crate::progress::yield_now().await;
         let (resolve, resolve_bind, mode) = resolve_pass(device, &targets, format, &lum);
+        crate::progress::say("flare");
+        crate::progress::yield_now().await;
         let flare = match (&rig, lighting.is_some(), std::env::var_os("SS_NO_FLARE")) {
             (Some(r), true, None) => crate::flare::Flare::new(device, queue, a, &tex, &lib, r, size, far).await,
             _ => None,
         };
+        crate::progress::say("trucks");
         let trucks = match o.game_mode.as_deref().and_then(ss_modes::Kind::of_season_mode) {
             Some(ss_modes::Kind::Survival) => crate::trucks::Layer::load(device, queue, a, &tex, &res_lib, rig.as_ref()).await,
             Some(ss_modes::Kind::AirStrike | ss_modes::Kind::AirRevenge) => crate::trucks::Layer::load_heli(device, queue, a, &tex, &res_lib, rig.as_ref()).await,

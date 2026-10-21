@@ -97,6 +97,24 @@ fn now() -> f64 {
     CLOCK.get().map_or(0.0, |f| f())
 }
 
+static YIELD: std::sync::OnceLock<fn() -> std::pin::Pin<Box<dyn std::future::Future<Output = ()>>>> = std::sync::OnceLock::new();
+
+/// The host's yield (see `ss_sandbox::progress::set_yield`): shader modules and pipelines hand control back after `YIELD_EVERY_MS` of work.
+pub fn set_yield(f: fn() -> std::pin::Pin<Box<dyn std::future::Future<Output = ()>>>) {
+    let _ = YIELD.set(f);
+}
+
+const YIELD_EVERY_MS: f64 = 10.0;
+
+async fn yield_due() {
+    thread_local!(static LAST: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) });
+    let (Some(f), t) = (YIELD.get(), now()) else { return };
+    if t - LAST.with(|l| l.get()) >= YIELD_EVERY_MS {
+        f().await;
+        LAST.with(|l| l.set(now()));
+    }
+}
+
 thread_local! {
     static ACC: std::cell::Cell<[f64; 5]> = const { std::cell::Cell::new([0.0; 5]) };
     static UNCHECKED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -126,6 +144,7 @@ pub fn timings() -> [f64; 5] {
 }
 
 async fn compile(device: &wgpu::Device, code: &[u8], adapt: impl FnOnce(&str) -> String) -> Result<Compiled, BuildError> {
+    yield_due().await;
     let t0 = now();
     let sh = ss_shader::parse(code).map_err(|e| BuildError::Parse(e.to_string()))?;
     let translated = translate(&sh).map_err(BuildError::Translate)?;
@@ -207,6 +226,7 @@ pub struct PipelineDesc<'a> {
 
 /// Builds a pipeline, reporting a validation failure as `Err` instead of the device's default panic.
 pub async fn create(device: &wgpu::Device, d: &PipelineDesc<'_>) -> Result<wgpu::RenderPipeline, BuildError> {
+    yield_due().await;
     let t0 = now();
     if unchecked() {
         let p = create_unchecked(device, d);

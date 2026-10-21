@@ -109,7 +109,8 @@ pub fn frame(now: f64) {
         *w = (now, now, 1, 0.0);
         return;
     }
-    w.3 = w.3.max(now - w.1);
+    let gap = now - w.1;
+    w.3 = w.3.max(gap);
     w.1 = now;
     w.2 += 1;
     if now - w.0 >= WINDOW_S {
@@ -119,5 +120,10 @@ pub fn frame(now: f64) {
         *w = (now, now, 1, 0.0);
         drop(w);
         line(&line_);
+        return;
+    }
+    drop(w);
+    if gap > 0.5 {
+        line(&format!("stall: {:.0} ms between two frames", gap * 1e3));
     }
 }

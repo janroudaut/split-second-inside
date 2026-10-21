@@ -4,7 +4,10 @@ use std::{
     io::{Read, Seek, SeekFrom},
     ops::Range,
     path::PathBuf,
+    future::Future,
+    pin::Pin,
     sync::Arc,
+    task::{Context, Poll, Waker},
     time::{Duration, Instant},
 };
 
@@ -97,9 +100,73 @@ struct Host {
     menu_keys: std::collections::VecDeque<ss_frontend::flow::Key>,
     /// `--script` in the window replaces the keyboard's controls.
     script: Option<ss_sandbox::replay::Script>,
+    loading: Option<Loading>,
 }
 
 const MENU_KEY_TICKS: u64 = 45;
+
+/// Wall time one frame spends advancing a level load.
+const LOAD_SLICE: Duration = Duration::from_millis(50);
+
+/// A level load started from the menu, advanced a slice per frame so the window keeps answering.
+struct Loading {
+    fut: Pin<Box<dyn Future<Output = Result<Game, String>>>>,
+    event: Option<(usize, usize)>,
+    track: String,
+    subtrack: char,
+    started: Instant,
+    /// Start of the previous slice and the longest interval between two slice starts: the window's worst stall during the load.
+    last: Instant,
+    worst: Duration,
+}
+
+struct YieldOnce(bool);
+
+impl Future for YieldOnce {
+    type Output = ();
+    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+        if std::mem::replace(&mut self.0, true) {
+            return Poll::Ready(());
+        }
+        cx.waker().wake_by_ref();
+        Poll::Pending
+    }
+}
+
+impl Host {
+    fn advance_load(&mut self) {
+        let Some(mut l) = self.loading.take() else { return };
+        let slice = Instant::now();
+        l.worst = l.worst.max(slice - l.last);
+        l.last = slice;
+        let mut cx = Context::from_waker(Waker::noop());
+        let done = loop {
+            if let Poll::Ready(r) = l.fut.as_mut().poll(&mut cx) {
+                break Some(r);
+            }
+            if slice.elapsed() >= LOAD_SLICE {
+                break None;
+            }
+        };
+        let Some(r) = done else {
+            self.loading = Some(l);
+            return;
+        };
+        match r {
+            Ok(g) => {
+                telemetry::line(&format!("level loaded in {:.1} s, worst gap between two frames {:.0} ms: {:?}", l.started.elapsed().as_secs_f32(), l.worst.as_secs_f32() * 1e3, g.visual.stats));
+                self.game = Some(g);
+                #[cfg(feature = "audio")]
+                {
+                    self.menu_audio = None;
+                }
+                self.input.push(PadEvent::Connected(KEYBOARD_PAD));
+                self.career = self.menu.take().map(|layer| RaceCtx { layer, event: l.event, track: l.track, subtrack: l.subtrack, done_at: None });
+            }
+            Err(e) => eprintln!("{e}"),
+        }
+    }
+}
 
 impl DisplayHost for Host {
     fn sleep_ms(&mut self, _: u32) {}
@@ -134,7 +201,7 @@ impl DisplayHost for Host {
         let before = self.ticks;
         self.ticks += u64::from(ticks);
         if let Some(m) = &mut self.menu {
-            if self.ticks / MENU_KEY_TICKS > before / MENU_KEY_TICKS {
+            if self.ticks / MENU_KEY_TICKS > before / MENU_KEY_TICKS && self.loading.is_none() {
                 if let Some(k) = self.menu_keys.pop_front() {
                     m.menu.key(k);
                 }
@@ -147,7 +214,7 @@ impl DisplayHost for Host {
                     sounds.into_iter().for_each(|p| a.play_event(p));
                 }
             }
-            if let Some(sel) = m.menu.selection() {
+            if let (Some(sel), None) = (m.menu.selection(), &self.loading) {
                 let request = sel.event.and_then(|e| m.menu.career()?.season.rig_request(e).map(|(sub, rig)| (sub.to_ascii_lowercase(), rig.to_owned())));
                 let base = self.sandbox.options();
                 let (subtrack, light_rig) = request.map_or((base.subtrack, None), |(sub, rig)| (sub, Some(rig)));
@@ -156,23 +223,16 @@ impl DisplayHost for Host {
                     Some(r) => ss_sandbox::mode::options(r, m.menu.career(), sel.event, options),
                     None => options,
                 };
-                match load_game(&self.sandbox, &self.renderer, &options) {
-                    Ok(g) => {
-                        self.game = Some(g);
-                        #[cfg(feature = "audio")]
-                        {
-                            self.menu_audio = None;
-                        }
-                        self.input.push(PadEvent::Connected(KEYBOARD_PAD));
-                        self.career = self.menu.take().map(|layer| RaceCtx { layer, event: sel.event, track: options.level.clone(), subtrack: options.subtrack, done_at: None });
-                    }
-                    Err(e) => eprintln!("{e}"),
-                }
+                let (event, track, subtrack) = (sel.event, options.level.clone(), options.subtrack);
+                let r = &self.renderer;
+                let fut = Box::pin(load_game(self.sandbox.clone(), r.device().clone(), r.queue().clone(), r.size(), r.format(), options));
+                self.loading = Some(Loading { fut, event, track, subtrack, started: Instant::now(), last: Instant::now(), worst: Duration::ZERO });
             }
             if self.menu.as_ref().is_some_and(|m| m.menu.quit()) {
                 std::process::exit(0);
             }
         }
+        self.advance_load();
         self.router.synthesize(&mut self.input);
         self.state = self.input.poll();
         if let Some(g) = &mut self.game {
@@ -295,17 +355,19 @@ fn report(stamps: &[(f64, u64)]) {
 }
 
 /// Builds the game for `options` from the archives of its level.
-fn load_game(sb: &sandbox::Args, renderer: &Renderer, options: &ss_sandbox::Options) -> Result<Game, String> {
+async fn load_game(sb: sandbox::Args, device: wgpu::Device, queue: wgpu::Queue, size: (u32, u32), format: wgpu::TextureFormat, options: ss_sandbox::Options) -> Result<Game, String> {
+    let options = &options;
+    let (device, queue) = (&device, &queue);
     let files = sandbox::Files::open(&sb.game_dir()?, &options.level)?;
     let a = files.archives();
     let session = ss_sandbox::Session::new(&a, options)?;
-    let mut visual = pollster::block_on(ss_sandbox::visual::Visual::new(renderer.device(), renderer.queue(), &a, renderer.size(), renderer.format(), options));
+    let mut visual = ss_sandbox::visual::Visual::new(device, queue, &a, size, format, options).await;
     let rest = sandbox::rest_filter(&options.level);
     if let Some(name) = sb.powerplay.as_deref().or(rest.is_some().then_some("")) {
-        let mut layer = pollster::block_on(ss_sandbox::powerplay::Layer::load(renderer.device(), renderer.queue(), &a, &files.powerplay_archives(), &options.level, options.subtrack, name))?;
+        let mut layer = ss_sandbox::powerplay::Layer::load(device, queue, &a, &files.powerplay_archives(), &options.level, options.subtrack, name).await?;
         layer.passive = sb.powerplay.is_none();
         if let Some(only) = &rest {
-            pollster::block_on(layer.load_rest(renderer.device(), renderer.queue(), &a, &files.powerplay_archives(), &options.level, options.subtrack, only.as_deref()));
+            layer.load_rest(device, queue, &a, &files.powerplay_archives(), &options.level, options.subtrack, only.as_deref()).await;
         }
         visual.powerplay = Some(layer);
     }
@@ -337,8 +399,8 @@ fn load_game(sb: &sandbox::Args, renderer: &Renderer, options: &ss_sandbox::Opti
         }
     }
     let lang = ss_frontend::screens::Language::from_lang(std::env::var("SS_LANG").ok().and_then(|v| v.parse().ok()).unwrap_or(1));
-    let hud = ss_sandbox::hud::HudLayer::for_loop(renderer.device(), renderer.format(), a.resident, options.game_mode.as_deref(), lang);
-    Ok(Game { session, visual, letterbox: ss_sandbox::letterbox::Letterbox::new(renderer.device(), renderer.format()), hud, view: sb.view.unwrap_or(0), ticks: 0, #[cfg(feature = "audio")] audio })
+    let hud = ss_sandbox::hud::HudLayer::for_loop(device, format, a.resident, options.game_mode.as_deref(), lang);
+    Ok(Game { session, visual, letterbox: ss_sandbox::letterbox::Letterbox::new(device, format), hud, view: sb.view.unwrap_or(0), ticks: 0, #[cfg(feature = "audio")] audio })
 }
 
 /// The settings file: `SS_CONFIG` or the user's config folder (`ss_settings::storage`); never the original game's folders.
@@ -487,7 +549,7 @@ impl ApplicationHandler for App {
             None
         } else if game {
             let t0 = Instant::now();
-            match load_game(&self.sandbox, &renderer, &ss_sandbox::Options { race: true, ..self.sandbox.options() }) {
+            match pollster::block_on(load_game(self.sandbox.clone(), renderer.device().clone(), renderer.queue().clone(), renderer.size(), renderer.format(), ss_sandbox::Options { race: true, ..self.sandbox.options() })) {
                 Ok(g) => {
                     println!("level loaded in {:.1} s: {:?}", t0.elapsed().as_secs_f32(), g.visual.stats);
                     telemetry::line(&format!("level loaded in {:.1} s: {:?}", t0.elapsed().as_secs_f32(), g.visual.stats));
@@ -513,7 +575,7 @@ impl ApplicationHandler for App {
         let router = std::mem::replace(&mut self.router, pads::PadRouter::new(Default::default()));
         #[cfg(feature = "audio")]
         let menu_audio = if menu.is_some() { self.sandbox.game_dir().ok().and_then(|d| self.sandbox.resident().ok().and_then(|r| audio::NativeAudio::open(&d, "downtown", 1, None, Some(ss_sandbox::audio::event_bank(&r)), &[]).map_err(|e| eprintln!("no menu sound: {e}")).ok())).map(|mut a| { a.menu_only(); a }) } else { None };
-        self.host = Some(Host { game, menu, #[cfg(feature = "audio")] menu_audio, resident: resident_ark, frame_at: Instant::now(), career: None, router, env, sandbox: self.sandbox.clone(), renderer, gilrs, input, state: InputState::default(), ticks: 0, pad_debug: self.sandbox.pad_debug.then(Instant::now), menu_keys, script: self.sandbox.script.as_deref().and_then(|t| ss_sandbox::replay::Script::parse(t).map_err(|e| eprintln!("{e}")).ok()) });
+        self.host = Some(Host { game, menu, #[cfg(feature = "audio")] menu_audio, resident: resident_ark, frame_at: Instant::now(), career: None, router, env, sandbox: self.sandbox.clone(), renderer, gilrs, input, state: InputState::default(), ticks: 0, pad_debug: self.sandbox.pad_debug.then(Instant::now), loading: None, menu_keys, script: self.sandbox.script.as_deref().and_then(|t| ss_sandbox::replay::Script::parse(t).map_err(|e| eprintln!("{e}")).ok()) });
         self.t0 = Instant::now();
         window.request_redraw();
         self.window = Some(window);
@@ -540,7 +602,8 @@ impl ApplicationHandler for App {
                         l.trigger();
                     }
                     match &mut h.menu {
-                        Some(m) => menu_keyboard(&mut m.menu, code, down),
+                        Some(m) if h.loading.is_none() => menu_keyboard(&mut m.menu, code, down),
+                        Some(_) => {}
                         None => keyboard(&mut h.input, code, down),
                     }
                 }
@@ -681,6 +744,12 @@ fn main() {
             Err(e) => eprintln!("{}", e.0),
         }
     }
+    ss_sandbox::progress::set_yield(|| Box::pin(YieldOnce(false)));
+    ss_sandbox::progress::set_clock(|| {
+        static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+        START.get_or_init(Instant::now).elapsed().as_secs_f64() * 1e3
+    });
+    ss_sandbox::progress::set(|s| telemetry::line(&format!("load: {s}")));
     let max_frames = std::env::var("SS_FRAMES").ok().and_then(|v| v.parse().ok());
     let el = EventLoop::new().unwrap();
     el.run_app(&mut App { window: None, host: None, dloop: DisplayLoop::default(), stamps: Vec::new(), max_frames, setting, pref, sandbox, router: pads::PadRouter::new(stored), pacer: None, t0: Instant::now() }).unwrap();

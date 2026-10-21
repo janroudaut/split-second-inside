@@ -19,6 +19,7 @@ pub type YieldFn = fn() -> Pin<Box<dyn Future<Output = ()>>>;
 static YIELD: OnceLock<YieldFn> = OnceLock::new();
 
 pub fn set_yield(f: YieldFn) {
+    ss_scene::pipeline::set_yield(f);
     let _ = YIELD.set(f);
 }
 
