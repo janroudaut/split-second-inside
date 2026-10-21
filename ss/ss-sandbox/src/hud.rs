@@ -27,6 +27,9 @@ pub struct HudLayer {
     strike_score: Option<i32>,
     /// Seconds since the overlay textures were rasterised, and their size: the movies run at 30 fps, so [`HudLayer::frame`] rasterises at that rate.
     since: f64,
+    frames: u32,
+    /// Frames to present between two rasterisations: a loop whose raster costs more than a frame (the browser) raises it so the rate cannot fall to the raster's own.
+    pub frames_between: u32,
     uploaded: (u32, u32),
     scratch: Option<Canvas>,
 }
@@ -105,7 +108,7 @@ impl HudLayer {
             movies.show_large_score(SURVIVAL_LARGE_SCORE);
         }
         movies.attach_bitmaps(|stem| bank.get(stem).cloned());
-        Ok(HudLayer { movies, overlay: None, layout, countdown, survival: survival_feed, strike_score: None, since: 0.0, uploaded: (0, 0), scratch: None })
+        Ok(HudLayer { movies, overlay: None, layout, countdown, survival: survival_feed, strike_score: None, since: 0.0, frames: 0, frames_between: 1, uploaded: (0, 0), scratch: None })
     }
 
     pub fn data(h: &Hud) -> RaceHud {
@@ -185,9 +188,11 @@ impl HudLayer {
             return;
         }
         self.since += dt;
+        self.frames += 1;
         let mut enc = device.create_command_encoder(&Default::default());
-        if self.since >= 1.0 / 30.0 || self.uploaded != size {
+        if (self.since >= 1.0 / 30.0 && self.frames >= self.frames_between) || self.uploaded != size {
             self.since = 0.0;
+            self.frames = 0;
             self.uploaded = size;
             self.draw(queue, &mut enc, view, size);
         } else if let Some(o) = &self.overlay {

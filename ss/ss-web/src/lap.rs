@@ -480,7 +480,10 @@ pub(crate) async fn launch(renderer: Renderer, arks: [&BlobArk; 4], options: &Op
         wasm_mb()
     );
     let mhz = measure_refresh_mhz().await;
-    let hud = if HUD_MAX.load(Ordering::Relaxed) == 0 { None } else { ss_sandbox::hud::HudLayer::for_loop(renderer.device(), renderer.format(), a.resident, options.game_mode.as_deref(), ss_frontend::screens::Language::English) };
+    let hud = if HUD_MAX.load(Ordering::Relaxed) == 0 { None } else { ss_sandbox::hud::HudLayer::for_loop(renderer.device(), renderer.format(), a.resident, options.game_mode.as_deref(), ss_frontend::screens::Language::English).map(|mut h| {
+        h.frames_between = 3;
+        h
+    }) };
     let host = LapHost { session, visual, renderer, state: InputState::default(), ticks: 0, peak_mph: 0.0, cpu_ms: Vec::new(), stamps: Vec::new(), hud, audio: crate::audio::Tx::new(&a, &options.car), career: crate::menu::take_pending() };
     let mut lp = Loop { caps: web_caps(mhz), dloop: DisplayLoop::default(), pacer: None, due: 0.0, last: None, frames: 0, host };
     let p = lp.apply(rate);
