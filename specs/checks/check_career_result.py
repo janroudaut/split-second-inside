@@ -58,7 +58,7 @@ check("the podium and better-than-stored gate of record_championship", "p < 3" i
 check("Sim::outcome builds the order from the AI standings; Menu and MenuLayer forward it",
       "pub fn outcome" in rd("ss/ss-sandbox/src/sim.rs") and "pub fn record_outcome" in rd("ss/ss-frontend/src/menu.rs") and "pub fn record_outcome" in rd("ss/ss-sandbox/src/menu.rs"))
 native = rd("ss/ss-native/src/main.rs")
-check("ss-native keeps the menu layer during a race and calls the end-of-race hook once (W30: Career::finish_race, which runs finish_event)", "RaceCtx { layer, event: sel.event" in native and "finish_race(r, &played, &o)" in native and "self.finish_event(e, v, o)" in rd("ss/ss-career/src/finish.rs"))
+check("ss-native keeps the menu layer during a race and calls the end-of-race hook once (W30: Career::finish_race, which runs finish_event)", "RaceCtx { layer, event: l.event" in native and "finish_race(r, &played, &o)" in native and "self.finish_event(e, v, o)" in rd("ss/ss-career/src/finish.rs"))
 web, wlap, wmenu = rd("ss/ss-web/src/settings.rs"), rd("ss/ss-web/src/lap.rs"), rd("ss/ss-web/src/menu.rs")
 check("web: profile_load / profile_save over localStorage, every access guarded (Result, no unwrap or expect)",
       "pub fn profile_load" in web and "pub fn profile_save" in web and not re.search(r"\.(unwrap|expect)\(", web))

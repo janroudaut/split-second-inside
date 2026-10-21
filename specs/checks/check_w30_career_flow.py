@@ -65,7 +65,7 @@ check("Menu::finish_race writes the profile, returns to the list the race came f
       "pub fn finish_race" in menu and "self.flow.after_race()" in menu and "results: Option<Results>" in menu and "Results," not in rd("ss/ss-frontend/src/flow.rs").split("pub enum Stage")[1].split("}")[0])
 native, wmenu, wlap = rd("ss/ss-native/src/main.rs"), rd("ss/ss-web/src/menu.rs"), rd("ss/ss-web/src/lap.rs")
 check("native: every race from the menu keeps the layer, calls the hook once and comes back to the menu with the results",
-      "RaceCtx { layer, event: sel.event" in native and "finish_race(r, &played, &o)" in native and "self.menu = self.career.take().map(|c| c.layer)" in native)
+      "RaceCtx { layer, event: l.event" in native and "finish_race(r, &played, &o)" in native and "self.menu = self.career.take().map(|c| c.layer)" in native)
 check("web: every race from the menu hands a Pending to LapHost, which records the race (quick play included)",
       "Pending { layer: h.menu, event: s.event" in wmenu and "finish_race(&*p.resident" in wlap and "record_outcome" not in wlap)
 check("--menu-outcome draws a synthetic race end through the real hook", '"--menu-outcome"' in rd("ss/ss-native/src/sandbox.rs") and "menu_result" in rd("ss/ss-native/src/sandbox.rs"))
