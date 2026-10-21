@@ -1,11 +1,15 @@
-# 32 — Display rate and adapter selection (`ss-display`)
+# 32 — Display rate and adapter selection (`ss-display`): a 30 Hz game on a 240 Hz hybrid laptop
 
-Task P5b. Implements decisions C9 (display rate) and C10 (adapter selection) of `docs/21`. Marks: **[obs]** observed or measured, **[inf]** inferred, **[?]** not verified. Check: `specs/checks/check_display_adapter.py`.
+**The question.** The original sleeps to a 1/30 s slice and presents once per frame; it was built for fixed-refresh displays and for machines with one GPU. The goals of this port include high refresh rates and modern machines, which often carry two GPUs. What should a faithful reimplementation do with a 144 Hz or 240 Hz panel, and which graphics adapter should it pick on a laptop with an integrated and a discrete GPU, **without changing the simulation and without hiding the decision from the user**? Task P5b implements decisions C9 (display rate) and C10 (adapter selection) of `docs/21`.
 
-## 1. Result in one sentence
+> Provenance: written by Claude under human direction. Tags: **[obs]** observed or measured, **[inf]** inferred, **[?]** not verified, **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain). Check: `specs/checks/check_display_adapter.py`.
+
+**[ctx]** In 2010 an LCD panel was almost always a fixed 60 Hz device, and a hybrid-GPU laptop was a new category (NVIDIA announced Optimus in February 2010). **[inf]** The original therefore had no reason to query a monitor rate or to choose among adapters; both questions are new to this port, and the answer is policy rather than reproduction. The original's 30 Hz behaviour stays the default (section 3.1).
+
+## 1. Result: a pure crate turns a setting and a capability report into a plan
 **[obs]** The pure crate `ss/ss-display` turns a user setting plus a capability report into a display plan, and ranks graphics adapters with a hybrid-laptop policy; `ss-native` applies both (`--display-rate`, `--adapter`, `SS_ADAPTER`), `ss-web` feeds it a measured `requestAnimationFrame` cadence. **[?]** Nothing ran on a hybrid laptop or on a high-refresh monitor.
 
-## 2. Structure
+## 2. Structure: a pure crate, two platform hosts
 
 ```mermaid
 flowchart LR
@@ -26,9 +30,9 @@ flowchart LR
 | `ss-native` | adapter enumeration, monitor query, command line, frame pacing |
 | `ss-web` | `measure_refresh_mhz()`, `display_plan(setting, mhz)`, `HighPerformance` hint |
 
-## 3. Display rate (C9)
+## 3. Display rate (C9): the original 30 Hz stays the default, everything else is a plan
 
-### 3.1 Original behaviour
+### 3.1 What the original does
 **[obs]** The original sleeps to a 1/30 s slice before each frame, then presents once (`docs/review/03-main-loop.md` section 8.1). The simulation step is 1/60 s. The `Present` interval comes from an unlocated option byte, default unknown **[?]**.
 
 ### 3.2 Settings
@@ -66,7 +70,7 @@ flowchart LR
 - `Pacer::next_deadline(now)`: previous deadline plus one period, never earlier than now; a late frame restarts at once and re-anchors, with no burst (same no-catch-up rule as the original loop, `docs/26`).
 - `SPIN_S` = 2 ms is a tuning constant. Measured on Windows in section 7: the mean rate does not depend on it (0, 0.5 and 2 ms give 144.0 fps), so it only trades CPU time for the jitter of the frame start; the value is kept and `SS_SPIN_MS` overrides it natively.
 
-## 4. Adapter selection (C10)
+## 4. Adapter selection (C10): prefer the discrete GPU, say so in the log
 
 ### 4.1 Policy
 1. Every adapter of the primary backends is listed (`enumerate_adapters`); GL only when the list is empty.
@@ -92,18 +96,18 @@ One line per adapter (`[i] name (vendor, type, api, driver, surface ok|rejected)
 ### 4.4 Web
 **[inf]** The browser chooses the adapter; `ss-web` passes `PowerPreference::HighPerformance` as a hint. The cap is the measured cadence; presentation is Fifo-like (no mode choice). `ss-web` applies the plan in its `requestAnimationFrame` loop (section 7).
 
-## 5. Verification
+## 5. Verification: tables of monitors and adapters, one WSLg run
 **[obs]** `cargo test -p ss-display`: 21 tests on tables of monitors (60, 75, 100, 120, 144, 165, 240 Hz, 59.94, variable refresh, unknown) and of adapter sets (Intel + NVIDIA laptop with DX12 and Vulkan entries for both GPUs and the Basic Render Driver, AMD APU + dGPU, single iGPU, llvmpipe alone, desktop NVIDIA, virtual adapter, reversed order, rejected surface). `wasm32-unknown-unknown` builds `ss-display` and `ss-web`.
 
 **[obs]** Under WSLg through X11 (`WAYLAND_DISPLAY` unset): one adapter listed (llvmpipe, Vulkan, type Cpu); `winit` reports 59.986 Hz; `--display-rate 144` is clamped to 59.99 Hz with the reason; 90 frames take 3.08 s at the default (30 Hz), 2.09 s at 45, 0.33 s uncapped (Mailbox accepted).
 
 **[?]** Not verified: a hybrid laptop (Intel + NVIDIA, DX12 and Vulkan both listed; whether `is_surface_supported` is true for the discrete GPU on Optimus); a 144 Hz or variable-refresh monitor; sleep accuracy on Windows; the web measurement in a browser; the Wayland session of WSLg (the connection broke at presentation in this sandbox; not compared with the code before this task).
 
-## 6. Not done
+## 6. What this crate does not do
 - Variable-refresh detection; battery-aware choice (a "low power" preference).
 - A settings screen: `offered_rates` and `set_display_rate` are exposed (section 7.3), the menu belongs to the interface work.
 
-## Test on the user's Windows laptop (2026-10-17)
+## Test on the user's Windows laptop (2026-10-17): the discrete GPU is selected, the web build cannot select it
 
 Hardware: Intel Iris Xe + NVIDIA GeForce RTX 3070 Ti Laptop GPU, a 240 Hz panel. `ss-native` built for `x86_64-pc-windows-gnu` from WSL (`tools/win-run.sh`) and run through WSL interop. `SS_FRAMES` reaches the Windows process only with `WSLENV=SS_FRAMES`.
 
@@ -118,7 +122,7 @@ Hardware: Intel Iris Xe + NVIDIA GeForce RTX 3070 Ti Laptop GPU, a 240 Hz panel.
 
 **[obs]** The apparent 6 % overshoot of the 144 Hz plan was a measurement artefact (the start-up time was subtracted by estimate); section 7.2 measures it inside the program and finds no overshoot. Whether FIFO presentation gates frames on a 240 Hz panel in windowed mode, or the compositor does, was not isolated. DX12 is preferred over Vulkan by hypothesis; both work. The window opens on the desktop during the runs.
 
-## 7. Platform loops (task P6b)
+## 7. Platform loops (task P6b): one loop for both hosts
 
 Both platforms now run the same loop: `ss_game::DisplayLoop::frame` (pump, update when ticks are due, render once with `alpha`), fed with measured real time, on top of the plan of this crate.
 
@@ -138,7 +142,7 @@ flowchart LR
 - The timer plan is unchanged: deadline from `Pacer`, `std::thread::sleep` to the deadline minus the spin tail, then a spin. **[inf]** On Windows `std::thread::sleep` already uses a high-resolution waitable timer (Rust 1.93), so no extra timer is needed; a direct `CreateWaitableTimer` call would need `unsafe`, which the project forbids.
 - At exit (`SS_FRAMES`), a report gives the mean rate and the tick rate after ten warm-up frames and the interval extremes. `SS_SPIN_MS` overrides the spin tail. `tools/win-run.sh` forwards `SS_FRAMES`, `SS_SPIN_MS` and `SS_ADAPTER` to the Windows process.
 
-### 7.2 Measurements (Windows laptop of the section above, 240 Hz panel, 600 frames, DX12 on the RTX 3070 Ti)
+### 7.2 The mean rate equals the target at every setting (Windows laptop of the section above, 240 Hz panel, 600 frames, DX12 on the RTX 3070 Ti)
 | Setting | Mean rate | Ticks per second | Frame interval range |
 |---|---|---|---|
 | 30 | 30.00 fps | 60.00 | 30.9 to 35.8 ms |
@@ -157,3 +161,15 @@ flowchart LR
 - Settings hook: `offered_rates(refresh_mhz)` returns the menu rates; `set_display_rate(setting)` re-plans the running loop and returns the plan text; `loop_stats()` reports frames and ticks. Natively the same function is `ss_display::offered_rates(&caps)`; a menu only has to call it and restart the plan.
 - **[obs]** Harness `tools/web-test/loop.html` in Chrome on the Windows laptop (WebGPU, 240 Hz): original setting for 2 s gives 60 frames and 120 ticks (30 fps, 2 ticks per frame); switching to uncapped gives 430 frames and 237 ticks in the next 2 s, with the plan text `locked to vsync` (the browser exposes no Mailbox). Headless Chromium does not run `requestAnimationFrame`, so the loop cannot be tested there.
 - **[?]** Not verified: a physical pad through the loop (the Gamepad path itself is the one of docs/18 section 8.4b), a touch device, rates other than the original and uncapped in the browser, a 144 Hz monitor.
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| What is the default display behaviour? | the original: 30 Hz, 2 ticks per slice, no change to the simulation | **[obs]** |
+| Does the simulation depend on the display rate? | no: 60 ticks per second at every setting from 30 to uncapped (59.48 to 60.11) | **[obs]** |
+| Which adapter is chosen on the hybrid laptop? | the discrete NVIDIA RTX 3070 Ti on DX12, all five entries report `surface ok`; `--adapter Intel` overrides | **[obs]** |
+| Can the web build pick the discrete GPU? | no: in Chrome the three power preferences return the Intel Iris Xe | **[obs]** |
+| Is DX12 better than Vulkan here? | not shown: preferred by hypothesis, both work | **[?]** |
+
+**What is not known yet.** Presented cadence as seen on screen (the report measures frame starts, not scan-out); sleep accuracy on other Windows setups; variable-refresh behaviour; whether FIFO or the compositor gates frames on a 240 Hz windowed panel; a physical pad and a touch device through the loop; the original's `Present` interval option byte.

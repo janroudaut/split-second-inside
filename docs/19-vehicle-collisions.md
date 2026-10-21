@@ -1,10 +1,12 @@
-# 19 — Chassis collisions: type table, vehicle settings (T2, in progress)
+# 19 — Chassis collisions: the crash feel is a 32 × 32 table and a data schema, not the solver
 
-Study of `VehiclePhysics::cChassisCollisionCallbackInstance`: the code that, on every contact between a vehicle chassis and
-another object, decides **whether the contact counts, how it bounces and which event it produces**. This is the core of the
-crash "feel". Tags: **[obs]** observed in the decompiled code, **[inf]** inferred, **[?]** unknown.
+**The question.** When a car touches anything, what makes the crash "feel"? Study of `VehiclePhysics::cChassisCollisionCallbackInstance`: the code that, on every contact between a vehicle chassis and another object, decides **whether the contact counts, how it bounces and which event it produces**. The constraint is that Havok ([12](12-havok.md)) is a black box with no symbols, so the studio's rules have to be found where they hook in: a callback object with five virtual slots, a collision-type table filled at run time, and 71 settings files whose schema is registered by the code.
 
-## 1. The callback interface
+**The finding in one paragraph.** The crash behaviour is **data plus local rules**: a 32 × 32 table of collision types (17 types, 30 distinct layer pairs, built by `0x7d9b20`), four handlers that read it (filter, response, event, reaction), and a settings schema of 227 registered rows in 17 sub-blocks of the vehicle object, whose ranges match the shipped data exactly. The mass asymmetry between standard cars, drones and bosses lives entirely in those files. **[ctx?]** For a console-first team, keeping this tuning in text files that can be reloaded without a rebuild is a common way to iterate on handling and crashes.
+
+> Provenance: written by Claude under human direction. Tags: **[obs]** observed in the decompiled code (a check is named), **[inf]** inferred, **[?]** unknown, **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain). The review chapter is [chapter 6](review/06-driving-and-collisions.md); the Havok side is [12](12-havok.md) and the rewind side [13](13-in-house-physics-layer.md).
+
+## 1. One callback object with five virtual slots receives every chassis contact
 
 **[obs]** `Physics::cCollisionCallbackInstance` (vtable `0xc6723c`) defines five virtual operations, four of them empty by
 default (`0x8881c0`). The chassis (vtable `0xc362e8`) overrides four:
@@ -20,7 +22,7 @@ default (`0x8881c0`). The chassis (vtable `0xc362e8`) overrides four:
 **[inf]** These five roles resemble the Havok contact callbacks (contact point added, processed, removed); the exact
 correspondence with the Havok API names is not established.
 
-## 2. The type table: 32 × 32, filled at startup
+## 2. The type table is 32 × 32 words and does not exist on disk: it is filled at startup
 
 **[obs]** Every handler starts with the same operation: read a **collision type** from a 32 × 32-word table
 `DAT_00d830c0`, at index `layer A × 32 + layer B`, where the two layers come from two fields of the contact. **The table is
@@ -113,7 +115,7 @@ environment-skin layers). **[inf]** `DRIVE_TIME_MATERIAL` (27) meets 3 and `CRAS
 switches between a drive-time and a crash-time layer; the switch itself was not traced. The earlier guess "human player, AI, special state" for 3, 6 and 26 is
 withdrawn.
 
-## 3. What each type does (from the decompiled code)
+## 3. Each type selects a filter, a response and an event (from the decompiled code)
 
 **Event (`0x8c7570`) [obs]**: allocates an event record, copies positions, normals and the two bodies into it, **puts the
 two bodies back in the right order** (the chassis is always "A", the normal is flipped if needed), then branches on the
@@ -138,7 +140,7 @@ vehicle-versus-vehicle contacts the response also applies **mass factors** chose
 a vehicle whose protection counter (`+0x189c`) is positive; some type 1 contacts depending on thresholds (0.3 and 0.75);
 type 2 contacts depending on speed (`+0x17fc`) and tuning constants.
 
-## 4. The settings are data: two vehicle-settings trees
+## 4. The settings are data: two vehicle-settings trees, and only one is read by the code
 
 *Correction (see error no. 61)*: the first version of this section attributed the names registered by the code to the `Handling` file. There are in fact
 **two distinct trees**, measured by `check_vehicle_configs.py`:
@@ -715,20 +717,20 @@ dampings, explosion influence; three solidity levels (`Feeble` 10, `Medium` 50, 
 global dampings (`Global Speed limit` 15, `Global damping` 0.15). **[inf]** They are applied to the bodies of the Havok packfiles
 at load time (action `Physics/RigidBodies/Families/Apply`), which explains the 1 kg export masses.
 
-## 5. Why this matters for the port
+## 5. What the port takes over, and why it can sit on any physics engine
 - **Crash behaviour is data plus local rules**, not the solver: the type table, the mass
   factors and the normal thresholds can be reproduced as they are on top of any physics
   engine (see `docs/12` and `docs/13`).
 - The figures to take over first are in the `.params` files above, readable and editable without tools.
 
-## 6. Not yet determined (T2)
+## 6. What is not known yet (T2)
 - **[?]** The **read path** of the tweak variables: the float setter does not compare against `min`/`max` (A.5), but the serialiser called on read
   is not traced. Until this is done, out-of-range values in the files must not be clamped (136 occurrences).
 - **[?]** The **seventh word** of a curve record (2 or 10), the **`0x54`-byte gap** at the end of the `Suspension` sub-block and the 4 bytes left
   after `Steering` and `Chassis`.
 - **[?]** Where the **default values** come from: the code carries none (A.4); vehicle object constructor (not read) or `Default` file? The `Default` column
   of the tables is empty for most groups.
-- **[?]** The **names of the 12 materials** (`0x7d7050`, `0x52faa0`, `0x530dc0`) and their link with the 13 types of the 32×32 table.
+- **[?]** The **names of the 12 materials** (`0x7d7050`, `0x52faa0`, `0x530dc0`) and their link with the 17 types of the 32×32 table.
 - **[?]** Why the files diverge from the code (A.5): presumed cause = older schema version, not demonstrated; groups absent from the older files (`AreaOfEffect`).
 - **[?]** The "keyframed" trucks (`cKeyframedTruckCollisionCallbackInstance`). *Resolved in T2: the `Mods` of tree B have no reader (section B, "What reads tree B"); the 32 layer names are known (section 2);
   `cRejectRaycastChassisListener` is the wheel-ray self-exclusion filter (section C).* The place of the vehicle-object offsets `+0x1158…+0x11c0` was not revisited.
@@ -737,6 +739,18 @@ at load time (action `Physics/RigidBodies/Families/Apply`), which explains the 1
   mass 1200, car-car friction 0.025 and shunting ratio 20 agree.
 - **[?]** Readers of `+0x7c` and `+0x80` of the Chassis block ("lighter if AI", "remote cars lighter"), which the contact response does not read; the writers of
   the thresholds at object offsets `+0x11bc` and `+0x11c0` that the event handler reads (no registered setting covers them).
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| What does a chassis contact go through? | five virtual slots: response (`0x8c6e10`), event (`0x8c7570`), reaction by type (`0x8c6760`), filter (`0x8c67f0`) | [obs] |
+| Where is the collision type decided? | a 32 × 32 word table filled at startup by `0x7d9b20`: 17 types, 30 distinct pairs, 15 layers used | [obs] |
+| Which layers exist? | 32, with names in a string table at `0xd37308` | [obs] |
+| Where do the numbers live? | two trees: A `/Vehicles/Config/<name>` (71 files, linked by name) and B `/Vehicles/Handling/Default` (nothing reads it) | [obs] |
+| How faithful is the schema? | 2,053 occurrences with `(min, max)` identical to the code's registration | [obs] (`check_vehicle_registry.py`) |
+| What makes the arcade crash feel? | asymmetric inverse-mass scales by vehicle category (standard, drone, boss) and normal-flattening thresholds | [inf] on the reading, [obs] on the values |
+| Does the wheel ray hit its own car? | no: `cRejectRaycastChassisListener` is the self-exclusion filter | [obs] |
 
 ## Method
 The references to the table address (`tools/q.py refs`) showed the four reader methods and **a single

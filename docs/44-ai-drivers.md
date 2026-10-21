@@ -1,13 +1,16 @@
-# 44 — AI drivers in the sandbox
+# 44 — AI drivers in the sandbox: a bit-exact chain from track data to steering, and what happens when eight cars share a grid
 
-Task P13, rewritten for R4b, completed by W2 (obstacles). Code: `ss/ss-ai/src/{lane,locate,planner,racing,obstacle,control,skill}.rs` (the transcribed chain), `ss/ss-sandbox/src/ai.rs` (cars, pilots, rubber
+**The question.** Note [30](30-ai-crate.md) transcribes the AI's decision code. This note asks what happens when that code is put in the sandbox and eight cars start side by side on a real track: **does the chain of the executable, wired as the executable wires it, drive a lap, and where does it break?** The method is constrained by the absence of source. Every piece is transcribed from the binary and replayed bit for bit against an interpreter running the exe bytes (golden vectors); what the exe takes from the physics side, the sandbox has to choose, and every such choice is tagged **[inf]**. **[ctx?]** An AI that follows a racing line stored in the track data, with lateral offsets per skill level, is the usual design of arcade racers of that period.
+
+> Provenance: written by Claude under human direction (task P13, rewritten for R4b, completed by W2). Tags: **[obs]** measured on the executable bytes, the data or a test; **[inf]** chosen or deduced; **[?]** open; **[ctx]** general historical knowledge never measured here (**[ctx?]** when uncertain).
+
+**Code and tests.** Code: `ss/ss-ai/src/{lane,locate,planner,racing,obstacle,control,skill}.rs` (the transcribed chain), `ss/ss-sandbox/src/ai.rs` (cars, pilots, rubber
 banding, standings), `ss/ss-sandbox/src/lane.rs` (`.lip` to `Lane`), the call sites in `ss/ss-sandbox/src/sim.rs`; tests `ss/ss-ai/tests/golden.rs`,
 `ss/ss-sandbox/tests/{lane,obstacle}.rs` and `ss/ss-ai/tests/obstacle.rs` (golden vectors) and `ss/ss-sandbox/tests/ai.rs` (races); golden generators `tools/ai/golden_{control,lane,follow,locate,planner,obstacle}.py` over
-`tools/ai/{lane_emu,planner_emu}.py` (data `specs/data/ai-golden-*.tsv`); checks `specs/checks/check_ai_{lane,planner,race,obstacle}.py`. Marks: **[obs]** measured on the executable
-bytes, the data or a test; **[inf]** chosen or deduced; **[?]** open. The AI is off by default (`Options::ai = None`); with it off the replay TSVs of the player-only path are
+`tools/ai/{lane_emu,planner_emu}.py` (data `specs/data/ai-golden-*.tsv`); checks `specs/checks/check_ai_{lane,planner,race,obstacle}.py`. The AI is off by default (`Options::ai = None`); with it off the replay TSVs of the player-only path are
 byte for byte what they were (checked again after W2: `replay.tsv` and `race-replay.tsv` identical before and after the change).
 
-## 1. The chain of the exe, as wired
+## 1. The exe chains six pieces, once per frame, after the fixed steps
 
 ```mermaid
 flowchart LR
@@ -27,7 +30,7 @@ The AI runs once per frame, after the fixed steps (docs/review/08 section 3): `s
 in between. Per car and frame: rubber banding (`ss_ai::skill`, reference human = the player's car, buffer 200 m), first fix of the planner (`Planner::init`, `0xa494a0`),
 desired offset from the previous position, planner update, follower, control chain. The generator of the planner weights is one object shared by all cars (`car+0x58 = 0xd11b64`, **[obs]** `0x4bd900`).
 
-## 2. What is transcribed, and how it is checked
+## 2. Every transcribed piece is replayed bit for bit against the exe
 
 | Piece | Addresses | Check |
 |---|---|---|
@@ -48,7 +51,7 @@ extended when shorter than 100 m; node 0 of a `.lip` has an extra like the other
 Route state **[obs]**: the section extra word 0 is the route's weight/open flag. At the start of a race `0x49d350` sets it from the `.nis` flag of each named route
 (1.0 open, 0.0 closed); powerplay events open and close routes by CRC (`0x49d260`, which also sets byte `+0xe`). `Ai::load_lane` applies the reset.
 
-## 3. Sandbox wiring
+## 3. Sandbox wiring: what the exe takes from elsewhere is chosen here
 
 - `ai.rs`: `Pilot` (planner, follower, driver, rubber banding), `Ai` (cars, shared generator, lane, standings, the blackboard of the racers), `AiOptions { count, file, skill, drive_player, rubber_band, close_groundless, keep_lane_m }`.
   Per-car turn speeds come from `ssai/percarinfo.params` (the car's name). Cars that finish keep driving; the AI starts when the countdown ends.
@@ -60,7 +63,7 @@ Route state **[obs]**: the section extra word 0 is the route's weight/open flag.
   Without it half the cars of graveyard A fall into the gap of sections 19/20.
 - Default off: with `Options::ai = None` the `replay`, `race-replay` and `native_replay` TSVs are byte for byte the baselines compared before and after the change.
 
-## 3b. Obstacles: the other cars as boxes, the lane grid, the yield
+## 3b. Obstacles: the other cars become boxes, a 10 x 15 lane grid decides where to go
 
 ```mermaid
 flowchart TB
@@ -120,7 +123,11 @@ flowchart TB
   same curve stays by default, so the sandbox applies the curve twice **[inf]**; the exe has no such scaling of the target speed **[obs]** (section 6c) and `AiOptions::exe_target_speed` removes it, which changes the pace of every car.
 - Seeds of the shared generator are the constructor defaults **[inf]**; the powerplay starter draws from the same object (`0xd11b64`, docs/46 section 5.12).
 
-## 5. Measured: AI cars alone, one lap, 8 cars
+## 5. Measured: eight AI cars finish every circuit, but the keep-lane rule trades pace for order
+
+**Watch one.** The replay below is a real run of the sandbox (downtown, subtrack a, two laps, skill 0.8, rubber banding on, the seven AI cars and the player's car driven by the same pilot, 100 s from the countdown, sampled every 0.2 s): the grey line is the racing line of the level's lane graph, the numbers are the racers, hover a name in the list to follow it. It is data from `ss/ss-sandbox/tests/ai_trace.rs`, not an animation.
+
+<div data-widget="airace" data-src="../assets/data/ai-trace-downtown.json"></div>
 
 Skill 0.8, default difficulty file, rubber banding on, the player's car driven by the same pilot, `cargo test --release -p ss-sandbox --test ai probe -- --ignored` (`AI_LEVEL`, `AI_SUB`;
 `AI_KEEP` = `keep_lane_m`, 200 by default). Three configurations, each run once (the sandbox is deterministic): **before W2** (no obstacle code: the table of R4b), **obstacles** (W2 with
@@ -157,7 +164,7 @@ Earlier stand-in figures (144.8 s on graveyard, powerplant stalling at 2.3 to 2.
 turn-speed code, limit 100 mph). Powerplant completes the lap; its respawns come from the ground gaps of its optional branches (sections 22 to 27 of subtrack b, 15, 16, 22 to 25 of a). The
 arrival orders of graveyard A and docks A are pinned by `check_ai_race.py`.
 
-### 5b. Standing powerplay systems (task B2)
+### 5b. Standing powerplay systems close the airport's gaps and open new ones elsewhere (task B2)
 
 The 15 to 60 links without ground per track (section 6) are, for a part of them, the road of powerplays: the animated models and the keyframed bodies of the powerplays stand in the original before the powerplay starts (docs/46 section 6.1). `Sim::new_with_rest` puts them in the physics world before the AI is built (`AI_REST=all` every definition, `AI_REST=<name part>` those that match, in `tests/ai.rs`; `AI_REST=1` keeps only the bodies that carry the racing line, docs/46 section 6.2; the lane check `close_groundless_branches` then sees them). Same runs as above (skill 0.8, rubber banding on, `AI_KEEP` 200, one lap, 8 cars, subtrack a), without / with the systems of every definition; first and last finisher in seconds, respawns summed over the eight cars; links of the lane without ground (`ground_under_the_lane`) in the same order:
 
@@ -174,7 +181,7 @@ The 15 to 60 links without ground per track (section 6) are, for a part of them,
 
 **Carriers only (task Q27).** The blocking proxies are the reason why every definition cannot stand. Keeping only the standing bodies that carry the open racing line over a gap of the level (docs/46 section 6.2: 3 bodies on the airport, 3 on docks A, 3 on powerplant A, 2 on graveyard A, none on the other subtracks) gives, in the same build as these lines, the level alone / the carriers: airport 128.6 / 155.6 s with 19 respawns against 126.2 / 138.3 s with 8 (the terminal as shipped: 125.9 / 141.4 s, 10), powerplant A 108.2 / 133.9 s with 40 respawns against 103.9 / 119.2 s with 2, docks A and graveyard A unchanged (116.8 / 129.1 s, 1; 110.1 / 121.9 s, 3, against 109.9 / 122.0 s, 3), downtown A identical (no carrier). **[obs]** The 40 respawns of powerplant A are the cars falling at the three road-swap stretches. The rule is **[inf]** and stays opt-in (`SS_REST=1`).
 
-### 5c. Powerplays fired by the AI (task E2)
+### 5c. The AI fires powerplays: none to three per lap, victims ahead of the driver (task E2)
 
 The starter of the exe (docs/46 sections 5.12 and 5.13) runs on the eight cars of the lap above when `ss-sandbox::pp_race` is built (`Sim::new` with `AiOptions::drive_player`, `PpRace::tick` after every `Sim::tick`): a driver fires a powerplay when it stands in the trigger volume, the reference car (racer 0, the human of the rubber banding) is predicted to cross a danger zone, the chance of its entry drawn from the shared generator succeeds, and its bar pays the level. Same runs as section 5 (skill 0.8, rubber banding on, `001Default`, one lap, 170 s cap, release); the seeds are the generator's initial `(state, multiplier)`: the default `(0x075bcd15, 0x01df5e0d)`, `(123456, 31337)`, `(777777, 29876541)`, `(314159, 1103515245)`, `(1000, 1103515245)` and `(1, 1103515245)`; the figures are those after F23 (section 6b: the AI cars' engine speed factor changed every trajectory, so the draws, the places of the cars at the draws and hence the fires moved; the figures before F23 are listed under the table); the chance table is the level's overlay file chosen by the powerplay names it holds (41 entries for downtown, 43 for the airport, the terminal's among them; two airport files fit equally and the first is taken **[?]**). Fires with the time of the request; "slowed" lists the racers whose speed fell below half of its value at the fire within 10 s.
 
@@ -267,3 +274,18 @@ flowchart LR
 3. `0x448920` argument order (the parameter is measured from the second argument) and the direction of the `fcompi` against 15.0 in `0xa491b0`: found by the golden rows.
 4. `git checkout <file>` on a shared file reverted my uncommitted edits to it (redone); `pkill -f` with a pattern that matched my own shell.
 5. The reference mover of the first golden generator looped forever when the planner left its section: the reference now follows its own section.
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Is the racers' locator `0xa47f10` / `0xa1a860`? | no: `0x52dd90` with the search `0xa1aab0`; `0xa1a860` is the link under another car's position | **[obs]** |
+| What is `car+0x160c`? | `HighSpeedEffects/mHighSpeedMPH` = 100 mph | **[obs]** |
+| Is the crowd term of the route weight live? | no: the other-cars table is never filled, so the term is the constant 1.6 | **[obs]** |
+| Are the transcribed pieces exact? | lane, locator, planner (7,500 updates), follower (240 updates), obstacles and the control chain match the interpreter bit for bit | **[obs]** |
+| Do eight cars finish a lap? | yes on every circuit in every configuration; `end_sequence` cannot be raced (60 of 103 links without ground) | **[obs]** |
+| What does the keep-lane rule cost? | the first finisher stays within 3 s of its pre-W2 time on eight circuits; the last finisher loses 3.0 to 13.5 s | **[obs]** |
+| Does the AI fire powerplays? | yes, none to three per lap, each by a car behind or level with the reference | **[obs]** |
+| Does the sandbox use the exe's body list? | no: it supplies every other car; what the exe holds at the start is open | **[inf]** / **[?]** |
+
+**What is not known yet.** Which bodies the exe's list holds at the start of a race, and so whether the side-by-side start would behave as it does here; the drift, hold-formation and turn-around actions; the stuck monitor's other states; the per-level `AI_<level>.params`; the consumer of the skill speed curve; the exe's order of the powerplay starter against the planner inside a frame; the reference player of a race with several humans.

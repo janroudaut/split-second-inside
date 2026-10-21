@@ -86,18 +86,69 @@ impl ShaderCache {
     }
 }
 
+static CLOCK: std::sync::OnceLock<fn() -> f64> = std::sync::OnceLock::new();
+
+/// The host's millisecond clock (wasm has no `Instant`), for [`timings`].
+pub fn set_clock(f: fn() -> f64) {
+    let _ = CLOCK.set(f);
+}
+
+fn now() -> f64 {
+    CLOCK.get().map_or(0.0, |f| f())
+}
+
+thread_local! {
+    static ACC: std::cell::Cell<[f64; 5]> = const { std::cell::Cell::new([0.0; 5]) };
+    static UNCHECKED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Browser start-up option (`?fast=1`): shader modules and pipelines are created without awaiting a validation round trip each, so that the browser
+/// can compile them in parallel. A failure then surfaces as an uncaptured device error (the host logs it) instead of a `BuildError`.
+pub fn set_unchecked(on: bool) {
+    UNCHECKED.with(|u| u.set(on));
+}
+
+fn unchecked() -> bool {
+    UNCHECKED.with(|u| u.get())
+}
+
+fn add(i: usize, ms: f64) {
+    ACC.with(|a| {
+        let mut v = a.get();
+        v[i] += ms;
+        a.set(v);
+    });
+}
+
+/// `[parse and translate ms, shader modules ms (with the validation round trip), pipelines ms (same), modules, pipelines]` since the start.
+pub fn timings() -> [f64; 5] {
+    ACC.with(|a| a.get())
+}
+
 async fn compile(device: &wgpu::Device, code: &[u8], adapt: impl FnOnce(&str) -> String) -> Result<Compiled, BuildError> {
+    let t0 = now();
     let sh = ss_shader::parse(code).map_err(|e| BuildError::Parse(e.to_string()))?;
     let translated = translate(&sh).map_err(BuildError::Translate)?;
+    let t1 = now();
+    add(0, t1 - t0);
+    if unchecked() {
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: None, source: wgpu::ShaderSource::Wgsl(adapt(&translated.wgsl).into()) });
+        add(1, now() - t1);
+        add(3, 1.0);
+        return Ok(Compiled { module, translated });
+    }
     let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: None,
         source: wgpu::ShaderSource::Wgsl(adapt(&translated.wgsl).into()),
     });
-    match scope.pop().await {
+    let r = match scope.pop().await {
         Some(e) => Err(BuildError::Gpu(e.to_string())),
         None => Ok(Compiled { module, translated }),
-    }
+    };
+    add(1, now() - t1);
+    add(3, 1.0);
+    r
 }
 
 /// One vertex stream of a model's declaration matched to a vertex shader.
@@ -156,12 +207,22 @@ pub struct PipelineDesc<'a> {
 
 /// Builds a pipeline, reporting a validation failure as `Err` instead of the device's default panic.
 pub async fn create(device: &wgpu::Device, d: &PipelineDesc<'_>) -> Result<wgpu::RenderPipeline, BuildError> {
+    let t0 = now();
+    if unchecked() {
+        let p = create_unchecked(device, d);
+        add(2, now() - t0);
+        add(4, 1.0);
+        return Ok(p);
+    }
     let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
     let p = create_unchecked(device, d);
-    match scope.pop().await {
+    let r = match scope.pop().await {
         Some(e) => Err(BuildError::Gpu(e.to_string())),
         None => Ok(p),
-    }
+    };
+    add(2, now() - t0);
+    add(4, 1.0);
+    r
 }
 
 pub fn create_unchecked(device: &wgpu::Device, d: &PipelineDesc<'_>) -> wgpu::RenderPipeline {

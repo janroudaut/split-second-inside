@@ -1,10 +1,14 @@
-# 45 — The first lap in the browser (task P14)
+# 45 — The first lap in the browser: 1.75 GB of local data, no upload, 11 fps then 117 fps
 
-Code in `ss/ss-web/src/lap.rs` (worker side and page side of the first lap), `ss/ss-assets/src/bcdecode.rs` (CPU decoders of BC1, BC2, BC3, BC5), a hook in `ss/ss-scene/src/texture.rs` (`upload` falls back to the decoders) and `ss/ss-render/src/lib.rs` (`from_adapter_without`). Harness: `tools/web-test/` (`lap.html`, `lap-worker.js`, `lap-cdp.mjs`, `fakepad.js`, `build-lap.sh`). Check: `specs/checks/check_web_lap.py`; the browser results are the committed [`specs/data/web-lap-measurements.tsv`](../specs/data/web-lap-measurements.tsv). Marks: **[obs]** measured (by the check, a test or a browser run recorded in the TSV), **[inf]** chosen or deduced, **[?]** open. The browser is Chrome 155 on the Windows laptop of docs/32 (Intel Iris Xe, WebGPU, about 170 Hz panel), driven from WSL through the DevTools protocol; nothing here ran in headless Chromium, which does not run `requestAnimationFrame`.
+**The question.** Can the first lap of downtown run in a browser tab, over the user's own game folder, with nothing uploaded and nothing held in memory whole? The plan was written in [11](11-wasm-architecture.md): `wgpu` on WebGPU, ranged reads on local files, no threads. This note is the test of that plan against the real archives (1.75 GB for downtown), and it answers three narrower questions: **what does the browser forbid (synchronous reads on the main thread, a 2 ms cost per read), where does the time go (the CPU recording 71,210 draws, not the pixels), and what is left to a user whose GPU has no compressed-texture support**.
 
-## 1. Result in one paragraph
+**[ctx]** The game shipped in 2010; WebGL 1.0 was only finalised in March 2011, and WebGPU shipped in Chrome 113 in 2023. **[obs]** The build below depends on the second of those: it needs WebGPU in a worker with an `OffscreenCanvas` (section 2), and its WebGL2 path does not work (section 7). **[inf]** There is no original browser build to compare with; the reference is the native port of [39](39-first-lap.md).
 
-**[obs]** The game folder is picked in the page, `ss-sandbox` runs in a worker over the real archives (1.75 GB for downtown, none of it read whole), and the first lap of downtown is drawn by wgpu on WebGPU into an `OffscreenCanvas`: 1,348 models, 71,210 draws, 184 pipelines, 0 build errors, 618 of 618 textures on the GPU, the car drives from the keyboard, a gamepad (Gamepad API through `ss_pad::pump`) or the touch overlay. The picture is the lit image of docs/40 (sky, cascaded shadows, car, wheels), on the BC texture path and on the CPU-decoded path. **[obs]** It loads in about 28 to 36 s and runs at **11 to 15 frames per second** on the integrated GPU: the cost is on the CPU (about 80 ms per frame to record 71,000 draws through the browser's WebGPU calls), not in the pixels. **[?]** Native Windows on the discrete GPU is the reference for speed, not this build.
+Code in `ss/ss-web/src/lap.rs` (worker side and page side of the first lap), `ss/ss-assets/src/bcdecode.rs` (CPU decoders of BC1, BC2, BC3, BC5), a hook in `ss/ss-scene/src/texture.rs` (`upload` falls back to the decoders) and `ss/ss-render/src/lib.rs` (`from_adapter_without`). Harness: `tools/web-test/` (`lap.html`, `lap-worker.js`, `lap-cdp.mjs`, `fakepad.js`, `build-lap.sh`). Check: `specs/checks/check_web_lap.py`; the browser results are the committed [`specs/data/web-lap-measurements.tsv`](../specs/data/web-lap-measurements.tsv). Provenance: written by Claude under human direction. Marks: **[obs]** measured (by the check, a test or a browser run recorded in the TSV), **[inf]** chosen or deduced, **[?]** open, **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain). The browser is Chrome 155 on the Windows laptop of docs/32 (Intel Iris Xe, WebGPU, about 170 Hz panel), driven from WSL through the DevTools protocol; sections 1 to 10 did not run in headless Chromium, which was assumed not to run `requestAnimationFrame`; the runs of section 11 are headless nonetheless and the loop did run (section 11.5).
+
+## 1. Result: the lap runs; it is bound by the CPU recording draws, not by pixels
+
+**[obs]** The game folder is picked in the page, `ss-sandbox` runs in a worker over the real archives (1.75 GB for downtown, none of it read whole), and the first lap of downtown is drawn by wgpu on WebGPU into an `OffscreenCanvas`: 1,348 models, 71,210 draws, 184 pipelines, 0 build errors, 618 of 618 textures on the GPU, the car drives from the keyboard, a gamepad (Gamepad API through `ss_pad::pump`) or the touch overlay. The picture is the lit image of docs/40 (sky, cascaded shadows, car, wheels), on the BC texture path and on the CPU-decoded path. **[obs]** It loads in about 28 to 36 s and runs at **11 to 15 frames per second** on the integrated GPU: the cost is on the CPU (about 80 ms per frame to record 71,000 draws through the browser's WebGPU calls), not in the pixels. **[?]** Native Windows on the discrete GPU is the reference for speed, not this build. These 71,210 draws were six stacked copies of every sector; after the sector rule the same lap is 12,221 draws at 116.8 fps (section 6.1).
 
 ```mermaid
 flowchart LR
@@ -23,7 +27,7 @@ flowchart LR
   A --> S --> L --> R
 ```
 
-## 2. Why a worker **[inf]**
+## 2. Why a worker: the archive trait is synchronous and the main thread may not block **[inf]**
 
 `ArkSource::read` and `head` are synchronous and `Sim::new`, `Textures::new` and `Visual::new` call them in the middle of synchronous code. In a browser the only ranged read of a `File` is `Blob.slice(a, b)`, whose result is a promise on the main thread; the main thread may not block. The four archives of downtown are 1.75 GB (`resident.ark` 795 MB, `downtown.ark` 128 MB, `.static.ark` 170 MB, `.stream.ark` 574 MB), too large to read first. A dedicated worker has `FileReaderSync`, which reads a `Blob.slice` synchronously: the sandbox stays a pure library over `ArkSource` and the web layer only implements the trait (`BlobArk`). The worker also owns the GPU: `canvas.transferControlToOffscreen()` hands the canvas over, wgpu takes `SurfaceTarget::OffscreenCanvas`, and `requestAnimationFrame` exists in a dedicated worker with an offscreen canvas.
 
@@ -37,7 +41,7 @@ What stays on the page: the Gamepad API (`navigator.getGamepads()` does not exis
 
 A panic in the worker goes to the console and to the page (`set_hook`, message `panic`); errors of `lap_start` are posted as `error`. `toDataURL` cannot read a transferred canvas, so screenshots come from `Page.captureScreenshot`.
 
-## 3. Reading the archives lazily **[obs]**
+## 3. Reading the archives lazily: a browser read costs about 2 ms whatever its size **[obs]**
 
 `BlobArk` reads the 12-byte header, the table (`ssark::parse_table`), then the stored range of each entry (`stored_range`, `head_stored_len` for heads); LZSS and decoding run in wasm. Nothing reads a file whole. The first version issued each read as asked and loaded downtown in **68 to 70 s, of which 50 s were `FileReaderSync`**: 25,559 reads for 996 MB, 17,189 of them the 1 KB heads that `Textures::new` takes of every entry of `resident.ark` (in hash order, so at random offsets). A micro-benchmark in the worker (random reads in `downtown.stream.ark`) shows why:
 
@@ -57,7 +61,7 @@ A read costs about 2 ms whatever its size, and asynchronous `Blob.arrayBuffer()`
 
 Result **[obs]**: 5,660 reads, 2.6 GB moved (the 795 MB scan, block amplification of 2.5 times on the others), 14 to 17 s in `FileReaderSync`, the whole level in 28 to 36 s. The remainder is object creation on the browser side (buffers, textures, 184 pipelines). Native on the discrete GPU loads the level in 16 s (docs/39). Memory **[obs]**: the wasm heap is 218 MB before the block cache and 287 MB after (it never shrinks; it holds the decoded level, the physics world and the caches), the Chrome processes together hold about 4 GB (integrated GPU: textures live in system memory; the figure includes the GPU process, the page and the blob store).
 
-## 4. Textures: BC on the GPU, a CPU decoder otherwise **[obs]**
+## 4. Textures: BC on the GPU, a CPU decoder otherwise, same 618 of 618 **[obs]**
 
 `ss_scene::texture::upload` creates a BC texture when the device has `TEXTURE_COMPRESSION_BC`. Without it, it used to return `None` and the material kept the white placeholder. It now decodes every layer and every mip to `Rgba8Unorm` with `ss_assets::bcdecode` (BC1 with the three-colour punch-through case, BC2 explicit alpha, BC3 alpha ramps, BC5 for completeness) and uploads that, cropped to the logical mip extents. The base level still has to be a multiple of 4 and volumes are still refused, as with BC, so the two paths upload the same set. Chrome on the Windows laptop offers BC; `?bc=0` makes `lap_start` request the device without it (`Renderer::from_adapter_without`), which is the situation of most phones and of WebGL2-class devices.
 
@@ -69,13 +73,13 @@ Result **[obs]**: 5,660 reads, 2.6 GB moved (the 795 MB scan, block amplificatio
 
 DXT1, DXT4/5 and A8R8G8B8 occur in the level containers (`ss_assets::texture`); DXT2/3 (BC2) is decoded but not known to occur; BC5 (`ATI2`) is rejected by `Dds::parse`, so no texture of the game uses it **[?]**: the decoder exists because the fallback was specified for the three D3D9 block formats and the cost is 15 lines.
 
-## 5. Loop and input **[obs]**
+## 5. Loop and input: three paths, each exercised **[obs]**
 
 The `DisplayLoop` of docs/32 runs on the worker's `requestAnimationFrame` (the `Loop` of `ss-web` is generic over its host; the worker measures the refresh rate itself, 170 to 175 Hz here). Ticks are 1/60 s whatever the frame rate; the default setting is `original` (30 fps target, as `ss-native`), `?rate=match|uncapped|<Hz>` select the others. The browser only offers FIFO presentation, so `match` is the measured cadence. Input paths, each exercised in a recorded run: **keyboard** (arrows or WASD, Space, R, T; CDP key events hold the throttle; peak 64.7 mph), **Gamepad API** (`fakepad.js` replaces `navigator.getGamepads` with a standard-mapping pad holding the right trigger; gilrs polls it, `ss_pad::pump` translates, after the countdown the car reaches 59.6 mph), **touch overlay** (`?touch=1` forces the overlay; a CDP touch on the GAS rectangle after the countdown gives 59.6 mph, and the overlay is in the screenshot. The pad in use is put first in the snapshot, because the sandbox drives from the first pad and the keyboard (1000) would otherwise sort before the touch pad (65536)). Not exercised: a physical pad on this page (docs/18 section 8.4b did it on the probe page) and a touch screen.
 
 Picking the folder: the page offers `showDirectoryPicker()` (File System Access API; a handle walk to the four files, four `getFile` calls whatever the size of the folder), `<input webkitdirectory>` and a multi-file input for the four archives. **[obs]** `webkitdirectory` was driven through CDP with the game folder (215 files listed with their relative paths, the four archives found, loading started); the multi-file input is what the recorded runs use. **[obs]** The handle walk was tested against a mock directory handle with the same API shape (it asks for the four paths and nothing else). **[?]** The native directory dialog cannot be driven over CDP: whether Chrome accepts a folder under `Program Files (x86)` in `showDirectoryPicker` (it blocks some system folders) is untested; `webkitdirectory` has no such block and is the documented fallback. An OPFS handle was tried as a real `FileSystemDirectoryHandle` and the call `navigator.storage.getDirectory()` itself threw `InvalidStateError` in this profile (cause not found).
 
-## 6. Measurements **[obs]**
+## 6. Measurements before the sector rule (P15): 11 to 15 fps in every configuration **[obs]**
 
 Chrome 155, Windows, Intel Iris Xe, 1280 x 720 canvas, window in the foreground (an occluded window throttles `requestAnimationFrame`), 20 s of driving after the load, throttle held (a head-on run into the first barrier is the normal outcome; `peak_mph` is the maximum). The columns of the TSV are listed in the harness; `fps` is the mean over the last 600 frames from the `requestAnimationFrame` timestamps, `cpu_mean_ms` the time spent inside `DisplayLoop::frame` (simulation and recording the draws), `chrome_ws_mb` the working set of all Chrome processes of the test profile.
 
@@ -95,7 +99,7 @@ Chrome 155, Windows, Intel Iris Xe, 1280 x 720 canvas, window in the foreground 
 - **Console**: no error, no warning of ours; Chrome logs one warning that `powerPreference` is ignored on Windows (docs/32: the web build cannot choose the NVIDIA GPU).
 - **Pictures**: `scratchpad` PNGs from `Page.captureScreenshot` show the start grid with the "SPLIT/SECOND" markings, the red start line, the towers and the car with its wheels; the BC and the CPU runs are the same scene. Not committed (game data).
 
-### 6.1 After P15 (sector rule and constant arena, docs/37 section 8) **[obs]**
+### 6.1 After P15 (sector rule and constant arena, docs/37 section 8): 116.8 fps, display-bound **[obs]**
 
 The frame rate of the table above was CPU-bound recording of 71,210 entries that were six stacked copies of every sector. The same worker, the same Chrome 155 on the Intel Iris Xe (hardware WebGPU, 172.9 Hz display, vsync locked), downtown, `rate=match`, 20 s of throttle (`specs/data/p15-frame-measurements.tsv`, ids `w1` to `w6`):
 
@@ -107,7 +111,7 @@ The frame rate of the table above was CPU-bound recording of 71,210 entries that
 
 The browser target (30 fps on the Iris Xe) is reached with a factor of 3.4 to 4.3; the rate is now limited by the display (the loop plans 2.9 renders per tick). Only one console error remains, a 404 for the favicon. The wasm heap is unchanged (286 MB). No browser-specific change was needed: `Visual` is shared with the native build, which also loads one rig, draws the sector levels and writes the camera constants of 1,293 materials through two arenas. Render bundles were not needed and were not tried.
 
-## 7. Limits and what is not done
+## 7. Limits and what is not done: WebGL2 does not work as it stands
 
 - **WebGL2**: not feasible as it stands. `?backend=gl` makes `lap_start` ask wgpu for the GL backend only: it initialises on the OffscreenCanvas (ANGLE over Direct3D 11, "WebGL 2.0 (OpenGL ES 3.0 Chromium)", integrated GPU), the level loads for 32 s, and the first error is `create_render_pipeline` of the 'depth copy' pass: *WGSL `textureLoad` from depth textures is not supported in GLSL*. wgpu panics on the first validation error, so later blockers were not enumerated **[?]**; likely ones are the 16-sampler and uniform-buffer limits of WebGL2 against the IRDS-derived shaders and the float render targets of the post chain. Fixing the depth read means changing `ss-render` / `ss-scene` shaders, outside this task. The earlier note of section 8.5b of docs/18 (`gl support not compiled in`) was the default instance with no WebGPU adapter; the feature is compiled in.
 - **Speed**: see section 6; the page is a faithful render of the slice at a low frame rate on integrated graphics. Nobody measured a discrete GPU in the browser (the web build cannot choose it, docs/32).
@@ -190,7 +194,7 @@ Firefox and Safari; a physical touch screen and pad on the menu; a pad in the we
 7. **`pkill -f` with a pattern that matched its own shell** (again, see section 9 item 3): the command killed the shell that ran it; the long harness was stopped through its tab closing instead.
 8. **Harness output looked frozen** for minutes (stdout of the background run is block-buffered into the log); the page state read through a second protocol call showed the run was progressing.
 
-## 11. Parity with the native build, run in a browser (task E3)
+## 11. Parity with the native build, run in a browser (task E3): profile, audio, 3D front-end
 
 Code: `ss/ss-web/src/{audio.rs,lap.rs,menu.rs}`, `ss/ss-sandbox/src/{frontend3d.rs,menu.rs}`, `ss/ss-audio/src/game.rs` (`player_rpm`, `start_loops`), pages `lap.html`, `audio.js`, `lap-worker.js`. Harness (all in `tools/web-test/`): `chrome-test.sh` (starts and stops the test Chrome), `serve.py` (static server and `POST /dump`), `cdp.mjs` (shared protocol helpers), `e3-profile.mjs`, `e3-audio.mjs`, `e3-menu.mjs`, `e3-explore.mjs`, `audio_analyze.py`, and `lap-cdp.mjs` for the frame statistics. Results: `specs/data/web-e3-measurements.tsv`, `specs/data/web-e3-lap-measurements.tsv`; check `specs/checks/check_web_e3.py`. All runs: Chrome 155 on the Windows laptop, **headless** (`--headless=new`, profile in the scratchpad, DevTools bound to 127.0.0.1, `--mute-audio`, killed by its Windows pid afterwards); WebGPU is available there and picks the Intel Iris Xe (`SystemInfo.getInfo` lists the Iris Xe, the RTX 3070 Ti and the basic render driver; the web build cannot choose among them, section 7).
 
@@ -240,3 +244,21 @@ Mistakes of this task:
 3. **`e3-explore` first ran into a menu row that cannot start** (the event list opens on the airport row, whose archives are not picked, and Enter does nothing); the first profile run waited 420 s for a race that never began. Found from the screenshots. Fix: the key script goes Down to the second event.
 4. **A Chrome that had exited was taken for a hung page.** A run that outlived the tool's foreground timeout was moved to the background and the browser was gone afterwards (cause not established); found with a `/json/version` probe. Fix: scripts run with explicit timeouts, the browser probed before each run.
 5. **Autocorrelation fundamentals of the race capture were first read as the rpm evidence** and came out uncorrelated (-0.24 to 0.42): shift one-shots and the thumper dominate a window. Fix: the steady probe of the bank (`audio_probe`) carries the frequency claim, the race capture the trigger claim.
+
+## 12. A hosted build for first tests **[obs]**
+
+`tools/preview/stage_play.sh` copies an alpha release build of `ss-web` (`tools/web-test/build-lap.sh`, an 8.1 MB `.wasm`) and `lap.html` to `play/` on the private preview, with a `BUILD.txt` giving the date and the commit. The page is the one measured above and has the same needs: a browser with WebGPU, and the user's own game folder, read locally. **[obs]** Edge and Chrome refuse to open a folder that contains system-type files, which is the case of the game folder (it holds `SplitSecond.exe`): the page accepts the `data` folder instead, finds the four archives by name wherever they are below it, and logs the browser, the WebGPU state and each refusal in the log box. **[?]** It was staged and served, not yet run end to end in Chrome on that host.
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Can the first lap of downtown run in a browser tab over the user's own files? | yes: 1,348 models, 71,210 draws, 184 pipelines, 618 of 618 textures, 0 build errors; nothing uploaded | **[obs]** |
+| What did the browser forbid? | synchronous ranged reads on the main thread; so the sandbox runs in a worker with `FileReaderSync` over `Blob.slice` | **[inf]** |
+| What does a read cost? | about 2 ms whatever its size; blocks plus one sequential pass for `resident.ark` took the load from 68 to 70 s down to 28 to 36 s | **[obs]** |
+| Why 11 to 15 fps at first? | CPU time recording 71,000 draws (about 80 ms per frame), not the GPU | **[obs]** |
+| And after the sector rule (P15)? | 116.8 fps on 12,221 draws, 6.34 ms of CPU per frame, limited by the display | **[obs]** |
+| Does it work without BC support? | yes: the CPU decoder uploads the same 618 of 618, mean absolute difference 0.011 of 255 | **[obs]** |
+| Does the WebGL2 backend work? | no: `textureLoad` from depth textures is not supported in GLSL | **[obs]** |
+
+**What is not known yet.** Speed on a discrete GPU in the browser (the web build cannot choose it); Firefox and Safari; a physical pad and a touch screen on the page; whether `showDirectoryPicker` accepts a folder under `Program Files (x86)`; the later blockers of the WebGL2 path, which stops at the first validation error; why the headless runs of section 11.5 differ from the foreground ones of section 6.1.

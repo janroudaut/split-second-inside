@@ -146,6 +146,14 @@
       for (const k of s.children || []) { c.fillStyle = col(1); c.fillRect(Wd * .76, Y(k.off), Wd * .2, Math.max(1, Y(k.len))); }
       c.fillStyle = v("--line"); c.fillRect(0, Math.round(y0), Wd, 1);
     }
+    if (A.avail < total) { // bytes the static copy does not carry: greyed and hatched, so that the map shows what can really be read
+      const y = Y(A.avail), hh = Hd - y;
+      c.fillStyle = v("--bg"); c.globalAlpha = .75; c.fillRect(0, y, Wd, hh); c.globalAlpha = 1;
+      c.strokeStyle = v("--muted"); c.globalAlpha = .55; c.lineWidth = dpr; c.beginPath();
+      for (let x = -hh; x < Wd; x += 6 * dpr) { c.moveTo(x, Hd); c.lineTo(x + hh, y); }
+      c.save(); c.beginPath(); c.rect(0, y, Wd, hh); c.clip(); c.stroke(); c.restore(); c.globalAlpha = 1;
+      c.fillStyle = v("--line"); c.fillRect(0, Math.round(y), Wd, 1);
+    }
     const hits = extra.find && extra.find.hits;
     if (hits && hits.length) { c.fillStyle = "#ff9800"; const seen = new Set(); for (let i = 0; i < hits.length; i++) { const y = Math.floor(Y(hits[i])); if (!seen.has(y)) { seen.add(y); c.fillRect(Wd * .6, y, Wd * .1, Math.max(2, dpr)); } } }
     c.fillStyle = v("--accent");
@@ -178,9 +186,9 @@
 
   async function scanDensity() {
     if (total > 48 << 20) return;
-    const NB = 1024, bs = Math.max(1, Math.ceil(total / NB)), cnt = new Uint32Array(NB), nz = new Uint32Array(NB), d = new Uint8Array(NB), SEG = 1 << 20;
-    for (let p = 0; p < total; p += SEG) {
-      const buf = await A.readRange(p, Math.min(total, p + SEG));
+    const NB = 1024, lim = A.avail ?? total, bs = Math.max(1, Math.ceil(total / NB)), cnt = new Uint32Array(NB), nz = new Uint32Array(NB), d = new Uint8Array(NB), SEG = 1 << 20;
+    for (let p = 0; p < lim; p += SEG) {
+      const buf = await A.readRange(p, Math.min(lim, p + SEG));
       if (!V.alive(A.token)) return;
       for (let i = 0, bk = Math.floor(p / bs); i < buf.length;) {
         const end = Math.min(buf.length, (bk + 1) * bs - p);

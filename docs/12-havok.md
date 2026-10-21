@@ -1,16 +1,19 @@
-# 12 — Physics: Havok 5.5 and the in-house layer
+# 12 — Havok 5.5 is in the binary, but its vehicle kit does not drive the cars
 
-User requirement: physics is essential, so "decompiling Havok" will be needed. First survey, with not a single
-Havok function decompiled yet.
+**The question.** User requirement: physics is essential, so "decompiling Havok" will be needed. Havok is proprietary middleware, linked statically into a release build, with no symbols. Before decompiling anything: **how big is Havok inside this executable, what is the studio's own code around it, and how much of Havok does the game actually run?** The first survey (the first four sections below) was written with not a single Havok function decompiled yet. The later updates (T4, T2, T5) answer the question with measurements, and one of them overturns the first reading.
 
-## Scale (measured via the RTTI, `analysis/rtti-all.txt`)
+> Provenance: written by Claude under human direction. Tags: **[obs]** measured (a check is named), **[inf]** inferred, **[?]** unknown, **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain). Period facts are collected in [`review/digs.md`](review/digs.md); the middleware census is [`22`](22-middleware-usage.md) and [chapter 14](review/14-middleware.md).
+
+**The constraint.** The method has to work without names: Havok is delimited through the RTTI and the vtables, and "used" can only be measured as a bound (static analysis, indirect calls unresolved). **[ctx]** Physics middleware of this period was normally compiled into the game's own executable as a C++ library, so a retail binary carries it as anonymous code and the RTTI is the only index. **[ctx?]** Havok 5.5 belongs to the SDK generation that targeted the Xbox 360 and PlayStation 3, a few years older than the game's release; the data files agree ([16](16-havok-packfiles.md): all 193 are 5.5.0).
+
+## 1. Havok is 288 classes with no symbols: the RTTI and the vtables are the only map (measured via the RTTI, `analysis/rtti-all.txt`)
 - **288 `hk*` classes** in the exe: 241 `hkp*` (the physics module) + 47 `hk*` (base/reflection).
 - Very few source paths in clear text (8: `Common/Base/Memory`, `System`, `Reflection`) → *release* build without the
   detailed assertions: the file organization cannot be recovered from strings. List:
   `analysis/havok-source-paths.txt`.
 - Havok is **statically** linked and has no symbols: it must be delimited through the RTTI and vtables, not names.
 
-## What is NOT Havok: the in-house layer (`Physics::`, `VehiclePhysics::`, `HavokExtensions::`) — 31 classes
+## 2. What is not Havok: an in-house layer of 31 classes (`Physics::`, `VehiclePhysics::`, `HavokExtensions::`)
 This layer defines the feel of the game and is the most important to understand:
 - **Time rewind**: `cVehicleRewindTimeManager`, `cNonCriticalObjectRewindTimeManager`,
   `cCOCORewindTimeManager`, `cSICORewindTimeManager`… (rewind/replay mechanism).
@@ -34,10 +37,10 @@ flowchart TD
   end
   M --> HKP["Havok hkp* — 241 classes<br/>world, rigid bodies, broadphase, solver"]
   HKP --> HKB["Havok hk* — 47 classes<br/>base, memory, hkClass reflection"]
-  W57[".hkx / w57 — 91 packfiles"] -.->|"self-describing via hkClass"| HKB
+  W57[".hkx / w57 — 193 packfiles (91 in resident)"] -.->|"self-describing via hkClass"| HKB
 ```
 
-## Strategy (proposal, to be validated)
+## 3. The first-survey strategy (a proposal at the time, before T4 and T5)
 1. **The in-house layer first**: it is small (31 classes), it encodes the driving model and the rewind;
    this is code to understand and rewrite in full.
 2. **Havok: rebuild only what the game calls.** Start from the calls of the in-house layer into `hkp*`
@@ -49,25 +52,25 @@ flowchart TD
    whether the reimplementation is faithful, reference traces of the original are required (positions/velocities per
    step), hence a recording harness on the original game.
 
-## Point of caution: license
+## 4. A point of caution: the Havok license
 Havok is proprietary middleware. Analyzing its behavior for personal use is one thing; **republishing code that is
 a line-by-line transcription of it** is another (rights of Havok's publisher, independent of those of the game).
 Proposal: decompile to **understand and document** (behavior specifications), write the Rust implementation from
 that understanding, and publish no transcriptions. Same logic as for the game data (never embedded). Final decision
 rests with the user.
 
-## User decision (license)
+### The user's decision
 "I am not going to publish the project, it is for personal use." → the reservation above is lifted for the
 transcription of Havok's behavior: the decompiled code can be relied on directly. The project (and its data)
 stays local; if that were to change, this decision would have to be revisited.
 
-## Update (agent A, T4): the packfiles are readable
+## 5. Update T4 (agent A): the packfiles are self-describing and readable
 A Rust reader (`hkx/`, `docs/16`) parses and decodes all **193** packfiles without error (102,058 objects, 117
 distinct classes, `hkpRigidBody` first with 7,389 occurrences). The `hkClass` classes are embedded in the files:
 reflection alone suffices to decode the objects. Most dynamic bodies have a mass of 1 kg, probably the default
 export value (to be confirmed).
 
-## Update (T2): Havok's vehicle kit is linked, and its data is present
+## 6. Update T2: Havok's vehicle kit is linked and its data is present (first reading, superseded by T5)
 The engine links **13 classes of the vehicle kit** (corrected: 14, `check_chapter6.py`, mistake 152) (`hkpVehicleData`, `…DefaultSuspension`, `…DefaultTransmission`, `…DefaultEngine`,
 `…DefaultBrake`, `…DefaultSteering`, `…DefaultAerodynamics`, `…DefaultVelocityDamper`, `…RaycastWheelCollide`,
 `…AnalogDriverInput`, `…Instance`, …), and a shared settings file (`/Vehicles/Handling/Default`) reuses the names of their
@@ -75,7 +78,7 @@ members (6 out of 7 tested identical up to case). **[inf]** The base driving wou
 with the game's layer on top (`docs/19`). *Superseded by T5 (below): the reachability test was run and the kit is
 linked but never constructed [obs]; the shared names reflect the data layout the studio kept, not a running kit.*
 
-## What the game uses (T5)
+## 7. Update T5: what the game actually uses
 
 Question: of the Havok 5.5 code linked into the exe, which parts does the game actually call: world, rigid bodies,
 broadphase, solver, vehicle kit? Everything below is locked by `specs/checks/check_havok_usage.py` (42 assertions)
@@ -292,14 +295,14 @@ packfiles carry `hkaSkeleton` and `hkaSplineSkeletalAnimation` data [obs].
 ### 10. What the port must reproduce
 
 1. A **multithreaded continuous** rigid-body world with the cinfo defaults of `0x634190` plus the overrides of `0x53a110`;
-   the solver, broadphase and agents are Havok's behaviour, to be matched by trace comparison (see "Strategy" above),
+   the solver, broadphase and agents are Havok's behaviour, to be matched by trace comparison (see §3 above),
    not by line-for-line transcription.
 2. The studio layer on top (§8), which carries the game's feel: collision filter, callbacks, TOI manager, break-off.
 3. Shapes as stored in the packfiles (docs/16); constraints created by code with the two home-made types.
 4. **Not** needed: Havok's vehicle kit, the visual debugger, the snapshot writer, most actions, 31 agent classes' worth of
    narrow-phase pairs not exercised by the shapes in the data [inf; to be confirmed against the pairs that occur].
 
-### 11. Not determined yet
+### 11. What is not known yet
 
 - Which `hkpWorldCinfo` fields the game overrides besides the simulation type (offsets `+0x64`, `+0xc4`, `+0xa4`,
   `+0xa8`, `+0xbc`, `+0xc0` are written from `0x53a110`; names and meanings [?]).
@@ -316,3 +319,17 @@ packfiles carry `hkaSkeleton` and `hkaSplineSkeletalAnimation` data [obs].
 
 `specs/checks/check_havok_usage.py`: block delimitation, entry surface and bounds A/B/C, module table, `cPhysicsManager`
 facts (world, simulation type, TOI, step, debugger, snapshot), queries, the vehicle block's single entry, derived classes.
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| How big is Havok in the executable? | 4,434 functions, 1.29 MiB, 17 % of `.text`, in two blocks; 288 `hk*` classes | [obs] |
+| Can the `.hkx` data be read without the code? | yes: 193 packfiles, 102,058 objects, reflection embedded | [obs] |
+| Does Havok's vehicle kit drive the cars? | no: 14 classes linked, never constructed, one outside entry (a type-info stub) | [obs] |
+| What carries the feel of the game? | the studio layer: collision filter, callbacks, TOI manager, break-off, home-made joints | [obs] for the classes, [inf] for the role |
+| How much of Havok is dead weight? | at least 2,019 functions / 592,493 bytes are never referenced from game code (a bound) | [obs, as a bound] |
+| What must the port reproduce? | a multithreaded continuous world, matched by trace comparison, plus the studio layer; not the vehicle kit | [inf] |
+| May the decompiled code be relied on? | yes, for a project that stays local and personal | decision |
+
+**What is not known yet.** The open items are listed in §11: the cinfo overrides, the worker-thread procedure, the solver parameters, the narrow-phase pairs that occur in play, and the 76 entry functions whose callers lie outside the system closure.

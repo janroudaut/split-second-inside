@@ -1,10 +1,10 @@
-# 20 — Specs and checks before the code
+# 20 — Specs and checks before the code: when the only ground truth is the data
 
-The user's request: keep the "specs / checks before the code" approach to **validate hypotheses**, all the more in Rust,
-where `unsafe` is forbidden because the target is wasm. This page describes the method, what it has already corrected, and
-the rule on `unsafe`. The checks live in `specs/` (`specs/README.md`, runner `specs/run.sh`).
+**The constraint.** There is no source code to compare against, only a 2010 executable and 6.9 GB of data. Every claim about a format or a behaviour is a hypothesis until something measures it, and a Rust reader written on an untested hypothesis fails late and quietly. The user asked to keep the "specs / checks before the code" approach to **validate hypotheses**, all the more in Rust, where `unsafe` is forbidden because the target is wasm. **How do you make a hypothesis cheap to kill, and what does that rule out?**
 
-## The method
+> Provenance: written by Claude under human direction. Tags: **[obs]** measured (a check is named), **[inf]** inferred, **[?]** unknown, **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain). The checks live in `specs/` (`specs/README.md`, runner `specs/run.sh`); the decisions they feed are in [21](21-decision-registry.md).
+
+## 1. The method: one sentence, one check, one verdict
 
 ```mermaid
 flowchart LR
@@ -17,10 +17,9 @@ flowchart LR
     M --> T["Rust test on a real sample<br/>+ specs/run.sh before any merge"]
 ```
 
-Rules: a check measures **all** the relevant data and prints counts; a failing check is not weakened to make it pass; a
-fact without a check stays `[inf]`.
+Three rules hold the method together. A check measures **all** the relevant data and prints counts. A failing check is not weakened to make it pass. A fact without a check stays `[inf]`. **[inf]** The third rule is what gives the **[obs]** tag its meaning in the other notes.
 
-## What the checks have already allowed (and corrected)
+## 2. What the checks have already corrected
 
 | Case | What the check showed |
 |---|---|
@@ -30,39 +29,35 @@ fact without a check stays `[inf]`.
 | Collision table | The replay of `0x7d9b20` is checked (symmetry, 30 pairs, 17 types) and compared with the analysis file. |
 | Rewind | "11 subsystems, a single caller, 4 slots": measured, no longer just read by eye. |
 
-## `unsafe`: forbidden in the project's code
+The first row is the argument for the method. A grammar that holds on the lines one looks at failed on 17,009 of 492,992 lines (about 3.5 %) **[obs]**. The fifth row shows another use of a check: turning a claim read in a disassembly into a counted one. The third row shows a third: a fact found by hand (mistake no. 20) is locked in so it cannot regress.
 
-- **Rule**: `#![forbid(unsafe_code)]` at the root of every crate (`ssark`, `hkx`, `ss-engine`, `ss-render`,
-  `ss-native`, `ss-web`, binaries included). There was no `unsafe` to begin with; there still is none.
-- **Verified** by `check_no_unsafe.py`: attribute present everywhere, no `unsafe` keyword in the sources, and a **negative
-  test** (an `unsafe` block injected into a temporary copy of a crate makes the build fail): without it, a quick
-  "Finished" does not prove the rule is active.
-- **Result to remember**: `ss-web`, which uses the `wasm-bindgen` macros, **compiles under `forbid(unsafe_code)`** for the
-  wasm32 target.
-- **Limit**: the dependencies (`wgpu`, `winit`, `wasm-bindgen`...) contain their own `unsafe`. The rule covers the
-  project's code, not the whole chain. Measuring the dependencies' `unsafe` would need a tool (`cargo geiger`) that is not installed
-  without the user's agreement (global install).
-- **Link with wasm**: without `unsafe`, you cannot hide an out-of-bounds access or a dubious alignment behind a raw
-  pointer; the format reader must be safe by construction, and a corrupted file must produce an error, not undefined
-  behavior in the browser.
+## 3. `unsafe` is forbidden in the project's code
 
-## Walking the extracted data: `out/preview` and `out/viewer` are skipped
+- **Rule.** `#![forbid(unsafe_code)]` at the root of every crate (`ssark`, `hkx` and every crate of `ss/`, binaries included; the six first were the whole list when this note was written). There was no `unsafe` to begin with; there still is none.
+- **Verified** by `check_no_unsafe.py`: the attribute is present everywhere, no `unsafe` keyword appears in the sources, and a **negative test** (an `unsafe` block injected into a temporary copy of a crate makes the build fail) shows the rule is active. Without it, a quick "Finished" does not prove the rule is active **[obs]**.
+- **Result to remember.** `ss-web`, which uses the `wasm-bindgen` macros, **compiles under `forbid(unsafe_code)`** for the wasm32 target **[obs]**.
+- **Limit.** The dependencies (`wgpu`, `winit`, `wasm-bindgen`...) contain their own `unsafe`. The rule covers the project's code, not the whole chain. Measuring the dependencies' `unsafe` would need a tool (`cargo geiger`) that is not installed without the user's agreement (global install).
+- **Link with wasm.** Without `unsafe`, you cannot hide an out-of-bounds access or a dubious alignment behind a raw pointer. The format reader must be safe by construction, and a corrupted file must produce an error, not undefined behavior in the browser.
 
-`out/` holds the extracted game files, but also `out/preview/` (the static export of the data viewer and the docs, with copies of extracted files, several GB) and `out/viewer/` (the viewer's caches). A recursive walk of `out/` sees every file twice there, so counts such as the 47 override files or the 1,280 RDHS/CXF come out doubled.
+## 4. What is still to be covered by checks
+
+- `IRDS`, `r0108` and `RDHS` formats: done, one check per claim in [17](17-irds-r0108-formats.md) § 9 (this item was open when the note was written).
+- Each new Rust reader: a test on a real sample **and** a check over the whole corpus.
+- [19](19-vehicle-collisions.md): links between `.params` settings and vehicle fields, as soon as they are established.
+
+## 5. Walking the extracted data: `out/preview` and `out/viewer` are skipped
+
+`out/` holds the extracted game files, but also `out/preview/` (the static exports of the docs and of the data viewer, `viewer/` reduced and `viewer-full/` full, with copies of extracted files, several GB) and `out/viewer/` (the viewer's caches). A recursive walk of `out/` sees every file twice there, so counts such as the 47 override files or the 1,280 RDHS/CXF come out doubled.
 
 One convention: a check or tool that walks `out/` recursively goes through `out_walk()` or `out_glob(pattern)` of `specs/checks/common.py` (`tools/names/lib.py` re-exports them), which prune those two directories; `find` in a shell command prunes them with `-path out/preview -o -path out/viewer`. The Rust tests that walk `out/` (`ss-ai`, `ss-vehicle`, `ss-shader`) skip a directory named `preview` or `viewer` directly under `out`. The expected counts of the checks did not change: they are the truth, the walk is what was fixed. A new check that scans `out/` uses the helpers and nothing else.
 
-## What is still to be covered by checks
-- `IRDS`, `r0108`, `RDHS` formats (agent B): one spec and one check per claim in `docs/17`.
-- Each new Rust reader: a test on a real sample **and** a check over the whole corpus.
-- `docs/19`: links between `.params` settings and vehicle fields, as soon as they are established.
+## What this note settled
 
-## Running the checks faster
+| Question | Answer | Mark |
+|---|---|---|
+| How is a hypothesis validated? | a one-sentence spec, an executable check over all the data, `[obs]` only on PASS | decision |
+| Did the method change a result? | yes: the `.params` grammar failed on 17,009 of 492,992 lines | **[obs]** |
+| Is `unsafe` really forbidden? | yes: `check_no_unsafe.py`, with a negative test | **[obs]** |
+| Does the rule cover the dependencies? | no: `wgpu`, `winit`, `wasm-bindgen` contain `unsafe` | **[obs]** |
 
-`specs/run.sh` runs every check one after the other, then the Rust suites and the wasm32 build (about two hours). Two helpers avoid paying that after each change:
-
-- `specs/run-par.sh [check_x.py ... | -]` runs the checks that do not call `cargo` in parallel (`PAR`, default 6), then the ones that do, one at a time (they contend for the build lock and the GPU tests of `ss-render` are flaky under parallel load). Output is printed in alphabetical order and ends with `ALL SPECS PASS` or `SOME SPECS FAIL`. Rust suites and the wasm32 build of `run.sh` are not part of it.
-- `specs/run-changed.sh [REV..HEAD]` selects the checks affected by what changed (`specs/changed_checks.py`: uncommitted and untracked paths by default, or a git range) and hands them to `run-par.sh`. A check is affected when it is itself changed, when `common.py` or `run.sh` changed (all checks), when a changed path lies under a repo path that the check's source mentions, or when it mentions a Rust crate that changed or depends on a changed crate through `path` dependencies. The selection is a superset heuristic: it can over-select (a change in `ss-audio` selects every check that mentions `ss-sandbox`, `ss-native` or `ss-web`), it must not miss a check that names what changed.
-
-The full run (`specs/run.sh` or `specs/run-par.sh`) stays the milestone check: before a batch of risky changes, at the end of a session and before the final review.
-
+**What is not known yet.** How much `unsafe` the dependency chain contains (needs `cargo geiger`, not installed); the checks for the `IRDS`, `r0108` and `RDHS` claims that remain to be written; the links between `.params` settings and vehicle fields.

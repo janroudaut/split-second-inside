@@ -1,10 +1,14 @@
-# 48 — Effects: particles, motion blur, depth of field, and the lens flare, and what the shaders show of light shafts and local lights (tasks P5h, X1)
+# 48 — Effects: particles, motion blur, depth of field and the lens flare, and what the shaders show of light shafts and local lights (tasks P5h, X1)
 
-Code: `ss/ss-particles` (new crate), `ss/ss-scene/src/{particles.rs,particles.wgsl,effects.rs,effects.wgsl,flare.rs,flare.wgsl}`, `ss/ss-sandbox/src/{fx.rs,flare.rs}` and the call-sites in `session.rs`, `visual.rs`, `offscreen.rs`, `powerplay.rs`. Tools `tools/particles/{fields.py,dump.py}`, `tools/ref/exe_read.py`; table `analysis/particle-fields.tsv`; checks `specs/checks/check_particles.py` (27 statements) and `check_lens_flare.py` (36); tests `ss/ss-particles` (4), `ss/ss-sandbox/tests/fx.rs` (6), `ss-scene` `flare::tests` (4), `ss-sandbox` `flare::tests` (2) and `tests/flare.rs` (1). Follows docs/37 (scene renderer), docs/40 (lighting, post chain), docs/46 (powerplays).
+**The question.** A race game's look comes partly from effects that no model or texture carries: tyre smoke, sparks, a camera blur, a sun flare. With no source and no authoring tools, **which of these can be recovered from the executable and the data, field by field, and which exist in the shaders only as dead code?** The constraint shapes the method. The particle data sits in anonymous `.bin` entries with no name in the archive table, so the layout is read from the exe's own serialisation visitors; the post-effects exist as compiled shader bytecode, so they are ported from the bytecode, and only their inputs (the feeds) are chosen.
 
-**Marks.** **[obs]** locked by `check_particles.py` or a test on the exe or the data; **[inf]** deduced, not confirmed by a second source; **[?]** open. "Stand-in" is a value or rule of mine that no measurement supports; each is listed in section 9.
+> Provenance: written by Claude under human direction (tasks P5h, X1). Tags: **[obs]** locked by `check_particles.py` or a test on the exe or the data; **[inf]** deduced, not confirmed by a second source; **[?]** open; **[ctx]** general historical knowledge never measured here (**[ctx?]** when uncertain). "Stand-in" is a value or rule of mine that no measurement supports; each is listed in section 9. Follows docs/37 (scene renderer), docs/40 (lighting, post chain), docs/46 (powerplays).
 
-## 1. Result
+**Period context.** **[obs]** The exe carries only Shader Model 3 programs ([01](01-first-contact.md)), and the post chain runs as full-screen passes over render targets (sections 6.1 to 6.3). **[ctx]** Camera motion blur, depth of field and a flare built from a blurred, downsampled sun sprite were pixel-shader post effects that Shader Model 3 hardware of the PlayStation 3 and Xbox 360 generation could afford. **[ctx]** Drawing particles into a lower-resolution target to cut overdraw cost was a common technique then, and the exe has the names for it (section 2, low-resolution particles).
+
+**Code and tests.** `ss/ss-particles` (new crate), `ss/ss-scene/src/{particles.rs,particles.wgsl,effects.rs,effects.wgsl,flare.rs,flare.wgsl}`, `ss/ss-sandbox/src/{fx.rs,flare.rs}` and the call-sites in `session.rs`, `visual.rs`, `offscreen.rs`, `powerplay.rs`. Tools `tools/particles/{fields.py,dump.py}`, `tools/ref/exe_read.py`; table `analysis/particle-fields.tsv`; checks `specs/checks/check_particles.py` (27 statements) and `check_lens_flare.py` (36); tests `ss/ss-particles` (4), `ss/ss-sandbox/tests/fx.rs` (6), `ss-scene` `flare::tests` (4), `ss-sandbox` `flare::tests` (2) and `tests/flare.rs` (1).
+
+## 1. What is drawn, what is not, and what the shaders prove dead
 
 | Question | Answer | Mark |
 |---|---|---|
@@ -34,7 +38,7 @@ flowchart LR
   EFF --> POST["post chain (docs/40 section 12)"]
 ```
 
-## 2. The exe's particle system
+## 2. The exe's particle system: seven trait families and one 896-byte vehicle record
 
 The middleware namespace is `Icleparts` (engine) and `Icleparts_Game` (the game's part). Addresses are those of the RTTI table and the decompiler output; the tweak and string tables are `analysis/strings.tsv`.
 
@@ -55,7 +59,7 @@ The middleware namespace is `Icleparts` (engine) and `Icleparts_Game` (the game'
 
 **Attach points.** A table at `0xd02670` (8 bytes per entry: index, name) lists 49 vehicle points: 0..8 chassis, 9..16 wishbone and hub to wheel (`ptHUB_TO_WHEEL_FL..BR` = 13..16), **17 / 18 `ptPARTICLE_EXHAUST_BL / BR`**, 19 / 20 `ptPARTICLE_SPOILER_BL / BR`, 21 / 22 `ptPARTICLE_VEH_SPACE_L / R`, 23..48 `ptTIMELINE_*` (body, wings, bumpers, screens, windows, doors, lights, wheels, generic) [obs]. The controller template stores, per class, a list of objects that hold one of these indices, a 4x4 offset matrix and a small side index (1 or 2); its layout is a relocatable object graph (a table of offsets at the end) that is only partly read **[?]**. The sandbox places the wheel emitters at the tyre contact instead.
 
-## 3. The class record
+## 3. The class record: 161 fields, named by the exe's own visitors
 
 ```text
  record (stride 896 vehicle, 736 standard; 0x20 header bytes before the first record, count at +0x10, size word = count x stride + 12)
@@ -82,7 +86,7 @@ The 161 fields (6 bool, 24 enum, 131 float) are in `analysis/particle-fields.tsv
 
 **Textures [?].** `vehicles/particles/standard/vehicleparticles.textures` holds seven images (DXT1/DXT4, 128..256 px; two are 16 and 64 slice volumes), `vehicleparticles.shaderinst` 40-odd materials named by 32-bit keys with inputs such as `uvslideshow_*_frames/skip/speed`, `standardparticle_viewplane_align_*_AspectRation`, `alphablend_rg_*_texture` (the images carry data in red and green), `volume_alphablend_rg_3_volumetex`; the class-to-material key is not decoded, so the pass draws a procedural round sprite.
 
-## 4. The simulation (`ss-particles`)
+## 4. The simulation (`ss-particles`): a fixed 1/60 s tick, identical at any display rate
 
 Pure Rust, no I/O, wasm32, `forbid(unsafe_code)`. `data` reads the container and the field table, `class::Params::from_record` decodes a class (envelopes, LFOs, modulations, draw block), `sim::System` runs emitters and particles. A step is one fixed 1/60 s tick, emitters carry a xorshift stream seeded by the caller, so the sprites depend only on the sequence of calls and tick count: the digest of the live sprites after 400 ticks is identical at 30, 60, 144, 240 Hz and uncapped (test `the_particles_do_not_depend_on_the_display_rate`).
 
@@ -91,11 +95,11 @@ Pure Rust, no I/O, wasm32, `forbid(unsafe_code)`. `data` reads the container and
 - Output: far-to-near sprites with colour, alpha, emissivity, blend and sprite type; fade between `FadeInDistance` and `FadeOutDistance`, hidden beyond `FarClipDistance`.
 - Not simulated: collisions with the world (`CollProbability`), the LFO destinations other than rate, life, velocities, spread, size, rotation, accel, drag, `AttachToController`, anim textures, sorting by `SortType`, the pool cap of the exe (`standard_vehicle` takes three numbers 200, 30, 150 whose meaning is **[?]**; the pool here holds 4,000 vehicle and 6,000 powerplay particles).
 
-## 5. Drawing
+## 5. Drawing: soft billboards blended after the forward phase
 
 `ss-scene::particles::ParticlePass` blends camera-facing quads (or quads stretched along the velocity, or viewplane quads turned to the screen-space velocity for `RotationDir = velocity`) into `color` after the forward phase: premultiplied alpha, depth test against the scene depth without writing, soft fade `saturate((z_scene - z) / (SoftScale x size))` from `depth_linear` (the same `1/z = d c24.x + c24.y` as the lighting stage). The colour of a sprite is `colour envelope x gain`: lit modes (NormalBased, Volumetric) take the sun ramp end and a share of the sky ambience of the rig (`0.6 sun + 0.3 sky`, a stand-in), unlit modes multiply by the emissivity envelope (the sparks start at 10 and settle at 2.4: HDR).
 
-## 6. Post effects
+## 6. Post effects: shaders ported from bytecode, inputs chosen
 
 ### 6.1 Camera motion blur (`SimpleMotionBlur`, block `0xd6081d7e`) [obs] shader, [inf] feed
 
@@ -136,7 +140,7 @@ The vertex shader makes four tap points per pixel from `a = 1 - v.z x depthScale
 - `gl_local_light` (bit 5 of the feature mask, docs/40 section 4.1) adds **nothing** to the light pixel shaders: `TiledLighting_LightConstants` (c53, 96 registers) is in the constant table of 144 of the 294 blocks and no pixel shader reads c53..c148 [obs]; the vertex shader declares `TiledLighting_PerTileLightDesc` (c29, 64) and the block with only the local-light flag has 25 pixel instructions. The constant tables are a leftover of a shared header: the layout cannot be decoded because nothing uses it. The exe's local lights are a separate accumulation (`deferred_lighting_LocalLightTex`, spot and point light volumes with stencil and optional shadows: `Lighting/LocalLights/*` tweaks, `cSpotLight`, `cPointLight`, `StandardParticle_SpotLightData`, `PointLightData` for lit particles); the placement data of `ss-level` is decoded, the volume pass and its composite are not.
 - Light scattering is a block of the light shaders (`gl_light_scattering`, e.g. `0xf7902e33` for sun + sky): after the lit colour it computes the distance past `c28.w` (the `Start Distance` of the rig's `Lighting/ATV_LS` group), a transmittance `saturate(c27^d)` per channel, an in-scattered amount `1 - (1 - c28.x)^d` coloured by a blend of `c30` (from) and `c29` (to) by the alignment of the view ray with the sun (`max(-v.L - c28.z, 0) / (1 - c28.z)` raised to `2 c28.y`), and returns `lit x T + inscatter`. **[obs] (R5)** The CPU feed is `0x8944a0(rig + 0x5f8, stage + 0xa8)`, called every frame from `0x88a3e0` (docs/40 section 16.3): `c27 = 1 - (1 - Extinction Tone) x Extinction Rate x 0.001`, `c28 = (Inscattering Rate x 0.001, Intensity, Focus, Start Distance)`, `c29` = Colour To, `c30` = Colour From. It is drawn (the scattering combinations are chosen by default, `SS_NO_LS=1` removes it); the feature-mask choice of the exe stays **[?]**.
 
-## 7. Wiring
+## 7. Wiring: car effects, powerplay timelines, post effects
 
 - **Car (`SS_FX=1`).** `Session` owns an `Fx`: four wheels x two emitters (`SMOKE_SLIDE`, `SMOKE_SPIN`) at the tyre contact with the inputs `wheel slide = |slip angle|` (the wheel object's `+0x60`, slip angle over 90 degrees, already in 0..1), `wheel spin = slip ratio` (`+0x5c`, 0..1), `wheel speed = mph / 150`; engine rpm and boost are 0 (no engine model, no boost). At the launch the rear tyres give a slip ratio of 0.6 and the smoke starts; in the first-lap script 8 to 27 particles live. **Sparks:** a passive contact listener (`Tap`, reads only; installing it leaves the replay byte for byte the same, test `the_contact_tap_does_not_change_the_replay`) records the new contact points of the car body; with the closing speed of the previous tick, `CRASH_SPARKS_S` (above 3 m/s) or `CRASH_SPARKS_L` (above 12 m/s) bursts `4 x speed` particles (8..60), at most two bursts a tick. The exe starts its spark and sound emitter from the filter `0x8c67f0` through `0x575140`, `0x8da530`, `0x8da980` (docs/36); those functions and the `SparkEnableDistance` rule were not read, so the thresholds are mine. `SS_FX_DEMO=1` forces rear-wheel smoke and a spark burst every 40 ticks for looking at the pass.
 - **Powerplays (`SS_FX=1` with `--powerplay`).** `Layer::tick` hands the runner's `Start` and `End` events to `PpFx`: a standard entry (type 0) finds its class by the name after the last `\` without `.cat` (case-insensitive) in the level's class files and spawns an emitter at the entry's placement with the entry's up axis as surface normal, stopped by the matching `End`; types 1, 3, 14 and 15 are counted. Offscreen frames add the sprites (`offscreen.rs`); the window loop of `ss-native` has no hook for them yet (the car effects need none: they travel with `Session::frame`, but neither was run on a display). Since Y1 the start of these timelines can come from a car in a trigger volume (`SS_PP_DRIVE`, docs/46 section 8): the emitters of the sections the trigger names are the ones that appear, and the danger zone entries (type 13), which no effect draws, are the victim boxes of docs/46 section 5.5. Static pre and post models of the timelines and of the info file are stored once per light rig (`<stem><k>.model`, docs/46 section 5.9). The area of effect entries carry `area_of_effect_type` (`Standard`, `custom_type`, `Standard_NonCrash`, `Crash`, `Wakeup_physics_props`, `NonFatalExplosion` in the timelines scanned) and per-entry proportions of the classes of `areaofeffects/effectparams.params` (`/AreaOfEffects/EffectParams/<class>`, seven classes) (camera shake `camera_shake_scale` / `camera_shake_time`, handling slip, fire, props, crash radius and time, `allow_self_kills`, `disable_danger_zone`); only the impulses of the `.hkpps` record are applied, so no camera shake, fire or crash comes from a powerplay yet [?].
@@ -144,7 +148,7 @@ The vertex shader makes four tap points per pixel from `a = 1 - v.z x depthScale
 - **Motion blur and depth of field** (`SS_MB`, `SS_DOF`): `Visual::render` submits the scene, runs `Effects` on `color`, then the post chain.
 - Without `SS_FX`, `SS_MB`, `SS_DOF` nothing runs: the particle pass is created (pipelines only) and draws an empty list; the first-lap replay and the display-rate tests are unchanged. `tools/win-run.sh` forwards the switches to the Windows build.
 
-## 8. Pictures (looked at)
+## 8. Pictures (looked at): qualitative only
 
 `scratchpad/P5h/` (git-ignored), 1280x720 unless noted.
 
@@ -166,7 +170,7 @@ Against the original (`scratchpad/ref/A_*.png`, the idle car's ground-level came
 
 **[obs]** The first pair at the same camera exists (docs/40 section 22.6: the original's idle car on the plate against the port at `SS_SPAWN_AHEAD=5`). The original's fractions above luma 230 and below 26 are 7.6 % and 11.2 %; the port's are 2.4 % and 3.3 % (1.9 % and 2.0 % before the colour cube of the sunrise rig was found missing). The halos of the tail lamps and the glow of the sign LEDs are larger and stronger in the original. The bloom settings of the two rig files (`PostProcess_Airport_Sunrise.params`: threshold 0.36, tone 1.0, curve 2.24, blur 8.85 texels, exposure scale 0.63; `_Midday`: 0.87, 0.44, 1.49, 3.58, 0.80) are applied as read. Not retuned: the lack of contrast and the wrong sky colour come before the bloom and no single bloom constant explains the whole gap **[inf]**; the tone toe was tried (docs/40 section 22.6) and darkens the picture without matching the percentiles.
 
-## 9. Stand-ins, open points
+## 9. Stand-ins and open points
 
 Stand-ins (mine): envelope time reading, drag law and unit, volume extents, speed `base + rand x u`, wheel input normalisation, spark thresholds and counts, particle light colour, procedural sprite, motion-blur feed and depth scale, depth of field distance mapping and blur. Lens flare stand-ins: the FlareSun draw uses the `SpriteReflection` state derived for `0x7a2ed0` (the flare's own state before that draw, `0x50a630(1, 1, 0)` and the material's, was not read), the target format (8 bits), the blur sigma (`Blur Amount` in texels), the chain position (before the tone mapper), no occlusion by the scene, `Sun Tracking` 0 and the constructor defaults for the rig that lacks the settings, the sun sprite's far-plane clamp, the texture sampler (linear, clamped), the up axis of the sun sprite (`up x D` as the reflection sun). Open: class textures and materials (key at +0x370), controller template objects, light / geometry / flare / screen entries, low-resolution target and composite, particle shadows (`particle_shadow_map`, `Shadowed`), particle lights (the spot and point light arrays), sort types, collisions, the surface classes (`SAND_*`, `WATER_SPLASH`, `GRAVEL_*` selected by the ground material), exhaust, spoiler and slip-stream emitters, boost, the other 25 vehicle classes, per-camera and per-state motion blur settings, per-object motion blur, lens flare, light scattering, window-mode wiring of the powerplay particles, a hardware check of `SS_FX` in the window.
 
@@ -182,3 +186,18 @@ Stand-ins (mine): envelope time reading, drag law and unit, volume extents, spee
 4. **A debug test image taken with `--every 100`** made the motion blur see cameras 100 frames apart and smear half the picture; the effect compares consecutive rendered frames. Fix: look at `--every 1` renders; the feed is documented as per rendered frame.
 5. **A `rm -f` of a glob was refused by the sandbox**; a fresh output folder per run instead.
 6. **A shared commit swept in my uncommitted hunks**: the audio agent's snapshot of `powerplay.rs` included my `fx` field before `fx.rs` existed, so one commit did not build. Fixed by committing my files at once; shared files are edited with small hunks and committed as soon as possible.
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Can particle classes be read without names? | yes: 161 fields named by the exe's visitors; 316,486 values in range except 12 distance settings of three graveyard classes | **[obs]** |
+| Which effect types do timelines play? | 0 standard, 1 light, 3 geometry, 14 lens flare, 15 screen (docs/46's factory table had them mislabelled) | **[obs]** |
+| Does the simulation depend on the display rate? | no: digest of live sprites after 400 ticks identical at 30, 60, 144, 240 Hz and uncapped | **[obs]** |
+| Are light shafts a feature of the game? | no: dead library code, no string, tweak or code reference in the exe | **[obs]** |
+| Do the 144 light pixel shaders use `TiledLighting_LightConstants`? | none reads it | **[obs]** |
+| Which depth-of-field variant does the exe name? | only `dof_24bit` | **[obs]** |
+| Does the sun flare have a kicker? | no: the `Kicker` group of the level files is never read | **[obs]** |
+| Does the port match the original's look? | not measured: the blur is subtle against a strong original smear; edge density 10.5 original, 11.8 without blur, 10.3 with | **[obs]** (qualitative) |
+
+**What is not known yet.** The class-to-material key (+0x370) and so the particle textures; the controller template's object graph; light, geometry, flare and screen timeline entries; the low-resolution particle target and its composite; particle shadows and lights; collisions and sort types; per-object motion blur; the per-camera and per-state blur settings; the feature-mask choice for light scattering; what `FlareEnvironment` was for; and a hardware check of `SS_FX` in the window.

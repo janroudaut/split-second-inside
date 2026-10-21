@@ -3,6 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use js_sys::{Array, Uint8Array};
 use ss_assets::ark::{ArkSource, Entry, decode_head, head_stored_len};
@@ -147,6 +148,14 @@ impl ArkSource for BlobArk {
     }
 }
 
+/// Tallest HUD raster in pixels (`hud=N`, 0 = no HUD): the movies are rasterised on the CPU, so the cost follows the canvas area.
+static HUD_MAX: AtomicU32 = AtomicU32::new(720);
+
+fn hud_size((w, h): (u32, u32)) -> (u32, u32) {
+    let m = HUD_MAX.load(Ordering::Relaxed);
+    if h <= m { (w, h) } else { ((w as f32 * m as f32 / h as f32).round() as u32, m) }
+}
+
 /// Page options of a race as `key=value&...`: `flying=1` (docs/41 section 10), `intro=1`, `laps=N`, `ai=N` opponents, `car=<id>`, `drive=1` the AI also drives the player's car.
 pub(crate) fn tune(o: &mut Options, q: &str) {
     for kv in q.split('&').filter_map(|kv| kv.split_once('=')) {
@@ -155,6 +164,8 @@ pub(crate) fn tune(o: &mut Options, q: &str) {
             ("intro", "1") => o.intro = true,
             ("car", c) => o.car = c.to_string(),
             ("laps", n) => o.laps = n.parse().unwrap_or(o.laps),
+            ("fast", "1") => ss_sandbox::progress::set_unchecked_pipelines(true),
+            ("hud", n) => HUD_MAX.store(n.parse().unwrap_or(720), Ordering::Relaxed),
             ("ai", n) => o.ai = n.parse().ok().filter(|&c| c > 0).map(|count| ss_sandbox::ai::AiOptions { count, ..Default::default() }),
             _ => {}
         }
@@ -213,6 +224,13 @@ impl DisplayHost for LapHost {
         for _ in 0..ticks {
             let t = self.session.tick_with(&c, b);
             self.peak_mph = self.peak_mph.max(t.report.speed_mph);
+            if let (Some(l), Some(last)) = (self.visual.powerplay.as_mut(), self.session.last.as_ref()) {
+                if let Some(ai) = &self.session.sim.ai {
+                    l.attach_lane(&ai.shared.lane);
+                }
+                let racers = ss_sandbox::powerplay::Layer::racers(&self.session.sim, ss_sandbox::powerplay::Layer::player_vehicle(last));
+                l.tick(self.renderer.queue(), &mut self.session.sim.level.world, &racers, &[]);
+            }
             self.audio.after_tick(&self.session, self.session.sim.last_drive.throttle); // audio
             if self.career.is_some() {
                 if let Some(o) = self.session.sim.outcome() {
@@ -235,14 +253,121 @@ impl DisplayHost for LapHost {
         self.renderer.render_with(|d, q, view| {
             visual.render(d, q, view, &cam, &car, 0);
             if let Some(h) = hud {
-                h.frame(d, q, view, size, sim, dt);
+                h.frame(d, q, view, hud_size(size), sim, dt);
             }
         });
     }
 }
 
+type FrameSlot = Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>>;
+
 thread_local! {
     static LAP: RefCell<Option<Loop<LapHost>>> = const { RefCell::new(None) };
+    /// Pause: the frame callback stops asking for the next frame (no CPU or GPU use), and [`lap_pause`] restarts it.
+    static PAUSED: Cell<bool> = const { Cell::new(false) };
+    static STOPPED: Cell<bool> = const { Cell::new(false) };
+    static SLOT: RefCell<Option<FrameSlot>> = const { RefCell::new(None) };
+}
+
+/// Stops (`true`) or restarts (`false`) the frame loop; the clock does not catch up on the paused time.
+#[wasm_bindgen]
+pub fn lap_pause(on: bool) {
+    PAUSED.with(|p| p.set(on));
+    if on || !STOPPED.with(Cell::take) {
+        return;
+    }
+    LAP.with(|l| {
+        if let Some(l) = l.borrow_mut().as_mut() {
+            l.last = None;
+            l.due = 0.0;
+        }
+    });
+    SLOT.with(|s| {
+        if let Some(slot) = s.borrow().as_ref() {
+            raf(slot.borrow().as_ref().unwrap());
+        }
+    });
+}
+
+/// The powerplay archives of the level (`<level>powerplays.ark`), after the four of `archives`; none when the page did not pick it.
+fn extra_archives(files: &Array) -> Result<Vec<BlobArk>, String> {
+    (4..files.length()).filter_map(|i| files.get(i).dyn_into::<File>().ok()).map(BlobArk::open).collect()
+}
+
+thread_local! {
+    /// What the on-demand powerplays need to reopen the archives: the picked files, the level and the subtrack.
+    static PP: RefCell<Option<(Array, String, char)>> = const { RefCell::new(None) };
+}
+
+fn pp_context() -> Result<(Array, String, char), JsError> {
+    PP.with(|p| p.borrow().clone()).ok_or_else(|| JsError::new("no level is running"))
+}
+
+async fn names_of(files: &Array, level: &str, sub: char) -> Result<String, JsError> {
+    let [resident, main, statics, stream] = archives(files).map_err(|e| JsError::new(&e))?;
+    let extra = extra_archives(files).map_err(|e| JsError::new(&e))?;
+    if extra.is_empty() {
+        return Err(JsError::new("the powerplay archive of this level was not picked"));
+    }
+    let a = Archives { resident: &resident, main: &main, statics: &statics, stream: &stream };
+    let pps: Vec<&dyn ArkSource> = extra.iter().map(|b| b as &dyn ArkSource).collect();
+    let names = ss_sandbox::powerplay::Layer::names(&a, &pps, level, sub).map_err(|e| JsError::new(&e))?;
+    Ok(format!("[{}]", names.iter().map(|n| format!("{n:?}")).collect::<Vec<_>>().join(",")))
+}
+
+/// Names of the powerplays of a level (JSON array), for a helper worker that has no game running: the running worker is not blocked by the parse.
+#[wasm_bindgen]
+pub async fn lap_pp_names(files: Array, level: String) -> Result<String, JsError> {
+    names_of(&files, &level, Options::default().subtrack).await
+}
+
+thread_local! {
+    /// Powerplays loaded ahead of their trigger, by name.
+    static PENDING: RefCell<HashMap<String, ss_sandbox::powerplay::Layer>> = RefCell::new(HashMap::new());
+}
+
+async fn load_layer(name: &str) -> Result<ss_sandbox::powerplay::Layer, JsError> {
+    let (files, level, sub) = pp_context()?;
+    let [resident, main, statics, stream] = archives(&files).map_err(|e| JsError::new(&e))?;
+    let extra = extra_archives(&files).map_err(|e| JsError::new(&e))?;
+    let a = Archives { resident: &resident, main: &main, statics: &statics, stream: &stream };
+    let pps: Vec<&dyn ArkSource> = extra.iter().map(|b| b as &dyn ArkSource).collect();
+    let (device, queue) = LAP
+        .with(|l| l.borrow().as_ref().map(|l| (l.host.renderer.device().clone(), l.host.renderer.queue().clone())))
+        .ok_or_else(|| JsError::new("no level is running"))?;
+    let mut layer = ss_sandbox::powerplay::Layer::load(&device, &queue, &a, &pps, &level, sub, name).await.map_err(|e| JsError::new(&e))?;
+    layer.passive = false;
+    Ok(layer)
+}
+
+/// Loads the powerplay whose name contains `name` without starting it; the game keeps running while the models are read.
+#[wasm_bindgen]
+pub async fn lap_pp_preload(name: String) -> Result<String, JsError> {
+    let t0 = now_ms();
+    let layer = load_layer(&name).await?;
+    let msg = format!("powerplay {name:?} loaded in {:.0} ms ({} models, {} missing)", now_ms() - t0, layer.draws_len(), layer.missing_models.len());
+    PENDING.with(|p| p.borrow_mut().insert(name, layer));
+    Ok(msg)
+}
+
+/// Starts the powerplay as a trigger would: the one loaded by [`lap_pp_preload`] if any, else it is loaded now.
+#[wasm_bindgen]
+pub async fn lap_pp_fire(name: String) -> Result<String, JsError> {
+    let t0 = now_ms();
+    let pre = PENDING.with(|p| p.borrow_mut().remove(&name));
+    let mut layer = match pre {
+        Some(l) => l,
+        None => load_layer(&name).await?,
+    };
+    layer.trigger();
+    let msg = format!("powerplay {name:?} started ({:.0} ms, {} models, {} missing)", now_ms() - t0, layer.draws_len(), layer.missing_models.len());
+    LAP.with(|l| {
+        if let Some(l) = l.borrow_mut().as_mut() {
+            l.host.visual.powerplay = Some(layer);
+        }
+    });
+    say("stage", &msg);
+    Ok(msg)
 }
 
 fn archives(files: &Array) -> Result<[BlobArk; 4], String> {
@@ -257,7 +382,20 @@ fn archives(files: &Array) -> Result<[BlobArk; 4], String> {
     v.try_into().map_err(|_| "four archives".to_string())
 }
 
+/// One turn of the worker's event loop (`setTimeout(0)`): frames and messages run between two models of a powerplay.
+fn yield_js() -> std::pin::Pin<Box<dyn std::future::Future<Output = ()>>> {
+    Box::pin(async {
+        let p = js_sys::Promise::new(&mut |res, _| {
+            let _ = scope().set_timeout_with_callback_and_timeout_and_arguments_0(&res, 0);
+        });
+        let _ = wasm_bindgen_futures::JsFuture::from(p).await;
+    })
+}
+
 pub(crate) fn hook() {
+    ss_sandbox::progress::set(|s| say("progress", s));
+    ss_sandbox::progress::set_yield(yield_js);
+    ss_sandbox::progress::set_clock(now_ms);
     std::panic::set_hook(Box::new(|i| {
         web_sys::console::error_1(&i.to_string().into());
         say("panic", &i.to_string());
@@ -279,7 +417,10 @@ pub(crate) async fn gpu(canvas: OffscreenCanvas, bc: bool, backend: &str) -> Res
         .await
         .map_err(|e| JsError::new(&format!("no GPU adapter: {e}")))?;
     let skip = if bc { wgpu::Features::empty() } else { wgpu::Features::TEXTURE_COMPRESSION_BC };
-    Renderer::from_adapter_without(&adapter, surface, w, h, None, true, skip).await.map_err(|e| JsError::new(&e.0))
+    let renderer = Renderer::from_adapter_without(&adapter, surface, w, h, None, true, skip).await.map_err(|e| JsError::new(&e.0))?;
+    // a device error that no scope caught is logged for the report instead of stopping the worker
+    renderer.device().on_uncaptured_error(std::sync::Arc::new(|e| say("stage", &format!("GPU error: {e}"))));
+    Ok(renderer)
 }
 
 /// Runs in the worker. `files` is `[resident.ark, <level>.ark, <level>.static.ark, <level>.stream.ark]`; `bc` false drops
@@ -290,6 +431,8 @@ pub async fn lap_start(canvas: OffscreenCanvas, files: Array, level: String, bc:
     let t0 = now_ms();
     let fail = |e: String| JsError::new(&e);
     let [resident, main, statics, stream] = archives(&files).map_err(fail)?;
+    let subtrack = Options::default().subtrack;
+    PP.with(|p| *p.borrow_mut() = Some((files.clone(), level.clone(), subtrack)));
     let t_tables = now_ms();
     say("stage", &format!("tables {:.0} ms", t_tables - t0));
     let renderer = gpu(canvas, bc, &backend).await?;
@@ -337,16 +480,21 @@ pub(crate) async fn launch(renderer: Renderer, arks: [&BlobArk; 4], options: &Op
         wasm_mb()
     );
     let mhz = measure_refresh_mhz().await;
-    let hud = ss_sandbox::hud::HudLayer::for_loop(renderer.device(), renderer.format(), a.resident, options.game_mode.as_deref(), ss_frontend::screens::Language::English);
+    let hud = if HUD_MAX.load(Ordering::Relaxed) == 0 { None } else { ss_sandbox::hud::HudLayer::for_loop(renderer.device(), renderer.format(), a.resident, options.game_mode.as_deref(), ss_frontend::screens::Language::English) };
     let host = LapHost { session, visual, renderer, state: InputState::default(), ticks: 0, peak_mph: 0.0, cpu_ms: Vec::new(), stamps: Vec::new(), hud, audio: crate::audio::Tx::new(&a, &options.car), career: crate::menu::take_pending() };
     let mut lp = Loop { caps: web_caps(mhz), dloop: DisplayLoop::default(), pacer: None, due: 0.0, last: None, frames: 0, host };
     let p = lp.apply(rate);
     stats.pop();
     stats.push_str(&format!(",\"refresh_mhz\":{mhz},\"plan\":{p:?}}}"));
     LAP.with(|l| *l.borrow_mut() = Some(lp));
-    let slot: Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>> = Default::default();
+    let slot: FrameSlot = Default::default();
     let again = slot.clone();
+    SLOT.with(|s| *s.borrow_mut() = Some(slot.clone()));
     *slot.borrow_mut() = Some(Closure::new(move |t_ms: f64| {
+        if PAUSED.with(Cell::get) {
+            STOPPED.with(|s| s.set(true));
+            return;
+        }
         LAP.with(|l| {
             if let Some(l) = l.borrow_mut().as_mut() {
                 let t = now_ms();

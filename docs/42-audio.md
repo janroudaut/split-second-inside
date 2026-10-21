@@ -1,12 +1,17 @@
-# 42 — Audio: what the game plays, and the `ss-audio` crate
+# 42 — Audio: what the game plays, how the engine sound is built, and the `ss-audio` crate
 
-Phase 2, task P8a. [Chapter 9](review/09-audio.md) answered *how the executable talks to FMOD* (92 of 1,114 functions, a command queue, a studio mixer);
+**The question.** The car engine is the sound a racing game is judged by, and it is the one sound that is not in the sound banks. With the FMOD banks fully decoded, the engine was nowhere: no event carries an RPM, and the only engine recordings on disk are a crane, a jet and a ferry. **Where is the engine sound, how is it driven, and what does a pure-Rust playback core have to reproduce to play the same thing?** The constraints are the usual ones: no source, a protected binary, and the stronger rule of this note, that nobody listens. Every statement about sound is a number measured on a decoded or rendered file.
+
+> Provenance: written by Claude under human direction (tasks P8a, R7, A4, W1, C2, P19, E3). Tags: **[obs]** measured by [`specs/checks/check_audio_crate.py`](../specs/checks/check_audio_crate.py) (about 3.5 min, decodes the 2 GB of audio) or by the check of its section; **[inf]** inferred; **[?]** open; **[ctx]** general historical knowledge never measured here (**[ctx?]** when uncertain). Nobody listened to anything: every statement about sound is a number measured on a rendered file.
+
+**Period context.** **[obs]** The executable imports `fmodex.dll` (66 imports) and `fmod_event.dll` (26), and the banks hold one codec, MPEG Layer II (section 1.1). **[ctx]** FMOD Ex and its Event System were a widely used audio middleware in the games of that period. **[ctx?]** Granular engine synthesis, in which short recorded grains are scheduled and pitched by a state machine, was one way to avoid a one-shot recording per RPM; the `Tonic` engine of this game (section 1.4) is of that kind, and **[inf]** it explains why no FMOD event carries an RPM parameter.
+
+**Scope.** Phase 2, task P8a. [Chapter 9](review/09-audio.md) answered *how the executable talks to FMOD* (92 of 1,114 functions, a command queue, a studio mixer);
 [doc 28](28-audio-and-gfx-format-crates.md) decoded the file formats. This document adds three things: **what is in the banks and the event projects**
 (measured end to end: every sample decoded), **how the engine sound is designed** (it is not an FMOD event), and the **playback core** `ss-audio` with an output
-backend; section 6 (task R7) finds and decodes the engine recordings the first four sections could not locate; section 5 (task P19) wires all of it into the first-lap slice, the Windows window and the browser; section 7 (task A4) reads the 63 FMOD projects of `resident.ark` completely and the controller with which the game starts collision, landing and scrape sounds, and section 8 the Tonic trigger chain and the filters after the grains; task C2 (sections 8.3 to 8.10) transcribes the state engine that drives the player, the filters after the sum and the tyre function, and wires them and the world's sounds (swooshes, menu, contacts, tyres, AI cars) into the sandbox; task G23 (section 9) decodes how the opponents' engines are chosen, started and driven and the 3D law of the voice, and ports both behind an option (off by default). Marks: **[obs]** measured by [`specs/checks/check_audio_crate.py`](../specs/checks/check_audio_crate.py) (about 3.5 min, decodes the 2 GB of audio); **[inf]**
-inferred; **[?]** open. Nobody listened to anything: every statement about sound is a number measured on a rendered file.
+backend; section 6 (task R7) finds and decodes the engine recordings the first four sections could not locate; section 5 (task P19) wires all of it into the first-lap slice, the Windows window and the browser; section 7 (task A4) reads the 63 FMOD projects of `resident.ark` completely and the controller with which the game starts collision, landing and scrape sounds, and section 8 the Tonic trigger chain and the filters after the grains; task C2 (sections 8.3 to 8.10) transcribes the state engine that drives the player, the filters after the sum and the tyre function, and wires them and the world's sounds (swooshes, menu, contacts, tyres, AI cars) into the sandbox; task G23 (section 9) decodes how the opponents' engines are chosen, started and driven and the 3D law of the voice, and ports both behind an option (off by default).
 
-## 1. What the game plays
+## 1. What the game plays: 422 samples and 255 events, and no engine in them
 
 ### 1.1 The banks, fully decoded **[obs]**
 
@@ -85,7 +90,7 @@ virtual table, `LLAudio2` (`0x8621a0`-`0x86f010`) is the only caller outside the
 RTTI census: `LLAudio2` 35 classes, `Audio::*` 74, `DynamicMixer` 21, `AudioStateMachine` 11. The port replaces the FMOD layer; the minimum surface it must offer is listed in
 chapter 9 §9.
 
-## 2. The `ss-audio` crate
+## 2. The `ss-audio` crate: a pure mixer, a spatial law and an RPM model
 
 Pure Rust, `#![forbid(unsafe_code)]`, one dependency (`ss-audio-formats`, bytes in and samples out), no file, network, thread or clock access (the example programs and the native loader open the files; `bank` only takes a `Read + Seek`), builds for `wasm32-unknown-unknown` **[obs]**, 23 tests with the game folder (10 of them are the playback core of section 2, the rest belong to section 5).
 
@@ -128,7 +133,7 @@ For a gear table with gears `g`, `target_rpm(v) = lerp(RpmLowEntry_g, RpmHighExi
 `v < SpeedHigh_g`. This is the port's reading of the table **[inf]**: the original randomises the time spent per gear and the entry RPM; here a shift is a jump of the target that the 6000 rpm/s slew
 turns into a fall of about 0.2 to 0.4 s.
 
-## 3. The engine sweep **[obs]**
+## 3. The engine sweep: the pitch follows the RPM, but a crane is not a Split/Second car **[obs]**
 
 `cargo run --release -p ss-audio --example engine_sweep` renders 10 s at 44.1 kHz stereo: speed 0 to 130 mph linearly, throttle 1, `Supercar_States.xml` gear table (4 gears, shifts at 40, 80, 110 mph),
 `TruckEngine` as the only recording (made seamless by an equal-power cross-fade of 4000 frames, played at pitch `rpm / 1000` between 0.5 and 6.5). Files: `out/audio/engine_sweep.wav`, `engine_sweep.tsv`.
@@ -280,7 +285,7 @@ The game's selection code (`0x83d1e0`, strings `Music/%s/RaceSection0%d`, tweaks
 7. **Chrome started with `nohup ... &` instead of `run_in_background`** (the same guardrail as mistake 2); it was closed through the DevTools `Browser.close` call at the end, and the port was checked afterwards.
 8. **A claim ran ahead of its evidence**: the first version said "no bank sample is a countdown beep or voice" on the strength of a file-name search; the start-grid files were then measured (continuous mixes) and the 3-2-1 turned out to be a port addition (section 5.1).
 
-## 6. The engine recordings: `.tonic` files (task R7)
+## 6. The engine recordings are 60 `.tonic` files in `resident.ark` (task R7)
 
 Marks: **[obs]** measured by [`specs/checks/check_tonic.py`](../specs/checks/check_tonic.py) (about 1 min); **[inf]** inferred; **[?]** open. Nobody listened to anything.
 
@@ -487,7 +492,7 @@ Closed by task C2 (section 8): the inputs the audio state machine owns (rpm 0..1
 6. **The examples clipped** (peak 2.45) because two channels at gain 1 were summed; the examples set the master to 0.4 and the loaders use the car's settings.
 7. **A parallel session's unfinished `ss-ai` change broke the build of `ss-sandbox`** in the shared working tree; the loaders were built and tested in a throwaway worktree of `HEAD` with only the W1 files copied in, then brought back.
 
-## 7. The FMOD projects of `resident.ark` and the events the game triggers (task A4)
+## 7. The 63 FMOD projects of `resident.ark` hold the events the game triggers (task A4)
 
 Marks: **[obs]** measured by [`specs/checks/check_audio_events.py`](../specs/checks/check_audio_events.py) (about 2 min: an independent Python reader of the 63 projects, the executable on disk, offline renders); **[inf]** inferred; **[?]** open. Nothing was played on a speaker.
 
@@ -796,6 +801,7 @@ In the controller the AI branch (message `+4` = 0) jumps from `0x840287` to `0x8
 4. **All 22 names of the table were assumed to have a project.** The first render test panicked on `truck_07.fev`; the archive lacks that project (section 9.2) and the test now asserts the absence.
 5. **The first speed test compared renders taken over different stretches of the loop.** The recording's own level varies along its length, so 12.5 mph read 0.50 of 60 mph only by coincidence of the windows; the distance, speed and focus tests now render each case from a fresh director over the same stretch.
 6. **The first check of the engine object's creation asserted three immediate pushes** where the third value is pushed through a register that holds 0; it failed on a correct reading and now asserts the call sequence.
+
 ## 10. Bink movie sound: 146 tracks decoded, played from the audio clock (task I24)
 
 **[obs]** The 94 `.bik` files hold 62 files without audio, 7 with 2 tracks, 21 with 5, 1 with 6 and 3 with 7: 146 tracks, all DCT-coded (`0x7000` stereo or `0x5000` mono), 138 at 44,100 Hz and **8 at 48,000 Hz** (the four tutorial shots `tutorials/gametutorial/shot_1..4.bik`; docs/47 said all were 44.1 kHz). Every track decodes whole without a non-finite sample, 1.21 hours of audio in all, RMS 0.008 to 0.245, peak 1.426 at most (above 1.0 on some tracks: the 16-bit WAV writer clips them). The duration of each track is the video duration within 1.24 frames: the last decoded block adds up to 40 ms of padding. The track layout follows the file: `bootup/intro.bik` has ids 4, 0 (stereo), 1, 2 (mono), 3 (stereo); the season clips (`CU_Episode*`, `NT_Episode*`, `EndSequence`) carry ids 6 to 10 as stereo pairs of near-equal level, plus ids 2, 3 on the long ones; `disbr`, the demo and the tutorials carry ids 0 and 4. The file `bootup/intro.bik` and the season ids 6 to 10 suggest one track per language **[inf]**; nothing in the exe was read for the selection (`BinkSetSoundTrack`), so the port plays the track the caller names and defaults to the first **[?]**.
@@ -809,8 +815,6 @@ In the controller the AI branch (message `+4` = 0) jumps from `0x840287` to `0x8
 **[obs]** The viewer (docs/50) lists the tracks of a Bink entry (`/api/video` `tracks`: rate, stereo, id), serves one as a WAV (`/api/binkwav?track=`, decoded by `movie_render`, cached under `out/viewer/binkwav/`) and plays it with WebAudio, which also clocks the video while it plays. Headless Chromium 150 on `intro.bik`: the start call carried a 69.056 s stereo 44,100 Hz buffer, the frame counter read 99 after 3.0 s of play; no console error but the missing `favicon.ico`. No sound was heard.
 
 Locked by `specs/checks/check_i24_bink_audio.py`.
-
-| Does the Bink audio of all 94 videos decode? | yes: 146 tracks, equal to FFmpeg, duration = video within 1.24 frames; 8 tracks are 48 kHz; the track the exe picks is not known (section 10) | **[obs]** |
 
 ## 11. The native run: real audio on the default device, measured from the callback and from a capture (task L25)
 
@@ -876,3 +880,21 @@ L25 left every race clipping and a DC offset of -0.016 to -0.035 (section 11). T
 - Pumping: the gain envelope is continuous (test) and its release is 120 ms; nobody listened (nothing could be heard by an agent), so audible pumping is not judged **[?]**. THD on the race mix is not defined (no stationary tone); the measures on the mix are the clipped-sample counts, the peak, the rms and the reduction above.
 
 **Limits.** The limiter is a safety ceiling, not a replacement of the original's category volumes and `DynamicMixer`, which would lower the sources before the sum **[?]**. The ceiling, window and release are the port's choices (**[inf]** none comes from the original). The comparison off/on rests on two separate runs of each scenario; the pre-limiter signal itself is not captured, only its counters. One machine, WASAPI shared mode; the web path is built (wasm32) and its parameter wired, not run in a browser. The settings file has an entry but the settings screen does not offer it. Locked by `specs/checks/check_u29_audio_limiter.py`.
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Does the Bink audio of all 94 videos decode? | yes: 146 tracks, equal to FFmpeg, duration = video within 1.24 frames; 8 tracks are 48 kHz; the track the exe picks is not known (section 10) | **[obs]** |
+| Are the FMOD banks fully decoded? | yes: 422 of 422 samples, 557,694,720 frames, Layer II only; frame counts equal the FSB lengths | **[obs]** |
+| How many events and projects? | 255 events in 7 on-disk projects; 63 projects in `resident.ark` | **[obs]** |
+| Does any on-disk event carry an RPM? | no: only `speed` / `Speed` and `param00`; the vehicle projects of `resident.ark` do (section 7.2) | **[obs]** |
+| Where is the engine sound? | the Tonic granular engine: 60 `.tonic` / `.tonic2` files in `resident.ark`, 30 car bundles | **[obs]** |
+| Was the scalefactor-63 problem real? | frames may carry scalefactor index 63, forbidden by ISO 11172-3; the encoder produced it and the game plays it | **[obs]** / **[inf]** |
+| Does the sweep prove the engine sounds right? | no: the pitch follows the RPM as designed; the crane recording is a stand-in | **[obs]** |
+| How do the opponents' engines sound? | a recording picked at random per opponent from a table of 22 (not its model), looped at its recorded pitch (nothing sets `rpm` or `load`), volume `min(mph x 0.04, 1)` smoothed, silent when wrecked, 3D with radii 5 / 50 m and a squared fall-off; opponents make no contact sounds of their own | **[obs]** |
+| Does the port play in a browser? | yes: state engine, grain engine and event bank run in the page since E3; the install's `.fsb` banks are missing there | **[obs]** |
+| Does the native audio path run for real? | yes: six window runs on the default device, no panic, no deadline miss, mix 0.01 to 0.17 ms on average and 4.1 ms at most per 10 ms block, latency 31.5 ms; it found a startup burst of the Tonic engine and the ignored pilot throttle (fixed); the sum clips in loud moments (the `DynamicMixer` is not ported) (section 11) | **[obs]** |
+| Does the port have a limiter? | no by default (the original's is not decoded); an opt-in look-ahead limiter at 0.9 with a DC high-pass removes all clipping and the DC offset of the six scenarios at 0.02 to 0.29 dB mean reduction and 2 ms latency (section 12) | **[obs]** |
+
+**What is not known yet.** Whether it sounds like the original (no sound was captured from the original or played here); the 60 Hz vehicle inputs behind the tyre function and the true grip blend; the exact radius law, Doppler scale, pan law and loop cross-fade; how the original folds six speakers to two; 132 samples where ffmpeg disagrees on the frame count (the crate's count equals the FSB length for all 422); and the `DynamicMixer` groups, reverb zones and the 18 home-made DSPs, which are not ported.

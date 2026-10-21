@@ -1,11 +1,17 @@
-# 27c - The chase camera: event-driven parts
+# 27c - The chase camera: event-driven parts, where the game's impacts shake the lens
 
-Extends `docs/27-camera-crate.md` section 8 (not edited here; the caller merges). Code: `ss/ss-camera/src/chase_events.rs`, `chase_world.rs`
+**The question.** The idle chase camera ([27](27-camera-crate.md) section 8) follows the car smoothly and matches the original bit for bit. What makes it feel like a crash game is everything that happens *on an event*: contact shakes, bump springs, the proximity of a nemesis truck, the powerplay audio level, free look, an interest point, a collision test against the world. **Which of these can be ported and replayed against the original `cChaseCamera::Update` (`0xa89240`), what feeds them, and which pieces of data turn out to be dead?** The constraint is the same as for the other cameras: no source, an interpreter that runs the original bytes, and a camera whose inputs come from a vehicle, a director and a race table that are only partly ported.
+
+**[ctx?]** A chase camera that reacts to impacts, to a proximity event and to a split-screen mode is the usual shape of a console racing camera, where the camera owns the feedback of the crash. **[obs]** Here the split-screen and the nemesis cases are both in the executable's update (section 6 and item a).
+
+> Provenance: written by Claude under human direction. Tags below. Neighbours: [27](27-camera-crate.md), [27b](27b-bonnet-bumper-cameras.md); the impact side is [19](19-vehicle-collisions.md) and the rewind side [13](13-in-house-physics-layer.md).
+
+Extends `docs/27-camera-crate.md` section 8. Code: `ss/ss-camera/src/chase_events.rs`, `chase_world.rs`
 and the changes in `chase.rs`; checks: `specs/checks/check_chase_events.py`; replay: `tools/cameras/chase_events_golden.py` (oracle
 `chase_oracle.py`, golden files `specs/data/chase-ev-<scenario>-<real|pert>.tsv`), Rust test `ss/ss-camera/tests/chase_events.rs`.
 Marks: **[obs]** measured on the executable bytes by a check or replayed bit for bit, **[inf]** inferred, **[?]** open.
 
-## 1. Result
+## 1. Every item is ported and replayed: 39 scenarios, 17,880 frames, state words bit-identical
 
 Every item of the task is ported and replayed against the original `cChaseCamera::Update` (0xa89240) on the interpreter (`tools/vehicle/emu.py`):
 39 scenarios x 2 parameter sets (the real `MuscleChaseLowEnd` values and the +-25 % perturbation of `chase_golden.py`), 17880 frames.
@@ -27,7 +33,7 @@ the camera output (position, basis, FoV) stays within 5.6e-5 relative to max(1, 
 | c | Camera collision against the world (`CameraWorld`) | 0xa87b90, 0xaab140, 0xaaafd0, 0xa88a30 |
 | d | Split screen (scales, pull-back), degenerate view vector, landing spring gating | end of 0xa89240 |
 
-## 2. What feeds the camera [obs]
+## 2. What feeds the camera: the director's context and the subject's strongest contact [obs]
 
 Two feeds reach the camera (`check_chase_events.py` decodes the store offsets from the executable):
 
@@ -60,7 +66,7 @@ Two feeds reach the camera (`check_chase_events.py` decodes the store offsets fr
    The sandbox must therefore fill `near_pos` with the post-impact velocity of the car relative to the contact and `near_dist` with the
    speed change, as the original does.
 
-## 3. Item (a): shakes and springs
+## 3. Item (a): contact shakes, bump springs, nemesis and powerplay shakes
 
 **Contact shakes (0xaac9c0 / 0xaacde0)** [obs]. For kinds 0, 1, 2 (kind 1 is skipped while `Subject::drifting`, a quirk kept) state at `this+0x2d8`:
 amount (+4k), noise clock (+0x10+4k), clock direction (+0x20+4k), smoothed pitch / yaw / roll noise (+0x30+16k+{0,4,8}).
@@ -98,7 +104,7 @@ The roll half (0xaae270) only updates its smoothed noise; the rotation it builds
 current lean restarts a lean timer; the lean grows from `MinLeanTime` to `MaxLeanTime` and decays at `LeanDecay`; the camera moves by
 `LeanOffset * lean` in the car frame.
 
-## 4. Item (b): free look, interest point
+## 4. Item (b): free look and interest point
 
 **Free look (0xaae330)** [obs]. State at `this+0x27c`: active byte, blend time (+4, 0x280), last stick (+8, +0xc), world-up quaternion
 (0x28c..0x298), looking-back byte (0x29c). A stick longer than 0.67 outside the dead zone (`x > 0 && |y| < DisableAtLessThanLeftRightInput`)
@@ -117,7 +123,7 @@ from the *subject*, not the camera): each angle is the angle to the point in the
 (`(cos - 1) * w + 1`) and limited by `Max Rotation Yaw / Pitch Change`. The orbit limits of the group are read only by a debug draw
 (0x7d8120 is a bare `ret`). Skipped when the weight is 0 (the rotation is the identity then).
 
-## 5. Item (c): camera collision and the `CameraWorld` mapping
+## 5. Item (c): the camera collision is a box cast through Havok, and the port hides it behind `CameraWorld`
 
 `0xa87b90` runs every frame at the end of the update; the data `CameraCollision/Enabled` and `SphereRadius` are **not read** by it [obs]
 (the oracle's `Enabled = false` only mattered because the whole function was hooked out). It casts a box (the camera near-plane volume:
@@ -138,14 +144,14 @@ body box is the input `Inputs::chassis` (`Chassis { pos, rot, local_min, local_m
 `ChaseCamera::update_in_world(dt, &subject, &inputs, &mut world, &mut camera)` and set `camera.near` (Tripod near plane, 0x64) beforehand.
 `update` / `update_with` use `NoWorld` (never hits) and give the same camera when nothing is hit.
 
-## 6. Item (d)
+## 6. Item (d): split screen, degenerate view vector, landing-spring gating
 
 - degenerate view vector (|f.y| within 1e-6 of 1, or zero length) ends the update early with the position already written [obs];
 - the landing spring (0xa88820) is skipped while free look or `flag_260` is on, state included [obs] (mistake 5);
 - split screen: base distance and FoV x 0.9, speed shake x 1.2 (0x262 too), and the camera is pulled back along its forward axis until the car is
   6 m ahead [obs].
 
-## 7. Not ported / open
+## 7. Not ported, and what is not known yet
 
 | item | reason |
 |---|---|
@@ -154,7 +160,7 @@ body box is the input `Inputs::chassis` (`Chassis { pos, rot, local_min, local_m
 | writer of `flag_260`, readers of stick values 0x26c / 0x270 and `nemesis_c[1]` | not found in the camera classes [?] |
 | exact bit patterns of the pose | the camera output follows the original within 5.6e-5; the pose still uses f32 Rust where the executable uses x87 ops (docs/27 section 8) |
 
-## 8. Measured results (worst deviation per scenario, relative to max(1, |x|))
+## 8. Measured results: the worst deviation per scenario, relative to max(1, |x|)
 
 `state words` counts the words of the scenario's key range compared on every frame (real + perturbed); `camera` is position / basis / FoV.
 Coverage overrides (flags or zero fields forced in both parameter sets, recorded as `edit` lines of the files): `*_roll` RollScale 0.5 and Smoothing
@@ -207,7 +213,7 @@ Coverage overrides (flags or zero fields forced in both parameter sets, recorded
 The cast end points of `cc_*` are compared with the original's (0xaab140 arguments, logged by the oracle) to 0.02 m: they are differences of
 positions that carry the ~1e-5 pose error (see above), so a tighter bound would test the pose, not the cast.
 
-## 9. Mistakes
+## 9. Mistakes (eight, each found by the replay or by reading the code)
 
 | # | title | cause | fix |
 |---|---|---|---|
@@ -219,3 +225,16 @@ positions that carry the ~1e-5 pose error (see above), so a tighter bound would 
 | 6 | Oracle hit struct shifted by 4 | the out pointer of the Havok cast is `esp+0x84` computed after a push: the structure starts at `esp+0x80` | fraction at +0x2c, flag at +0x30, normal at +0x20 of the argument |
 | 7 | Key-range header with low > high compared 0 words and passed | the first `nem_*` file listed two ranges | one contiguous range per scenario; the test now asserts that words were compared |
 | 8 | Another agent's `snapshot.sh` (no path) committed my files half written | shared working tree | committed my paths early and often; the intermediate commit 615f0e6 contains work in progress of this port |
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Can the event-driven chase camera be replayed against the original? | yes: 39 scenarios x 2 parameter sets, 17,880 frames, state words bit-identical on every frame | [obs] |
+| How close is the camera output? | within 5.6e-5 in the worst scenario (`bump_mix`, perturbed set) | [obs] |
+| What size is a contact shake? | `|near_pos - velocity|`; `near_dist > 1` only gates the event | [obs, replayed] |
+| Does `Collision/Bump` feed the springs at `0x1b8` / `0x1dc`? | no: those come from `0xa88c40` (other cars); `Collision/Bump` drives a separate spring at `this+0x2a8` | [obs] |
+| Is any shake data dead? | `Shake/Collisions_Nemesis_Truck` is read by no update code; the Collidable kind is never produced by a vehicle | [obs] |
+| What does the camera collision need? | one function, `CameraWorld::cast_box`; the mapping onto `ss-physics` is intended, not implemented | [inf] |
+
+**What is not known yet.** The camera push by the bodies of other cars (`0xa88c40`, which needs the 32-car race table), the race-table values `+0xe38` / `+0xe58`, the writer of `flag_260`, the readers of the stick values `0x26c` / `0x270` and of `nemesis_c[1]`, and the exact bit patterns of the pose (the port uses f32 where the executable uses x87 operations) (section 7).

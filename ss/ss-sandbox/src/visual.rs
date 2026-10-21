@@ -114,7 +114,11 @@ async fn add_sectors(scene: &mut Scene, device: &wgpu::Device, queue: &wgpu::Que
     let mut boxes: Vec<Option<([f32; 3], [f32; 3])>> = vec![None; ls.info.sectors.len()];
     let mut order: Vec<(u32, &crate::sectors::Member)> = ls.models.iter().map(|(h, m)| (*h, m)).collect();
     order.sort_by_key(|(h, m)| (m.sector, m.md, *h));
-    for (h, member) in order {
+    let (total, step) = (order.len(), (order.len() / 20).max(1));
+    for (n, (h, member)) in order.into_iter().enumerate() {
+        if n % step == 0 {
+            crate::progress::say(&format!("level models {n}/{total} ({} draws so far)", stats.draws));
+        }
         let Some(e) = find(models.entries(), h).filter(|e| e.stored > 0) else { continue };
         let Some(d) = models.read(e) else { continue };
         let Ok(m) = Model::parse(&d) else { continue };
@@ -416,15 +420,19 @@ fn turn_for_measurement(cam: &mut ss_camera::Camera) {
 
 impl Visual {
     pub async fn new(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, size: (u32, u32), format: wgpu::TextureFormat, o: &Options) -> Visual {
+        crate::progress::say("level: indexing the textures of resident.ark");
         let tex = Textures::new(a);
         let mut stats = LoadStats::default();
+        crate::progress::say("level: material library of the level");
         let lib = Library::from_ark(a.main);
         let mut level = Scene::new(device, queue);
         level.set_engine_constant("gbuffer_MotionID", &MOTION_ID);
         level.set_engine_constant("sslighting_reflectionConstants", &reflection(1.0));
+        crate::progress::say("level: light rig and sector layout");
         let rig_index = Rig::index_requested(a, &o.level, o.subtrack.to_ascii_uppercase(), o.light_rig.as_deref());
         let sectors = if std::env::var_os("SS_ALL_MODELS").is_some() { None } else { LevelSectors::load(a, &o.level, o.subtrack, std::env::var("SS_RIG_INDEX").ok().and_then(|v| v.parse().ok()).or(rig_index).unwrap_or(0)) };
         let far = std::env::var("SS_FAR").ok().and_then(|v| v.parse().ok()).unwrap_or_else(|| sectors.as_ref().map_or(chase::FAR, |ls| (ls.lod.low * 4.0 / 3.0).max(chase::FAR)));
+        crate::progress::say("level: reading sector models and textures");
         let map = match &sectors {
             Some(ls) => {
                 for (name, v) in ls.lod.fade_constants() {
@@ -438,14 +446,17 @@ impl Visual {
                 None
             }
         };
+        crate::progress::say(&format!("level: {} models, {} draws read; finishing the scene", stats.models, stats.draws));
         level.finish();
         let rig = Rig::load_requested(a, &o.level, o.subtrack.to_ascii_uppercase(), o.light_rig.as_deref());
         let res_lib = Library::from_ark(a.resident);
+        crate::progress::say("car: wheels");
         let mut wheels = load_wheels(device, queue, a, &tex, &res_lib, &o.car, &mut stats).await;
         let env = match &rig {
             Some(r) if std::env::var_os("SS_NO_ENVMAP").is_none() => crate::envmap::EnvMap::new(device, queue, a, &tex, &lib, r).await,
             _ => None,
         };
+        crate::progress::say("car: body, livery, reflections");
         let car_body = load_car(device, queue, a, &tex, &res_lib, rig.as_ref(), env.as_ref(), o, &mut stats).await;
         if let Some(r) = &rig {
             level.set_engine_constant("sslighting_radiosityTweaks", &[r.radiosity]);
@@ -456,6 +467,7 @@ impl Visual {
                 w.scene.set_engine_constant("sslighting_constants1", &ss_scene::lighting::constants1(&r.light));
             }
         }
+        crate::progress::say("sky and lighting");
         let sky = match &rig {
             Some(r) => load_sky(device, queue, a, &tex, &lib, r, &mut stats).await,
             None => None,
@@ -465,8 +477,11 @@ impl Visual {
             Some(r) => load_lighting(device, queue, a.resident, r, shadows).await.map_err(|e| stats.first_error.get_or_insert(e)).ok(),
             None => None,
         };
+        let t = ss_scene::pipeline::timings();
+        crate::progress::say(&format!("profile: shader parse+translate {:.1} s, shader modules {:.1} s ({:.0}), pipelines {:.1} s ({:.0}), awaited one by one", t[0] / 1e3, t[1] / 1e3, t[3], t[2] / 1e3, t[4]));
         stats.pipelines = level.pipeline_count();
         (stats.textures_requested, stats.textures_uploaded) = level.texture_counts();
+        crate::progress::say(&format!("post-processing chain ({} pipelines so far, {}/{} textures)", stats.pipelines, stats.textures_uploaded, stats.textures_requested));
         let targets = Targets::new(device, size.0, size.1);
         let lum = Lum::new(device);
         let caps = ss_render::targets::Caps { rgba16f: true, r32f: true, depth: None };

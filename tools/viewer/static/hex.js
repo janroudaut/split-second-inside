@@ -24,6 +24,7 @@ function recValue(buf, o, f) {
 
 V.renderHex = async function (panel, m, token) {
   const total = m.size, S = V.S;
+  const avail = m.static ? Math.min(total, m.static.rawlen) : total; // a static copy publishes only a prefix of some entries
   if (total === 0) { panel.append(h("p", { class: "muted", text: "Empty entry." })); return; }
   const prefs = Object.assign({ w: 0, g: 8, be: false, runs: true, marg: true }, store.get("ssv-hex", {}));
   const savePrefs = () => store.set("ssv-hex", prefs);
@@ -58,7 +59,8 @@ V.renderHex = async function (panel, m, token) {
   const loadChunk = idx => {
     const have = chunks.get(idx);
     if (have) return have instanceof Uint8Array ? Promise.resolve(have) : have;
-    const p = V.api("/api/raw", { ark: m.ark, i: m.i, off: idx * CHUNK, len: Math.min(CHUNK, total - idx * CHUNK) }, "buf")
+    if (idx * CHUNK >= avail) { const none = new Uint8Array(0); chunks.set(idx, none); return Promise.resolve(none); }
+    const p = V.api("/api/raw", { ark: m.ark, i: m.i, off: idx * CHUNK, len: Math.min(CHUNK, avail - idx * CHUNK) }, "buf")
       .then(b => { const u = new Uint8Array(b); chunks.set(idx, u); return u; }, e => { chunks.delete(idx); V.toast("Read failed: " + e.message); return new Uint8Array(0); });
     chunks.set(idx, p);
     return p;
@@ -348,14 +350,34 @@ V.renderHex = async function (panel, m, token) {
 
   /* ---- copy ---- */
   const FORMATS = [["hex", "Hex, spaced", "Ctrl+C"], ["hexc", "Hex, compact"], ["c", "C array"], ["rust", "Rust array"], ["b64", "Base64"], ["ascii", "ASCII text", "Ctrl+Shift+C"]];
-  function format(bytes, kind, label) {
+  /* recognised fields inside [a, b] cut the selection into commented segments; gaps stay uncommented */
+  function segments(from, to) {
+    const fs = allF().filter(f => f.off <= to && f.off + f.len > from && f.len > 0).sort((x, y) => x.off - y.off || y.len - x.len);
+    const out = []; let at = from;
+    for (const f of fs) {
+      const s = Math.max(f.off, at), e = Math.min(f.off + f.len, to + 1);
+      if (e <= s) continue;
+      if (s > at) out.push({ s: at, e: s });
+      out.push({ s, e, text: (f.text || f.label).replace(/\s+/g, " ") + (e - s < f.len ? " (partial)" : "") });
+      at = e;
+    }
+    if (at <= to) out.push({ s: at, e: to + 1 });
+    return out.some(g => g.text) ? out : null;
+  }
+  function format(bytes, kind, label, segs, base) {
     const hx = Array.from(bytes, v => "0x" + H2[v]);
     const wrap = (pre, post) => pre + "\n" + Array.from({ length: Math.ceil(hx.length / 12) }, (_, i) => "  " + hx.slice(i * 12, i * 12 + 12).join(", ")).join(",\n") + "\n" + post;
+    const wrapC = (pre, post) => pre + "\n" + segs.flatMap(g => {
+      const rows = []; for (let i = g.s - base; i < g.e - base; i += 12) rows.push("  " + hx.slice(i, Math.min(i + 12, g.e - base)).join(", ") + ",");
+      if (g.text) rows[0] += " // " + g.text + ` @0x${g.s.toString(16)}`;
+      return rows;
+    }).join("\n") + "\n" + post;
+    const arr = (pre, post) => segs ? wrapC(pre, post) : wrap(pre, post);
     switch (kind) {
       case "hex": return Array.from(bytes, v => H2[v]).join(" ");
       case "hexc": return Array.from(bytes, v => H2[v]).join("");
-      case "c": return wrap(`unsigned char ${label}[${bytes.length}] = {`, "};");
-      case "rust": return wrap(`const ${label.toUpperCase()}: [u8; ${bytes.length}] = [`, "];");
+      case "c": return arr(`unsigned char ${label}[${bytes.length}] = {`, "};");
+      case "rust": return arr(`const ${label.toUpperCase()}: [u8; ${bytes.length}] = [`, "];");
       case "b64": { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); }
       default: return Array.from(bytes, asc).join("");
     }
@@ -363,7 +385,7 @@ V.renderHex = async function (panel, m, token) {
   async function copySel(kind) {
     if (a < 0) { V.toast("Nothing selected"); return; }
     if (b - a > MAXCOPY) { V.toast("Selection over 4 MiB: narrow it first"); return; }
-    V.copy(format(await readRange(a, b), kind, `data_${a.toString(16)}`));
+    V.copy(format(await readRange(a, b), kind, `data_${a.toString(16)}`, kind === "c" || kind === "rust" ? segments(a, b) : null, a));
   }
   const copyItems = () => [...FORMATS.map(([k, label, hint]) => ({ label, hint, run: () => copySel(k) })), "-",
     { label: "Offset (hex)", run: () => V.copy("0x" + hex(a)), dis: a < 0 }, { label: "Link to this selection", run: () => { stateTimer(); setTimeout(() => V.copy(location.href), 200); } }];
@@ -500,7 +522,7 @@ V.renderHex = async function (panel, m, token) {
   };
   const ro = new ResizeObserver(() => { if (V.alive(token)) { layout(true); schedule(); } });
   ro.observe(scroller);
-  extra.api = { call, any, scroller, tool, body, panel, token, total, m, fields, groups, prefs, savePrefs, get W() { return W; }, get rows() { return rows; }, firstF, scrollToRowF, center, ensureVisible, select, selectRange, clearSel, schedule, readRange, readSmall, byteAt, relayout, rebuildItems, place, openMenu, closeMenu, jump, goInput, copySel, paintInspector, cleanups, stateTimer, get sel() { return [a, b, anchor, cursor]; }, setHits(x, len, idx) { hits = x; hitLen = len; hitIdx = idx; schedule(); }, hex, h, store, cw: () => cw, dumpW: () => dumpW, margOn: () => margOn };
+  extra.api = { call, any, scroller, tool, body, panel, token, total, avail, m, fields, groups, prefs, savePrefs, get W() { return W; }, get rows() { return rows; }, firstF, scrollToRowF, center, ensureVisible, select, selectRange, clearSel, schedule, readRange, readSmall, byteAt, relayout, rebuildItems, place, openMenu, closeMenu, jump, goInput, copySel, paintInspector, cleanups, stateTimer, get sel() { return [a, b, anchor, cursor]; }, setHits(x, len, idx) { hits = x; hitLen = len; hitIdx = idx; schedule(); }, hex, h, store, cw: () => cw, dumpW: () => dumpW, margOn: () => margOn };
   const stepGroup = d => {
     if (!groups.length) return false;
     const cur = a >= 0 ? groups.findIndex(g => a >= g.off && a < g.off + g.len) : -1;

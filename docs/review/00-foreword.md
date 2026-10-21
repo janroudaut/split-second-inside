@@ -14,7 +14,7 @@ is an inference; **[?]** an unknown; **[ctx]** is general historical knowledge, 
 | Question | Answer | Mark |
 |---|---|---|
 | What was analysed? | one Windows executable (`SplitSecond.exe`, 14,004,224 bytes, linked 2010-05-05) and the data files of the same installation | [obs] |
-| How? | by reading the file on disk: tables exported from a disassembler, a byte-level scan of the code, parsers for the data formats; the analysis never started the game; since 2026-10-18 the unmodified original may also be observed from outside (§2.1) | provenance |
+| How? | by reading the file on disk: tables exported from a disassembler, a byte-level scan of the code, parsers for the data formats; the analysis never started the game; since 2026-10-18 the unmodified original has also been observed from outside (§2.1) | provenance |
 | Is the code readable as shipped? | yes: `.text` has an entropy of about 6.6 bits per byte, ordinary x86 code; the protection wraps the entry point but does not encrypt the code section | [obs] |
 | What makes a statement `[obs]`? | a check in `specs/checks/` that measures it on the whole corpus and passes | rule |
 | What is the text *not*? | not the original source, not a record of run-time behaviour, not a statement about what the studio intended | rule |
@@ -131,6 +131,7 @@ Two consequences follow for a reader.
 | 4 | [Rendering](04-rendering.md) | written |
 | 5 | [Physics: Havok and its layer](05-physics.md) | written |
 | 6 | [Driving and collisions](06-driving-and-collisions.md) | written |
+| 6b | [The vehicle update](06b-vehicle-update.md) | written |
 | 7 | [Powerplays, Nemesis and rewind](07-powerplays-and-rewind.md) | written |
 | 8 | [Artificial intelligence](08-ai.md) | written |
 | 9 | [Audio](09-audio.md) | written |
@@ -143,7 +144,7 @@ Two consequences follow for a reader.
 | 16 | [What the port learned](16-what-the-port-learned.md) | written |
 | 17 | [Annexes](17-annexes.md) | written |
 
-All eighteen chapters are written. A second pass on 2026-10-18 (task D1) brought chapters 0 to 8 up to date with the implementation work of `docs/23` to `docs/49`: each of them now carries a dated "Port update" section that lists what the port measured or transcribed since the chapter was written, with the tags kept. Chapters 9 to 17 are updated separately. An editorial pass over the whole set (chapters 0 to 17) reconciled the figures that two chapters measured differently (the Scaleform and Quazal zones of chapters 10 and 11 now point to chapter 14, which holds the disjoint zones), closed the open questions of chapter 3 that later chapters answered, and added `check_review_links.py` for the links and the chapter map.
+All nineteen chapters (0 to 17, plus 6b) are written. A second pass on 2026-10-18 (task D1) brought chapters 0 to 8 up to date with the implementation work of `docs/23` to `docs/49`: each of them now carries a dated "Port update" section that lists what the port measured or transcribed since the chapter was written, with the tags kept. Chapters 9 to 17 are updated separately. An editorial pass over the whole set (chapters 0 to 17) reconciled the figures that two chapters measured differently (the Scaleform and Quazal zones of chapters 10 and 11 now point to chapter 14, which holds the disjoint zones), closed the open questions of chapter 3 that later chapters answered, and added `check_review_links.py` for the links and the chapter map.
 
 Suggested order: chapter 3 first (the thread that ties the others together), then 5 and 7 (the simulation), 4 (what is drawn), 9, 10, 11 and 12
 (the services around the loop), 13 (the tuning data), 15 (what the platforms left behind) and 16 (what the work taught). Chapter 17 is for
@@ -156,7 +157,7 @@ The chapters were written from static analysis; the port then turned much of tha
 - **A second body of documents.** `docs/23` to `docs/49` (plus `27b` and `27c`) describe the Rust crates under `ss/` (29 workspace directories, from `ss-assets` to `ss-sandbox`) and the measurements behind them. The logbook index groups them by theme (`docs/README.md`).
 - **Where the review and the port disagree, the later measurement wins** and the chapter carries a "Port update" note (chapters 1 to 8, including 6b, do; chapter 2's pinned name counts follow the latest merge).
 - **Nothing in the port changes the tags.** A statement stays **[obs]** only if a check pins it; the transcriptions compared bit for bit with the original code run through `tools/vehicle/emu.py` are **[obs]** for the function replayed and **[inf]** for the plumbing around it.
-- **Names.** The share of recovered archive paths went from 2,594 of 26,665 (9.7 %) to 22,288 of 26,665 (83.6 %); two later rounds found 211 and 199 more, 22,692 of 26,665 (85.1 %) in all (chapter 2 §5.1).
+- **Names.** The share of recovered archive paths went from 2,594 of 26,665 (9.7 %) to 22,288 of 26,665 (83.6 %); two later rounds found 211 and 199 more, 22,692 of 26,665 (85.1 %) in all; the J24 rules then brought it to 24,145 (90.5 %) (chapter 2 §5.1).
 
 ## 7. What is not known yet
 - **[?]** Whether the protection alters the code or the data at run time; the work cannot tell from the file.

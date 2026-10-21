@@ -1,10 +1,14 @@
-# 41 — A race for the sandbox: countdown, laps, respawn, rewind (task P6c)
+# 41 — Race state: countdown, laps, respawn and rewind for the sandbox
 
-Code in `ss/ss-sandbox/src/{race,rewind,sim,session,replay,input}.rs` and `Car::respawn` in `ss/ss-driving/src/car.rs`; tests `ss/ss-sandbox/tests/race.rs`, `ss/ss-driving/tests/drop_yaw.rs` and the unit tests of `race.rs`; check `specs/checks/check_race_state.py`. Marks: **[obs]** measured by a test or the check, **[inf]** chosen or deduced, **[?]** open. The race is logic only (no HUD drawing, no AI opponents); it is off in `Options::default()` (`race: false`, the free-drive slice of docs/39 keeps its replay pins) and on in the `ss-native` window (`race: true`).
+**The question.** A car that drives on a road is not yet a race. A race needs a start, a line, a lap count, a way back after a mistake and a rule for what counts. **Which of those are in the game's data, which are in its code, and which does the port have to choose?** The answer matters because a fidelity project must separate what it reproduces from what it fills in: the track files give a line, a circuit length and a node graph; they give no lap count, no countdown and no HUD layout. Where the data is silent, the sandbox's value is a default, tagged as such.
 
-## 1. Result in one paragraph
+> Provenance: written by Claude under human direction. Code in `ss/ss-sandbox/src/{race,rewind,sim,session,replay,input}.rs` and `Car::respawn` in `ss/ss-driving/src/car.rs`; tests `ss/ss-sandbox/tests/race.rs`, `ss/ss-driving/tests/drop_yaw.rs` and the unit tests of `race.rs`; check `specs/checks/check_race_state.py`. Tags: **[obs]** measured by a test or the check, **[inf]** chosen or deduced, **[?]** open, **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain). The race is logic only (no HUD drawing, no AI opponents); it is off in `Options::default()` (`race: false`, the free-drive slice of [39](39-first-lap.md) keeps its replay pins) and on in the `ss-native` window (`race: true`).
+
+## 1. Result: a three-lap race with a countdown, a respawn and a three-second rewind
 
 A downtown run now starts with a three second countdown (controls locked, the car stays under 2 mph), the go releases it, the start line is crossed 0 to 25 m ahead of the grid and starts lap 1, a full circuit through the half-lap gate counts a lap with its time, and three laps finish the race. Progress along the circuit, the last checkpoint and the place come from the AI track of `ss-level` (docs/34 section 5). Button **Y** (key **R**) replays the last three seconds through `ss_rewind` (restore, physics, record, as docs/26), button **Back** (key **T**) puts the car back on the last checkpoint through `Car::respawn` (`reset_mode`). The 28 degree yaw of a dropped Musclecar_12 is explained and is not a model bug (section 5). The per-tick TSV with presses is byte-identical across 30 / 60 / 144 / 240 Hz and uncapped.
+
+**[ctx]** Y and Back are the labels of the Xbox 360 controller. **[ctx]** Rewinding a few seconds of a race was a known feature of racing games by 2008 (the "Flashback" of Codemasters' GRID, for example); here the mechanism is the game's own `ss_rewind` ([26](26-game-loop-and-rewind-crates.md)), not a port-side invention.
 
 ```mermaid
 flowchart TD
@@ -26,7 +30,7 @@ flowchart TD
   REC --> RACE["Race::update: countdown, line, progress, checkpoint"]
 ```
 
-## 2. Race state (`race.rs`)
+## 2. Race state (`race.rs`): the line and the circuit come from data, the rules are defaults
 
 | Piece | Source | Rule | Mark |
 |---|---|---|---|
@@ -44,7 +48,7 @@ flowchart TD
 
 The unused `mFirstLapLength`, `mSecondLapLength`, `mLapLinkToCPLength` and `mStartingOffset` of `.logicinfo` stay unused **[?]**: `mStartingOffset` equals the origin of link 0 (1,007 m in downtown A) while the grid sits 10 m behind the line, so the first lap length of the file (4,063 m of a 5,038 m circuit) is not "grid to line"; what the original measures with it is open.
 
-## 3. Rewind on the car (`rewind.rs`)
+## 3. Rewind on the car (`rewind.rs`): restore is bit-for-bit
 
 `CarRewind` registers one `VehicleRewind` subsystem under the `ss_rewind::Manager` and runs the substep in the order of docs/26: count, restore (if replaying), physics, record (if recording). The three phases are inlined instead of calling `Manager::substep` because they all borrow the world; the order is asserted by the check on the source and by the test below.
 
@@ -61,11 +65,11 @@ The unused `mFirstLapLength`, `mSecondLapLength`, `mLapLinkToCPLength` and `mSta
 
 Test `the_replay_restores_the_recorded_car_state_bit_for_bit`: 420 ticks of driving, the Y press, then on each of the 180 replayed ticks the car state read right after the restore (before the physics step) equals the recorded frame of the index the manager gave, bit for bit (compared through `Debug`, which prints the sign of zero), the indices are 180..359 in order, the last equals the state captured before the request, the race clock does not move, and the hand-back is armed at 0.5 s and runs out in 29 to 31 ticks.
 
-## 4. Respawn
+## 4. Respawn puts the car back on the last checkpoint
 
 `Car::respawn(world, origin, rot)`: body transform at `origin + R * COM`, velocities cleared, `VehicleSim::place` (rays and wheel centres), `prev_motion` and impact bookkeeping cleared, `reset_mode()` (mode machine back to the normal state, timers cleared), phantom box refreshed. The sandbox calls it at the last checkpoint node, 0.5 m up (the authored slots of docs/36 are 0.46 to 0.54 m above the ground), facing the node's forward direction. **[obs]** right after the call the car is on the node (under 0.1 m); 4 s later it is stopped (0.4 mph), on four wheels, heading dot 1.000 with the direction of travel, 2.9 m down the road (the slope). The original's own respawn path (`0x8bd0a0`, `0x8c9270`) is not transcribed: only `reset_mode` is **[?]**.
 
-## 5. The 28 degree yaw of a dropped Musclecar_12: not a model bug (P3f)
+## 5. The 28 degree yaw of a dropped Musclecar_12 is not a model bug (P3f)
 
 Trace of the drop from 0.9 m on a flat slab: no wheel touches the ground for 20 ticks; the angular velocity jumps at tick 17 (air time past `InAirStabilisation/006` = 0.1 s) to (0.0873, **3.1416**, 0) rad/s and the heading grows from 0 to 28.8 degrees before the wheels land (tick 21 to 31), then stays.
 
@@ -75,7 +79,7 @@ Trace of the drop from 0.9 m on a flat slab: no wheel touches the ground for 20 
 
 Both pieces are bit-exact transcriptions replayed on the emulator (docs/review/06b), so the model reproduces what the code does; the original behaves the same on a vertical drop **[inf]**, which a game never produces on the road, where the velocity has a horizontal part. Test `drop_yaw.rs`: default 28.80 degrees, 0.002 degrees with `in_air.yaw_strength = 0`, 0.002 degrees with the drag curve zeroed; sideways drift under 5 cm in both (the wheel rays, contacts and inertia are symmetric). No code of `ss-vehicle` changed, no golden pin changed.
 
-## 6. Determinism and controls
+## 6. Determinism and controls: byte-identical at every display rate
 
 `replay::run_race` drives the `DisplayLoop` with scripted controls and button presses (levels from a tick on) and writes the 19 column TSV (the 15 of docs/39 plus phase, laps done, progress, replaying). Test `race_replay_with_buttons_is_identical_at_every_display_rate`: 700 ticks with a rewind press at tick 330 and a respawn press at 580 are byte-identical at 30 / 60 / 144 / 240 Hz and uncapped **[obs]**; the simulation reads no clock (the hand-back timer counts `FIXED_DT`). The free-drive TSV of docs/39 is unchanged.
 
@@ -108,7 +112,7 @@ Both act on the rising edge and are ignored during the countdown, after the fini
 
 `check_race_state.py`: the rewind constants against the crate, the substep order in the source, the Rust figures (tracks, countdown, progress, respawn, replay, drop yaw), the 700-tick TSV shape, wasm32, no `unsafe` or I/O, the rows of the README, sidebar and annex.
 
-## 10. The rolling start (task Z1)
+## 10. The rolling start (task Z1): the original has no 3-2-1
 
 The original has no 3-2-1: the wait is the 5.0 s `startline_p` sequence (docs/38 "Start flow and launch") and the cars leave inside it. `Options::flying_start` (`ss-native --flying-start`, off by default, needs `race`) reproduces that shape; with it off nothing changes (the `replay.tsv`, `race-replay.tsv` and `native_replay.tsv` of `out/first-lap` are byte-identical before and after the change).
 
@@ -147,3 +151,18 @@ flowchart LR
 Conclusion: the exe adds no keyboard ramp beyond the transcribed sensitivity curve, so nothing was added to the port's keyboard. The 0.4 s lag measured on the original (docs/38) is not explained by the input path; the measure itself carries about 30 % error (weak correlation peaks, assumed FoV law, a different start state) **[?]**.
 
 `check_flying_start.py` (task Z1): the exe bytes of the keyboard getter and of the stream update, the steering data of Musclecar_01, the rolling start on the real grid, the default options, the command line flag, wasm32.
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Where is the lap line? | the single checkpoint of each `.checkpoints` file; slot 1 of 17 grids lies 0 to 25 m behind it | **[obs]** |
+| What are the circuit and progress? | `mCircuitLength` and `.linkorigins`; the nearest node to the line is within 80 m of distance 0 on all 18 tracks (worst 37 m) | **[obs]** |
+| Are lap count and countdown in the data? | no; the port uses 3 laps and a 180-tick countdown | **[inf]** |
+| Does the original have a 3-2-1? | no: the wait is the 5.0 s `startline_p` sequence | **[obs]** |
+| Is the rewind restore exact? | yes: bit for bit over 180 replayed ticks | **[obs]** |
+| Is the run deterministic? | yes: 700 ticks with a rewind and a respawn press, identical at 30 / 60 / 144 / 240 Hz and uncapped | **[obs]** |
+| Why does a dropped car yaw 28 degrees? | drag along the forward axis plus in-air stabilisation: `atan2(0, -tiny) = pi` | **[obs]** / **[inf]** |
+| Does the exe ramp keyboard steering? | no, beyond the transcribed sensitivity curve | **[obs]** |
+
+**What is not known yet.** The original's lap count, countdown values and HUD layout; its respawn path (`0x8bd0a0`) and checkpoint rule; what `mFirstLapLength`, `mSecondLapLength`, `mLapLinkToCPLength` and `mStartingOffset` measure; the rewind of the other ten subsystems; why the original's steering lagged 0.4 s behind the port's in the measurement of [38](38-reference-captures.md).

@@ -1,9 +1,17 @@
-# 13 — The rewind system (`RewindTime`)
+# 13 — The rewind system (`RewindTime`): a six-second ring that replays kinematically, not physically
+
+**The question.** The in-house layer around Havok ([12](12-havok.md)) is small and defines the feel of the game. Its first piece to be dissected is the time-rewind family (`RewindTime::`, `Physics::c*RewindTimeManager`). How does a game with a physics engine go back in time, **does the port need a deterministic simulation to do it**, and what triggers it? The constraint is the usual one: no source, no symbols, so the design is read from the RTTI, the constructors and the engine's own message strings.
+
+> Provenance: written by Claude under human direction. Tags: **[obs]** measured (a check or a decompiled function is named), **[inf]** inferred, **[?]** unknown, **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain). The review chapter that retells this note is [chapter 7](review/07-powerplays-and-rewind.md); Havok's side is [12](12-havok.md).
 
 First piece of the in-house physics layer to be dissected. It turns out to be far more than a physics detail:
 it is a **cross-cutting system** that records and replays the state of the whole simulation.
 
-## 1. One common interface, eleven subsystems
+**The finding in one paragraph.** One interface of three methods is implemented by eleven subsystems, all built by a single function (`0x4ab900`). The vehicle manager keeps 360 frames (6 s at 60 Hz) of position, flags and orientation for up to 32 vehicles in a ring, plus 800 records of detached parts. Playback sets position, orientation and a finite-difference velocity: **[inf]** it does not replay the physics. The trigger is the takedown camera code, not a physics event.
+
+**[ctx]** The rewind of a racing game of this period was a gameplay feature (takedown replays, a "rewind time" option) built on top of a console-first engine whose memory budget was fixed at design time. **[obs]** The rings here are fixed-size: 360 frames of 0x400 bytes and 800 records of 0x4c bytes, which is 368,640 and 60,800 bytes (arithmetic from the table in §3).
+
+## 1. One interface of three methods, eleven subsystems
 
 **[obs]** A base class `RewindTime::cRewindTimeSubsystem` (vtable `0xc18860`, constructor `0x7bd9c0`) defines
 the interface: a destructor and **three pure virtual methods**. Eleven classes implement it.
@@ -57,7 +65,7 @@ stateDiagram-v2
     Playback --> Recording : slot 2 ResumeRecording<br/>sentinels 0xdeadbeef
 ```
 
-## 2. Who builds them: a single function, `0x4ab900`
+## 2. A single function, `0x4ab900`, builds all of them
 
 **[obs]** It creates the twelve objects of the system in one go and stores their pointers in a "game world" object
 (offsets in hexadecimal). The object at `+0x1a8` (0x138 bytes, no virtual table) is presumably the central
@@ -93,7 +101,7 @@ flowchart TB
     B -.-> A
 ```
 
-## 3. Where the history lives: two rings in the vehicle manager
+## 3. The history is two fixed rings in the vehicle manager: 360 frames and 800 events
 
 **[obs]** `cVehicleRewindTimeManager` (0x44 bytes) owns two circular rings (start, element count and
 capacity are fields of the object). *Correction*: an earlier reading of the constructor was inverted ("1,024 frames of
@@ -135,7 +143,7 @@ those whose byte at `+0x8d` is non-zero: 4 vectors of 3 floats (16-byte aligned)
 At playback (`0x7ccb20`), records whose time equals the current time recreate the matching object
 (`0x8bbfc0`) with these 4 vectors and set it to the "active" state (1).
 
-## 4. The algorithms (the three non-virtual functions of the vehicle manager)
+## 4. Playback is kinematic: three non-virtual functions of the vehicle manager
 
 | Function | Role | What it does **[obs]** |
 |---|---|---|
@@ -158,7 +166,7 @@ flowchart LR
 velocity of a finite difference, instead of replaying the physics. This is essential for the port: a rewind does not
 require a deterministic physics engine, only the ability to set the position, orientation and velocity of a body.
 
-## 5. Where rewind sits in the simulation step
+## 5. The state is restored before the physics step, recorded after
 
 **[obs]** Function `0x4b2670` (about 1,100 lines of pseudo-code: the game update) executes the following order
 at every fixed timestep. The mode (`0` recording, `1` playback) is read by `0x7bd7c0`.
@@ -180,7 +188,7 @@ The matching of addresses to classes (`0x7cca00` = `SICO` playback, `0x7cc170` =
 record" order therefore holds for all the physics: the simulation state is restored **before** the physics step, never
 after.
 
-## 6. The central state machine (object `+0x1a8`, 0x138 bytes)
+## 6. A central state machine (object `+0x1a8`, 0x138 bytes) switches recording and playback
 
 **[obs]** It holds the table of the **64 registered subsystems** (64 pointers at the start of the object) and orchestrates
 mode changes. Established fields:
@@ -214,7 +222,7 @@ stateDiagram-v2
 use for the step**: the current time when recording, another time or `1` when playing back. `0x7bde10(duration)`
 requests a playback: it walks back up the segment table until the requested duration is covered.
 
-## 7. What triggers rewind: the "takedown" cameras
+## 7. The trigger is the takedown cameras, not the physics
 
 **[obs]** The engine strings (settings table and race options) indicate the actual use: **rewind
 feeds the replay camera sequences of takedowns**, that is, the replay of a powerplay action seen from
@@ -269,7 +277,7 @@ active; the player camera mode polls the pool (`0xab3c40` -> `0xab2c60`) and the
 See `docs/review/07-powerplays-and-rewind.md`. **[inf]** The
 6-second history limit bounds the duration of a takedown replay.
 
-## 8. What remains to be done (T1)
+## 8. What remains to be done (T1) and what is not known yet
 - **[done]** Trigger identified (§7): takedown cameras; actions `0x32`/`0x33` are the debug control.
 - **[done, T11]** Who places the markers: the powerplay timeline data (`docs/review/07-powerplays-and-rewind.md`). **[?]** the rest of the camera director.
 - **[?]** The content of the rings of the 10 other subsystems (only the vehicles have been decompiled in detail).
@@ -278,7 +286,7 @@ See `docs/review/07-powerplays-and-rewind.md`. **[inf]** The
 - **[?]** The position/velocity setter functions called at playback (`0x8bf030`, `0x8bd600`, `0x8bba80`,
   `0x8bc700`, `0x8bc730`, `0x8bd0a0`): these are the entry points into the physics (Havok), hence the junction with T5.
 
-## 9. Mistakes corrected (see `mistakes.md`, no. 24 and 25)
+## 9. Mistakes corrected (see [`mistakes.md`](mistakes.md), no. 24 and 25)
 - no. 24: two methods had their meaning swapped (`ResumeRecording` / `ResetForPlayingBack`), corrected by the engine strings.
 - no. 25: history ring wrongly sized ("1,024 × 360" instead of **360 × 1,024**).
 
@@ -286,3 +294,16 @@ See `docs/review/07-powerplays-and-rewind.md`. **[inf]** The
 `tools/q.py refs <vtable>` → `callers <ctor>` → `batch_decompile` in batches of 2 to 10 small functions; for a
 large function (the dispatcher is 38 KB of pseudo-code), save the result in `analysis/pseudo/` and read
 only the useful lines with `grep -n` (here: the calls to the manager's functions).
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| What is the rewind system? | one interface of three methods (`ResetForRecording`, `ResumeRecording`, `ResetForPlayingBack`), eleven subsystems, built by `0x4ab900` | [obs] |
+| How much history is kept? | 360 frames of 0x400 bytes (6 s at 60 Hz) and 800 events of 0x4c bytes, vehicle manager | [obs] |
+| Does playback replay the physics? | no: positions and orientations are set, velocity is a finite difference x 60 | [inf] |
+| Does the port need a deterministic engine for rewind? | no: it needs to set position, orientation and velocity of a body | [inf] |
+| When is the state restored? | before the physics step; recorded after it | [obs] on the order, [inf] on the classes |
+| What triggers a rewind? | the takedown camera code (`0xa9b4b0` -> `0x7bde10`); the input actions `0x32`/`0x33` are a debug control | [obs] / [inf] (T11) |
+
+**What is not known yet.** The ring contents of the ten other subsystems (only the vehicles were decompiled in detail), the class behind the vehicle-object fields read at recording, and the entry points of the position and velocity setters into Havok (§8).

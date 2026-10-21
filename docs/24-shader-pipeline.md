@@ -1,9 +1,14 @@
 # 24 — Shader pipeline: Direct3D 9 SM3 bytecode to WGSL (`ss-shader`)
 
-The game ships Direct3D 9 Shader Model 3 bytecode (`docs/17`, `docs/review/04-rendering.md` section 2). The port renders with
-`wgpu`, so every program is translated to WGSL. The crate `ss/ss-shader` contains the parser, the typed program (IR), the
-translator, and an interpreter used as the test oracle. Tags: **[obs]** measured by a check, **[inf]** inferred, **[?]** unknown.
-Check: `specs/checks/check_shader_crate.py`.
+**The question.** The game ships no shader source, only compiled Direct3D 9 Shader Model 3 bytecode: 1,271 `.cxf` files and two `.fxc` containers. The port renders through `wgpu`, which accepts WGSL. **Can all of that bytecode be translated mechanically, and how do we know the translation computes the same numbers as the original?** There is no Direct3D 9 driver in the loop to compare against, so the answer has to be built from an independent oracle.
+
+> Provenance: written by Claude under human direction. Tags: **[obs]** measured by a check, **[inf]** inferred, **[?]** unknown, **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain). Check: `specs/checks/check_shader_crate.py`. The bytecode format is in `docs/17` and [`review/04-rendering.md`](review/04-rendering.md) section 2.
+
+## 1. The input is bytecode, so the translator needs an oracle
+
+**[obs]** The data archives carry 1,271 `.cxf` Direct3D 9 shader containers (1,280 `CXF` files by magic, `docs/17`), all Shader Model 3 (`vs_3_0`, `ps_3_0`), none of Shader Model 2 ([01](01-first-contact.md)). **[ctx]** Shader Model 3 arrived with Direct3D 9.0c and the GeForce 6 generation in 2004, and was the level that the Xbox 360 and PlayStation 3 GPUs also targeted. **[inf]** The team compiled one set of shaders for every target and shipped the compiled form; the data holds compiled bytecode, so the only input available to a port is the token stream.
+
+The crate `ss/ss-shader` therefore contains four things: a scanner that finds bytecodes in `.cxf` / `.fxc` buffers, a parser that produces a typed program (IR), a translator from the IR to WGSL, and a scalar interpreter that serves as the test oracle. The oracle matters more than the translator: a translator validated only by a WGSL compiler would be well-formed, not correct.
 
 ```mermaid
 flowchart LR
@@ -17,7 +22,7 @@ flowchart LR
   PY["sm3sim.py (f64)"] <-->|"golden vectors"| ORC
 ```
 
-## 1. Crate API
+## 2. The crate is small, pure and builds for wasm
 
 No I/O, no `unsafe` (`#![forbid(unsafe_code)]`), no dependency; `wasm32-unknown-unknown` builds **[obs]**.
 
@@ -30,7 +35,7 @@ No I/O, no `unsafe` (`#![forbid(unsafe_code)]`), no dependency; `wasm32-unknown-
 | `wgsl::translate_with(.., Options { expose_temps })` | adds every temporary to the result struct (debugging and oracle tests) |
 | `interp::run(&Shader, &Inputs, &mut dyn Host) -> Result<Outputs, String>` | scalar `f32` interpreter; `Host` supplies texture fetches and derivatives |
 
-### 1.1 Token layout (little-endian `u32`)
+### 2.1 The token layout is compact and the Python decoder cut corners (little-endian `u32`)
 
 ```
 instruction token                     destination parameter              source parameter
@@ -50,9 +55,9 @@ and 83 as immediates; 82 and 83 do not occur in the data and the crate does not 
 parameter (write mask) that is read, not written. **[obs]** the first corpus run, with 82/83 copied from the Python table, rejected
 780 bytecodes as `unknown opcode 48`; the corpus test caught it.
 
-## 2. Coverage on the data
+## 3. Every one of the 75,262 bytecodes parses, translates and validates
 
-Corpus: all 1,271 `.cxf` files of `out/` plus the two `.fxc` containers. **[obs]**
+Corpus: all 1,271 `.cxf` files of `out/` plus the two `.fxc` containers (by extension; 1,280 `CXF` files by magic in all, `docs/17`). **[obs]**
 
 | Measure | Value |
 |---|---|
@@ -87,13 +92,13 @@ no `call`/`loop`/`label`/`ret`, no destination-relative addressing, no destinati
 texture instructions: `texld` 47,148 plain, 2,575 with bias, 1,076 projective; sampler declarations: pixel shaders 2D 49,410, cube 5,435, volume 997, vertex shaders 2D 14,624;
 vertex outputs: position, `color0/1`, `fog0`, `texcoord0..8` (no `psize`, no `normal`); pixel inputs: `color0/1`, `texcoord0..8`, `vPos`, `vFace`.
 
-### 2.1 Refused constructs (no occurrence in the corpus)
+### 3.1 Constructs refused because the data never uses them (no occurrence in the corpus)
 
 `lit dst crs sgn m4x4 m4x3 m3x4 m3x3 m3x2 call callnz loop endloop label ret setp breakp`, predication, destination
 relative addressing or shift, source modifiers `dz dw not`, register files other than the SM3 ones, `ps_2`/`vs_2` versions.
 `parse` accepts all of them structurally; `translate` and `interp::run` return the same key from `support::unsupported`.
 
-## 3. Mapping of Direct3D 9 constructs to WGSL
+## 4. Each D3D9 construct maps to a WGSL expression, and the doubtful ones are marked
 
 Every program becomes `fn sm3_main(inp: In) -> Res` over `vec4<f32>` registers (locals `r#`, `o#`, `oc#`, `a0`), plus an entry point
 (`vs_main` or `fs_main`) that connects it to WGSL builtins and locations. `In`/`Res` field names are listed in `ShaderInfo`
@@ -120,7 +125,7 @@ Every program becomes `fn sm3_main(inp: In) -> Res` over `vec4<f32>` registers (
 | `texld` / `_p` / `_b` | `textureSample(t, s, c.xy)` / `c.xy / c.w` / `textureSampleBias(.., c.w)` (`.xyz` for cube and volume) | [obs] |
 | `texldl` / `texldd` | `textureSampleLevel(.., c.w)` / `textureSampleGrad(.., ddx, ddy)` | [obs] |
 
-### 3.1 Resources and interface
+### 4.1 Resources and interface: what the bytecode leaves to the renderer
 
 - Textures: group 1, `binding = unit` in pixel shaders, `16 + unit` in vertex shaders (the D3D9 vertex samplers are separate units).
   The sampler object of unit `u` is at `binding = 32 + texture binding`. Types: `texture_2d`, `texture_cube`, `texture_3d` from the `dcl_*` type. `ShaderInfo.samplers` lists them.
@@ -130,7 +135,7 @@ Every program becomes `fn sm3_main(inp: In) -> Res` over `vec4<f32>` registers (
 - Pixel outputs: `oC#` = `@location(#)`, `oDepth` = `@builtin(frag_depth)`. `vPos` = `frag.xy - 0.5` (D3D9 reports integer pixel positions, WGSL pixel centres); `vFace` = `+1` front, `-1` back as a float; `dcl_..._centroid` = `@interpolate(perspective, centroid)`.
 - `diagnostic(off, derivative_uniformity)` is emitted in pixel shaders: D3D9 allows `texld` inside `ifc`/`rep`, WGSL would reject implicit-derivative sampling in non-uniform flow otherwise.
 
-### 3.2 Coordinate and colour conventions
+### 4.2 Coordinate and colour conventions: D3D9 and WebGPU mostly agree
 
 | Topic | Decision | Tag |
 |---|---|---|
@@ -143,7 +148,7 @@ Every program becomes `fn sm3_main(inp: In) -> Res` over `vec4<f32>` registers (
 | `0 * inf` | D3D9 hardware yields 0, IEEE yields NaN; not emulated (cost on every multiply) | [?] |
 | `log`, `pow`, `rsq` of a negative base | `|x|` is used; WGSL `pow` is undefined for `x <= 0`, hence the explicit `exp2(y * log2(abs(x)))`. The absolute value rule is the documented D3D9 behaviour for `log` and `rsq` **[inf]** (not measured against a driver) | [inf] |
 
-## 4. Test oracle and validation levels
+## 5. Four validation levels, and one real bug found by bisection
 
 | Level | What | Result |
 |---|---|---|
@@ -160,10 +165,22 @@ and prints the first divergence. It located the one real finding of the work: WG
 `cargo test -p ss-shader` skips cleanly when `out/` is absent (corpus, golden, GPU tests) or when no adapter exists (GPU test);
 the golden test needs `SS_SHADER_GOLDEN=<file>` made by `specs/checks/shader_golden.py`. The corpus test takes about 15 s, the GPU test about 80 s.
 
-## 5. Not verified and remaining
+## 6. Not verified and remaining
 
 - **[?]** The 2,720 distinct bytecodes that sample textures, use derivatives or `texkill` are validated by `naga` and by construction only; they were not executed. A render-pass harness (a rendered quad with known textures) would cover them.
 - **[?]** The translator output is correct against the D3D9 semantics as written above, not against a Direct3D 9 driver. The choices tagged [inf] (`mova` rounding, `nrm` of zero, `texkill` mask, `0 * inf`, `dsx` coarseness) are the places a pixel-level comparison would settle.
 - **[?]** Pipeline layout, sampler objects, vertex layouts and the vertex/pixel pairing are the renderer's job (backlog P5). `ShaderInfo` carries what it needs.
 - Translator limits: float constants 256/224, 64 temporaries in the oracle, no `call`/`loop`/predication (absent from the data).
 - Not done: shader caching, a combined vertex+pixel `ShaderPair` that checks interface compatibility, `half` precision.
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Can every shipped bytecode be parsed and translated? | yes: 75,262 / 75,262 (3,992 distinct), unsupported-construct histogram empty | **[obs]** |
+| Is the WGSL well-formed? | yes: 75,262 / 75,262 accepted by `naga` | **[obs]** |
+| Does the interpreter match an independent implementation? | yes: 486 cases over 245 pixel shaders, 0 mismatches at 2e-3 relative | **[obs]** |
+| Does the WGSL match the interpreter on a GPU? | yes for the texture-free shaders: 1,272 / 1,272, 0 mismatches | **[obs]** |
+| Does the translation match a Direct3D 9 driver? | not measured | **[?]** |
+
+**What is not known yet.** Whether the places tagged **[inf]** (`mova` rounding, `nrm` of zero, `texkill` mask, `0 * inf`, `dsx` coarseness) agree with a real Direct3D 9 driver; how the original handles the half-pixel offset; and how the 2,720 distinct bytecodes that sample textures behave once executed. Section 6 lists the harness that would settle them.

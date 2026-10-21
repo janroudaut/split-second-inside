@@ -137,6 +137,13 @@ pub fn audio_cue(lib: &Library, e: &ss_powerplay::runner::Event) -> Option<ss_au
 }
 
 impl Layer {
+    /// Names of the definitions of `subtrack` that have timelines: what [`Layer::load`] can be asked for.
+    pub fn names(a: &Archives<'_>, pps: &[&dyn ArkSource], level: &str, subtrack: char) -> Result<Vec<String>, String> {
+        let la = LevelArchives { name: level, main: a.main, stream: a.stream, powerplays: pps.to_vec(), resident: Some(a.resident) };
+        let lib = Library::build(&la, subtrack)?;
+        Ok(lib.defs.iter().filter(|d| !d.timelines.is_empty()).map(|d| d.name.clone()).collect())
+    }
+
     /// Loads the library of `subtrack` and the models of the first definition whose name contains `only`.
     pub async fn load(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, pps: &[&dyn ArkSource], level: &str, subtrack: char, only: &str) -> Result<Layer, String> {
         let la = LevelArchives { name: level, main: a.main, stream: a.stream, powerplays: pps.to_vec(), resident: Some(a.resident) };
@@ -153,7 +160,10 @@ impl Layer {
         let mut draws = HashMap::new();
         let mut missing = Vec::new();
         let mut parts: HashMap<String, Vec<String>> = HashMap::new();
-        for path in paths {
+        let total = paths.len();
+        for (n, path) in paths.into_iter().enumerate() {
+            crate::progress::say(&format!("powerplay models {n}/{total}"));
+            crate::progress::yield_now().await;
             let stem = path.strip_suffix(".model").unwrap_or(&path);
             let found: Vec<String> = [path.clone(), format!("{stem}{rig}.model")].into_iter().filter(|p| find_any(pps, p)).take(1).collect();
             if found.is_empty() {

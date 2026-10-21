@@ -1,12 +1,16 @@
-# 33 — The material crate `ss-materials`
+# 33 — The material crate `ss-materials`: from a model's material key to a pair of D3D9 shaders, with no loader source
 
-Task P1b (phase 2). Code in `ss/ss-materials/`, check `specs/checks/check_materials.py`, Python reference parser `tools/formats/cxf.py`. Marks: **[obs]** measured by the check or a test on the game data or on the exe; **[inf]** deduced; **[?]** not verified. Formats of `IRDS` and `RDHS` are those of `docs/17`; this chapter adds the `CXF` format, the link from a model to a shader pair, and what the exe does with a material.
+**The question.** A mesh in a level names a pass key and a material key; the pixels need a vertex and a pixel shader, the constants and samplers to bind to them, and the device state to draw with. The game's own material loader is in the executable, and the render pipeline is console-first and built for Shader Model 3 hardware ([01](01-first-contact.md)). Which of these links are **data we can read, which are computed by code we have to read from the disassembly, and which are simply not there**? Task P1b (phase 2). Code in `ss/ss-materials/`, check `specs/checks/check_materials.py`, Python reference parser `tools/formats/cxf.py`.
+
+> Provenance: written by Claude under human direction. Tags: **[obs]** measured by the check or a test on the game data or on the exe, **[inf]** deduced, **[?]** not verified, **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain). Formats of `IRDS` and `RDHS` are those of `docs/17`; this chapter adds the `CXF` format, the link from a model to a shader pair, and what the exe does with a material.
+
+**[ctx?]** Direct3D 9 had no standard way to read the depth buffer as a texture; GPU vendors added FourCC formats (`INTZ`, `RAWZ`, `DF16`, `DF24`) for it around 2008 to 2009. **[obs]** The executable probes exactly these four formats at start-up and picks a shader variant from the result (section 4.2). **[ctx]** Vertex texture fetch, used by the `vertexTextureSkinning_*` shaders, is a Shader Model 3 feature. The findings below keep to what the data and the code show; the period only explains why a material system of 2010 asks the device what it supports before choosing a shader.
 
 ## 1. Result in one sentence
 
 **[obs]** From bytes, the crate parses the 3,918 `IRDS`, 1,280 `RDHS` and 1,280 `CXF` entries (43,079 material records, 37,815 shader blocks, 75,630 shader stages) with no failure, resolves 317,389 of the 317,767 (pass, material) entries of the 12,361 models to a record and a vertex+pixel bytecode pair, binds the constants and samplers of both stages by name, and leaves 378 entries unresolved because no `IRDS` record has their key; render states other than the sampler states are **not** in this data (section 6).
 
-## 2. Structure
+## 2. Structure: three file kinds, one library per archive
 
 ```mermaid
 flowchart LR
@@ -50,7 +54,7 @@ for e in &mm.entries {                       // one per (pass, material) pair, w
 }
 ```
 
-## 3. `CXF`: the shader library **[obs]**
+## 3. `CXF`: the shader library, where a block is a whole program **[obs]**
 
 ```text
  +0x00  "CXF\0" | 2 | word2 | nblocks
@@ -68,7 +72,7 @@ for e in &mm.entries {                       // one per (pass, material) pair, w
 - **The stage table is not the CTAB.** Each table row is a constant or sampler the engine binds; the bytecode's own CTAB (read by `ss-shader`) agrees on (register, count) for 556,608 rows and differs on 15,230 (15,176 of them `gPackedOutput`: CTAB register 16, table register 46 to 48), 10,526 table rows have no CTAB entry (vertex-texture skinning `vertexTextureSkinning_*`, `DeformVertexPosition_*`, `StandardParticle_*`) and 335 CTAB entries have no table row (`DeformVertexPosition_*_export_*`, `color_cube_float_texel_size`) **[obs]**. The stored bytecode itself reads the **CTAB** register: for `gPackedOutput` all 15,176 stages read the CTAB register (16) and never the table one; the other 38 float rows with another register are read at both registers (36) or at the CTAB one (2); the 6,418 float rows and 4,108 sampler rows that only the table lists are not used by the stored code (6,413 of the float rows unread, 5 read; none of the samplers declared) **[obs]** (`registers_read_by_the_code`, `check_materials.py`). **[inf]** The table describes the program after the engine links fragments to the stored code (skinning from `skin.ops`/`skin.ovs`, deform, particle code), with registers renumbered by the linker; `Binding::code_register()` gives the register the stored code reads. The exe's reader of this file was not located (`docs/17` §5.5: no reader located for the variant B prefix either), so whether the engine patches the code, relinks it, or writes `gPackedOutput` at the table register is **[?]**.
 - `RDHS` groups against the tables: groups A and B only ever hold vertex-stage constants and C and D pixel-stage ones (A and B are never inside a pixel table, C and D never inside a vertex table), and S1 holds vertex samplers (820 of 820 inside the vertex table) **[obs]**; the groups list the constants a material can set and the compiler removed the unused ones, so a group is a superset of what the stage table keeps.
 
-## 4. From a material key to a shader pair
+## 4. From a material key to a shader pair: the key is a build-time identifier
 
 ### 4.1 The record **[obs]**
 
@@ -78,7 +82,7 @@ for e in &mm.entries {                       // one per (pass, material) pair, w
 - **Duplicates.** 23,425 records repeat the key of a record of another `IRDS` file of the same archive; 474 of them differ from the first one, always in the sampler states (the same texture hashes). `Library::record` returns the first, `Library::candidates` all of them; 298 of the 317,389 resolved entries have such an ambiguity. Which file a model's key is looked up in is **[?]**: each `IRDS` file is its own object with its own array in the exe (`0x512d00`, array at `+0xc`).
 - **Scope.** A key is looked up in the library of the model's archive: powerplays and resident in themselves, a `.static` archive in the level archive `NAME.ark` (`docs/17` §6.1). With this rule 317,389 of 317,767 entries resolve **[obs]**; none of the 378 others resolves in any of the 18 libraries.
 
-### 4.2 The shader and the device variant **[obs]**
+### 4.2 The shader and the device variant: the exe patches one character of the name **[obs]**
 
 `0x5105f0(libraryName, shaderName)` formats the shader name of the record with `sprintf("%s")` into a static buffer (`0xd72364`), then overwrites its first character with `'0' + byte [[0xd64708] + 0xb50]`, looks the patched name up in the shader library, and, when no block has it, looks up the name as stored; neither found: `couldn't find shader %s` (`0xbc0488`). `Library::shader(name, variant)` is this rule.
 
@@ -102,7 +106,7 @@ For every record, every parameter or sampler **whose name is in the stage table*
 
 `0x513020` reads `version 1, n, nsub` and `n` entries `(key, nsub keys)`; each key is turned into a material pointer with `0x512ee0` (0 stays 0) and stored in a map from material to an array of substitutes. The draw submission `0x484b50` (two sites `0x484fca`, `0x485109`) calls `0x512fc0(material, i)` for an index `i` below `nsub` and uses the result instead of the material when it is not null. `i` is a byte argument of the caller; what it indexes (a pass slot, a quality level) is **[?]**. `Irds::smap` keeps the entries as read (628 files, `nsub` 1 to 3).
 
-## 5. Passes and sampler states
+## 5. Passes and sampler states: a record is per (material, pass)
 
 ### 5.1 Passes
 
@@ -124,7 +128,7 @@ The eight pairs of an `IRDS` sampler are always the keys `0 1 2 4 5 6 7 9` in th
 
 The mapping key = `D3DSAMP` - 1 is **[inf]** (the loader that fills the block from the pairs was not located); the raw filter values equal `D3DTEXF_*` directly, as the special case "3 becomes 2" for magnification in `0x516a80` implies. A raw address of 0 cannot be a `D3DTADDRESS` value (1 to 5), hence the +1 **[inf]**. `SamplerStates::of` exposes the raw values.
 
-## 6. What is not in the data, and open points
+## 6. What is not in the data: render states are written by code, not stored
 
 - **Blend, depth, cull, alpha test as data: not found, and found in code.** None of `IRDS`, `RDHS`, `CXF` or the model carries them. The exe writes them through a state cache (`0x50a0e0`, flush `0x405750`) from the scene renderer `0x4b7bb0` and its sections; `ss-materials::render_state` carries the baseline, the 20 typed setters, the writes in effect at each pass-key use and the scene program. Chapter 35 gives the method, the per-pass sets and what stays open (render-target and viewport binding per pass). The pass name does not select a state by itself: the sets belong to the code sections (`0x4b6300`, `0x4b6e50`, `0x4b71b0`, `0x4b7340`, `0x78bc20`, `0x78c2a0`...). **[obs]**
 - The model-side lookup that turns a material key into a material, and the behaviour for a key it does not find (the 378 entries, 12 key values): **[?]**; `0x512ee0`'s error combo applies to the substitution map only.
@@ -135,7 +139,7 @@ The mapping key = `D3DSAMP` - 1 is **[inf]** (the loader that fills the block fr
 - Mapping of the sampler address values (section 5.2) **[inf]**.
 - Texture binding: the `texture` hash of a sampler is the key of an `SXET` entry (`docs/17` §6.1); `ss-materials` keeps the hash and does not resolve it.
 
-## 7. Measured figures **[obs]**
+## 7. Measured figures: 317,389 of 317,767 entries resolve **[obs]**
 
 Rust tests (`ss/ss-materials/tests/materials.rs`, 6 data tests) print `FIG` lines; `check_materials.py` recomputes the counts in Python from `tools/formats` (`cxf.py`, `irds.py`, `rdhs.py`, `r0108.py`) and from the exe bytes.
 
@@ -175,3 +179,16 @@ Unresolved histogram: 378 entries, 24 (archive, key) pairs (12 distinct key valu
 | "the leading digit of a block name is the pass" | records are per pass already; the exe overwrites the digit with a device byte | section 4.2 |
 | "unresolved keys are hashes of strings" | the exe reads the key from the stream and never hashes it | section 4.1 |
 | the `IRDS` files under other extensions were left out of the Python scope (3,899 of 3,918) | 20 model entries of `downtownpowerplays` and `resident` seemed unresolved | scope by magic |
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Does the exe compute the material key by hashing a string? | no: it reads it from the stream and sorts by it; none of the 19,577 candidate strings can match | **[obs]** |
+| How many (pass, material) entries resolve to a shader pair? | 317,389 of 317,767; the 378 others have no `IRDS` record in any of the 18 libraries | **[obs]** |
+| Is a CXF block a list of names? | no: one full program with a vertex and a pixel stage | **[obs]** |
+| Does the pass select the shader variant? | no: records are per (material, pass); the leading digit is a device variant set by `0x50d340` | **[obs]** |
+| Are blend, depth, cull and alpha test in the material data? | no: the exe writes them from code (`render_state`, chapter 35); only sampler states are in the data | **[obs]** |
+| Which register does the engine write for `gPackedOutput`? | the stored code reads the CTAB register (16); the table says 46 to 48 | **[?]** |
+
+**What is not known yet.** The model-side lookup that turns a key into a material and its behaviour for a missing key; which `IRDS` file of a library is used when several define a key (298 entries); the meaning of `word2` of the `CXF` header, of `PAMS` `nsub` and of the index passed to `0x512fc0`; what the shaders of a given variant digit do differently; the writers of the value 4 in the variant byte; the mapping of the sampler address values; texture binding, which this crate keeps as a hash.

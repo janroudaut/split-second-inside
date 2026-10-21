@@ -1,13 +1,17 @@
-# 18 — Rust workspace skeleton (native + WebAssembly, `wgpu`)
+# 18 — Rust workspace skeleton: one codebase for native and wasm, and what the original's input code taught us on the way
 
-Task T8 (skeleton), task T9 (gamepads and resolutions, section 8) and the shader plan (section 7.3). Code in `ss/` (standalone workspace, no `Cargo.toml` at the project root). Marks: **[obs]** observed/executed, **[inf]** deduced, **[?]** not verified.
+**The question.** The port has to run on Windows and in a browser from the same source ([11](11-wasm-architecture.md)), with no I/O in the core crates, on a machine where the original's own code can only be read, not run. What is the smallest workspace that proves the split works (a window or a canvas, a GPU surface, a ranged file reader), and what does it have to get right **before** any engine code exists? Two answers came out of the skeleton: the platform seam is two things only (the `Surface` and the `Storage`), and the first assumption about gamepads was wrong. Task T8 (skeleton), task T9 (gamepads and resolutions, section 8) and the shader plan (section 7.3). Code in `ss/` (standalone workspace, no `Cargo.toml` at the project root).
+
+> Provenance: written by Claude under human direction. Marks: **[obs]** observed/executed, **[inf]** deduced, **[?]** not verified, **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain). This note grew with the project: the skeleton, the input measurements of the original, and the later browser tests are kept in the order they happened, with updates pointing to [32](32-display-and-adapter.md), [45](45-web-build.md) and [docs/21](21-decision-registry.md).
+
+**[ctx]** DirectInput 8 dates from DirectX 8 (2000); XInput came with the Xbox 360 generation, whose console launched in November 2005. **[obs]** The original links both, and reads the pad through DirectInput 8 (section 8.1). **[inf]** A 2010 PC port of a console game could rely on DirectInput for any pad the driver exposed as a joystick, and use XInput only for what DirectInput could not do (vibration); that is the shape found in the binary, and it is why "support recent Xbox controllers" means reproducing a DirectInput reading, not adding a library.
 
 ## 1. Result in one sentence
 **[obs]** The workspace compiles natively and for `wasm32-unknown-unknown`; a WGSL triangle is displayed in a `winit` window under WSLg (software GPU `llvmpipe`, Vulkan). **[?]** Nothing was run in a browser: `ss-web` is verified at compile time only.
 
 > **Update (docs/45):** `ss-web` has since run in Windows Chrome (WebGPU): the loop (docs/32), the touch overlay, and the first lap of downtown in a Web Worker over the real archives (section 8.5b below, `tools/web-test/lap.html`).
 
-## 2. Structure
+## 2. Structure: a pure core, two platform crates, thirty-odd crates behind them
 
 **[obs]** The workspace members are those of `ss/Cargo.toml`; `specs/checks/check_workspace_crates.py` fails when a member has no row in the table below (it reads the member list, no count is hard-coded).
 
@@ -57,7 +61,7 @@ flowchart TD
 | `ss-driving` | Glue that puts a car on the rigid-body world over a level's collision: collision meshes and props from `.hkColl` / `.hkRBs` to `ss-physics` shapes, the chassis body (origin versus centre of mass), the suspension and clearance ray jobs with the chassis reject listener, the `CarBody` adapter that lets `ss_vehicle::sim::VehicleSim` drive the body (no stand-in forces). `docs/36`. |
 | `ss-sandbox` | First-lap vertical slice from archive bytes (no I/O, wasm32 builds): a level's collision world and a car on a start slot (`ss-driving`), the scripted drive and its per-tick state file through `ss_game::DisplayLoop`, the follow camera (`ss-camera` `SpringToLocation`), textures from the `SXET` containers and the stream archive, the stand-in resolve of the G-buffer and the car box, offscreen rendering to PNG, input mapping. Run by the `--level` mode of `ss-native` (window, `--png`, `--replay`). `docs/39`. |
 
-## 3. Native and web flow
+## 3. Native and web flow: they diverge at the `Surface` and the `Storage` only
 
 ```mermaid
 flowchart LR
@@ -79,7 +83,7 @@ flowchart LR
 **[inf]** The only point where native and web diverge is the creation of the `Surface` and of the `Storage`; everything else is shared.
 **[obs]** `Storage` is `async` because `Blob.arrayBuffer()` is. On the native side, `pollster::block_on` is enough. **[?]** Sync alternative: `FileReaderSync` in a Web Worker, not tried.
 
-## 4. Minimal render pipeline
+## 4. Minimal render pipeline: WebGL2-class limits, the adapter's texture ceiling
 
 ```mermaid
 flowchart LR
@@ -110,7 +114,7 @@ flowchart LR
 
 Edition 2024, resolver 3. **[obs]** The `wgpu` 30 API diverged from the previously known one: `multiview_mask` in `RenderPipelineDescriptor`, `depth_slice`, `CurrentSurfaceTexture` (enum, not `Result`), `Queue::present`, `request_adapter` returns a `Result`.
 
-## 6. Verifications run
+## 6. Verifications run: compile everywhere, one window under WSLg
 
 Environment: `CARGO_BUILD_JOBS=3`, `nice -n 10`, `CARGO_TARGET_DIR=ss/target`.
 
@@ -150,7 +154,7 @@ GPU initialisé : AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", ..., b
   `ss/.tools/bin/wasm-bindgen --target web --out-dir pkg target/wasm32-unknown-unknown/release/ss_web.wasm`, then a page that imports `pkg/ss_web.js` and calls `start(canvas)`. **[?]** Chain not tested.
 - **Memory [?]**: the peak RSS of `rustc` was not measured (`/usr/bin/time -v` printed nothing). Available before: ~5.4 GB; no compilation was interrupted and none brought the machine down. `ss/target` weighs 2.7 GB on disk (native + wasm, debug).
 
-## 7. Plan T9 (first draft, superseded by section 8)
+## 7. Plan T9 (first draft, superseded by section 8): what the plan assumed before measuring
 
 ### 7.1 Xbox gamepads (`gilrs`)
 **Superseded:** the original reads pads through DirectInput 8, not XInput, and uses vibration; thresholds and mapping are measured in section 8. The list below is the pre-measurement plan.
@@ -181,11 +185,11 @@ GPU initialisé : AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", ..., b
 7. **Verification**: reference images from the original game (screenshots on Windows taken by the user) compared with an image metric; a test bench of one material at a time on a known object.
 8. **Textures**: DXT → BC1/3 if `texture-compression-bc`, otherwise a CPU decoder (`docs/11`).
 
-## 8. Input and resolution (T9)
+## 8. Input and resolution (T9): the original applies no dead zone and polls DirectInput
 
 Check: `specs/checks/check_input.py` (50 assertions: exe bytes, then the Rust sources). Every address below is measured by it unless tagged.
 
-### 8.1 What the original does
+### 8.1 What the original does: DirectInput 8, half axes, a 0.5 threshold, XInput for rumble only
 
 ```mermaid
 flowchart LR
@@ -250,7 +254,7 @@ Resolved after `libudev-dev` was installed.
 |---|---|
 | native Linux | **[obs]** gilrs 0.11.2 / gilrs-core 0.6.8 build (`cargo build`, `cargo test`). |
 | `wasm32-unknown-unknown` | **[obs]** builds; the `ss-pad` tests compile for wasm32 but are not run (no wasm test runner installed). |
-| native Windows | **[?]** untested: no Windows target is installed. |
+| native Windows | **[?]** untested at this point (no Windows target installed); a Windows build ran later through `tools/win-run.sh` (section 8.4b, last rows). |
 
 New crate `ss/ss-pad` (`#![forbid(unsafe_code)]`), the only one that depends on `gilrs`; `ss-engine` stays free of I/O. No feature gate is needed since the dependency builds on both targets.
 
@@ -268,9 +272,9 @@ Tests: `cargo test -p ss-pad`, 6 tests (connect / disconnect, face buttons, anal
 
 **[?]** Not run against a real pad (none attached): the actual gilrs mapping of an Xbox 360 pad (Linux evdev, browser Gamepad API) is unverified, as is the wiring into the `ss-native` / `ss-web` loops, which is done in P6b (docs/32 section 7); the loops ran without a pad attached.
 
-### 8.4b Test with a physical pad (browser path)
+### 8.4b Test with a physical pad (browser path): the standard mapping arrives as expected
 
-Setup: a wired Xbox 360 controller on the Windows host, Chrome 155 on Windows driven from WSL, the `padweb` probe of `tools/web-test/` (wasm build of `ss-pad` + `ss-engine`; `gilrs` reads the browser Gamepad API). The native Windows build was not possible: the Windows Rust toolchain has no MSVC linker (no Visual Studio Build Tools), and installing one is outside the project rules.
+Setup: a wired Xbox 360 controller on the Windows host, Chrome 155 on Windows driven from WSL, the `padweb` probe of `tools/web-test/` (wasm build of `ss-pad` + `ss-engine`; `gilrs` reads the browser Gamepad API). The native Windows build was not possible at the time: the Windows Rust toolchain has no MSVC linker (no Visual Studio Build Tools), and installing one is outside the project rules.
 
 | Observation | Tag |
 |---|---|
@@ -283,7 +287,7 @@ Setup: a wired Xbox 360 controller on the Windows host, Chrome 155 on Windows dr
 | Native Windows build (`tools/win-run.sh`, `--pad-debug`): one pad listed, right trigger 1.00 / 0.00 at rest, stick X +1.00 to the right; these drove the first lap correctly once the picture mirror was fixed (docs/39 section 6a). | [obs] |
 | Values were read from the page, not compared with a recording of the raw device: the polarity of the Y axes and the exact trigger rest values were not checked against DirectInput. | [?] |
 
-### 8.5 Arbitrary resolutions
+### 8.5 Arbitrary resolutions: a 16:9 reference width, Hor+ as an option
 
 | Piece | Behaviour |
 |---|---|
@@ -320,7 +324,7 @@ Harness: `tools/web-test/` (page, Chromium wrapper, README). Release `ss_web.was
 - Force feedback and rumble behaviour (`Rumble/OnDrift` strings, magnitude formula at `0x40feec`).
 - A test of the loops with a real pad. Wiring of `ss_pad::pump` into the native and web loops is done (docs/32 section 7); the Windows build runs through `tools/win-run.sh`.
 
-### 8.7 Virtual controller (touch devices, decision C8)
+### 8.7 Virtual controller (touch devices, decision C8): an addition, not a reproduction
 
 The original has no touch input **[obs]** (DirectInput and one XInput rumble import, section 8.1). The wasm build adds an on-screen pad because phones and tablets have no other device (decisions C7 and C8, `docs/21`). It is an addition: it produces `PadEvent`s for a virtual pad (`TOUCH_PAD_ID`), so `EventInput`, `Pad::to_di` and the 45 rows of `XBOX360_PAD` apply unchanged. Check: `specs/checks/check_touch.py`. Pure logic: `ss-engine/src/touch.rs` (no I/O, `forbid(unsafe_code)` at the crate root). Browser glue: `ss-web/src/touch.rs`.
 
@@ -405,3 +409,17 @@ Environment: `SS_FRAMES=<n>` exits after n frames and prints the rate report, `S
 - **Q4** ~~Constant vertical or horizontal FOV on ultra-wide?~~ Answered by decision C4 (`docs/21`, chapter 4 of the review): width fixed for 16:9, "Hor+" is an option, off by default. Implemented in `ss-engine/src/view.rs`.
 - **Q5** Keep the `ss-render` → `ssark` link mentioned in `docs/11` or let it disappear (current state)?
 - **Q6** ~~Exact gamepad thresholds and mapping in the original exe~~ Answered in section 8.1 (no dead zone, threshold 0.5, 45 binding rows); the `gilrs` blocker is in `docs/QUESTIONS.md`.
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Does the workspace build natively and for wasm? | yes, `cargo check --workspace` and `--target wasm32-unknown-unknown` | **[obs]** |
+| Where do native and web diverge? | the `Surface` and the `Storage` only; `Storage` is `async` because `Blob.arrayBuffer()` is | **[inf]** |
+| Does the original read the pad through XInput? | no: DirectInput 8; XInput is one import (ordinal 3), a rumble call at `0x40fe4f` | **[obs]** shape, **[inf]** identity |
+| Does the original apply a dead zone? | no: the software value is 0.0 at every store (`0x40f400`, `0x4033a0`, `0x40f762`) | **[obs]** |
+| At which value is an analog input pressed? | above 0.5 (`0xba0ec4`) | **[obs]** |
+| What happens to an unknown pad in the original? | class 1, table 1 has no bound row, so it does nothing until bound; the port binds every pad with table 0 (C7) | **[obs]** |
+| Does the standard browser mapping match what `ss-pad` expects? | yes, on a wired Xbox 360 pad in Chrome 155 | **[obs]** |
+
+**What is not known yet.** Trigger polarity and Y orientation of the Xbox 360 DirectInput driver; whether anything between the action value and the driving model adds a dead zone or curve; the mapping between the control screen's 12 actions and the row ids; force-feedback behaviour; the colour chain to reproduce (Q3); a real touch screen and the physical pad on the first-lap page. The full list is section 8.6 and the touch limits of section 8.7.

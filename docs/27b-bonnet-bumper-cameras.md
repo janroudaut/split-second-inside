@@ -1,4 +1,10 @@
-# 27b — The bonnet and bumper cameras (`ss_camera::bonnet`, `ss_camera::bumper`)
+# 27b — The bonnet and bumper cameras (`ss_camera::bonnet`, `ss_camera::bumper`): the shipped files carry settings the code never reads
+
+**The question.** The player's car has three in-race cameras, but only two of them can be reached with the button, and the data files of the other two come from several generations of a tweak tool. **What do `cBonnetCamera` and `cBumperCamera` actually compute, which of the settings in their files reach the code, and can the port reproduce them bit for bit?** The method is the one of the chase camera: read the registry from the registrar, port the update and reset from the disassembly, and replay the Rust code against the ORIGINAL code run on an interpreter. The answer: state words are bit exact in every frame of 29 runs, and a large share of the bonnet's settings are dead data.
+
+**[ctx?]** Racing games of this period commonly offered a chase, a bumper and a bonnet view. **[obs]** Here the cycle button reaches only chase and bumper (section 2); the bonnet is a camera the game can show but the player's button never reaches.
+
+> Provenance: written by Claude under human direction. Tags below. The chase camera is [27](27-camera-crate.md) section 8; the event-driven part of all three is [27c](27c-chase-camera-events.md).
 
 The player's car has three in-race cameras. The chase camera is chapter [27](27-camera-crate.md) section 8; this chapter ports the other
 two, `cBonnetCamera` and `cBumperCamera`, with the same method: the registry of their data class is read from the registrar in the
@@ -9,7 +15,7 @@ the game is involved.
 Marks: **[obs]** measured by [`specs/checks/check_bonnet_bumper.py`](../specs/checks/check_bonnet_bumper.py) or by the Rust golden test,
 **[inf]** deduced from code that the checks do not execute, **[?]** unread.
 
-## 1. Summary
+## 1. Summary: two cameras, 167 and 119 settings, bit-exact state words
 
 | | bonnet | bumper |
 |---|---|---|
@@ -28,7 +34,7 @@ Files: `ss/ss-camera/src/{bonnet,bumper}.rs` (maths), `{bonnet,bumper}_params.rs
 two), `camera_set.rs` (list and cycle rule); registry and defaults `analysis/{bonnet,bumper}-camera-{registry,defaults}.tsv`; tools
 `tools/cameras/bb_{registry,defaults,oracle,golden,ssa,idle}.py`, `gen_bb.py`; golden vectors `specs/data/bb-golden-*`.
 
-## 2. The player's cameras and the cycle rule
+## 2. The cycle button reaches chase and bumper, never the bonnet
 
 **[obs]** `0xa97c20` builds the player's list `[chase, bumper, bonnet]` at `cameraManager+0x5a0 / +0x5a4 / +0x5a8` with the names
 `<ChaseCamFile>0`, `<BumperCamFile>0`, `<BonnetCamFile>0` (fallbacks `MuscleChase0`, `DefaultBumper0`, `DefaultBonnet0`). The files are
@@ -60,7 +66,7 @@ stateDiagram-v2
   does (a separate boolean `CameraDirector/Update Default Player Cam`, `0xd9a5dc`, registered by `0xb91750` and read at `0xab3bf9`, is unexplored).
   The bonnet is a camera the game can show but the player's button never reaches.
 
-## 3. Data
+## 3. Data: nine files, and a large share of their entries is dead
 
 ### 3.1 The files and the registry
 
@@ -121,7 +127,7 @@ clamp brings it back to 0 (`st[0x198] == 0`), and the camera follows the ground 
 How the original loader turns the text `-2147483648` into the float is **[inf]** (a common float parse, 0xcf000000); reading it as the raw
 bits 0x80000000 would give `-0.0` and a different jump, and the golden vectors would tell.
 
-## 4. The reset and the warm-up (the oracle's decision)
+## 4. The bonnet resets with 30 warm-up updates, the bumper with one (the oracle's decision)
 
 **[obs]** The reset of the **bonnet** (`0xa92490`) calls the base reset `0xa91c40`, clears the two spring vectors (`+0x144..0x14c`,
 `+0x154..0x15c`) and runs `0xa52430(this, 1/3 s)` thirty times (`edi = 0x1e`, `dt = [0xba67fc]`). The reset of the **bumper** (`0xa8d4c0`) calls
@@ -140,7 +146,7 @@ constructor `0xa52890 (name, out camera, subject)` replaced by its stores (out a
 reset and the real update, on a `cVehicleSubject` (vtable `0xc5a15c`, the real getters). Hooked: the assert `0x7d8120`, the CRT `acos` /
 `asin` / `memcpy`, and the bumper's camera-collision sweep `0xa8d540` (a Havok query, section 8).
 
-## 5. The bumper camera (`bumper.rs`)
+## 5. The bumper camera is a mount, a look-around and a speed shake (`bumper.rs`)
 
 Pipeline of `update` (`0xa8d9a0`):
 
@@ -183,7 +189,7 @@ flowchart TD
   the bump-spring offsets `0x144..0x14c` (position) and `0x154..0x15c` (angles) stay at 0 without events. The phase `0x254` is the only
   state word that changes in the scenarios; the golden test compares every word of `0x134..0x2a0`.
 
-## 6. The bonnet camera (`bonnet.rs`)
+## 6. The bonnet camera follows the car's heading and keeps its up vector (`bonnet.rs`)
 
 The camera is attached to a point of the bonnet in the frame of the car's **heading** and looks at a focal point ahead; it keeps the
 car's up vector, so it banks and pitches with the car.
@@ -212,7 +218,7 @@ car's up vector, so it banks and pitches with the car.
   (vertical case: `(0, 0, 1)`), `up = normalise(-v.x v.y, 1 - v.y^2, -v.z v.y)`, `right = up x v`, **forward left unnormalised**; the
   update normalises it. The 30 warm-up updates of 1/3 s settle the smoothing.
 
-## 7. Golden vectors and measured errors
+## 7. Golden vectors: state words bit exact, camera output within 1.3e-5
 
 `tools/cameras/bb_golden.py` runs the original reset and update on 7 scenarios (rest 30 frames, accel 240, hill 240, jump 200, slide 300,
 sweep 300, look 300; dt = 1/60) with two parameter sets, plus the bonnet-only `air` scenario (below), and writes `specs/data/bb-golden-<kind>-<scenario>-<real|pert>.tsv` (about 4.5 MB for the 30
@@ -255,7 +261,7 @@ collision shakes, `0xaae270` / `0xaadef0` powerplay, `0xaada70` nemesis shake), 
 object changes (writes to the helper's own stack frame are not looked at; 6 helpers for the bonnet, 3 for the bumper, 510 calls in the
 bonnet jump run). With the golden match this is the evidence for "idle without the event".
 
-## 8. Not ported
+## 8. Not ported (what is not known yet and what is idle)
 
 - The bump springs `0xaac610` (state `0x144..0x15c`), the collision shakes `0xaacde0` / `0xaac9c0` (data `Shake/Collisions_*`, channels
   `0x1c4..0x1f0`), the powerplay shakes `0xaae270` / `0xaadef0` (`Shake/PowerplayAudio`, `0x234..0x250`), the nemesis shake `0xaada70`
@@ -289,3 +295,15 @@ bonnet jump run). With the golden match this is the evidence for "idle without t
    `0xa52890` is (name, out camera, subject).
 6. **A perturbation of a file that carries 0.0 keeps 0.0.** The first bonnet `pert` set (perturbation of `DefaultBonnet`) never exercised the Pitch factor;
    the perturbed base is now `Musclecar_07Bonnet`.
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Can the player reach the bonnet camera? | no: the button cycles chase and bumper; only the tweak `CameraDirector/Default Player Cam` = 2 selects it | [obs] on the code, [?] on what writes the tweak |
+| How faithful is the port? | state words bit exact in every frame (15 bonnet runs, 14 bumper runs); camera output within 1.3e-5 and 9.6e-6 | [obs] |
+| Do the data files match the code? | no: `DefaultBonnet` has 186 entries of which 82 reach a setting; the whole bonnet `Shake/*` tree runs on constructor defaults | [obs] |
+| What does the reset do? | bonnet: 30 base updates of 1/3 s; bumper: one of 1/60 s (the brief was wrong, mistakes of section 9) | [obs] |
+| What is idle in the scenarios? | bump springs, collision and powerplay shakes, nemesis shake: no byte changes while they run | [obs] (`bb_idle.py`) |
+
+**What is not known yet.** What writes `CameraDirector/Default Player Cam` (and the unexplored `Update Default Player Cam`), the five bonnet constructor words at `0x570..0x580`, the behaviors the director attaches to the player's cameras, the bumper's camera-collision sweep `0xa8d540`, and the settings registered but never read (section 8).

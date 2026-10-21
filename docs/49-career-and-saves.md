@@ -1,8 +1,14 @@
-# 49 — Career, profiles and the save file (task P18)
+# 49 — Career, profiles and the save file: a scrambled, typed tree and the rules read around it
 
-Code: `ss/ss-career` (new), `ss/ss-frontend` (`flow.rs`, `menu.rs`: season and episode screens), `ss/ss-sandbox/src/menu.rs` (`attach_career`), `ss/ss-native` (profile file, `SS_IMPORT_SAVE`). Tools: `tools/career/save.py`. Checks: `specs/checks/check_career.py` (40 statements) and `specs/checks/check_career_result.py` (section 5b). Evidence tags as elsewhere: **[obs]** read in the exe or the data, **[run]** observed on the running original, **[inf]** inferred, **[?]** open.
+**The question.** The single-player career is the part of the game that remembers: a profile file, a season of 12 episodes, credits, unlockable cars. To port it you need the file format, the data that defines the season, and the rules that turn a race result into an unlock. None is documented; the profile is scrambled by the copy-protection layer, whose code is out of bounds by rule, and the rules sit in decompiled functions with no names. **Can the file be decoded to the last byte without reading the protection, and can the rules be read from the executable rather than guessed?**
 
-## 1. Result in one paragraph
+> Provenance: written by Claude under human direction (task P18). Evidence tags as elsewhere: **[obs]** read in the exe or the data, **[run]** observed on the running original, **[inf]** inferred, **[?]** open, **[ctx]** general historical knowledge never measured here (**[ctx?]** when uncertain).
+
+**The setting.** **[obs]** The save code reports a fixed save size of 43,008 bytes (`0xa800`), shows a boot-time autosave notice and has error texts for a storage device that disappears (section 2.1). **[inf]** These are traces of a console-first code base ([01](01-first-contact.md)). **[ctx?]** On the consoles of that generation, platform certification rules required exactly this kind of autosave warning and storage-failure handling; the PC build kept the strings. **[ctx?]** Hashing field names with CRC-32 instead of storing them as text was a common way to keep serialised profiles compact.
+
+**Code and tools.** `ss/ss-career` (new), `ss/ss-frontend` (`flow.rs`, `menu.rs`: season and episode screens), `ss/ss-sandbox/src/menu.rs` (`attach_career`), `ss/ss-native` (profile file, `SS_IMPORT_SAVE`). Tools: `tools/career/save.py`. Checks: `specs/checks/check_career.py` (40 statements) and `specs/checks/check_career_result.py` (section 5b).
+
+## 1. The profile decodes to the last byte, and the career is data plus rules read from the exe
 
 **[obs]** The original profile is one file per player, `Documents/Disney Interactive Studios/Split Second/_<hex of the name>.sav`, a tagged tree of 232 nodes serialised by the engine's `Oats::cSerialiseBIN` and then run through a position-keyed xor by the copy-protection layer. The xor key was recovered from the user's own file by known plaintext (the header of `config_ss.cfg` is the same tree format, unscrambled), the tree balances to the last byte, and all 145 node names resolve from CRC-32 of names the exe's serialisers contain or the game data lists. Ten sections hold options, quick-play memory, lifetime statistics, the season (12 episodes of 6 events), unlocks, garage, online credentials, track records, decals and control bindings. The career itself is data: `ui/logic/season.xml` lists 12 episodes, the cars that unlock and the credit and point tables; the rules that turn results into unlocks were read in the exe (section 6). `ss-career` imports an original file read only, applies those rules and keeps the port's own profile as text behind the `Storage` trait of `ss-settings`; the front-end now has a season card, an episode list and an event list that follow it.
 
@@ -18,15 +24,15 @@ flowchart LR
   C --> M["ss-frontend<br/>season, episodes, events, garage"]
 ```
 
-## 2. The file
+## 2. The file: one scrambled tagged tree per player
 
-### 2.1 Name, folder, profiles **[obs]**
+### 2.1 Name, folder, profiles: eight slots, and a protection layer in the write path **[obs]**
 
 `FUN_0041cde0` (a `cSaveDataInterface` virtual) builds the name: `sprintf("%02x")` of each byte of the player name, then `.sav`; `FUN_0041ced0` reverses it. The folder is scanned by `0x5908b0` with `FindFirstFileA` and the pattern `*.sav`: it fills a table of **eight** 28-byte slots (`0xd75900` to `0xd759e0`), notes the most recently written file by `ftLastWriteTime` and selects it (the profile screen strings `TEXT_WIN32_TOOMANYPROFILES` and `TEXT_PROFILE_EXISTS_WARNING` say the same). Save data reaches the disk through two functions of the protection stub, `platformSave` (`0x118e9f0`: `CreateFileA`, `WriteFile`) and `platformLoad` (`0x118e730`: `ReadFile`), each of which hands the buffer to the protection layer with `SendMessageA` and a pair of constants (`0x9b47e54e ^ 0x1d187afb`, `0x9b47e693 ^ 0x1d187926`) before and after. **That layer is where the xor lives and it was not read** (guardrail 1): the key below comes from the data.
 
 `cSaveDataInterface` (vtable `0xba4820`) answers `0xa800` (43,008) for the save size and loads and saves through `FUN_0041c7a0` and `FUN_0041c8c0`, which wrap a `Memory|` buffer in a `cSerialiseBIN` and call `FUN_0041c6a0`: that function walks the list of registered `cPlayerProfileData` sections (vtable `0xba2984`, slot 1 reset, slot 2 serialise), and a section that fails to serialise is set to its defaults (`Profile member %s did not serialise, setting to default`). The autosave notice of the boot sequence is `TEXT_AUTOSAVE...` in the string tables ("SPLIT/SECOND UTILIZES AN AUTOSAVE FUNCTIONALITY FOR STORING GAME PROGRESS. PLEASE DO NOT TURN OFF YOUR COMPUTER WHEN THIS ICON IS DISPLAYED"); the failures are `TEXT_SAVE_FAIL_GENERAL`, `_HDD_ERROR`, `_CORRUPT`, `TEXT_AUTOSAVE_FAIL_NOSPACE` and `TEXT_STORAGE_LOST`, chosen by `0x590440` from an error code 0 to 8.
 
-### 2.2 The scramble **[obs: structure, inf: key]**
+### 2.2 The scramble: a position-keyed xor recovered by known plaintext **[obs: structure, inf: key]**
 
 ```text
 file[i] = plain[i] ^ (i & 0xff) ^ KEY[i & 3]          KEY = 2a 91 24 4c          (same function in both directions)
@@ -34,7 +40,7 @@ file[i] = plain[i] ^ (i & 0xff) ^ KEY[i & 3]          KEY = 2a 91 24 4c         
 
 Recovered like this: bytes at the same position modulo 256 are mostly equal across the file (16 % of byte pairs at lag 256), because 31.5 % of the plaintext is zero; the most frequent byte per position is the keystream, which is linear in the bits of `i` apart from a four-byte pattern. With it the file starts `04 00 03 00 f0 0d ab cd` exactly like the 65-byte `config_ss.cfg`, whose tail is the same two end markers. **Not verified:** that every profile uses the same `KEY` (one profile exists); a different key would show as a header that is not `04 00 03 00 f0 0d ab cd`, which `Tree::parse` rejects (`Error::Version`).
 
-### 2.3 The tree **[obs]**
+### 2.3 The tree: no type tags, so the reader must follow the serialiser **[obs]**
 
 ```text
 +0   u16 flags = 4  (packed: 1-byte alignment, markers compared bytewise)      cSerialiseBIN +0x10
@@ -47,7 +53,7 @@ hash   reflected CRC-32 (table 0xbc53d8), seed 0xffffffff, no final xor; node na
 
 The loader finds a field by scanning forward from the current position for its hash, skipping nested nodes by counting markers (`0xa38cb0`, `0xa38b00`): fields carry **no type tag**, so the reader must follow the serialiser's calls. Value kinds by virtual slot of `cSerialiseBIN` (vtable `0xc50454`): slot 39 (`+0x9c`) bool, 1 byte; 41 (`+0xa4`) float; 44 and 45 (`+0xb0`, `+0xb4`) int and uint, 4 bytes; 46 (`+0xb8`) short; 36 to 38 strings (`u16` length then the bytes); 35 (`+0x8c`) a raw block. A node whose `Version` float differs from the exe's constant is skipped and its section stays at the defaults.
 
-## 3. Layout of the sample (57,536 bytes, plaintext offsets) **[obs]**
+## 3. Layout of the sample: ten sections in 57,536 bytes, 45,184 of them the controls table **[obs]**
 
 | Offset | Size | Node | Contents |
 |---|---:|---|---|
@@ -68,11 +74,11 @@ Episode node, repeated twelve times (`Episode0..11`, 339 bytes each from `0xa0f`
 
 The census (`tools/career/save.py census`): 232 begin and 232 end markers, 145 distinct node hashes (all named), 1,072 typed fields; the only bytes left opaque are the 45,180 of the controls table. Names were resolved by hashing: the literals and `sprintf` formats of the serialisers (`Episode%d`, `Event%d`, `episode%d`, `player%d`, `index%d`, `Unlock%02d`, `FavouriteVehicle%d`, `%dPLAYER`, `LH%d`, `RS%d`, and `reminder%d`, which the decompiler had dropped and a read of the pushes of `0x41c300` gave back), the 84 vehicle ids of `vehicledatabase.xml`, the `<track><subtrack>` pairs of `trackfiltration.xml` plus `docksD`, `end_sequenceA` and `nem_trainingA` (found by trying every letter), and the 25 game modes of `gamelogic/gamemodes/` in the camel case of the lists.
 
-### 3.1 What a menu walk rewrites **[run]**
+### 3.1 A menu walk rewrites five bytes **[run]**
 
 The two backups of the user's save (`scratchpad/ref/saves_backup`, taken before and after the walk of docs/38) differ in **five plaintext bytes**: `PlayedComingUpMovie` of episode 0 (0 to 1, byte 2,909: the "Coming Up" movie `CU_Episode1.bik` plays the first time an episode is entered) and `FavouriteVehicle0` (bytes 9,627 to 9,630: the CRC of `Musclecar_01` became that of `Truck_03`, the car picked on the vehicle screen). The profile is saved at those two events; nothing else is touched by a walk into a race.
 
-## 4. The career data **[obs]**
+## 4. The career is data: 12 episodes, 72 events, no stars **[obs]**
 
 `ui/logic/season.xml` (19,775 bytes, `0xa05820` and `0x7756f0` read it by attribute name; the comments in it are stale: the elite car `Unique_01` says 80 points and the attribute says 64):
 
@@ -97,7 +103,7 @@ Counts over the 72 events: 48 qualifiers, 12 extras (unlocked by `RivalsWrecked`
 
 **Online and leaderboards.** `Online` keeps the Quazal Rendez-Vous login (`RVLogin` is the profile name, the password empty) and the last race form; the servers are offline, so the port keeps `FE_online_play`, `FE_lobby`, `FE_quick_match` as stubs (docs/47 section 2.1). The `leaderboard` tables inside `SeasonMode/championship` are **local**: the championship standings of the eight drivers of the season, computed by `FUN_00775fe0` as the sum over episodes of the row of `championshipTable`, sorted by points (`0x7b03d0`), the previous one kept in `oldLeaderboard`.
 
-## 5. Rules **[obs: code read, inf: reading of the code]**
+## 5. Rules: credits are derived, never stored **[obs: code read, inf: reading of the code]**
 
 ```mermaid
 flowchart TD
@@ -117,7 +123,7 @@ flowchart TD
 - **Cars** (`0xa05fe0` over the three counters credits, championship points, finished episodes): basic cars when `credits >= threshold`; elite cars when all three of `Credits`, `ChampionshipPoints`, `NumEpisodesThatMustBeFinished` are met; the order never changes. Points are the human driver's row of `championshipTable` (`player0` **[inf]**); finished episodes are counted by `0x775210`.
 - **Championship** points: a cell of `championshipTable` holds a **finishing position** (-1 = none), not points; the points are `ChampionshipPointRewards[cell]` (section 5b). `record_championship` writes the positions of the drivers of a full standing and re-sorts the leaderboard.
 
-## 5b. The result hook
+## 5b. The result hook writes a championship result only on a new best
 
 **[obs]** What the exe does when a championship event ends (`FUN_00801440`, read by static analysis of the decompiled function and its callees, no run):
 
@@ -239,7 +245,7 @@ flowchart TD
 - **[?]** The icon frame of `SetStaticData` (the port passes 1, the "?" badge), the track text of the exe (the port passes the menu's track label), the AI drivers' names (the port prints `RACER n`; no name source was found for the sandbox's AI cars), the data text of the cars that have not finished (the port leaves it empty; the exe's `TEXT_DNF` path needs per-racer finish state), the delay between the finish and the screen (240 ticks), what the statistics entry opens, the screen used for credits, unlocks and the personal best (`0x8082d0`, `0x808xxx`: `TEXT_NEW_PERSONAL_BEST`, `TEXT_UNLOCKED_NEXT_EPISODE` are read by the other in-game movies and were not drawn), and the order of `outcome()` for the AI cars behind the player (a snapshot of the standings when the player finishes).
 - The pre-race personal best (`0x7d6770`, `TEXT_BEST_TIME_TITLE`) reads the board `Career::record_board` writes; the port has no pre-race screen, so the value is available (`Records::best`) but not shown.
 
-## 6. The crate `ss-career`
+## 6. The crate `ss-career`: no I/O, import read only
 
 | Module | Role |
 |---|---|
@@ -287,3 +293,18 @@ No I/O: every entry point takes bytes or text, persistence goes through `ss_sett
 ## 10. Names added by this task
 
 `tools/names/p18.py` (stages in `analysis/ark-names-p18-stages.tsv`, check `check_names_p18.py`) adds **13 names, all grade A and resident**: the nine `vehicles/cameras/bonnetcameras|bumpercameras/<name>.params` files named by `BonnetCamFile` and `BumperCamFile` in `vehicledatabase.xml` (18 candidates, bound 0.0001) and four `global_shader_combos/*.{fxc,shaders}` paths spelled in the exe's strings (7,361 candidates, bound 0.0457). The table is then 9,132 of 26,665 (34.2 %); the pinned figures of `docs/03`, `docs/34`, `docs/review/02`, `docs/README.md`, `check_names.py`, `check_chapter2.py` and `check_doc_figures.py` moved with it (`check_names_p11.py` and `check_blog.py` pin nothing that changed). The career files themselves were already named (`ui/logic/season.xml`, `trackfiltration.xml`, `seasondcbinfo.params`, `vehicles/compositing/achievementsdatabase.params`).
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| What is the profile file? | one `_<hex name>.sav` per player, a tagged tree of 232 nodes (`cSerialiseBIN`), xor-scrambled by the protection layer | **[obs]** |
+| How was the key found? | known plaintext: the header of `config_ss.cfg` is the same tree format, unscrambled; `KEY` = `2a 91 24 4c`; one profile only | **[inf]** key, **[obs]** structure |
+| Does the tree balance? | yes: 232 begin and 232 end markers; all 145 node names resolve from CRC-32 | **[obs]** |
+| Where is the career defined? | `ui/logic/season.xml`: 12 episodes, 72 events (48 qualifiers, 12 extras, 12 championship events) | **[obs]** |
+| Are credits stored? | no: derived from the best positions (`0x7758a0`, `0x774ab0`, `0x779500`) | **[obs]** code, **[inf]** reading |
+| What does a menu walk change in the save? | five plaintext bytes: `PlayedComingUpMovie` and `FavouriteVehicle0` | **[run]** |
+| Does the port round-trip the file? | yes: the 57,536-byte file re-encodes byte for byte | **[obs]** |
+| Does a result persist in a browser? | yes, one event, one run: `event = 0 -1 128.5 0` in `localStorage`, read back in a new tab; with storage blocked the profile lives in memory | **[obs]** |
+
+**What is not known yet.** Whether every profile uses the same scramble key (one sample exists) and what the protection layer itself does; the mapping of `Settings/Difficulty` to the `difficultymodifiers` files; which counter raises which of the 48 achievements; the layout of the 45,180-byte controls table; the "choose the next episode" weeks; where the exe stores `Position`, `Score`, `Time` and the episode counters for non-championship events; and the locked state of a car in the quick-play vehicle screen.

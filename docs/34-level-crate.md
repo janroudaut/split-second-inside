@@ -1,14 +1,18 @@
-# 34 — The level crate `ss-level`
+# 34 — The level crate: what a level is made of, and how to read it without the loader (`ss-level`)
 
-Task P1c (phase 2). Code in `ss/ss-level/`, check `specs/checks/check_level_crate.py`, names in `analysis/ark-names-levels.tsv` (script `tools/names/levels.py`). Marks: **[obs]** measured by the check or by a test on the game data; **[inf]** deduced; **[?]** not verified. The exe addresses are those of the build in `analysis/`; "dump" means the text files stored beside the AI track in each level archive.
+**The question.** A level is not one file. It is a streaming layout, up to four subtracks, a start grid, triggers, 1,663 powerplay definitions, 793 timelines, collision packfiles, an AI track, light rigs and thousands of streamed textures, scattered over eleven archives and found only by the paths the executable formats at run time. The earlier chapters left two pieces open: where the AI track data is, and what `.sectorInfo` contains. **Can a level be assembled from bytes alone, which parts of it can be checked against an independent source, and which references simply do not resolve?** The answer has to survive a hard constraint: there is no manifest, and the only index is the set of path strings and hashes in the exe.
 
-## 1. Result in one sentence
+> Provenance: written by Claude under human direction. Task P1c (phase 2). Code in `ss/ss-level/`, check `specs/checks/check_level_crate.py`, names in `analysis/ark-names-levels.tsv` (script `tools/names/levels.py`). Tags: **[obs]** measured by the check or by a test on the game data; **[inf]** deduced; **[?]** not verified; **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain). The exe addresses are those of the build in `analysis/`; "dump" means the text files stored beside the AI track in each level archive.
+
+## 1. Result in one sentence: eleven levels assemble from bytes, with 59 figures recomputed independently
 
 **[obs]** For the 11 levels, `LevelDescription::build` assembles from bytes the sector and stream-texture layout, 19 subtracks (start grid, triggers, visibility, powerplay definitions and their 793 timelines, collision packfile contents), the placed powerplay models, the moving assets, the respot boxes, the world collision mesh bounds and the AI track of the 18 subtracks that have one; 59 of its figures are recomputed in Python from the archive tables and compared with the Rust tests, the others are frozen in the tests only (`check_level_crate.py`, 102 assertions), and the crate builds for `wasm32-unknown-unknown`, forbids `unsafe` and performs no I/O.
 
 The two questions the earlier chapters left open are answered: the AI track data **is** in the level archives (section 5), and `.sectorInfo` **is** a file of the level archive whose layout is exact (section 3).
 
-## 2. Where a level lives
+**[ctx]** The consoles this engine was written for had little memory: the Xbox 360 had 512 MB shared between the CPU and the GPU, and the PlayStation 3 had 256 MB of system memory plus 256 MB of video memory. **[inf]** A streaming layout of 1,268 sectors, with textures requested by distance and allocated from pools, is the kind of design that budget leads to; section 3 gives the measured rule.
+
+## 2. Where a level lives: paths exist only as format strings in the exe
 
 ### 2.1 The mounts and the path rules
 
@@ -43,7 +47,7 @@ The two questions the earlier chapters left open are answered: the AI track data
 
 **[obs]** `environment|Physics/%s.hkHBXs` is built by the loader `0x53d910` and never matches an entry: the file does not ship.
 
-### 2.2 The pieces and how they refer to each other
+### 2.2 The pieces refer to each other by CRC, name and index
 
 ```mermaid
 flowchart LR
@@ -59,7 +63,7 @@ flowchart LR
   AI["track.lip, linkorigins<br/>checkpoints, logicinfo"] --> NIS
 ```
 
-## 3. The streaming layout: `sectors/<level>.sectorinfo`
+## 3. The streaming layout is a 532-byte record per sector, in an exact format: `sectors/<level>.sectorinfo`
 
 ### 3.1 Format (reader `0xae72a0`, called from the level loader `0x7c6140`)
 
@@ -103,7 +107,7 @@ flowchart LR
 | `nem_warehouse` | 56 | 275 | A | 0 | 0 | 1 | 1 | 107 | 23,277 | 732 x 857 |
 | `powerplant` | 315 | 639 | AB | 78 | 51 | 10 | 2 | 693 | 81,649 | 1753 x 1681 |
 
-## 4. Placement data of a subtrack
+## 4. Placement data of a subtrack: grid, triggers, visibility, powerplays, models, timelines
 
 ### 4.1 Start grid: `.entities`
 
@@ -165,7 +169,7 @@ flowchart LR
 
 **[obs]** `moving_assets.xml` (level archive, 9 files, 441 nodes, 252 instances) and the powerplay copies (5 files, 281 nodes, 156 instances) are `NODE_FACTORY` scene graphs: static positions, spline positioners (control point matrices, speed), rotation and oscillation positioners, and `INSTANCE Name Path Id Flags` leaves naming a model such as `Powerplays\Animations\AA\AA_car_van_black` (ambient traffic). The same graph is the `<Ambient>` of powerplay definitions. 24 of the 252 instance models resolve as `<path><name>.model` in a powerplay archive; the other 228 and the 32-bit `Id` (not an archive hash, not the CRC of any name tried) are **[?]**.
 
-### 4.8 Do the references resolve?
+### 4.8 Do the references resolve? Often not, and the counts are frozen
 
 **[obs]** The task asks that every instance references an existing model. It does not hold for the model references of the placement data, and the crate states the counts instead (`LevelArchives::exists`, frozen in `tests/levels.rs`, recomputed in `check_level_crate.py`). The convention of the 1,050 resolved names is `powerplays/animations/<level>/<powerplay>/<name>.model` (and `.../<level>/{pre,post}/<stem>.model` for 7 of them); a model path is `normalize(<authored path>) + ".model"`.
 
@@ -183,7 +187,7 @@ flowchart LR
 
 **[obs]** The powerplay archives hold 2,646 model entries of which 2,636 have a recovered name (2,621 before the J24 rules, 1,031 before the R1 rules of `docs/03`, which found the `<level>/generic/` copies, the `aa/` ambient models and the part-numbered pre/post models `_mpr0..5`, `_mpo0..5`); among the type-5 names that do not resolve are the collision proxies ending in `_i` (`rca00_coll_walls3_i`), which name physics objects, not models **[inf]**. The remaining names stay **[?]**; no loader string builds them (`0x7a7b30` formats `%s%s%cGeneric%c%s%c%s` and `%s%s%c%s%c%s`, arguments not traced).
 
-## 5. The AI track
+## 5. The AI track is in the level archives, and the `.lip` file is fully decoded
 
 **[obs]** Loader `0x49d850` (caller `0x4a8f90`). The five files of a subtrack, 18 sets in all (docks D has none):
 
@@ -222,7 +226,7 @@ The two vec4 of a link are therefore a bounding box and the "Bezier handles" ide
 
 **[obs]** `subtracks/<s>/tl.xml` (17 files, 4,353 instances `InstanceData_Name` plus a 4x3 matrix): the strings `InstanceData`, `NumberInstances`, `TL_Instances` and `tl.xml` occur nowhere in the exe, and no loader builds this path (the loader `0x53d910` builds `tl.hkColl` for the collision of the same subtrack). The header count equals the number of instances in all 17 files. The model names (`Environments/Objects/TL_Instances/x/x`, 107 distinct in docks) match no entry under any suffix, prefix or case tried, so the task's "every instance references an existing model" cannot be checked for them, and the unreadable-by-the-exe fact explains why: **[inf]** the file is an export of the track-layout tool, whose objects are baked into the sector models and the `tl.hkColl` mesh. The crate parses it for completeness.
 
-## 7. Collision and physics packfiles
+## 7. Collision and physics packfiles: counted, not followed
 
 Read with the `hkx` crate (docs/16); the crate stores class counts and the few values below, not the geometry.
 
@@ -236,13 +240,13 @@ Read with the `hkx` crate (docs/16); the crate stores class counts and the few v
 
 **[?]** The link from `bodyIds` and shape keys to the instance transforms of the props, and the pose of animated bodies (hkaAnimation containers, spline and delta-compressed animations), are not followed.
 
-## 8. Lights, particles, cameras
+## 8. Lights, particles, cameras: partly decoded
 
 - **Light rigs.** **[obs]** `resident.ark` holds `environments/subtracklightrigs.txt` (`level:SUBTRACK:rig`, 12 distinct rigs, 28 uses over the 11 levels, the table the exe prints as "subtrack/lightrig combos"); the 28 rigs exist as `lightrigs/<rig>/<rig>.gbx` in the level archives (sizes 457 bytes and up) together with `fogboxes_<rig>.params` and `ambientlightboxes_<rig>.params`. **[?]** The `.gbx` content is not decoded: it starts with `u32 count (5)` then entries `{u32 crc(class) | u32 len | class | u32 crc(name) | u32 len | instance name | payload}` with classes such as `Prop Draw Distance` and `Ambient Light`, whose payload packs floats on non-aligned offsets. The placed lights of the timelines are section 4.6.
 - **Particle emitters.** **[obs]** The emitters placed by a powerplay are the type-0 entries of section 4.6 (8,642). The ambient emitters loaded from `Subtracks/%s/Particles/TimelineParticles/%s/%s` (`0xc14ddc`) were not found in any archive under the names tried **[?]**.
 - **Camera splines.** **[obs]** `cameras/camerasplines.xml` of each level archive (183 splines, 485 control points over 6 levels): `Spline ID Length`, a transform, `Control_Point ID SegmentLength` with a transform. The `SplineID` values of camera data are signed in `.params` and unsigned here (compare as `u32`). 166 of the 183 `Length` values equal the sum of the segment lengths within 1%. The AI track does not use these splines; whether any AI file refers to a `SplineID` is **[?]**.
 
-## 9. Crate
+## 9. Crate: pure, byte-based, every part optional
 
 | Module | Content |
 |---|---|
@@ -267,7 +271,7 @@ Design: pure and byte-based (callers hand over archives through `ss_assets::ark:
 
 `check_level_crate.py` reads the archive tables from the game folder, not from `out/`, applies the rules of section 2, recomputes with `ElementTree` and plain struct reads every count that the Rust tests print (59 compared), counts the Havok object classes with the `hkx` reader, checks the new names, runs `cargo test --release -p ss-level` and the wasm32 build.
 
-## 10. Names recovered
+## 10. Names recovered: 5,520 new, all hash-validated
 
 **[obs]** `tools/names/levels.py` applies the rules of section 2 and writes `analysis/ark-names-levels.tsv`: 5,520 new names, all hash-validated and content-typed (5,405 stream textures `<level>.streamtex.NNN`, 115 level and powerplay files), 286 rows already in `ark-names.tsv`. Eight rows contradict grade C rows of `ark-names.tsv` (chance hits of the wide stages) and are kept out of the file: `params/pp_drawdists_powerplant_a.params`, `subtracks/a/powerplant.triggers`, `physics/downtown.hkcoll`, `physics/downtown.hkrbxs`, `graveyard.streamtex.166`, `downtown.streamtex.307`, `downtown.streamtex.512`, `nem_graveyard.streamtex.059`. The table is merged into `ark-names.tsv` and `ssark/names.tsv` (`tools/names/merge_levels.py`): 8,114 names, stream group 8 -> 5,413 (corrected: this line said the merge was pending). Three of the eight conflicts were settled afterwards: the P11 template rule replaced those grade C rows by the level paths (5 conflicts remain). The P11 rules of `docs/03` then raised the table to 9,119 names (the level rows rose from 367 to 480, takedown-sequence params and the light-rig files among them), and the P18 rules of `docs/03` to 9,132 (13 resident names).
 
@@ -299,3 +303,18 @@ cargo check --target wasm32-unknown-unknown -p ss-level
 python3 specs/checks/check_level_crate.py                          # all assertions, about 4 minutes
 python3 tools/names/levels.py                                      # rewrites analysis/ark-names-levels.tsv
 ```
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Is the AI track data in the level archives? | yes: five files per subtrack, 18 sets, path `Event/RACING/TrackLogic/<s>` | **[obs]** |
+| Is `.sectorInfo` a file with an exact layout? | yes: 11 files, each ending at its last byte, `first/count` tiling the index list | **[obs]** |
+| How many streamed textures pair with the `SXET` containers? | 5,409 of 5,409 | **[obs]** |
+| Is the `.lip` decoded? | yes: nodes, links, sections and their extras, 18 of 18 files sized exactly | **[obs]** |
+| What do the sector visibility rows mean? | the element is the camera's sector, each attribute a target sector; the renderer takes the minimum with the distance level | **[obs]** |
+| Do the model references resolve? | no: 35 of 340 placed models, 620 of 1,228 type-5 entries, 24 of 252 moving-asset instances | **[obs]** |
+| Does the exe read `tl.xml`? | no: none of its strings occurs | **[obs]** |
+| How many names did this task recover? | 5,520 new, hash-validated and content-typed | **[obs]** |
+
+**What is not known yet.** The rounding rule of the pool sizes, the meaning of the six per-sector `value` words, which quad feeds `0x82d4e0`, the model names that no loader string builds, the contents of the `.gbx` light rigs, the prop instance transforms, and the sideways-link lists of the AI dumps. Section 11 keeps the full list.

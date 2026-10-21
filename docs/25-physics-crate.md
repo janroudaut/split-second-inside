@@ -1,12 +1,18 @@
-# 25 — Physics crate (`ss-physics`, task P4)
+# 25 — Physics crate (`ss-physics`, task P4): a world that takes the exe's numbers and has to supply its own algorithms
 
-Rigid-body world replacing the Havok 5.5 subset the game uses (docs/12 "What the game uses", docs/review/05). Code in `ss/ss-physics`. Marks: **[obs]** measured on the executable or its data by a check, **[inf]** inferred, **[?]** open. Checks: `specs/checks/check_physics_crate.py` (crate against the exe), `specs/checks/check_physics_rest.py` (the measurements the crate reuses), tests in `ss/ss-physics/tests/` (`scenarios.rs`, `geometry.rs`, `rules.rs`).
+**The question.** The original runs Havok 5.5, a middleware whose source is not available here and whose solver, broadphase and manifold code have no names in the binary. The port may not link it. **What does a clean-room rigid-body world need to reproduce, and which of its parts can be taken from the executable rather than guessed?** The answer splits in three: the *numbers* the exe fixes (cinfo, solver preset, TOI policy, material tables, integrator) are read off and replayed; the *rules* of the studio layer ([13](13-in-house-physics-layer.md), [19](19-vehicle-collisions.md)) are ported as they are; the *algorithms* (manifolds, solver formulation, continuous collision) are the crate's own until the exe's are ported piece by piece, which sections 14 to 18 do.
 
-## 1. Result in one paragraph
+**[ctx]** A 32-bit Visual C++ 2005 build compiles `float` arithmetic to the x87 unit by default, with SSE2 only on request. **[obs]** The step block replayed in section 14 is x87 code, which is why the replays run on an interpreter (`tools/vehicle/emu.py`) and why bit-for-bit agreement is a meaningful test: the port must follow the exe's operation order, not only its formulas. **[ctx]** Sequential-impulse solvers with a fixed iteration budget per frame were the normal shape of game physics of the period; **[obs]** here the budget is 8 iterations per 1/60 s step (section 3).
+
+Rigid-body world replacing the Havok 5.5 subset the game uses (docs/12 "What the game uses", docs/review/05). Code in `ss/ss-physics`.
+
+> Provenance: written by Claude under human direction. Tags: **[obs]** measured on the executable or its data by a check, **[inf]** inferred, **[?]** open, **[ctx]** general historical knowledge never measured here (**[ctx?]** when uncertain). Checks: `specs/checks/check_physics_crate.py` (crate against the exe), `specs/checks/check_physics_rest.py` (the measurements the crate reuses), tests in `ss/ss-physics/tests/` (`scenarios.rs`, `geometry.rs`, `rules.rs`).
+
+## 1. The crate is deterministic and pure; the exe fixes its constants, not its algorithms
 
 **[obs]** The crate is pure computation: `#![forbid(unsafe_code)]`, no dependency, no I/O, no thread, no clock, no hash iteration, `wasm32-unknown-unknown` builds. One call of `World::step()` is one 1/60 s substep, deterministic (two runs are bit-identical, tested). Every number the exe fixes is a named constant in `config.rs` and is compared by the check with the replay of `hkpWorldCinfo` (`0x634190` + `0x53a110`), the TOI tweak defaults and the shipped `.params` files. **[inf]** The solver formulation, the manifold generation and the continuous-collision algorithm are the crate's own: the exe only gives their parameters and the rules around them. Where the exe gives nothing, the crate says so (section 12) and leaves the field configurable.
 
-## 2. What replaces what
+## 2. Every Havok part the game uses has a module; the vehicle kit has none
 
 | Havok / studio part (docs/12, docs/review/05) | Module | Basis |
 |---|---|---|
@@ -16,7 +22,7 @@ Rigid-body world replacing the Havok 5.5 subset the game uses (docs/12 "What the
 | narrow phase / agents (GSK, box-box, ...) | `narrow.rs`, `gjk.rs` | [inf] (agent table filled by the dispatcher, not traced) |
 | contact manager, material mixing | `contact.rs` | [obs] mixing (section 6), [inf] manifold |
 | `cCollisionFilter` (`hkpGroupFilter`), layer table, type matrix | `filter.rs`, `tables.rs` (generated) | [obs] |
-| contact solver (`SOLVER_TYPE_8ITERS_HARD`) | `solver.rs` | [obs] 8 / 0.9 / 1.1, [inf] formulation (the exe's solver is `0x6bf460` inside `0x6544f0`, located in section 15 but not ported) |
+| contact solver (`SOLVER_TYPE_8ITERS_HARD`) | `solver.rs` | [obs] 8 / 0.9 / 1.1, [inf] formulation (the exe's solver is `0x6bf460` inside `0x6544f0`, located in section 15, ported piece by piece in sections 16 to 18 and wired only behind `exe_solver`, off by default) |
 | motion integration (`hkSweptTransformUtil`-style step, exe `0x655040`) | `motion_step.rs`, used by `World::integrate` | [obs] replayed bit for bit (section 14) |
 | `hkpResponseModifier::setInvMassScalingForContact` (exe `0xb0a950`) | `ContactEvent::inv_mass_scale`, `Row::scale` | [obs] role, [inf] that inertia is scaled with the mass (section 14) |
 | `cConeAndTwistConstraintData`, `cUniversalJointData` | `constraint.rs` | [obs] two types exist, [?] their layout |
@@ -41,7 +47,7 @@ flowchart TD
   I --> R["border, deactivation, phantoms"]
 ```
 
-## 3. Constants and their sources
+## 3. The constants come from the executable, each with its source
 
 | Constant | Value | Source | Tag |
 |---|---|---|---|
@@ -83,7 +89,7 @@ The mesh is a median-split AABB tree over triangles (`bvh.rs`), deterministic fo
 
 **Narrow phase** (`narrow.rs`): sphere-sphere analytic; box/hull against box/hull/triangle by SAT over face and edge axes with Sutherland-Hodgman clipping of the incident face (up to 4 points, edge-edge gives one point); every other convex pair (sphere, capsule, cylinder against anything) by GJK (+ EPA when the cores overlap) on the rounded cores, then up to four more GJK queries with the shape tilted by 0.01 rad about two axes perpendicular to the normal, which moves the closest point to the edges of a flat or straight feature (a lying capsule gets both ends in one frame; a sphere gets one point). Big boxes are first cut to the neighbourhood of the other shape (`clip_box`): GJK on a 2 km slab loses all precision. **[inf]** Havok's GSK keeps an `hkpGskManifold` across frames; a first version of the crate did the same and rolling capsules gained speed, so the patch is rebuilt each frame instead. EPA stops at 1024 faces (`EPA_MAX_FACES`): a degenerate hull-cylinder pair once multiplied them without end. Mesh pairs query the BVH with the other shape's box, test each triangle, drop duplicates (1 mm) and keep the 4 best points.
 
-## 7. Solver
+## 7. The solver is the crate's own formulation with the exe's parameters
 
 **[obs]** 8 iterations, tau 0.9, damping 1.1 (`SOLVER_TYPE_8ITERS_HARD`, `solverMicrosteps` 1). **[inf]** The rows are velocity constraints solved by accumulated impulses with warm start. Per row: `delta = damping * m_eff * (target - jv - gamma * acc)`, clamped on the accumulated impulse; damping 1.1 is an over-relaxation factor (the iteration converges to `jv = target` for any value below 2). Targets: a separated point may approach by `dist / dt` (speculative contact inside the 0.05 tolerance); a penetrating one is pushed out at `min(tau * depth / dt, 5)` (the cap is the crate's, [?]); a bounce sets the target to `e * approach` when the approach exceeds the resting velocity and the contact will be reached this step. Friction is applied at the manifold centre (two tangents and a twist about the normal, bound `mu` times the summed normal impulse, solved before the normals); a first version with friction at every point made columns of boxes rock indefinitely.
 
@@ -99,25 +105,25 @@ The mesh is a median-split AABB tree over triangles (`bvh.rs`), deterministic fo
 
 **[inf]** That `tau` and `damping` are the soft-constraint parameters of Havok's solver is a reading, not a measurement; `SOLVER_TYPE_..._HARD` against `_SOFT` in the enum names suggests it. Bounce rows, friction rows and joint rows stay hard: softness on the bounce rows brought the rebound below the 3 % tolerance of the restitution test, and softness on friction made a box creep 10 cm in 4 s on a slope it should hold. **[?]** The real solver's convergence is unknown; trace comparison against the original (docs/12 "Strategy") is the only way to close it.
 
-## 8. Constraints
+## 8. Two home-made joint types, modelled as the textbook joints their names describe
 
 `constraint.rs`: ball-and-socket (3 rows on the world axes, error fed back at `tau / dt`), universal joint (ball-and-socket + one row keeping the two body-fixed axes perpendicular), cone-and-twist (ball-and-socket + cone limit as an inequality on `dot(axisA, axisB) >= cos(angle)` + twist limits in sine form, valid within +-90 degrees). **[obs]** the exe has exactly these two custom `hkpConstraintData` types (12-slot vtables), built by `0xad82f0` and `0xad8920`, wrapped by the vehicle's dynamic-part joints. **[?]** Their parameter layouts are not decoded: the models are the textbook joints the names describe, and the cone-twist angles are in radians with the twist measured between two reference axes (`with_refs`). Tests: a rod pendulum keeps its pivot to 3 cm and falls 1 m (energy), the universal joint keeps its axes perpendicular to 0.03, the cone limit holds the swing within 0.03 of `cos(30 deg)`.
 
-## 9. Activation and deactivation
+## 9. Deactivation is on, but the exe leaves its periods unset
 
 **[obs]** `enableDeactivation` 1, `enableSimulationIslands` 1, reference distance 0.1, **periods unset**. The crate keeps deactivation switched on but with no periods (`DEACTIVATION_PERIODS = None`), so bodies never sleep until a configuration gives `(high, low)` seconds. With periods: a body is "still" while `|v| + |w| * radius` stays below the reference distance [?] (per second; the unit is a guess), an island (dynamic bodies linked by live contacts and joints) sleeps when all its bodies have been still for the high period, and wakes when touched by an active body, by an impulse, a velocity, a pose or a constraint change; waking spreads through contacts and joints. A body in contact with a moving keyframed body never sleeps. The low period is unused [?]. Island size 8 only groups work for threads and has no effect on results.
 
-## 10. Continuous collision
+## 10. Continuous collision keeps the exe's TOI policy with the crate's own algorithm
 
 Bodies flagged `continuous` whose step displacement exceeds `max(tolerance, half the smallest extent)` are swept along their velocity against the step-start poses of every other body the filter allows (rotation not swept): convex leaves (primitives, mesh triangles near the swept box, compound children) are advanced by conservative advancement on the GJK distance, 20 iterations, early-out 0.005. A hit passes `toi::decide` (**[obs]** rules of `0x540610`/`0x540a90`: at most 4 per body, reject a normal with dot > 0.8 with a stored one, reject when a stored time exceeds the new time by more than 0.004; effort (0,1)/(1,2)/(3,4) by the number of TOIs so far; limits (2,1000,1000,1000) attached to the `ToiEvent`). An accepted hit moves the body to the impact and applies an impulse along the normal (mixed restitution above the resting speed), then the rest of the step goes on. **[?]** The single-body rejection (`0x5407c0`, owner kind `0x12` only) is not modelled; the Havok TOI solver (jobs, `+0xb20`-byte resource manager) is replaced by this one-contact response. Test: a 150 m/s sphere tunnels a 20 cm slab discretely and stops on top when continuous; a 180 m/s box stops at a zero-thickness mesh wall.
 
-## 11. Queries, phantoms, threads
+## 11. Queries and phantoms are ported; the exe uses one worker thread, the crate none
 
 `World::cast_ray(from, to, filter_info, reject)` returns the closest hit (body, fraction, normal, position, sub-shape key): analytic for sphere and box, polyhedron planes through GJK for hull / cylinder / capsule (conservative advancement on the point-to-shape distance), BVH + Moller-Trumbore for meshes, recursion for compounds; rays starting inside a convex shape do not hit it [?], mesh hits are two-sided. `cast_ray_among` restricts the set (the overlaps of a phantom). Phantoms are AABBs with filter info and a `PhantomListener`; `RejectBody` drops one collidable (the chassis the wheel rays belong to). Tests: analytic hits on every shape (hull against plane intersection), the wheel layer 8 sees the environment (9) and keyframed bodies (19) but not the chassis skin (3), and the phantom listener removes its own chassis. The wheel rays of the game are 50 m long [obs, docs/review/05 section 11].
 
 **Threads.** The exe steps the world on one worker thread while the game thread waits (docs/review/05 section 4.3) and the pool size is 1 in every mode [obs]; the crate has no thread. A threading wrapper (islands as jobs) is a later step: iteration is already in ascending body id and `BTreeMap` pair order, so a parallel version only has to keep that order for the final accumulation.
 
-## 12. Open questions
+## 12. Open questions (what was not known when sections 1 to 11 were written)
 
 1. **[?]** Solver internals of Havok 5.5 (how tau and damping enter, Jacobian order, friction anchor): the code is located (`0x6544f0`, `0x6bf460`, `0x6dbee0`, section 15; `0x651390` is the AABB refresh) but not ported; resolved only by replaying an island image or by trace comparison.
 2. **[?]** Deactivation periods and the unit of the reference distance.
@@ -129,7 +135,7 @@ Bodies flagged `continuous` whose step displacement exceeds `max(tolerance, half
 8. **[?]** Whether the 4-point `hkpGskManifold` of the original, rather than per-frame patches, changes any gameplay-visible behaviour.
 9. Hull and compound inertia use the box of the AABB, and bodies are centred on their frame: centre-of-mass offsets are not modelled.
 
-## 14. The exe's code paths on a car frame, and what was compared (task R3)
+## 14. The exe's integrator is replayed bit for bit (task R3: the code paths on a car frame, and what was compared)
 
 **The path [obs].** *Corrected by section 15: the live class is `hkpMultiThreadedSimulation` (vtable `0xbf1e5c`); the vtable below is the discrete one, which the game does not instantiate.* `hkpSimulation`'s vtable (`0xbf0b54`) holds the step: slot `0x10` `0x6367f0` ("TtSimulate": stores the step times into the world, calls the island simulation), `0x14` `0x636120`, `0x18` `0x635f30` (post-simulation callbacks), `0x30` `0x637ad0` (one island: **`0x655040` integrate**, `0x651390` which refreshes each body's AABB for the broad phase (a shape `getAabb` virtual call, margin from the velocity, clamps against the previous box), `0x6371f0`, then `0x643b20` per body (collidable update, `0x71a7b0`) and `0x6369a0`, a 12 KB-frame routine that calls `acos` (`0x758980`), the axis-angle quaternion `0x667af0` and the matrix builder: the continuous/swept part), `0x34` `0x6376b0` ("TtCollide": the narrow phase `0x71bd50` per island and the island post-collide callbacks). Between the island steps `0x66a500` interpolates a body's transform to a time `t` (the swept transform used by the continuous collision and by the display). The whole block is x87 code at 24-bit precision, so the interpreter `tools/vehicle/emu.py` runs it.
 
@@ -433,6 +439,19 @@ The classes 0 to 5 change the slide by one step and 1 mm, so the open class of t
 * **The joint builder `0x6d41b0`** (16,086 bytes): the element types it stores itself are 0xe, 0xa and 0xc (and the markers 3 and 1); the helpers that store the other joint types (and call the contact builder: `0x6cfc70`, `0x6d38d0`, `0x6d3b10`, `0x6d3d60`) were not read. The 28 atom types, their layouts and the roughly thirty helpers are the work.
 * **The call-outs of types 26 to 28** (`0x6b5f10`, `0x6b65f0`, `0x6b8b50`): batch rows over a count of sub-rows (`0x6b5f10` walks `count` records of 60 bytes between two accumulator index lists); their element layouts and the second phase of each were not decoded.
 * **The export of the joint types**, `0x65eb50` (bounce), the listener calls of `0x65bbd0` (`0x63db00`, `0x63d0d0`, `0x63e4a0`), the kick path of `0x654140` (`[vtable + 0x28]` of an atom) and the post-processing `0x65e760` in `exe_solve` (a no-op without modifier atoms and flagged pairs).
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Can the crate run deterministically with no unsafe code and on wasm? | yes: `#![forbid(unsafe_code)]`, no dependency, no thread, no clock, bit-identical runs | [obs] |
+| Which numbers does the exe fix? | 1/60 s step, gravity 16, solver preset 8 iterations / tau 0.9 / damping 1.1, tolerance 0.05, world box +-3500, TOI policy, material mixing, body families | [obs] |
+| What is the crate's own? | manifold generation, solver formulation (before section 17 and 18), continuous-collision algorithm, MOPP replacement | [inf] |
+| Which exe pieces are ported exactly? | the integrator `0x655040`, `0x655670`, `0x6568f0`, `0x656de0`, the solver rows (sections 14 to 18) | [obs] (replayed against golden files) |
+| Is the exe's solver the default? | no: `exe_solver` stays off, because no end-to-end vector and no reference trajectory exist | decision (section 18.5) |
+| Is Havok's vehicle kit needed? | no: never constructed ([12](12-havok.md)) | [obs] |
+
+**What is not known yet.** The open questions are kept where they were found: section 12 (solver internals, deactivation periods, `contactRestingVelocity`, the two joint layouts, MOPP bytecode, the enum behind the border and contact-point settings, single-body TOI rejection, the 4-point GSK manifold), section 15.8 (whether the worker runs the x87 unit at 24 bits, the deactivation test and TOI re-integration) and section 18.6 (the joint builder `0x6d41b0`, the call-outs of types 26 to 28, the export of the joint types, the bounce routine `0x65eb50`).
 
 ## 13. Checks and tests
 

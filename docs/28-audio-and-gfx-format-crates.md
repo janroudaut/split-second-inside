@@ -1,10 +1,10 @@
-# 28 — Audio and UI format crates (`ss-audio-formats`, `ss-gfx-formats`)
+# 28 — Audio and UI format crates (`ss-audio-formats`, `ss-gfx-formats`): decoding sounds and menus whose middleware cannot be run
 
-Phase 2, task P8a. Two pure crates (no I/O: every entry point takes bytes; `#![forbid(unsafe_code)]`; `wasm32-unknown-unknown` builds) that
-decode the data formats of [chapter 9 (audio)](review/09-audio.md) and [chapter 10 (interface)](review/10-interface.md). They parse; they do not play
-sounds, draw anything or run ActionScript. Marks: **[obs]** = measured by [`specs/checks/check_audio_gfx_formats.py`](../specs/checks/check_audio_gfx_formats.py)
-(a Python implementation written independently of the Rust code) or by a Rust test on the real data; **[inf]** = inferred; **[?]** = open, left as a
-documented TODO in the source.
+**The question.** The sounds go through FMOD and the menus through Scaleform GFx, both closed libraries linked into a protected executable ([22](22-middleware-usage.md)), and the cutscenes through Bink. A port can neither call them nor read their source. What is the **minimum a pure Rust parser has to reproduce, and how do we know from the shipped data alone that it got it right?** Phase 2, task P8a. Two crates (no I/O: every entry point takes bytes; `#![forbid(unsafe_code)]`; `wasm32-unknown-unknown` builds) decode the data formats of [chapter 9 (audio)](review/09-audio.md) and [chapter 10 (interface)](review/10-interface.md). They parse; they do not play sounds, draw anything or run ActionScript.
+
+> Provenance: written by Claude under human direction. Tags: **[obs]** measured by [`specs/checks/check_audio_gfx_formats.py`](../specs/checks/check_audio_gfx_formats.py) (a Python implementation written independently of the Rust code) or by a Rust test on the real data, **[inf]** inferred, **[?]** open, left as a documented TODO in the source, **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain).
+
+**[ctx]** FSB4 is the sample-bank format of FMOD Ex, and the Flash movies of the interface run in Scaleform GFx, a runtime that plays Flash content inside a game. **[ctx]** ActionScript 3 arrived with Flash Player 9 in 2006; **[obs]** the movies of this game use only ActionScript 1/2 opcodes (section 2.2). The strategy for all three formats is the same: the data is the specification, and an independent Python implementation is the cross-check.
 
 | Crate | Modules | Real-data tests |
 |---|---|---|
@@ -13,7 +13,7 @@ documented TODO in the source.
 
 Dependencies: `roxmltree` (audio only, pure Rust). The decoder is written in the crate; see §1.2 for why no codec crate is used.
 
-## 1. `ss-audio-formats`
+## 1. `ss-audio-formats`: every sample is MPEG Layer II
 
 ### 1.1 FSB4 sample banks (15 files, 422 samples)
 
@@ -36,7 +36,7 @@ payload of sample i: starts at the running sum of the compressed sizes, each rou
   positions inside the sample.
 - **[obs]** The 7 `.fev` files and their 7 banks pair by the 8-byte link; 8 locale banks have no `.fev`.
 
-### 1.2 The codec is MPEG audio Layer II, for every sample
+### 1.2 The codec is MPEG audio Layer II, for every sample, and a strict decoder rejects part of it
 
 **[obs]** All 422 payloads begin with an MPEG sync and walk as a clean sequence of Layer II frames: `frames x 1152 == length`, the frame sample rate equals the default
 frequency, mono/stereo equals the channel count, and the frames fill the payload exactly. Rates: MPEG-1 44100 Hz (369 samples), 48000 (43), 32000 (2); MPEG-2 22050 (8).
@@ -56,8 +56,9 @@ Consequences:
   Rust test locks frames, RMS and peak against the ffmpeg numbers, and an FNV-1a hash of the 16-bit output of each sample (`pcm_hash`) as a regression guard.
 - **[obs]** Frames with scalefactor index 63 (forbidden by the standard) occur in the data (`debug_collision` and others); the decoder first rejected them and failed on those samples, it now reads them with the formula's value as ffmpeg does (FMOD does too **[inf]**), and all 422 samples decode ([doc 42](42-audio.md) §1.1).
 - The original decoder is FMOD's. Bit-exact equality with it is neither claimed nor needed **[inf]**.
+- **[ctx]** Layer II is a lighter codec to decode than Layer III; **[inf]** FMOD's tolerance of out-of-spec bitrates is why the data contains streams a standards-checking decoder refuses.
 
-### 1.3 FEV1 event projects (7 files)
+### 1.3 FEV1 event projects (7 files): the record boundaries tie out
 
 Recovered by a recursive-descent parse that consumes each file up to a 12- or 28-byte trailer. The layout (see the doc comment of `fev.rs` for the exact order):
 
@@ -93,7 +94,7 @@ flowchart TB
 
 Event-path vocabulary used by the interface: see §2.6.
 
-### 1.4 `DynamicMixer.xml` and `Engine_States.xml`
+### 1.4 `DynamicMixer.xml` and `Engine_States.xml`: one file that is not well-formed XML
 
 - `DynamicMixer::parse` returns typed data: global volume/pitch and scalers, 16 groups with their 7 DSP slot tags, 4 default presets, 9 stacks, 67 presets (`Preset` = priority,
   transition, reverb preset, per-group modifiers; `Modifier` = value plus fade-in/out times and curves; DSP slot modifiers keyed by slot number). The tags keep their case:
@@ -102,7 +103,7 @@ Event-path vocabulary used by the interface: see §2.6.
   **[obs]** The file is **not well-formed XML**: a comment contains `--`. The original reader tolerates it; the crate strips comments first.
 - Of the 9 `_StateEngine/<car>.xml` bundles only the Engine file is parsed here (the per-type and per-car files are the same shape, not yet typed) **[?]**.
 
-## 2. `ss-gfx-formats`
+## 2. `ss-gfx-formats`: 136 movies, 49 opcodes, one way out
 
 ### 2.1 Container and tags
 
@@ -130,7 +131,7 @@ GFx extension tags **[obs]**:
 
 (`pstring` = length byte then bytes.) ExportAssets: 1,556 tags and symbols, 483 distinct names. The `.tga` files are the replacement bitmaps; where they live in the archives is still **[?]** (chapter 10 §3).
 
-### 2.2 ActionScript 1/2
+### 2.2 ActionScript 1/2: all 2,785 blocks decode
 
 `disassemble` decodes one action block linearly; the block must end exactly on `End` (so it detects any length error). Function bodies are not split off: the `DefineFunction` / `DefineFunction2` record
 is followed by `code_size` bytes of ordinary actions in the same block. Push doubles are word-swapped (tested). **[obs]** All 2,785 blocks decode; 44,737 actions; **49 distinct opcodes plus `End`**.
@@ -151,7 +152,7 @@ is followed by `code_size` bytes of ordinary actions in the same block. Push dou
 preload `_root`, 37 preload `_global`, 12 preload `super`; none preloads `arguments` or `_parent`. `DefineFunction` bodies reach 1,256 bytes. 259 function definitions are anonymous (assigned to a member),
 473 distinct names cover the other 714.
 
-### 2.3 What an AS1/2 VM must implement (from the data) [obs unless marked]
+### 2.3 What an AS1/2 VM must implement, from the data [obs unless marked]
 
 - **Value model**: undefined, null, boolean, 32-bit integer, double, string, object reference, register, constant-pool index (8-bit indices only). No XML, no `Sound`, no video (chapter 10 §2.1).
 - **Objects the bytecode names** (string occurrences in constant pools and pushes): `_global` 92, `_root` 84, `_level0` 36, `Array` 21, `Object` 18, `ASSetPropFlags` 15, `this` 14, `MovieClip` 13, `Key` 11,
@@ -176,7 +177,7 @@ preload `_root`, 37 preload `_global`, 12 preload `super`; none preloads `argume
 (align, margins, indent, leading), variable name and initial text (`is_html()`); `DefineFont3` gives glyph outlines, code table and layout. Rendering these (tessellation, glyph atlas, text layout and
 the HTML subset of the text fields) is not part of this task **[?]**.
 
-### 2.6 `FSCommand`: the movies call the game
+### 2.6 `FSCommand`: the movies call the game, and the sound project they name is not installed
 
 **[obs]** All 390 `GetURL` actions are `FSCommand:<name>` calls, 46 distinct names in 78 movies: `PlaySound` 180, `TransOutFinished` 48, `TransInFinished` 46, `PB_ButtonText` 16, `PB_BarOn` 15,
 `TransitionOutFinished` 13, `TransitionInFinished` 11, `ShowPromptBar` 6, `NextTip`, `Intro_Done`, `Credits_*`, `CreateSave_*`, `SignIn_*`, `Overlay_2D_AllowPausing*` and a few `QA_*` debug hooks. This answers part of
@@ -187,7 +188,9 @@ chapter 10 §2.1: the movies do call out, and the `FSCommand:` string of the exe
 `Menu/Menu` and `Collision/CollisionEffects` are two of the 8 projects the code loads and the install lacks (chapter 9 §7.2); only the *group/event* tails `Menu/Misc1` and `Menu/Unlock_generic` exist in
 `FrontEndMenu`. The UI sounds are therefore driven by the (absent) `Menu` project, not by the one on disk **[inf]**.
 
-### 2.7 Bink 1 videos (`bink`, `bink_video`) **[obs]**
+### 2.7 Bink 1 videos (`bink`, `bink_video`): byte-exact against FFmpeg on all 94 files **[obs]**
+
+**[ctx]** Bink is RAD Game Tools' video codec, a common choice for game cutscenes of the period; the 94 files here are one variant, signature `BIKi` (below).
 
 The 94 `.bik` files of `data/movies` (docs/47 section 5.4) are one variant: signature `BIKi`, video flags 0, 256 x 256 to 1280 x 720, 29.97 or 30 fps, 0 to 7 audio tracks. `binkw32.dll` is not used or run: the container is read from the files and the video decoder is written from the public description of the format.
 
@@ -216,3 +219,16 @@ The 94 `.bik` files of `data/movies` (docs/47 section 5.4) are one variant: sign
 - `specs/checks/check_bink.py` (Bink: 94 files, the exe imports, the decoder against FFmpeg on all of them, wasm32, no `unsafe`; about 2.5 minutes) and `tests/bink_real.rs`.
 - **Gap**: `specs/run.sh` runs the Python checks (this one included) but not the cargo tests of these two crates; run `cargo test -p ss-audio-formats -p ss-gfx-formats` from `ss/`.
 - The `.fev` complex-event tails, the 64-byte records, `DefineMorphShape` bodies, sound-tag bodies and the per-type engine-state files are the open parsing work (§1.3, §1.4, §2.1).
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Which codec carries the 422 samples? | MPEG audio Layer II, all of them; no PCM, IMA ADPCM or XMA in the shipped banks | **[obs]** |
+| Can an off-the-shelf decoder play them? | not the one tried: 51 of 306 MPEG-1 stereo samples use bitrates the standard forbids; the crate has its own decoder, within 1 LSB of ffmpeg | **[obs]** |
+| Are the `.fev` event boundaries right? | yes, the record count and the sound-definition table agree with `4 + 64 N` in all 7 files | **[obs]** |
+| How do the menus talk to the game? | only through `GetURL` `FSCommand:` calls: 390 actions, 46 names, 78 movies | **[obs]** |
+| What does an AS1/2 VM have to implement? | 49 opcodes plus `End`; no `Try`, `With`, `Throw`, no clip or button actions | **[obs]** |
+| Can Bink videos be decoded without `binkw32.dll`? | yes: output equals FFmpeg's byte for byte on all 94 files | **[obs]** |
+
+**What is not known yet.** The numbers inside the layers, parameters and envelopes of the 41 complex `.fev` events; the 64-byte records between groups and sound definitions; whether the original compares the `FMod_Lowpass` / `Fmod_Lowpass` tags case-sensitively; where the `.tga` replacement bitmaps live in the archives; where the `FSCommand:` handler sits in the executable; rendering of shapes, glyphs and HTML text; Bink audio, alpha planes and revisions `b`, `f`, `g`.

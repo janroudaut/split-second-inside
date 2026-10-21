@@ -15,6 +15,18 @@ Template:
 
 > **Dig: short title.** Measured fact *[obs]* with its value. One sentence of context *[ctx]*. Pointer to the proof.
 
+## Rule for the numbered working notes (decided 2026-10-19)
+
+The rule above governs the **review**. The numbered notes (`docs/01` to `docs/50`) follow a different one: the period and the constraints
+are **part of the analysis**, in the thread.
+- Open with the question or the constraint, not with an inventory. Say what the limits were (no source, protected binary, 2008-2010 tools and
+  hardware) and what they forced.
+- A period or constraint argument is always built on a **measured fact** **[obs]** and the context is a separate, tagged sentence
+  **[ctx]** (**[ctx?]** when unsure). Measurement and context never share a sentence without their tags.
+- Interpretation that goes beyond the measurement is **[inf]**; say what is **not known yet** at the end of each note.
+- Same limits as above: no nostalgia, no value judgement on the choices of the time, every measured fact has a check or a source.
+- **Write for the diagonal reader** (decided 2026-10-20): technical documentation is skimmed, not read. One idea per bullet with a 1 to 3 word bold lead-in; a paragraph only for a line of reasoning; a table for parallel facts (address / role / value); the result and its tag first, the detail below it. A reader who stops at the bold words must not leave with a wrong summary.
+
 ## Measured datable facts **[obs]**
 
 | Id | Fact | Value | Proof |
@@ -44,7 +56,7 @@ timeline
     2010-03-19 : binkw32.dll, paul.dll
     2010-04-02 : fmodex.dll, fmod_event.dll
     2010-04-27 : lang.ini
-    2010-04-30 : build unit compiled at 18:18
+    2010-04-30 : build unit compiled at 18h18
     2010-05-04 : resident.ark
     2010-05-05 : linked executable
     2010-05-19 : SplitSecond.exe (final file), rld.dll

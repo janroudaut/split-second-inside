@@ -1,5 +1,7 @@
 # The cameras of Split/Second
 
+> An animated, interactive version of this material: <a href="../extras/cameras.html" target="_self">how the game films destruction</a> (movements, the director's grammar, staging, style guide).
+
 Status of claims: `[obs]` measured by a check (`specs/checks/check_camera_dataset.py` for the data, `specs/checks/check_camera_classes.py` for the classes of the executable), `[inf]` deduced, `[?]` unknown.
 
 ## Two layers

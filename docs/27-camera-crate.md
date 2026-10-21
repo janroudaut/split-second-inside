@@ -1,4 +1,10 @@
-# 27 — The `ss-camera` crate
+# 27 — The `ss-camera` crate: a camera is a stack of small behaviors, and most of their maths can be read
+
+**The question.** The game's cameras are not one function but a data-driven system: a base camera, a stack of *behaviors* (roll, dolly, shake, noise, spline rail, spring, look-at...), blenders between cameras, *modes* and *styles* chosen by a director, and `.params` text that fills it all. Phase 1 had only matched the parameter signatures to classes. **How much of the maths can be read from the update and setter functions of a protected, symbol-less executable, and how much can be checked against it?** The answer below is a table of 16 behaviors and 3 blenders with their addresses, plus replayed spline, base-camera and chase-camera code.
+
+**[ctx]** Late-2000s console games had to serve both 4:3 standard-definition and 16:9 high-definition televisions. **[obs]** The camera object stores two field-of-view values, a 16:9 one and a 4:3 one, blended together, and the 4:3 value is never read (section 2). The same data-driven camera system is the one the takedown replays use ([13](13-in-house-physics-layer.md) section 7, [27c](27c-chase-camera-events.md)).
+
+> Provenance: written by Claude under human direction. Tags below. Related notes: [27b](27b-bonnet-bumper-cameras.md) and [27c](27c-chase-camera-events.md) extend the chase camera of section 8.
 
 Pure math and data model of the camera system (`ss/ss-camera`): camera state, the Tripod behaviors whose update function was
 read from the executable, the blenders, the `Cameras` modes and styles, and the CameraDirector plan grammar. No I/O: the
@@ -9,7 +15,7 @@ update and setter functions.
 Marks: **[obs]** measured by [`specs/checks/check_camera_crate.py`](../specs/checks/check_camera_crate.py) (bytes, vtable slots,
 setter offsets, constants) or by a Rust test on the extracted data; **[inf]** deduced from decompiled code; **[?]** unread.
 
-## 1. Layout
+## 1. Layout: one file per concern, generated parameter structs
 
 | File | Content |
 |---|---|
@@ -26,7 +32,7 @@ The generator is `tools/cameras/gen_params.py` (`--check` compares with the comm
 2,791 sections when the class has data and inferred from the name otherwise ([inf]: 38 classes have no section). Defaults are zero,
 not the executable's constructor values [?].
 
-## 2. Camera state
+## 2. Camera state: one object that every behavior reads and writes
 
 [obs] The camera object read and written by the behaviors (`param_2` of every update):
 
@@ -43,7 +49,7 @@ not the executable's constructor values [?].
 `Camera::rotate_about` and `math::rotate` reproduce this. FoV is the vertical angle at 16:9 (decision C4); fitting other
 viewports is the renderer's job.
 
-## 3. Behaviors read from the executable
+## 3. Sixteen behaviors read from the executable, each with its update function
 
 Every row: update function (vtable slot 2 of the `*Behavior` class), then the maths. Parameter offsets in the data object are
 [obs] (setters read by the check). `t` is the behavior's own clock, `dt` the frame step.
@@ -90,7 +96,7 @@ piecewise-linear table on `[0, AbscissaMax]`, clamped at both ends, multiplied b
 rail (`PositionAlongSpline`), the time warp (`GameVsCameraTime`) and the interpolation curves of the human/variable
 behaviors (not implemented).
 
-## 4. Blenders
+## 4. Three blenders: linear, eased and orbital
 
 [obs] `CameraBlender` (`0xa73c80`): `lerp` position, shortest-arc slerp of the orientation quaternions (`0x579a40`, `0x579f70`,
 normalised), `lerp` of FoV16:9, FoV4:3 and the two unknown floats. `NonLinearBlender` (`0xb2d260`): the same with the factor
@@ -101,7 +107,7 @@ camera orientation is the slerp of the two cameras' own orientations. [inf] Posi
 slot read by the decompiled code is lost). No Bezier option exists in the blenders: `UseBezierCurve` belongs to
 `cRandomMoveToOffsetBehaviorData` (not implemented).
 
-## 5. Modes, styles and the director
+## 5. Eleven modes, fourteen styles and a director grammar
 
 `layers::Mode` lists the 11 `cCameraMode` classes and `layers::Style` the 14 `cCameraStyle` classes (RTTI names). [obs] The
 player mode returns mode id 5 (takedown) when a camera-selection marker fires ([`review/07-powerplays-and-rewind.md`](review/07-powerplays-and-rewind.md)).
@@ -115,7 +121,7 @@ stay named strings.
 as `settings`. [inf] a secondary style is chosen when a uniform roll falls under `Chance Of Using Secondary Camera` (it is 0
 everywhere in the shipped data).
 
-## 6. Not done (documented TODO)
+## 6. Not done (documented TODO) and what is not known yet
 
 | Item | Question |
 |---|---|
@@ -128,20 +134,20 @@ everywhere in the shipped data).
 | Director | combination of cut criteria, distance cut direction, slow-motion factor and the exact meaning of `Time To Slow Motion Start/End` |
 | `Shake` vs `RandomZoom` | identical parameter signature; the crate exposes both, the caller picks by class |
 
-## 8. The chase camera (`ss_camera::chase`)
+## 8. The chase camera is ported bit for bit on six scenarios and two parameter sets (`ss_camera::chase`)
 
 **[obs]** The race camera is `cChaseCamera` (vtable `0xc5ae50`, update = slot 5 `0xa89240`, reset `0xa87ad0`), parametrised by `cChaseCameraData` (vtable `0xc5ae04`, registrar `0xa824b0`, 263 settings in `analysis/chase-camera-registry.tsv`, struct in `chase_params.rs` generated by `tools/cameras/gen_chase.py`). Its data are **not absent**: they are the `resident.ark` entries `vehicles/cameras/chasecameras/<name>.params` (named in `ark-names.tsv` by the P11 rules, `docs/03`) (hash `h*31+c` of the lowercase path), one per `ChaseCamFile` of `vehicledatabase.xml` (9 files: MuscleChase, MuscleChaseLowEnd, SupercarChase, SupercarChaseLowEnd, SupercarHighChase, TruckChase, Truck_02Chase, Unique_01Chase and Unique_04Chase). The sandbox car Musclecar_12 uses MuscleChaseLowEnd: BasicPosition Distance -7.625, Height 0.992, FocalPoint ahead 2.117, vertical field of view 40.2 deg at rest rising to 75 deg with speed (SpeedToFOVCurve x FOVScale), not the inferred 55 deg / 6 m / 2.2 m.
 
 **[obs]** Ported: course following, yaw and free-look-yaw springs, world-up quaternion, speed and elevation offsets, roll, FoV curve, speed shake, landing and bump springs, activation snap. State words match the original bit for bit on 6 scenarios x 2 parameter sets (`specs/data/chase-golden-*.tsv`, produced by running the original code on `tools/vehicle/emu.py`; oracle in `tools/cameras/chase_oracle.py`, path-following symbolic lifter `chase_lift.py`/`chase_ssa.py`/`chase_codegen.py`); camera output within 3e-5. Quirks kept: look-yaw and roll fractions use `max(1, rate*dt)`; trigonometry in f64 rounded to f32 (x87 24-bit precision control).
 
-**Not ported** (idle without the event): interest point, bump / collision / powerplay / nemesis shakes, free-look stick, camera collision (Havok query `0xa87b90`, hooked as no-op in the oracle), split-screen, degenerate up-vector fallback. Subject fields `+0xe38`/`+0xe58` race-table values and nemesis fields are left at defaults **[?]**.
+**Not ported in this pass** (idle without the event; all of it, except the push by other cars, is ported and replayed in [27c](27c-chase-camera-events.md)): interest point, bump / collision / powerplay / nemesis shakes, free-look stick, camera collision (Havok query `0xa87b90`, hooked as no-op in the oracle), split-screen, degenerate up-vector fallback. Subject fields `+0xe38`/`+0xe58` race-table values and nemesis fields are left at defaults **[?]**.
 
 ## 7. Checks and tests
 
 - `specs/checks/check_camera_crate.py`: generated file equals the generator output and `camera-classes.tsv`; 16 update slots and 3 blend slots at the cited addresses; 20 setters (parameter-to-offset mapping); hash multipliers, `2^-30`, `60/0.01/100/20/40`, `0.75`, the 0.2 floor, `0.575`; forbid(unsafe), no I/O, `cargo test`, wasm32 check. When the shared workspace does not load (another crate unfinished), it runs cargo in an isolated one-member workspace.
 - `ss/ss-camera/tests/camera.rs`: 22 tests with analytic expectations (roll quarter turn, dolly, ramp mid-point, near floor, drift cap, time-warp total, rail fractions, spring convergence, noise layer composition, quaternion round trip, blend ends, director grammar, CrashMode figures).
 
-## 9. Scripted cameras and the race sequences
+## 9. Scripted cameras and the race sequences are replayed against the executable
 
 Marks as above. **Replayed** means: the original function ran on the interpreter (`tools/vehicle/emu.py`, oracle `tools/cameras/seq_oracle.py`, vectors `specs/data/seq-golden-*.tsv` made by `tools/cameras/seq_golden.py` from seeded synthetic inputs, so no game text is stored) and `ss-camera/tests/seq_golden.rs` compares the Rust output; [`specs/checks/check_seq_camera.py`](../specs/checks/check_seq_camera.py) regenerates the vectors, checks the addresses, the setter offsets and the data.
 
@@ -187,7 +193,7 @@ A level's cameras are `<Camera Type=.. Data="<n>.params" FriendlyName=..>` nodes
 
 ### 9.4 The race start on the original (observed from outside)
 
-Captured by walking the original to a Saison race on airport_test_03 and taking screenshots (`tools/ref`, measured numbers in `tools/ref/measurements.tsv`): after the logo flash the picture is **letterboxed (bars 12.75 percent of the height each)** and cuts through close, low, wide shots of the player's car on the grid (a long-lens side shot, a wide wheel/bumper shot, a wide rear three-quarter shot), then blends into the chase view and the bars go away at about 4.5 s: this is `startline_p` of the resident set that matches (`FarLookat1`, `BumperShot1`, `RearShot1`, then no camera, 5.0 s). The car then rolls to the start plate and **waits about 49 s with the HUD up and the gantry lights at red crosses** before leaving (the walk sent no key); the 3-2-1 of the port's countdown is not what the original shows in that state **[?]**.
+Captured by walking the original to a Saison race on airport_test_03 and taking screenshots (`tools/ref`, measured numbers in `tools/ref/measurements.tsv`): after the logo flash the picture is **letterboxed (bars 12.75 percent of the height each)** and cuts through close, low, wide shots of the player's car on the grid (a long-lens side shot, a wide wheel/bumper shot, a wide rear three-quarter shot), then blends into the chase view and the bars go away at about 4.5 s: this is `startline_p` of the resident set that matches (`FarLookat1`, `BumperShot1`, `RearShot1`, then no camera, 5.0 s). The car then rolls to the start plate and **waits about 49 s with the HUD up and the gantry lights at red crosses** before leaving (the walk sent no key); the 3-2-1 of the port's countdown is not what the original shows in that state **[?]**. *Corrected by [38](38-reference-captures.md) section 6: the original has no countdown (a rolling start inside the 5.0 s sequence), the letterbox ends 5.05 s after the last Enter, and the 49 s wait was not reproduced.*
 
 Port (`--intro`, race mode): `Options.intro` plays `startline_p` for its 5.0 s (`Race::pre` = 300 ticks, controls locked, countdown after), the `ORIGINAL_SET` of resident entries picked by content (rear shot 49 degrees, bumper 71, far 24, spline of the 3-file class; chosen because the renders agree with the captured shots: low rear three-quarter view with the wing at the right), subject 0 = the player's car, the letterbox drawn by `ss_sandbox::letterbox` in the offscreen and window paths, the chase camera cut in when the sequence ends (it was running underneath and is the blend target). Rendered with `ss-native --level airport_test_03 --slot 1 --intro --png 330 --every 15`.
 
@@ -195,7 +201,7 @@ Port (`--intro`, race mode): `Options.intro` plays `startline_p` for its 5.0 s (
 
 `scratchpad/ref/d6.png` and `e0.png` (docs/40 section 13) were described as a grid camera higher and wider than the chase camera. Findings: **[obs]** the capture shows the player camera at rest after the car rolled in (same framing as 20 later frames); **[obs]** no data of a grid camera exists (no `StartGrid` camera, no `PreRace` camera in any camera file; `Start Grid` is only a post-processing state). What differs from the port is not a different camera: **[obs]** the car of d6 stands on the yellow start plate at the line, in front of the grid (the cars roll in, section 9.4), which is not a grid slot, and airport_test_03 has a single subtrack (`A`, the only entities file), so no slot of the port reproduces the picture. By eye on 960-pixel reductions against the port's chase camera at slot 1 (same gantry, plane and sign in view): the car is about 1.2 times wider and 1.25 times taller, the gantry 1.35 times wider (the car is nearer to it), the horizon at 0.42 of the height against 0.40 and the car's roof lower under it (the camera looks down on the car by about 4 degrees more). The chase files give at most 1.03 times at rest (`SupercarChase`), so the surplus is the car model (a different, larger car than Musclecar_12) and possibly the window fit: decision C4 (width fixed for 16:9, **[obs]** in the view path `0x50aaf0`) leaves a 16:10 window with a taller view than a vertical angle taken literally would, while a 16:9 picture scaled to fill the 16:10 window by cropping would enlarge everything by 1.11 uniformly **[?]**; capturing the same car on the plate settles it. The sandbox keeps the chase camera at the grid.
 
-## 10. The takedown director (`takedown.rs`)
+## 10. The takedown director picks a sequence by CRC-32 of its name (`takedown.rs`)
 
 **[obs]** (structure of the code, docs/review/07 section 5): the player camera mode (`0xab3c40`) returns mode 5 when `0xab2c60` found an active type-4 marker and the trigger flag is up; the sequence comes from a sorted `(crc, entry)` table by CRC-32 of its name (seed all ones, no final inversion, the standard table at `0xbc53d8`: `crc32("123456789") = !0xcbf43926` in the test), first `%s%d` when the count is above one, then the bare name **[inf: a variant per number of wrecked cars]**; `0xab2a20` caps the replay at `min(3.0 s, (350 - age) * dt)`. The library plays the takedown scenarios with the time cut only: 333 active shots of the 108 scenarios, **204 select a camera by name and play now**, the style classes (`Powerplay Detonation` 53, `Scrolling` 2, `Closest Trackside` 1, `Tumble Cam` 7) pick among cameras by geometry **[?]**. On the airport library 99 scenarios load, 28 start with a camera that builds. The rewind frames of a shot are `ss-rewind::rule`; the hand-back timers `ss-rewind::handback`. The loop of `0xab3c40` over candidate cars (`0xab1700`) is still **[?]**.
 
@@ -210,3 +216,16 @@ Details and golden figures: [`27b-bonnet-bumper-cameras.md`](27b-bonnet-bumper-c
 - **[obs]** The player's camera list is `[chase, bumper, bonnet]` (cameraManager `+0x5a0/+0x5a4/+0x5a8`, built by `0xa97c20`), each file named by the car's `ChaseCamFile`, `BumperCamFile`, `BonnetCamFile` in `vehicledatabase.xml` (fallbacks `DefaultBumper`, `DefaultBonnet`, `MuscleChase`). There is **no "far chase" mode**: the chase variants are the 9 `ChaseCamFile`s chosen per car (MuscleChaseLowEnd 32 cars, MuscleChase 6, SupercarChase 10, SupercarChaseLowEnd 9, SupercarHighChase 2, TruckChase 8, Truck_02Chase 3, Unique_01Chase 5, Unique_04Chase 5).
 - **[obs]** The button handler of the director update (`0xa99d70`, rising edge of input byte `+0x35`, latch `+0x635`) toggles **chase and bumper only**; the bonnet camera is reached through the static `[0xd9a2b8]` = tweak `CameraDirector/Default Player Cam` (0 cycled, 1 bumper, 2 bonnet; `ss_camera::camera_set::select`), whose writer is **[?]**. The physical binding of the button is **[?]**: the sandbox uses the right bumper and the key C.
 - **[inf]** Only the active camera runs; switching restarts the new camera from the car (a cut). The sandbox does the same (`Chase::set_kind`, `--camera chase|bumper|bonnet`, `Session::camera_button`).
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Can the behaviors be read from the executable? | yes: 16 update slots and 3 blend slots at cited addresses, 20 setters | [obs] (`check_camera_crate.py`) |
+| Does the chase camera match the original? | state words bit for bit on 6 scenarios x 2 parameter sets; camera output within 3e-5 | [obs] |
+| Are the spline and base-camera maths right? | replayed against the interpreter: position `8e-6`, rotation `6e-7` | [obs] |
+| What does a race start look like on the original? | letterboxed (bars 12.75 percent each), `startline_p` of the matching set, chase view at about 4.5 s | [obs] |
+| Is there a grid camera? | no: the captures show the player camera, the car on the start plate | [obs] |
+| How is a takedown sequence chosen? | by CRC-32 of its name in a sorted table, `0xab3c40` -> `0xab2c60` | [obs] structure, [inf] variant per wrecked car |
+
+**What is not known yet.** Section 6 and the end of section 8 list it: the `ShakeV2` oscillator, the stack order and load order (`cCameraDataManager`), the default parameter values, the exact director combination of cut criteria and slow motion, the `Orbit*`, `Human*` and `AutoZoom` base cameras, the camera sets chosen per game mode and level (folder names are not recoverable by hash), the camera push by other cars' bodies in the chase camera (27c section 7), and the loop of `0xab3c40` over candidate cars.

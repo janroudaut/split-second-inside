@@ -1,8 +1,10 @@
-# 50 — Data viewer
+# 50 — Data viewer: looking at 37,113 entries without a single name table to trust
+
+**The question.** After the format work of [02](02-ark-format.md) to [17](17-irds-r0108-formats.md), the knowledge sits in parsers and checks. What do you need to see those 42 archives, 5,501 of whose entries have no name, as a person would: bytes, decoded fields, pictures, models, sound, video, links between entries? And how do you do it without writing to the install, without a network, and without inventing a name? The answer is a local viewer that reuses every decoder already written and adds none of its own guesses.
 
 `tools/viewer/` is a local web viewer for the binary data of the original game. It reads the `.ark` archives and the loose files of the install, and shows each entry as bytes, as decoded header fields and, when the format is known, as a picture, a model, a sound, a video or a map. Everything is read-only and bound to `127.0.0.1`.
 
-> Provenance: written by Claude (an AI assistant) under human direction. Tags: **[obs]** measured by `specs/checks/check_viewer.py`, **[inf]** inferred, **[?]** unknown.
+> Provenance: written by Claude (an AI assistant) under human direction. Tags: **[obs]** measured by `specs/checks/check_viewer.py`, **[inf]** inferred, **[?]** unknown, **[ctx]** general historical knowledge, never measured here. The formats shown are described in [02](02-ark-format.md), [04](04-resource-contents.md), [16](16-havok-packfiles.md) and [17](17-irds-r0108-formats.md).
 
 ## 1. Use
 
@@ -15,7 +17,7 @@ The first start sniffs the first bytes of every entry (about 10 s for 37,113 ent
 
 ![textures](viewer/textures.png)
 
-## 2. What is reused
+## 2. What is reused: every decoder already written, one new reader
 
 ```mermaid
 flowchart LR
@@ -44,7 +46,9 @@ flowchart LR
 
 `analysis/analysis.sqlite` is not read: it describes the executable, not the archives.
 
-## 3. Interface
+**[ctx]** DXT1 to DXT5 are the block-compressed texture formats of Direct3D 9 hardware, which is why a browser viewer has to decode them in software; the video player plays Bink 1 (Rad Game Tools' codec) frames decoded by the Rust crate, since no browser plays them natively.
+
+## 3. Interface: a tree, a map and three tabs, with the state in the URL
 
 - **Tree**: one root per archive (42), plus the install files that are not archives and the player's save folder. Directories come from the resolved paths; entries without a name sit under `_unnamed`, labelled by hash. Each row shows the sniffed type; the archive rows show size and entry count.
 - **Search**: name or hash substring, type, anonymous only, name grade (A exe string or rule, B derived, C template, L legacy table, T archive name table), one archive or all. The result list replaces the tree and supports the same navigation keys.
@@ -89,9 +93,24 @@ flowchart LR
 
 ![narrow screen](viewer/mobile.png)
 
-## 4. Anonymous entries
+## 4. Anonymous entries: 5,501 without a name, and the viewer proposes none
 
-The index sniffs 37,113 entries **[obs]**. Types are decided from the first bytes (`IRDS`, `RDHS`, `CXF`, `SXET`, `GFX`, `FSB4`, `FEV1`, Havok `57e0e057`, `r0108`, Bink, XML, text); three have no magic and are recognised by layout: `streamtex` (`u32 size` then `DDS `), `lip` (the six record sizes `0x50 0x100 0x34 0x30 8 0x10`) and `tonic` (version 8 and a `.tonic` name). An anonymous entry gets its type, the entries with the same hash in other archives, its neighbours in table order and a hint per type (model streams, tweak dumps, XML root element). 5,501 entries have no name **[obs]**; the clues narrow the guess, they do not give a name.
+The index sniffs 37,113 entries **[obs]** and decides each type from its first bytes.
+
+- **By magic:** `IRDS`, `RDHS`, `CXF`, `SXET`, `GFX`, `FSB4`, `FEV1`, Havok `57e0e057`, `r0108`, Bink, XML, text.
+- **By layout, for the three types that have no magic:**
+  - `streamtex`: a `u32` size, then `DDS `;
+  - `lip`: the six record sizes `0x50 0x100 0x34 0x30 8 0x10`;
+  - `tonic`: version 8 and a `.tonic` name.
+
+An anonymous entry shows, in this order:
+
+1. its type;
+2. the entries with the same hash in other archives;
+3. its neighbours in table order;
+4. a hint per type (model streams, tweak dumps, the XML root element).
+
+5,501 entries have no name **[obs]**; the clues narrow the guess, they do not give a name.
 
 ## 5. Safety **[obs]**
 
@@ -104,13 +123,21 @@ The index sniffs 37,113 entries **[obs]**. Types are decided from the first byte
 
 - Decoding an entry that is large and compressed goes through `ssark-cat` and is held in an in-memory cache of 256 MB; loose files over 64 MB are served by ranges only (the hex view and the video work, the whole-file download does not).
 - The Bink player decodes the first 120 frames and offers 120 more per click; one 1280 x 720 frame is 1.3 MB of YUV, so the cache under `out/viewer/yuv/` grows with it. The audio tracks are listed and played (WebAudio, WAV decoded by `movie_render`, docs/42 section 10).
-- Models: variant B of `r0108` (961 files) is refused with an explanation, because the reference parser draws variant A only (docs/17); only positions are drawn, with flat shading from the triangle normals, no materials or textures.
+- Models: variant A and variant B of `r0108` are drawn; only positions are drawn, with flat shading from the triangle normals, no materials or textures. Variant B (float16 vertices, 965 models in the viewer index; [docs/17](17-irds-r0108-formats.md)) is read through its prefix and drawn **part by part, only when at least 90% of the part's vertices lie inside its node box** **[obs]** (`check_r0108_variant_b_preview.py`): 4,379 of its 6,066 parts pass, all 3,233 of the powerplay archives and 1,146 of `resident.ark`. The 1,687 parts of `resident.ark` that do not pass are not drawn (their positions are probably in bone space **[inf]**) and the viewer says how many were left out; 19 models have no part that passes and show a message instead, so 946 of the 965 models draw (docs/17 section 5.5).
 - Textures: DXT2 is decoded as DXT3, DXT4 as DXT5, with no un-premultiplying; cube maps show one face at a time; other FourCCs are reported.
 - Size map: the largest archive is `resident.ark` (6,851 entries); blocks under 0.4 px are not drawn and blocks narrower than 46 px carry no label; entries of size 0 (23 in `resident.ark`) are not drawn in the treemap. Overlapping entries (12 in `resident.ark`) share bytes in the linear map and the hover returns one of them. Only archives have a map (install and save files have no offsets). Verified in headless Chromium through the DevTools protocol (hover tooltip, folder drill, leaf click, back button, linear hover and click) and by screenshots.
 - The hint list for anonymous entries is heuristic; no name is proposed.
 - Verified in headless Chromium (desktop, 390 px, light and dark) and by the check; the audio is verified by the WAV bytes, not played.
 
-## 8. Cross-references
+## 7. Check: one script asserts the bind, the counts and that the install did not change
+
+`specs/checks/check_viewer.py` starts the server on a free port and stops it afterwards. It verifies the loopback-only bind, the per-archive type counts and pages (`/api/types`, `/api/typelist`), the refused `Host` and traversal requests, the absence of network references, the index against `ssark list` and the independent LZSS decoder of `specs/checks/common.py`, hex pages as slices, names and filters, the SXET image offsets, the FSB (105 sounds, WAV length) and Tonic responses, a model (7 parts, 1,085 vertices, 1,092 triangles), a lane file (192 nodes, 198 links, 17 sections), a Bink video (1280 x 720, 530 frames, 1,382,400 bytes per frame), the size-map rows against `/api/entry` (offset, sizes, hash, name, type) and the 404 of unknown archives, the masked save tree, the reference graph (resolved / total of every relation against docs/17, the name-hash rules recomputed from `/api/map`, an IRDS against `irds.py` and `rdhs.py`, the stream name rule, FEV <-> FSB, cited paths), the glob, regex, invalid-pattern and refused-pattern answers, the typed fields and the SXET record groups, and that the install is unchanged.
+
+![sidebar follows the map](viewer/map-sidebar-sync.png)
+
+![text preview filling the panel, dark, 1024 px](viewer/text-fill-dark.png)
+
+## 8. Cross-references: every link is a rule that a check recomputes
 
 `tools/viewer/refs.py` builds one in-memory graph of links between entries at start (about 45 s the first time, then loaded from `out/viewer/refs-v1.json`, which is keyed on the size and mtime of every archive). It reuses the decoders of `tools/formats/` (`irds`, `rdhs`, `cxf`, `r0108`) and the name table; nothing is guessed. `/api/refs?ark&i` returns the outgoing and incoming links of an entry as `{ark, i, name, hash, kind, rel, label, n, via}` (at most 300 per direction, with the true total), plus the entries sharing its table hash; `/api/refsum` returns the per-relation counts; `/api/hash?h` lists the entries with a hash. Every link is a real `<a href="#ark=…&i=…">`: copyable, middle-click and "open in a new tab" work, and the sidebar rows are anchors too. The **Refs** tab (key `4`, with the link count) lists the links grouped by relation with a coloured type badge; every preview ends with a short "Linked entries" strip; the Info tab links hash-valued fields to the entry with that hash; the home page shows the coverage table.
 
@@ -138,7 +165,7 @@ The text relation resolves 17.6% of the path-like strings: the others name files
 
 ![home page with the coverage table and types as roots](viewer/type-root-coverage.png)
 
-## 9. Search and filter syntax
+## 9. Search and filter syntax: text, glob or regular expression
 
 The search field and the size-map filter accept the same three forms: plain text (case-insensitive substring of the name or the hash, the default), a **glob** when the text holds `*` or `?` (whole match, case-insensitive, on the full path or on the hash: `audio/tonic/*.tonic2`, `0725951*`), and a **regular expression** between slashes (`/muscle_1[0-4]\.tonic2$/` is case-insensitive; `/…/c` is case-sensitive). The server compiles with `re`, answers 400 with a message for an invalid pattern (shown under the field, the field turns red) and refuses patterns of more than 120 characters or with a quantified group that contains a quantifier (`(a+)+`), the usual cause of unbounded backtracking; `re` has no timeout, so this heuristic and the short length of names (a few hundred characters) are the bounds, and a search is cut after 20 s. Result highlighting follows the syntax. The map evaluates the same syntax in JavaScript on name, hash and type, with a `try/catch` around `new RegExp`.
 
@@ -146,7 +173,7 @@ The search field and the size-map filter accept the same three forms: plain text
 
 ![invalid pattern](viewer/search-invalid.png)
 
-## 10. Typed fields, hex labels and groups
+## 10. Typed fields, hex labels and groups: nothing is guessed from a value
 
 Every decoded header field carries a type declared by its decoder (`u32`, `u16`, `u8`, `f32`, `magic4`, `offset`, `size`, `flags`, `hash`, `str`); nothing is guessed from the value. The Info table shows one `Value` column: the form of the type first (`'IRDS'`, `0x00080001`, `128.3 KB`), then grey secondary forms (hex with the width of the field, decimal, binary for flags, the 32-bit pattern of an `f32`), each a copy button. An `offset` field would link to the hex view at that offset (no decoded field is a pointer yet). In the hex view the decoded fields are annotated in a margin (section 12). **Groups** exist only where the decoder walks repeated records: the 0x40-byte texture records of an SXET. Their bytes alternate two underline tints with a rule at the start of each record, the title (`texture record 3 of 5`) is the first label of the record in the margin and `n` / `p` step through the records. Tables share one helper (`V.table`): a sticky header inside the scrolling container, numeric columns right-aligned with their header, tabular figures, columns shrunk to their content except the main one; the Info label grid is aligned on the baseline.
 
@@ -158,11 +185,11 @@ Every decoded header field carries a type declared by its decoder (`u32`, `u16`,
 
 ![table with a sticky header, dark](viewer/audio-table-dark.png)
 
-## 11. Sidebar follows the map; tree shapes
+## 11. The sidebar follows the map; the tree changes shape with the selection
 
 A click on an archive, a folder or a type in the size map opens that node in the sidebar, marks it (`.here`, accent edge, `aria-current`) and scrolls it below the pinned headers; in the all-archives map the archives under the chosen folder are marked and the first scrolled into view. A click on an entry already revealed the entry. With `Group by type`: when no archive is open (home page, no `ark` in the hash), the roots are the **types** (badge, description, global count), each listing the archives that hold it (`/api/kindarks`) and then its entries, paged; as soon as an archive or entry is opened (tree, map or link) the roots become the archives with a type level, and the selection is revealed. Leaving the archive (home) returns to types. The tree therefore changes shape with the selection; the alternative (fixed shape) was rejected because the map and the links address archives. The state stays in the hash (`tree=type`).
 
-## 12. Hex view
+## 12. Hex view: fixed-height rows, a margin of decoded fields, a virtualised dump
 
 **Fixed-height rows.** The dump is not a table any more. Rows are absolutely positioned `div`s of exactly 20 px (`line-height` 20 px, `height` 20 px); nothing a row contains can change its height. Annotations live in a separate margin layer to the right of the ASCII column and are positioned in absolute coordinates, so they can never push a row. Measured headless **[obs]** with `getBoundingClientRect` on every rendered row: one distinct height, 20.0 px, for an SXET, a `.lip`, an IRDS, an r0108 model and a 31.8 MB SXET, at 1366x768, 1024x768 and 390x844, light and dark, after scrolling (the window never scrolls and never overflows horizontally in any of these). The bug that prompted the rewrite (rows with several labels taller than the others) came from the labels being stacked inside the table row.
 
@@ -210,10 +237,29 @@ The check asserts for a sample of every type that sections stay in the file, nev
 
 **Not done.** Side-by-side comparison of two entries (needs a second scroll-synchronised dump and an alignment rule; not attempted); a collapsible horizontal minimap; sections for Tonic, GFX, w57 and Bink (no decoder walks them); fields of the records of formats other than the `.lip` and the r0108 nodes; a server-side search route for entries over 48 MiB (the client scan reads them whole).
 
-## 7. Check
+## 13. The static copy: the same viewer without a server, in two sizes **[obs]**
 
-`specs/checks/check_viewer.py` starts the server on a free port and stops it afterwards. It verifies the loopback-only bind, the per-archive type counts and pages (`/api/types`, `/api/typelist`), the refused `Host` and traversal requests, the absence of network references, the index against `ssark list` and the independent LZSS decoder of `specs/checks/common.py`, hex pages as slices, names and filters, the SXET image offsets, the FSB (105 sounds, WAV length) and Tonic responses, a model (7 parts, 1,085 vertices, 1,092 triangles), a lane file (192 nodes, 198 links, 17 sections), a Bink video (1280 x 720, 530 frames, 1,382,400 bytes per frame), the size-map rows against `/api/entry` (offset, sizes, hash, name, type) and the 404 of unknown archives, the masked save tree, the reference graph (resolved / total of every relation against docs/17, the name-hash rules recomputed from `/api/map`, an IRDS against `irds.py` and `rdhs.py`, the stream name rule, FEV <-> FSB, cited paths), the glob, regex, invalid-pattern and refused-pattern answers, the typed fields and the SXET record groups, and that the install is unchanged.
+`tools/preview/export_viewer.py` runs the server-side code once over every entry and writes JSON and binary files that any static server with `Range` support can serve; `static-mode.js` answers the viewer's `/api/…` calls from them. Two copies exist, both private (nothing is public, the game data stays private). The reduced one is on a private preview reachable over a VPN only; the full one is built locally and its upload is pending:
 
-![sidebar follows the map](viewer/map-sidebar-sync.png)
+| | `--full` (`viewer-full/`) | reduced (`viewer/`) |
+|---|---|---|
+| Size | about 16 GB, 101,259 files | 1.3 GB |
+| Raw bytes | the whole decoded entry (9.66 GB over 37,286 entries: the 37,113 of the archives and the 173 install files); textures are read from the same file by range | text and small types whole, otherwise 4 to 64 KB |
+| Models | float32, every triangle | clustered to 3,000 triangles, 16-bit positions |
+| Sounds | every sound of a bank, full length | 3 s, mono, 24 per bank |
+| Video | complete `.bik`, frames 320 px wide, first 240 | 12 frames |
 
-![text preview filling the panel, dark, 1024 px](viewer/text-fill-dark.png)
+The size of the full copy was measured before it was built, on a sample of 10 entries per type (`--spike`): 17.0 GB, of which 2.8 GB were duplicate texture bytes, which the final copy avoids. The one reduction left, the video frames, carries a `degraded` chip that says which size and how many frames of the original are shown; the `Decode more` button of a video stays inert in the static copy.
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Does the viewer write to the install or reach the network? | no: bound to `127.0.0.1`, foreign `Host` gets 403, writes only under `out/viewer/`, CSP `self` only, the check compares every file under `data/` before and after | **[obs]** |
+| How many entries are indexed, how many unnamed? | 37,113 and 5,501 | **[obs]** |
+| How are the three magic-less types recognised? | by layout: `streamtex`, `lip` (record sizes `0x50 0x100 0x34 0x30 8 0x10`), `tonic` (version 8 and a `.tonic` name) | **[obs]** |
+| How much of each format is walked into sections? | `.lip`, FSB, IRDS, RDHS, CXF 100.0%, SXET 95.9%, r0108 99.5% (984 files, 781 with sections) | **[obs]** |
+| How many cross-references resolve? | between 17.6% (text paths, 8,875 / 50,420) and 100% (IRDS -> RDHS 43,079 / 43,079) | **[obs]** |
+| Does it propose names for anonymous entries? | no: type, same-hash entries, neighbours and a hint only | **[inf]** |
+
+**What is not known yet.** What the 5,501 unnamed entries are called; the coordinate space of the 1,687 `resident.ark` variant B parts that fall outside their node box (not drawn); side-by-side comparison of two entries; sections for Tonic, GFX, w57 and Bink; the references listed above as not implemented or not resolved (SXET to streamed `.bin` textures, FEV wave names to FSB samples, save items to game data, powerplay timelines to level `.stream` sectors).

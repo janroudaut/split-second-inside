@@ -293,7 +293,7 @@
     const secs = s => s.rate ? (s.length / s.rate) : null;
     const hasCodec = a.sounds.some(s => s.codec);
     a.sounds.forEach((s, k) => tbody.append(h("tr", { class: "click", tabindex: "0", "data-k": k, onclick: () => pick(k), onkeydown: e => { if (e.key === "Enter") pick(k); } },
-      h("td", { class: "num fit", text: s.id }), h("td", { text: s.name }), h("td", { class: "num fit", text: s.rate ? s.rate + " Hz" : "" }), h("td", { class: "num fit", text: s.channels || "" }),
+      h("td", { class: "num fit", text: s.id }), h("td", {}, h("button", { class: "pbtn", type: "button", title: "Play", "aria-label": "Play " + s.name, text: "\u25B6", onclick: e => { e.stopPropagation(); toggle(k); }, onkeydown: e => e.stopPropagation() }), s.name), h("td", { class: "num fit", text: s.rate ? s.rate + " Hz" : "" }), h("td", { class: "num fit", text: s.channels || "" }),
       h("td", { class: "num fit" + (hasCodec ? "" : " last"), text: secs(s) != null ? secs(s).toFixed(2) + " s" : "" }), hasCodec ? h("td", { class: "fit", text: s.codec || "" }) : null)));
     const heads = [["id", "num fit"], ["name", ""], ["rate", "num fit"], ["ch", "num fit"], ["length", "num fit"]].concat(hasCodec ? [["codec", "fit"]] : []);
     const tbl = h("table", { class: "t" }, h("thead", {}, h("tr", {}, heads.map(([x, c]) => h("th", { class: c, text: x })))), tbody);
@@ -308,8 +308,13 @@
       g.fillStyle = cssVar("--muted"); g.fillRect(0, H / 2, W, 1);
       if (pos != null) { g.fillStyle = cssVar("--text"); g.fillRect(Math.round(pos * W), 0, 2, H); }
     }
-    async function pick(k) {
-      cur = k;
+    const syncBtns = () => tbody.querySelectorAll("tr").forEach((r, j) => {
+      const b = r.querySelector(".pbtn"), on = j === cur && !audio.paused && !audio.ended;
+      b.textContent = on ? "\u23F8" : "\u25B6"; b.title = on ? "Pause" : "Play";
+    });
+    const toggle = k => { if (cur === k && audio.src) { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); } else pick(k, true); };
+    async function pick(k, play) {
+      cur = k; syncBtns();
       tbody.querySelectorAll("tr").forEach((r, j) => r.classList.toggle("sel", j === k));
       info.textContent = "Decoding…"; peaks = null; draw();
       try {
@@ -325,12 +330,14 @@
         peaks = pk;
         if (url) URL.revokeObjectURL(url);
         url = URL.createObjectURL(new Blob([buf], { type: "audio/wav" })); audio.src = url;
+        if (play) audio.play().catch(() => {});
         dl.href = url; dl.download = (a.sounds[k].name || "sound").replace(/[^\w.-]+/g, "_") + ".wav"; dl.hidden = false;
         let peak = 0; for (let x = 0; x < W * 2; x++) peak = Math.max(peak, Math.abs(pk[x]));
         info.textContent = `WAV: ${buf.byteLength.toLocaleString()} bytes, ${ch} channel${ch > 1 ? "s" : ""}, ${rate} Hz, ${(n / rate).toFixed(2)} s, peak ${peak.toFixed(2)} (decoded by the Rust crates, played here)`;
         draw(0);
       } catch (e) { info.textContent = ""; info.append(h("span", { class: "err", text: "Cannot decode this sound: " + e.message })); }
     }
+    ["play", "pause", "ended"].forEach(ev => audio.addEventListener(ev, syncBtns));
     let raf = 0;
     const tick = () => { if (audio.duration) draw(audio.currentTime / audio.duration); raf = requestAnimationFrame(tick); };
     audio.addEventListener("play", () => { cancelAnimationFrame(raf); tick(); }); audio.addEventListener("pause", () => { cancelAnimationFrame(raf); if (audio.duration) draw(audio.currentTime / audio.duration); });
@@ -351,13 +358,6 @@
     const slider = h("input", { type: "range", min: 0, max: N - 1, value: 0, "aria-label": "Frame", style: "flex:1;min-width:160px" });
     const label = h("span", { class: "muted", style: "min-width:150px" });
     const cache = new Map(); let f = 0, playing = false, t0 = 0, f0 = 0, raf = 0;
-    const chunk = async c => {
-      if (cache.has(c)) return cache.get(c);
-      const p = V.api("/api/frames", { ark: m.ark, i: m.i, start: c * CH, count: CH, max }, "buf").then(b => new Uint8Array(b)); cache.set(c, p);
-      if (cache.size > 12) cache.delete(cache.keys().next().value); return p;
-    };
-    async function show(n) {
-      n = Math.max(0, Math.min(N - 1, n)); f = n; slider.value = n;
     const T = v.tracks || [], sel = h("select", { "aria-label": "Audio track", disabled: T.length ? null : "" }, ...(T.length ? T : [null]).map((t, k) => h("option", { value: k }, t ? `track ${k} · id ${t.id} · ${t.stereo ? "stereo" : "mono"} · ${t.rate} Hz` : "no audio")));
     let ac = null, src = null, aT0 = 0; const bufs = new Map();
     const stopSound = () => { if (src) { try { src.stop(); } catch (e) { } src.disconnect(); src = null; } };
@@ -369,6 +369,13 @@
       await ac.resume(); stopSound(); src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
       src.start(0, from / v.fps); aT0 = ac.currentTime - from / v.fps; return true;
     }
+    const chunk = async c => {
+      if (cache.has(c)) return cache.get(c);
+      const p = V.api("/api/frames", { ark: m.ark, i: m.i, start: c * CH, count: CH, max }, "buf").then(b => new Uint8Array(b)); cache.set(c, p);
+      if (cache.size > 12) cache.delete(cache.keys().next().value); return p;
+    };
+    async function show(n) {
+      n = Math.max(0, Math.min(N - 1, n)); f = n; slider.value = n;
       const c = Math.floor(n / CH), d = await chunk(c); if (!V.alive(token) || f !== n) return;
       const o = (n - c * CH) * FS, Y = d.subarray(o, o + W * H), U = d.subarray(o + W * H, o + W * H + (W >> 1) * (H >> 1)), Vv = d.subarray(o + W * H + (W >> 1) * (H >> 1), o + FS), px = img.data, cw = W >> 1;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {

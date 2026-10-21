@@ -1,25 +1,24 @@
-# 22 — What is linked, what is used: middleware and dead code
+# 22 — What is linked, what is used: how much of the third-party code in `SplitSecond.exe` the game actually reaches
 
-How much of the third-party code in `SplitSecond.exe` (Havok, Scaleform, Quazal, zlib, the C runtime, and the DLLs the game
-imports) is **used** compared with what was **linked**. Backlog task T12. Every number below is locked by
-[`check_middleware_usage.py`](../specs/checks/check_middleware_usage.py) (see section 10) unless it is tagged otherwise; the older
-per-library checks (`check_havok_usage.py`, `check_audio.py`, `check_interface.py`, `check_network.py`) stay valid for their own
-questions. The narrative version is [review chapter 14](review/14-middleware.md); the map of the whole review is
-[chapter 1](review/01-overview.md).
+**The question.** A 2010 console-first game ships licensed middleware (Havok, Scaleform, Quazal, FMOD, Bink) and a static C runtime. For a port, the useful number is not how much of it is *linked* but how much the game *uses*: that is the scope to reimplement. With no source and a stripped executable, "used" has to be bounded from the code itself. This note applies **one reachability closure to every library**, so the percentages can be compared, and reports a range instead of a single figure. Backlog task T12.
+
+> Provenance: written by Claude under human direction. Every number below is locked by [`check_middleware_usage.py`](../specs/checks/check_middleware_usage.py) (see section 10) unless it is tagged otherwise; the older per-library checks (`check_havok_usage.py`, `check_audio.py`, `check_interface.py`, `check_network.py`) stay valid for their own questions. Tags: **[obs]** measured, **[inf]** inferred, **[?]** unknown, **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain). The narrative version is [review chapter 14](review/14-middleware.md); the map of the whole review is [chapter 1](review/01-overview.md).
+
+**[ctx]** Licensing a physics engine, a UI runtime, an audio engine, a video codec and a network stack, rather than writing them, was ordinary for a studio of this size and period. **[ctx?]** A static link pulls in code at the granularity of the object file or, when the library is built for it, of the function, so a linked library commonly carries code the program never calls. Both statements only frame the measurements; they do not predict them.
 
 > Result in one sentence: **nothing was linked wholesale and left unused**, but every statically linked library carries code that no chain
 > of references reaches. The share is large for Havok (25 to 30 % of its bytes are unreached even by the most generous bound, 11.9 % are
 > referenced by nothing at all) and small for Scaleform (3 to 6 % unreached, 0.5 % unreferenced). The game's own code has 0.4 %
 > unreferenced.
 
-## 1. Two different situations
+## 1. Two different situations: dynamic libraries can be counted by name, static ones by reachability
 
 | Family | Linking mode | What can be counted |
 |---|---|---|
 | **Dynamic libraries**: `d3d9`, `d3dx9_42`, `dinput8`, `xinput1_3`, `fmodex`, `fmod_event`, `binkw32`, `winmm`, `ws2_32`, `kernel32`... (17 DLLs, 330 imports) | imported by name or by ordinal | functions **imported**, **called** and **reached**, compared with the functions **exported** by the DLL when the DLL ships with the game |
 | **Static libraries**: Havok 5.5, Scaleform GFx, Quazal, zlib 1.2.3, the C runtime | objects copied into the exe | functions **linked** compared with functions **reached** from the game |
 
-## 2. Method: one closure for every library
+## 2. Method: one closure for every library, in two graphs
 
 The same reachability closure is used for every library, so the percentages can be compared. It runs over the 45,679 functions of
 `analysis/functions.tsv` with the references found by a byte scan of `.text` (relative `call`/`jmp`, vtable stores, 32-bit
@@ -60,7 +59,7 @@ Two graphs carry the same closure, because the function export is imperfect:
 **A bound is not a verdict**: the studio's own code is reached 45 % (strict) to 67 % (tails) at M, so a library near that figure behaves like
 the rest of the program.
 
-## 3. Zones
+## 3. Zones: disjoint address ranges, and a pie that had been counting 283,778 bytes twice
 
 The `.text` section (7,970,705 bytes) is cut into disjoint zones. 17 listed functions (2,840 bytes) are in the `.secu` section, the
 protection stub, outside `.text` and outside the pie. The other 45,662 functions sum to 7,177,918 bytes (3,153 bytes of which overlap the
@@ -102,7 +101,7 @@ Scaleform zone and 65,547 bytes of the first and last Quazal zones are Havok. Th
 swallowed 2,057 functions of vehicle and TrackTivity code, and the remainder was understated by 391,762 bytes [obs]. The zones above
 are disjoint.
 
-## 4. Linked versus reached
+## 4. Linked versus reached: Havok carries the most dead code
 
 Percentages are shares of the zone's functions at L / M / H, in the strict graph and in the graph with tails (section 2). No reference =
 functions that nothing names anywhere (the strongest dead-code candidates).
@@ -174,7 +173,7 @@ RTTI classes live in `std` (exceptions), and container templates are instantiate
 "game and the rest" **[?]**. The entry point is inside the protection stub (`0x118f150`), so the CRT start-up chain is not among the roots:
 `HeapCreate` and `HeapDestroy` (called from the CRT start-up `0x75e135`) are the only two imports unreached at H.
 
-## 6. Imported DLLs
+## 6. Imported DLLs: all 330 imports are called
 
 Imported = names in the import table. Called = at least one instruction references the IAT slot, directly or through its `jmp [iat]` thunk
 (callers validated by decoding, section 7). L / M / H = reached in the graph with tails. All 330 imports are called by some instruction.
@@ -250,3 +249,16 @@ pie showData title FMOD Ex + Event DLL exports
 bytes, 795,940 outside); evidence for each zone limit; the table of section 4; the pie; the import table, exports and importers; the double
 counting of the first pie; the false positive of the plain scan. Method background: `docs/12-havok.md` (bounds A, B, C),
 `docs/review/10-interface.md` section 2.3.
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Was any library linked wholesale and left unused? | no, but every static library carries unreached code | **[obs]** |
+| How much of Havok is dead? | 11.9 % of its bytes referenced by nothing; 25 to 30 % unreached at the most generous bound | **[obs]** |
+| And Scaleform? | 3 to 6 % unreached at H, 0.5 % unreferenced | **[obs]** |
+| Does the game use Havok's vehicle kit? | no: 14 `hkpVehicle*` classes (88 functions, 21,131 bytes), entered from outside by one type-info stub | **[obs]** |
+| How much of the DLL surface does the game call? | 330 of 330 imports; 92 of 1,114 FMOD exports, 16 of 71 Bink exports | **[obs]** |
+| Is the study a measurement of dead code? | a range: L, M, H, no reference, strict and with tails; static analysis only | **[inf]** |
+
+**What is not known yet.** The items of section 9: a tighter H bound than the 32-word window, a function export with true extents, the STL and any third-party code hidden in "game and the rest", the exports of the Windows DLLs, and the unexplained 4-point gap between this closure (70 %) and chapter 10's (66 %) for the Scaleform zone.

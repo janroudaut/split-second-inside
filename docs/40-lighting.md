@@ -1,4 +1,25 @@
-# 40 — The lit picture: car body, light rig, lighting stage, sky (tasks P5e and P5f)
+# 40 — Lighting: how a deferred 2010 frame becomes a lit picture, and the corrections it took
+
+**The question.** Chapter [37](37-scene-renderer.md) draws the G-buffer; this note is about turning it into the image on screen. **What does the original's lighting stage compute from the light rig, the sky and the car, in what colour space, and how close does a port that reads it from the bytecode get to a captured frame?** The constraint is the one of every note here: no source, so the shader is read instruction by instruction (63 instructions for the sun and sky combination), the constants are traced to the writers in the executable, and the result is compared with frames captured from the running original. Because each measurement exposed an earlier mistake, the note is a sequence of corrections, and it is organised that way on purpose: the table below says which section holds what is true now.
+
+> Provenance: written by Claude under human direction, task by task (P5e to C22). Tags: **[obs]** measured by the check or a test on the exe or the data; **[inf]** deduced from shader code or data ranges, not confirmed by a second source; **[?]** open; **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain). Follows [37](37-scene-renderer.md) (scene renderer) and [39](39-first-lap.md) (first lap).
+
+**[ctx]** In 2010 a PC pipeline written for Direct3D 9 treated display output as gamma 2.2; where a shader had no hardware sRGB write, it applied the power itself. **[obs]** This exe does both: it writes `pow(c, 1/2.2)` in a shader and converts its vehicle colours with `pow(c, 2.2)` (sections 24 and 25). **[ctx?]** A paraboloid map was a common way to give a car a dynamic reflection on hardware of that generation; section 18 measures the exe's own.
+
+## How to read this note
+
+| Sections | Task | What it settled |
+|---|---|---|
+| 2 to 11 | P5e | the car body is a cage of 291 points in a vertex texture; the rig names, the sun and sky combination `ss_global_light_pass`, the engine constant bank, the sky object |
+| 12 | P5f | the P5e picture was the unlit branch; wheels, post chain, cascaded sun shadow, the lit flag |
+| 13 | P5g | final overlay, motion blur and depth of field read, car paint, environment map, comparison harness |
+| 14 to 15 | P15, P5h | one light rig of six; effects status after docs/48 |
+| 16 to 20 | R5 | the per-frame writer `0x88ac50`, the sun axis, light scattering, livery compositor, reflection map, post-process state machine |
+| 21 to 23 | X1, A1, B3 | the lens flare; the original's car is the Ryback Tornado; the by-unit sampler bug; the white speckle is shadow acne |
+| 24 to 26 | C1, E1, C22 | the lavender body is a missing `pow(c, 2.2)`; where the exe reads and writes sRGB; the exposure, bloom and tone chain |
+| 27 to 28 | K25, N26 | rule G1 on seven conditions; the rig's `Set Name` picks the colour cube, `Emissive Scale` feeds the materials, the sky-box gaps lie inside the port's pose range |
+
+## Corrections that supersede the text below
 
 > **Corrections (R5, sections 16 to 20):** the sun axis of section 3 was wrong (the exe's formula is `(sin r cos e, -sin e, cos r cos e)` with `r` in turns of 2 pi), the writer of the lighting constants of section 5 is located (`0x88ac50`), the light scattering is fed and drawn, the livery is composited (section 12.5, 17), the body reflects a real paraboloid map rendered around the car (section 13.3, 18), and the post-process states fade and are chosen by the game state (sections 13.1, 19).
 >
@@ -12,13 +33,13 @@
 
 Code: `ss/ss-assets/src/deform.rs`, `ss/ss-scene/src/lighting.rs` and the additions to `scene.rs` (`set_deform_points`, `set_engine_constant`, split G-buffer / forward phases, `Targets::depth_linear`), `ss/ss-sandbox/src/{rig.rs,visual.rs,lum.wgsl,resolve.wgsl}`. Check `specs/checks/check_lighting.py` (22 statements), tests `ss/ss-sandbox/tests/lighting.rs`. Marks: **[obs]** measured by the check or a test on the exe or the data; **[inf]** deduced from shader code or data ranges, not confirmed by a second source; **[?]** open. Follows docs/37 (scene renderer) and docs/39 (first lap).
 
-## 1. Result in one paragraph
+## 1. The first-lap picture is lit by the exe's own shader (superseded in part by section 12)
 
 **[obs]** The first-lap picture is now lit: the G-buffer of docs/37 goes through the exe's own lighting shader (`ss_global_light_pass`, the sun+sky combination), the sky object is drawn into the G-buffer, the car body mesh renders with its paint colours, and a log-average exposure maps the half-float `color` target to the screen. Software adapter (llvmpipe) and RTX 3070 Ti (DX12) give the same picture by eye (figures in section 9). **What is stand-in:** the sun direction axis convention, the diffuse ramp spacing, the tone curve, the wheel models (chosen by size, section 2.3), the car's paint mask, and no shadows, reflections, local lights, light scattering, bloom or motion blur (section 8).
 
-## 2. The car body
+## 2. The car body is a cage of points, not a mesh of positions
 
-### 2.1 Why the vertex shaders returned only the translation **[obs]**
+### 2.1 The vertex shaders returned only the translation because their positions come from a texture **[obs]**
 
 The body is a variant B `r0108` (docs/17 section 5.5) of 22 nodes and 35 draws. Its vertex streams are **not positions**: the declaration of the opaque pass reads `float16x4` position, `float16x4` texcoord 0, `float16x4` texcoord 1, `float16x2` texcoord 2, and the vertex shader (79 instructions) uses them as a *cage frame*:
 
@@ -29,7 +50,7 @@ n = same frame applied to v1.xyz        (a, b, c) = (v1.w, v2.x, v2.y)
 
 `Pa, Pb, Pc` are three **texels of the vertex texture** `DeformVertexPosition_DeformTexture` (register `s2`), addressed `u = index * c48.x + c48.y`, `v = 0.5`. With the texture bound to the 1x1 black placeholder (docs/39 section 7) every `P` was zero, so only the model matrix reached the output. The aux streams of variant B (docs/17) are copies of `(v0.xyz, 1, v1.xyz, 0)` per vertex, not the cage.
 
-### 2.2 The cage: `<car>.deform` **[obs]**
+### 2.2 The cage is the file `<car>.deform` **[obs]**
 
 The texture holds the points of `<Resident>|<dir>/<name>/<name>.deform` (`0xad6380`, magic `0x44464d02`, packet diagram in `deform.rs`): 291 points of `(x, y, z, 1)` for Musclecar_12 after an 8-word header. `0xac0000` (the texture setter, called from the deform pass `0xad59c0`) writes `DeformTextureProperties = (1/W, 0.5/W, 0, 0)` with `W` the texture width (`fdivr [0xba0ec4]`, 0.5), so `u = (index + 0.5) / W`: one texel per point, `W x 1`. The deform pass renders damaged positions into that texture with `shaders/deform.ovs/.ops`; at rest the texture is the file's points **[inf]**. `ss-scene` uploads them as `Rgba16Float` (half-float precision, error below 1e-3 m) and feeds the constant. **Proof without a GPU:** rebuilding the 16 meshes of the body from the formula above fills the node boxes of the model within 0.0005 m (`tests/lighting.rs`, `car.worst_box_error_m`), so the layout, the index order and the file offset are right.
 
@@ -39,7 +60,7 @@ The texture holds the points of `<Resident>|<dir>/<name>/<name>.deform` (`0xad63
 - **[obs]** Wheel centres are the four triples of `<car>.rdata` (front +x, front -x, rear +x, rear -x; y = 0.318 front, 0.339 rear, i.e. the radius). **[?]** The wheel model names are not in `ark-names`: no string of the exe gives a path (the vehicle record has `%s.model`, `%s(noassert)|%s/%s/%s.model.stream`, `Vehicles/Bodies/%s/%s.rdata|.xml|.mainColl` only) and 24 candidate stems times 8 directories matched nothing. 43 `r0108` models of `resident.ark` with seven nodes use the texture `60990f94`, which `musclecar_12.textures` holds; of those, sizes 0.36 x 0.64 and 0.36 x 0.68 match the two radii. **[inf]** The slice draws `1f008d6c` at the front and `09ca4190` at the rear (override: `SS_WHEEL=<front hex>,<rear hex>`); wheels are static at the rest position of `.rdata` (no spin, steering or travel). The left side is the right model turned 180 degrees about the vertical.
 - **[obs]** Paint: `Vehicles/ColorPalettes/Musclecar_12/00` of `vehicles/vehiclecolors.params` (paint 0.055 grey, lacquer 0.114 grey, flake 0.52/0.15/0.19) feeds `VehiclePaintAndDamage_paintColour/lacquerColour/flakeColour`, so the car is black. The livery (`<car>_bodyPaint.textures`, composited at run time from `Vehicles/Compositing/Stickers`) is not built. **[?]** `sslighting_reflectionConstants.z` multiplies the diffuse-texture alpha that selects "texture instead of paint" in the car pixel shader; with 1 the body is the white base texture, with 0 the paint shows. The slice uses 0.
 
-## 3. The light rig **[obs]**
+## 3. The light rig is a `.params` file named by `subtracklightrigs.txt` **[obs]**
 
 `resident/environments/subtracklightrigs.txt` (`level:SUBTRACK:rig`) names the rig; the level archive holds **`lightrigs/<rig>/<rig>.params`** (the `.gbx` of docs/34 section 8 holds only local ambient boxes: nine `Ambient Light` entries, no sun). Names are hashed in lower case (`skydome/skydome_midday.model` is the entry of `Skydome_Midday`). Groups read by `rig.rs`:
 
@@ -70,9 +91,9 @@ All 72 events of the season name a (subtrack, rig) pair that is a line of their 
 
 Port: `Rig::pick` (rule above), `Rig::index_requested` / `load_requested` (`SS_RIG` still overrides), `Options::light_rig`, `Season::rig_request` (subtrack letter and rig name of an event); `ss-native` passes both when a season event starts. Check `specs/checks/check_g1_rig_choice.py`.
 
-## 4. The lighting stage `0x88c180`
+## 4. The lighting stage `0x88c180` draws one full-screen quad per view
 
-### 4.1 Which shader **[obs]**
+### 4.1 The shader is one of 294 combinations, named by a CRC-32 **[obs]**
 
 `0x88c180` binds the target, sets the pass flags (`0x8936d0`: eighteen BSS bool tweaks, all zero by default), selects the effect `ss_global_light_pass` and draws a full-screen quad per view (`0x893920`). The effect's programs are the 294 blocks of `resident/global_shader_combos/global_light_shader_combos.fxc` (hash `0x26f00709`). The block name is `"0x%08x"` of the **CRC-32 (table `0xbc53d8`, standard polynomial, initial value and no final xor) of the combination string** built by `0x89eb80`:
 
@@ -117,7 +138,7 @@ The G-buffer packing is therefore (**[obs]** from the two most used static opaqu
 
 `wgpu` cannot sample a depth texture with a filtering sampler, so a copy pass writes the depth into `Targets::depth_linear` (`R32Float`, needs `FLOAT32_FILTERABLE`, now requested next to BC compression by `ss-render` and `ss-native`). The pass writes `color` and the depth (`oDepth0`) with the depth test off; the forward phase (`alpha`, `corona`) then loads `color` and the depth.
 
-## 5. The engine constant bank
+## 5. The engine constant bank (writer found in section 16)
 
 Fed by `Scene::set_camera_model` (computed) or `Scene::set_engine_constant` (by name). "Writer" is the exe code that stores the value; **[?]** where I stopped at the registration of the handle. The handles of the lighting classes are created by constructors at `0x89b360` (`sslighting_ambient`, `_sky`, `_ground`), `0x89b450` (`NDotLTex`, `_specular`, `_light_dir`, `_light_dir_spec`, `WorldLightDir`), `0x89b670` (`_light_dir2`, `_diffuse2`), `0x89b720` (`_constants1`, `_constants2`, `_reflectionConstants`, `_radiosityTweaks`, `_uvOffsetAndScale`, `_matInvViewProj`, `_reflection_color`), `0x89b970` (light scattering); the vehicle constants by the constructor `0xac13d0` of `cVehicleShaderInterface` (also `Trans`, `NormalTrans`, `TransViewProj`, `ObjectCamera*`, the paint and damage names). The functions that write the floats behind those handles were not located.
 
@@ -137,11 +158,11 @@ Fed by `Scene::set_camera_model` (computed) or `Scene::set_engine_constant` (by 
 | `WorldLightDir`, `ObjectLightDir`, `lightscattering_*`, `uvrotate_*_globalCoronaTint` | few shaders | not read by the combination in use / coronas | 0 | **[?]** |
 | `ParaboloidEnvMap_paraboloidBasis` and sampler | car pixel | reflection of the paraboloid environment map | 0, white placeholder | **[?]** not built |
 
-## 6. The sky object **[obs]**
+## 6. The sky object is drawn inside the G-buffer **[obs]**
 
 `0x78ba90` draws the dome of `Lighting/Sky/Filename` inside the G-buffer after the alpha-test section (docs/37 section 2.6): `skydome/<Filename>.model` of the level archive (`variant A`, one node, 317 vertices) with `skydome/<Filename>.textures`. Its vertex shader moves the vertex to `w = z` (depth 1.0 whatever the distance); the pixel shader writes `RT0 = (sqrt(tex.rgb), tex.a Sky_0_brightness)`, `RT1 = (0.5, 0, 0.5, 0)` (flag 0 minus 128, so unlit) and `RT2 = 0`; the lighting shader's unlit branch then gives `tex^2 (a + 1) c24.w`. The slice places the dome at the camera (`Trans = rotY(Rotation) * T(eye + (0, Height, 0))`; **[inf]** the sign of the rotation and that `Height` is added to y). The black sky of docs/39 was the cleared G-buffer; the `skydome` key entries of the level models are separate (docs/35).
 
-## 7. Exposure and tone **[inf]**
+## 7. Exposure and tone as first written (superseded by sections 12.3 and 26) **[inf]**
 
 The exposure of the game is adaptive (`LogLuminance`, `ExpLuminance`, docs/29) with `PostProcess/SSToneMapper` (`Exposure Key` 0.19, `White Luminance` 1, `Min/Max Average Luminance` 0.045/5, filmic toe/shoulder) taken from the `PostProcess_<Level>_<Rig>.params` named in the rig. The slice computes the log-average luminance of `color` (16 x 16 cells of 8 x 8 taps, then the mean; `lum.wgsl`), scales by `0.19 / average` (clamped 0.045..5) and applies `c (1 + c) / (1 + c)` followed by `pow(1/2.2)`. No adaptation over time, no bloom, vignette, colour cube, lens flare or motion blur. The `ss-render` post chain (docs/29) is not connected: its `PostParams` correspondences are still open.
 
@@ -181,11 +202,11 @@ Against the original screenshots of `scratchpad/ref/` (Episode 1 airport and doc
 6. **`SS_GAME_DIR` forgotten in a fresh shell** three times (the binary exits quietly before loading); a wrapper in `scratchpad/P5e/run.sh` sets it.
 7. **Misread opcode.** `fdivr` (`d8 3d`) was first written as `fdiv` (`d8 35`) in the check; the check failed and was corrected, not weakened.
 
-## 12. P5f: wheels, post chain, shadows, the lit flag
+## 12. P5f: the picture was unlit; wheels, post chain, shadows and the lit flag
 
 Code: `ss/ss-sandbox/src/{visual.rs,post.rs,textures.rs,rig.rs}`, `ss/ss-scene/src/shadow.rs` (+ `lighting.rs`), `ss/ss-render` (`graph.rs`, `post.wgsl`, `tests/gpu.rs`), `ss/ss-sandbox/tests/wheels.rs`. Check `specs/checks/check_visuals_p5f.py`. Debug switches: `SS_ORBIT=<yaw deg>,<distance>,<height>` (camera circling the car), `SS_NO_POST`, `SS_NO_SHADOW`, `SS_WHEEL_LOD=<high|mid|low|xlow>`.
 
-### 12.1 The picture was unlit (correction of 4.2 and 5) **[obs]**
+### 12.1 A zero flag byte means unlit (correction of 4.2 and 5) **[obs]**
 
 In the light combinations the last instruction is `cmp_pp oC0.xyz, -abs(flags), unlit, lit`: `cmp` takes its first value when its argument is `>= 0`, which for `-abs(x)` means `x == 0`. A pixel is **unlit when the flag is zero** and lit when it is not. The flag is `N - 128` for a byte `N >= 128` (bit 7 is stripped), else `N`, with `N = RT1.a * 255` and `RT1.a = (cmp(...128 or 0) + gbuffer_MotionID.x) / 255` in the material shader. So a lit material needs `gbuffer_MotionID.x != 0`; docs/40 section 5 said "0 = lit" and fed 0, so every level pixel took the albedo branch (the car too). With any non-zero value the sun term, the ramp, the specular and the shadow factor act. Second missing feed: the level scenes never got `sslighting_reflectionConstants`, whose `x` is the `k` of the baked-light packing `x / (x + k)` in `oC2` (register c63 of the static pixel shaders): with 0 every packed value is 1 and the emissive term saturated at its cap of 31. The slice feeds `gbuffer_MotionID = 1` and `reflectionConstants = (1, 1, 0, 0)` to the level, the body and the wheels. The cause of the P5e mistake: the check measured that the combination exists and that the constants have those names, not that the picture depends on the light direction; the test that exposed it was setting the light direction to zero and finding a byte-identical image.
 
@@ -255,7 +276,7 @@ Colour cube / vignette / gradient / `PostProcessDatabase` states; motion blur, d
 4. **A test image identical for two different settings** was first read as "the effect is small"; it meant the pass did not use the input. A byte comparison is the first test of a new input.
 5. **Printed the colour-cube shader names unfiltered** (a 60-line list); count first.
 
-## 13. P5g: colour cube, vignette, gradient, paint, environment map, comparison harness
+## 13. P5g: colour cube, vignette, gradient, paint, environment map and a comparison harness
 
 Code: `ss/ss-render` (`post.rs` `Grade`, `post.wgsl` `fs_cube_blend` / `fs_grade`, `graph.rs`), `ss/ss-sandbox/src/{post.rs,envmap.rs,rig.rs,visual.rs}`, `Scene::set_missing_texture/set_missing_view`. Check `specs/checks/check_visuals_p5g.py` (9 statements). Tool `tools/ref/compare_look.py`. Debug switches: `SS_POST_STATE="Start Grid"`, `SS_POST_SKIP=Tone,Bloom,Color,Gradient,Vignette` (ignore a state's overwrite flags), `SS_CUBE_SET`, `SS_CUBE`, `SS_CUBE_BLEND`, `SS_GRADE_OFF`, `SS_RIG=<rig>`, `SS_PAINT=<9 floats: paint, lacquer, flake>`.
 
@@ -270,7 +291,7 @@ Data: base file groups `PostProcess/{ColorCube,Gradient,Vignette}`, state groups
 **[obs]** The body pixel shader: `c63.z` (`sslighting_reflectionConstants.z`) multiplies the diffuse alpha (selecting the texture over the paint) and also scales the whole albedo, so the P5f value 0 zeroed the paint; with 1 and the diffuse alpha 1 the body was the white base texture. The diffuse map `vehicle_diffuseMap` (s10) is the compositor's `<car>_bodyPaint` (alpha = decals): now a transparent 1x1 stands in (no decals), `c63.z = 1`. Test with `SS_PAINT`: lacquer colour paints the body, paint colour the vertex-masked panels, flake the second mask (red, green, blue each showed). With palette 00 the body is a dark-grey lacquer lit by the sun, not black: lacquer 0.114 is brighter than the road's ambient share **[?]** whether palette values are linear.
 **[obs]** Paraboloid map layout (shader): one texture holds a front disk (centre 0.25, 0.5) and a back disk (0.75, 0.5), `u = 0.25 + 0.25 x/(1+z)`, `v = 0.5 - 0.5 y/(1+z)`; basis rows c103..c105. `envmap.rs` paints an analytic sky, sun glow and dark ground from the rig (axis = world up) **[inf]**; the exe renders the surroundings (`Lighting/ReflectionMap/Files`: Skydome, SunLight, PointLight, SpotLight, Env). Not built: that render, `reflectionConstants.y`, the glass constants.
 
-### 13.4 Comparison with the original
+### 13.4 Comparison with the original: global figures only, no pixel claim
 `tools/ref/compare_look.py ORIGINAL RENDER [--grid 3x3] [--tsv f]`: mean RGB, luminance, HSV saturation, 8-bin luminance histogram (earth-mover distance), fractions above 230 and below 26, Sobel edge density, per region. **Reference identified:** `scratchpad/ref/d6.png` / `e0.png` (2560x1600, race grid) is airport_test_03 at the start grid (plane, WELCOME sign, gantry); the picture is the chase camera at rest (docs/27 section 9.5; the car, the subtrack layout and the window aspect differ from the sandbox), so regions do not line up: only the global figures mean something. Measured on `d6` vs ours at 640x400 (original mean luminance 113.7, RGB 117/115/98, saturation 0.417), airport slot 0, base tone settings, rig and cube chosen by flags:
 
 | Render | d lum | d R, G, B | d sat | EMD |
@@ -291,15 +312,15 @@ Motion blur, DoF, lens flare, light shafts (13.2); the bloom retune; livery comp
 2. **First rig of a subtrack assumed to exist.** `name_for` took the first `level:A:rig` line; airport A lists `sunrise` and `midday`. Looking for the reference level by eye across 40 renders also cost time before the grid screenshots `d6`/`e0` were recognised.
 3. **A P5f constant misread.** `c63.z = 0` was taken as "paint shows"; it zeroes the albedo (read from the shader after a test with `SS_PAINT` showed no effect).
 
-## 14. What P15 changed in the lit picture (docs/37 section 8)
+## 14. P15 removed five of six stacked light rigs (docs/37 section 8)
 
 **[obs]** Before P15 the level scene drew all six light-rig copies of every sector on top of each other (the static models are `<sector>_rig<k>l|md.model`, one rig per race). Compared on llvmpipe at the downtown grid (frames 60, `scratchpad/P15/base` and `v1`): the lane markings and the white edge line of the road, partly lost in the stack, are now continuous; the grid lettering and gantries are the same; the Space Needle disappears because it belongs to the geometry of routes B and C (rigs 1, 2, 4, 5), not to A (rigs 0 and 3); the light and shadow structure is unchanged. The docks asphalt, black in the earlier notes (docks run with rig 0, `midday`), is a grey road now: the black was a stack of six materials of different rigs. The `Detail_FadeIn_*` vertex constants are fed (they were zero). Still open from section 12: colour, bloom, livery, reflections; the rig of a race is the first listed for the subtrack (`k` = its line index), the time-of-day choice of the original is **[?]**.
 
-## 15. What P5h changed (docs/48)
+## 15. P5h: status of the effects (docs/48)
 
 **[obs]** Effects that sections 12.8 and 13.5 listed as open, status after P5h (details and marks in docs/48): motion blur: the camera-only `SimpleMotionBlur` shader is ported and drawn behind `SS_MB` (feed is a stand-in), the per-object `MB_*` variant stays read-only; depth of field: `dof_24bit` ported behind `SS_DOF` (the exe names only that variant); lens flare: five passes decoded from the bytecode and the tweaks, not drawn; light shafts: the shaders have no tweak, constant name or code reference in the exe (dead library code); local lights: `TiledLighting_LightConstants` is declared by 144 light pixel shaders and read by none, so the layout of section 4.1's `gl_local_light` row is vestigial (the exe's local lights are light volumes accumulated into `deferred_lighting_LocalLightTex`, not drawn); light scattering: the shader of the `gl_light_scattering` combination is decoded (`lit x saturate(c27^d) + inscatter` past `Start Distance` of `Lighting/ATV_LS`), the CPU mapping of the rig keys to `c27..c30` was not found, not drawn. Particles: `ss-particles` and the billboard pass in `color` before the post chain.
 
-## 16. R5: the writer of the lighting constants, the sun axis, the light scattering
+## 16. R5: the writer of the lighting constants is `0x88ac50`, and the sun axis was wrong
 
 Code: `ss/ss-sandbox/src/rig.rs` (`travel`, `Rig::light.scatter`, `ReflectionRig`), `ss/ss-scene/src/lighting.rs` (`LightRig::scatter`, registers c27..c30), `ss/ss-sandbox/src/visual.rs` (the four light combinations). Check `specs/checks/check_r5_render.py`, tests `ss-sandbox/tests/lighting.rs`, `rig::tests`.
 
@@ -342,7 +363,7 @@ Independent confirmation in the same data: the reflection sun of the rig (`Refle
 
 Downtown midday: start 70 m, extinction `1 - 0.52 x 0.096e-3` per metre (almost none), in-scattering rate 0.0035 per metre (82 % at 500 m), intensity 2.33, focus 0.08, colour from (0.039, 0.077, 0.110) to (0.094, 0.117, 0.145). `Rig::light.scatter` computes them, `LightPass` writes c27..c30, and `visual.rs` picks the combinations `gl_light_scattering [gl_shadow] gl_sun_light gl_sky` (`0xf7902e33`, `0x83866436`). **[inf]** The exe computes the registers every frame; whether a normal race selects the `gl_light_scattering` bit of the feature mask was not found (the mask is chosen by the table built at `0x89eb30` from three debug byte sets and a per-view choice not decoded), so the slice uses scattering by default (`SS_NO_LS=1` switches it off). Measured on the downtown grid (frame 120): mean absolute change 0.7 of 255 levels, up to 41 where the far road and gantry get hazier (upper half 1.0, lower half 0.35, 4 % of the pixels above 3 levels): a distance haze that cannot be seen at the grid but at the horizon.
 
-## 17. The vehicle compositor (livery) **[obs]** data and blend, **[inf]** defaults
+## 17. The vehicle compositor composes the livery **[obs]** data and blend, **[inf]** defaults
 
 Code `ss/ss-sandbox/src/livery.rs`, `Scene::set_forced_view`, tests `ss-sandbox/tests/livery.rs`, check `check_r5_render.py`.
 
@@ -354,7 +375,7 @@ Code `ss/ss-sandbox/src/livery.rs`, `Scene::set_forced_view`, tests `ss-sandbox/
 - **Pictures (looked at)**: `scratchpad/R5/liv_s.png` (the composed map over green, stages 1: the base layer plus the number and some forty decals in their slots), `scratchpad/R5/car0` (no livery: matt grey body), `scratchpad/R5/car1` (livery: GameStop on the doors reading left to right, the red bonnet stripe, decals on the roof and bonnet; the text is not mirrored, which settles the v direction and the rotation sense).
 - Self-check: a quad of zero alpha leaves the target unchanged, an upright quad lands top-left, a quarter turn moves the top-left corner to the bottom-left (`livery::tests`); with no stage earned the opaque fraction of the map is 8.5 % (the base layer plus the plate), 11.5 % with one stage everywhere (`tests/livery.rs`).
 
-## 18. The reflection map **[obs]** structure, **[inf]** details
+## 18. The reflection map is a paraboloid rendered around the car **[obs]** structure, **[inf]** details
 
 Code `ss/ss-sandbox/src/envmap.rs` (`EnvMap`), `ss-scene` (`Pass::OpaqueNearReflection`, `OpaqueFarReflection`, `SkyReflection`, `SpriteReflection`, `Scene::reflection`, `draw_distance`, constants settable through `&self`), `Rig::light.reflection`. Replaces the analytic stand-in (kept as the fallback and for `SS_NO_ENVMAP=1`).
 
@@ -366,7 +387,7 @@ Code `ss/ss-sandbox/src/envmap.rs` (`EnvMap`), `ss-scene` (`Pass::OpaqueNearRefl
 - **Not done**: the light sprites, the dynamic lights, per-view cost control (rendered every frame at full size), `Render environment / sky / sun` toggles other than their default 1, the planar reflection of water (kind 2).
 - **Pictures (looked at)**: `scratchpad/R5/env.rgb.png` and `env.a.png` (the map and its alpha at the downtown grid: two fisheye disks, road and gantries at the bottom, blue dome at the top, the billboards seen from behind as large dark quads, the road lettering mirrored as in a fisheye of the road behind; alpha 0 on the geometry, 8 on the sky, higher on the sun); `scratchpad/R5/env1/frame_0020.png` (the car from the front left: with livery, the roof and bonnet now show the blue sky, the white of the sun glint, the gantry and the dark of the road: the body reads as lacquer with strong reflections, not the flat grey of `car1`); not compared with an original screenshot of the same car (none exists).
 
-## 19. The post-process state machine **[obs]** logic, **[inf]** wiring
+## 19. The post-process state machine is chosen by the game state **[obs]** logic, **[inf]** wiring
 
 Code `ss/ss-sandbox/src/post.rs` (`StateMachine`, `blended`, `Post::step`), `Session::post_weights`, `CarPlacement::clock` and `::post`. Unit tests in `post::tests`.
 
@@ -393,7 +414,7 @@ Code `ss/ss-sandbox/src/post.rs` (`substeps`), `ss/ss-sandbox/tests/race.rs`, `s
 
 **The lens flare.** Drawn: sun sprite, threshold mask, blur, two aberration passes, additive final blend, from the exe's shaders, constants and defaults (docs/48 section 6.3). With the rigs' own sun placement it shows in the start cinematics (downtown tick 150, powerplant tick 500, graveyard tick 650 of `--intro`), not at the start grid where the suns are above or behind the chase camera. The flare adds light to the HDR colour before the tone mapper, so the auto-exposure reacts: a frame with a bright flare loses 3 to 6 levels elsewhere **[inf]** (the position of the effect in the exe's chain was not read).
 
-## 22. A1: the Tornado, the by-unit sampler bug, the airport span, the first same-camera pair
+## 22. A1: the original's car is the Tornado, a sampler bug hid the body, and the first same-camera pair exists
 
 Code `ss/ss-scene/src/scene.rs` (`set_named_view`), `ss/ss-sandbox/src/{visual,post,sim}.rs`, tests `ss/ss-sandbox/tests/{car_samplers,airport_route}.rs`, check `specs/checks/check_a1_visuals.py`. Marks: **[obs]** measured by a test, the check or a looked-at frame, **[inf]** chosen, **[?]** open. Frames are in `scratchpad/A1/` (git-ignored); the original's frames are `scratchpad/P9c/A1cap_*.png` (2560x1600 client area reduced to 1280x800 by `go.py --scale 2`).
 
@@ -451,7 +472,7 @@ Not retuned: bloom, toe, shoulder, exposure. The toe was tried (with the file's 
 5. **Debug prints removed with a slice that took the vertex-buffer insertion with it.** The crate still compiled; the diff review caught it before any run. Fix: restored, and the diff of `scene.rs` read hunk by hunk.
 6. **A 1.4 GB extraction of `resident.ark` and 70 MB of the level archive** into `scratchpad/A1` to find a dictionary key: a hash probe of the names would have been enough.
 
-## 23. B3: the white speckle is shadow acne, and what the lavender body is not
+## 23. B3: the white speckle is shadow acne, and the lavender body is something else
 
 Code `ss/ss-scene/src/shadow.rs` (`RECEIVER_BIAS_TEXELS`), check `specs/checks/check_b3_launch_shadow.py`. Same camera as 22.6 (`--level airport_test_03 --car truck_03 --slot 1`, `SS_SPAWN_AHEAD=5`, 1280x800, tick 180). Frames in `scratchpad/B3/` (git-ignored): `r_base`, `r_fin`, `r_nosh`, `car_cmp.png`, `fin_cmp.png`. Marks as in section 22.
 
@@ -478,7 +499,7 @@ So the paler body is neither the reflection map (the 768 x 384 8-bit map, its al
 2. **`ss-native` without `--level` is downtown.** A first set of port frames showed a viaduct and red lines instead of the airport gantry; caught by looking at the sheet.
 3. **An automatic edge-correlation match** of original frames to port ticks gave scores of 0.2 to 0.3 and random ticks; discarded for matching by eye.
 
-## 24. C1: the lavender body is a missing `pow(c, 2.2)`, the shadow offset, the packing constant
+## 24. C1: the lavender body is a missing `pow(c, 2.2)`
 
 Code `ss/ss-sandbox/src/{rig,visual,frontend3d}.rs` (`palette`, `surface_colours`, `SRGB_EXPONENT`, `reflection`), `ss/ss-scene/src/{state,shadow,lighting}.rs` (`SHADOW_SLOPE_BIAS`, `RECEIVER_BIAS_TEXELS`, `LightRig::packing`), test `ss-sandbox/tests/lighting.rs` (`the_car_colours_are_linearised_like_the_exe`), check `specs/checks/check_c1_paint_shadow.py`. Same camera as 22.6 (`--level airport_test_03 --car truck_03 --slot 1`, `SS_SPAWN_AHEAD=5`, 1280x800, tick 180); the original is `scratchpad/A1/orig_idle.png`. Frames in `scratchpad/C1/` (git-ignored). Marks as in section 22.
 
@@ -605,7 +626,7 @@ Looked at: `scratchpad/E1/cmp_final.png` (original, `midday`, default rig). The 
 2. **A first scan for the block's writers** matched thousands of unrelated `+0x58` stores; the useful key was the constructor `0x506780` and the setter `0x506800`.
 3. **A check claim "one variable-type caller of `0x506800`"** was false (several callers pass a register); replaced by the list of constant type-11 sites.
 
-## 26. C22: the exposure, bloom and tone chain read from the exe
+## 26. C22: the exposure, bloom and tone chain, read from the exe
 
 Code `ss/ss-render/src/{post.rs,post.wgsl,graph.rs}`, `ss/ss-sandbox/src/post.rs` (`blended`, `Post::encode`), check `specs/checks/check_c22_tone_exposure.py` (byte-level statements on the exe, the data of the midday rig, the sources, tests, wasm32 and the offscreen measure). Same camera and rig as sections 24 and 25: `SS_RIG=midday`, `SS_SPAWN_AHEAD=5`, truck_03, slot 1, tick 180, llvmpipe, offscreen (`--png/--out`), against `scratchpad/A1/orig_idle.png` (1280x800) and `scratchpad/ref/d6.png` (2560x1600, the same pose); frames in `scratchpad/C22/` (git-ignored). Marks as in section 22. The exe was read statically (capstone over the file); nothing was run.
 

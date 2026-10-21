@@ -1,8 +1,16 @@
-# 38 - Reference captures of the original
+# 38 — Reference captures: how to measure a protected game without opening it
+
+**The question.** The port is meant to reproduce the original, but the original cannot be read as source and its protection forbids dumping or patching it ([05](05-securom-and-limits.md)). What can still be measured from the outside, with what error bar, and which of those numbers can arbitrate a disagreement between the port and the original? This note records the tooling, the measurements, and each time a number turned out to be an artefact of the method.
+
+> Provenance: written by Claude under human direction. Tags: **[obs]** measured, **[inf]** inferred, **[?]** unknown, **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain). Measurements also carry a method tag (`[run]`, `[cad]`, `[film]`, `[loop]`, `[burst]`, `[flow]`, defined in each section). The numbers are committed in `tools/ref/measurements.tsv`.
+
+## 1. The rule: observe from outside, write nothing
 
 Tooling in `tools/ref/` observes the unmodified original from outside (guardrail 1, relaxed 2026-10-18): window capture, synthetic keyboard scancodes, file listings. No debugger, no injection, no memory read, nothing written under the install folder. Artefacts (screenshots, cadence traces, snapshots) stay in `scratchpad/ref/` (git-ignored, game content). The measured numbers are committed in `tools/ref/measurements.tsv`; `specs/checks/check_reference_tooling.py` checks them against this page without running the game.
 
-## Tools
+The only inputs are what a user could see: pixels of the window, files on disk, a keyboard. Every quantity is therefore recovered from screenshots and timestamps; speed, for instance, is never read, only inferred from how a scene moves. **[ctx?]** Tools that hook the Direct3D 9 present call give exact frame times, but they inject into the process, which the rule above excludes.
+
+## 2. Tools: a wrapper, a film recorder and a closed loop
 
 | File | Role |
 |---|---|
@@ -18,24 +26,24 @@ Tooling in `tools/ref/` observes the unmodified original from outside (guardrail
 
 Input is `keybd_event` with scancodes (set 1, extended flag for arrows), because the menus ignore a short press: Enter needs a hold of about 300 ms on the vehicle screen (80 ms was ignored). The process is DPI aware so that the client rectangle is in physical pixels.
 
-## Measured facts
+## 3. Measured facts: a 30 Hz presentation, a window at physical size, saves in `Documents`
 
 Tags: `[run]` = observed by running the original through these tools; `[cad]` = `cadence.py` over a `cadence` trace. Values are in `tools/ref/measurements.tsv`.
 
 - `[run]` The window titled `Split/Second` exists 3.56 s after `Start-Process` (3.33 and 3.58 s on two other runs).
 - `[run]` The client area is 2560x1600 on a laptop whose primary screen reports 2048x1280 at 125 percent scaling: the game creates its window at the physical size, whatever the Windows scaling.
 - `[run]` Reachable by keyboard: intro movies (Enter skips), title screen ("press Enter"), main menu (French install: Saison, Jeu rapide, En ligne...), Jeu rapide, mode (Course), track (Centre ville), vehicle (Ryback Brawler), race grid. Enter on the grid opens the pause menu (Reprendre, Recommencer, Quitter).
-- `[cad]` Distinct frames reach the screen at 29.7 to 30.0 per second in the main menu and on the race grid, median gap 33.2 ms (p90 about 42 ms), measured with a 240 Hz panel and a grab every 8.6 ms (about 117 grabs per second, so a 60 Hz change rate would have been seen). This is a presentation rate seen from outside, not the simulation rate; compare chapter 3 (fixed 60 Hz step) and `docs/32-display-and-adapter.md`.
+- `[cad]` Distinct frames reach the screen at 29.7 to 30.0 per second in the main menu and on the race grid, median gap 33.2 ms (p90 about 42 ms), measured with a 240 Hz panel and a grab every 8.6 ms (about 117 grabs per second, so a 60 Hz change rate would have been seen). **[ctx]** 30 Hz was a common presentation target for console-generation games of that period. This is a presentation rate seen from outside, not the simulation rate; compare chapter 3 (fixed 60 Hz step) and `docs/32-display-and-adapter.md`.
 - `[run]` Saves: `Documents\Disney Interactive Studios\Split Second\_4a616e.sav` (57,536 bytes before and after, rewritten during a menu walk into a race; `4a616e` is the ASCII profile name "Jan" in hex) and `config_ss.cfg` (65 bytes, opened but not rewritten). The registry key `HKLM\SOFTWARE\WOW6432Node\Disney Interactive Studios` exists (content not read).
 - `[run]` No file under the install folder changed size or modification time (212 files compared); 16 last-access times moved (exe, DLLs, `dfe`, `ssversion.ini`, the movies used), none of them `.ark`: NTFS access times are lazy, so this is not a read log.
 
-## Not verified
+## 4. What the outside view could not see
 
 - File open order: a non-elevated shell is refused ("Access denied"); recorded on 2026-10-18 with an elevated `logman` Microsoft-Windows-Kernel-File trace (`tools/ref/trace_kernel_file.ps1`, 200 s, keywords 0x90) while the menus were walked to the vehicle screen and the user played. `tools/ref/open_order.py` reduces the CSV to `tools/ref/open-order.tsv`: 274 distinct paths opened by the game process, 42 of them `.ark`. At start-up all level archives (`*.ark`, `sectors/*.static.ark`, `sectors/*.stream.ark`) are opened first, in the order downtown, end_sequence, graveyard, nem_downtown, nem_graveyard, nem_storm, nem_training, nem_warehouse, powerplant, airport_test_03, docks, then `resident.ark`, the `*powerplays.ark` and `seclusion.ark`. This is the open order, not the read order inside an archive (the create event carries no offsets). The raw trace (230 MB) stays in the git-ignored `scratchpad/ref/`.
 - Frame cadence by PresentMon or DXGI ETW: neither is available without installing or elevating. The screen-grab cadence cannot see frames faster than about 9 ms nor repeated identical frames.
 - Replays, the HUD speed and an absolute speed curve were not captured (see the driving section).
 
-## Driving capture (P9b)
+## 5. Driving capture (P9b): there is no speedometer to read
 
 Tags: `[loop]` = `to_race.py` closed loop; `[burst]` = screenshots with keys held; `[cad]` = `cadence.py`; `[flow]` = `flow.py`.
 
@@ -46,7 +54,7 @@ Tags: `[loop]` = `to_race.py` closed loop; `[burst]` = screenshots with keys hel
 - `[cad]` While driving, distinct frames reach the screen at 29.9 per second (centre region, 2500 grabs, median gap 33.3 ms, p90 45.7 ms), the same 30 Hz presentation as in the menus.
 - `[burst]` The HUD has no numeric speedometer: position (8E /8), lap (TR 1/3), an energy gauge and action labels only.
 - `[flow]` No speed curve could be obtained: the phase-correlation shift of a road patch (600 frames, 61 ms apart) changes sign and size from frame to frame because of turns, perspective and other cars. The mean absolute frame difference follows the scene, not the speed.
-- `[loop]` With no key after the briefing the player car drove itself for over 60 s (it took the drift state and held 3rd of 8). Whether this is an assist, an autopilot or the cause is something else was not established.
+- `[loop]` With no key after the briefing the player car drove itself for over 60 s (it took the drift state and held 3rd of 8). Whether this is an assist, an autopilot or the cause is something else was not established here (section 6: traffic).
 
 Comparison with `ss-driving` (docs/36: 51 mph at 5 s, 14.1 mph per second peak, plus or minus 51.3 degrees of heading at full lock):
 
@@ -55,9 +63,9 @@ Comparison with `ss-driving` (docs/36: 51 mph at 5 s, 14.1 mph per second peak, 
 | speed after 5 s of throttle, peak acceleration | not measurable from screenshots (no speedometer, flow unusable) | not compared |
 | steering symmetric, plus and minus 51.3 degrees | left and right inputs give mirrored yaw and drift (qualitative) | symmetry agrees, magnitude not measured |
 | 60 Hz step | 30 Hz distinct frames while driving | presentation rate only; step rate unknown |
-| a car with no input stands still (the port) | the original car drove itself without input in one run | discrepancy to explain before replaying a start |
+| a car with no input stands still (the port) | the original car drove itself without input in one run | explained in section 6: a parked car touched by the AI pack, not an assist |
 
-## Start flow and launch (P9c)
+## 6. Start flow and launch (P9c): a rolling start inside a 5.0 s sequence, not a countdown
 
 Tags: `[film]` = `go.py` / `ref.sh film` frames with timestamps (640x400 reductions, frame interval 60 to 110 ms, so event times carry about plus or minus 0.1 s). Values in `tools/ref/measurements.tsv`.
 
@@ -70,26 +78,26 @@ Tags: `[film]` = `go.py` / `ref.sh film` frames with timestamps (640x400 reducti
 - `[film]` Steering (`S1`: Up from rest, Left held 1.4 s starting 3.59 s after the throttle at about 38 mph, then Right held 1.5 s): the camera's yaw rate, from phase correlation of the horizon band, reaches about 16, 36, 50 and 63 degrees per second at 0.6, 0.8, 1.0 and 1.2 s after the Left key (error about 30 percent: weak correlation peaks, FoV law assumed). The port with the same script (`ss-native --script ... --camtrace`) reaches 33 and 43 degrees per second at 0.4 and 0.6 s and hits a wall at 4.5 s: its camera responds about 0.4 s earlier, the keyboard of the port being an instantaneous full lock; the original's keyboard steering looks rate-limited **[inf]**. The Right press made the original spin (60 to 100 px per frame for 3.5 s) and stop: no right-turn comparison. A radius at constant speed was not obtained (keys cannot hold a constant speed).
 - `[film]` Two launches from rest agree on the gantry event (3.58 s and about 3.5 s, rest positions a few metres apart).
 
-### Follow-up (Z1): rolling start and keyboard steering in the port
+### Follow-up (Z1): the port gets the rolling start, and the keyboard path adds no ramp
 
 - The sandbox now has the rolling start as an option (`ss-native --flying-start`, docs/41 section 10): the 5.0 s sequence is the whole wait, the cars (the player's included, **[inf]**) launch 2.5 s before its end, the driver's inputs count from the go. Idle driver, Musclecar_01: 28.8 mph at the go, a stop 6.6 s later after 58 to 59 m. The original's idle player stops 8 to 10 s after the go on the plate at the lap line (about 68 m from slot 8): the port stops about 2 s sooner and 15 % short. Not tuned.
 - The exe's keyboard path adds no ramp: a key is the constant 1.0 or 0 (`0x40f0f0`), the local stream makes `right - left`, squares the stick (`x * |x|`, response word `0xd5c1ac` = 1), clamps, and the vehicle's steering update bounds the followed angle by `MaxSteeringRate x TimeSteeringToSensitivity(hold time)` (Musclecar_01: 45 deg/s, full sensitivity after 0.22 s), which the port already has: its wheel angle reaches 10.7 degrees at 35 mph 0.32 s after the key (docs/41 section 10.1). Replaying S1 with the current build gives a camera yaw rate of 27, 41 and 44 deg/s at 0.4, 0.6 and 0.8 s (a six-tick central difference of the camera forward; the earlier 33 and 43 at 0.4 and 0.6 s used another smoothing) and the wall at 1.0 s. The original's later build-up (16, 36, 50, 63 deg/s at 0.6 to 1.2 s) is therefore not explained by the input path **[?]**; the camera measure carries about 30 % error, so no input filter was invented.
 
-### Follow-up (A1): the original's car, a same-camera pair
+### Follow-up (A1): the original's car is the Ryback Tornado, not the Musclecar_01
 
 - `[run]` The vehicle screen of the season walk reads RYBACK TORNADO (number 99, blue and white). The `DICT` key `TEXT_truck_03` is RYBACK TORNADO and `TEXT_musclecar_01` RYBACK BRAWLER (the quick-play default): the original's player car in these captures is `truck_03`, not Musclecar_01 (`measurements.tsv`, `launch_car`). The Musclecar_01 figures above stay as measured on that port car.
 - `[film]` Launch from the plate with the Tornado as the port car: the port needs 4.23 s for the 27 m that the original covers in 3.58 s (Musclecar_01: 3.90 s), ratio original / port 0.85 against 0.92 for the coupe, the same error bar (plus or minus 0.2 s on the distance, docs/38 above); the port's truck accelerates about 15 % slower than the original's. Not tuned **[?]**. Superseded by the A22 follow-up below: the gap came from the measurement, not from the port's drive.
 - `[run]` Rest frame: `go.py A1cap --count 90 --interval 250 --scale 2` (the idle car on the plate, the chase camera at rest, 1280x800); its statistics are in `measurements.tsv` (`rest_frame_original`) and the pair with the port is read in docs/40 section 22.6. The port frame at the same place: `SS_SPAWN_AHEAD=5 ss-native --car truck_03 --slot 1 --png 180 --every 180` (the car 5 m ahead of slot 1; the plate is 10.6 m ahead).
 - `[run]` A drive with the throttle held and no steering (`go.py A1drive --schedule "g0:up:down,g16000:up:up"`) keeps the car on a continuous road past the WELCOME sign and the radar tower, where the port's car fell through a missing deck (docs/40 section 22.5; stood by task B2, docs/46 section 6.1).
 
-### Follow-up (B3): the launch gap, a rolling-start comparison, and what is not the cause
+### Follow-up (B3): a 15 percent launch gap, a rolling-start comparison, and six things that are not the cause
 
 - `[film]` The 100 frames of `A1drive` (250 ms apart, throttle down at 7.567 s, go at 6.015 s) are **not** a launch from rest: the cars roll inside the 5.0 s sequence, so at go the player's Tornado is already moving and the SPLIT/SECOND paint, the gantries and the billboards pass under it before the key. The earlier reading of these frames as a standing start was wrong. Compared with the port's rolling start (`ss-native --level airport_test_03 --car truck_03 --slot 8 --flying-start --script "0:0,0,0;1.55:0,1,0"`, port tick 300 = go, film time = 6.015 s + (tick - 300) / 60), the same visual events fall within about 0.25 s over the 4.8 s after go: the red `ND` of the road paint under the car (original 8.75 s, port 8.77 s), the red `PLIT` and the zebra crossing (9.0 to 9.5 s, same in both), the WELCOME sign appearing (about 9.3 s, same), then the overhead gantry filling the frame (original about 10.8 s, port about 10.4 s: the port is ahead by about 0.4 s there). Over the last two seconds of that span (about 50 m) the original covers the distance in 2.0 s against 1.83 s for the port, so about 8 percent slower than the port, in the other direction from the standing start. Method limits: matching by eye on side-by-side sheets, no field-of-view law, an automatic edge-correlation match was tried and discarded (best scores 0.2 to 0.3, no consistent tick). A numeric speed curve of the original was therefore **not** obtained; the original's speed at go is not read either **[?]**.
 - `[inf]` What this changes: the 15 percent of A1 is a statement about the standing start only (original 3.58 s against 4.23 s, error bar 0.2 s on the distance). With cars already rolling, the port is as fast as the original or slightly faster. The standing start is the first one to two seconds, where the Tornado's own data is weakest: `AccelerationVsSpeed` starts at 0.4727 of its scale and reaches 1.0 only above 41 mph, and the port takes 4.7 mph after 1 s, 12.4 after 2 s, 21.2 after 3 s (`check_b3_launch_shadow.py`).
 - Tried and found not to be the cause: (1) the engine model has no gearbox, final drive or wheel radius term (the engine holder is a speed curve; `engine.rs` replays 120 golden vectors bit for bit); (2) the Tornado's data is read as stored: rear drive only, traction control curve all 1.0, wheel inertia 100 (rear), mass 2200; (3) clamping the curve range to the registered 140 (the file says 185) speeds the 3 s figure up by about 8 percent (21.3 to 23.1 mph) and the 2 s one by 5 percent, not by the 38 percent in acceleration that the gap implies, and the exe's float setter does not clamp (docs/19 A.5), so it was not kept; (4) the multiplayer catch-up (`MultplayerCatchup`, `IsEnabled` byte `0xd0de78`, 1, gated by the game mode word `0xd36ee8`) only feeds the drag and the car-car contact friction, never the drive; (5) launch assist (`HammerOn`) needs a full-lock steering with full gas; the keyboard never gives it; (6) the first tick of the port has the wheels in the air (settling), but the wheel contact is made before 0.1 s and the speed at 0.5 s (1.7 mph) is the curve's low start, not a delay. In the drive routine the wheel spin follows the ground speed (slip ratio 0.43 at 0.5 s falling to 0.08 at 3 s, no saturation of the force: 3.4 to 6 kN per rear wheel against a 8 to 22 kN limit), so the launch is limited by the engine term, not by grip. Nothing in the exe justifies a change; none was made **[?]**: the unexplained part may be the handling boxes of the level (`Acceleration Boxes`, `AccelerationRate` 0.021, trigger volumes not decoded, docs/36) or a race-side modifier of the engine input not found.
 - Port frames of this section: `scratchpad/B3/ph/` (rolling start) and `scratchpad/B3/pg/` (from rest on the plate, `SS_SPAWN_AHEAD=10.6`); note that `ss-native` without `--level` loads downtown, not the airport (the figures of A1 and docs/38 above were taken with the airport level).
 
-### Follow-up (A22): the standing-start gap is a measurement artefact
+### Follow-up (A22): the standing-start gap is a measurement artefact, not a physics gap
 
 - `[obs]` The port's from-rest runs (`--camtrace` or `--replay` with full throttle from tick 0) start with the car 0.5 m above the road: the wheels are in the air for ticks 1 to 14 (0.25 s, speed 0.366 mph per tick = g / 60) and the tyres push from tick 15. B3 item (6) above (contact before 0.1 s) was wrong. With the car settled first (`--script "0:0,0,0;1.5:0,1,0"`, throttle counted from tick 90) the Tornado covers 1.56, 6.52 and 15.36 m after 1, 2 and 3 s (7.2, 15.3, 24.5 mph) against 4.7, 12.4, 21.2 mph in the run with the fall. The 4.23 s of the 0.85 ratio included 0.25 to 0.3 s of fall that the original, resting on the plate, does not have.
 - `[obs]` The plate offset of 10.6 m came from the Musclecar_01 camera (P9c) and was reused for the truck. A new calibration uses six port frames of the start gantry (post-to-post width 280, 311, 352, 415, 518, 756 px at 1280x800, ticks 30 to 270): `width * tan(fov / 2) = K / D` holds with K = 6091 and the slot-1 camera 46.2 m from the gantry (residual 1.8 percent; the port's field of view grows from 50.5 to 55 degrees with speed). The original's gantry, 463 px wide at rest and 470, 505, 560, 687 px at 0.98, 1.48, 1.97, 2.5 s after the key, then sits 27.9 m from the camera at rest under the same field of view (the port rendered 18 m ahead of slot 1 shows 472 px against 463), that is the plate about 18 m ahead of slot 1, not 10.6 m.
@@ -98,18 +106,18 @@ Tags: `[film]` = `go.py` / `ref.sh film` frames with timestamps (640x400 reducti
 - `[obs]` Side finding: the port never applies the AI skill factor (`veh+0x548` is a constant 1.0 in `ss-vehicle/src/sim.rs`). In the exe an AI car's factor is `curve(skill)` (0.6 to 1.0 in the default difficulty file, docs/30 section 4): its engine sees a wheel speed divided by the factor, so it accelerates harder at low speed and reaches the end of the curve earlier. It does not touch a human's car. Ported for the sandbox's AI cars in F23 (docs/44 section 6b).
 - Method limits: widths read by eye against a ruler (about 8 px), one launch of the original, original field of view unknown, frame intervals 60 to 110 ms, and no numeric speed curve of the original yet. No physics change was made; the port's launch is consistent with the original within the error bar. Check `specs/checks/check_a22_standing_start.py`; figures in `tools/ref/measurements.tsv` (`launch_a22_*`).
 
-### Follow-up (C1): the original's light on the airport
+### Follow-up (C1): the original's airport frame matches the `midday` light rig
 
 - Against the rest frame of A1 the port's sky, road and rail match the `midday` light rig (sky 51 92 95 against 45 96 97 in the original) and not the default `sunrise` (93 96 116); the selector of the time of day in the original was not found (docs/40 section 24.1). The body's navy comes from the exe's `pow(colour, 2.2)` on the palette (section 24.2).
 
-## Comparison opportunities
+## 7. What the captures can arbitrate next
 
 - Render: same-state screenshots (menu, vehicle screen, grid) against the `ss-render` output for layout, colour and resolution handling; the 2560x1600 client area gives the original's viewport at the physical size.
 - Timing: the 30 Hz presentation in menus and on the grid against the 60 Hz step and the `ss-display` rate plan; a trace during actual driving is the next measurement.
 - Camera and driving: `burst` frames at fixed intervals from the grid and the first seconds of a race give camera position over time to compare with `ss-camera` and `ss-driving` once a start state can be replayed.
 - Saves: the profile file is named from the profile name in hex, which fixes the loader path for the port.
 
-## Mistakes made while building the tools
+## 8. Mistakes made while building the tools
 
 - First `snapshot` walked the whole of `ProgramData` and `AppData` (over 100 s); it now skips known noise and stops at depth 3 outside the install folder.
 - The first `snapshot` format string used a backtick before `\t`, writing a literal `\t` separator; fixed and the first pair was parsed with the literal separator.

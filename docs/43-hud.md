@@ -1,12 +1,16 @@
-# 43 — The in-race HUD (task P12)
+# 43 — The in-race HUD: Flash movies, an engine feed, and a CPU rasteriser
 
-Code: `ss/ss-hud` (new crate), `ss/ss-gfx-vm/src/render.rs` (display-list snapshot), `ss/ss-render/src/overlay.rs` (overlay pass), `ss/ss-sandbox/src/hud.rs` (feed from the sandbox `Hud`). Tools: `ss/ss-hud/examples/{render_hud,race_frame}.rs`, `tools/ref/hud_fit.py`. Check: `specs/checks/check_hud.py`. Marks: **[obs]** measured, **[inf]** inferred, **[?]** not verified.
+**The question.** The original draws its race HUD by running Scaleform movies and feeding them typed commands from the engine; the executable is the only specification of that feed, and the movies' pixels are in archives whose naming is not documented. To reproduce the HUD without the original renderer, three things have to be recovered: **which assets make it, which calls the engine sends them, and how to draw the result** so that it can be compared with a screenshot of the original.
 
-## 1. Result in one paragraph
+> Provenance: written by Claude under human direction (task P12). Tags: **[obs]** measured (check: `specs/checks/check_hud.py`), **[inf]** inferred, **[?]** not verified, **[ctx]** general historical knowledge never measured here (**[ctx?]** when uncertain). Code: `ss/ss-hud` (new crate), `ss/ss-gfx-vm/src/render.rs` (display-list snapshot), `ss/ss-render/src/overlay.rs` (overlay pass), `ss/ss-sandbox/src/hud.rs` (feed from the sandbox `Hud`). Tools: `ss/ss-hud/examples/{render_hud,race_frame}.rs`, `tools/ref/hud_fit.py`. The VM that runs the movies is [31](31-gfx-vm-crate.md).
+
+**The constraint.** **[ctx]** Scaleform GFx let a studio author interface movies in Flash tools and play them inside the game's own renderer, so the interface logic lives in ActionScript inside the movies. **[obs]** The exe drives the HUD movies with named typed commands (324 in all, none carrying a speed; section 3). **[inf]** The engine side is therefore a list of calls, and the port needs the movies, that list and a renderer, not a reconstruction of the HUD logic.
+
+## 1. The HUD is five movies drawn by a CPU rasteriser, and one block is fitted to 1 px
 
 **[obs]** The in-race HUD is five GFx movies of `resident.ark`, executed by `ss-gfx-vm` and drawn by a CPU rasteriser (`ss-hud`) into a layered canvas that `ss-render::overlay` blends over the colour target. With the feed of section 3 the infobar shows `8E /8` and `TR 1/3` with the red and cyan glows of the original; on one original screenshot (2560 x 1600) the bright core of the position block has the bounding box x 973..1029, y 1236..1283 and the render x 968..1029, y 1236..1284 after fitting the placement on that same frame (a fit, not an independent check). The bitmaps (brackets, backers, the power ring art) were first missing: the pixels of `ui/hud/textures/hud.textures` are in `ui/hud/textures/hud.streamtex` (update after section 4, and docs/47 section 5.1); with them the brackets and the ring segments are drawn. The 2D message (`À 25.7s DE LA 7E PLACE`) does not render (section 7).
 
-## 2. Assets
+## 2. The assets: three driven movies, a shared font library, one streamed texture bank
 
 | Item | Archive path (hash h*31) | Content |
 |---|---|---|
@@ -20,7 +24,7 @@ Code: `ss/ss-hud` (new crate), `ss/ss-gfx-vm/src/render.rs` (display-list snapsh
 
 **[obs]** Both names are new: `ui/hud/textures/hud.textures` and `ui/fonts/gfxfontlib.gfx` hash into `resident.ark` (they were found with the `%s.textures` rule of the exe strings `Resident|UI/Bootup/Textures/Bootup`, `UI/HUD/Textures`). This corrects docs/28 §2.1, docs/31 §8 and review/10 §3.1 ("gfxfontlib not shipped"): it is shipped, under `ui/fonts/`.
 
-## 3. The feed from the exe
+## 3. The engine drives the movies with named calls, and the strings need a hash to find
 
 **[obs]** A command is a typed handle `Gfx..._T` (docs/review/10 §4) invoked by name on the movie; element constructors and update functions (Ghidra, `0x467c80` / `0x467dc0` / `0x45ab30` = push argument / invoke):
 
@@ -37,7 +41,7 @@ Code: `ss/ss-hud` (new crate), `ss/ss-gfx-vm/src/render.rs` (display-list snapsh
 
 **[obs]** The local language comes from `ssversion.ini` `[LOCALISATION] LANG` (`0x78a500`, default 1; 2 in this install, French). Strings live in seven `DICT` files of `resident.ark` (`out/resident/_unnamed/{9ffa88c5,69b0ab81,0bbc887d,1c505fd5,332da382,5bc9e3ea,879ad671}.txt`, one per language): header `'DICT'`, 8192 (hash table size), seed `0xf5e9b889`, ..., 2,144 entries of 12 bytes, then the string pool. **[obs]** The key hash is Bob Jenkins' `lookup2` (golden ratio `0x9e3779b9`) over the lower-cased key with that seed (`0xa15bb0`, `0xa180b0`): 444 of the 488 `TEXT_...` keys of the exe have an entry. **[?]** The meaning of the entry's offset field is not solved (the offsets do not index the pool linearly), so the strings are not read from the files: `Labels::french()` holds `TR`, `E`, `DÉRAPAGE` taken from the original's screenshots, `Labels::english()` is a guess.
 
-## 4. The renderer
+## 4. The renderer: coverage accumulation, three blend layers, one overlay pass
 
 ```mermaid
 flowchart LR
@@ -55,11 +59,11 @@ flowchart LR
 - **Bitmaps [obs, corrected]**: see the update below; the first finding read: `hud.textures` holds 1 x 1 stubs; its second half of entries has the real sizes (256 x 128 DXT5 ...) but the pixel data is in no extracted `.bin` (the 87 resident DDS files and the 3,025 `.bin` files were searched by size and by name hashes; the entry hash is not `h*31` of any name tried). `Options::bitmap_placeholder` draws a flat tint for layout checks; by default bitmap fills are left undrawn. 56 bitmap fills are skipped in the infobar frame, 50 in the power ring.
 - **Overlay pass**: `ss-render/overlay.rs` uploads the two layers as RGBA8 textures and draws two fullscreen triangles; blend states follow the exe's Normal and Add rows. The canvas is rasterised on the CPU at the target size every frame (ceiling: at 2560 x 1600 this is a full-canvas pass; a dirty rectangle is the upgrade).
 
-## 5. Placement
+## 5. Placement: the infobar is a 3D quad in the original and a fitted rectangle here
 
 **[obs]** The infobar is a 3D component (`3d_hud.params`, section `Chase/Infobar`: position mode 2, distance 0.5273, fixed scale 2.32, Y offset 0.6): in the original it is a textured quad behind the car, so it is projected. **[inf]** The sandbox does not project it: `hud.rs` places the 1024 x 512 movie with its centre at (0.5, 0.7753) of the frame and 1.76 / 1600 of the frame height per movie pixel, fitted on `scratchpad/ref/f_001.png` (a 2560 x 1600 chase view on the grid). Fit result **[obs]**: bright cores of the position block agree within 5 px in x and 1 px in y; the lap block is not compared (its Add-blend text is dimmer on a flat background). Perspective (Dial TiltOffset, Perspective Fake) is not modelled.
 
-## 6. Front-end menus
+## 6. The front-end menus reuse the same pieces
 
 The menus use the same format (`ui/frontend/flash/*.gfx`, 33 movies, plus the typed `as...` commands of review/10 §4); they need the pieces of this crate plus: the missing movie features of docs/31 §8 (`textWidth`, `_width`, `loadMovie`, several movies), the bitmaps of `FE_*` texture banks (`8ffc02ac`, `b51ef6db`: the latter holds `_RAW` images with pixels), keyboard focus and the `FSCommand` handlers. Navigation is a later task.
 
@@ -67,7 +71,7 @@ The menus use the same format (`ui/frontend/flash/*.gfx`, 33 movies, plus the ty
 
 > **Update (B5, `docs/47` section 2.6):** the main-menu cards are no longer drawn flat when a 3D layer is behind: the card movie is the `FE_MediaModule03_Movie.gfx` surface of the 3D card, refilled in place when the selection moves, and only the prompt bar (`prompt_bar.gfx`) is drawn over the layer. The vehicle screen's images are the car's livery (composed for the race number) and the 21 generic-bank textures of the body, not Flash images.
 
-## 7. Open **[?]**
+## 7. What stays open **[?]**
 
 - Power ring initial state and placement (update above); the `DICT` offset semantics (solved, docs/47 section 4).
 - `hud.gfx` messages: `ShowNewMessage` measures text through `textWidth` / `_width` (return 0 in the VM), so the backers draw and the text does not.
@@ -106,3 +110,16 @@ The residual cyan of the two layouts without a power bar is text and glow, not t
 1. **"gfxfontlib.swf not shipped"** (docs/28, docs/31, review/10): the file is `ui/fonts/gfxfontlib.gfx` in `resident.ark`; found only when the `%s.textures` naming rule was applied to `UI/HUD/Textures`.
 2. **Overlay compared on a screenshot that already contained the HUD**: the first fit picture double-drew; the comparison now uses the HUD on a flat background.
 3. **Position fitted from red glow pixels**: the thresholded glow bbox is not the glyph; the bright core (min channel > 235) is used instead (`tools/ref/hud_fit.py`).
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Which assets make the race HUD? | five GFx movies of `resident.ark`, three of them driven (`dialsinfo`, `dialspower`, `hud`) | **[obs]** |
+| Does a font library ship? | yes: `ui/fonts/gfxfontlib.gfx` (`48533c4e`), correcting docs/28, docs/31 and review/10 | **[obs]** |
+| How does the exe drive the movies? | named typed commands from element classes (`cPositionElement`, `cLapElement`, ...); 324 commands, none carries a speed | **[obs]** |
+| Where are the HUD bitmaps? | `ui/hud/textures/hud.streamtex`, 116 entries of a `u32` size followed by a DDS file | **[obs]** |
+| Does the render match the original? | the position block's bright core agrees within 5 px in x and 1 px in y after a fit on the same frame | **[obs]** (a fit, not an independent check) |
+| How are the strings found? | `lookup2` over the lower-cased key with a seed; 444 of 488 keys have an entry; offsets self-relative (docs/47 section 4) | **[obs]** |
+
+**What is not known yet.** The power ring's initial state and its own placement; the hide-call set and order of the exe (reproduced, not read); the `hud.gfx` 2D messages (text measurement); the countdown (not in the HUD movies); power-play prompts, timers and split-screen sections; a screenshot of the original with the `DÉRAPAGE` label; the `HUD_message_interlacing` bitmap, which is in no bank.

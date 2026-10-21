@@ -1,0 +1,86 @@
+[
+ {
+  "fact": "The PC build ships PlayStation 3 and Xbox 360 voice-over folders: `VoiceOverPS3` and `VoiceOverXenon`, 259 occurrences.",
+  "tag": "obs",
+  "doc": "01-first-contact",
+  "label": "01 · First contact"
+ },
+ {
+  "fact": "The main thread reserves a 5 MB stack and a 1 MB heap.",
+  "tag": "obs",
+  "doc": "review/digs",
+  "label": "Digs, E7"
+ },
+ {
+  "fact": "The oldest datable file in the install registers the game with the Windows Games Explorer: `dishp.dll`, dated 2009-05-01.",
+  "tag": "obs",
+  "doc": "review/digs",
+  "label": "Digs, E13"
+ },
+ {
+  "fact": "A 2005 toolchain in a 2010 binary: the C runtime and zlib 1.2.3 are linked statically by a Visual Studio 2005 linker, on 2010-05-05.",
+  "tag": "obs",
+  "doc": "01-first-contact",
+  "label": "01 · First contact"
+ },
+ {
+  "fact": "XInput is imported exactly once, one function (ordinal 3) for vibration. The pad itself is read through DirectInput 8.",
+  "tag": "obs",
+  "doc": "01-first-contact",
+  "label": "01 · First contact"
+ },
+ {
+  "fact": "The cycle button reaches only the chase and bumper cameras: the bonnet view exists, but the player's button never gets there.",
+  "tag": "obs",
+  "doc": "27b-bonnet-bumper-cameras",
+  "label": "27b · Bonnet and bumper cameras"
+ },
+ {
+  "fact": "The camera object stores a 16:9 and a 4:3 field of view, blended together, and the 4:3 value is never read.",
+  "tag": "obs",
+  "doc": "27-camera-crate",
+  "label": "27 · The camera crate"
+ },
+ {
+  "fact": "Ultra-wide crops your height: the horizontal field is fixed, so a 21:9 screen gets 39.1 degrees of vertical angle instead of 50.",
+  "tag": "obs",
+  "doc": "review/04-rendering",
+  "label": "Ch. 4 · Rendering"
+ },
+ {
+  "fact": "A network manager is built at every boot and read by 193 functions, but the only constructor of the matchmaking back end sits behind a flag that is read three times and never written.",
+  "tag": "obs",
+  "doc": "review/11-network",
+  "label": "Ch. 11 · Network"
+ },
+ {
+  "fact": "Two variables named `NetTemp/…` look like network settings. They are the frame loop's tick controls.",
+  "tag": "obs",
+  "doc": "review/11-network",
+  "label": "Ch. 11 · Network"
+ },
+ {
+  "fact": "Havok carries the most dead code: 11.9 % of its bytes are referenced by nothing, against 0.4 % for the studio's own code.",
+  "tag": "obs",
+  "doc": "review/14-middleware",
+  "label": "Ch. 14 · The middlewares"
+ },
+ {
+  "fact": "The LZSS ring starts writing at position 4078 (`0xFEE`): the layout of Okumura's 1989 `LZSS.C`.",
+  "tag": "ctx",
+  "doc": "02-ark-format",
+  "label": "02 · The ark format"
+ },
+ {
+  "fact": "A save file has a fixed size of 43,008 bytes (`0xa800`).",
+  "tag": "obs",
+  "doc": "49-career-and-saves",
+  "label": "49 · Career and saves"
+ },
+ {
+  "fact": "An archive ships a plain list of 19 paths next to a table that has no names at all. That list is what cracked the hash.",
+  "tag": "obs",
+  "doc": "02-ark-format",
+  "label": "02 · The ark format"
+ }
+]

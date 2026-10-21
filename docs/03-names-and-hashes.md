@@ -1,22 +1,30 @@
-# 03 — Hashes and file names
+# 03 — Hashes and file names: recovering 24,145 paths from a table that stores none
 
-## The name table
+**The question.** The `.ark` table of [02](02-ark-format.md) identifies each entry by a 32-bit hash and nothing else. The engine does not need names: it hashes the path it wants and looks the hash up. A port that reads the original archives can do the same, but anyone who wants to read, edit or document the data needs the paths back. Without source code, a name list or the build tools of the studio, the only oracle is the hash itself: a guessed path is right if and only if its hash is the hash of an entry. This note records how far that oracle goes, round by round, and where it stops.
+
+> Provenance: written by Claude under human direction. Tags: **[obs]** measured (a check is named), **[inf]** inferred, **[?]** unknown, **[ctx]** general historical knowledge, never measured here. Sections added later (P11, P18, R1, R7, W3) are rounds of the same method; the corrections they brought to earlier figures are kept as dated notes. Method code is in `tools/names/`; the review chapter is [chapter 2](review/02-data-and-archives.md).
+
+## The name table: one archive names its own entries
 `frontendpowerplays.ark`: the entry placed right after the table is a list of paths (one per line); it
 decompresses fine. All 19 names are readable (`ui/frontend/powerplays/timelines/fe_*_t.xml`…).
 
-## The hash function
+## The hash function is `h = h*31 + c`
 A battery of classic hashes (CRC32 and variants, FNV-1/1a, djb2, sdbm, one-at-a-time, murmur2, multiplicative
 ones) was tested against the 20 known hashes, over several normalizations (case, `/` vs `\`, prefix).
 - First round (CRC/FNV/djb2…): **no result**.
 - Second round with `h*m + c` families and seeds: **`h = h*31 + c` (u32, seed 0)**, 19 names out of 19 [obs: `specs/checks/check_ark_hash.py`].
-  That is Java's `String.hashCode()`, applied to the path as is.
+  That is Java's `String.hashCode()`, applied to the path as is. **[ctx]** `h = 31*h + c` over a string is the recurrence that defines Java's `String.hashCode()`. **[inf]** The hash is linear in the path, which the R1 round exploits: the hash of a stem fixes the hash of every `stem.ext`.
+
+**Try it.** Type a path: the hash is recomputed byte by byte, and the link looks it up in the viewer (an entry of the real archives exists for every path that was recovered).
+
+<div data-widget="hash"></div>
 
 ## The other `.ark` files have no name table
 An earlier reading assumed that "the entry at the minimum offset" was always the name list. On the 8 other
 archives it is not: it is an arbitrary data file, and the empty entries have offset 0, so they must be excluded.
 Every path of those archives therefore has to be recovered from outside the archives.
 
-## Size of the problem [obs]
+## The problem: 26,665 distinct hashes and no names [obs]
 `specs/checks/check_names.py` counts the distinct hashes of non-empty entries over all archives: **26,665**
 (an earlier note of this chapter said 15,199; that figure is not reproduced by any count of the tables and is
 dropped). A hash that appears in several archives is one path.
@@ -45,7 +53,7 @@ it does not add up exactly, while the resolved column does: 24,145. Full list: `
 
 > Corrected: the resident resolved cell read 1,783 (9,119 in all) before the P18 rules (nine camera files and four shader-combo files, section "Camera files and exe path strings (P18)") were merged.
 
-## Method: candidates, accepted only by hash match
+## Method: a candidate is a hit only if its hash is the hash of an entry
 Nothing is accepted on plausibility; a candidate path is a hit if and only if its hash is the hash of an
 entry. Three further filters remove hits that the hash alone cannot rule out (`tools/names/resolve.py`, `R.ok`):
 1. the extension must agree with the sniffed type of the entry: `.model` names an `r0108` entry, `.model.stream`
@@ -171,14 +179,14 @@ Resolved: **24,145 / 26,665 (90.5 %)**, against 22,692 before the J24 rules, 22,
 |---|---:|---|
 | stream, static archives | 0 | every sector part is named |
 | powerplays | 24 / 10 | text / no magic |
-| resident and seclusion | 749 / 223 / 221 / 220 / 218 / 153 / 121 | text / `cxf` / `rdhs` / `irds` / `r0108` / `sxet` / `bin` |
+| resident and seclusion | 789 / 216 / 217 / 214 / 215 / 153 / 79 (+ 22 `gfx`, 22 without payload) | text / `cxf` / `rdhs` / `irds` / `r0108` / `sxet` / `bin` |
 | level archives | 140 / 149 / 59 / 39 / 57 / 57 / 57 | text / `bin` / `sxet` / `r0108` / `cxf` / `irds` / `rdhs` |
 
 > Corrected: before the J24 rules the rows read powerplays 48 / 20 / 25 / 19, resident 800 / 379 / 376 / 375 / 372 / 502 / 280 and level 278 / 149 / 71 / 39 / 57 / 57 / 57. Section "J24" classifies the 2,520 left by the kind of the extracted file.
 
 > Corrected: the stream row was ~6,990 before the streamed textures were named (5,405 names, `docs/34`), the powerplays `bin` count was 2,607 before six powerplay files were named, and the earlier powerplays counts were 2,635 / 2,590 / 1,605 and the resident row "~1,200 each"; the sniffed counts of `check_chapter2.py` supersede them (the 2,635 of `docs/17` counts extracted files). The resident row read 1,026 / 930 / 930 / 926 / 923 / 602 / 546 before the P11 rules (the car-model families are now named). Before the R7 names and the W3 rules the table read powerplays 59 / 32 / 25, resident 835 / 394 / 392 / 391 / 387 / 506 / 452 and level 278 / 149 / 92 / 90 / 69 / 69 / 69 (the powerplays text column, 19, was not listed). Before the R1 rules the table read stream ~1,585, static ~3,176, powerplays 2,646 / 2,601 / 1,615 and resident 835 / 786 / 787 / 784 / 780 / 554 / 452.
 
-[inf] What is left is the resident props and particle packages (about 220 packages, `UI/Frontend/Models` excepted), 153 resident texture sets whose stems are not those of their models, 749 resident and 140 level text entries (settings trees whose file name is not their `!directory` header, and empty placeholders), the 149 level `bin` entries (light-rig side files and similar), the backdrop and debris packages of the level archives (57 each) and 34 powerplay leftovers. Their stems occur neither in the exe nor in the shipped text; the archive order shows only the neighbouring directory.
+[inf] What is left is the resident props and particle packages (about 220 packages, `UI/Frontend/Models` excepted), 153 resident texture sets whose stems are not those of their models, 789 resident and 140 level text entries (settings trees whose file name is not their `!directory` header, and empty placeholders), the 149 level `bin` entries (light-rig side files and similar), the backdrop and debris packages of the level archives (57 each) and 34 powerplay leftovers. Their stems occur neither in the exe nor in the shipped text; the archive order shows only the neighbouring directory.
 
 ## R7 addendum: the Tonic engine files and the FMOD projects of `resident.ark` [obs]
 The exe builds `Audio/Tonic/_OutputFiles/%s.%s` (`tonic`, `tonic2`), `Audio/Tonic/_StateEngine/%s.xml` and, inside the bundle, `_CarSpecific/<car>_Specific.xml` and `_CarTypeSpecific/<type>_States.xml`
@@ -279,7 +287,7 @@ Of the 953 text entries 336 are settings trees (`!directory` header), 264 are XM
 - The first car rule labelled the `.deform`, `.parts` and `.phys` children of a grade B texture set grade B; the template argument above makes the parent grade A.
 
 ## Not determined yet
-- [?] Particle, user-interface and truck-part models of the resident archive (218 `r0108`, 220 `irds` after J24): the car, wheel and prop families are named, the rest has no database that lists it.
+- [?] Particle, user-interface and truck-part models of the resident archive (215 `r0108`, 214 `irds` after J24): the car, wheel and prop families are named, the rest has no database that lists it.
 - [?] The level backdrop packages (`backdrop/<name>_backdrop<N>`, 69 each): the prefix is not always a level name (`rcb2_truck02_a_backdrop37`).
 - [?] Whether shaders and textures are addressed by a path hash that includes a prefix other than the plain path
   (the hit rate of `.shaderinst`/`.shaders`/`.fxc`/`.textures` is 3 to 11 against thousands of entries).
@@ -294,3 +302,16 @@ that reads the original archives needs only the hash function; `ssark/names.tsv`
 Method code: `tools/names/` (`lib.py` hash universe and vectorised finder, `vocab.py`, `templates.py`,
 `closure.py`, `resolve.py`). Check: `specs/checks/check_names.py`. Tables: `analysis/ark-names.tsv`,
 `analysis/ark-names-stages.tsv`, `ssark/names.tsv` (grade C excluded).
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| What is the hash function? | `h = h*31 + c` (u32, seed 0) over the path as written; 19 names out of 19 on `frontendpowerplays.ark` | **[obs]** (`check_ark_hash.py`) |
+| How many distinct hashes of non-empty entries? | 26,665 (the earlier 15,199 is dropped) | **[obs]** (`check_names.py`) |
+| How many are resolved? | 24,145 (90.5 %), 2,520 anonymous; grades A 22,011, B 1,425, L 528, C 181 | **[obs]** |
+| Can a name be a chance hit? | yes: about 6e-6 per candidate, so every stage reports `candidates x targets / 2^32` and grade C rows are not exported | **[obs]** |
+| What does the engine need? | the hash function only; `ssark/names.tsv` is a debugging aid | **[inf]** |
+| Which groups are fully named? | stream and static archives (every sector part) | **[obs]** |
+
+**What is not known yet.** The paths of 2,520 entries whose stems occur neither in the executable nor in the shipped text (resident props and particle packages, texture sets named after neither model nor level, settings trees whose file name differs from their header, empty camera placeholders, level backdrop and debris packages); whether shaders and textures are addressed by a prefix other than the plain path; the origin of the retired 15,199 figure. The list above ("Not determined yet") keeps each item with its tag.

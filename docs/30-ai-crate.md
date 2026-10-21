@@ -1,17 +1,18 @@
-# 30 — The `ss-ai` crate
+# 30 — The `ss-ai` crate: rubber banding as data, and a control chain that is a drop-in player input
 
-Pure logic of the AI of Split/Second (`ss/ss-ai`): the manager update order, the construction of the five driver kinds, the
+**The question.** AI opponents must stay in a race with a human at any skill level. The original does this with a manager, five driver kinds, a difficulty file and a control chain, all floating-point code, and the only specification is the executable. Chapter 8 ([`review/08-ai.md`](review/08-ai.md)) described the structure and left the computation as **[?]**: **what does the update and decision code actually compute, and can it be rewritten as pure logic that matches the original number for number?**
+
+> Provenance: written by Claude under human direction. Tags: **[obs]** measured by [`specs/checks/check_ai_crate.py`](../specs/checks/check_ai_crate.py) (64 assertions on the executable bytes and the extracted data) or by a Rust test; **[inf]** deduced from the code; **[?]** unread; **[ctx]** general historical knowledge never measured here (**[ctx?]** when uncertain). Disassembly (objdump) was used for every transcription; Ghidra pseudo-code only located the functions (its x87 output is unreliable, see `mistakes.md`).
+
+**What the crate is.** Pure logic of the AI of Split/Second (`ss/ss-ai`): the manager update order, the construction of the five driver kinds, the
 difficulty data model, the rubber banding that sets each opponent's skill, the "DCB" initial skill, and the control chain that
 turns a track target into steering, throttle and brake. No I/O: the platform layer hands the `.params` text to the crate. No
-dependency on the vehicle or physics crates: the vehicle side is an abstract trait. `wasm32-unknown-unknown` builds. Chapter 8
-([`review/08-ai.md`](review/08-ai.md)) described the structure and left the computation as **[?]**; this chapter records what the
+dependency on the vehicle or physics crates: the vehicle side is an abstract trait. `wasm32-unknown-unknown` builds. This chapter records what the
 update and decision code of the executable does, with addresses.
 
-Marks: **[obs]** measured by [`specs/checks/check_ai_crate.py`](../specs/checks/check_ai_crate.py) (64 assertions on the
-executable bytes and the extracted data) or by a Rust test; **[inf]** deduced from the code; **[?]** unread. Disassembly (objdump)
-was used for every transcription; Ghidra pseudo-code only located the functions (its x87 output is unreliable, see `mistakes.md`).
+**The constraint.** **[ctx]** Keeping the field close together by adjusting opponents' speed to the player's position ("rubber banding") is a long-standing arcade-racing technique. **[obs]** Here it is not hidden in the physics: the skill value ends up as a speed factor in the vehicle component (section 4), a fourth channel next to steering, throttle and brake. **[inf]** That is what lets the AI be a pure crate with an abstract vehicle trait.
 
-## 1. Layout
+## 1. Layout: one module per group of decoded functions
 
 | File | Content |
 |---|---|
@@ -30,7 +31,7 @@ was used for every transcription; Ghidra pseudo-code only located the functions 
 The generator is [`tools/ai/gen_ai_params.py`](../tools/ai/gen_ai_params.py) (`--check` compares with the committed files); it
 uses `tools/ai/layout.py` (registrar), `defaults.py` (constructor), `globals.py` (static-init registrations).
 
-## 2. Frame and update order
+## 2. The manager updates five slots in a fixed order, and the race clock starts at game state 6
 
 ```mermaid
 flowchart TB
@@ -77,7 +78,7 @@ cleared), and the "Forza-like" variant is `cFollowCloseRacingLine` + `cDriftActi
 reached only through the base context (never built). [obs] The 17 `AIStat_*` names are exe strings; the driver script adds
 `IdealDistanceFromPlayer`, `InitialDistance`, `FinalDistance`.
 
-## 3. Difficulty data
+## 3. One difficulty file is loaded, and the hardest files carry 13 variables that bind to nothing
 
 [obs] One file is loaded (`0x5191d0`): `001Default.params` when no name is set, otherwise `<name>.params`; the exe never layers
 two. Variables absent from the file keep the constructor value (`0x522990`); names unknown to the registrar are skipped.
@@ -106,7 +107,7 @@ cars (group path `/SSAI/PerCarInfo/<car>/{Drift,Driving}`, no new car); 120 driv
 {0.2, 0.4, 0.6, 0.8}, 39 distinct vehicles, 19 achievement levels each all zero. [?] No consumer of `DriverSkill` was found.
 Not present in the extraction: the per-level `AI/AI_<level>.params` read by `0x5190c0` [?].
 
-## 4. Skill (competence computation)
+## 4. Skill is a smooth pull to a per-place slot plus hard rules around the human
 
 Skill is a float in `[0, 1]` stored in the player (`+0x24`). [obs] `0x4bee50` computes, per car, `speed factor = curve(skill)`
 (`0x579220`, the data curve above) and stores it in the vehicle component at `+0x548` (`0x4bf00f`); the vehicle step 14 copies
@@ -163,7 +164,7 @@ AI 1 (slot -250 m at the start) 200 m behind its slot at `t ~ 0`, buffer 200, ba
 [?] Not read: the fake-results shuffle (`0x51c250`, `0x51c3b0`, `0x51cc40`, `0x527240` with the seeds `0x75bcd15`, `0x1df5e0d` and the LCG
 `0x576540`; tweaks `SSAI/RaceScript/12,13`), `0x51c6a0` (skill of finished/human cars), the test-mode path `0x5272f0`.
 
-## 5. Control chain and link to the vehicle
+## 5. The default control path is a PI steer and a pedal band, and its output is a player input record
 
 [obs] `cAIPlayer` slot 3 (`0x51a8b0`) calls `0x524ac0` (on `player+0x40`) when the flag `0xd16f9c` is set (`jne`) and `0x525530` (on `player+0x28`) otherwise. The flag's `.data` value is 1
 and none of the extracted files under 2 MB mentions it (nor `PIController`, nor `DrivingControlProcessor`), so **`0x524ac0` is the default path** (chapter 8 read it as the alternative). `0x525530` (with the
@@ -197,7 +198,7 @@ above (brake). The abstract interface is `control::VehicleControl` (steer, throt
 `+0x1608`, lap `+0x1698`, lap fraction `+0x1604`, lap length `+0x15fc`, reference index `+0x15f4`, place `+0x163c`, yaw rate `+0x1634`
 (angular velocity dot up), speed limit `+0x160c`, flags `+0x169c`, `+0x169d`, `+0x169e`.
 
-## 5b. The follower that produces the aim point (transcribed in R4, wired in R4b)
+## 5b. The follower builds a 25-entry predicted path and aims along it (transcribed in R4, wired in R4b)
 
 [obs] `cFollowCloseRacingLine` (vtable `0xbc17b4`, RTTI `0xd17294`) overrides these slots; addresses from the vtable bytes, checked by `check_ai_race.py`:
 slot 3 `0x522510` (update), 11 `0x51fe30` (default output record), 12 `0x5204c0` (destination speed), 16 `0x51fee0` (aim point), 17 `0x5227e0`
@@ -259,3 +260,17 @@ empty surroundings: no neighbour, no player ahead, `0x521c50` the identity and t
   history, rate limit and sum cap, update order, pause, race start, cooldowns, queue, producer, driver kinds, initial skill.
 - `ss/ss-ai/tests/real_data.rs` (9 tests, skipped without `out/resident`): the five difficulty files, the registrar quirks, variant
   differences, 62 cars, 47 overrides, 120 drivers, DCB values and increments, the 200 m buffer.
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| What is the default control path? | `0x524ac0`, taken when the flag `0xd16f9c` is set (`.data` 1, set by no extracted file); chapter 8 had read it as the alternative | **[obs]** |
+| How does the AI reach the vehicle? | the AI output is a drop-in player-input record copied by `0x7cd550` (0xC0 bytes) | **[obs]** |
+| What are the PI defaults? | KP 10, KI 0, KD 0, angular factor 5 | **[obs]** |
+| How many variables do the difficulty files load? | 82 in `001default`, `champ`, `elimination`; 63 of 76 in the two hardest files | **[obs]** |
+| What starts from the DCB? | Easy 0.55, Medium 0.8, Hard 1.1 (Demo 0.7), same value for every AI of a race | **[obs]** |
+| Does rubber banding act on steering? | no: on a speed factor (`veh+0x548` to `veh+0x114`), through a 10-point curve | **[obs]** |
+| Does the Rust code match the exe? | steering demand, pedals, PI steering and the follower replay bit for bit against the interpreter (180 rows; 60 rows = 240 updates = 160 rebuilds on 5 tracks, 0 mismatches) | **[obs]** |
+
+**What is not known yet.** The consumer of the event queue and the meaning of kind 4; the sources of the event and vehicle DCB terms, the season-mode profile and the application of the per-place increments; where `veh+0x114` is consumed (vehicle crate); the fake-results shuffle and `0x51c6a0`; the per-level `AI/AI_<level>.params` read by `0x5190c0`; any consumer of `DriverSkill`; the path `0x525530` and the drift, hold-formation and turn-around actions (section 6).

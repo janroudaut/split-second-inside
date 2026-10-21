@@ -77,6 +77,10 @@ impl Renderer {
         let max_dim = device.limits().max_texture_dimension_2d;
         let mut config = surface.get_default_config(adapter, width.clamp(1, max_dim), height.clamp(1, max_dim)).ok_or_else(|| RenderError("surface incompatible with the adapter".into()))?;
         config.format = config.format.remove_srgb_suffix();
+        // The post chain leaves alpha at 0: with a premultiplied canvas (Chrome's default) the page background shows through.
+        if surface.get_capabilities(adapter).alpha_modes.contains(&wgpu::CompositeAlphaMode::Opaque) {
+            config.alpha_mode = wgpu::CompositeAlphaMode::Opaque;
+        }
         if let Some(m) = present_mode {
             config.present_mode = m;
         }

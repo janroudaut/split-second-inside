@@ -1,13 +1,16 @@
-# 16 — Havok 5.5 packfiles (`.w57` / `.hkx`)
+# 16 — Havok 5.5 packfiles: a middleware format read without the middleware
 
-Task T4: a standalone Rust reader for Havok binary packfiles, then an inventory of what the game files contain.
+**The question.** 195 entries in the archives start with the magic `57 E0 E0 57 10 C0 C0 10` ([04](04-resource-contents.md); 193 files once extracted, section 3), and the physics data of the game lives in them. Havok names such files `.hkx` **[ctx?]**; here they are `.w57`. The executable was not read for this task (the REA tools were not used). Can the collision and rigid-body data be decoded from the files alone, from the structure of Havok's packfile format known from memory, and how far can the decoding be checked? The test is internal consistency: if the reflection embedded in each file is read correctly, every one of the objects must decode to plausible values.
+
+Task T4: a standalone Rust reader for Havok binary packfiles (`.w57` / `.hkx`), then an inventory of what the game files contain.
 Code: crate `hkx/` (I/O-free lib + `hkx-dump` binary), scripts: `tools/hkx/`.
 
-Legend: **[obs]** observed in the files (or by running the reader), **[inf]** inferred, **[?]** unknown / unverified.
+> Provenance: written by Claude under human direction. Legend: **[obs]** observed in the files (or by running the reader), **[inf]** inferred, **[?]** unknown / unverified, **[ctx]** general historical knowledge, never measured here. The Havok version (5.5.0) is one of the datable facts of [01](01-first-contact.md); the engine-side use of these files is in `docs/12` and `docs/13`.
+
 No claim about the executable's code is made here: the REA tools were not used (session reserved).
 Everything touching `cSSHavokBinaryPackfileReader` therefore remains **[?]**.
 
-## 1. Method
+## 1. Method: the header from memory, every field revalidated over all 193 files
 
 1. Count: `find out -name '*.w57' | wc -l` → **193** files [obs] (not ~295 as assumed at the start, see "Mistakes").
 2. Hexdump of several files, comparison with the structure of the Havok 5.x `hkPackfileHeader` known from memory;
@@ -17,7 +20,7 @@ Everything touching `cSSHavokBinaryPackfileReader` therefore remains **[?]**.
    object of `__data__` from its class. All 193 files decode entirely (cf. §4).
 5. Value consistency: extraction of all `hkpRigidBody` objects (`hkx-dump --bodies`) and cross-checking (masses, frictions, motion types).
 
-## 2. Established format
+## 2. Established format: 32-bit little-endian, three sections, a fixup for every pointer
 
 ### 2.1 File layout
 
@@ -51,7 +54,7 @@ flowchart TB
 | 0x38 | 8 | padding | `ff` × 8 |
 
 The field names come from knowledge of Havok **[inf]**; the values are **[obs]**. The layout is therefore 32-bit little-endian:
-the reader rejects any other layout (`Error::Unsupported`).
+the reader rejects any other layout (`Error::Unsupported`). **[ctx]** A Havok packfile records its pointer size and byte order in the header so that one content pipeline can export a file per target; the consoles of the period (Xbox 360, PlayStation 3) were big-endian PowerPC machines with their own layouts, so the PC file is one variant of several the tools could emit. **[inf]** This is consistent with the console-first codebase seen in [01](01-first-contact.md); no other layout is present in the 193 files.
 
 **Section header (0x30 bytes)** [obs]: ASCII name on 19 bytes + a `0xff` byte, then 7 × u32:
 `absoluteDataStart` (file offset), `localFixups`, `globalFixups`, `virtualFixups`, `exports`, `imports`, `end`.
@@ -149,7 +152,7 @@ flowchart LR
     UD -->|animContainer| AN
 ```
 
-## 3. Figures (full corpus)
+## 3. Figures: 193 files, all decoded, and no constraint, action or phantom among them
 
 Cross-checked by `find` / `tools/hkx/inventory.py` / `tools/hkx/invariants.py` [obs].
 
@@ -236,7 +239,7 @@ Consistency over the **7,389 rigid bodies** [obs]:
 - The reader handles only file version 5, 32-bit pointers, little-endian.
 - Blobs (`hkpMoppCode.data`, `hkaSplineSkeletalAnimation.data`, mesh vertices) are read as arrays of values; their semantics are not decoded.
 
-## Mistakes
+## Mistakes made while reading the format
 
 | What | Cause | Fix |
 |---|---|---|
@@ -248,7 +251,9 @@ Consistency over the **7,389 rigid bodies** [obs]:
 | A read attempt targeted a `.bin` (`ERREUR tronqué`) | `ls | head -1` had picked a non-`.w57` file | no consequence; the scripts filter on `*.w57` |
 | `decode_object` of a class without reflection silently returned an empty structure | `all_members` returns empty for an unknown class | explicit error `class X without reflection`; lets `--verify` prove coverage |
 
-## Questions
+## What is not known yet
+
+Eight open questions, each tagged **[?]**: the meaning of `userTag`, the last member word, the in-house reader's extra processing, the 1 kg masses, the MOPP and spline bytecode, the body-name pairs, what moves the keyframed bodies, and the `eObjectType` values.
 
 1. Meaning of `userTag` (1, 5, 30): correlation with the root only. Does it merely distinguish "content types" on the `cSSHavokBinaryPackfileReader` side? [?]
 2. Content of the final 4-byte word of `hkClassMember` and of the `hkClass+0x20` field (`m_defaults` default values?): not systematically examined [?].
@@ -258,3 +263,14 @@ Consistency over the **7,389 rigid bodies** [obs]:
 6. The shape body names `1265033353.-593453470,…` (`hkpBvShape` bodies of the levels): pairs of identifiers? Link with the `bodyIds` of `SingleBody_UD` [?].
 7. The 44 `MOTION_FIXED` bodies and the 2,316 keyframed ones: what moves them at run time (`HavokAnimatedSystemExportUserData` animation, Powerplays)? [?]
 8. Values of the `eObjectType` enum (exported object type) and mapping to the gameplay classes of the in-house layer (docs/13) [?].
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| How many packfiles, which version? | 193 `.w57` files (not ~295), all `Havok-5.5.0-r1` | **[obs]** |
+| What is the layout? | 0x40-byte header, 3 sections (`__classnames__`, `__types__`, `__data__`), 32-bit little-endian, no exports or imports | **[obs]** |
+| Is the reflection reliable? | yes: 117 distinct classes with identical definitions in every file; `hkClassMember` is 24 bytes | **[obs]** |
+| Does everything decode? | 193 / 193 files, 92,632 `__data__` objects, 102,058 objects in all, no `Unsupported` member | **[obs]** |
+| What do the files hold? | 7,389 rigid bodies, 5,009 convex hulls, shapes, skeletons and animations, in-house export classes; no constraints, actions or phantoms | **[obs]** |
+| Do the values hold up? | keyframed and fixed bodies (2,360) all have zero inverse mass, dynamic ones (5,029) a finite mass | **[obs]** |

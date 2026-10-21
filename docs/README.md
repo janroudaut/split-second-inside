@@ -1,6 +1,6 @@
 # Logbook — Split/Second port
 
-Logbook kept as the work progresses (successes **and** mistakes). The summary post will be in `blog.md` at the end.
+Logbook kept as the work progresses (successes **and** mistakes). The write-up is in three papers, starting with [`blog.md`](blog.md); this file is the index of the working notes.
 
 > Provenance: this documentation is written by Claude (an AI assistant) under human direction, from static analysis of the game executable and its data. Claims are tagged `[obs]` (measured by a check in `specs/checks/`), `[inf]` (inferred) or `[?]` (unknown).
 
@@ -25,7 +25,7 @@ Logbook kept as the work progresses (successes **and** mistakes). The summary po
 | [09 — RTTI and ARK classes](09-rtti-and-ark-classes.md) | MSVC RTTI: engine classes, ArkLoader, CXF shaders |
 | [10 — Exporting the analyses](10-analysis-export.md) | Exporting the analyses to stop rerunning Ghidra |
 | [38 — Reference captures](38-reference-captures.md) | `tools/ref/`: launching, screenshotting and keyboard-driving the unmodified original; measured presentation cadence (about 30 distinct frames per second in the menu and on the grid), save and config locations, what could not be traced without elevation. |
-| [50 — Data viewer](50-data-viewer.md) | `tools/viewer/`: a local read-only web viewer on 127.0.0.1 for the archives and install files: tree of 42 archives, search by name, hash, type and grade, paged hex view with decoded fields highlighted, previews of textures, models, sounds, Bink video, lanes and saves, clues for anonymous entries; `check_viewer.py` |
+| [50 — Data viewer](50-data-viewer.md) | `tools/viewer/`: a local read-only web viewer on 127.0.0.1 for the archives and install files: tree of 42 archives, search by name, hash, type and grade, paged hex view with decoded fields highlighted, previews of textures, models, sounds, Bink video, lanes and saves, clues for anonymous entries; `check_viewer.py`; section 13: the same viewer as a static copy (reduced, and a full one built locally) for the private review site |
 
 ## Formats and data
 
@@ -135,7 +135,7 @@ Logbook kept as the work progresses (successes **and** mistakes). The summary po
 | [Review plan](review/00-plan.md) | **Architecture review in the Sanglard style**: charter, chapters, status, work order, and the 2026-10-18 table of port updates per chapter |
 | [Ch. 0 — Foreword](review/00-foreword.md) | Chapter 0: method (static analysis, plus observation of the original from outside since 2026-10-18), limits (protection, guardrails 1 and 1b), certainty tags, conventions, provenance (written by Claude under human direction), chapter map (`check_chapters_0_15_16_17.py`) |
 | [Ch. 1 — Overview](review/01-overview.md) | Chapter 1: the executable (sections, link date, protection stub), third-party share of .text, platforms, engine layers, map of the review |
-| [Ch. 2 — Data and archives](review/02-data-and-archives.md) | Chapter 2 — Data and archives: 42 archives, flag-byte LZSS, case-insensitive `h*31+c` path hash (exe `0x571080`), 22,692 of 26,665 names recovered, content kinds (`check_chapter2.py`) |
+| [Ch. 2 — Data and archives](review/02-data-and-archives.md) | Chapter 2 — Data and archives: 42 archives, flag-byte LZSS, case-insensitive `h*31+c` path hash (exe `0x571080`), 24,145 of 26,665 names recovered, content kinds (`check_chapter2.py`) |
 | [Ch. 3 — Main loop](review/03-main-loop.md) | Chapter 3: startup, game states, 30 Hz frame loop, 1/60 s fixed timestep, substep order |
 | [Ch. 4 — Rendering](review/04-rendering.md) | Review chapter 4: projection (FOV), SM3 shaders, tone mapper, HDR chain, particles, sectors |
 | [Ch. 5 — Physics: Havok and its in-house layer](review/05-physics.md) | Chapter 5: physics, Havok and its in-house layer (world, collision filter, callbacks, triggers, break-off, activation, TOI, pools, substep order); `check_physics_rest.py`, 115 assertions |
@@ -155,7 +155,7 @@ Logbook kept as the work progresses (successes **and** mistakes). The summary po
 | [Digs (datable facts)](review/digs.md) | Digs: measured datable facts, rules for the period sidebars |
 | [Cameras](review/cameras.md) | Cameras: Tripod/Cameras, `Cameras/Data` data, director grammar |
 | [Camera style guide](review/camera-style-guide.md) | Production style guide drawn from the measurements |
-| [Blog: reading Split/Second from the inside](blog.md) | Short summary of the review: frame loop, rewind, vehicle model, cameras, middleware share, network; four numbers backed by checks |
+| [The papers](blog.md) | Three papers: the engine findings (gravity, rewind, the vehicle model), the data the analysis recovered, and the method with its limits |
 
 ## Follow-up
 

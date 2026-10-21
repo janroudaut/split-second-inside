@@ -1,0 +1,336 @@
+{
+ "highlights": [
+  {
+   "id": "cars-not-havok",
+   "hook": "The cars are not driven by Havok's vehicle kit. The first answer was wrong.",
+   "answer": "Havok's 14 vehicle-kit classes are linked but never constructed [obs]. The studio's own per-vehicle code drives the car, tuned by 71 text files and 227 named settings [obs].",
+   "chapters": [
+    {
+     "doc": "review/06-driving-and-collisions.md",
+     "label": "Ch. 6 — Driving and collisions"
+    },
+    {
+     "doc": "review/06b-vehicle-update.md",
+     "label": "Ch. 6b — The vehicle update"
+    }
+   ],
+   "viewer": {
+    "label": "A per-vehicle tuning file",
+    "href": "#q=vehicles/handling/configs/musclecar_09.params"
+   },
+   "example": "model"
+  },
+  {
+   "id": "rewind",
+   "hook": "How does a game rewind time while you watch?",
+   "answer": "Eleven subsystems record into a ring of 360 frames, 6 s at 60 Hz. The rewind marker is not placed on impact: designers authored it in the powerplay timeline XML [obs].",
+   "chapters": [
+    {
+     "doc": "review/07-powerplays-and-rewind.md",
+     "label": "Ch. 7 — Powerplays, Nemesis and rewind"
+    },
+    {
+     "doc": "review/05-physics.md",
+     "label": "Ch. 5 — Physics: Havok and its in-house layer"
+    }
+   ],
+   "viewer": {
+    "label": "A powerplay timeline file",
+    "href": "#q=powerplays/timelines/powerplant/pp12_pipes_t.xml"
+   }
+  },
+  {
+   "id": "gravity-16",
+   "hook": "The game's gravity is 16, not 9.81.",
+   "answer": "The shipped file sets gravity to 16.0, and each vehicle gets an action adding (G - 9.81) x mass upward [obs] formula and file, [inf] net effect on a vehicle.",
+   "chapters": [
+    {
+     "doc": "review/05-physics.md",
+     "label": "Ch. 5 — Physics: Havok and its in-house layer"
+    }
+   ]
+  },
+  {
+   "id": "no-file-names",
+   "hook": "37,113 entries, and not one file name stored. How do you find anything?",
+   "answer": "An entry is addressed by a 32-bit hash of its lower-cased path, h = h*31 + c [obs]. 24,145 of 26,665 distinct hashes (90.5 %) were named again from outside [obs].",
+   "chapters": [
+    {
+     "doc": "review/02-data-and-archives.md",
+     "label": "Ch. 2 — Data and archives"
+    },
+    {
+     "doc": "02-ark-format.md",
+     "label": "02 — ARK format"
+    }
+   ],
+   "viewer": {
+    "label": "Open resident.ark",
+    "href": "#ark=resident.ark"
+   }
+  },
+  {
+   "id": "ultrawide-crop",
+   "hook": "Go ultra-wide and the game does not show you more: it crops your height.",
+   "answer": "The horizontal field of view is constant, so a 21:9 screen gets 39.1 degrees of vertical angle instead of 50 [obs] in the code, [inf] for the scope. The opposite of 'Hor+'.",
+   "chapters": [
+    {
+     "doc": "review/04-rendering.md",
+     "label": "Ch. 4 — Rendering"
+    }
+   ]
+  },
+  {
+   "id": "engine-sound",
+   "hook": "The engine sound is not synthesised, and it is not an FMOD event.",
+   "answer": "It is a granular replay of real engine recordings: 60 .tonic files for 30 cars, played from a normalised RPM and a load [obs] data and loader, [inf] constants.",
+   "chapters": [
+    {
+     "doc": "review/09-audio.md",
+     "label": "Ch. 9 — Audio"
+    }
+   ],
+   "viewer": {
+    "label": "An engine recording",
+    "href": "#q=audio/tonic/_outputfiles/supercar_04.tonic"
+   },
+   "example": "audio"
+  },
+  {
+   "id": "network-every-frame",
+   "hook": "The servers are gone, yet the game consults the network layer every frame.",
+   "answer": "A global network manager is built at every boot and read by 193 functions [obs]. Two 'NetTemp' variables look like network settings but are the frame-loop tick controls [obs].",
+   "chapters": [
+    {
+     "doc": "review/11-network.md",
+     "label": "Ch. 11 — Network"
+    }
+   ]
+  },
+  {
+   "id": "console-ghosts",
+   "hook": "A PC build that still speaks Xbox 360 and PlayStation 3.",
+   "answer": "Two consoles leave traces in data, strings and shader constants, yet no console code is in the file [obs]. The PC reads playerlod_ps3.params, the only variant that exists [obs].",
+   "chapters": [
+    {
+     "doc": "review/15-platforms.md",
+     "label": "Ch. 15 — Platforms and console legacy"
+    }
+   ],
+   "viewer": {
+    "label": "The PS3-named settings file",
+    "href": "#q=generic/params/playerlod_ps3.params"
+   }
+  },
+  {
+   "id": "two-clocks",
+   "hook": "30 frames a second for the eye, 60 for the physics.",
+   "answer": "Display is capped at 30 fps while the simulation steps at a fixed 1/60 s, two substeps per frame [obs]. Physics runs inside each substep; rendering happens once per frame, after the update [obs].",
+   "chapters": [
+    {
+     "doc": "review/03-main-loop.md",
+     "label": "Ch. 3 — Main loop"
+    }
+   ]
+  },
+  {
+   "id": "who-wrote-it",
+   "hook": "How much of the executable did the studio actually write?",
+   "answer": "About 37 % of the code section is third-party: Havok, Scaleform, Quazal, the C runtime [obs] bytes, [inf] zone limits. No library is linked unused; Havok carries the most dead code, 11.9 % of its bytes [obs].",
+   "chapters": [
+    {
+     "doc": "review/14-middleware.md",
+     "label": "Ch. 14 — The middlewares"
+    },
+    {
+     "doc": "review/01-overview.md",
+     "label": "Ch. 1 — Overview"
+    }
+   ]
+  },
+  {
+   "id": "one-point-eight",
+   "hook": "A destruction shot lasts 1.8 seconds at the median, and never more than 6.",
+   "answer": "Measured on the original's camera data: base field of view near 50 degrees, a time warp of about 1.5 s around the impact, rewind offsets up to 6 s around it [obs].",
+   "chapters": [
+    {
+     "doc": "review/camera-style-guide.md",
+     "label": "Camera style guide"
+    },
+    {
+     "doc": "review/cameras.md",
+     "label": "Cameras"
+    }
+   ]
+  },
+  {
+   "id": "check-first",
+   "hook": "A check is written before the sentence that relies on it. What did that catch?",
+   "answer": "When a check fails, the hypothesis changes, never the check. 14 of the first 135 logged errors were claims found stronger than the check or evidence behind them.",
+   "chapters": [
+    {
+     "doc": "review/00-foreword.md",
+     "label": "Ch. 0 — Foreword"
+    },
+    {
+     "doc": "review/16-what-the-port-learned.md",
+     "label": "Ch. 16 — What the port learned"
+    },
+    {
+     "doc": "mistakes.md",
+     "label": "Mistakes"
+    }
+   ]
+  },
+  {
+   "id": "rubber-banding",
+   "hook": "Rubber banding: where in the frame do the opponents decide?",
+   "answer": "The AI runs once per frame after the simulation substeps, never inside them; substeps only queue events [obs]. Difficulty is a skill scalar, a 10-point speed curve and distance rules [obs] data, [inf] computation.",
+   "chapters": [
+    {
+     "doc": "review/08-ai.md",
+     "label": "Ch. 8 — Artificial intelligence"
+    }
+   ],
+   "viewer": {
+    "label": "Per-car AI tuning",
+    "href": "#q=ssai/percarinfo.params"
+   },
+   "example": "lip"
+  },
+  {
+   "id": "flash-menus",
+   "hook": "Every menu is a Flash movie. How does the engine talk to it?",
+   "answer": "Scaleform GFx 2.x, drawn by a studio-written renderer. 324 classes bind ActionScript function names; 282 of the 286 names read are found inside the 136 .gfx files [obs].",
+   "chapters": [
+    {
+     "doc": "review/10-interface.md",
+     "label": "Ch. 10 — Interface"
+    }
+   ],
+   "viewer": {
+    "label": "A front-end Flash movie",
+    "href": "#q=ui/frontend/flash/fe_vehicleselect.gfx"
+   }
+  },
+  {
+   "id": "tweak-knobs",
+   "hook": "Developers could tweak thousands of variables live. What survives in the shipped exe?",
+   "answer": "5,415 registration call sites expose variables under slash paths [obs]; the live setter writes without checking the range [obs]. Nothing in the exe writes a .params file back [obs]/[inf].",
+   "chapters": [
+    {
+     "doc": "review/13-internal-tools.md",
+     "label": "Ch. 13 — Internal tools"
+    }
+   ]
+  },
+  {
+   "id": "pool-is-budget",
+   "hook": "2.26 GB of streamed levels, a 57 MiB pool, and the pool is only a budget.",
+   "answer": "The streaming 'memory pool' is a bookkeeping model: the call that would register its address range is a 3-byte ret [obs] stub, [inf] reading. Every entry (3.5 MB at most) fits the 9 MiB stage buffer [obs].",
+   "chapters": [
+    {
+     "doc": "review/12-memory-and-streaming.md",
+     "label": "Ch. 12 — Memory, jobs and streaming"
+    }
+   ],
+   "viewer": {
+    "label": "The largest level stream",
+    "href": "#ark=environments/levels/downtown/sectors/downtown.stream.ark"
+   }
+  },
+  {
+   "id": "port-in-browser",
+   "hook": "A Rust port with no unsafe code now runs a lap in the browser.",
+   "answer": "Every crate root forbids unsafe code and the workspace compiles to WebAssembly [obs]. The first lap of downtown runs in Chrome 155 at 116.8 fps on an Intel Iris Xe [obs]; nobody has yet driven it side by side with the original.",
+   "chapters": [
+    {
+     "doc": "review/16-what-the-port-learned.md",
+     "label": "Ch. 16 — What the port learned"
+    }
+   ]
+  }
+ ],
+ "briefs": {
+  "review/00-foreword.md": "How far can a reading of a 2010 executable be trusted? A claim is [obs] only when a check measures it on the whole corpus; everything else says so.",
+  "review/01-overview.md": "One 14 MB Windows executable, about 37 % third-party code, five bundled middlewares, and 4.1 MB of resources that are 99 % icons: the map every other chapter plugs into.",
+  "review/02-data-and-archives.md": "42 archives, 4.3 GiB, no stored file names: entries are found by a hash of the path, and 90.5 % of the 26,665 distinct hashes could be named again.",
+  "review/03-main-loop.md": "30 fps on screen, a fixed 1/60 s physics step, two substeps per frame: what runs from launch to the frame loop, and where physics sits inside it.",
+  "review/04-rendering.md": "Ultra-wide screens lose height instead of gaining width (code observed, scope inferred); HDR goes through two tone curves and a plain pow(x, 1/2.2).",
+  "review/05-physics.md": "Havok steps the world, but about thirty in-house classes decide who collides and what a contact, trigger or breakable does; gravity is 16, not 9.81.",
+  "review/06-driving-and-collisions.md": "The cars are not driven by Havok's vehicle kit (the first answer was wrong): 71 per-vehicle text files tune 227 settings, and a 32 x 32 table shapes crashes.",
+  "review/06b-vehicle-update.md": "The per-vehicle update step by step: 27 ordered steps, constants taken from the exe, and the correction that the 'arcade model' belonged to the Nemesis truck.",
+  "review/07-powerplays-and-rewind.md": "The rewind marker is authored in the powerplay timeline, not placed on impact; a takedown rewinds at most 360 frames and keeps the player out of the seat for 0.5 or 2.0 s.",
+  "review/08-ai.md": "Opponent AI runs once per frame after the substeps; difficulty is a skill scalar, a 10-point speed curve and distance rules, and five kinds of driver share one manager.",
+  "review/09-audio.md": "Audio runs on its own thread fed by a double-buffered command queue; the game uses 92 of FMOD's 1,114 exports, and engine sound is a granular replay of recordings.",
+  "review/10-interface.md": "Menus and HUD are Flash movies: 324 classes of bound ActionScript calls, a studio-written renderer in place of Scaleform's own, and a 3D front-end scene with Flash billboards.",
+  "review/11-network.md": "A game built for online play that boots as if it were not: Quazal middleware, a network manager built at every boot, servers long gone, and 'NetTemp' variables that are not network.",
+  "review/12-memory-and-streaming.md": "One heap, 15 thread-creation sites, two job systems, and a 57 MiB streaming 'pool' that is only a budget while 2.26 GB of level streams sit on disk.",
+  "review/13-internal-tools.md": "How a settings file becomes a live variable: 5,415 registration sites, a .params text format, and what is left of the developers' debug tools in the shipped exe.",
+  "review/14-middleware.md": "What was bought and what was written: about 37 % of the code section is third-party, nothing is linked and untouched, and Havok's vehicle kit is the clearest dead module.",
+  "review/15-platforms.md": "A Windows build that still speaks for the Xbox 360 and the PlayStation 3 in data, strings and shaders, though no console code is in the file.",
+  "review/16-what-the-port-learned.md": "What the Rust port taught: no unsafe, a browser target as a design constraint, checks before code, and the early plans the analysis proved wrong.",
+  "review/17-annexes.md": "Glossary, cited addresses, the list of checks and the mistakes index by family: the toolkit to verify any claim or to find the way back.",
+  "review/digs.md": "Datable facts, each with its proof: linked on 2010-05-05 with the Visual Studio 2005 linker, zlib 1.2.3, DirectInput rather than XInput. The period, seen through the files.",
+  "review/cameras.md": "A camera is a stack of behaviours: 131 Tripod classes, 100 camera-mode classes, and 2,791 data sections whose types are recovered from the executable.",
+  "review/camera-style-guide.md": "Production rules measured on the original: destruction shots last 1.8 s at the median, base field of view near 50 degrees, rewind offsets up to 6 s.",
+  "15-original-game-architecture.md": "The architecture as it appears in the executable: 2,930 RTTI classes and 4,552 virtual tables, with confidence marks and Mermaid diagrams.",
+  "02-ark-format.md": "How an .ark is built: a 20-byte table entry per file sorted by hash, and the compression worked out until a byte-oriented LZSS fitted.",
+  "12-havok.md": "First survey of the physics: 288 Havok classes in the exe, no symbols, and 31 in-house classes that define the feel of the game, rewind included.",
+  "mistakes.md": "The error log, in order: what happened, its cause, the fix. Over 750 numbered entries, including the wrong turns the review is built from.",
+  "blog.md": "Gravity is 16 for everything except the cars. Seven galleries of a 2010 engine read without its source, from the 30 Hz loop to a vehicle kit that is linked and never built.",
+  "guide.md": "Start here: how the corpus fits together, three reading paths, the certainty tags, and how to check a claim against its proof.",
+  "post-2-data.md": "37,113 entries and not one file name. How the names came back from a hash, what the boxes hold, and the threads between them.",
+  "post-3-method.md": "758 logged errors, twelve that mattered. The rule behind the log, the tricks that failed, what was not done, and how to check a claim."
+ },
+ "examples": [
+  {
+   "id": "model",
+   "kind": "3D model",
+   "title": "A car, in 3D",
+   "caption": "A front-end supercar mesh, rendered in your browser: drag to orbit, wireframe on demand.",
+   "href": "#ark=resident.ark&i=2252",
+   "thumb": "ex-model.webp"
+  },
+  {
+   "id": "lip",
+   "kind": "AI track (.lip)",
+   "title": "The line the AI drives",
+   "caption": "83 nodes and 83 links of one circuit's lane graph, drawn from the file.",
+   "href": "#ark=environments/levels/nem_graveyard.ark&i=173",
+   "thumb": "ex-lip.webp"
+  },
+  {
+   "id": "texture",
+   "kind": "Textures",
+   "title": "The decal sheet",
+   "caption": "Vehicle stickers decoded from a 15 MB texture bank, with each channel viewable on its own.",
+   "href": "#ark=resident.ark&i=6007",
+   "thumb": "ex-texture.webp"
+  },
+  {
+   "id": "audio",
+   "kind": "Audio",
+   "title": "An engine, played back",
+   "caption": "A muscle-car engine bank decoded to a waveform you can play.",
+   "href": "#ark=resident.ark&i=290",
+   "thumb": "ex-audio.webp"
+  }
+ ],
+ "brief_examples": {
+  "review/04-rendering.md": [
+   "model",
+   "texture"
+  ],
+  "review/08-ai.md": [
+   "lip"
+  ],
+  "review/09-audio.md": [
+   "audio"
+  ],
+  "review/02-data-and-archives.md": [
+   "texture",
+   "model"
+  ]
+ }
+}

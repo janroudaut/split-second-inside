@@ -12,6 +12,7 @@ use std::{
 mod audio;
 mod pads;
 mod sandbox;
+mod telemetry;
 
 use ss_display::{AdapterDesc, Api, Caps, Kind, Pacer, Pacing, Pref, PresentMode, RateSetting};
 use ss_engine::{EventInput, Input, InputOptions, InputState, PadAxis, PadEvent, Storage, StorageError, button};
@@ -286,7 +287,9 @@ fn report(stamps: &[(f64, u64)]) {
     let span = last.0 - first.0;
     let gaps = s.windows(2).map(|w| (w[1].0 - w[0].0) * 1e3);
     let (lo, hi) = gaps.fold((f64::MAX, 0.0f64), |(l, h), g| (l.min(g), h.max(g)));
-    println!("{} frames; {:.2} fps, {:.2} ticks/s over {span:.2} s (intervals {lo:.2}..{hi:.2} ms)", stamps.len(), n as f64 / span, (last.1 - first.1) as f64 / span);
+    let summary = format!("{} frames; {:.2} fps, {:.2} ticks/s over {span:.2} s (intervals {lo:.2}..{hi:.2} ms)", stamps.len(), n as f64 / span, (last.1 - first.1) as f64 / span);
+    println!("{summary}");
+    telemetry::line(&summary);
 }
 
 /// Builds the game for `options` from the archives of its level.
@@ -422,12 +425,15 @@ impl ApplicationHandler for App {
         let descs: Vec<_> = adapters.iter().map(|a| desc(a, a.is_surface_supported(&surface))).collect();
         for l in ss_display::listing(&descs) {
             println!("{l}");
+            telemetry::line(&l);
         }
         let choice = ss_display::select(&descs, &self.pref).unwrap_or_else(|e| {
             eprintln!("no usable GPU adapter: {e:?}");
+            telemetry::line(&format!("no usable GPU adapter: {e:?}"));
             std::process::exit(1)
         });
         println!("{}", choice.log);
+        telemetry::line(&choice.log);
         let adapter = &adapters[choice.index];
         let caps = Caps {
             monitor_mhz: window.current_monitor().and_then(|m| m.refresh_rate_millihertz()),
@@ -437,6 +443,7 @@ impl ApplicationHandler for App {
         let plan = ss_display::plan(self.setting, &caps);
         println!("monitor {:?} mHz, offered rates {:?}", caps.monitor_mhz, ss_display::offered_rates(&caps));
         println!("{}", plan.describe());
+        telemetry::line(&format!("monitor {:?} mHz; {}", caps.monitor_mhz, plan.describe()));
         if let Pacing::Timer { period_s, spin_s } = plan.pacing {
             let spin = std::env::var("SS_SPIN_MS").ok().and_then(|v| v.parse::<f64>().ok()).map_or(spin_s, |ms| ms / 1e3);
             self.pacer = Some((Pacer::new(period_s), spin));
@@ -446,6 +453,7 @@ impl ApplicationHandler for App {
         let game = self.sandbox.active();
         let renderer = pollster::block_on(Renderer::from_adapter_with(adapter, surface, size.width, size.height, Some(to_wgpu(plan.present)), game)).expect("renderer");
         println!("GPU initialisé : {:?}, surface {}x{}", renderer.adapter_info, size.width, size.height);
+        telemetry::line(&format!("GPU: {:?}, surface {}x{}", renderer.adapter_info, size.width, size.height));
         let env = ss_settings::Env { caps: caps.clone(), adapters: descs.clone(), pads: Vec::new(), ..menu_env(&renderer) };
         let mut menu = None;
         let mut resident_ark = None;
@@ -467,6 +475,7 @@ impl ApplicationHandler for App {
                 Ok(m) => menu = Some(m),
                 Err(e) => {
                     eprintln!("{e}");
+                    telemetry::line(&format!("fatal: {e}"));
                     std::process::exit(1)
                 }
             }
@@ -476,10 +485,12 @@ impl ApplicationHandler for App {
             match load_game(&self.sandbox, &renderer, &ss_sandbox::Options { race: true, ..self.sandbox.options() }) {
                 Ok(g) => {
                     println!("level loaded in {:.1} s: {:?}", t0.elapsed().as_secs_f32(), g.visual.stats);
+                    telemetry::line(&format!("level loaded in {:.1} s: {:?}", t0.elapsed().as_secs_f32(), g.visual.stats));
                     Some(g)
                 }
                 Err(e) => {
                     eprintln!("{e}");
+                    telemetry::line(&format!("fatal: {e}"));
                     std::process::exit(1)
                 }
             }
@@ -505,7 +516,10 @@ impl ApplicationHandler for App {
 
     fn window_event(&mut self, el: &ActiveEventLoop, _: WindowId, ev: WindowEvent) {
         match ev {
-            WindowEvent::CloseRequested => el.exit(),
+            WindowEvent::CloseRequested => {
+                telemetry::line("window closed by the user");
+                el.exit()
+            }
             WindowEvent::Resized(s) => {
                 if let Some(h) = &mut self.host {
                     h.renderer.resize(s.width, s.height);
@@ -532,6 +546,7 @@ impl ApplicationHandler for App {
                 let dt = self.stamps.last().map_or(0.0, |p| now - p.0);
                 self.dloop.frame(dt as f32, TICK_RATE_MAX, host);
                 self.stamps.push((now, host.ticks));
+                telemetry::frame(now);
                 if self.max_frames.is_some_and(|m| self.stamps.len() as u32 >= m) {
                     report(&self.stamps);
                     el.exit();
@@ -603,6 +618,10 @@ fn parse_args() -> Result<(Option<PathBuf>, Option<RateSetting>, Pref, sandbox::
         let slot = match k {
             "--display-rate" => &mut rate,
             "--adapter" => &mut adapter,
+            "--no-log" => {
+                telemetry::disable();
+                continue;
+            }
             _ if a.starts_with("--") => {
                 let mut value = || inline.clone().or_else(|| args.next()).ok_or(format!("{k} needs a value"));
                 if !sb.take(k, &mut value)? {
@@ -626,6 +645,9 @@ fn main() {
         eprintln!("{e}");
         std::process::exit(2)
     });
+    if let Some(p) = telemetry::init() {
+        println!("session log: {} (local only; --no-log or SS_LOG=0 turns it off)", p.display());
+    }
     let (stored, warnings) = ss_settings::screen::load(&config_storage());
     for w in warnings {
         eprintln!("settings: {w}");

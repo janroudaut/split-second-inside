@@ -43,8 +43,10 @@ V.api = async function (path, params, kind = "json", signal) {
 };
 
 function toast(msg) {
-  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
-  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1600);
+  const t = $("#toast");
+  t.replaceChildren(h("span", { text: msg }), h("button", { class: "x", title: "Dismiss", "aria-label": "Dismiss", text: "×", onclick: () => t.classList.remove("show") }));
+  t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), msg.length > 40 ? 6000 : 1600);
 }
 V.toast = toast;
 V.copy = async text => {
@@ -460,6 +462,7 @@ async function showEntry() {
   chips.append(h("span", { class: "chip kc", style: V.kindStyle(m.kind), text: m.kind }), h("span", { class: "chip", text: fmtSize(m.size) }), h("span", { class: "chip", text: m.method }));
   if (m.hash) chips.append(h("button", { class: "chip", title: "Copy hash", onclick: () => V.copy(m.hash), text: m.hash }));
   chips.append(m.name ? h("span", { class: "chip good", text: m.grade ? "name grade " + m.grade : "name known" }) : h("span", { class: "chip anon", text: "anonymous" }));
+  V.chipHook?.(chips, m);
   const hasPrev = V.neighbour(-1), hasNext = V.neighbour(1);
   $("#prev").disabled = !hasPrev; $("#next").disabled = !hasNext;
   $("#tab-refs").textContent = "Refs";

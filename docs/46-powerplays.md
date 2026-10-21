@@ -1,12 +1,12 @@
-# 46 — Powerplays: the scripted destruction
+# 46 — Powerplays: the scripted destruction is data, spline clips and a per-frame decision chain
 
-A powerplay is a collapsing building, an exploding tanker, a crane dropping a girder. This chapter documents how the executable plays one and what
-the `ss-powerplay` crate reproduces. Tasks P16 and Y1 (section 5); companion of `docs/review/07` (rewind marker and takedown cameras, which this chapter does not repeat).
+**The question.** A powerplay is a collapsing building, an exploding tanker, a crane dropping a girder, triggered by the player in the middle of a race. Nothing about it is stored as code a port could lift: **how does the executable decide that one starts, who it hits, and what plays?** The answer is in three kinds of material, a definition and timelines in data, Havok animation clips in packfiles, and a chain of per-frame tests in the exe, and this note reads each. The constraints shape the method. The animation data is a compressed Havok spline stream with no documentation, so it is decoded and then checked by whether every block closes to its last byte. The decision chain has no names, so it is recovered address by address and locked with a check.
 
-**Marks.** **[obs]** is locked by `specs/checks/check_powerplays.py` (executable bytes, archives, the Rust figures); **[obs]** is read from the
-Ghidra decompiler output (addresses given) and not locked by a check; **[inf]** is inferred; **[?]** is unknown.
+> Provenance: written by Claude under human direction (tasks P16 and Y1, section 5; later A3, B2, E2). Tags: **[obs]** is locked by `specs/checks/check_powerplays.py` (executable bytes, archives, the Rust figures) or is read from the Ghidra decompiler output (addresses given) and not locked by a check; **[inf]** is inferred; **[?]** is unknown; **[ctx]** is general historical knowledge never measured here (**[ctx?]** when uncertain). Companion of `docs/review/07` (rewind marker and takedown cameras, which this note does not repeat). This note documents how the executable plays a powerplay and what the `ss-powerplay` crate reproduces.
 
-## 1. Summary
+**Period context.** **[obs]** An animated model is skinned on the GPU by a matrix palette stored in a float texture that the vertex shader reads (section 3.3). **[ctx]** Vertex texture fetch arrived with Shader Model 3, and a vertex shader of that generation had a limited bank of constant registers (256 float4), which is why a large bone palette is more practical as a texture. **[ctx?]** `hkaSplineSkeletalAnimation` is the spline-compressed clip type of Havok's animation module, which was a common middleware choice for animation-heavy console titles of the period.
+
+## 1. Summary: a powerplay is data, a clip player and a chain of tests
 
 | Question | Answer | Mark |
 |---|---|---|
@@ -34,7 +34,7 @@ flowchart LR
   AS --> SK["skinned model<br/>(matrix texture)"]
 ```
 
-## 3. The animations: Havok spline clips
+## 3. The animations are Havok spline clips that decode to the last byte
 
 ### 3.1 Where they are
 
@@ -44,7 +44,7 @@ flowchart LR
 84 of 130 type-5 entries of downtown A find an animated system, the others are static models (decals, `pre/` and `post/` models, glass). 2,742 systems and 2,570 keyframed bodies in all.
 Skeleton names are `root_<model>`, bones `joint_<node>`; a model suffix `_A` is animated, `_I` inert (collision proxy).
 
-### 3.2 The data blob (decoded, `ss-powerplay/src/spline.rs`)
+### 3.2 The data blob: every block of 2,534 clips closes (`ss-powerplay/src/spline.rs`)
 
 **[obs]** The blob holds `numBlocks` blocks at `blockOffsets`; `floatBlockOffsets` is the size of the transform part of a block (8 bytes of padding follow).
 Every block of the 2,534 clips with data is consumed to its last byte by the decoder (a wrong layout would not close).
@@ -70,7 +70,7 @@ Every block of the 2,534 clips with data is consumed to its last byte by the dec
 * Checks of the decode on the data: the 1,334 header relations and unit quaternions at mid-clip for every clip are locked **[obs]**; frame 0 of the 4,538 tracks of one file equals the skeleton reference pose in scale for all and in rotation for 4,120 (the others start moving at once) **[inf]**, measured outside the check.
 * 187 clips of the 2,721 have an empty blob (the animation is not stored **[?]**); the 39 `hkaDeltaCompressedSkeletalAnimation` objects of 6 files are not read.
 
-### 3.3 Skinning
+### 3.3 Skinning is `pose x inverse(reference) x (p + offset)`, measured on 123 systems
 
 **[obs]** Bones map to model nodes by name (`0x846180` strips `joint_`, `0x8453c0` compares with the node name after the last `|bbox_`); the skinning is `cVertTexSkinning` (RTTI `0xd41d68`):
 `0x846ca0` creates `vertexTextureSkinning_matrixTexture`, the matrix upload is `0x847530` (not decoded).
@@ -82,7 +82,7 @@ The remaining `vertexTextureSkinning_packedData` words (c44..c46) feed fade term
 **[obs]** The matrix is `pose[b] x inverse(reference[b])` and the vertices are stored around the entry's `ModelOffset`: a vertex is `pose[b] x inverse(reference[b]) x (p + offset)` (`ss_powerplay::pose::skin`, task B2). Measured on the 123 distinct animated systems with an offset, a skeleton of three bones or more and a model, of downtown A and airport A (`ss-powerplay/tests/rest.rs`): at the first pose of the clip the box of the skinned vertices keeps the size of the stored model (within 5 percent and 0.5 m on each axis) for 107 of them, against 13 for the model-space reading `pose[b] x p` (the first reading of this chapter, which scattered the pieces of the airport road into shards across the level); the centre of the box is the offset (`RCA00_AT_roadanim2_A`: offset (-38.1, 8.0, 262.5), skinned box x -55..-21, z 221..303). The 16 that do not keep their size start moving at once (their first frame is not the reference pose). The shader has no inverse-bind constant because the upload (`0x847530`, not decoded) already holds the product **[inf]**. The earlier test on `pa01_collapsing_top01_a` ("coherent in model space, scattered with the inverse bind") ran without the offset **[inf]**. The index-to-bone map is the identity; `boneIndices` of the system is **[?]** (identity wins 37 models against 23 for the `boneIndices` permutation on the assembled shape, 65 ties: not decisive).
 The two extra streams of the variant B models (`docs/17` 5.5: bone indices and weights as float16) are not read by these shaders.
 
-## 4. Timelines
+## 4. Timelines: one clock per timeline, entries that test a window
 
 ### 4.1 Loading (`0x57e270`)
 
@@ -105,7 +105,7 @@ The two extra streams of the variant B models (`docs/17` 5.5: bone indices and w
 **[obs]** The tick is 1/60 s (constant `0xc4af94`). **[obs]** The timeline object (`0xa20060`; update `0xa1fc00`) keeps its time in integer ticks, a total time, a looping byte and a state
 (0 idle, 1 running, 2 paused, 3 finished); each tick it calls every entry's update (slot 2) with `(dt, t)` in seconds in file order; at the end a looping timeline restarts at 0, a non-looping one finishes every entry (slot 10).
 
-### 4.3 Entry semantics
+### 4.3 Entry semantics: the clip runs by itself after the window opens
 
 * **[obs]** `cAnimationEntry::update` (`0x589270`): idle and `start <= t < end` -> start the clip (`0x7a7560`: play flag, offset 0) and mark active; active and `end <= t` -> clear the flag. The clip then runs by itself at rate `1 / Effect_Stretch` (`0x589240` -> `0x7a7710`). **[obs]** Window = duration x stretch for 206 of 221 type-5 entries with a clip (downtown); the others hold the last pose or loop (the `loop` attribute reaches `0x813bb0` **[?]**).
 * **[obs]** `cMovingAssetEntry::update` (`0x588740`): visibility byte on while `start <= t < end`.
@@ -114,7 +114,7 @@ The two extra streams of the variant B models (`docs/17` 5.5: bone indices and w
 * Nested timelines (type 4) run as their own timeline from the entry's start at rate `1 / Effect_Stretch` and loop when their `TimeLine_Looping` is set (`scr_spark_t` and `scr_dust_t`, 0.25 s long, fill windows of up to 235 s) **[inf]**.
 * Matrix: **[obs]** timeline `transform` x powerplay `worldmtx` in the row-vector convention (`0x5478c0`); the entry's own `Effect_Transform` is applied first **[inf]**. `ModelOffset` (child node of the entry, three floats) is the centre the vertices are stored around and enters the skin (section 3.3); it is not part of the placement **[obs]** (`0x814200` is the draw-distance setter: the first reading of this function was wrong).
 
-## 5. Triggers and activation (task Y1)
+## 5. Triggers and activation: a request reaches `0x543300` after a per-frame chain (task Y1)
 
 A powerplay starts when a request reaches `0x543300`. Everything before it is a per-frame chain, read in the exe and locked by `specs/checks/check_powerplay_decision.py` ([obs]); the meaning given to unnamed flags is [inf] where marked. Earlier sections of this chapter that said the trigger boxes produce events through `0x544430` and that the test point is 0.75 m ahead of the car were wrong (section 5.7).
 
@@ -265,14 +265,14 @@ The scoring classes (`Scoring::cScoreDrifting`, `cScoreJump`, `cScoreDrafting`, 
 
 `ss-powerplay::bar` holds the three rate functions and `Bar::step`; `ss-sandbox::pp_race::Drivers` derives the inputs from the sim (slip angle between the velocity and the heading, no wheel on the ground, a rival ahead in the cone) and fills one bar per racer.
 
-## 6. Effect on the physics world
+## 6. Effect on the physics world: keyframed bodies and one area-of-effect push
 
 * **[obs]** The animated bodies are `hkpRigidBody` of motion type keyframed (2,570), named `<skeleton>|<node>` or `<node>`; the `hkpPhysicsSystem` of a system is named like its `eventName`; the body of bone `joint_X` is the body named `X` (`animationDataIndex` and `powerplayIndex` are -1 in the file and fixed up at run time). **[?]** The exe's link from bone to body was not traced (`cHavokPoseUserDataControl` vtable `0xc27aa4`, `hkaDefaultAnimationControl`), and the frame of the stored body transform is not the skeleton frame (for one debris system body position = 2 x bone position + constant).
 * `ss_powerplay::bodies` adds the bodies of an animated system to the `ss-physics` world as keyframed bodies and drives them by velocity towards `delta pose x initial transform` in world axes (the motion of the bone since the first pose, moved by the placement matrix) **[inf]**; downtown B girder drop links 46 bodies.
 * **[obs]** Areas of effect: a type-9 entry's `Effect_EventIDString` equals the third component of the `eventName` of an area record of the `.hkpps` (41 of 41, 46 of 46, 27 of 27 for downtown A, B, C); the record holds a box, `centerImpulse`, `boundaryImpulse`, `delay`, `duration`, `looped`. The exe's tweaks (`Animations/AreaOfEffect/*`: crash impulse limit, impulse position on the car, extra impulse from inward velocity) are not applied; the crate pushes the dynamic bodies inside the box once, after `delay`, radially with an impulse linear between the two values **[inf]**.
 * Debris (`Animations/Debris/*`, `Physics/Animations/Animation Debris Linear/angular Speed Limit` tweaks), danger zones (type 13) and collision timelines are not reproduced **[?]**.
 
-### 6.1 The systems before their powerplay starts (task B2)
+### 6.1 The airport's missing road deck is an animated model standing at its first pose (task B2)
 
 The airport's missing road deck (docs/40 section 22.5) is the animated model `RCA00_AT_roadanim2_A` of the terminal powerplay (`RCA00_AirportTerminal_P`, timeline `rca00_airportterminala03_t`), standing at the first pose of its clip, with the keyframed bodies of its collision proxies. The attribution of docs/40 to the four slabs `roadFirst` to `roadForth` was wrong.
 
@@ -402,3 +402,18 @@ Frames (downtown A, `PA01_Collapsing_Building`, 960x540, llvmpipe, `--pp-at 30 -
 | The standing building attributed to the level's own geometry (frames of P16 and Y1) | the pre models were not drawn and the animated unbroken sections look like a building | the sector meshes hold nothing at the site; the pre models are the building (section 5.9) |
 | The six numbered copies of a pre or post model drawn together (first try of section 5.9) | read the digit as a part number | the digit is the light rig index: one copy per rig, the race's rig only |
 | The box sweep `0x448a10` read as testing the other faces "already passed" | misread the loop counter of the face test | the loop skips only its own face and tests the other two (found while reading, locked by the 700 golden rows) |
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| What is a powerplay in the files? | a definition, XML timelines and a Havok packfile; no code | **[obs]** |
+| Does the animation follow the timeline clock? | no: the entry starts the clip, which then runs at `1 / Effect_Stretch` (206 of 221 type-5 entries of downtown) | **[obs]** |
+| Is the spline stream decoded? | yes: all 2,534 clips with data close block by block; 187 are empty | **[obs]** |
+| What is the skinning formula? | `pose[b] x inverse(reference[b]) x (p + offset)`: 107 of 123 systems keep their size against 13 for the model-space reading | **[obs]** |
+| What does a powerplay cost? | 33 / 66 / 100 percent of the bar for level 1 / 2 / 3 (35 / 70 / 100 in the exe image) | **[obs]** |
+| Who is the target? | cars whose predicted path crosses a danger zone; the estimator `0x448fe0` matches the exe bit for bit | **[obs]** |
+| Which model covers the airport span? | `RCA00_AT_roadanim2_A`, not the four slabs (corrected from docs/40) | **[obs]** |
+| Do trigger boxes produce car events through `0x544430`? | no (nor is the test point 0.75 m ahead of the car): the overlap is the phantom lists of `0x79d0f0` / `0x79d150` (section 5.7) | **[obs]** |
+
+**What is not known yet.** The game-event starters (`0x4418e0`); the exe's link from a bone to its keyframed body and the frame of the stored body transforms; the matrix upload `0x847530` and the role of `boneIndices`; the `loop` attribute and `ModelOffset` handling in the exe; the delta-compressed animations and the 187 empty clips; the rewind wiring to `ss-rewind`; the lights, geometry, flare and screen entries; and the window mode (key P) and car-driven start on a real display.

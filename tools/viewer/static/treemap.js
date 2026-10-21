@@ -35,13 +35,40 @@
     }
   }
 
+  /* ---- rich tooltips ---------------------------------------------------------------------------------------------- */
+  function entryTip(d, i) {
+    const name = d.name[i], kind = d.kinds[d.kind[i]], st = d.stored[i], re = d.real[i];
+    const rows = [["entry", `#${i}`], ["offset", `0x${hex(d.off[i])}`], ["stored", fmtSize(st)], ["decoded", fmtSize(re)]];
+    if (st > 0 && re > st * 1.02) rows.push(["ratio", `${(re / st).toFixed(2)}× (LZSS)`]);
+    if (d.grade?.[i]) rows.push(["name grade", d.grade[i]]);
+    return { title: name || `anonymous ${d.hash[i]}`, kind, rows, share: re, hint: "click to open" };
+  }
+  function kindMix(node, acc = new Map()) {
+    for (const l of node.leaves || []) acc.set(l.kind, (acc.get(l.kind) || 0) + l.size);
+    for (const k of node.kids.values()) kindMix(k, acc);
+    return acc;
+  }
+  function folderTip(node, size, parentSize) {
+    const mix = [...kindMix(node)].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    return { title: node.name + "/", rows: [["size", fmtSize(size)], ["items", node.count.toLocaleString()], ...mix.map(([k, v]) => [k, `${fmtSize(v)} · ${(100 * v / Math.max(size, 1)).toFixed(0)}%`])], share: size, parent: parentSize, hint: "click to drill in" };
+  }
+  function renderTip(tip, t) {
+    tip.textContent = "";
+    if (Array.isArray(t)) { tip.append(h("div", { class: "tt", text: t.join("\n") })); return; }
+    const slash = t.title.lastIndexOf("/", t.title.length - 2), dir = slash > 0 ? t.title.slice(0, slash + 1) : "", base = t.title.slice(dir.length);
+    tip.append(h("div", { class: "tt-head" }, t.kind ? h("span", { class: "badge kc", style: V.kindStyle(t.kind), text: t.kind }) : null, h("b", { text: base }), dir ? h("div", { class: "tt-dir", text: dir }) : null));
+    tip.append(h("dl", { class: "tt-kv" }, ...t.rows.flatMap(([k, v]) => [h("dt", { text: k }), h("dd", { text: v })])));
+    if (t.parent) tip.append(h("div", { class: "tt-bar", title: "share of the current view" }, h("i", { style: `width:${Math.max(1, 100 * t.share / t.parent)}%` }), h("span", { text: `${(100 * t.share / t.parent).toFixed(t.share / t.parent < 0.1 ? 2 : 1)}% of this view` })));
+    if (t.hint) tip.append(h("div", { class: "tt-hint", text: t.hint }));
+  }
+
   /* ---- model ------------------------------------------------------------------------------------------------------ */
   function leavesOf(S, d) {
     const out = [];
     if (!S.ark) {
       for (const a of V.archives) if (!a.id.startsWith("@")) {
         const p = a.id.split("/");
-        out.push({ label: p.pop(), path: p, size: a.size, kind: "ark", key: [a.id], tip: [a.id, `${fmtSize(a.size)} · ${a.entries.toLocaleString()} entries (${a.named.toLocaleString()} named)`],
+        out.push({ label: p.pop(), path: p, size: a.size, kind: "ark", key: [a.id], tip: { title: a.id, kind: "ark", rows: [["size", fmtSize(a.size)], ["entries", a.entries.toLocaleString()], ["named", `${a.named.toLocaleString()} (${(100 * a.named / Math.max(a.entries, 1)).toFixed(1)}%)`], ["avg entry", fmtSize(a.size / Math.max(a.entries, 1))]], share: a.size, parent: V.archives.reduce((t, x) => t + (x.id.startsWith("@") ? 0 : x.size), 0), hint: "click to open this archive" },
           act: () => V.go({ ark: a.id, grp: "", mf: "", mode: S.mode }) });
       }
       return out;
@@ -53,7 +80,7 @@
       const kind = d.kinds[d.kind[i]], name = d.name[i];
       out.push({ label: name ? name.split("/").pop() : d.hash[i], path: S.by === "dir" ? (name ? name.split("/").slice(0, -1) : ["anonymous"]) : [kind], size, kind,
         key: [name, d.hash[i], kind], i,
-        tip: [name || `anonymous ${d.hash[i]}`, `${kind} · #${i}`, `offset 0x${hex(d.off[i])}  (${d.off[i].toLocaleString()})`, `stored ${d.stored[i].toLocaleString()} B · decoded ${d.real[i].toLocaleString()} B`],
+        tip: entryTip(d, i),
         act: () => V.go({ ark: S.ark, i, off: 0, sel: "", tab: "" }) });
     }
     return out;
@@ -219,13 +246,13 @@
         if (pos >= d.size) return null;
         const i = findAt(d, lm, pos);
         if (i < 0) return { x, y, tip: [`gap at 0x${hex(pos)}`, "table, padding or unreferenced bytes"] };
-        return { x, y, tip: [d.name[i] || `anonymous ${d.hash[i]}`, `${d.kinds[d.kind[i]]} · #${i}`, `offset 0x${hex(d.off[i])}  (${d.off[i].toLocaleString()})`, `stored ${d.stored[i].toLocaleString()} B · decoded ${d.real[i].toLocaleString()} B`],
+        return { x, y, tip: entryTip(d, i),
           act: () => V.go({ ark: S.ark, i, off: 0, sel: "", tab: "" }) };
       }
       for (let k = rects.length - 1; k >= 0; k--) {
         const [rx, ry, rw, rh, c] = rects[k];
         if (x >= rx && x < rx + rw && y >= ry && y < ry + rh) {
-          if (c.node) return { x, y, tip: [c.node.name, `${fmtSize(c.size)} · ${c.node.count.toLocaleString()} items`, "click to drill in"], act: () => V.go({ grp: [...parts, c.node.name].join("/"), mf: "" }) };
+          if (c.node) return { x, y, tip: folderTip(c.node, c.size, cur.size), act: () => V.go({ grp: [...parts, c.node.name].join("/"), mf: "" }) };
           return { x, y, tip: c.leaf.tip, act: c.leaf.act };
         }
       }
@@ -235,7 +262,7 @@
     cv.addEventListener("pointermove", ev => {
       hot = hitAt(ev);
       if (!hot) { tip.hidden = true; return; }
-      tip.hidden = false; tip.textContent = hot.tip.join("\n");
+      tip.hidden = false; renderTip(tip, hot.tip);
       const r = wrap.getBoundingClientRect();
       tip.style.left = Math.min(hot.x + 14, r.width - tip.offsetWidth - 4) + "px"; tip.style.top = Math.min(hot.y + 14, r.height - tip.offsetHeight - 4) + "px";
     });

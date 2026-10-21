@@ -1,12 +1,14 @@
-# 29 — Renderer core (`ss-render`, task P5a)
+# 29 — Renderer core: the post-processing chain of a 2010 PC build (`ss-render`, task P5a)
 
-Code in `ss/ss-render`. Marks: **[obs]** measured by a check, **[inf]** inferred, **[?]** open. Checks: `specs/checks/check_renderer_core.py` (new measurements and the crate against the exe), `specs/checks/check_render_chain.py` and `check_frame_order.py` (the earlier measurements it reuses). Tests: unit tests in the modules, `ss/ss-render/tests/gpu.rs` (headless, software adapter). Sources: `docs/review/04-rendering.md`, `docs/21` (C3, C4, C9).
+**The question.** Before any car or road is drawn, the renderer needs the parts that do not depend on the scene: a projection that survives other aspect ratios, a set of render targets whose sizes and formats match what the game allocates, and the chain of fullscreen passes that turns an HDR scene into a displayable image. **What does the original allocate and run every frame, in which order, and which of these facts are measured rather than guessed?** The constraint is the usual one: no source, so every size, format and formula below comes from the executable's tables and from the shader bytecode, and the pass order from the data dependencies between them.
 
-## 1. Result in one paragraph
+> Provenance: written by Claude under human direction; code in `ss/ss-render`. Tags: **[obs]** measured by a check, **[inf]** inferred, **[?]** open, **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain). Checks: `specs/checks/check_renderer_core.py` (new measurements and the crate against the exe), `specs/checks/check_render_chain.py` and `check_frame_order.py` (the earlier measurements it reuses). Tests: unit tests in the modules, `ss/ss-render/tests/gpu.rs` (headless, software adapter). Sources: [`review/04-rendering.md`](review/04-rendering.md), `docs/21` (C3, C4, C9).
 
-**[obs]** The crate keeps `Renderer` (triangle, used by `ss-native` and `ss-web`) and adds platform-neutral parts that take a `&wgpu::Device`: render-target management (`targets.rs`), the fullscreen post-processing passes with their uniform packing and a CPU reference (`post.rs`, `post.wgsl`), the pass list and its executor (`graph.rs`), and the per-frame interface with the projection feed (`frame.rs`). `#![forbid(unsafe_code)]`, no file or network access, `wasm32-unknown-unknown` builds. The WGSL is hand-written from the formulas of `check_render_chain.py` and `check_renderer_core.py`; the general SM3-to-WGSL translator is `ss-shader` (not this crate). Headless tests render to textures on llvmpipe (Mesa 25.0.7 over Vulkan) and compare with the CPU reference; they skip when no adapter exists.
+## 1. The crate adds platform-neutral parts around the existing triangle
 
-## 2. Projection and frame input
+**[obs]** The crate keeps `Renderer` (triangle, used by `ss-native` and `ss-web`) and adds platform-neutral parts that take a `&wgpu::Device`: render-target management (`targets.rs`), the fullscreen post-processing passes with their uniform packing and a CPU reference (`post.rs`, `post.wgsl`), the pass list and its executor (`graph.rs`), and the per-frame interface with the projection feed (`frame.rs`). `#![forbid(unsafe_code)]`, no file or network access, `wasm32-unknown-unknown` builds. The WGSL is hand-written from the formulas of `check_render_chain.py` and `check_renderer_core.py`; the general SM3-to-WGSL translator is `ss-shader` ([24](24-shader-pipeline.md), not this crate). Headless tests render to textures on llvmpipe (Mesa 25.0.7 over Vulkan) and compare with the CPU reference; they skip when no adapter exists.
+
+## 2. Projection: the data angle is vertical at 16:9, and the renderer holds no simulation state
 
 | Item | Content | Basis |
 |---|---|---|
@@ -17,7 +19,7 @@ Code in `ss/ss-render`. Marks: **[obs]** measured by a check, **[inf]** inferred
 
 **C9 interface.** `FrameInput { alpha, width, height, fov_mode }` is what the game hands the renderer each displayed frame; `alpha = accumulator / step` in [0, 1]. The renderer stores no simulation state. It interpolates only what it is given (`Camera::lerp`, `frame::lerp`, `alpha` clamped). Object and rewind-state interpolation live in `ss-game`, which keeps the last two simulation states **[inf]**.
 
-## 3. Render targets (`targets.rs`)
+## 3. Fifteen render targets come straight from one table in the executable (`targets.rs`)
 
 **[obs]** `TABLE` equals the table of `0xae7bd0` (`check_renderer_core.py` re-derives names, `shr` counts and format codes by symbolic execution of the function, and compares them with the Rust rows):
 
@@ -32,10 +34,10 @@ Code in `ss/ss-render`. Marks: **[obs]** measured by a check, **[inf]** inferred
 - **[obs]** Sizes use the exe's integer shift (1366>>3 = 170). The only addition is the wgpu guard `max(1)`.
 - **[obs]** Only `EightScreenHDR_1` falls back (to 8 bits) when A16B16G16R16F cannot be filtered; the other HDR targets are unconditional in the exe. `format_for` does the same: for them it returns `None` and `RenderTargets::new` reports the target by name instead of silently adapting.
 - Capability probing (`Caps::probe`): `get_texture_format_features` of `Rgba16Float` (renderable, sampleable, filterable) and `R32Float` (renderable, sampleable). **R32Float is never filtered**: the luminance chain is read with `textureLoad`.
-- Depth: the exe probes `INTZ`, `RAWZ`, `DF24`, `DF16`, then `D24S8` (`0x50d340`, **[obs]**). wgpu offers no vendor FourCC formats; `pick_depth` keeps the order with `Depth24Plus`, `Depth16Unorm`, `Depth24PlusStencil8` **[inf]** as counterparts.
+- Depth: **[obs]** The exe probes `INTZ`, `RAWZ`, `DF24`, `DF16`, then `D24S8` (`0x50d340`). **[ctx]** Those four FourCC codes were vendor extensions that Direct3D 9 drivers exposed so that a shader could read the depth buffer as a texture; they have no counterpart in wgpu. `pick_depth` keeps the order with `Depth24Plus`, `Depth16Unorm`, `Depth24PlusStencil8` **[inf]** as counterparts.
 - `TargetId::Scene`: a full-resolution `Rgba16Float` colour target owned by the caller's scene pass. It is **not** in the table of `0xae7bd0`; its counterpart is the node `color` of the lighting pass (`0xb217c0`, code 0x13, render size), on which `alpha` and `corona` also draw **[obs]** (`docs/37` section 2.2).
 
-## 4. Passes (`post.wgsl`, `post.rs`)
+## 4. Seven fullscreen passes reproduce the original formulas (`post.wgsl`, `post.rs`)
 
 All entries are one fullscreen triangle, uniforms as 16 `vec4` (the layout of the original constants `c100...`; the packing structs document each slot).
 
@@ -53,7 +55,7 @@ All entries are one fullscreen triangle, uniforms as 16 `vec4` (the layout of th
 - Bloom blur weights **[obs]** (C22, docs/40 section 26.3): `gaussian()` is `exp(-x^2 / 2 sigma^2)` at integer offsets -6..6 of the 1/8 target, renormalised, sigma = `Blur Amount` (equal weights for sigma 0). The settings correspondence is read from `0x550900`, `0x48d8f0`, `0x491b10`, `0xae0f80` (docs/40 section 26.1): `A = Key`, `B = Exposure Scale`, filmic `(g, w) = (Toe, Shoulder)`, `K = (1 + w / W^g)`, Reinhard `W^2`, bloom curve `max(Curve, 1)`; the filmic curve is always on (section 26.2).
 - **Output conversion (C3).** The only conversion is the `GAMMA` variant, `pow(c, 0.454545)` written in the shader **[obs]**. Superseded in the port by the piecewise sRGB curve **[inf]** (docs/40 section 25; the exe's bytecode keeps the 1/2.2 constant, shader power plus hardware write would be far too bright). `PostChain::frame` refuses an sRGB output format (`check_output_format`), since an sRGB surface plus that power would convert twice; `Renderer` already strips the sRGB suffix. The labels `PWL to sRGB`, `sRGB to sRGB`, `Linear to sRGB` and the hardware ramp are not implemented **[?]**. `0x492f50` brackets exactly the tone-mapper draw `0x491f10` with `SRGBWRITEENABLE` **[obs]** (C22), so the final pass is that draw.
 
-## 5. Pass list (`graph.rs`)
+## 5. The pass order is inferred from data dependencies (`graph.rs`)
 
 **[inf]** The order is the data-dependency order of the shader inputs; chapter 3 section 6.1 shows that the post-loop part of the update never draws, so it gives no draw order. The list, with explicit TODO slots, is `SLOTS`; `dataflow_errors()` checks that each pass reads only what an earlier pass wrote (or `Scene`, or a persistent target).
 
@@ -80,3 +82,16 @@ The half/quarter/eighth chain from `Scene`, the placement of `AL_One_` as exposu
 - **[?]** Clamped-rectangle variants of `GaussianFilter`, depth-of-field, motion blur, lens flare, light shafts, colour cube, letterbox, vignette, `Scene` owner.
 - Windows `Renderer` integration: the triangle `Renderer` is untouched; wiring `PostChain` into the window loop belongs to the game-loop task.
 - Validation: headless on llvmpipe only; no hardware GPU, no browser (WebGL2 needs the float colour-buffer extension for `Rgba16Float`/`R32Float` targets, probed by `Caps` but not exercised).
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| Which render targets does the original allocate? | the table of `0xae7bd0`, re-derived by symbolic execution and equal to the Rust rows | **[obs]** |
+| What are the luminance targets? | four 16x16 targets; the meaning of their entry flag (0, 0, 1, 1) and of the second instance set is open | **[obs]** / **[?]** |
+| Which HDR target can fall back to 8 bits? | only `EightScreenHDR_1` | **[obs]** |
+| Which formulas do the passes use? | those of `check_render_chain.py` and `check_c22_tone_exposure.py` (C22) | **[obs]** |
+| In which order do the passes run? | data-dependency order; the update loop gives no draw order | **[inf]** |
+| Where does the sRGB conversion happen? | in the final tone-mapper draw `0x491f10`, bracketed by `SRGBWRITEENABLE` at `0x492f50` | **[obs]** |
+
+**What is not known yet.** The meaning of the entry flag of the luminance targets; the clamped-rectangle variants of `GaussianFilter`; the effects slots (depth of field, motion blur, lens flare, light shafts, colour cube, letterbox, vignette); the scene pass itself. Validation so far covers llvmpipe only, with no hardware GPU and no browser.

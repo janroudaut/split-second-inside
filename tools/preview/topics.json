@@ -1,0 +1,400 @@
+{
+ "topics": {
+  "formats": {
+   "label": "Formats and data",
+   "desc": "archives, containers, models, textures, names and hashes"
+  },
+  "re": {
+   "label": "Reverse engineering",
+   "desc": "the executable, the disassembler, the middleware, what the binary says"
+  },
+  "physics": {
+   "label": "Physics",
+   "desc": "Havok, the in-house layer, rewind, collisions"
+  },
+  "driving": {
+   "label": "Driving",
+   "desc": "vehicle model, tuning data, the per-vehicle update"
+  },
+  "render": {
+   "label": "Rendering",
+   "desc": "shaders, render states, lighting, effects, display"
+  },
+  "audio": {
+   "label": "Audio",
+   "desc": "FMOD banks, engine sound, music"
+  },
+  "camera": {
+   "label": "Cameras",
+   "desc": "chase, bonnet, bumper, events and shots"
+  },
+  "ai": {
+   "label": "AI",
+   "desc": "opponents, rubber banding, steering chain"
+  },
+  "ui": {
+   "label": "Interface",
+   "desc": "HUD, menus, Flash movies, settings"
+  },
+  "web": {
+   "label": "Browser and viewer",
+   "desc": "WebAssembly build, the data viewer, the static copies"
+  },
+  "game": {
+   "label": "Game systems",
+   "desc": "race state, powerplays, career and saves"
+  },
+  "method": {
+   "label": "Method",
+   "desc": "checks, decisions, supervision, what we can and cannot claim"
+  }
+ },
+ "pages": {
+  "01-first-contact.md": [
+   "re"
+  ],
+  "02-ark-format.md": [
+   "formats",
+   "re"
+  ],
+  "03-names-and-hashes.md": [
+   "formats"
+  ],
+  "04-resource-contents.md": [
+   "formats"
+  ],
+  "05-securom-and-limits.md": [
+   "re",
+   "method"
+  ],
+  "06-rea-and-ghidra.md": [
+   "re"
+  ],
+  "07-ghidra-confirms-lzss.md": [
+   "re",
+   "formats"
+  ],
+  "08-signature-dead-end.md": [
+   "re",
+   "formats"
+  ],
+  "09-rtti-and-ark-classes.md": [
+   "re"
+  ],
+  "10-analysis-export.md": [
+   "re"
+  ],
+  "11-wasm-architecture.md": [
+   "web"
+  ],
+  "12-havok.md": [
+   "physics",
+   "re"
+  ],
+  "13-in-house-physics-layer.md": [
+   "physics",
+   "game"
+  ],
+  "14-supervisor.md": [
+   "method"
+  ],
+  "15-original-game-architecture.md": [
+   "re",
+   "game"
+  ],
+  "16-havok-packfiles.md": [
+   "formats",
+   "physics"
+  ],
+  "17-irds-r0108-formats.md": [
+   "formats",
+   "render"
+  ],
+  "18-rust-skeleton.md": [
+   "method",
+   "web"
+  ],
+  "19-vehicle-collisions.md": [
+   "driving",
+   "physics"
+  ],
+  "20-specs-and-checks.md": [
+   "method"
+  ],
+  "21-decision-registry.md": [
+   "method"
+  ],
+  "22-middleware-usage.md": [
+   "re"
+  ],
+  "23-assets-crate.md": [
+   "formats"
+  ],
+  "24-shader-pipeline.md": [
+   "render"
+  ],
+  "25-physics-crate.md": [
+   "physics"
+  ],
+  "26-game-loop-and-rewind-crates.md": [
+   "game",
+   "physics"
+  ],
+  "27-camera-crate.md": [
+   "camera"
+  ],
+  "27b-bonnet-bumper-cameras.md": [
+   "camera"
+  ],
+  "27c-chase-camera-events.md": [
+   "camera"
+  ],
+  "28-audio-and-gfx-format-crates.md": [
+   "audio",
+   "ui",
+   "formats"
+  ],
+  "29-renderer-core.md": [
+   "render"
+  ],
+  "30-ai-crate.md": [
+   "ai"
+  ],
+  "31-gfx-vm-crate.md": [
+   "ui"
+  ],
+  "32-display-and-adapter.md": [
+   "render"
+  ],
+  "33-materials-crate.md": [
+   "render",
+   "formats"
+  ],
+  "34-level-crate.md": [
+   "formats",
+   "game"
+  ],
+  "35-render-states.md": [
+   "render"
+  ],
+  "36-driving-crate.md": [
+   "driving"
+  ],
+  "37-scene-renderer.md": [
+   "render"
+  ],
+  "38-reference-captures.md": [
+   "method",
+   "re"
+  ],
+  "39-first-lap.md": [
+   "game",
+   "driving",
+   "render"
+  ],
+  "40-lighting.md": [
+   "render"
+  ],
+  "41-race-state.md": [
+   "game"
+  ],
+  "42-audio.md": [
+   "audio"
+  ],
+  "43-hud.md": [
+   "ui"
+  ],
+  "44-ai-drivers.md": [
+   "ai"
+  ],
+  "45-web-build.md": [
+   "web"
+  ],
+  "46-powerplays.md": [
+   "game",
+   "physics"
+  ],
+  "47-frontend-settings.md": [
+   "ui"
+  ],
+  "48-effects.md": [
+   "render"
+  ],
+  "49-career-and-saves.md": [
+   "game",
+   "formats"
+  ],
+  "50-data-viewer.md": [
+   "web",
+   "formats"
+  ],
+  "review/00-foreword.md": [
+   "method"
+  ],
+  "review/00-plan.md": [
+   "method"
+  ],
+  "review/01-overview.md": [
+   "re"
+  ],
+  "review/02-data-and-archives.md": [
+   "formats"
+  ],
+  "review/03-main-loop.md": [
+   "re",
+   "game"
+  ],
+  "review/04-rendering.md": [
+   "render"
+  ],
+  "review/05-physics.md": [
+   "physics"
+  ],
+  "review/06-driving-and-collisions.md": [
+   "driving",
+   "physics"
+  ],
+  "review/06b-vehicle-update.md": [
+   "driving"
+  ],
+  "review/07-powerplays-and-rewind.md": [
+   "game",
+   "physics"
+  ],
+  "review/08-ai.md": [
+   "ai"
+  ],
+  "review/09-audio.md": [
+   "audio"
+  ],
+  "review/10-interface.md": [
+   "ui"
+  ],
+  "review/11-network.md": [
+   "re",
+   "game"
+  ],
+  "review/12-memory-and-streaming.md": [
+   "re"
+  ],
+  "review/13-internal-tools.md": [
+   "re"
+  ],
+  "review/14-middleware.md": [
+   "re"
+  ],
+  "review/15-platforms.md": [
+   "re"
+  ],
+  "review/16-what-the-port-learned.md": [
+   "method"
+  ],
+  "review/17-annexes.md": [
+   "method"
+  ],
+  "review/camera-style-guide.md": [
+   "camera"
+  ],
+  "review/cameras.md": [
+   "camera"
+  ],
+  "review/digs.md": [
+   "re"
+  ],
+  "blog.md": [
+   "game",
+   "physics"
+  ],
+  "post-2-data.md": [
+   "formats"
+  ],
+  "post-3-method.md": [
+   "method"
+  ],
+  "guide.md": [
+   "method"
+  ],
+  "mistakes.md": [
+   "method"
+  ],
+  "play.md": [
+   "web",
+   "game"
+  ],
+  "roadmap.md": [
+   "game",
+   "method"
+  ],
+  "viz.md": [
+   "web",
+   "method"
+  ]
+ },
+ "keywords": {
+  "formats": "\\b(ark|archives?|formats?|hash(es)?|names?|tables?|lzss|irds|rdhs|r0108|cxf|packfiles?|saves?|containers?|parsers?|magic|entries|streams?|dds|files?)\\b",
+  "re": "\\b(ghidra|disassembl\\w*|decompil\\w*|exe|executable|rtti|securom|binary|addresses|symbols?|vtables?|middleware|reverse|tools?|rea)\\b|0x[0-9a-f]{4,}",
+  "physics": "\\b(physics|havok|collisions?|rigid|bodies|body|solver|contacts?|rewind|ragdoll|constraints?|gravity|suspension|mass|impulse)\\b",
+  "driving": "\\b(vehicles?|cars?|driv\\w*|steer\\w*|tires?|tyres?|torque|gears?|handling|brakes?|throttle|drift\\w*|wheels?|chassis)\\b",
+  "render": "\\b(render\\w*|shaders?|lighting|lights?|shadows?|bloom|tone|post|pipelines?|textures?|materials?|draws?|g-?buffer|deferred|effects?|particles?|blur|flare|gpu|d3d9|wgsl|sky|exposure)\\b",
+  "audio": "\\b(audio|sounds?|fmod|music|voice|mix\\w*|fsb|fev|banks?|engine sound)\\b",
+  "camera": "\\b(cameras?|lens|fov|chase|bonnet|bumper|shots?|cinematics?|framing)\\b",
+  "ai": "\\b(ai|opponents?|rubber|lanes?|racing line|drivers?|nemesis)\\b",
+  "ui": "\\b(hud|menus?|flash|scaleform|interface|settings|actionscript|front-?end|ui|movies?)\\b",
+  "web": "\\b(browser|wasm|webassembly|webgpu|viewer|workers?|web|static copy)\\b",
+  "game": "\\b(race|laps?|career|powerplays?|power ?plays?|countdown|respawn|modes?|elimination|score|events?|checkpoints?|trigger\\w*|destruction)\\b",
+  "method": "\\b(checks?|specs?|method|decisions?|limits?|mistakes?|dead end|unknown|claims?|verif\\w*|supervis\\w*|provenance|not known|what is not)\\b"
+ },
+ "subjects": [
+  "LZSS",
+  "hash",
+  "Havok",
+  "RTTI",
+  "SecuROM",
+  "Ghidra",
+  "FMOD",
+  "Scaleform",
+  "Quazal",
+  "Bink",
+  "DirectInput",
+  "XInput",
+  "WebGPU",
+  "WGSL",
+  "Direct3D 9",
+  "shader",
+  "deferred",
+  "bloom",
+  "tone mapping",
+  "exposure",
+  "shadow",
+  "particle",
+  "spline",
+  "skinning",
+  "float16",
+  "LOD",
+  "sector",
+  "streaming",
+  "IRDS",
+  "RDHS",
+  "r0108",
+  "CXF",
+  "SXET",
+  "packfile",
+  "rewind",
+  "takedown",
+  "powerplay",
+  "Nemesis",
+  "rubber banding",
+  "racing line",
+  "countdown",
+  "elimination",
+  "career",
+  "golden vector",
+  "checks",
+  "chase camera",
+  "bonnet camera",
+  "rolling start",
+  "ring buffer",
+  "vtable",
+  "golden file"
+ ]
+}

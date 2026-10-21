@@ -25,6 +25,7 @@ pub mod planar;
 pub mod png;
 pub mod post;
 pub mod prof;
+pub mod progress;
 pub mod powerplay;
 pub mod pp_race;
 pub mod rig;

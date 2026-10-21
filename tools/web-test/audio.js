@@ -1,5 +1,5 @@
 // Page side of the sound (docs/42 section 5.5): owns the AudioContext, receives the feeds the worker broadcasts, starts on a user gesture.
-import init, { audio_limiter, audio_start, audio_feed, audio_msg, audio_stats, audio_demo_feed, audio_capture, audio_capture_take, audio_probe } from "./pkg/ss_web.js";
+import init, { audio_pause, audio_limiter, audio_start, audio_feed, audio_msg, audio_stats, audio_demo_feed, audio_capture, audio_capture_take, audio_probe } from "./pkg/ss_web.js";
 
 await init();
 if (new URLSearchParams(location.search).get("audio-limiter") === "1") audio_limiter(true);
@@ -10,6 +10,7 @@ for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, start, { once:
 let timer = 0;
 window.ssAudio = {
   start,
+  pause: (on) => audio_pause(on),
   probe: (rpm, load, seconds) => audio_probe(rpm, load, seconds),
   upload_probe: async (name, rpms) => { for (const r of rpms) await fetch(`/dump?name=${name}_${r}.f32`, { method: "POST", body: audio_probe(r, 1, 4) }); },
   capture: (on) => audio_capture(on),

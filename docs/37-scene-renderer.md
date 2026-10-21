@@ -1,16 +1,20 @@
-# 37 — The scene renderer (`ss-scene`, task P5d)
+# 37 — The scene renderer: reading a deferred pipeline out of one executable (`ss-scene`, task P5d)
 
-Code in `ss/ss-scene/` (new workspace member), check `specs/checks/check_scene_renderer.py` (44 statements), tests `ss/ss-scene/src/{graph,state,pipeline}.rs` (8 unit tests), `tests/vertex.rs` (vertex-shader numeric check) and `tests/level.rs` (pipelines for the levels, run by the check on all 11). Marks: **[obs]** measured by the check on the exe or by a test on the game data; **[inf]** deduced; **[?]** open. The exe addresses are those of the build in `analysis/`. This chapter closes the render-target and viewport points left open by `docs/35` section 11 and builds the renderer that `docs/29` section 6 listed as missing.
+**The question.** Chapters [29](29-renderer-core.md) and [35](35-render-states.md) left three things open: which render targets a pass draws into, at what size and format, and in what order the whole frame runs. Without them, there is nothing to draw a level into. **What does the original's frame look like from the first clear to the present call, and can a wgpu renderer replay it with the original's own models, materials and shaders?** The constraint is the usual one: the passes are not described by any data file, so the answer comes from a render-graph builder in the executable, a scene function whose call sites were checked one by one, and a G-buffer whose channel meaning has to be read from debug toggles.
 
-> **Update (docs/40):** the lighting stage `0x88c180` is decoded (section 4 of docs/40: the `ss_global_light_pass` combination, its registers and the real G-buffer packing, which replaces the channel guesses of section 2.3 below), the sky object is drawn, and `Scene::render_all` is split into `render_gbuffer` and `render_forward`.
+> Provenance: written by Claude under human direction. Code in `ss/ss-scene/` (new workspace member), check `specs/checks/check_scene_renderer.py` (44 statements), tests `ss/ss-scene/src/{graph,state,pipeline}.rs` (8 unit tests), `tests/vertex.rs` (vertex-shader numeric check) and `tests/level.rs` (pipelines for the levels, run by the check on all 11). Tags: **[obs]** measured by the check on the exe or by a test on the game data; **[inf]** deduced; **[?]** open; **[ctx]** general historical knowledge, never measured here (**[ctx?]** when uncertain). The exe addresses are those of the build in `analysis/`. This chapter closes the render-target and viewport points left open by `docs/35` section 11 and builds the renderer that `docs/29` section 6 listed as missing.
 
-## 1. Result in one paragraph
+> **Update (docs/40):** the lighting stage `0x88c180` is decoded (section 4 of docs/40: the `ss_global_light_pass` combination, its registers and the real G-buffer packing, which replaces the channel guesses of section 2.3 below), the sky object is drawn, and `Scene::render_all` is split into `render_gbuffer` and `render_forward`. See [40](40-lighting.md).
+
+**[ctx]** Deferred shading, which lays down albedo, normals and depth in several render targets first and lights them afterwards, was an established technique on the consoles of 2009-2010. **[ctx]** Direct3D 9 hardware could write up to four colour targets in one draw (multiple render targets), which is what a three-target G-buffer needs. **[obs]** The exe is built that way: three `A8R8G8B8` targets and a depth target (section 2), lit in a separate stage.
+
+## 1. The targets come from a render graph and the frame follows one fixed call order
 
 **[obs]** The targets of the passes are declared by a *render graph* that `0xa06f80` builds in one of three kinds; `0x470b60` (it copies the nine-word video block to `0xd56648` first, so it is the video-mode reset **[inf]**) rebuilds kind 2 (`0xa06de0`). Its deferred part is `GBuffer_RT`: three `A8R8G8B8` colour targets (`g_color_0..2`) and a depth target at the render size (section 2). The pass keys `opaque`, `opaquebackdrop`, `alphatest`, the four decals, the sky and `posh_alpha` draw between `0x4b8870` and `0x4b89c0` into that group (`pre_zed` too when the tweak `Rendering/Render Sector Pre-Z` is on, which it is not by default); the lighting stage `0x88c180` follows and writes the full-size half-float target `color`, on which `alpha` and `corona` draw afterwards. `color` is the `Scene` target that `docs/29` could not identify. The crate `ss-scene` takes models from `ss-assets`, materials from `ss-materials`, shaders from `ss-shader` and the state sets of `docs/35`, builds one wgpu render pipeline per distinct (pass, vertex shader, pixel shader, vertex declaration) and records the G-buffer and forward phases in the original order. For the static models of the 11 levels every combination that the data uses builds a pipeline on a software adapter (1,347 pipelines, summed per level, 0 failures); no image is verified (section 6).
 
-## 2. Render targets and viewports
+## 2. Render targets and viewports: a graph declares them, the code binds them
 
-### 2.1 The render graph
+### 2.1 One builder declares the nodes; the draw order lives elsewhere
 
 ```mermaid
 flowchart TD
@@ -56,7 +60,7 @@ flowchart TD
 - **[obs]** In kind 2 the shadow maps are dummies (1 x 3, 2 x 2), the local shadows are not bound to `GPUGeometry` (its argument is 1), the reflections have no second map and `b20db0`'s fifth argument is 1. Whether the game draws its shadows through another route is **[?]**: the shadow passes have callers (`0xac5aa0`, `0x4648f0`, `0x78b260`), but no other code declares a `DepthMap` node, so the effective shadow-map size is not established. A faithful reimplementation takes the sizes of kind 1 as the working hypothesis and leaves the choice to the supervisor.
 - **[?]** The word every builder tests (`*param_2`: 0 takes `depth_restore`, 1 the `spu_*` names of a console path, 2 dummy `DepthMap*_Color` targets) is filled by the callback glue of `0xa06f80` / `0xa07260`; which value the PC build holds was not traced. On a D3D10-class GPU with INTZ the exe's depth-texture mode byte is 1 (`docs/33` section 4.2), which is not necessarily this word.
 
-### 2.3 Binding of `GBuffer_RT` and the content of the three targets
+### 2.3 `GBuffer_RT` is bound once per frame, and its channels are named by debug toggles
 
 **[obs]** `[0xd6f840]` is the deferred-renderer object (constructor `0x888fa0`, which also registers the constant set `ss_deferred_gbuffer_globalFace`); `0x888e80` stores the group found under the name `GBuffer_RT` at its offset 0. `0x4b8870` calls `0x888ef0`, which unbinds the 16 texture stages, calls the group's set-targets method `0x5139b0` (colour surfaces at `+0x64 + 4i` with their count at `+0x60`, depth at `+0x74`, each marked in a bit set; `[device+0x1c]` becomes the group) and then the clear `0x513b70`. The sampling side reads `+0x78 + 4i` and `+0x88` of the group (`0x888e60`, `0x888e70`) **[inf]**: the textures of the same targets. When `[this+0xc]` is 0 (no deferred rendering) `0x4b8870` only clears the argument target (`0x50e0b0`, flags 3). `0x4b89c0` undoes the three colour-write scopes and calls `0x888eb0` (unbind).
 
@@ -83,7 +87,7 @@ The packing of the normal (three unorm bytes, so encoded) and of the motion vect
 
 A pixel shader that writes `oC0` only (23,283 `opaque` entries, `docs/35` section 7) sits in the G-buffer group with RT1 and RT2 unwritten; WebGPU rejects a non-empty write mask on an unwritten output, so `ss-scene` masks the target off (a stand-in for an undefined D3D9 result).
 
-### 2.5 Viewports
+### 2.5 Viewports: one to four views, two layouts
 
 **[obs]** `0x794750(view, ...)` stores, per view, the rectangle that `0x7943e0` returns, and `0x50db90` converts it to pixels (each product rounded to the nearest integer, scale by the target width and height at `+0x4c`, `+0x50`) for `SetViewport` (slot `+0xbc`) and, when the height is positive, `SetScissorRect` (slot `+0x12c`). The function, run on the emulator for the 20 (views, layout, index) cases, gives (x, y, w, h):
 
@@ -96,7 +100,7 @@ A pixel shader that writes `oC0` only (23,283 `opaque` entries, `docs/35` sectio
 
 `ss_scene::graph::viewport` carries the table. The other half of `0x794750` (`0x794610`, a split-screen margin scale that depends on a frame counter and `[0xd36f5c]`) and the debug override `Viewport/a..e` are not modelled **[?]**. The stencil blocks of `docs/35` section 5 test `views >= 2` and the multi-view mode `[0xd714e4] == 3`: they belong to this split-screen path **[inf]**.
 
-### 2.6 Skydome and shadow states
+### 2.6 Skydome, shadow states and flag defaults: most guarded passes are off by default
 
 - **[obs]** The sky is not drawn through the pass lists. `0x78ba90` runs inside the G-buffer, after the alpha-test section and before `posh_alpha`, guarded by `[0xd11740]` ("Rendering/Render Skydome") and `[0xd368ac]` (both initialised to 1 in `.data`): one scope with `Depth(test 1, write 0, LESSEQUAL)` and `Cull(CCW)` around the sky object's draw `0x7fd0f0`, which reads the view's matrices at `+0x74` of the 0x2f4-byte view record. The `skydome` key of the 124 model entries has no use in the code (`docs/35` section 6), consistent with the sky object being drawn by its own function; whether the sky model is among those entries is **[?]**. `ss-scene` draws the entries of that key in that position.
 - **[obs]** The shadow-map draws write only the cull mode (`docs/35` section 6): the state is the baseline (depth test and write on, LESSEQUAL, no blend) plus a cull mode from the light settings, the target being depth-only (and a dummy colour target in mode 2). The reflection passes are baseline in the same way. Both keep the colour mask 7 for the one colour target.
@@ -113,7 +117,7 @@ A pixel shader that writes `oC0` only (23,283 `opaque` entries, `docs/35` sectio
 
   `ss_scene::Tweaks` holds the first and third switch (both off, `Scene::with_tweaks` turns them on). Other inputs: alpha reference `[0xd11788]` = 0x7f; `DepthBias(1, [0xd368bc] = 1e-6, [0xd7e678] = 0)` for `pre_zed` and `DepthBias(1, -1e-4, 0)` for the decals (a constant at `0xbaaa08`); `[0xd71590]` (the posh_alpha blend factor) is BSS and unused by a SRCALPHA/INVSRCALPHA blend.
 
-## 3. The frame program
+## 3. The frame program: G-buffer, lighting, forward, post, present
 
 **[obs]** Call order of the scene renderer `0x4b7bb0` (sites checked one by one; `FRAME` and `OPAQUE_SECTION` in `graph.rs`):
 
@@ -134,7 +138,7 @@ flowchart LR
 
 The decal sub-passes run alphablend, add, mul, alphatest (`0x78bd26..0x78be57`, `docs/35` section 6). `0x88c180` is the deferred lighting stage **[inf]**: it sets stencil state, binds a target (`0x50e0b0`) and draws with the G-buffer as input, and nothing else between the G-buffer end and `alpha` binds a lit colour target. The stencil replay and use blocks, `0x4b60c0`, `0x4b6be0` and `0x4b9100` are not drawn by `ss-scene`.
 
-## 4. The crate
+## 4. The crate builds one pipeline per distinct (pass, shaders, declaration)
 
 | Module | Content |
 |---|---|
@@ -160,7 +164,7 @@ flowchart LR
 
 **State conversion.** Blend factors and operations, comparison functions and the cull mode map one to one (`D3DCULL_CCW` is `FrontFace::Cw` + cull back; D3D winds front faces clockwise); the depth bias is the D3D value times 2^24 for the constant term; per-target masks are `COLORWRITEENABLE` ANDed with "the pixel shader writes this output". The fixed-function **alpha test** does not exist in WebGPU and is off by default (section 2.6); with `Tweaks::alpha_test` the `alphatest` pass wraps `fs_main` in a function that discards when `oC0.a <= ALPHAREF / 255` (127 / 255), the GREATER test of `0x4b6e50`. `centroid` is removed from the pixel-shader inputs because the translated vertex outputs carry no sampling and the first sweep failed 82 of 98 pipelines on that mismatch; with one sample per pixel it has no effect **[inf]**. Per-target blend and masks need `INDEPENDENT_BLEND`-class features that WebGL2 lacks **[?]** (the wasm32 build passes; no browser run).
 
-## 5. Verification
+## 5. Verification: 1,347 pipelines build, no image is checked
 
 **[obs]** `check_scene_renderer.py` re-reads the exe (44 statements: the graph kinds and their callers, the builders' calls and sizes, the format switch and entry defaults, the toggle masks, the clear flags, the viewport function on the emulator against the Rust table, the frame order, the sky scope and flags, the dynamic defaults, the guard polarity and defaults) and runs `cargo test -p ss-scene` with all 11 levels, the wasm32 build and the source scans. Figures printed by `tests/level.rs` (release, software adapter llvmpipe on Mesa 25.0.7; 65 s for the 11 levels):
 
@@ -182,6 +186,8 @@ flowchart LR
 
 ## 6. Scope cuts and what is not verified
 
+> **State at the end of P5d.** Textures, the lighting stage, the sky, wheels and the car body have been added since ([39](39-first-lap.md), [40](40-lighting.md)); the lists below are the cuts of this task, not the current state.
+
 - **Textures** are 1 x 1 white placeholders (2D, cube, volume); the sampler states of the records are not applied; the `SXET` containers are not decoded to GPU textures here.
 - **Constants:** only the four names of section 4 are fed; the rest of the engine-fed constants are zero, so lighting-dependent shaders produce meaningless colours.
 - **Not drawn:** the lighting stage, shadow-map and reflection rendering (the phases and pipelines exist, no light or mirror camera is set up), particles, coronas as sprites, the sky object, the stencil blocks, split-screen (one view per submission: constants are written per submission), the post chain wiring (`ss-render::PostChain` takes the `color` target as its `Scene`, not connected here).
@@ -191,7 +197,11 @@ flowchart LR
 - The depth format is `Depth24PlusStencil8` for the original `D24S8`/INTZ; the G-buffer is cleared to 0 each frame (the original does not clear colour).
 - **Open from the exe:** the PC value of the builders' mode word; the effective shadow-map size; packing of normals and motion; `0x794610`. The flag defaults of section 2.6 assume that no code outside the tweak system writes the flags: the tweak system itself can (a `.params` line, the debug menu) and no data sets them.
 
-## 8. Sector visibility, LOD and the light rig (P15)
+## 7. Mistakes of this task (for `docs/mistakes.md`)
+
+The list is in the final report of the task: the in-game builder's arguments were first read from the unused kind 1; disassembly from "address minus N" landed inside instructions (three times); a tool call with a decimal address produced no output; the clear descriptor of `0x888ef0` was first read with a shifted layout; the first pipeline sweep failed 82 of 98 pipelines on `centroid`; the decal depth-write test looked for the state in the pass table instead of the code writes; the first pass table hard-coded the writes behind the BSS flags `[0xd71560]` and `[0xd71550]` as if they ran (alpha test on, `pre_zed` drawn) instead of applying the guards to the defaults.
+
+## 8. Sector visibility, LOD and the light rig (P15): one rig of six, not all six stacked
 
 **[obs]** The draw lists of the scene passes are built per view by `0x78b0c0` -> `0x7c5570` (once per view and frame) and drawn by `0x7c3720` -> `0x7c1b10` -> `0x82eb30` (checks: `specs/checks/check_sector_visibility.py`, 35 statements, data from `cargo test -p ss-sandbox --test sectors`). The rule, with the tweak names behind each global:
 
@@ -226,6 +236,17 @@ Level 1 draws the low model of the sector, 2 the mid part, 3 the mid and the det
 
 Window, uncapped: 7.0 fps at HEAD, 100 fps now (the 1280x720 and 1920x1080 offscreen runs without read-back give 60 to 98 fps depending on the laptop GPU clock). Two changes carry it: the draw set (one rig of six, levels, box culling: 71,210 -> 12,221 entries, 811 draw calls per frame with the three shadow cascades) and the constant arena: all the materials' constant banks live in one buffer per class (camera passes, shadow passes), the camera constants are patched into a CPU copy through a table built once per call and written with one `write_buffer`, and a shadow cascade rewrites only the 495 KB shadow class (1,293 materials, 9.2 MB for the camera class). The frame is byte-identical to the one before the arena (llvmpipe, `cmp` of frames 30 and 60).
 
-## 7. Mistakes of this task (for `docs/mistakes.md`)
+## What this note settled
 
-The list is in the final report of the task: the in-game builder's arguments were first read from the unused kind 1; disassembly from "address minus N" landed inside instructions (three times); a tool call with a decimal address produced no output; the clear descriptor of `0x888ef0` was first read with a shifted layout; the first pipeline sweep failed 82 of 98 pipelines on `centroid`; the decal depth-write test looked for the state in the pass table instead of the code writes; the first pass table hard-coded the writes behind the BSS flags `[0xd71560]` and `[0xd71550]` as if they ran (alpha test on, `pre_zed` drawn) instead of applying the guards to the defaults.
+| Question | Answer | Mark |
+|---|---|---|
+| Who declares the render targets? | a render graph built by `0xa06f80` (kind 2, `0xa06de0`, in the game) | **[obs]** |
+| What is the deferred part? | `GBuffer_RT`: three `A8R8G8B8` targets plus depth at the render size; `lighting` writes the full-size `A16B16G16R16F` target `color` | **[obs]** |
+| In which order does the frame run? | begin, G-buffer, opaque section, alpha test, sky, `posh_alpha`, G-buffer end, lighting, `alpha`, `corona`, post chain, present | **[obs]** |
+| What do the G-buffer channels mean? | read from the five debug toggles (section 2.3); superseded by the packing decoded in [40](40-lighting.md) | **[inf]** |
+| Which guarded passes are off by default? | `pre_zed` (not drawn) and the alpha-test state of `alphatest` | **[obs]** |
+| Can the renderer build every combination the levels use? | yes: 1,347 pipelines over the 11 levels, 0 failures | **[obs]** |
+| Is any image verified? | not in this task; images are compared with the original in [38](38-reference-captures.md) and [40](40-lighting.md) | **[?]** here |
+| What did sector visibility change? | the sandbox drew six light rigs stacked (71,210 entries); one rig is 12,221 entries and a frame of 12.2 ms instead of 212 to 283 ms | **[obs]** |
+
+**What is not known yet.** The PC value of the builders' mode word; the effective shadow-map size (kind 2 declares dummies); the packing of normals and motion at the time of this note; `0x794610`; whether the route of the original screenshot is A; the far plane the original uses. Image correctness waits for a pixel comparison on a hardware GPU.

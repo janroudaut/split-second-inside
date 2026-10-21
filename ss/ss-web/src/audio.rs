@@ -306,6 +306,16 @@ pub fn audio_limiter(on: bool) {
 }
 
 /// Creates the context and starts pulling audio. Call it from a user gesture: without one the context stays `suspended` (autoplay policy).
+/// Suspends (`true`) or resumes (`false`) the page's audio context, with the game's pause.
+#[wasm_bindgen]
+pub fn audio_pause(on: bool) {
+    PAGE.with(|p| {
+        if let Some(pg) = p.borrow().as_ref() {
+            let _ = if on { pg.ctx.suspend() } else { pg.ctx.resume() };
+        }
+    });
+}
+
 #[wasm_bindgen]
 pub fn audio_start() -> Result<String, JsError> {
     if let Some(s) = PAGE.with(|p| p.borrow().as_ref().map(|p| p.ctx.state())) {

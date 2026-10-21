@@ -1,12 +1,18 @@
-# 47 — Front-end menus and the settings screen (task P17)
+# 47 — Front-end menus and the settings screen: a console UI stack, reconstructed from its screens, strings and videos
 
-Code: `ss/ss-frontend` (new), `ss/ss-settings` (new), `ss/ss-hud` (bitmap fills, localizer, `FontLib::draw_text`), `ss/ss-gfx-vm` (`_width`, `_height`, `textWidth`), `ss/ss-pad` (raw events), `ss/ss-sandbox/src/menu.rs`, `ss/ss-native` (`--menu`, `pads.rs`). Tools: `ss/ss-hud/examples/{fe_survey,fe_stems,fe_texts,fe_place,fe_fonts}.rs`, `ss/ss-frontend/examples/{render_menu,menu_flow}.rs`, `tools/ghidra/{DecompileVtable,FindVcalls}.java`. Check: `specs/checks/check_frontend.py`. Marks: **[obs]** measured, **[inf]** inferred, **[?]** not verified.
+**The question.** The original menus are 22 screens, Flash movies on 3D page layers, localised strings in a hashed dictionary, and Bink videos on the cards. Nothing in them is documented, and the pad handling and the options screens were made for consoles. To port the front-end you need the state machine that links the screens, the input it expects, the assets that fill them, and a settings screen the original never had (display rate, adapter, resolution, per-pad rebinding). **What does the executable say about each of these, and where does the port have to choose?**
 
-## 1. Result in one paragraph
+> Provenance: written by Claude under human direction (task P17). Tags: **[obs]** measured (check: `specs/checks/check_frontend.py`), **[inf]** inferred, **[?]** not verified, **[ctx]** general historical knowledge never measured here (**[ctx?]** when uncertain).
+
+**The period.** **[obs]** The controller feeds every screen a 10-byte input record and the movies receive Flash key codes (section 2.3); the movies reference console button glyphs (`Button_PS3_*`, `Button_XBox_*`) that the engine picks by pad type (section 5.2). **[inf]** The input model is that of a console pad with a PC branch ([01](01-first-contact.md)), which is why a PC settings screen with adapters and arbitrary refresh rates has no original to copy. **[ctx]** Bink, from RAD Game Tools, was a widely used game-video codec and player of the period. **[ctx]** Scaleform GFx played Flash menus inside a game's own renderer ([31](31-gfx-vm-crate.md)).
+
+**Code and tools.** `ss/ss-frontend` (new), `ss/ss-settings` (new), `ss/ss-hud` (bitmap fills, localizer, `FontLib::draw_text`), `ss/ss-gfx-vm` (`_width`, `_height`, `textWidth`), `ss/ss-pad` (raw events), `ss/ss-sandbox/src/menu.rs`, `ss/ss-native` (`--menu`, `pads.rs`). Tools: `ss/ss-hud/examples/{fe_survey,fe_stems,fe_texts,fe_place,fe_fonts}.rs`, `ss/ss-frontend/examples/{render_menu,menu_flow}.rs`, `tools/ghidra/{DecompileVtable,FindVcalls}.java`.
+
+## 1. Twenty-two screens, one controller, and a port-only settings screen
 
 **[obs]** The front-end is a stack of 22 screens (one class and one 3D layer each) driven by one controller with a command queue; each screen receives a 10-byte input record, and the movie receives Flash key codes. The title and the main menu are drawn offscreen by the CPU renderer of `ss-hud` with the strings of the `DICT` tables (whose offset rule is now solved), the real pixels of the `FE_*` texture banks, and `textWidth` / `_width` answered by the host. Compared with the original screenshots: the press-start line, the main-menu title, its help line and the two prompt-bar buttons carry the original strings in the five languages; the 3D scene behind them is read from `frontendmapv2.xml` and drawn offscreen by `ss-sandbox` (section 2.6: logo, podium, the cards with their video and their Flash text, the car of the vehicle screen; unlit, without glass shards, particles or reflections). The port adds a settings screen (rate, adapter, resolution, fullscreen, touch, per-pad rebinding with a raw-code learn mode) persisted in `split-second-port.ini`, and a `--menu` flow in `ss-native`: title, main menu, quick play (mode, circuit, vehicle), race.
 
-## 2. The front-end state machine
+## 2. The front-end is a stack of screens driven by one queue
 
 ```mermaid
 flowchart LR
@@ -22,7 +28,7 @@ flowchart LR
   main -->|"6 / 7 / 8"| opt["options (0x1e) / controls (0x38) / more (0x1c)"]
 ```
 
-### 2.1 Screens **[obs]**
+### 2.1 Twenty-two screens, each a class and a layer **[obs]**
 
 The first argument of the base constructor `0x456a40` is the screen id; the layer name is the literal next to it. All 22 rows are in `ss-frontend/src/flow.rs` (`SCREENS`) and locked by the check against the constructor code.
 
@@ -40,11 +46,11 @@ The first argument of the base constructor `0x456a40` is the screen id; the laye
 
 The press-start overlay is a separate layer object: `cPressStartLayer` (`0x4809d0`) loads `Resident|UI/Frontend/Flash/FE_pressStart_Overlay.gfx` with the name `FE_Press_Start`.
 
-### 2.2 The controller and its command queue **[obs]**
+### 2.2 The controller drains a double-buffered queue of 12 commands **[obs]**
 
 `cController@Frontend` (vtable `0xbaafc0`) builds the front-end in `0x454150`: the map (`0x462100`, review/10 section 6), the prompt bar, the sound, the dynamic-menu objects. The screens live in an array at `+0x0c` (slots), a screen stack at `+0x24` (count) / `+0x28` (ids). `0x451cd0(id, camera)` pushes a screen (the camera name is a literal such as `QuickPlayCamera`), `0x451b60` pops one. `0x454460` drains a double-buffered queue of 0x540-byte records at the start of the frame; the record's first dword is one of 12 commands (switch at `0x454460`): 0 show, 1 refresh current, 2 show and make current, 3 show with a pre-call (vtable `+0x2c`), 4 and 5 back to the previous or to a given id (frees intermediate screens, vtable `+0x38` / `+0x28`), 6 and 7 add and remove, 8 unwind to an id, 9 and 10 enable / disable input (vtable `+0x24`), 0xb deferred call. Every screen implements the same vtable (cMainMenu `0xbb0f1c`, title `0xbaa2fc`, press start `0xbb1264`); slot 11 is `onInput(record)`.
 
-### 2.3 The input record **[obs]**, and what reaches the movie
+### 2.3 A 10-byte input record becomes Flash key codes **[obs]**
 
 Every `onInput` receives a 10-byte record (`char[10]`, 0 or 1). Byte meaning from the three handlers read (`0x47edd0` main menu, `0x44fd30` controls, `0x4dca10` the movie bridge):
 
@@ -58,15 +64,15 @@ Every `onInput` receives a 10-byte record (`char[10]`, 0 or 1). Byte meaning fro
 
 `0x4dca10` sends a single arrow per call (up, then down, left, right in that order of priority) and then the key codes of the other bytes, as `{type 5, key}` events through vtable `+0x8c` of the movie wrapper: the movies handle navigation themselves through key listeners **[inf]**. `ss_frontend::flow::flash_keys` is that function. **[?]** The producer of the record (DirectInput actions to the 10 bytes) was not traced: the call `onInput` is reached through the queue code only. The 45 gameplay rows of `XBOX360_PAD` (docs/18 section 8) are the nearest known source; the port maps the six menu actions itself (section 6).
 
-### 2.4 Main menu **[obs]**
+### 2.4 The main menu handler switches on ten items **[obs]**
 
 `0x47edd0` switches on the selected item (`+0x140` list, last element) when accept is set; back (byte 1 or 9) calls `0x451db0(7)` (title). Targets, `MAIN_MENU_TARGETS`: item 0 episode select (`0x36`, with a first-visit flag at `+0x144`), 1 quick play (camera `QuickPlayCamera`, mode 3), 2 online (profile check, then `0x4260d0(0x26)` or the wait popup `TEXT_PC_WAIT`), 3 an online variant (`0x47ec70`), 4 profile selection (`0x24`), 5 split screen (second controller, mode 2, otherwise popup `TEXT_INSERT_SECOND_CONTROLLER`), 6 options (`0x1e`), 7 controls (`0x38`), 8 more (`0x1c`), 9 quit confirmation (`TEXT_CONFIRM_QUITGAME`). **[?]** Which card of the screen is which index: the cards come from `cMainMenuDynamicMenuConfigObject` (vtable `0xbb0f0c`, slot 1 `0x47e2c0`), which calls the card movie's `SetActive` with the card's localised text and the selected flag; the order is in the exe's parallel tables (section 2.6): SEASON, QUICKPLAY, ONLINE, LAN, PROFILE, SPLIT_SCREEN, OPTIONS, CONTROLS, EXTRAS, QUIT, which is why the screenshots read `SAISON`, `JEU RAPIDE`, `EN LIGNE`, `RÉSEAU LOCAL`. The target list above is a different table (`MAIN_MENU_TARGETS`, by item index in the handler) and its pairing with the card names was not compared.
 
-### 2.5 Screen flow in the original captures **[obs]**
+### 2.5 The screen flow in the original captures **[obs]**
 
 `scratchpad/ref/walk_*`, `quick_*`, `nav_*`: bootup (Disney logo, `ui/bootup/bootup.gfx` and the Bink videos of `data/movies/bootup`), autosave notice (`SAUVEGARDE AUTOMATIQUE`), a loading screen with a tip, the title (`APPUIE SUR ENTRÉE POUR DÉMARRER`), the main menu (`MENU PRINCIPAL`; cards `SAISON`, `JEU RAPIDE`, `EN LIGNE`, ...), then either the season path (`CHOIX DE L'ÉPISODE`, `CHOIX ÉVÉNEMENT` with its briefing line `CRASHE 20 CONCURRENTS DANS CET ÉPISODE POUR DÉBLOQUER L'ÉVÉNEMENT BONUS`, `CHOIX VÉHICULE`) or the quick path (`CHOISIR LE MODE DE JEU` with `COURSE` and a difficulty, `CHOISIR LE CIRCUIT`, `CHOIX VÉHICULE`). The bottom prompt bar reads `ESC RETOUR`, `Retour/Entrée SÉLECT.`.
 
-### 2.6 The 3D layers and their surfaces
+### 2.6 The 3D layers: 4,002 models, 65 texture swaps, and the surfaces that carry Flash and video
 
 Code: `ss-frontend/src/map.rs` (parser), `ss-sandbox/src/frontend3d.rs` (loader, camera, renderer, swaps), `ss-native` `--fe-layer <layer> [--fe-camera <viewpoint>] [--fe-frame <n>] [--car <car>]` (offscreen, `llvmpipe`). Check: `specs/checks/check_frontend_3d.py`. Renders: `scratchpad/Y3/out/`.
 
@@ -104,7 +110,7 @@ flowchart LR
 - **Against the original, B5 (captures `scratchpad/B5/ref/cap_{title,main,vehicle}.png`, one run of the original, closed afterwards; ours `scratchpad/B5/fin/`)**: title: the logo has the same size, angle and place; the original adds the orange streak, the lens flare, the highlights on `ND` and the shards in front of the letters. Main menu: the selected card is at the same place and size (centre at 0.51 of the width in the original, 0.52 here), the three cards to its right in the same steps; the original has the dark glossy floor with the reflection of the cards, the fire and smoke, and richer shards. Vehicle: the original car was about twice as large in the frame (the viewpoint camera was used; fixed by R27) and has the stats panel and thumbnails (Flash, not drawn here); the podium floor is the same dark patterned surface. **[?]** The vehicle camera: the viewpoint is the rest pose (superseded by R27: the framing is the camera placeholder and the offset behavior, see the vehicle camera bullet above; the car now matches the original in scale and place).
 - **What is still not drawn**: the fire and smoke particles of the main menu (and their reflection), the lens flare and streak sprites, the video frames beyond frame 0 on the cards (the selected card shows its first frame; the Bink decoder is sequential and its frames are not cached), the motion of the other layers' cameras within a screen.
 
-## 3. The movies and what drives them
+## 3. Three movies, driven by named functions or by variables
 
 | Movie (`ui/...`) | Stage | Driven by (names in the movie) | Port |
 |---|---|---|---|
@@ -116,7 +122,7 @@ flowchart LR
 
 **[obs]** Card kinds: the configuration object tests the item's type against `default` and `MMBinkMovie`: a Bink card plays `PlaySelectedLoop` / `PlayDeselectedLoop` on its video object instead of `SetActive` (`0x47e2c0`). The ten `data/movies/screens/mainmenu/FE_MM_Generic*.bik` files are those videos.
 
-## 4. Strings: the `DICT` offset rule (solved)
+## 4. Strings: the `DICT` offset is self-relative (solved)
 
 ```text
 +0x00  "DICT" | u32 8192 | u32 seed 0xf5e9b889 | u32 19 | u32 2144 | n + 1 = 2,145 slots of 12 bytes from +0x14 | NUL | string pool
@@ -141,11 +147,11 @@ How it was found: the untranslated table (`879ad671`) stores the keys themselves
 
 The numbering of `LANG` beyond 1 and 2 (3 Spanish, 4 German, 5 Italian in `Language::from_lang`) is **[inf]**. `ss_frontend::screens::hud_labels` now builds the HUD `Labels` from the table; `Labels::french()` stays as the offline fallback.
 
-## 5. Bitmaps
+## 5. Bitmaps: 425 of 525 external images resolve, 100 are in no bank
 
 **[obs]** A movie's `ExternalImage` names `<stem>.tga`; the texture bank holds `<stem>_DXT5`, `_DXT1` or `_RAW` (SXET tail names): stripping the suffix and comparing in lower case resolves **425 of the 525** external images of the 33 front-end movies, `prompt_bar`, the boot and in-game movies. Of these 425, 388 live in banks whose images are **embedded** (plain containers; `8ffc02ac` holds 132, `b51ef6db` 56, 80 small ones hold 1 to 38 each) and 37 live in **doubled** containers (`2b22bbe5`, `773cf831`, `1f6c2d04`) whose embedded images are 1 x 1 stubs: **all 425 now have pixels** (section 5.1); 100 (60 distinct names) are in no resident bank (section 5.2). `ss_frontend::Bank` decodes embedded and streamed images (BC1, BC3, A8R8G8B8; DXT4 is un-premultiplied) and `ss_hud::Movie::attach_bitmaps` binds them to the movie's bitmap ids; the fill matrix of the movie maps bitmap pixels to twips, so `inverse(view * matrix)` samples the image directly. `Assets::load` loads seven banks (`ss_frontend::screens::path`: flash, demo, HUD, InGame1 to 3, vehicleselect; 298 images); the others can be added by path (`screens::load_bank`).
 
-### 5.1 The full-size images: the `.streamtex` entry next to the bank **[obs]**
+### 5.1 The full-size pixels are in a `.streamtex` entry next to the bank **[obs]**
 
 The "doubled" container of `ui/hud/textures/hud.textures` (232 entries: 116 stubs and 116 entries with the real sizes, entry `j` and `j + 116` sharing the hash) is half of a pair: the pixels of the real-size entries are in **another `resident.ark` entry whose path is the bank path with `.textures` replaced by `.streamtex`**: `ui/hud/textures/hud.streamtex` (hash `1481c1cc`, 2,939,856 bytes, extracted as `_unnamed/1481c1cc.bin`). It is `u32 size | DDS` repeated to the end of the file, 116 images, in the order of entries `n/2 .. n` (format, width, height and mip count agree for all 116). The earlier searches (docs/43, first version of this section) had the file and discarded it: it was one of the "87 resident DDS `.bin`", looked at by its first image and by size, never as a concatenation, and no name of it was tried.
 
@@ -164,7 +170,7 @@ flowchart LR
 - **All 87 resident doubled containers**: halves share hashes in 87 of 87, and the resident `bin` entries that are `u32 size | DDS` repeated are exactly 87 (889 images, 191,020,524 bytes): one `.streamtex` per doubled container. For the 47 containers whose path is known the entry is found by the rule and its images equal entries `n/2 .. n` in (format, size, mips) (47 of 47); the 40 unnamed ones (car texture sets of identical shape) cannot be paired with their file without the path. The level containers use the other pairing (interleaved entries and the `.stream.ark`, docs/23 section 5.2).
 - **Result**: the HUD bank holds 116 decoded images; 86 bitmaps are bound in `dialsinfo`, `dialspower` and `hud.gfx`; `Assets::load` binds 298 images (was 171). `ss-sandbox`'s `HudLayer` loads the HUD bank through the same function. Check: `specs/checks/check_texture_banks.py`; test `the_streamtex_files_give_the_doubled_banks_their_full_images`.
 
-### 5.2 The 100 external images in no bank **[obs]** names, **[inf]** cause
+### 5.2 The 100 external images in no bank are the 3D layers' posters, glyphs and noise **[obs]** names, **[inf]** cause
 
 None of the 100 references (60 distinct stems) appears in any `.textures` name tail of the install (resident and the eleven level archives), in the stream entries, in a movie or in `data/ui` (three XML timelines): none of the 60 stems occurs in the exe either (case-insensitive byte search), so no string formats them. They are the pictures that the front-end shows **outside** the Flash movie: `FE_MMStatic1..16` (15 references, `fe_episode_select_poster`), `FE_MediaModule_Static1_2..5` (the `_1` is in `ingame2`), `FE_EpisodePoster_*` and `FE_EpisodeSelect*` backers, `FE_LeaderboardsMenuBar(Sel)`, `FE_Options_*`, `FE_SM_*`, `FE_TrackPoster_Set1/2`, `FE_Event_Trks`, `FE_EventImage_*`, `FE_SelectRing01..05`, `FE_VehSelectCarUnlock1/2`: the posters and billboards of the 3D page layers (section 2.6), whose surface is a Flash movie drawn into a render target (`gfx` swap) or a Bink video (`bink` swap) **[obs]** for the surfaces, **[inf]** for these pictures; the console button glyphs (`Button_PS3_*`, `Button_XBox_*`, `msg_button_*`, `Button_Y`, `Button_Triangle`) which the engine picks by pad type; `RaceResults_*`, `FE_Loading_Bar`, `NetworkBusy_Bolt`, `FE_NextTimeBanner`, `SS_Demo_*` (demo-only). Another 13 stems of the unnamed movie `b9b4a81d` (`HUD_infobar_frame`, `HUD_powerbar_stage1_full`...) are an older HUD layout that no code references. `hud.gfx` itself is missing one image (`HUD_message_interlacing`) of its 56.
 
@@ -176,7 +182,7 @@ None of the 100 references (60 distinct stems) appears in any `.textures` name t
 
 `ss-frontend/examples/race_hud` (HUD) and `render_menu` (title, main menu) on `llvmpipe`/CPU, no window. HUD at 2560 x 1600 on a flat background against `scratchpad/ref/f_001.png`: the position and lap blocks now have their **brackets** (`Dials_Info_Brackets`, 128 x 128) and the dark interlaced backer, the red and cyan glows and the figures keep their earlier placement; the **power ring** is drawn with its real segment art (cyan `LargeSegment` plates, the thin green and grey arcs, the outer tick ring), which the original shows only as faint arcs under the car at zero power: with the feed `power = 0` the ring still draws every lit segment **[?]** (the movie's initial state, no `SetPowerLevel` call has hidden them), and its placement is the infobar's, not the ring's own **[inf]**. Title: only the press-start line (`APPUIE SUR ENTRÉE POUR DÉMARRER`) because the logo, the shards and the backdrop are the 3D layer; main menu: the five cards are the Flash glow of the media module without the 3D card body and its video, the labels (`SAISON`, `JEU RAPIDE`...), `MENU PRINCIPAL`, the help line and the prompt bar (`ESC RETOUR`, `ENTER SÉLECT.`) are in place; the key cap glyphs of the prompt bar are among the 100 missing images.
 
-### 5.4 Bink videos **[obs]**
+### 5.4 Bink videos: 94 files that feed cards, not cut-scenes **[obs]**
 
 The install has **94 `.bik` files** under `data/movies` (2.44 GB, 57,446 frames), all **Bink 1 revision `i`** (`BIKi`), no alpha, no grey flag, 0 to 7 audio tracks (DCT-coded, 44.1 kHz except the four tutorial shots at 48 kHz, `0x7000` stereo or `0x5000` mono; docs/42 section 10):
 
@@ -207,7 +213,7 @@ The install has **94 `.bik` files** under `data/movies` (2.44 GB, 57,446 frames)
 
 **Comparison with the originals** (qualitative, `scratchpad/P17/*.png`, 1920 x 1080 and 1280 x 720): title: the press-start line sits at 0.86 of the height in both, same text, cyan glow; the logo and shards are the 3D layer **[not drawn]**. Main menu: `MENU PRINCIPAL`, the help line and the two buttons are positioned as in the original (bottom third, left title, buttons right); the key caps carry `ESC` / `ENTER` where the original shows `ESC` / `Retour/Entrée`; the card carousel is a flat approximation (the original projects the cards on polygons and plays a Bink video in each; the cards here show the movie's own frame and gradient). Cost on the CPU at 1280 x 720 in release: 5 to 12 ms per frame, 33 ms for the carousel (filters); the canvas is rebuilt every frame (ceiling, as in docs/43).
 
-## 7. Settings
+## 7. Settings: a native model, because the original movies cannot express them
 
 ### 7.1 Why a native model and not the original movies
 
@@ -271,3 +277,18 @@ Every pad starts with `Profile::default_standard()` over the standard-layout cod
 - docs/43 section 3 ("the meaning of the entry's offset field is not solved") and section 4 ("bitmaps [?]", "`textWidth` returns 0") are superseded by sections 4 to 6 here; the DICT has 2,145 slots, 1,787 occupied, not "2,144 entries".
 - docs/31 section 8 and docs/43 section 6 listed `textWidth`, `_width` and the `FE_*` bitmaps as missing: done here (`loadMovie` and several movies in one VM are still not).
 - docs/47 section 5 (first version) and docs/43 section 4: "the HUD pixels are in no archive entry" was wrong; they are in `ui/hud/textures/hud.streamtex` (section 5.1). docs/23 section 5.2: the resident doubled containers pair by halves with a `.streamtex` entry.
+
+## What this note settled
+
+| Question | Answer | Mark |
+|---|---|---|
+| How many screens, and how are they linked? | 22, one class and one 3D layer each, a controller with a double-buffered queue of 12 commands | **[obs]** |
+| What input reaches a screen? | a 10-byte record; `0x4dca10` turns it into Flash key codes | **[obs]** |
+| What was wrong in docs/43's DICT reading? | the entry `off` is self-relative: `0x19 + 12 * slot + off`; 2,145 slots, 1,787 occupied | **[obs]** |
+| Where are the full-size HUD and bank pixels? | in a `.streamtex` entry next to each doubled container: 87 of 87 | **[obs]** |
+| How many external images resolve? | 425 of 525; 100 (60 stems) are in no resident bank | **[obs]** |
+| What are the 94 Bink files? | Bink 1 revision `i`; mostly card textures, not cut-scenes (62 of 94 are 256 to 640 px wide) | **[obs]** |
+| Does the Bink audio decode? | yes, equal to FFmpeg's `binkaudio_dct` to float rounding | **[obs]** |
+| Can the original options screens be reused? | no: the port keeps the logic as data and draws it itself | decision |
+
+**What is not known yet.** The producer of the 10-byte input record; the source of the 53 background pictures among the 100 unbanked images; the Bink track the exe selects and the mixing into FMOD; what the exe gives the podium car (race number, palette, livery); the values of two lighting constants chosen by eye for the front-end rig; the shards' water-pass shading; `Language::from_lang` beyond 1 and 2; the original options and controls screens; and a run on a real display with a real pad, wheel or touch device.
