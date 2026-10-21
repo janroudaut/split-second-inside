@@ -1,5 +1,5 @@
 # A38 event logs of the Z37 probe (ss/ss-sandbox/tests/z37_second_lap.rs, Z_TRACE / Z_EVERY): T = change of an AI car's rider state or crash state (t in seconds after the go), S = periodic line.
-# 1. HEAD 1597b4b, airport_test_03, 3 laps, wrecks on (rider 1 CRASHING, 2 respot started, 3 PERFORM_RESPOT, 0 back on track); only the seventh car has the contact callback.
+# 1. commit 54256e6, airport_test_03, 3 laps, wrecks on (rider 1 CRASHING, 2 respot started, 3 PERFORM_RESPOT, 0 back on track); only the seventh car has the contact callback.
 T car6 t=20.20 rider=1 crash=true (state 22) respots=0 speed=16.4m/s pos=(-33,-1,186) link=423 lap=0
 T car3 t=20.53 rider=1 crash=true (state 23) respots=0 speed=17.5m/s pos=(-10,-1,159) link=426 lap=0
 T car3 t=29.63 rider=2 crash=true (state 23) respots=0 speed=5.4m/s pos=(16,-201,113) link=430 lap=0
@@ -108,7 +108,8 @@ T car2 t=111.73 rider=3 crash=false (state 29) respots=3 speed=31.2m/s pos=(596,
 T car2 t=111.75 rider=0 crash=true (state 0) respots=3 speed=31.2m/s pos=(596,174,239) link=316 lap=0
 T car2 t=111.77 rider=1 crash=true (state 0) respots=3 speed=31.1m/s pos=(596,174,239) link=316 lap=0
 T car2 t=113.80 rider=2 crash=true (state 0) respots=3 speed=31.3m/s pos=(606,177,302) link=1 lap=0
-# 4. The same respot, tick by tick (t=106.5.. s; D = rider, state, up vector, height, vertical speed, wheels on the ground, time since contact, b1864 = veh+0x1864): b1864 stays set through the respot at 106.600
+# 4. The same respot, tick by tick (t=106.5.. s; D = rider, state, up vector, height, vertical speed, wheels on the ground, time since contact, b1864 = veh+0x1864): b1864 stays set through the respot at 106.600.
+#    Transcribed by hand from a debug build of the probe (a Z_DBG print, not committed) run before the crash-trigger fix; no committed code reproduces these four lines.
 D car2 t=106.583 rider=2 state=0 up=(0.89,0.27,-0.36) y=120.01 vy=-23.6 wheels=1 t8c=0.00 b1864=true
 D car2 t=106.600 rider=3 state=29 up=(-0.00,1.00,-0.06) y=173.58 vy=2.0 wheels=1 t8c=0.00 b1864=true
 D car2 t=106.617 rider=0 state=0 up=(-0.00,1.00,-0.06) y=173.61 vy=1.9 wheels=1 t8c=0.00 b1864=true
