@@ -7,7 +7,8 @@ use ss_gfx_formats::GfxFile;
 use ss_frontend::dict::Dict;
 use ss_frontend::screens::{load_bank, path, Language, Source};
 use std::rc::Rc;
-use ss_hud::feed::{HudMovies, Labels, Layout, RaceHud, CHASE_AIR_REVENGE, CHASE_ELIMINATION, CHASE_QUICKRACE, CHASE_SURVIVAL, CHASE_TIME_TRIAL, SURVIVAL_LARGE_SCORE};
+use ss_hud::feed::{HudMovies, Labels, Layout, RaceHud, CHASE_AIR_REVENGE, CHASE_ELIMINATION, CHASE_QUICKRACE, CHASE_SURVIVAL, CHASE_TIME_TRIAL, SURVIVAL_LARGE_SCORE, SURVIVAL_MULTIPLIER};
+use ss_hud::messages::{self, id, printf, Fmt, Gap, Proximity, ProximityCfg, Tone};
 use ss_hud::{Canvas, FontLib, Options};
 use ss_render::overlay::Overlay;
 
@@ -23,6 +24,11 @@ pub struct HudLayer {
     /// `TEXT_ELIMINATION_IN` in the language of the string table; set when the countdown overlay is loaded.
     countdown: Option<String>,
     survival: Option<SurvivalFeed>,
+    /// The string table of the language, for the 2D messages (`None` when it cannot be read: no messages).
+    texts: Option<Rc<Dict>>,
+    prox: Proximity,
+    last_lap: Option<u32>,
+    last_place: Option<u32>,
     /// Air Strike: the last Large Score sent (the points of `heli::Run`).
     strike_score: Option<i32>,
     /// Seconds since the overlay textures were rasterised, and their size: the movies run at 30 fps, so [`HudLayer::frame`] rasterises at that rate.
@@ -40,6 +46,9 @@ struct SurvivalFeed {
     overtake: String,
     score: Option<i32>,
     awards: u32,
+    /// `TEXT_SECONDS`, and the countdown of the last frame (`0x4c5110` compares it with the one before).
+    seconds: String,
+    remaining: Option<f32>,
 }
 
 /// `%.2d:%.2d.%.2d` of the time modes' scores (`0x485c30`, docs/49 section 5c); the HUD's own timer format is not read **[inf]**.
@@ -91,16 +100,18 @@ impl HudLayer {
         let bank = load_bank(&ResidentSource(resident), [path::HUD]).ok_or("ui/hud/textures/hud.textures: unreadable")?;
         let mut countdown = None;
         let mut survival_feed = None;
+        let texts = ResidentSource(resident).read(lang.dict_path()).and_then(Dict::parse).map(Rc::new);
         if elimination || survival || layout.target_time.is_some() {
-            let dict = Rc::new(Dict::parse(ResidentSource(resident).read(lang.dict_path()).ok_or("no string table")?).ok_or("string table")?);
+            let dict = texts.clone().ok_or("no string table")?;
             if elimination {
                 countdown = Some(dict.text("TEXT_ELIMINATION_IN").to_string());
                 movies.attach_overlay(&gfx(resident, "ui/hud/timeroverlay.gfx")?, &lib);
             }
             if survival {
-                survival_feed = Some(SurvivalFeed { countdown: dict.text("TEXT_COUNTDOWN").to_string(), overtake: dict.text("TEXT_OVERTAKE").to_string(), score: None, awards: 0 });
+                survival_feed = Some(SurvivalFeed { countdown: dict.text("TEXT_COUNTDOWN").to_string(), overtake: dict.text("TEXT_OVERTAKE").to_string(), score: None, awards: 0, seconds: dict.text("TEXT_SECONDS").to_string(), remaining: None });
                 movies.attach_overlay(&gfx(resident, "ui/hud/timeroverlay.gfx")?, &lib);
                 movies.show_large_score(SURVIVAL_LARGE_SCORE);
+                movies.show_multiplier(SURVIVAL_MULTIPLIER);
             }
             movies.set_localizer(Rc::new(move |k| dict.get(k).map(str::to_string)));
         }
@@ -108,7 +119,7 @@ impl HudLayer {
             movies.show_large_score(SURVIVAL_LARGE_SCORE);
         }
         movies.attach_bitmaps(|stem| bank.get(stem).cloned());
-        Ok(HudLayer { movies, overlay: None, layout, countdown, survival: survival_feed, strike_score: None, since: 0.0, frames: 0, frames_between: 1, uploaded: (0, 0), scratch: None })
+        Ok(HudLayer { movies, overlay: None, layout, countdown, survival: survival_feed, texts, prox: Proximity::new(ProximityCfg::default()), last_lap: None, last_place: None, strike_score: None, since: 0.0, frames: 0, frames_between: 1, uploaded: (0, 0), scratch: None })
     }
 
     pub fn data(h: &Hud) -> RaceHud {
@@ -124,6 +135,7 @@ impl HudLayer {
     pub fn update_sim(&mut self, sim: &crate::Sim, dt: f64) -> bool {
         let Some(h) = sim.hud() else { return false };
         self.update(&h, dt);
+        self.post_messages(sim, &h, dt);
         if let (Some(label), Some(mode)) = (&self.countdown, &sim.elimination) {
             self.movies.set_countdown(label, mode.elim.racers[0].remaining);
         }
@@ -136,7 +148,13 @@ impl HudLayer {
             if f.awards != run.awards {
                 f.awards = run.awards;
                 self.movies.show_overtake(&f.overtake, run.last_award);
+                self.movies.fill_pip(run.awards.min(3));
             }
+            let rem = run.countdown.remaining;
+            if let Some(prev) = f.remaining.filter(|&p| rem > p) {
+                self.movies.add_time(&printf("+%d%s", &[Fmt::I((rem - prev).ceil() as i64), Fmt::S(&f.seconds)]));
+            }
+            f.remaining = Some(rem);
         }
         if let Some(run) = sim.heli.as_ref().filter(|r| r.session.mode == ss_modes::heli::Mode::Strike) {
             if self.strike_score != Some(run.points()) {
@@ -152,6 +170,45 @@ impl HudLayer {
             self.movies.set_target_time(&clock(t[1]));
         }
         true
+    }
+
+    /// The 2D messages of the plain race (docs/43 section 10; the mode layouts keep their own feeds): lap and final lap (`0x4c53c0`), a place gained into the top three (`0x4c6400`), the gap to the next
+    /// place or to the car behind (`0x4c7dd0`).
+    fn post_messages(&mut self, sim: &crate::Sim, h: &Hud, dt: f64) {
+        let plain = sim.elimination.is_none() && sim.survival.is_none() && sim.heli.is_none() && sim.time_trial.is_none();
+        let Some(dict) = self.texts.clone().filter(|_| plain) else { return };
+        let ordinal = |n: u32| format!("{n}{}", dict.get(&format!("TEXT_POSITION_{n}_SUFFIX")).unwrap_or(""));
+        let post = |m: &mut HudMovies, id: u32, key: &str, args: &[Fmt], tone: Tone| m.post_message(id, &printf(dict.text(key), args), tone);
+        if self.last_lap.is_some_and(|l| l != h.lap) {
+            match messages::lap_message(h.lap, h.laps) {
+                Some(id::FINAL_LAP) => post(&mut self.movies, id::FINAL_LAP, "TEXT_FINAL_LAP", &[], Tone::Neutral),
+                Some(m) => post(&mut self.movies, m, "TEXT_LAP_X", &[Fmt::I(h.lap.into())], Tone::Neutral),
+                None => {}
+            }
+        }
+        self.last_lap = Some(h.lap);
+        if self.last_place.is_some_and(|old| messages::took_place(old, h.position, h.race_time)) {
+            post(&mut self.movies, id::TOOK_PLACE, "TEXT_TOOK_X_PLACE", &[Fmt::S(&ordinal(h.position))], Tone::Positive);
+        }
+        self.last_place = Some(h.position);
+        let Some(d) = sim.racer_distances().filter(|d| d.len() > 1) else { return };
+        let (ahead, behind) = messages::gaps(&d, 0);
+        let active = h.countdown.is_none() && h.race_time > 0.0 && !h.finished;
+        match self.prox.update(dt as f32, h.position.saturating_sub(1), ahead, behind, sim.speed_mph(), active) {
+            Some(Gap::Ahead { seconds }) => post(&mut self.movies, id::SECONDS_AHEAD, "TEXT_YOU_ARE_X_SECONDS_AHEAD", &[Fmt::F(seconds.into())], Tone::Positive),
+            Some(Gap::Behind { seconds, place }) => post(&mut self.movies, id::SECONDS_TO_PLACE, "TEXT_X_SECONDS_TO_POSITION_Y", &[Fmt::F(seconds.into()), Fmt::S(&ordinal(place))], Tone::Negative),
+            None => {}
+        }
+    }
+
+    /// The movies, to drive an element by hand (examples and tests).
+    pub fn movies_mut(&mut self) -> &mut HudMovies {
+        &mut self.movies
+    }
+
+    /// The texts the 2D message element holds.
+    pub fn message_texts(&self) -> Vec<String> {
+        self.movies.message_texts()
     }
 
     /// Rasterises the movies at `size` on the CPU.

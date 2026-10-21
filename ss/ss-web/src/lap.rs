@@ -150,6 +150,8 @@ impl ArkSource for BlobArk {
 
 /// Tallest HUD raster in pixels (`hud=N`, 0 = no HUD): the movies are rasterised on the CPU, so the cost follows the canvas area.
 static HUD_MAX: AtomicU32 = AtomicU32::new(720);
+/// `LANG` of the page, set by `lap_menu_start`; `lap_start` alone keeps English.
+pub static LANG: AtomicU32 = AtomicU32::new(1);
 
 fn hud_size((w, h): (u32, u32)) -> (u32, u32) {
     let m = HUD_MAX.load(Ordering::Relaxed);
@@ -480,7 +482,7 @@ pub(crate) async fn launch(renderer: Renderer, arks: [&BlobArk; 4], options: &Op
         wasm_mb()
     );
     let mhz = measure_refresh_mhz().await;
-    let hud = if HUD_MAX.load(Ordering::Relaxed) == 0 { None } else { ss_sandbox::hud::HudLayer::for_loop(renderer.device(), renderer.format(), a.resident, options.game_mode.as_deref(), ss_frontend::screens::Language::English).map(|mut h| {
+    let hud = if HUD_MAX.load(Ordering::Relaxed) == 0 { None } else { ss_sandbox::hud::HudLayer::for_loop(renderer.device(), renderer.format(), a.resident, options.game_mode.as_deref(), ss_frontend::screens::Language::from_lang(LANG.load(Ordering::Relaxed))).map(|mut h| {
         h.frames_between = 3;
         h
     }) };

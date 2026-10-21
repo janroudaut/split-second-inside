@@ -400,6 +400,16 @@ impl Sim {
         Some(ss_career::Outcome { order, time, score: -1, stats: [0; 7], scores: Vec::new() })
     }
 
+    /// Race distances of the racers, the human first, while an AI race runs: the input of the proximity messages (docs/43 section 10).
+    pub fn racer_distances(&self) -> Option<Vec<f32>> {
+        let (race, track, ai) = (self.race.as_ref()?, self.track.as_ref()?, self.ai.as_ref()?);
+        Some(std::iter::once(race.distance(track)).chain(ai.cars.iter().map(|c| c.race.distance(track))).collect())
+    }
+
+    pub fn speed_mph(&self) -> f32 {
+        self.last_report.speed_mph
+    }
+
     /// HUD data of the race (`None` without one); the place counts the AI cars when there are any.
     pub fn hud(&self) -> Option<Hud> {
         let (race, track) = (self.race.as_ref()?, self.track.as_ref()?);

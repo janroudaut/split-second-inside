@@ -41,3 +41,23 @@ fn the_survival_countdown_shows_whole_seconds_while_above_zero_and_the_score_and
     assert!(info.iter().any(|t| t == "834635"), "{info:?}");
     assert!(info.iter().any(|t| t == "OVERTAKE") && info.iter().any(|t| t == "5500"), "{info:?}");
 }
+
+#[test]
+fn the_time_award_and_the_multiplier_pips_reach_their_clips() {
+    let Some(d) = dir() else { return };
+    let lib = FontLib::new(&load(&d, "_unnamed/48533c4e.gfx"));
+    let mut h = HudMovies::new(&load(&d, "ui/hud/dialsinfo.gfx"), &load(&d, "ui/hud/dialspower.gfx"), &load(&d, "ui/hud/hud.gfx"), &lib, Labels::english(), CHASE_SURVIVAL);
+    h.attach_overlay(&load(&d, "ui/hud/timeroverlay.gfx"), &lib);
+    h.show_multiplier(ss_hud::feed::SURVIVAL_MULTIPLIER);
+    let race = RaceHud { position: 8, racers: 8, ..RaceHud::default() };
+    h.set_survival_countdown("COUNTDOWN", 30.0);
+    h.update(&race, 1.0 / 30.0);
+    h.add_time("+5s");
+    h.fill_pip(1);
+    for _ in 0..20 {
+        h.update(&race, 1.0 / 30.0);
+    }
+    let overlay = h.overlay_texts();
+    println!("FIG survival_hud.award_overlay={overlay:?}");
+    assert!(overlay.iter().any(|t| t == "+5s"), "{overlay:?}");
+}

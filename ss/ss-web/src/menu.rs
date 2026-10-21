@@ -176,6 +176,7 @@ pub async fn lap_menu_start(canvas: OffscreenCanvas, files: Array, bc: bool, set
     }
     let rate = if setting.is_empty() { stored.display.rate } else { ss_display::RateSetting::parse(&setting).map_err(fail)? };
     let env = ss_settings::Env { caps: web_caps(mhz), ..Default::default() };
+    crate::lap::LANG.store(lang, std::sync::atomic::Ordering::Relaxed);
     let lang = ss_frontend::screens::Language::from_lang(lang);
     let mut menu = MenuLayer::with_tracks(renderer.device(), renderer.format(), &*resident, lang, stored, env, Box::new(storage), &|t| levels.contains(&t)).map_err(fail)?;
     if !tune.split('&').any(|kv| kv == "fe3d=0") {

@@ -3,6 +3,7 @@
 use ss_gfx_formats::GfxFile;
 use ss_gfx_vm::Arg;
 
+use crate::messages::{Cmd, Queue, Tone, MESSAGE_S};
 use crate::movie::{FontLib, Movie, Options, Stats};
 use crate::raster::{Canvas, Mat};
 
@@ -77,7 +78,8 @@ const INFO_HIDE: &[&str] = &[
     "ActionHide",
 ];
 
-/// `hud.gfx` start-up calls: warm-up, then the debug, profile, tutorial, wrong-way and camera elements hidden.
+/// `hud.gfx` start-up calls: warm-up, then the debug, profile, tutorial, wrong-way and camera elements hidden, the 2D message cleared (`0x570870`: `Message2DClear`
+/// and the icons' hide).
 const MSG_INIT: &[&str] = &[
     "WarmUp",
     "PostWarmUp",
@@ -87,6 +89,9 @@ const MSG_INIT: &[&str] = &[
     "InstantHideWrongWay",
     "CameraIconInstantHide",
     "ConfigureTextFields",
+    "Message2DClear",
+    "HideLargeIcon",
+    "HideSmallIcon",
 ];
 
 /// Element positions of `GameModeHUDs/quickrace.params`, camera section Chase: fractions of the 512 x 256 infobar.
@@ -133,6 +138,9 @@ pub const CHASE_AIR_REVENGE: Layout = Layout {
 /// `Large Score Element X` and `Y` of the same section.
 pub const SURVIVAL_LARGE_SCORE: (f64, f64) = (0.2687499, 0.440625);
 
+/// `Multiplier Element X` and `Y` of the same section (`cMultiplierElement`, `NemesisMultiplier*`).
+pub const SURVIVAL_MULTIPLIER: (f64, f64) = (0.3671875, 0.5179688);
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Layout {
     pub position: (f64, f64),
@@ -157,6 +165,7 @@ pub struct HudMovies {
     target: Option<String>,
     clock: Option<(i32, i32, i32)>,
     overlay: Option<Overlay>,
+    queue: Queue,
     /// `Power Bar Turned On`: the power movie is neither fed (`0x4c6840`) nor drawn (`0x568080`) without it.
     power_on: bool,
 }
@@ -196,6 +205,7 @@ impl HudMovies {
             target: None,
             clock: None,
             overlay: None,
+            queue: Queue::default(),
             power_on: layout.power_bar,
         };
         h.start(layout);
@@ -280,6 +290,11 @@ impl HudMovies {
         self.overlay = Some(Overlay { movie, started: false, last: None, counting: false });
     }
 
+    /// Texts the 2D message element currently holds, for tests.
+    pub fn message_texts(&self) -> Vec<String> {
+        self.message.vm.render_nodes().into_iter().filter_map(|n| if let ss_gfx_vm::NodeKind::Text { text, .. } = n.kind { Some(text) } else { None }).filter(|t| !t.is_empty()).collect()
+    }
+
     /// Texts the countdown overlay currently holds, for tests.
     pub fn overlay_texts(&self) -> Vec<String> {
         let Some(o) = &self.overlay else { return Vec::new() };
@@ -333,6 +348,25 @@ impl HudMovies {
         call(&mut self.info, "LargeScoreShow", &[]);
     }
 
+    /// `Enable Multiplier Element`: the pips of the score multiplier at the file's position, the multiplier at 1 (the reset `0x56ac40` stores 1 at `+0x238` **[inf]** for the start).
+    pub fn show_multiplier(&mut self, (x, y): (f64, f64)) {
+        call(&mut self.info, "NemesisMultiplierSetPositionOverride", &[Arg::Num(x), Arg::Num(y)]);
+        call(&mut self.info, "NemesisMultiplierShow", &[]);
+        call(&mut self.info, "NemesisMultiplierSet", &[Arg::Num(1.0)]);
+    }
+
+    /// Message `0x7a` (`0x56ab30`): pip `n` (1 to 3) of the multiplier fills.
+    pub fn fill_pip(&mut self, n: u32) {
+        call(&mut self.info, "NemesisMultiplierFillPip", &[Arg::Num(f64::from(n))]);
+    }
+
+    /// The "+N" award of the race-ends overlay (`0x55c7d0`): `addTimeV2(title, amount)` with the key `TEXT_BONUS` and the text `+%d%s` (`TEXT_SECONDS`).
+    pub fn add_time(&mut self, amount: &str) {
+        if let Some(o) = &mut self.overlay {
+            call(&mut o.movie, "addTimeV2", &[Arg::Str("TEXT_BONUS".into()), Arg::Str(amount.into())]);
+        }
+    }
+
     /// `0x560970`: the running total as `%d`.
     pub fn set_large_score(&mut self, points: i32) {
         call(&mut self.info, "SetLargeScore", &[Arg::Str(points.to_string())]);
@@ -345,6 +379,25 @@ impl HudMovies {
         call(i, "SetActionScore", &[Arg::Str(points.to_string())]);
         call(i, "ActionShow", &[]);
         call(i, "ActionIn", &[]);
+    }
+
+    /// A HUD message on the 2D message element (`0x5619e0`, shown by `0x570900`): `ShowNewMessage(text, tone)`, or `OverrideMessage(text)` when one is on screen, and
+    /// out again after [`MESSAGE_S`].
+    pub fn post_message(&mut self, id: u32, text: &str, tone: Tone) {
+        let cmd = self.queue.post(id, text, tone, MESSAGE_S);
+        self.run_message(cmd);
+    }
+
+    fn run_message(&mut self, cmd: Cmd) {
+        let m = &mut self.message;
+        match cmd {
+            Cmd::Show(t, tone) => {
+                call(m, "Show2DMessage", &[]);
+                call(m, "ShowNewMessage", &[Arg::Str(t), Arg::Num(f64::from(tone as u8))]);
+            }
+            Cmd::Override(t) => call(m, "OverrideMessage", &[Arg::Str(t)]),
+            Cmd::End => call(m, "Message2DAnimOut", &[]),
+        }
     }
 
     /// `SetTargetTime` of the time-trial target element (`mc_timeTrialTarget`).
@@ -431,6 +484,9 @@ impl HudMovies {
             }
         }
         self.last = d.clone();
+        if let Some(c) = self.queue.tick(dt as f32) {
+            self.run_message(c);
+        }
         self.info.advance(dt);
         self.power.advance(dt);
         self.message.advance(dt);

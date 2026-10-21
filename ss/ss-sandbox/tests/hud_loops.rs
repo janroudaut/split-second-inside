@@ -18,6 +18,8 @@ struct Shot {
     lit: usize,
     /// Cyan pixels: the power-bar arc once charged; at power 0 the ring is dark and only the plain race keeps some.
     cyan: usize,
+    /// Cyan pixels inside the box of the power ring (x 370..710, y 270..550 of 720 lines): the Survival multiplier's cyan pips and text sit below it.
+    ring: usize,
     /// Lit pixels in the top-centre band where the race-ends overlay sits.
     top: usize,
     /// Lit pixels of the infobar band (the lower half).
@@ -36,6 +38,7 @@ fn shot(layer: &HudLayer) -> Shot {
         }
         s.lit += 1;
         s.cyan += usize::from(p[2] > 150 && p[1] > 110 && p[0] < 90);
+        s.ring += usize::from(p[2] > 150 && p[1] > 110 && p[0] < 90 && (370..710).contains(&x) && (270..550).contains(&y));
         s.top += usize::from(y < SIZE.1 / 4 && (SIZE.0 * 3 / 10..SIZE.0 * 7 / 10).contains(&x));
         s.bar += usize::from(y >= SIZE.1 / 2);
     }
@@ -83,12 +86,12 @@ fn each_mode_layout_draws_its_elements_from_the_live_sim() {
     let sv = Options { level: "nem_downtown".into(), game_mode: Some("Nemesis".into()), survival: Some([0.0, 90_000.0, 80_000.0, 70_000.0, 60_000.0, 50_000.0, 40_000.0, 30_000.0]), laps: 42, ai: auto(0, None), ..base.clone() };
     let sv = shot(&run(&data, &sv, 12).1);
     for (n, s) in [("race", &race), ("elimination", &elim), ("timetrial", &tt), ("survival", &sv)] {
-        println!("FIG hud_loops.{n}=lit {} cyan {} top {} bar {}", s.lit, s.cyan, s.top, s.bar);
+        println!("FIG hud_loops.{n}=lit {} cyan {} ring {} top {} bar {}", s.lit, s.cyan, s.ring, s.top, s.bar);
     }
     assert!(race.lit > 5_000 && race.cyan > 120 && race.top == 0, "plain race: infobar, no overlay, cyan above the power-less modes: {race:?}");
     assert!(elim.top > 2_000, "Elimination: countdown overlay at the top centre");
     assert!(tt.bar > 5_000 && tt.cyan < 120 && tt.top == 0, "Time Trial: target time and timer, power bar off");
-    assert!(sv.top > 2_000 && sv.cyan < 120 && sv.lit > 5_000, "Survival: countdown overlay and score, power bar off");
+    assert!(sv.top > 2_000 && sv.ring < 120 && sv.lit > 5_000, "Survival: countdown overlay and score, power bar off");
     assert!(race.px != tt.px && tt.px != sv.px && race.px != elim.px, "the layouts differ");
 
     let free = Options { race: false, ..base };

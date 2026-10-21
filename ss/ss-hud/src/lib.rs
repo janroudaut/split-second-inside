@@ -3,6 +3,7 @@
 
 pub mod feed;
 mod filter;
+pub mod messages;
 pub mod movie;
 pub mod png;
 pub mod raster;
