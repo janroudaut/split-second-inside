@@ -8,7 +8,8 @@ Claims:
   3. Exe, the manager creates the vehicle with `veh+8 = !bl` and `veh+0x1758 = bl`, `bl` being `0x78f760` of the player record (`test byte [rec + 0x6c], 0xc`): `0x8c4afe`, `0x8c3a24`.
   4. Data, `percarinfo.params`: the turn speeds at 20, 40 and 60 m of radius of `Musclecar_12` are 50, 100 and 150 mph; the turn speed of the follower at 30, 40 and 60 m is 75, 100 and 100 mph (clamped to the 100 mph
      limit), and the port's car at full lock holds 2.3 to 2.6 g (specs/data/a39/corner_demand_capacity.txt).
-  5. Port, the tables of `specs/data/a39/`: the guard, the A38 rows without callback, the 154 crash starts and where they are, the lane/wall rays.
+  5. Port, the tables of `specs/data/a39/`: the guard, the A38 rows without callback, the 154 crash starts and where they are, the lane/wall rays, the callback split (vehicle events, rejects, friction and
+     restitution switched off one at a time) and the tick-by-tick trace of one wall brush (wheel angle, skid, yaw target).
   6. Port, the guard: `Options::ai_wrecks` is off by default and not set by `mode::options`; every AI car gets the callback in `Wrecks::attach`, the crash machine only with the option.
 """
 import os
@@ -102,6 +103,15 @@ sm = {m[0]: tuple(int(x) for x in m[1:]) for m in re.findall(r"^(\w+) W summary 
 check("lane_walls.txt: a wall within 1 m of a lane edge at 135, 71, 97, 108, 71 nodes of 457, 310, 313, 334, 302; within 1 m of the racing point at 2, 0, 1, 0, 0; inside it at none",
       [sm[lv][:2] for lv in lvs] == [(457, 135), (310, 71), (313, 97), (334, 108), (302, 71)] and [sm[lv][2] for lv in lvs] == [2, 0, 1, 0, 0] and all(sm[lv][3] == 0 for lv in lvs))
 
+sp = rd("specs/data/a39/z37_callback_split.txt")
+fs = lambda tag: [int(re.search(rf"^{lv} \[{re.escape(tag)}\] finished=(\d)/7", sp, re.M).group(1)) for lv in lvs]
+check("z37_callback_split.txt: with the vehicle ignoring the events the guard finishes 4, 7, 7, 7, 7 of 7; without rejects 0, 7, 7, 7, 7; without friction and restitution 0, 5, 3, 2, 6; the complete callback 0, 3, 3, 3, 5",
+      fs("no vehicle events") == [4, 7, 7, 7, 7] and fs("no reject") == [0, 7, 7, 7, 7] and fs("no friction / restitution") == [0, 5, 3, 2, 6] and fs("callback complete") == [0, 3, 3, 3, 5]
+      and fs("no callback on the AI cars") == [6, 7, 7, 7, 7])
+tr = rd("specs/data/a39/downtown_car0_wall_end.txt")
+first_lock = next((l for l in tr.splitlines() if l.startswith("S car0") and "wheel_angle=-0.524" in l), "")
+check("downtown_car0_wall_end.txt: the wheel angle goes from 0 to -0.524 rad with a steering input of 0.00 in one tick (the speed 38.6 to 36.7); the steering update reports align -30 degrees with a skid of 40.4 degrees and 23.8 m/s of lateral speed; crash_response then targets 5.66 rad/s",
+      "speed=36.7" in first_lock and "ctl=(0.89,0.00,0.00)" in first_lock and "STEER angle_deg=-30.0 follow=0.0 align=-30.0 skid=40.4 align_ratio=1.00 input=0.00 lat_mps=23.8" in tr and "strength=1.00 steer_neg=0.524" in tr and "target=5.66" in tr)
 sim = rd("ss/ss-sandbox/src/sim.rs")
 modes = rd("ss/ss-sandbox/src/mode.rs")
 wr = rd("ss/ss-sandbox/src/wrecks.rs")

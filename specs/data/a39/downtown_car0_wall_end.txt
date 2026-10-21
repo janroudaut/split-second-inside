@@ -1,0 +1,108 @@
+# A39: downtown car 0, t = 14.3 to 14.6 s after the go, one line per physics tick (guard, Z_EVERY=1 Z_CAR=0 Z_LEVEL=downtown Z_LAPS=2 Z_WRECKS=1) with temporary stderr lines in a working tree at commit 5943ade (not committed):
+# S = the probe line; EVENT = an event of the chassis callback seen by the vehicle (contact.rs, kind 9 = chassis against scenery; other_origin is the body origin of the world mesh); COL = the yaw branch of CollisionState::crash_response (collision.rs);
+# STEER = steering update when the wheel angle exceeds 1 degree (steering.rs): angle_deg = align + follow, skid = angle between the velocity and the heading, lat_mps = lateral speed of the point of the front axle.
+S car0 t=14.3 speed=38.7 pos=(-1148,9,156) lat=0.12 desired_lat=-5.61 look=-5.57 skill=0.00 yaw_rate=0.00 wheel_angle=0.000 state=29 ctl=(0.66,0.00,-0.05)
+EVENT kind=9 side_x=-0.86 other_origin=(0,0,0) game_object=None state=29
+EVENT kind=9 side_x=-0.85 other_origin=(0,0,0) game_object=None state=29
+EVENT kind=9 side_x=-0.85 other_origin=(0,0,0) game_object=None state=29
+COL speed_loss fwd_mph=86.7 loss_mph_per_s=0.0 gate=17.3 veh150=0.0
+COL yaw_branch fwd_mph=86.7 world_hit=false car_hit=true time_world=0.000 time_car=100015.188 strength=1.00 steer_neg=-0.000 inv_len=0.381 understeer=1.000 fwd_v=38.8 yaw_before=0.04 target=-0.00 hit_side=false delta=-0.04 flip=0
+S car0 t=14.3 speed=38.7 pos=(-1148,9,156) lat=0.12 desired_lat=-5.64 look=-5.57 skill=0.00 yaw_rate=0.00 wheel_angle=0.000 state=29 ctl=(0.66,0.00,-0.04)
+EVENT kind=9 side_x=-0.88 other_origin=(0,0,0) game_object=None state=29
+EVENT kind=9 side_x=-0.86 other_origin=(0,0,0) game_object=None state=29
+EVENT kind=9 side_x=-0.86 other_origin=(0,0,0) game_object=None state=29
+COL speed_loss fwd_mph=86.7 loss_mph_per_s=0.0 gate=17.3 veh150=0.0
+COL yaw_branch fwd_mph=86.7 world_hit=false car_hit=true time_world=0.000 time_car=100015.203 strength=1.00 steer_neg=-0.000 inv_len=0.381 understeer=1.000 fwd_v=38.7 yaw_before=0.18 target=-0.00 hit_side=false delta=-0.18 flip=0
+S car0 t=14.3 speed=38.7 pos=(-1147,8,156) lat=0.12 desired_lat=-5.64 look=-5.57 skill=0.00 yaw_rate=0.00 wheel_angle=0.000 state=29 ctl=(0.66,0.00,-0.04)
+EVENT kind=9 side_x=-0.87 other_origin=(0,0,0) game_object=None state=29
+EVENT kind=9 side_x=-0.86 other_origin=(0,0,0) game_object=None state=29
+EVENT kind=9 side_x=-0.86 other_origin=(0,0,0) game_object=None state=29
+COL speed_loss fwd_mph=86.7 loss_mph_per_s=0.0 gate=17.3 veh150=0.0
+COL yaw_branch fwd_mph=86.7 world_hit=false car_hit=true time_world=0.000 time_car=100015.219 strength=1.00 steer_neg=-0.000 inv_len=0.381 understeer=1.000 fwd_v=38.7 yaw_before=0.20 target=-0.00 hit_side=false delta=-0.20 flip=0
+S car0 t=14.3 speed=38.7 pos=(-1147,8,156) lat=0.12 desired_lat=-5.67 look=-5.57 skill=0.00 yaw_rate=0.00 wheel_angle=0.000 state=29 ctl=(0.67,0.00,0.00)
+EVENT kind=9 side_x=-0.86 other_origin=(0,0,0) game_object=None state=29
+EVENT kind=9 side_x=-0.85 other_origin=(0,0,0) game_object=None state=29
+COL speed_loss fwd_mph=86.7 loss_mph_per_s=0.0 gate=17.3 veh150=0.0
+COL yaw_branch fwd_mph=86.7 world_hit=false car_hit=true time_world=0.000 time_car=100015.234 strength=1.00 steer_neg=-0.000 inv_len=0.381 understeer=1.000 fwd_v=38.7 yaw_before=0.13 target=-0.00 hit_side=false delta=-0.13 flip=0
+S car0 t=14.3 speed=38.6 pos=(-1146,8,155) lat=0.12 desired_lat=-5.67 look=-5.57 skill=0.00 yaw_rate=-0.00 wheel_angle=0.000 state=29 ctl=(0.67,0.00,0.00)
+EVENT kind=9 side_x=-1.60 other_origin=(0,0,0) game_object=None state=29
+EVENT kind=9 side_x=-0.97 other_origin=(0,0,0) game_object=None state=29
+EVENT kind=9 side_x=-0.97 other_origin=(0,0,0) game_object=None state=29
+EVENT kind=9 side_x=-0.97 other_origin=(0,0,0) game_object=None state=29
+STEER angle_deg=-30.0 follow=0.0 align=-30.0 skid=40.4 align_ratio=1.00 input=0.00 lat_mps=23.8
+S car0 t=14.4 speed=36.7 pos=(-1146,8,155) lat=0.13 desired_lat=-5.68 look=-5.68 skill=0.00 yaw_rate=0.05 wheel_angle=-0.524 state=29 ctl=(0.89,0.00,0.00)
+STEER angle_deg=-30.0 follow=0.0 align=-30.0 skid=40.3 align_ratio=1.00 input=0.00 lat_mps=23.8
+S car0 t=14.4 speed=36.6 pos=(-1145,8,154) lat=0.13 desired_lat=-5.68 look=-5.68 skill=0.00 yaw_rate=0.09 wheel_angle=-0.524 state=29 ctl=(0.89,0.00,0.00)
+STEER angle_deg=-30.0 follow=0.0 align=-30.0 skid=39.6 align_ratio=1.00 input=0.09 lat_mps=23.4
+COL yaw_branch fwd_mph=63.4 world_hit=false car_hit=false time_world=0.017 time_car=100015.281 strength=1.00 steer_neg=0.524 inv_len=0.381 understeer=1.000 fwd_v=28.4 yaw_before=0.16 target=5.66 hit_side=false delta=5.50 flip=0
+S car0 t=14.4 speed=36.6 pos=(-1145,8,154) lat=0.18 desired_lat=-5.58 look=-5.58 skill=0.00 yaw_rate=5.64 wheel_angle=-0.524 state=29 ctl=(0.89,0.00,0.09)
+STEER angle_deg=-30.0 follow=0.0 align=-30.0 skid=35.9 align_ratio=1.00 input=0.09 lat_mps=23.9
+COL yaw_branch fwd_mph=68.2 world_hit=false car_hit=false time_world=0.033 time_car=100015.297 strength=1.00 steer_neg=0.524 inv_len=0.381 understeer=1.000 fwd_v=30.6 yaw_before=0.12 target=6.09 hit_side=false delta=5.97 flip=0
+S car0 t=14.4 speed=36.6 pos=(-1145,8,153) lat=0.18 desired_lat=-5.58 look=-5.58 skill=0.00 yaw_rate=6.07 wheel_angle=-0.524 state=29 ctl=(0.89,0.00,0.09)
+STEER angle_deg=-30.0 follow=0.0 align=-30.0 skid=30.5 align_ratio=1.00 input=0.42 lat_mps=20.5
+COL yaw_branch fwd_mph=72.6 world_hit=false car_hit=false time_world=0.050 time_car=100015.312 strength=1.00 steer_neg=0.523 inv_len=0.381 understeer=1.000 fwd_v=32.5 yaw_before=0.17 target=6.47 hit_side=false delta=6.30 flip=0
+S car0 t=14.4 speed=36.5 pos=(-1145,8,153) lat=0.23 desired_lat=-4.80 look=-4.80 skill=0.00 yaw_rate=6.45 wheel_angle=-0.523 state=29 ctl=(0.90,0.00,0.42)
+STEER angle_deg=-17.2 follow=0.1 align=-17.3 skid=24.7 align_ratio=0.79 input=0.42 lat_mps=16.7
+COL yaw_branch fwd_mph=76.4 world_hit=false car_hit=false time_world=0.067 time_car=100015.328 strength=1.00 steer_neg=0.300 inv_len=0.381 understeer=1.000 fwd_v=34.2 yaw_before=0.19 target=3.91 hit_side=false delta=3.72 flip=0
+S car0 t=14.4 speed=36.4 pos=(-1144,8,152) lat=0.23 desired_lat=-4.80 look=-4.80 skill=0.00 yaw_rate=3.89 wheel_angle=-0.300 state=29 ctl=(0.90,0.00,0.42)
+STEER angle_deg=-13.4 follow=0.2 align=-13.6 skid=19.4 align_ratio=0.58 input=0.76 lat_mps=12.7
+COL yaw_branch fwd_mph=78.2 world_hit=false car_hit=false time_world=0.083 time_car=100015.344 strength=1.00 steer_neg=0.233 inv_len=0.381 understeer=1.000 fwd_v=34.9 yaw_before=0.15 target=3.10 hit_side=false delta=2.95 flip=0
+S car0 t=14.5 speed=36.3 pos=(-1144,8,152) lat=0.27 desired_lat=-4.08 look=-4.08 skill=0.00 yaw_rate=3.09 wheel_angle=-0.233 state=29 ctl=(0.91,0.00,0.76)
+STEER angle_deg=-10.4 follow=0.4 align=-10.8 skid=15.5 align_ratio=0.42 input=0.76 lat_mps=10.0
+COL yaw_branch fwd_mph=79.3 world_hit=false car_hit=false time_world=0.100 time_car=100015.359 strength=1.00 steer_neg=0.182 inv_len=0.381 understeer=1.000 fwd_v=35.4 yaw_before=0.11 target=2.46 hit_side=false delta=2.35 flip=0
+S car0 t=14.5 speed=36.2 pos=(-1144,8,151) lat=0.27 desired_lat=-4.08 look=-4.08 skill=0.00 yaw_rate=2.45 wheel_angle=-0.182 state=29 ctl=(0.91,0.00,0.76)
+STEER angle_deg=-5.3 follow=0.6 align=-5.9 skid=12.1 align_ratio=0.28 input=1.00 lat_mps=7.7
+COL yaw_branch fwd_mph=80.0 world_hit=false car_hit=false time_world=0.117 time_car=100015.375 strength=1.00 steer_neg=0.092 inv_len=0.381 understeer=1.000 fwd_v=35.8 yaw_before=0.08 target=1.26 hit_side=false delta=1.18 flip=0
+S car0 t=14.5 speed=36.1 pos=(-1144,8,150) lat=0.32 desired_lat=-3.36 look=-3.36 skill=0.00 yaw_rate=1.25 wheel_angle=-0.092 state=29 ctl=(0.94,0.00,1.00)
+COL yaw_branch fwd_mph=80.3 world_hit=false car_hit=false time_world=0.133 time_car=100015.391 strength=1.00 steer_neg=0.012 inv_len=0.381 understeer=1.000 fwd_v=35.9 yaw_before=0.08 target=0.16 hit_side=false delta=0.08 flip=0
+S car0 t=14.5 speed=36.1 pos=(-1143,8,150) lat=0.32 desired_lat=-3.36 look=-3.36 skill=0.00 yaw_rate=0.16 wheel_angle=-0.012 state=29 ctl=(0.94,0.00,1.00)
+COL yaw_branch fwd_mph=80.4 world_hit=false car_hit=false time_world=0.150 time_car=100015.406 strength=1.00 steer_neg=-0.007 inv_len=0.381 understeer=1.000 fwd_v=35.9 yaw_before=0.09 target=-0.10 hit_side=false delta=-0.19 flip=0
+S car0 t=14.5 speed=36.1 pos=(-1143,8,149) lat=0.37 desired_lat=-2.66 look=-2.66 skill=0.00 yaw_rate=-0.10 wheel_angle=0.007 state=29 ctl=(0.95,0.00,1.00)
+STEER angle_deg=1.0 follow=1.4 align=-0.4 skid=6.6 align_ratio=0.06 input=1.00 lat_mps=4.1
+COL yaw_branch fwd_mph=80.4 world_hit=false car_hit=false time_world=0.167 time_car=100015.422 strength=1.00 steer_neg=-0.018 inv_len=0.381 understeer=1.000 fwd_v=35.9 yaw_before=0.10 target=-0.24 hit_side=false delta=-0.34 flip=0
+S car0 t=14.5 speed=36.0 pos=(-1143,8,149) lat=0.37 desired_lat=-2.66 look=-2.66 skill=0.00 yaw_rate=-0.24 wheel_angle=0.018 state=29 ctl=(0.95,0.00,1.00)
+STEER angle_deg=1.5 follow=1.7 align=-0.2 skid=5.9 align_ratio=0.04 input=1.00 lat_mps=3.7
+COL yaw_branch fwd_mph=80.4 world_hit=false car_hit=false time_world=0.183 time_car=100015.438 strength=1.00 steer_neg=-0.027 inv_len=0.381 understeer=1.000 fwd_v=35.9 yaw_before=0.10 target=-0.37 hit_side=false delta=-0.47 flip=0
+S car0 t=14.5 speed=36.0 pos=(-1143,8,148) lat=0.41 desired_lat=-1.97 look=-1.97 skill=0.00 yaw_rate=-0.37 wheel_angle=0.027 state=29 ctl=(0.96,0.00,1.00)
+STEER angle_deg=2.1 follow=2.1 align=-0.1 skid=5.4 align_ratio=0.01 input=1.00 lat_mps=3.4
+COL yaw_branch fwd_mph=80.4 world_hit=false car_hit=false time_world=0.200 time_car=100015.453 strength=1.00 steer_neg=-0.036 inv_len=0.381 understeer=1.000 fwd_v=35.9 yaw_before=0.10 target=-0.49 hit_side=false delta=-0.59 flip=0
+STEER angle_deg=2.5 follow=2.5 align=-0.0 skid=4.9 align_ratio=0.00 input=1.00 lat_mps=3.1
+COL yaw_branch fwd_mph=80.4 world_hit=false car_hit=false time_world=0.217 time_car=100015.469 strength=1.00 steer_neg=-0.044 inv_len=0.381 understeer=1.000 fwd_v=35.9 yaw_before=0.10 target=-0.61 hit_side=false delta=-0.71 flip=0
+STEER angle_deg=3.0 follow=3.0 align=-0.0 skid=4.5 align_ratio=0.00 input=1.00 lat_mps=2.8
+COL yaw_branch fwd_mph=80.3 world_hit=false car_hit=false time_world=0.233 time_car=100015.484 strength=1.00 steer_neg=-0.052 inv_len=0.381 understeer=1.000 fwd_v=35.9 yaw_before=0.10 target=-0.71 hit_side=false delta=-0.81 flip=0
+STEER angle_deg=3.5 follow=3.5 align=-0.0 skid=4.3 align_ratio=0.00 input=1.00 lat_mps=2.7
+STEER angle_deg=4.0 follow=4.0 align=-0.0 skid=4.0 align_ratio=0.00 input=1.00 lat_mps=2.5
+STEER angle_deg=4.6 follow=4.6 align=-0.0 skid=3.2 align_ratio=0.00 input=1.00 lat_mps=2.0
+STEER angle_deg=4.6 follow=4.6 align=-0.0 skid=2.4 align_ratio=0.00 input=1.00 lat_mps=1.5
+STEER angle_deg=4.6 follow=4.6 align=-0.0 skid=1.6 align_ratio=0.00 input=1.00 lat_mps=1.0
+STEER angle_deg=4.6 follow=4.6 align=-0.0 skid=0.9 align_ratio=0.00 input=1.00 lat_mps=0.5
+STEER angle_deg=4.6 follow=4.6 align=-0.0 skid=0.3 align_ratio=0.00 input=1.00 lat_mps=0.1
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=0.3 align_ratio=0.00 input=1.00 lat_mps=-0.2
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=0.6 align_ratio=0.00 input=1.00 lat_mps=-0.4
+STEER angle_deg=-1.1 follow=-1.1 align=-0.0 skid=0.3 align_ratio=0.00 input=-0.41 lat_mps=0.1
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=0.8 align_ratio=0.00 input=1.00 lat_mps=-0.5
+STEER angle_deg=-1.4 follow=-1.4 align=-0.0 skid=0.3 align_ratio=0.00 input=-0.41 lat_mps=0.2
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=0.9 align_ratio=0.00 input=1.00 lat_mps=-0.6
+STEER angle_deg=-1.7 follow=-1.7 align=-0.0 skid=0.4 align_ratio=0.00 input=-0.41 lat_mps=0.2
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=1.0 align_ratio=0.00 input=1.00 lat_mps=-0.6
+STEER angle_deg=-1.8 follow=-1.8 align=-0.0 skid=0.4 align_ratio=0.00 input=-0.41 lat_mps=0.3
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=1.0 align_ratio=0.00 input=1.00 lat_mps=-0.6
+STEER angle_deg=-1.7 follow=-1.7 align=-0.0 skid=0.5 align_ratio=0.00 input=-0.39 lat_mps=0.3
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=0.9 align_ratio=0.00 input=1.00 lat_mps=-0.6
+STEER angle_deg=-1.7 follow=-1.7 align=-0.0 skid=0.5 align_ratio=0.00 input=-0.39 lat_mps=0.3
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=0.9 align_ratio=0.00 input=1.00 lat_mps=-0.5
+STEER angle_deg=-1.3 follow=-1.3 align=-0.0 skid=0.5 align_ratio=0.00 input=-0.06 lat_mps=0.3
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=0.8 align_ratio=0.00 input=1.00 lat_mps=-0.5
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=0.8 align_ratio=0.00 input=1.00 lat_mps=-0.4
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=0.7 align_ratio=0.00 input=1.00 lat_mps=-0.4
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=0.7 align_ratio=0.00 input=1.00 lat_mps=-0.3
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=0.6 align_ratio=0.00 input=1.00 lat_mps=-0.3
+STEER angle_deg=1.3 follow=1.3 align=0.0 skid=0.1 align_ratio=0.00 input=0.61 lat_mps=-0.1
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=0.6 align_ratio=0.00 input=1.00 lat_mps=-0.3
+STEER angle_deg=1.9 follow=1.9 align=0.0 skid=0.2 align_ratio=0.00 input=0.48 lat_mps=-0.1
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=0.5 align_ratio=0.00 input=1.00 lat_mps=-0.2
+STEER angle_deg=2.1 follow=2.1 align=0.0 skid=0.3 align_ratio=0.00 input=0.48 lat_mps=-0.2
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=0.5 align_ratio=0.00 input=1.00 lat_mps=-0.2
+STEER angle_deg=2.1 follow=2.1 align=0.0 skid=0.4 align_ratio=0.00 input=0.48 lat_mps=-0.2
+STEER angle_deg=4.6 follow=4.6 align=0.0 skid=0.5 align_ratio=0.00 input=1.00 lat_mps=-0.2
+STEER angle_deg=2.1 follow=2.1 align=0.0 skid=0.5 align_ratio=0.00 input=0.48 lat_mps=-0.3

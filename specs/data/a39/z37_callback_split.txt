@@ -1,0 +1,46 @@
+# A39: the loss of the AI cars split by part of the chassis callback. Guard runs (Z_AIW=0, Options::wrecks on, the five Z37 races of z37_tables.txt) with temporary environment switches in a working tree at commit 5943ade (not committed):
+# [callback complete] = the guard of z37_tables.txt; [no vehicle events] = feed_contacts skips on_chassis_contact (ss-driving car.rs) while the listener still sets reject, friction and restitution;
+# [no friction / restitution] = judge does not write friction and restitution; [no reject] = judge does not write reject; [no callback on the AI cars] = the A38 [no wrecks] races.
+
+airport_test_03 [callback complete] finished=0/7 respots=0 respawns=28
+downtown [callback complete] finished=3/7 respots=0 respawns=16
+docks [callback complete] finished=3/7 respots=0 respawns=6
+graveyard [callback complete] finished=3/7 respots=0 respawns=49
+powerplant [callback complete] finished=5/7 respots=0 respawns=98
+airport_test_03 [no vehicle events] finished=4/7 respots=0 respawns=41
+downtown [no vehicle events] finished=7/7 respots=0 respawns=4
+docks [no vehicle events] finished=7/7 respots=0 respawns=0
+graveyard [no vehicle events] finished=7/7 respots=0 respawns=3
+powerplant [no vehicle events] finished=7/7 respots=0 respawns=61
+airport_test_03 [no friction / restitution] finished=0/7 respots=0 respawns=34
+downtown [no friction / restitution] finished=5/7 respots=0 respawns=11
+docks [no friction / restitution] finished=3/7 respots=0 respawns=10
+graveyard [no friction / restitution] finished=2/7 respots=0 respawns=30
+powerplant [no friction / restitution] finished=6/7 respots=0 respawns=117
+airport_test_03 [no reject] finished=0/7 respots=0 respawns=40
+downtown [no reject] finished=7/7 respots=0 respawns=3
+docks [no reject] finished=7/7 respots=0 respawns=1
+graveyard [no reject] finished=7/7 respots=0 respawns=0
+powerplant [no reject] finished=7/7 respots=0 respawns=84
+airport_test_03 [no callback on the AI cars] finished=6/7 respots=0 respawns=41
+downtown [no callback on the AI cars] finished=7/7 respots=0 respawns=6
+docks [no callback on the AI cars] finished=7/7 respots=0 respawns=4
+graveyard [no callback on the AI cars] finished=7/7 respots=0 respawns=3
+powerplant [no callback on the AI cars] finished=7/7 respots=0 respawns=76
+
+# raw lines
+airport_test_03 [no vehicle events] raw Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=41 respots=0 finished=4/7 laps=134.2/141.1/121.8,133.1/147.2,134.1/134.6,137.5/140.9/126.1,149.4/108.0/148.1,140.7/153.1,139.0/120.7/147.4
+downtown [no vehicle events] raw Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=4 respots=0 finished=7/7 laps=133.1/128.3,146.9/134.8,153.0/132.0,150.3/128.6,151.6/131.6,148.6/128.0,141.2/127.9
+docks [no vehicle events] raw Z37 docks wrecks=true pp=false exe=false fires=0 respawns=0 respots=0 finished=7/7 laps=116.9/122.6,118.9/112.5,120.6/113.2,123.7/114.1,125.3/115.9,122.2/113.7,126.7/115.9
+graveyard [no vehicle events] raw Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=3 respots=0 finished=7/7 laps=111.8/107.1,118.7/107.8,113.7/107.4,120.6/107.7,117.1/107.7,122.2/107.9,115.5/107.6
+powerplant [no vehicle events] raw Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=61 respots=0 finished=7/7 laps=127.3/105.9,129.8/118.8,136.6/143.9,133.3/113.9,126.1/123.2,128.6/131.7,153.2/108.6
+airport_test_03 [no friction / restitution] raw Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=34 respots=0 finished=0/7 laps=224.3,213.7,142.2,169.4/171.1,216.8/142.4,,161.4/178.2
+downtown [no friction / restitution] raw Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=11 respots=0 finished=5/7 laps=132.6/128.6,418.0,137.7/127.8,328.2,147.5/142.8,150.7/129.2,140.9/128.3
+docks [no friction / restitution] raw Z37 docks wrecks=true pp=false exe=false fires=0 respawns=10 respots=0 finished=3/7 laps=183.8,193.8,154.4/245.8,183.7,125.6/112.7,121.2/114.4,216.2
+graveyard [no friction / restitution] raw Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=30 respots=0 finished=2/7 laps=213.8,257.1,113.5/223.3,231.0,246.1,123.4/234.9,205.3
+powerplant [no friction / restitution] raw Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=117 respots=0 finished=6/7 laps=194.3,121.7/260.8,123.4/141.2,128.9/134.4,141.9/128.1,126.8/117.6,125.1/118.0
+airport_test_03 [no reject] raw Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=40 respots=0 finished=0/7 laps=254.8/155.6,149.1/183.6,126.9/159.4,191.0/179.7,206.7/120.6,150.4/133.1,215.9/172.5
+downtown [no reject] raw Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=3 respots=0 finished=7/7 laps=154.3/129.6,141.7/127.6,150.2/138.9,143.6/128.5,152.5/128.6,156.0/129.9,136.9/150.6
+docks [no reject] raw Z37 docks wrecks=true pp=false exe=false fires=0 respawns=1 respots=0 finished=7/7 laps=126.8/114.0,118.3/112.6,130.7/113.9,123.7/127.7,125.3/113.4,121.8/112.7,128.3/114.4
+graveyard [no reject] raw Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=0 respots=0 finished=7/7 laps=112.0/107.2,122.0/107.0,113.8/107.4,130.1/107.2,117.2/107.6,123.9/107.2,115.6/107.4
+powerplant [no reject] raw Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=84 respots=0 finished=7/7 laps=146.3/123.4,135.4/117.1,134.1/137.1,137.0/120.1,132.6/130.1,136.7/140.8,126.1/121.9
