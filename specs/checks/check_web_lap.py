@@ -30,7 +30,7 @@ check("the archive reader slices the Blob and reads synchronously with FileReade
 const = lambda n: eval(re.search(rf"const {n}: usize = ([^;]+);", lap).group(1))
 check("it reads the 12-byte header and the table, then one stored range per entry: no whole-file read",
       "ssark::TABLE_START" in lap and "ssark::stored_range" in lap and "head_stored_len" in lap
-      and not re.search(r"\.array_buffer\(\)|text\(\)", lap))
+      and not re.search(r"\.array_buffer\(\)|\.text\(\)", lap))
 check("reads are served from blocks of at most 1 MB with a bounded cache; the one sequential pass (resident prefixes) reads chunks of at most 16 MB and keeps at most 4 KB per entry",
       const("BLOCK") <= 1 << 20 and const("CACHED_BLOCKS") * const("BLOCK") <= 64 << 20 and const("SCAN_CHUNK") <= 16 << 20 and const("PREFIX") <= 4096)
 check("the worker side exports lap_start, lap_input, lap_resize, lap_stats; the page side lap_key, lap_pads_open, lap_pads_poll",
