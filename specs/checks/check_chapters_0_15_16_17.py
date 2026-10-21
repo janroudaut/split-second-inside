@@ -229,12 +229,12 @@ check("ss-render does not depend on ssark and still carries the hard-coded trian
       "ssark" not in rc and os.path.isfile(ROOT + "/ss/ss-render/src/triangle.wgsl"), "")
 check("ss/.tools holds the project-local wasm-bindgen (no global install)", os.path.isfile(ROOT + "/ss/.tools/bin/wasm-bindgen"), "")
 reg = open(ROOT + "/docs/21-decision-registry.md").read()
-rows = re.findall(r"^\| ([CB]\d+) \| .*? \| (.*?) \| .*\|$", reg.split("## Summary table")[1].split("\n---\n")[0], re.M)
-st = collections.Counter("decided" if "decided" in x else "in progress" if "progress" in x else "result" if "result" in x else "inferred" if "inferred" in x
+rows = re.findall(r"^\| ([CB]\d+) \| .*? \| (.*?) \| .*\|$", re.split(r"## (?:Summary table|The register at a glance)", reg)[1].split("\n---\n")[0], re.M)
+st = collections.Counter("decided" if "decided" in x else "done" if "done" in x else "result" if "result" in x else "inferred" if "inferred" in x
                          else "resolved" if "resolved" in x else "open" for _, x in rows)
-check("decision registry: 18 entries (C1..C12, B1..B6): 10 decided, 1 in progress, 1 result, 1 inferred, 5 resolved, 0 open",
+check("decision registry: 18 entries (C1..C12, B1..B6): 10 decided, 1 done, 1 result, 1 inferred, 5 resolved, 0 open",
       [r for r, _ in rows] == ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "B1", "B2", "B3", "B4", "B5", "B6"]
-      and dict(st) == {"decided": 10, "in progress": 1, "result": 1, "inferred": 1, "resolved": 5}, f"{dict(st)}")
+      and dict(st) == {"decided": 10, "done": 1, "result": 1, "inferred": 1, "resolved": 5}, f"{dict(st)}")
 
 # --- B. mistakes families (chapters 16 and 17) --------------------------------------------------------------------
 log = open(ROOT + "/docs/mistakes.md").read()
