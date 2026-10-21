@@ -1,7 +1,7 @@
 """SPEC git-1: the safety-net repository stays local and never holds game data.
 
   - the repository exists and has at least one commit
-  - no remote is configured (nothing is ever pushed)
+  - the only remote is the private GitHub repository the user created on 2026-10-21 (janroudaut/split-second-inside); nothing else is ever pushed
   - no tracked file is larger than 5 MB
   - nothing under out/, tools/dds_out/ or the Ghidra project is tracked
 """
@@ -15,7 +15,7 @@ def git(*a):
 
 
 check("repository has commits", int(git("rev-list", "--count", "HEAD").strip() or 0) > 0)
-check("no remote configured", git("remote").strip() == "", f"remotes={git('remote').split()}")
+check("the only remote is the private split-second-inside repository", all(l.split()[1] == "https://github.com/janroudaut/split-second-inside.git" for l in git("remote", "-v").splitlines() if l.strip()), f"remotes={git('remote', '-v').split()}")
 tracked = [p for p in git("ls-files").split("\n") if p]
 big = [p for p in tracked if os.path.exists(os.path.join(ROOT, p)) and os.path.getsize(os.path.join(ROOT, p)) > 5 * 1024 * 1024]
 check("no tracked file over 5 MB", not big, f"files={big[:3]}")
