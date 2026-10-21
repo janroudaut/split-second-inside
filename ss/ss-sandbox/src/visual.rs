@@ -495,7 +495,11 @@ impl Visual {
             (Some(r), true, None) => crate::flare::Flare::new(device, queue, a, &tex, &lib, r, size, far).await,
             _ => None,
         };
-        let trucks = if o.game_mode.as_deref() == Some("Nemesis") { crate::trucks::Layer::load(device, queue, a, &tex, &res_lib, rig.as_ref()).await } else { None };
+        let trucks = match o.game_mode.as_deref().and_then(ss_modes::Kind::of_season_mode) {
+            Some(ss_modes::Kind::Survival) => crate::trucks::Layer::load(device, queue, a, &tex, &res_lib, rig.as_ref()).await,
+            Some(ss_modes::Kind::AirStrike | ss_modes::Kind::AirRevenge) => crate::trucks::Layer::load_heli(device, queue, a, &tex, &res_lib, rig.as_ref()).await,
+            _ => None,
+        };
         Visual { trucks, env, far, prof: crate::prof::Prof::from_env(), sectors: map, shadow: (lighting.is_some() && shadows).then(|| ShadowTargets::new(device)), post, format, lum, level, car_body, wheels, sky, lighting, targets, car_box: CarBox::new(device), resolve, resolve_bind, mode, stats, powerplay: None, particle_pass: ss_scene::particles::ParticlePass::new(device, 4096), effects: effects_from_env(device, size), prev_cam: RefCell::new(None), flare, post_clock: std::cell::Cell::new(None) }
     }
 

@@ -6,6 +6,7 @@ use crate::sim::Options;
 use ss_assets::ark::ArkSource;
 use ss_career::data::DcbInfo;
 use ss_career::Career;
+use ss_modes::heli::{revenge_times, StrikeTable};
 use ss_modes::setup::{file_of, Setup};
 use ss_modes::survival::PlaceTables;
 use ss_modes::timetrial::{ai_times, overlay_path, randomness, time_to_beat, Curve};
@@ -52,6 +53,21 @@ pub fn options(resident: &dyn ArkSource, career: Option<&Career>, event: Option<
             };
             let ai = base.ai.clone().map(|a| AiOptions { count: 0, ..a });
             Options { ai, race: true, game_mode: Some(ev.game_mode.clone()), survival: Some(tables.generate(e as i32, &mut rand)), ..base }
+        }
+        Kind::AirStrike | Kind::AirRevenge => {
+            let overlay = setup(resident, &overlay_path(&ev.track, &ev.sub_track, ev.variation));
+            let mut seed = (e * 16 + v) as u32 ^ 0x5eed_a125;
+            let mut rand = move || {
+                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                (seed >> 8) as f32 / (1u32 << 24) as f32
+            };
+            let results = overlay.as_ref().and_then(|o| match rules.kind {
+                Kind::AirStrike => Some(StrikeTable::from_overlay(o)?.generate(rand)),
+                _ => revenge_times(o, career.profile.dcb[3] + episode_modifier(resident, career, e), &mut rand),
+            });
+            let Some(results) = results else { return base };
+            let ai = base.ai.clone().map(|a| AiOptions { count: 0, ..a });
+            Options { ai, race: true, game_mode: Some(ev.game_mode.clone()), heli: Some(results), ..base }
         }
         _ => base,
     }

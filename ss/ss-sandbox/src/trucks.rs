@@ -38,8 +38,12 @@ pub fn pose(pos: [f32; 3], forward: [f32; 3]) -> [f32; 16] {
     [lat[0], lat[1], lat[2], 0.0, up[0], up[1], up[2], 0.0, forward[0], forward[1], forward[2], 0.0, pos[0], pos[1], pos[2], 1.0]
 }
 
-async fn part(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, rig: Option<&Rig>, cache: &mut ShaderCache, model: &str, textures: &str) -> Option<Scene> {
-    let d = entry(a.resident, &format!("vehicles/bodies/{MODEL}/{model}.model"))?;
+/// The helicopter of Air Strike and Air Revenge (`cNemesisVisualComponent/Visual model filename` of the helicopter files, `Generic\\Models\\Helicopter_Bell206B_01`).
+const HELI_DIR: &str = "generic/models/helicopter_bell206b_01";
+const HELI: &str = "helicopter_bell206b_01";
+
+async fn part(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, rig: Option<&Rig>, cache: &mut ShaderCache, dir: &str, model: &str, textures: &str) -> Option<Scene> {
+    let d = entry(a.resident, &format!("{dir}/{model}.model"))?;
     let m = Model::parse(&d).ok()?;
     let StreamLoc::Internal(s) = m.stream_loc(&d) else { return None };
     let mut scene = Scene::new(device, queue);
@@ -48,7 +52,7 @@ async fn part(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex:
     if let Some(r) = rig {
         crate::visual::car_constants(&mut scene, r, None, crate::rig::surface_colours(a), 1.0);
     }
-    let scoped = tex.scoped(&format!("vehicles/bodies/{MODEL}/{textures}.textures"));
+    let scoped = tex.scoped(&format!("{dir}/{textures}.textures"));
     let r = scene.add_model_textured(device, Some((queue, &scoped)), &m, &d[s..], &[lib], 1).await;
     scene.finish();
     scene.swap_shader_cache(cache);
@@ -60,16 +64,24 @@ impl Layer {
         let mut cache = ShaderCache::default();
         let mut trucks = Vec::new();
         for _ in 0..COUNT {
-            let mut parts = vec![Part { scene: part(device, queue, a, tex, lib, rig, &mut cache, &format!("{MODEL}_high"), MODEL).await?, wheel: None }];
+            let dir = format!("vehicles/bodies/{MODEL}");
+            let mut parts = vec![Part { scene: part(device, queue, a, tex, lib, rig, &mut cache, &dir, &format!("{MODEL}_high"), MODEL).await?, wheel: None }];
             for (k, c) in WHEELS.iter().enumerate() {
                 let axle = if k < 2 { "fw" } else { "bw" };
-                if let Some(scene) = part(device, queue, a, tex, lib, rig, &mut cache, &format!("{MODEL}_{axle}_high"), &format!("{MODEL}_whls")).await {
+                if let Some(scene) = part(device, queue, a, tex, lib, rig, &mut cache, &dir, &format!("{MODEL}_{axle}_high"), &format!("{MODEL}_whls")).await {
                     parts.push(Part { scene, wheel: Some((*c, c[0] >= 0.0)) });
                 }
             }
             trucks.push(parts);
         }
         Some(Layer { trucks })
+    }
+
+    /// The layer of an Air Strike or Air Revenge event: one helicopter in the place of the convoy, a single static model.
+    pub async fn load_heli(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, rig: Option<&Rig>) -> Option<Layer> {
+        let mut cache = ShaderCache::default();
+        let scene = part(device, queue, a, tex, lib, rig, &mut cache, HELI_DIR, HELI, HELI).await?;
+        Some(Layer { trucks: vec![vec![Part { scene, wheel: None }]] })
     }
 
     /// Sets the constants of the first `poses.len()` trucks for `cam`; `class` is 0 for the camera passes, 1 for the shadow passes.

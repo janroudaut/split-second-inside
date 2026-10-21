@@ -35,6 +35,7 @@ pub mod race;
 pub mod rewind;
 pub mod session;
 pub mod sim;
+pub mod heli;
 pub mod survival;
 pub mod trucks;
 

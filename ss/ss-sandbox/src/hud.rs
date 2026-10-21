@@ -7,7 +7,7 @@ use ss_gfx_formats::GfxFile;
 use ss_frontend::dict::Dict;
 use ss_frontend::screens::{load_bank, path, Language, Source};
 use std::rc::Rc;
-use ss_hud::feed::{HudMovies, Labels, Layout, RaceHud, CHASE_ELIMINATION, CHASE_QUICKRACE, CHASE_SURVIVAL, CHASE_TIME_TRIAL, SURVIVAL_LARGE_SCORE};
+use ss_hud::feed::{HudMovies, Labels, Layout, RaceHud, CHASE_AIR_REVENGE, CHASE_ELIMINATION, CHASE_QUICKRACE, CHASE_SURVIVAL, CHASE_TIME_TRIAL, SURVIVAL_LARGE_SCORE};
 use ss_hud::{Canvas, FontLib, Options};
 use ss_render::overlay::Overlay;
 
@@ -23,6 +23,8 @@ pub struct HudLayer {
     /// `TEXT_ELIMINATION_IN` in the language of the string table; set when the countdown overlay is loaded.
     countdown: Option<String>,
     survival: Option<SurvivalFeed>,
+    /// Air Strike: the last Large Score sent (the points of `heli::Run`).
+    strike_score: Option<i32>,
     /// Seconds since the overlay textures were rasterised, and their size: the movies run at 30 fps, so [`HudLayer::frame`] rasterises at that rate.
     since: f64,
     uploaded: (u32, u32),
@@ -47,7 +49,8 @@ pub fn layout_of(game_mode: Option<&str>) -> Layout {
     match game_mode.and_then(ss_modes::Kind::of_season_mode) {
         Some(ss_modes::Kind::Elimination) => CHASE_ELIMINATION,
         Some(ss_modes::Kind::TimeTrial) => CHASE_TIME_TRIAL,
-        Some(ss_modes::Kind::Survival) => CHASE_SURVIVAL,
+        Some(ss_modes::Kind::Survival | ss_modes::Kind::AirStrike) => CHASE_SURVIVAL,
+        Some(ss_modes::Kind::AirRevenge) => CHASE_AIR_REVENGE,
         _ => CHASE_QUICKRACE,
     }
 }
@@ -97,8 +100,11 @@ impl HudLayer {
             }
             movies.set_localizer(Rc::new(move |k| dict.get(k).map(str::to_string)));
         }
+        if kind == Some(ss_modes::Kind::AirStrike) {
+            movies.show_large_score(SURVIVAL_LARGE_SCORE);
+        }
         movies.attach_bitmaps(|stem| bank.get(stem).cloned());
-        Ok(HudLayer { movies, overlay: None, layout, countdown, survival: survival_feed, since: 0.0, uploaded: (0, 0) })
+        Ok(HudLayer { movies, overlay: None, layout, countdown, survival: survival_feed, strike_score: None, since: 0.0, uploaded: (0, 0) })
     }
 
     pub fn data(h: &Hud) -> RaceHud {
@@ -128,10 +134,17 @@ impl HudLayer {
                 self.movies.show_overtake(&f.overtake, run.last_award);
             }
         }
+        if let Some(run) = sim.heli.as_ref().filter(|r| r.session.mode == ss_modes::heli::Mode::Strike) {
+            if self.strike_score != Some(run.points()) {
+                self.strike_score = Some(run.points());
+                self.movies.set_large_score(run.points());
+            }
+        }
         if self.layout.timer.is_some() {
             self.movies.set_race_time(h.race_time);
         }
-        if let (Some(_), Some(t)) = (self.layout.target_time, &sim.time_trial) {
+        let target = sim.time_trial.as_ref().or(sim.heli.as_ref().filter(|r| r.session.mode == ss_modes::heli::Mode::Revenge).map(|r| &r.scores));
+        if let (Some(_), Some(t)) = (self.layout.target_time, target) {
             self.movies.set_target_time(&clock(t[1]));
         }
         true
