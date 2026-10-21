@@ -67,8 +67,8 @@ if have_game:
           and fig["airport.rest_pieces"] == "18" and fig["airport.rest_bodies"] == "14",
           {k: v for k, v in fig.items() if k.startswith("airport")})
     check("airport: roadanim2 spans z 221 to 303, the four slabs total 93.7 m", fig["airport.roadanim2_z"] == "221..303" and fig["airport.slab_total_m"] == "93.7", (fig.get("airport.roadanim2_z"), fig.get("airport.slab_total_m")))
-    check("airport: a car at full throttle drops to y -0.8 without the deck and stays at 8.3 with it, at z 228 after 620 ticks",
-          fig["airport.drive_low_y_bare"] == "-0.8" and fig["airport.drive_low_y_with_rest"] == "8.3" and fig["airport.drive_z_with_rest"] == "228",
+    check("airport: a car at full throttle drops below the road (y -0.7) without the deck and stays at 8.3 with it, at z 224 after 620 ticks (free-drive contacts on since H36; the claim is the deck, the exact z moves with the drive model)",
+          fig["airport.drive_low_y_bare"] == "-0.7" and fig["airport.drive_low_y_with_rest"] == "8.3" and fig["airport.drive_z_with_rest"] == "224",
           {k: v for k, v in fig.items() if k.startswith("airport.drive")})
 
 
