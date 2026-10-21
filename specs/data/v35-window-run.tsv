@@ -1,0 +1,10 @@
+# V35 first real window run (docs/45 section 13). ss-native: RTX 3070 Ti Laptop (Dx12 unless noted), 1280x720 window, foreground, no audio, 30 Hz plan unless noted; fps, update and render are the telemetry line of one 30 s window after the load. web: Chrome on the Intel Iris Xe, canvas 1634x933, rate=match, live counters after 25 to 30 s of racing.
+scenario	args	fps	update_ms	render_ms	note
+native_menu_vehicle_screen	--menu	19.1	0.1	46.4	idle on the vehicle screen
+native_downtown_ai3	--level downtown --ai 3	14.0	7.6	63.6	HUD on (always on in the loop)
+native_downtown_ai3_vulkan	--level downtown --ai 3 --adapter 1	13.8	8.8	63.7	Vulkan on the same GPU
+native_downtown_ai3_uncapped	--level downtown --ai 3 --display-rate uncapped	14.6	-	-	Mailbox, no pacing
+native_downtown_ai3_nohud	--level downtown --ai 3 (SS_NO_HUD, local test build)	16.7	6.3	39.2	HUD pass skipped
+native_season_elimination	--menu (season, Elimination Downtown C, eight cars)	8.3	8.1	112.2	includes screenshot grabs
+web_season_race	lap.html?menu=1 (season quick race, eight cars)	20.1	-	48.8	cpu_mean_ms of DisplayLoop::frame
+web_season_elimination	lap.html?menu=1 (Elimination Downtown C)	22.4	-	43.7	cpu_mean_ms of DisplayLoop::frame

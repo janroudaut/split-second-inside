@@ -103,7 +103,7 @@ The menus use the same format (`ui/frontend/flash/*.gfx`, 33 movies, plus the ty
 
 The residual cyan of the two layouts without a power bar is text and glow, not the arc. A free-drive sim feeds nothing. Locked by `specs/checks/check_c34_hud_loops.py`.
 
-**Open [?].** Nothing was drawn in a window (headless rule): the surface path (`Overlay` over the swap chain, format and alpha) is the offscreen one, but a real window and the web canvas are unseen. The per-frame canvas is a full-size CPU pass (a dirty rectangle is the upgrade). The web HUD language follows no page setting.
+**Open [?].** Update (V35): the HUD was drawn in a native window and in a browser for every mode, see docs/45 section 13 (the pass costs about 25 ms per frame below 30 fps). Until then nothing was drawn in a window (headless rule): the surface path (`Overlay` over the swap chain, format and alpha) is the offscreen one, but a real window and the web canvas are unseen. The per-frame canvas is a full-size CPU pass (a dirty rectangle is the upgrade). The web HUD language follows no page setting.
 
 ## 8. Mistakes
 
