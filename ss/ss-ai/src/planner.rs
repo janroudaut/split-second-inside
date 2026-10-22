@@ -54,7 +54,7 @@ impl Rng {
     }
 
     /// `0xa48f70`: an index below `n` from the high bits.
-    fn index(&mut self, n: usize) -> usize {
+    pub fn index(&mut self, n: usize) -> usize {
         let s = self.step() as i32;
         (((s >> 15).wrapping_mul(n as i32)) >> 15) as usize
     }
