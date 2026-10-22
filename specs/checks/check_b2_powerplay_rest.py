@@ -76,8 +76,8 @@ rest = rd("ss/ss-powerplay/src/rest.rs")
 sb = rd("ss/ss-native/src/sandbox.rs")
 check("rest.rs: a type-5 entry that is neither pre nor post and is not named by a Show event stands; its bodies are fixed on the environment layer",
       'contains("/pre/")' in rest and 'contains("/post/")' in rest and "ShowStandardTimelineModels" in rest and "ShowPostTimelineModels" in rest and "BodyDesc::fixed" in rest and "LAYER_ENVIRONMENT" in rest)
-check("ss-native: SS_REST (0 none, 1 every powerplay, a name part), default the airport's terminal (rca00) on airport_test_03 only",
-      'level == "airport_test_03"' in sb and '"rca00"' in sb and 'v != "0"' in sb)
+check("ss-native: SS_REST (0 none, 1 the carriers, a name part), default the airport's terminal (rca00) on airport_test_03 and, since B40, the powerplant's carriers",
+      '"airport_test_03" => Some(Some("rca00"' in sb and '"powerplant" => Some(None)' in sb and 'v != "0"' in sb)
 check("no leftover debug hook (REST_SKIP, REST_NO_ROUTE, SS_REST_MODEL, TMPDEBUG)", not any(h in rest + rd("ss/ss-sandbox/src/powerplay.rs") for h in ("REST_SKIP", "REST_NO_ROUTE", "SS_REST_MODEL", "TMPDEBUG")))
 check("ray_convex advances by 98 percent of the GJK distance", "t += d * 0.98 / len;" in rd("ss/ss-physics/src/query.rs"))
 
