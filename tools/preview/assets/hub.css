@@ -414,3 +414,9 @@ html .hubnav-rb { order: 2; }
 .rb-tn.cur { color: #fff; background: var(--d-acc); font-weight: 600; }
 html.rb-open .rb-treebox { top: calc(var(--hubnav-h, 46px) + 46px); bottom: auto; z-index: 80; max-height: calc(100vh - var(--hubnav-h, 46px) - 70px); }
 .rb-ptree { margin-left: 0; }
+
+/* ---- Paths view: a page unfolded in place (docs-trail.js) ---- */
+.rb-xl text { font: 12.5px system-ui, sans-serif; fill: var(--d-acc); } .rb-xl:hover text { text-decoration: underline; }
+.rb-xt { font: 12px system-ui, sans-serif; fill: var(--d-mut); }
+.rb-xc rect { fill: color-mix(in srgb, var(--c, var(--d-acc)) 12%, var(--d-bg)); stroke: var(--c, var(--d-acc)); } .rb-xc text { font: 12px system-ui, sans-serif; fill: var(--d-fg); } .rb-xc { cursor: pointer; }
+.rb-n.unfolded rect { stroke-width: 2; }

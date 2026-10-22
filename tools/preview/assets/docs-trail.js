@@ -64,9 +64,14 @@
     const tw = (t, badge) => Math.max(54, t.length * 6.6 + 18 + (badge ? 22 : 0));
     const title = cut(here, tall ? 22 : 28), subs = list.map((s, i) => ({ ...s, more: Math.max(0, s.r.length - 2), pages: s.r.slice(0, open.has(i) ? 2 : 6).map(r => ({ r, t: cut(r.title, cutN) })) }));
     const wC = tw(title) + 8, wS = Math.max(...subs.map(s => tw(s.t, s.more))), wP = Math.max(60, ...subs.flatMap(s => s.pages.map(p => tw(p.t, 1))));
-    const leaves = subs.reduce((t, s) => t + Math.max(1, s.pages.length), 0);
+    const keyOf = (i, p) => `p:${i}:${p.r.to}`;
+    const linesOf = (s, p) => ((ctx && ctx[s.t]) || {})[p.r.to]?.slice(0, 3) || [];
+    const alsoOf = (s, p) => (data.byPage[p.r.to] ? listFor(p.r.to).filter(x => x.t !== s.t).slice(0, 3) : []);
+    const extraOf = (i, s, p) => (open.has(keyOf(i, p)) ? 1 + linesOf(s, p).length + (alsoOf(s, p).length ? 1 : 0) : 0);
+    subs.forEach((s, i) => s.pages.forEach(p => { p.ex = extraOf(i, s, p); }));
+    const leaves = subs.reduce((t, s) => t + Math.max(1, s.pages.reduce((n, p) => n + 1 + p.ex, 0)), 0);
     const wide = !tall && W >= 820, gap = tall ? 0 : wide ? 44 : Math.max(36, Math.min(150, (W - 2 * PAD - wC - wS - wP - 16) / 2));
-    const H = tall ? PAD * 2 + ROW * (1 + subs.length + subs.reduce((t, s) => t + s.pages.length, 0)) : PAD * 2 + ROW * leaves;
+    const H = tall ? PAD * 2 + ROW * (1 + subs.length + subs.reduce((t, s) => t + s.pages.reduce((n, p) => n + 1 + p.ex, 0), 0)) : PAD * 2 + ROW * leaves;
     const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "rb-map", role: "img", "aria-label": `Mind map: ${subs.length} subjects of this page and where they are discussed`, style: `height:${H}px` });
     const box = (x, y, text, cls, w, extra = {}, badge = "", onBadge = null, bcls = "rb-more") => {
       const h = cls === "c" ? 40 : 28, bw = badge ? badge.length * 6.6 + 12 : 0;
@@ -85,9 +90,10 @@
     const details = [];
     let row = 0;
     const placed = subs.map(s => {
-      if (tall) { const sy = PAD + ROW * (++row + 0.5); const ps = s.pages.map(p => ({ ...p, y: PAD + ROW * (++row + 0.5) })); return { s, sy, ps }; }
-      const k = Math.max(1, s.pages.length), ps = s.pages.map((p, j) => ({ ...p, y: PAD + ROW * (row + j + 0.5) }));
-      const sy = PAD + ROW * (row + k / 2); row += k; return { s, sy, ps };
+      if (tall) { const sy = PAD + ROW * (++row + 0.5); const ps = s.pages.map(p => { const q = { ...p, y: PAD + ROW * (++row + 0.5) }; row += p.ex; return q; }); return { s, sy, ps }; }
+      const r0 = row, ps = s.pages.map(p => { const q = { ...p, y: PAD + ROW * (row + 0.5) }; row += 1 + p.ex; return q; });
+      if (!ps.length) row += 1;
+      const sy = PAD + ROW * (r0 + (row - r0) / 2); return { s, sy, ps };
     });
     const cy = tall ? PAD + ROW * 0.5 : placed.reduce((t, q) => t + q.sy, 0) / placed.length;
     list.forEach((_, i) => {
@@ -99,14 +105,45 @@
       sub.g.style.setProperty("--c", col);
       const show = () => { svg.querySelectorAll(".rb-branch,.rb-n").forEach(x => x.classList.remove("on")); branch.classList.add("on"); sub.g.classList.add("on"); describe(caption, s); };
       sub.g.addEventListener("pointerenter", show); sub.g.addEventListener("focus", show); tipOn(sub.g, s);
+      sub.g.addEventListener("click", () => (ctx ? Promise.resolve() : loadCtx()).then(() => {
+        hideTip(true);
+        const keys = s.pages.map(p => keyOf(i, p)), all = keys.every(k => open.has(k));
+        for (const k of keys) if (all || !open.has(k)) toggle(k);
+      }));
       nodes.append(sub.g);
       ps.forEach(p => {
         branch.append(sv("path", { d: tall ? edge(xS + 14, sy + 14, xP, p.y) : edge(xS + wS, sy, xP, p.y) }));
         let link;
-        const pg = box(xP, p.y, p.t, "p", tall ? tw(p.t, 1) : wP, {}, String(p.r.n), () => showTip(link, s, p.r, true), "rb-count");
+        const unfold = () => (ctx ? Promise.resolve() : loadCtx()).then(() => { hideTip(true); toggle(keyOf(i, p)); });
+        const pg = box(xP, p.y, p.t, "p", tall ? tw(p.t, 1) : wP, {}, String(p.r.n), unfold, "rb-count");
         link = sv("a", { href: route(p.r.to), class: "rb-link" }, pg.g);
         details.push({ s, r: p.r, y: p.y });
-        link.addEventListener("click", e => { e.preventDefault(); showTip(link, s, p.r, true); });
+        link.addEventListener("click", e => { e.preventDefault(); unfold(); });
+        if (p.ex) {
+          pg.g.classList.add("unfolded");
+          const x0 = xP + 14, room = Math.max(120, W - x0 - PAD), chars = Math.floor(room / 6.1);
+          let yy = p.y + ROW;
+          branch.append(sv("path", { d: `M${xP + 6},${p.y + 14} V${p.y + ROW * p.ex}` }));
+          const open1 = sv("a", { href: route(p.r.to), class: "rb-xl" }, sv("text", { x: x0, y: yy + 4 }, "→ read this page"));
+          nodes.append(open1); yy += ROW;
+          for (const [slug, head, snip] of linesOf(s, p)) {
+            const a = sv("a", { href: route(p.r.to) + "?id=" + slug, class: "rb-xl" }, sv("text", { x: x0, y: yy + 4 }, cut(`§ ${head.replace(/^\d+(\.\d+)*\.?\s*/, "")} — ${snip.replace(/^…/, "")}`, chars)));
+            a.append(sv("title", {}, `${head}: ${snip}`)); nodes.append(a); yy += ROW;
+          }
+          const also = alsoOf(s, p);
+          if (also.length) {
+            let cx = x0;
+            nodes.append(sv("text", { x: cx, y: yy + 4, class: "rb-xt" }, "also about:"));
+            cx += 76;
+            for (const t of also) {
+              const w = Math.max(40, t.t.length * 6.6 + 16), g = sv("g", { class: "rb-xc", role: "button", tabindex: 0, transform: `translate(${cx},${yy - 9})` }, sv("rect", { width: w, height: 18, rx: 9 }), sv("text", { x: w / 2, y: 13, "text-anchor": "middle" }, t.t));
+              g.style.setProperty("--c", col);
+              g.append(sv("title", {}, `Dig into ${t.t} on this page`));
+              g.addEventListener("click", () => document.dispatchEvent(new CustomEvent("ss-dig-open", { detail: { r: p.r.to.replace(/\.md$/, ""), id: "", s: t.t } })));
+              nodes.append(g); cx += w + 6;
+            }
+          }
+        }
         link.style.setProperty("--c", col);
         link.addEventListener("pointerenter", show); tipOn(link, s, p.r);
         nodes.append(link);
@@ -258,8 +295,11 @@
   const mdCache = new Map();
   const getMd = file => mdCache.get(file) || (mdCache.set(file, fetch(file.replace(/^\/+/, "")).then(r => (r.ok ? r.text() : "")).catch(() => "")), mdCache.get(file));
 
-  let panel = null, stack = [];
-  const closePanel = () => { panel?.remove(); panel = null; stack = []; hideTip(true); document.documentElement.classList.remove("rb-open"); };
+  let panel = null, stack = [], saved = null, pendingTab = "", pendingScroll = 0;
+  // closing with the button, the cross or Esc remembers where you were; the next opening of the same page restores the step, the view and the scroll
+  const closePanel = remember => {
+    if (remember === true && panel && stack.length) saved = { file: stack[0].file, stack: stack.slice(), tab: panel.querySelector(".rb-tab.on")?.textContent || "", scroll: panel.querySelector(".rb-pbody")?.scrollTop || 0 };
+    panel?.remove(); panel = null; stack = []; hideTip(true); document.documentElement.classList.remove("rb-open"); };
   const emitTo = st => document.dispatchEvent(new CustomEvent("ss-dig-to", { detail: { r: st.file.replace(/\.md$/, ""), id: st.kind === "hole" ? "" : st.id || "" } }));
   const emitStep = st => document.dispatchEvent(new CustomEvent("ss-dig-step", { detail: st }));
   const render = () => {
@@ -276,6 +316,7 @@
     if (list.length) {
       const h = makeHole(file, hole ? top.here : titleOfPage(file), list, "rb-phole");
       mapBox.append(h); h.start();
+      if (pendingTab) { [...h.querySelectorAll(".rb-tab")].find(b => b.textContent === pendingTab && !b.hidden)?.click(); pendingTab = ""; }
       if (top.subject) setTimeout(() => { [...h.querySelectorAll(".rb-s")].find(g => g.textContent.replace(/[+−\d]+$/, "").trim() === top.subject)?.dispatchEvent(new Event("pointerenter")); hideTip(true); }, 150);
     }
     const cites = (data.cited || {})[file] || [];
@@ -284,7 +325,7 @@
       for (const [from, n] of cites) { const l = el("a", "", data.pages[from] || from); l.href = route(from); l.title = `${n} link${n > 1 ? "s" : ""}`; row.append(l); }
       foot.append(row);
     }
-    if (hole) return;
+    if (hole) { pendingScroll = 0; return; }
     const sec = el("div", "markdown-section rb-psec");
     sec.append(el("p", "rb-pload", "Reading the section…"));
     body.append(sec);
@@ -295,17 +336,20 @@
       sec.innerHTML = vmRef && vmRef.compiler ? vmRef.compiler.compile(part.slice(0, 14000)) : "";
       sec.querySelectorAll("a[href]").forEach(a => { const h = a.getAttribute("href"); if (h && !/^(https?:|#\/|mailto:)/.test(h) && !h.startsWith("#")) a.setAttribute("target", "_self"); });
       sec.querySelectorAll(".mermaid, .dg").forEach(x => x.remove());
+      if (pendingScroll) { body.scrollTop = pendingScroll; pendingScroll = 0; }
     });
     const open = el("a", "rb-popen", "Open the page ↗"); open.href = route(file) + (top.id ? "?id=" + top.id : "");
     open.onclick = () => { try { sessionStorage.setItem("ss-hole-next", JSON.stringify({ subject: top.subject || "" })); } catch (e) { /* storage blocked */ } closePanel(); };
     foot.append(open);
   };
   const openPanel = (file, here, list, subject) => {
+    const back = !panel && !subject && saved && saved.file === file ? saved : null;
+    if (back) saved = null;
     if (!panel) {
       panel = el("aside", "rb-panel"); panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "Down the rabbit hole");
       const head = el("div", "rb-phead"), back = el("button", "rb-pback", "←"), x = el("button", "rb-px", "✕");
-      back.type = x.type = "button"; back.title = "Back"; x.title = "Close (Esc)";
-      back.onclick = () => { if (stack.length > 1) { stack.pop(); emitTo(stack[stack.length - 1]); render(); } }; x.onclick = closePanel;
+      back.type = x.type = "button"; back.title = "Back"; x.title = "Close (Esc); the next opening comes back to this step";
+      back.onclick = () => { if (stack.length > 1) { stack.pop(); emitTo(stack[stack.length - 1]); render(); } }; x.onclick = () => closePanel(true);
       const pv = el("button", "rb-ppv"); pv.type = "button";
       const paint = () => { pv.textContent = pvOff() ? "👁 previews off" : "👁 previews on"; pv.title = "Hover previews on links of the notes"; };
       pv.onclick = () => { try { localStorage.setItem("ss-pv-off", pvOff() ? "" : "1"); } catch (e) { /* storage blocked */ } paint(); }; paint();
@@ -315,7 +359,8 @@
       panel.append(head, el("div", "rb-pmap"), el("div", "rb-pbody"), el("div", "rb-pfoot"));
       document.body.append(panel); document.documentElement.classList.add("rb-open");
     }
-    if (!stack.length || stack[0].file !== file) stack = [{ kind: "hole", file, here, list, label: "🐰 " + here, subject }];
+    if (back) { stack = back.stack; pendingTab = back.tab; pendingScroll = back.scroll; }
+    else if (!stack.length || stack[0].file !== file) stack = [{ kind: "hole", file, here, list, label: "🐰 " + here, subject }];
     else { stack = [stack[0]]; stack[0].subject = subject; }
     render();
   };
@@ -446,7 +491,7 @@
   };
   addEventListener("scroll", () => { if (!liveRaf) liveRaf = requestAnimationFrame(live); }, true);
   document.addEventListener("ss-dig-step", () => loadCtx().then(live));
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && panel) closePanel(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && panel) closePanel(true); });
   document.addEventListener("ss-dig-open", e => { if (e.detail && panel) peek("#/" + e.detail.r, e.detail.id, e.detail.s); });
   // links of the map, of the cards and of the panel open the section in the panel
   addEventListener("click", e => {
@@ -470,6 +515,7 @@
     sec.querySelector(".sb-rb")?.remove();
     closePanel();
     const file = (vm.route && vm.route.file) || "";
+    if (saved && saved.file !== file) saved = null;
     const list = listFor(file).length ? listFor(file) : listFor(file.replace(/\/[^/]+\.md$/, ".md"));
     if (!list || !list.length) return;
     const h1 = sec.querySelector("h1"), here = hereOf(h1);
@@ -480,7 +526,7 @@
     const dive = subject => openPanel(file, here, list, subject);
     const go = el("button", "rb-stub-go", "🐰 Down the rabbit hole: " + list.map(x => x.t).join(" · ")); go.type = "button"; go.onclick = () => dive();
     box.append(go, rnd);
-    const mk = cls => { const b = el("button", cls, "🐰 Rabbit hole"); b.type = "button"; b.title = "Down the rabbit hole: the subjects of this page and where they lead"; b.onclick = () => (panel ? closePanel() : dive()); return b; };
+    const mk = cls => { const b = el("button", cls, "🐰 Rabbit hole"); b.type = "button"; b.title = "Down the rabbit hole: the subjects of this page and where they lead"; b.onclick = () => (panel ? closePanel(true) : dive()); return b; };
     document.querySelector(".hubnav")?.append(mk("hubnav-rb"));
     const up = sec.querySelector(".sticky-bar .sb-up");
     if (up) up.before(mk("sb-rb"));
