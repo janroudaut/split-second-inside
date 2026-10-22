@@ -248,10 +248,10 @@
     let fence = false, from = -1, level = 0;
     for (let i = 0; i < lines.length; i++) {
       if (lines[i].startsWith("```")) fence = !fence;
-      const m = !fence && /^(#{1,6})\s+(.*?)(?:\s+:id=\S+)?\s*$/.exec(lines[i]);
+      const m = !fence && /^(#{1,6})\s+(.*?)(?:\s+:id=(\S+))?\s*$/.exec(lines[i]);
       if (!m) continue;
       if (from >= 0 && m[1].length <= level) return lines.slice(from, i).join("\n");
-      if (from < 0 && slugOf(m[2], seen) === id) { from = i; level = m[1].length; }
+      if (from < 0 && (m[3] || slugOf(m[2], seen)) === id) { from = i; level = m[1].length; }
     }
     return from >= 0 ? lines.slice(from).join("\n") : null;
   };
@@ -330,18 +330,39 @@
   const pvArm = () => { clearTimeout(pvHide); pvHide = setTimeout(() => closeCards(0), 380); };
   const pvTarget = a => {
     const h = a.getAttribute("href") || "";
-    if (!h.startsWith("#/") || a.classList.contains("rb-link") || a.closest(".sidebar, .hubnav, .rb-tip, .rabbit, .rb-chips, .sticky-bar, .rb-pcrumbs, .rb-cited, .rb-pfoot, .rb-phead")) return null;
-    const [to, id] = h.slice(2).split("?id=");
-    return to ? { file: to.replace(/\.md$/, "") + ".md", id: id || "" } : null;
+    if (!h || h.startsWith("javascript:") || a.classList.contains("rb-link") || a.closest(".rb-tip, .rabbit, .rb-chips, .sticky-bar, .rb-pcrumbs, .rb-cited, .rb-pfoot, .rb-phead, .hubnav, .pv-f")) return null;
+    if (h.startsWith("#/")) { const [to, id] = h.slice(2).split("?id="); return to ? { file: to.replace(/\.md$/, "") + ".md", id: id || "" } : null; }
+    let u; try { u = new URL(a.href, location.href); } catch (e) { return null; }
+    return /^https?:$/.test(u.protocol) ? { other: u, href: u.href } : null;
   };
-  const intro = md => { const i = md.search(/\n##\s/); return (i > 0 ? md.slice(0, i) : md).replace(/^---[\s\S]*?---\n/, "").replace(/^>.*$/gm, ""); };
+  const OTHER = u => {
+    const path = decodeURIComponent(u.pathname), hash = u.hash.replace(/^#/, "");
+    if (u.origin !== location.origin) return ["External link", `Leaves this site: ${u.host}.`];
+    const q = new URLSearchParams(hash);
+    if (/\/viewer(-full)?\/$/.test(path)) return ["Data viewer", q.get("ark") ? `Opens the interactive viewer on ${q.get("ark")}${q.get("i") ? `, entry ${q.get("i")}` : ""}.` : q.get("q") ? `Opens the viewer's search for “${q.get("q")}”.` : "The interactive viewer of the game's archives (private reduced copy)."];
+    if (/\/play\/$/.test(path)) return ["Play", "The browser build: the first lap of a level over your own game files (WebGPU)."];
+    if (/\/native\//.test(path)) return ["Download", `A native build (${path.split(".").pop()}) of the port, for ${/win/.test(path) ? "Windows" : /arm64/.test(path) ? "Raspberry Pi / Linux arm64" : /linux/.test(path) ? "Linux amd64" : "your machine"}.`];
+    if (/\/extras\//.test(path)) return ["Interactive page", path.split("/").pop()];
+    return ["Link", path];
+  };
+  const lead = md => md.replace(/```[\s\S]*?```/g, "").replace(/^---[\s\S]*?---\n/, "").split("\n").filter(l => l.trim() && !/^(#|>|\||<|!\[|:::|[-*]\s*\[)/.test(l.trim())).join("\n\n");
+  const intro = md => { const i = md.search(/\n##\s/); const head = (i > 0 ? md.slice(0, i) : md).replace(/^---[\s\S]*?---\n/, "").replace(/^>.*$/gm, ""); return head.replace(/^#.*$/gm, "").trim().length > 40 ? head : lead(md); };
   const showCard = async (a, t, level) => {
-    const md = await getMd(t.file);
-    if (!md || pvOver !== a || !vmRef?.compiler) return;
-    const part = t.id ? sectionOf(md, t.id) : intro(md);
-    if (!part) return;
     const card = el("div", "pv"), body = el("div", "markdown-section pv-b");
     card.dataset.level = level;
+    if (t.other) {
+      if (pvOver !== a) return;
+      const [kind, text] = OTHER(t.other), ext = t.other.origin !== location.origin;
+      body.append(el("p", "", text), el("p", "pv-url", cut(t.other.href.replace(/^https?:\/\//, ""), 90)));
+      const foot = el("div", "pv-f"), open = el("a", "", "Open ↗"); open.href = t.other.href; if (ext) { open.target = "_blank"; open.rel = "noopener"; }
+      foot.append(open);
+      card.append(Object.assign(el("div", "pv-h"), { textContent: kind }), body, foot);
+      return place(card, a, level);
+    }
+    const md = await getMd(t.file);
+    if (!md || pvOver !== a || !vmRef?.compiler) return;
+    const part = (t.id && sectionOf(md, t.id)) || intro(md);
+    if (!part) return;
     const heading = /^#{1,6}\s+(.*)$/m.exec(part)?.[1].replace(/\s+:id=\S+$/, "") || "";
     const head = el("div", "pv-h"); head.append(el("b", "", titleOfPage(t.file)), ...(t.id && heading ? [" › ", el("span", "", cut(heading, 70))] : []));
     body.innerHTML = vmRef.compiler.compile(part.replace(/^#{1,6}\s+.*\n/, "").slice(0, 2400));
@@ -352,6 +373,9 @@
     dig.onclick = () => { closeCards(0); const f = vmRef.route?.file || ""; if (!panel) openPanel(f, hereOf(document.querySelector(".markdown-section h1")), listFor(f), ""); peek("#/" + t.file, t.id, ""); };
     foot.append(open, dig);
     card.append(head, body, foot);
+    place(card, a, level);
+  };
+  const place = (card, a, level) => {
     closeCards(level);
     document.body.append(card); cards.push(card);
     const r = a.getBoundingClientRect(), w = Math.min(460, innerWidth - 16);
@@ -367,15 +391,15 @@
   };
   if (matchMedia("(hover: hover)").matches) {
     document.addEventListener("pointerover", e => {
-      const a = e.target.closest?.("a[href^='#/']");
+      const a = e.target.closest?.("a[href]");
       if (!a || pvOff()) return;
       const t = pvTarget(a);
-      if (!t || (t.file === vmRef?.route?.file && !t.id)) return;
+      if (!t || (t.file && t.file === vmRef?.route?.file && !t.id)) return;
       pvOver = a; clearTimeout(pvHide); clearTimeout(pvShow);
       const level = a.closest(".pv") ? +a.closest(".pv").dataset.level + 1 : 0;
       pvShow = setTimeout(() => showCard(a, t, level), 350);
     });
-    document.addEventListener("pointerout", e => { const a = e.target.closest?.("a[href^='#/']"); if (a && a === pvOver) { pvOver = null; clearTimeout(pvShow); pvArm(); } });
+    document.addEventListener("pointerout", e => { const a = e.target.closest?.("a[href]"); if (a && a === pvOver) { pvOver = null; clearTimeout(pvShow); pvArm(); } });
   }
   addEventListener("hashchange", () => closeCards(0));
   // touch: a long press on a link opens the card (a tap still follows the link); a tap elsewhere closes it
@@ -384,13 +408,13 @@
     lpHit = false; clearTimeout(lp);
     if (e.target.closest?.(".pv")) return;
     closeCards(0);
-    const a = e.target.closest?.("a[href^='#/']"), t = a && !pvOff() && pvTarget(a);
-    if (!t || (t.file === vmRef?.route?.file && !t.id)) return;
+    const a = e.target.closest?.("a[href]"), t = a && !pvOff() && pvTarget(a);
+    if (!t || (t.file && t.file === vmRef?.route?.file && !t.id)) return;
     lp = setTimeout(() => { lpHit = true; pvOver = a; showCard(a, t, 0); }, 450);
   }, { passive: true });
   for (const ev of ["touchmove", "touchend", "touchcancel"]) document.addEventListener(ev, () => clearTimeout(lp), { passive: true });
   addEventListener("click", e => { if (lpHit) { lpHit = false; e.preventDefault(); e.stopPropagation(); } }, true);
-  document.addEventListener("contextmenu", e => { if (lpHit && e.target.closest?.("a[href^='#/']")) e.preventDefault(); });
+  document.addEventListener("contextmenu", e => { if (lpHit && e.target.closest?.("a[href]")) e.preventDefault(); });
 
   // ---- with the panel open, the subjects of the section being read light up on the map and in the chips
   let liveRaf = 0;
