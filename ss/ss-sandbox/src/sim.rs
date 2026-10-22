@@ -50,11 +50,13 @@ pub struct Options {
     pub wrecks: bool,
     /// With `wrecks`, the AI cars run the crash machine and the respot too (they all have the chassis contact callback either way). Off until the AI pace in bends is restored (docs/44 section 5f).
     pub ai_wrecks: bool,
+    /// Board value stored for the season event before the race (`Career::stored_best`): arms the HUD's `TEXT_NEW_PERSONAL_BEST` message of the points modes.
+    pub personal_best: Option<u64>,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { level: "downtown".into(), subtrack: 'a', light_rig: None, car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, flying_start: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase, game_mode: None, time_trial: None, survival: None, heli: None, wrecks: false, ai_wrecks: false }
+        Options { level: "downtown".into(), subtrack: 'a', light_rig: None, car: "musclecar_12".into(), slot: 1, crop: None, race: false, laps: DEFAULT_LAPS, ai: None, intro: false, flying_start: false, camera: ss_camera::camera_set::PlayerCameraKind::Chase, game_mode: None, time_trial: None, survival: None, heli: None, wrecks: false, ai_wrecks: false, personal_best: None }
     }
 }
 

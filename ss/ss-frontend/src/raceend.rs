@@ -139,6 +139,30 @@ impl RaceEnd {
         self.movie.advance(dt);
     }
 
+    /// Host calls the movie made (`FSCommand`s, sounds), with the movie frame.
+    pub fn events(&self) -> &[(u32, ss_gfx_vm::Event)] {
+        &self.movie.vm.host.events
+    }
+
+    fn fired(&self, name: &str) -> bool {
+        self.events().iter().any(|(_, e)| matches!(e, ss_gfx_vm::Event::FsCommand(c, _) if c == name))
+    }
+
+    /// `TransInFinished` (command 0 of `0x8091f0`) enables the layer's input.
+    pub fn input_ready(&self) -> bool {
+        self.fired("TransInFinished")
+    }
+
+    /// The Continue press: starts the movie's `TransitionOut`; false when the movie refuses it.
+    pub fn transition_out(&mut self) -> bool {
+        self.movie.vm.invoke("TransitionOut", &[]).is_ok()
+    }
+
+    /// `TransOutFinished` (command 1 of `0x8091f0`): the strip is gone and the results follow.
+    pub fn finished(&self) -> bool {
+        self.fired("TransOutFinished")
+    }
+
     pub fn draw(&self, c: &mut Canvas) {
         let k = c.w as f32 / self.movie.stage.0;
         self.movie.render(c, &[k, 0.0, 0.0, k, 0.0, (c.h as f32 - self.movie.stage.1 * k) / 2.0], &Options::default());

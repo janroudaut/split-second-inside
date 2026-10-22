@@ -187,6 +187,11 @@ impl PreRace {
         self.movie.advance(dt);
     }
 
+    /// Host calls the movie made (`FSCommand`s, sounds), with the movie frame.
+    pub fn events(&self) -> &[(u32, ss_gfx_vm::Event)] {
+        &self.movie.vm.host.events
+    }
+
     pub fn draw(&self, c: &mut Canvas) {
         let k = c.w as f32 / self.movie.stage.0;
         self.movie.render(c, &[k, 0.0, 0.0, k, 0.0, (c.h as f32 - self.movie.stage.1 * k) / 2.0], &Options::default());

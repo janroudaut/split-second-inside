@@ -7,7 +7,7 @@ use ss_settings::{Env, Key, RawEvent, Settings, SettingsScreen, Storage};
 use crate::flow::{EpisodeView, EventView, Flow, Selection, Stage};
 use crate::prerace::{self, PreRace};
 use crate::raceend::{self, RaceEnd};
-use crate::results::{self, Results};
+use crate::results::{self, Item, Results};
 use crate::screens::{Assets, Language, MainMenu, PromptBar, Source, Title};
 
 /// What the lists offer.
@@ -28,6 +28,8 @@ const DIM: [f32; 4] = [0.30, 0.31, 0.34, 1.0];
 const LIST_FONT: &str = "$HelvNeueLTStd_77_Bold_Cnd";
 const CYAN: [f32; 4] = [0.35, 0.95, 1.0, 1.0];
 const GREY: [f32; 4] = [0.62, 0.64, 0.68, 1.0];
+/// Seconds after which the strip takes Continue even when its movie never sent `TransInFinished`.
+const STRIP_INPUT_FALLBACK: f64 = 15.0;
 
 pub struct Menu {
     assets: Assets,
@@ -40,6 +42,16 @@ pub struct Menu {
     screen: Option<SettingsScreen>,
     results: Option<Results>,
     race_end: Option<RaceEnd>,
+    /// The race-end strip is on screen (it precedes the results), and the Continue press has started its `TransitionOut`.
+    strip_open: bool,
+    strip_out: bool,
+    /// Seconds the strip has been shown.
+    strip_t: f64,
+    /// Where Continue on the last results page leads after a season race.
+    after: Option<ss_career::screens::After>,
+    /// A race was chosen and its pre-race screen has not been confirmed yet; `pre` is the screen once the host built it.
+    gate: bool,
+    pre: Option<PreRace>,
     env: Env,
     storage: Box<dyn Storage>,
     shown: Option<Stage>,
@@ -56,7 +68,7 @@ impl Menu {
         let title = Title::new(&assets, src)?;
         let main = MainMenu::new(&assets, src, &PORT_CARDS)?;
         let bar = PromptBar::new(&assets, src)?;
-        Some(Menu { assets, flow, data, title, main, bar, settings, screen: None, results: None, race_end: None, env, storage, shown: None, career: None, warnings: Vec::new(), sounds: Vec::new() })
+        Some(Menu { assets, flow, data, title, main, bar, settings, screen: None, results: None, race_end: None, strip_open: false, strip_out: false, strip_t: 0.0, after: None, gate: false, pre: None, env, storage, shown: None, career: None, warnings: Vec::new(), sounds: Vec::new() })
     }
 
     /// Attaches the career: the season card appears and the season lists follow its progress. `store` keeps the profile text.
@@ -111,15 +123,17 @@ impl Menu {
         let mode = self.data.modes.first().map_or(String::new(), |k| self.assets.dict.text(k).to_string());
         self.refresh_season();
         self.flow.after_race();
+        self.after = played.event.map(|_| self.career.as_ref().map_or(ss_career::screens::After::EventSelect, |c| c.0.after_continue(summary.flags)));
         let ctx = results::Context { dict: &self.assets.dict, player: &player, episode_index: played.event.map(|e| e.0), episode, track: &track, mode: &mode };
         let race_end = self.race_end_input(played, &summary);
         self.race_end = race_end.and_then(|i| RaceEnd::new(&self.assets, src, &i));
+        (self.strip_open, self.strip_out, self.strip_t) = (self.race_end.is_some(), false, 0.0);
         self.results = Results::new(&self.assets, src, summary, &ctx);
         self.results.as_ref().map(|r| &r.summary)
     }
 
-    /// The race-end strip of the last race (`0x808600`), drawn by [`Menu::draw_race_end`]; it is not part of the key flow, which goes straight to the
-    /// results **[?]**: the exe shows the strip first, for a time the port does not time.
+    /// The race-end strip of the last race (`0x808600`): shown before the results, Continue works once the movie has sent `TransInFinished` and the results
+    /// follow `TransOutFinished`.
     pub fn race_end(&self) -> Option<&RaceEnd> {
         self.race_end.as_ref()
     }
@@ -260,8 +274,48 @@ impl Menu {
         &self.settings
     }
 
+    /// The race to start; none while its pre-race screen is up.
     pub fn selection(&self) -> Option<Selection> {
-        self.flow.selection()
+        self.flow.selection().filter(|_| !self.gate)
+    }
+
+    /// The race-end strip is on screen (the results wait behind it).
+    pub fn strip_shown(&self) -> bool {
+        self.strip_open
+    }
+
+    /// The pre-race screen while it is up.
+    pub fn pre_race_shown(&self) -> Option<&PreRace> {
+        self.pre.as_ref().filter(|_| self.gate)
+    }
+
+    /// A race was chosen and the host has not shown its pre-race screen yet: the host builds the options of the selection and calls [`Menu::show_pre_race`].
+    pub fn pending_pre_race(&self) -> Option<Selection> {
+        self.flow.selection().filter(|_| self.gate && self.pre.is_none())
+    }
+
+    /// Builds the pre-race screen of the chosen race (`0x7d5d70` for a season event, `0x7d6770` for quick play): `generated` are the results the mode made for the other
+    /// racers (`Options::time_trial`, `survival` or `heli`, entry 0 the human's), `laps` and `subtrack` the race's. Without the movie the race starts at once.
+    pub fn show_pre_race(&mut self, src: &dyn Source, generated: Option<[f32; 8]>, laps: u32, subtrack: char) {
+        use ss_career::screens::{Kind, ModeWord, PreRow};
+        let Some(sel) = self.flow.selection() else { return };
+        self.pre = match (sel.event, self.career.as_ref()) {
+            (Some(event), Some((c, _))) => {
+                let mode = c.season.episodes.get(event.0).and_then(|e| e.events.get(event.1)).map(|e| ModeWord::from_game_mode(&e.game_mode));
+                let rows = match (mode, generated) {
+                    (Some(m), Some(g)) => {
+                        let kind = if m.is_score() { Kind::Score } else { Kind::Time };
+                        let scale = if m.is_score() { 1.0 } else { 100.0 };
+                        (1..8).map(|i| PreRow::new(&format!("RACER {}", i + 1), false, kind, (g[i] * scale) as u64)).chain([PreRow::new(&c.profile.name.to_uppercase(), true, Kind::None, 0)]).collect()
+                    }
+                    _ => Vec::new(),
+                };
+                self.pre_race_season(src, event, rows, laps)
+            }
+            (None, Some(_)) => self.pre_race_quick(src, &ss_career::Played { event: None, track: &sel.track, subtrack, mode: "QuickRace" }, laps, 1),
+            _ => None,
+        };
+        self.gate = self.pre.is_some();
     }
 
     /// A rebind is running: pad and key events belong to it.
@@ -288,20 +342,47 @@ impl Menu {
         }
     }
 
+    fn leave_results(&mut self) {
+        use ss_career::screens::After;
+        match self.after.take() {
+            Some(After::EpisodeSelect) => self.flow.stage = Stage::Episode,
+            Some(After::Leave) => self.flow.stage = Stage::MainMenu,
+            _ => {}
+        }
+    }
+
     pub fn key(&mut self, k: Key) {
+        if self.strip_open {
+            let ready = self.strip_t >= STRIP_INPUT_FALLBACK || self.race_end.as_ref().is_some_and(RaceEnd::input_ready);
+            if k == Key::Accept && ready && !self.strip_out {
+                if self.race_end.as_mut().is_some_and(RaceEnd::transition_out) {
+                    self.strip_out = true;
+                } else {
+                    self.strip_open = false;
+                }
+            }
+            return;
+        }
+        if self.gate {
+            if k == Key::Accept {
+                (self.gate, self.pre) = (false, None);
+            }
+            return;
+        }
         if let Some(r) = &mut self.results {
             let n = r.items.len();
             match k {
                 Key::Up if n > 0 => r.selected = (r.selected + n - 1) % n,
                 Key::Down if n > 0 => r.selected = (r.selected + 1) % n,
                 Key::Back => self.results = None,
-                Key::Accept => match r.selected {
-                    0 => {
+                Key::Accept => match r.actions.get(r.selected) {
+                    Some(Item::Continue) => {
                         if !r.next_page() {
                             self.results = None;
+                            self.leave_results();
                         }
                     }
-                    1 => {
+                    Some(Item::Replay) => {
                         self.results = None;
                         self.flow.stage = Stage::Race;
                     }
@@ -326,6 +407,9 @@ impl Menu {
         let before = (self.flow.stage, self.flow.main, self.flow.mode, self.flow.track, self.flow.car, self.flow.episode, self.flow.event);
         self.flow.key(k);
         let after = (self.flow.stage, self.flow.main, self.flow.mode, self.flow.track, self.flow.car, self.flow.episode, self.flow.event);
+        if after.0 == Stage::Race && before.0 != Stage::Race && self.career.is_some() {
+            (self.gate, self.pre) = (true, None);
+        }
         let sound = if after.0 != before.0 {
             match k {
                 Key::Back => Some("Menu/Menu/PromptBack"),
@@ -352,8 +436,20 @@ impl Menu {
     }
 
     pub fn update(&mut self, dt: f64) {
-        if let Some(r) = &mut self.results {
+        if self.strip_open {
+            match &mut self.race_end {
+                Some(r) => {
+                    r.advance(dt);
+                    self.strip_t += dt;
+                    self.strip_open = !r.finished();
+                }
+                None => self.strip_open = false,
+            }
+        } else if let Some(r) = &mut self.results {
             r.advance(dt);
+        }
+        if let Some(p) = &mut self.pre {
+            p.advance(dt);
         }
         self.title.advance(dt);
         self.main.advance(dt);
@@ -389,6 +485,18 @@ impl Menu {
 
     /// `layer3d`: a 3D layer is drawn behind, so the main menu's cards are not drawn flat.
     pub fn draw_over(&self, c: &mut Canvas, layer3d: bool) {
+        if self.strip_open || self.gate {
+            match (&self.race_end, &self.pre) {
+                (Some(r), _) if self.strip_open => r.draw(c),
+                (_, Some(p)) => p.draw(c),
+                _ => {}
+            }
+            let ready = self.pre.is_some() || self.strip_t >= STRIP_INPUT_FALLBACK || self.race_end.as_ref().is_some_and(RaceEnd::input_ready);
+            if ready && !self.strip_out {
+                self.assets.lib.draw_text(c, LIST_FONT, self.assets.dict.text("TEXT_CONTINUE"), (c.w as f32 * 0.08, c.h as f32 * 0.92), c.h as f32 * 0.045, CYAN);
+            }
+            return;
+        }
         if let Some(r) = &self.results {
             r.draw(c);
             let (size, x) = (c.h as f32 * 0.045, c.w as f32 * 0.08);

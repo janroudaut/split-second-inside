@@ -58,6 +58,14 @@ fn pick(menu: &mut Menu, resident: &dyn ArkSource, ep: usize, ev: usize, base: O
 
 /// Lit pixels of the results movie after it has run for 8 s.
 fn results_lit(menu: &mut Menu) -> usize {
+    for _ in 0..600 {
+        if menu.race_end().is_none_or(|r| r.input_ready()) {
+            break;
+        }
+        menu.update(1.0 / 30.0);
+    }
+    menu.key(Accept);
+    assert!(menu.strip_shown() || menu.race_end().is_none(), "the transition out runs");
     for _ in 0..240 {
         menu.update(1.0 / 30.0);
     }

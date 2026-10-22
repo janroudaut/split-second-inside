@@ -29,6 +29,29 @@ impl Storage for Shared {
     }
 }
 
+/// The pre-race screen of the chosen race, then Continue.
+fn confirm_pre_race(menu: &mut Menu, resident: &dyn ss_assets::ark::ArkSource) {
+    assert_eq!(menu.selection(), None, "the pre-race screen holds the race");
+    ss_sandbox::menu::pre_race(menu, resident, Options::default());
+    assert!(menu.pre_race_shown().is_some_and(|p| p.failed.is_empty()));
+    menu.key(ss_frontend::flow::Key::Accept);
+}
+
+/// The race-end strip: Continue once the movie allows it, then the results.
+fn skip_strip(menu: &mut Menu) {
+    for _ in 0..600 {
+        if menu.race_end().is_some_and(|r| r.input_ready()) {
+            break;
+        }
+        menu.update(1.0 / 30.0);
+    }
+    menu.key(ss_frontend::flow::Key::Accept);
+    for _ in 0..300 {
+        menu.update(1.0 / 30.0);
+    }
+    assert!(!menu.strip_shown());
+}
+
 #[test]
 fn an_ai_driven_race_ends_and_updates_the_profile() {
     let data = data_or_skip!();
@@ -62,11 +85,13 @@ fn an_ai_driven_race_ends_and_updates_the_profile() {
     for k in [Accept, Accept, Accept, Down, Accept, Accept] {
         menu.key(k);
     }
+    confirm_pre_race(&mut menu, &resident);
     assert_eq!(menu.selection().and_then(|s| s.event), Some((0, 1)), "the menu walk reaches the race of season event (0, 1)");
     let season_event = Played { event: Some((0, 1)), track: "", subtrack: 'a', mode: "" };
     let s = menu.finish_race(&src, &season_event, &outcome).expect("results").clone();
     assert_eq!(s.human_place, outcome.order.iter().position(|&r| r == 0));
     let strip = menu.race_end().expect("the race-end strip");
+    assert!(menu.strip_shown(), "the strip comes before the results");
     assert!(strip.failed.is_empty(), "{:?}", strip.failed);
     assert!(strip.calls.iter().any(|c| c.name == "ShowPosition" && format!("{:?}", c.args) == format!("[Num({:?})]", (s.human_place.unwrap() + 1) as f64)));
     assert_eq!(s.rows.iter().map(|r| r.points).collect::<Vec<_>>(), [8, 7, 6, 5, 4, 3, 2, 1]);
@@ -75,6 +100,7 @@ fn an_ai_driven_race_ends_and_updates_the_profile() {
     assert_eq!(board.score, 100_000_000 - (f64::from(outcome.time) * 100.0).floor() as u64);
     assert!(s.reward.credits > 0 && !s.championship_written, "a qualifier pays credits, never the championship table");
     assert!(menu.results().is_some_and(|r| r.failed.is_empty()), "{:?}", menu.results().map(|r| r.failed.clone()));
+    skip_strip(&mut menu);
 
     println!("FIG career_flow.place={:?} career_flow.credits={} career_flow.board_score={}", s.human_place, s.reward.credits, board.score);
     let place = s.human_place.unwrap();
@@ -109,11 +135,13 @@ fn an_ai_driven_race_ends_and_updates_the_profile() {
     for k in [Back, Back, Down, Accept, Accept, Accept, Accept] {
         menu.key(k);
     }
+    confirm_pre_race(&mut menu, &resident);
     assert_eq!(menu.selection().map(|s| s.event), Some(None), "the quick play walk reaches a race without a season event");
     let mut faster = outcome.clone();
     faster.time *= 0.9;
     let quick = Played { event: None, track: "downtown", subtrack: 'a', mode: "QuickRace" };
     let q = menu.finish_race(&src, &quick, &faster).expect("results").clone();
+    skip_strip(&mut menu);
     let b = q.board.unwrap();
     assert!(b.improved && b.previous == Some(board.score) && q.reward == Default::default());
     let strip = menu.race_end().expect("the strip of the quick race");

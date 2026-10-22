@@ -214,6 +214,9 @@ impl DisplayHost for Host {
                     sounds.into_iter().for_each(|p| a.play_event(p));
                 }
             }
+            if let (Some(r), None) = (&self.resident, &self.loading) {
+                m.pre_race(r, self.sandbox.options());
+            }
             if let (Some(sel), None) = (m.menu.selection(), &self.loading) {
                 let request = sel.event.and_then(|e| m.menu.career()?.season.rig_request(e).map(|(sub, rig)| (sub.to_ascii_lowercase(), rig.to_owned())));
                 let base = self.sandbox.options();
@@ -399,7 +402,10 @@ async fn load_game(sb: sandbox::Args, device: wgpu::Device, queue: wgpu::Queue, 
         }
     }
     let lang = ss_frontend::screens::Language::from_lang(std::env::var("SS_LANG").ok().and_then(|v| v.parse().ok()).unwrap_or(1));
-    let hud = ss_sandbox::hud::HudLayer::for_loop(device, format, a.resident, options.game_mode.as_deref(), lang);
+    let hud = ss_sandbox::hud::HudLayer::for_loop(device, format, a.resident, options.game_mode.as_deref(), lang).map(|mut h| {
+        h.set_personal_best(options.personal_best);
+        h
+    });
     Ok(Game { session, visual, letterbox: ss_sandbox::letterbox::Letterbox::new(device, format), hud, view: sb.view.unwrap_or(0), ticks: 0, #[cfg(feature = "audio")] audio })
 }
 

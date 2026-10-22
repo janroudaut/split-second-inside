@@ -58,6 +58,16 @@ pub fn menu_data(resident: &dyn ArkSource) -> MenuData {
     }
 }
 
+/// [`MenuLayer::pre_race`] on a bare menu.
+pub fn pre_race(menu: &mut Menu, resident: &dyn ArkSource, base: crate::Options) {
+    let Some(sel) = menu.pending_pre_race() else { return };
+    let request = sel.event.and_then(|e| menu.career()?.season.rig_request(e).map(|(sub, rig)| (sub.to_ascii_lowercase(), rig.to_owned())));
+    let (subtrack, light_rig) = request.map_or((base.subtrack, None), |(sub, rig)| (sub, Some(rig)));
+    let options = crate::mode::options(resident, menu.career(), sel.event, crate::Options { level: sel.track, car: sel.car, race: true, subtrack, light_rig, ..base });
+    let generated = options.time_trial.or(options.survival).or(options.heli);
+    menu.show_pre_race(&ResidentSource(resident), generated, options.laps, options.subtrack);
+}
+
 /// Menu canvas size; the overlay pass scales it to the window.
 const SIZE: (usize, usize) = (1280, 720);
 
@@ -139,6 +149,12 @@ impl MenuLayer {
     /// Result hook: records the race `outcome` of season event `event` (`Selection::event`) and rewrites the profile.
     pub fn record_outcome(&mut self, event: (usize, usize), outcome: &ss_career::Outcome) -> Option<ss_career::Reward> {
         self.menu.record_outcome(event, outcome)
+    }
+
+    /// Shows the pre-race screen of the race just chosen (docs/49 section 5e.1), if the menu waits for one: `base` is the host's options before the selection, from which the
+    /// race's options (the mode's laps and generated results) are built the way the host builds them to start it. Call it every update; it does nothing otherwise.
+    pub fn pre_race(&mut self, resident: &dyn ArkSource, base: crate::Options) {
+        pre_race(&mut self.menu, resident, base);
     }
 
     /// `size` and `dt` (seconds) feed the 3D backdrop, when there is one.

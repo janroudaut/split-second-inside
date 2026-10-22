@@ -485,6 +485,7 @@ pub(crate) async fn launch(mut renderer: Renderer, arks: [&BlobArk; 4], options:
     let mhz = measure_refresh_mhz().await;
     let hud = if HUD_MAX.load(Ordering::Relaxed) == 0 { None } else { ss_sandbox::hud::HudLayer::for_loop(renderer.device(), renderer.format(), a.resident, options.game_mode.as_deref(), ss_frontend::screens::Language::from_lang(LANG.load(Ordering::Relaxed))).map(|mut h| {
         h.frames_between = 3;
+        h.set_personal_best(options.personal_best);
         h
     }) };
     let host = LapHost { probe: renderer.enable_probe(), session, visual, renderer, state: InputState::default(), ticks: 0, peak_mph: 0.0, cpu_ms: Vec::new(), stamps: Vec::new(), hud, audio: crate::audio::Tx::new(&a, &options.car), career: crate::menu::take_pending() };

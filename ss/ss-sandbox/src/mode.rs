@@ -5,7 +5,7 @@ use crate::archives::entry;
 use crate::sim::Options;
 use ss_assets::ark::ArkSource;
 use ss_career::data::DcbInfo;
-use ss_career::Career;
+use ss_career::{Career, Played};
 use ss_modes::heli::{revenge_times, StrikeTable};
 use ss_modes::setup::{file_of, Setup};
 use ss_modes::survival::PlaceTables;
@@ -27,7 +27,8 @@ const DRONE_VEHICLE: &str = "Musclecar_Drone";
 
 pub fn options(resident: &dyn ArkSource, career: Option<&Career>, event: Option<(usize, usize)>, base: Options) -> Options {
     let o = apply(resident, career, event, base);
-    Options { wrecks: o.race && o.survival.is_none() && o.heli.is_none(), ..o }
+    let personal_best = career.zip(event).and_then(|(c, event)| c.stored_best(&Played { event: Some(event), track: "", subtrack: 'a', mode: "" }));
+    Options { wrecks: o.race && o.survival.is_none() && o.heli.is_none(), personal_best, ..o }
 }
 
 fn apply(resident: &dyn ArkSource, career: Option<&Career>, event: Option<(usize, usize)>, base: Options) -> Options {

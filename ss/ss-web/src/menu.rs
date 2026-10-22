@@ -126,6 +126,11 @@ impl DisplayHost for MenuHost {
             }
         }
         self.backdrop_step();
+        if self.menu.menu.pending_pre_race().is_some() {
+            let mut base = Options::default();
+            super::lap::tune(&mut base, &self.tune);
+            self.menu.pre_race(&*self.resident, base);
+        }
         if self.picked.is_none() {
             self.picked = self.menu.menu.selection();
         }

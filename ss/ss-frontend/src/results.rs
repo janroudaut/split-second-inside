@@ -10,8 +10,27 @@ use crate::Dict;
 
 pub const MOVIE: &str = "ui/ingame/raceresults.gfx";
 
-/// Menu items of `0x801be0` for a race that is not the demo and not the first of a pair: `TEXT_CONTINUE;TEXT_RESTART;TEXT_GO_TO_STATS`.
-pub const ITEMS: [&str; 3] = ["TEXT_CONTINUE", "TEXT_RESTART", "TEXT_GO_TO_STATS"];
+/// What a results item does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Item {
+    Continue,
+    /// `TEXT_RESTART`, or `TEXT_REPLAY_EVENT` in the season.
+    Replay,
+    Stats,
+}
+
+/// The captions of `0x801be0`: `TEXT_CONTINUE;TEXT_RESTART;TEXT_GO_TO_STATS` out of the season, `TEXT_REPLAY_EVENT` for the second in it. In the season the second is hidden
+/// once the result opens the next episode (`+0x16`) or ends the season (`+0x20`) **[inf: the mask bit 2 of `0x801c88`, tested on `bl` set by those flags]**.
+pub fn items(season: bool, f: ss_career::screens::Flags) -> Vec<(Item, &'static str)> {
+    let replay = if season { "TEXT_REPLAY_EVENT" } else { "TEXT_RESTART" };
+    let hidden = season && (f.next_episode || f.finale);
+    let mut v = vec![(Item::Continue, "TEXT_CONTINUE")];
+    if !hidden {
+        v.push((Item::Replay, replay));
+    }
+    v.push((Item::Stats, "TEXT_GO_TO_STATS"));
+    v
+}
 
 /// What the screen needs besides the summary.
 pub struct Context<'a> {
@@ -105,6 +124,7 @@ pub struct Results {
     /// Commands the movie refused, with its message.
     pub failed: Vec<String>,
     pub items: Vec<String>,
+    pub actions: Vec<Item>,
     pub selected: usize,
 }
 
@@ -112,8 +132,9 @@ impl Results {
     pub fn new(a: &Assets, src: &dyn Source, summary: Summary, ctx: &Context) -> Option<Results> {
         let movie = a.movie(src, MOVIE)?;
         let pages = (0..1 + usize::from(!summary.standings.is_empty())).map(|p| calls(&summary, ctx, p)).collect();
-        let items = ITEMS.iter().map(|k| ctx.dict.text(k).to_string()).collect();
-        let mut r = Results { movie, summary, pages, page: 0, failed: Vec::new(), items, selected: 0 };
+        let list = items(ctx.episode_index.is_some(), summary.flags);
+        let (actions, items) = (list.iter().map(|x| x.0).collect(), list.iter().map(|x| ctx.dict.text(x.1).to_string()).collect());
+        let mut r = Results { movie, summary, pages, page: 0, failed: Vec::new(), items, actions, selected: 0 };
         r.issue();
         Some(r)
     }
