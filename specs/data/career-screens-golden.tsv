@@ -1,0 +1,696 @@
+word name=QUICKRACE => w=0
+word name=ChampRace => w=0
+word name=FINALCHAMPRACE => w=0
+word name=TimeTrial => w=1
+word name=elimination => w=2
+word name=HelicopterSurvival => w=3
+word name=HELICOPTERSURVIVE => w=8
+word name=HelicopterRevenge => w=4
+word name=Nemesis => w=5
+word name=NemesisSplitScreen => w=6
+word name=NEMESISMULTI => w=6
+word name=WeeklyChallenge => w=7
+word name=BWEEKLYCHALLENGE => w=8
+word name=Race => w=8
+word name= => w=8
+word name=QuickRace2 => w=8
+less a=1:t:1388:2 b=1:s:1869f:4 => 1
+less a=1:s:0:3 b=2:n:ffffffff:2 => 1
+less a=0:s:100000000:2 b=1:s:0:1 => 1
+less a=2:n:100000007:4 b=2:n:1:5 => 1
+less a=2:t:1388:0 b=0:n:1388:2 => 1
+less a=0:t:100000000:3 b=2:n:1388:6 => 1
+less a=0:t:100000007:2 b=0:s:1:6 => 0
+less a=0:s:ffffffff:6 b=0:n:1:2 => 1
+less a=0:t:100000007:6 b=2:s:1869f:0 => 0
+less a=0:s:ffffffff:5 b=0:n:1:0 => 1
+less a=2:s:1:2 b=1:s:1:6 => 0
+less a=2:n:1388:3 b=1:t:ffffffff:6 => 0
+less a=1:n:1869f:3 b=2:n:1869f:6 => 1
+less a=2:t:100000007:4 b=1:s:1:3 => 0
+less a=2:n:1388:0 b=0:n:ffffffff:3 => 1
+less a=0:n:1388:7 b=1:n:1388:6 => 0
+less a=2:s:1:7 b=2:s:1388:7 => 0
+less a=1:t:1869f:5 b=0:n:1388:2 => 1
+less a=2:s:1388:6 b=2:n:0:5 => 1
+less a=0:s:100000007:4 b=1:n:1869f:6 => 1
+less a=2:n:1:4 b=2:s:100000007:4 => 0
+less a=1:t:1388:1 b=2:t:ffffffff:3 => 1
+less a=1:n:ffffffff:4 b=0:n:ffffffff:7 => 1
+less a=2:t:0:0 b=2:n:100000007:7 => 1
+less a=1:t:1388:6 b=0:n:1388:6 => 1
+less a=0:n:100000007:0 b=0:t:0:3 => 0
+less a=1:s:1388:0 b=2:t:1388:7 => 0
+less a=0:s:0:3 b=1:n:1869f:7 => 1
+less a=0:s:ffffffff:0 b=2:t:1:4 => 1
+less a=1:n:100000000:7 b=2:t:1388:1 => 0
+less a=0:t:100000007:5 b=0:t:1388:4 => 0
+less a=0:n:1:0 b=1:t:100000000:5 => 0
+less a=0:n:0:6 b=2:n:0:2 => 0
+less a=2:t:1869f:5 b=0:t:100000007:7 => 1
+less a=2:t:1869f:2 b=0:n:1869f:0 => 1
+less a=0:s:100000000:4 b=1:t:1869f:4 => 1
+less a=1:n:1:4 b=2:t:1388:6 => 0
+less a=2:s:0:5 b=2:n:100000000:6 => 1
+less a=2:s:ffffffff:6 b=2:n:0:3 => 1
+less a=0:t:100000000:0 b=0:t:100000007:1 => 1
+less a=2:s:ffffffff:0 b=2:n:100000007:7 => 1
+less a=2:n:1:0 b=0:s:1869f:7 => 0
+less a=1:t:1869f:0 b=0:s:1:6 => 0
+less a=1:t:ffffffff:3 b=1:s:1:2 => 0
+less a=2:s:1869f:3 b=0:s:1869f:4 => 0
+less a=1:t:1:3 b=2:n:1388:0 => 1
+less a=2:n:1:4 b=1:n:1388:2 => 0
+less a=1:n:1388:5 b=2:n:ffffffff:1 => 0
+less a=0:n:1:5 b=2:n:1:3 => 0
+less a=1:t:1388:1 b=0:t:1:2 => 0
+less a=2:n:1388:7 b=0:s:1388:4 => 0
+less a=1:n:1869f:1 b=1:s:100000007:7 => 0
+less a=1:t:ffffffff:5 b=1:s:1869f:2 => 0
+less a=0:n:ffffffff:2 b=1:t:ffffffff:7 => 0
+less a=0:t:100000000:3 b=0:t:1:1 => 0
+less a=2:t:1869f:4 b=0:t:1388:0 => 0
+less a=2:s:ffffffff:6 b=0:s:ffffffff:3 => 0
+less a=2:n:100000007:2 b=1:s:1388:1 => 0
+less a=0:t:1388:3 b=1:t:100000007:3 => 1
+less a=2:t:ffffffff:4 b=1:t:0:6 => 0
+less a=2:t:1388:5 b=0:s:1388:0 => 0
+less a=1:s:100000007:0 b=1:n:ffffffff:6 => 1
+less a=1:n:ffffffff:2 b=1:t:1:3 => 0
+less a=1:s:0:1 b=0:n:1869f:0 => 1
+less a=0:s:100000000:0 b=2:t:ffffffff:5 => 1
+less a=1:t:100000000:3 b=0:s:1388:0 => 0
+less a=0:t:100000007:0 b=0:s:ffffffff:2 => 0
+less a=0:s:1388:7 b=2:t:0:1 => 1
+less a=0:s:1388:7 b=2:n:1388:2 => 1
+less a=0:s:100000007:2 b=0:n:1:2 => 1
+less a=0:s:0:1 b=1:t:1:4 => 0
+less a=1:n:1388:5 b=1:t:1:7 => 0
+less a=1:t:1388:4 b=1:n:1:0 => 1
+less a=1:t:100000007:5 b=0:t:0:4 => 0
+less a=0:s:ffffffff:2 b=1:s:1388:3 => 1
+less a=1:s:1388:2 b=1:n:1:1 => 1
+less a=0:t:1388:3 b=1:n:1869f:4 => 1
+less a=2:s:1388:0 b=1:s:1388:5 => 0
+less a=2:s:ffffffff:4 b=2:s:100000007:0 => 0
+less a=0:t:1388:4 b=0:s:0:5 => 0
+less a=0:t:ffffffff:5 b=2:s:100000000:3 => 1
+less a=2:n:100000000:1 b=1:s:1388:3 => 0
+less a=0:n:1388:6 b=2:t:100000000:3 => 0
+less a=1:s:1388:6 b=2:s:1:4 => 1
+less a=1:t:1869f:0 b=1:s:0:5 => 0
+less a=2:n:ffffffff:6 b=2:n:1:6 => 0
+less a=2:n:1:4 b=0:s:1388:1 => 0
+less a=1:n:1388:3 b=1:s:ffffffff:7 => 0
+less a=0:t:1:4 b=0:n:1388:6 => 1
+less a=1:t:1388:6 b=0:s:1388:1 => 0
+less a=2:s:1388:4 b=0:t:100000000:0 => 0
+less a=2:t:1388:5 b=0:n:1:0 => 1
+less a=2:t:1388:7 b=1:s:1388:4 => 0
+less a=2:n:ffffffff:6 b=2:t:1388:6 => 0
+less a=0:t:100000007:4 b=2:n:1388:3 => 1
+less a=1:t:100000007:1 b=2:t:1388:7 => 0
+less a=0:s:0:6 b=1:s:100000000:1 => 0
+less a=0:n:1388:1 b=2:n:100000000:5 => 1
+less a=1:s:100000007:3 b=1:n:1388:7 => 1
+less a=0:t:1869f:3 b=2:t:100000007:0 => 1
+less a=2:t:100000007:3 b=1:t:1869f:0 => 0
+less a=2:n:1:3 b=0:n:100000007:6 => 1
+less a=0:s:ffffffff:2 b=1:n:1:5 => 1
+less a=1:s:1388:7 b=1:s:1388:0 => 0
+less a=0:n:1869f:5 b=2:t:1388:2 => 0
+less a=2:t:100000007:1 b=0:t:100000007:7 => 0
+less a=1:n:1869f:7 b=1:s:1:2 => 0
+less a=2:s:ffffffff:7 b=0:n:ffffffff:7 => 1
+less a=0:n:1:6 b=0:n:1:0 => 0
+less a=2:t:ffffffff:4 b=0:t:1:2 => 0
+less a=0:s:0:1 b=1:s:1:2 => 0
+less a=0:t:1869f:2 b=1:n:1869f:7 => 1
+less a=1:t:100000007:5 b=1:s:1869f:3 => 0
+less a=2:t:100000000:7 b=1:s:1869f:1 => 0
+less a=1:n:ffffffff:1 b=1:n:0:0 => 0
+less a=0:s:0:3 b=0:n:1388:0 => 1
+less a=2:s:1869f:7 b=2:n:100000007:6 => 1
+less a=1:n:1:1 b=0:t:1869f:5 => 0
+less a=1:t:0:2 b=1:s:100000007:0 => 1
+less a=2:s:0:7 b=1:t:100000000:1 => 0
+less a=0:t:1869f:6 b=0:n:0:7 => 1
+less a=1:n:1388:5 b=1:n:100000000:1 => 0
+less a=1:t:0:2 b=0:s:1869f:2 => 1
+less a=0:n:1869f:5 b=2:s:1388:0 => 0
+less a=0:s:1388:1 b=2:s:1:5 => 1
+less a=0:t:1388:5 b=0:s:1:6 => 0
+less a=0:s:100000000:2 b=0:t:0:0 => 1
+less a=2:n:1:7 b=1:s:100000007:3 => 0
+less a=2:t:100000007:7 b=1:n:1388:3 => 1
+less a=2:s:0:3 b=1:n:ffffffff:7 => 1
+less a=1:t:1869f:1 b=0:n:1388:7 => 1
+less a=1:t:1388:6 b=1:s:1:6 => 0
+less a=2:n:1869f:4 b=1:t:1388:7 => 0
+less a=1:n:0:7 b=0:t:100000007:3 => 0
+less a=2:s:1388:5 b=1:t:1869f:3 => 0
+less a=2:t:0:4 b=1:n:1869f:4 => 1
+less a=1:t:1388:6 b=2:s:1388:2 => 0
+less a=2:t:100000007:7 b=0:n:1869f:4 => 1
+less a=0:t:1388:1 b=0:n:100000007:2 => 1
+less a=0:n:1869f:6 b=0:t:1388:7 => 0
+less a=0:t:1388:5 b=0:t:1388:0 => 0
+less a=1:t:100000007:2 b=1:t:1869f:1 => 0
+less a=0:n:1388:3 b=0:n:100000007:1 => 0
+less a=0:t:ffffffff:3 b=0:s:1388:2 => 0
+less a=2:n:1:4 b=0:s:1:2 => 0
+less a=0:t:1388:5 b=2:n:1388:1 => 1
+less a=0:n:1:2 b=0:s:100000007:2 => 0
+less a=1:t:1388:4 b=1:t:0:5 => 0
+less a=0:s:1869f:7 b=2:s:1:6 => 1
+less a=1:t:100000000:1 b=2:t:1869f:6 => 0
+less a=2:t:100000000:2 b=0:n:1869f:7 => 1
+less a=2:s:1:4 b=0:n:1869f:6 => 1
+less a=2:t:1388:0 b=1:t:100000007:2 => 1
+less a=1:n:1869f:5 b=2:t:100000007:7 => 0
+less a=2:t:0:3 b=1:t:1388:5 => 1
+less a=1:t:1:1 b=2:s:100000000:0 => 1
+less a=2:s:1:3 b=1:t:ffffffff:3 => 0
+less a=2:n:ffffffff:4 b=2:s:0:0 => 0
+less a=2:s:1869f:0 b=0:t:1388:4 => 1
+less a=0:t:ffffffff:0 b=1:t:1388:3 => 0
+less a=1:n:ffffffff:4 b=0:t:0:4 => 0
+less a=0:t:0:7 b=1:t:1388:2 => 1
+less a=0:n:100000000:5 b=2:t:ffffffff:3 => 0
+less a=1:s:ffffffff:2 b=1:t:1388:1 => 1
+less a=1:t:1:6 b=1:n:0:3 => 1
+less a=1:t:ffffffff:7 b=2:s:0:0 => 0
+less a=2:n:100000000:2 b=1:s:100000007:3 => 0
+less a=1:t:100000000:4 b=2:s:0:4 => 0
+less a=1:t:1388:4 b=0:t:1388:0 => 0
+less a=2:s:100000000:3 b=0:n:100000000:0 => 1
+less a=0:n:ffffffff:3 b=1:n:100000000:5 => 1
+less a=2:s:1388:5 b=2:t:1869f:6 => 0
+less a=0:s:0:0 b=2:s:1869f:5 => 0
+less a=2:t:100000007:7 b=2:s:1:6 => 0
+less a=0:t:ffffffff:7 b=2:n:ffffffff:0 => 1
+less a=1:n:1388:5 b=1:n:0:0 => 0
+less a=2:t:1869f:5 b=2:n:1388:1 => 1
+less a=0:n:1388:1 b=1:n:1:4 => 1
+less a=0:n:1:5 b=0:t:1:5 => 0
+less a=0:n:1388:2 b=2:t:1388:1 => 0
+less a=1:t:1388:3 b=0:s:100000007:0 => 1
+less a=1:t:100000000:2 b=0:s:0:3 => 0
+less a=1:s:100000007:6 b=2:n:100000000:7 => 1
+less a=0:s:0:4 b=1:s:100000007:7 => 0
+less a=1:s:0:6 b=2:t:1:1 => 0
+less a=1:s:100000000:1 b=2:n:1869f:2 => 1
+less a=2:t:1388:4 b=2:n:0:1 => 1
+less a=0:n:1388:2 b=1:n:100000007:5 => 1
+less a=0:n:100000000:2 b=2:t:0:6 => 0
+less a=2:n:ffffffff:1 b=0:s:1388:6 => 0
+less a=2:s:100000000:6 b=2:t:1869f:5 => 1
+less a=2:s:1388:4 b=0:s:0:2 => 1
+less a=0:t:1388:2 b=1:n:ffffffff:0 => 1
+less a=0:n:ffffffff:3 b=2:t:1388:2 => 0
+less a=0:n:1388:3 b=1:t:1:5 => 0
+less a=2:n:1388:4 b=1:n:1388:7 => 1
+less a=1:s:100000007:2 b=2:n:100000000:3 => 1
+less a=2:n:100000007:1 b=2:t:100000007:5 => 0
+less a=0:t:1388:1 b=0:s:100000007:6 => 1
+less a=1:t:100000000:4 b=0:t:100000000:6 => 0
+less a=0:s:1:4 b=2:s:1388:7 => 0
+less a=2:n:ffffffff:6 b=1:n:0:0 => 0
+less a=0:n:ffffffff:4 b=0:s:1869f:0 => 0
+less a=1:s:1:2 b=0:n:1:4 => 1
+less a=2:t:1869f:7 b=2:t:1:4 => 0
+less a=0:s:100000007:4 b=2:s:1388:2 => 1
+less a=1:n:0:6 b=1:s:1388:7 => 0
+less a=0:t:100000000:5 b=2:t:0:2 => 0
+less a=0:s:1:2 b=1:t:ffffffff:2 => 0
+less a=1:n:1:5 b=0:t:1869f:3 => 0
+less a=0:s:1388:4 b=1:s:100000000:5 => 0
+less a=1:n:100000000:2 b=2:s:1869f:6 => 0
+less a=0:n:100000007:4 b=0:n:100000007:0 => 0
+less a=1:s:100000007:2 b=0:t:1388:0 => 1
+less a=2:t:1:5 b=1:t:0:2 => 0
+less a=0:n:1388:2 b=1:n:1:5 => 1
+less a=0:t:1388:5 b=0:n:1:2 => 1
+less a=1:s:100000007:1 b=0:t:0:7 => 1
+less a=1:t:1388:5 b=2:t:1:5 => 0
+less a=0:t:ffffffff:3 b=1:n:1869f:2 => 1
+less a=2:t:1869f:2 b=0:t:1388:4 => 0
+less a=0:n:100000000:1 b=1:s:1:5 => 0
+less a=1:n:1388:5 b=1:s:1388:2 => 0
+less a=1:n:1388:2 b=2:t:1388:4 => 0
+less a=2:t:1:6 b=1:n:ffffffff:2 => 1
+less a=0:s:1388:0 b=0:t:1388:1 => 0
+less a=1:n:1869f:1 b=2:n:100000007:0 => 0
+less a=1:n:1388:0 b=2:n:100000007:6 => 1
+less a=1:n:1869f:5 b=1:n:100000007:3 => 0
+less a=1:s:100000007:7 b=0:n:1388:3 => 1
+less a=0:s:100000000:5 b=1:t:1388:3 => 1
+less a=1:n:1388:7 b=1:n:1388:1 => 0
+less a=0:t:100000000:0 b=2:s:ffffffff:0 => 0
+less a=1:n:1869f:4 b=1:t:ffffffff:4 => 0
+less a=0:s:1:4 b=2:n:100000007:5 => 1
+less a=1:t:0:3 b=2:s:100000007:2 => 1
+less a=2:n:100000000:6 b=2:s:1388:0 => 0
+less a=1:t:1388:4 b=1:n:100000007:7 => 1
+less a=0:t:1388:3 b=0:n:100000000:3 => 1
+less a=0:t:100000000:3 b=1:t:1388:5 => 0
+less a=0:s:1388:3 b=0:t:1869f:5 => 0
+less a=0:n:1388:1 b=2:s:ffffffff:2 => 0
+less a=1:s:100000007:3 b=0:n:ffffffff:4 => 1
+less a=0:s:ffffffff:2 b=1:t:1388:7 => 1
+less a=2:t:1388:6 b=0:n:1869f:0 => 1
+less a=0:s:ffffffff:3 b=1:n:1869f:6 => 1
+less a=2:s:0:6 b=2:n:ffffffff:0 => 1
+less a=2:n:1388:0 b=1:n:1388:4 => 1
+less a=1:t:1869f:4 b=2:s:ffffffff:5 => 1
+less a=2:t:100000000:0 b=1:n:ffffffff:1 => 1
+less a=0:s:1:0 b=1:n:1:0 => 1
+less a=2:s:1:0 b=1:n:ffffffff:3 => 1
+less a=0:n:0:7 b=2:t:0:4 => 0
+less a=0:n:0:1 b=1:t:0:1 => 0
+less a=0:t:100000007:5 b=2:t:0:5 => 0
+less a=2:s:1388:2 b=2:t:100000000:3 => 0
+less a=1:s:1:1 b=1:s:1388:3 => 0
+less a=0:t:1388:7 b=2:n:1388:0 => 1
+less a=0:s:1869f:3 b=1:s:100000007:1 => 0
+less a=2:t:1388:5 b=1:n:100000007:4 => 1
+less a=0:s:1388:4 b=0:s:0:4 => 1
+less a=1:n:100000007:4 b=2:s:ffffffff:5 => 0
+less a=2:n:100000007:0 b=1:n:ffffffff:6 => 1
+less a=0:s:0:3 b=0:t:1:3 => 0
+less a=1:s:ffffffff:7 b=2:s:1:1 => 1
+less a=2:s:1388:1 b=2:t:1388:3 => 0
+less a=2:t:1388:7 b=1:s:1388:2 => 0
+less a=0:n:0:0 b=0:t:1869f:2 => 0
+less a=1:t:1388:4 b=1:n:100000000:0 => 1
+less a=0:s:1388:1 b=0:s:ffffffff:3 => 0
+less a=1:s:1388:7 b=2:s:1388:5 => 0
+less a=2:n:100000007:0 b=0:t:0:5 => 0
+less a=0:t:ffffffff:1 b=2:s:1388:0 => 0
+less a=2:s:1869f:4 b=2:s:0:3 => 1
+less a=2:n:1:2 b=1:s:1869f:4 => 0
+less a=1:s:100000007:1 b=0:t:1:1 => 1
+less a=0:n:1388:6 b=2:n:100000007:1 => 0
+less a=1:t:1388:1 b=2:n:1388:2 => 1
+less a=2:s:100000007:3 b=1:s:ffffffff:1 => 1
+less a=2:n:100000007:1 b=0:s:100000007:2 => 0
+less a=0:n:1388:0 b=0:t:100000007:4 => 0
+less a=2:s:0:7 b=1:t:100000007:6 => 0
+less a=2:s:100000007:1 b=0:s:1:4 => 1
+less a=0:n:1388:0 b=0:t:0:1 => 0
+less a=1:t:1388:3 b=0:s:1388:1 => 0
+less a=1:s:0:0 b=1:s:0:5 => 0
+less a=1:n:1:7 b=2:n:1388:3 => 0
+less a=2:t:1388:2 b=2:t:100000007:3 => 1
+less a=1:s:ffffffff:1 b=2:s:0:3 => 1
+less a=0:s:100000007:7 b=1:s:1:6 => 1
+less a=1:s:1388:7 b=1:s:ffffffff:1 => 0
+less a=1:s:100000000:7 b=0:s:100000000:1 => 0
+less a=0:s:0:2 b=0:t:1869f:5 => 0
+less a=1:t:1388:0 b=2:s:ffffffff:5 => 1
+less a=1:s:ffffffff:0 b=2:s:100000007:5 => 0
+less a=0:t:1:4 b=1:t:1388:5 => 1
+less a=1:s:100000007:7 b=1:t:1388:6 => 1
+less a=0:t:1388:7 b=1:s:1388:3 => 0
+less a=1:t:100000000:2 b=2:n:ffffffff:6 => 1
+less a=1:t:1869f:1 b=1:s:1:3 => 0
+update word=1 rows=1:s:0,1:s:100000007,1:s:0,0:t:1 result=1387 => rows=1:s:0,1:s:100000007,1:s:0,0:t:1
+update word=3 rows=1:s:1388,1:s:0,0:s:1388 result=100000007 => rows=1:s:1388,1:s:0,0:s:100000007
+update word=0 rows=1:t:1388,1:t:1869f,0:t:1869f,1:s:1388,1:t:0 result=1 => rows=1:t:1388,1:t:1869f,0:t:1,1:s:1388,1:t:0
+update word=3 rows=1:s:1869f,0:t:1388,1:s:1388,1:s:ffffffff,1:s:1869f result=1388 => rows=1:s:1869f,0:t:1388,1:s:1388,1:s:ffffffff,1:s:1869f
+update word=1 rows=1:s:1869f,1:s:100000000,1:t:100000000,1:t:100000007,0:n:100000000 result=1 => rows=1:s:1869f,1:s:100000000,1:t:100000000,1:t:100000007,0:t:1
+update word=3 rows=0:s:100000007 result=0 => rows=0:s:100000007
+update word=7 rows=1:s:100000007,1:s:ffffffff,0:t:100000007,1:t:1869f result=1869f => rows=1:s:100000007,1:s:ffffffff,0:t:1869f,1:t:1869f
+update word=1 rows=0:t:ffffffff result=1387 => rows=0:t:1387
+update word=2 rows=0:s:100000007,1:s:0 result=1869f => rows=0:s:100000007,1:s:0
+update word=7 rows=0:t:100000007,1:s:ffffffff result=0 => rows=0:t:0,1:s:ffffffff
+update word=4 rows=0:n:100000007,1:t:ffffffff result=1869f => rows=0:t:1869f,1:t:ffffffff
+update word=6 rows=1:s:1869f,0:t:1388 result=ffffffff => rows=1:s:1869f,0:t:1388
+update word=0 rows=0:s:1869f,1:s:1388 result=ffffffff => rows=0:s:ffffffff,1:s:1388
+update word=5 rows=1:t:100000007,0:n:1,1:t:100000007,1:t:0,1:t:100000007 result=1388 => rows=1:t:100000007,0:s:1388,1:t:100000007,1:t:0,1:t:100000007
+update word=3 rows=0:t:100000007,1:s:1388,1:t:1388 result=ffffffff => rows=0:t:ffffffff,1:s:1388,1:t:1388
+update word=7 rows=1:s:1388,0:t:1869f,1:t:1388,1:s:1388,1:s:100000007 result=ffffffff => rows=1:s:1388,0:t:1869f,1:t:1388,1:s:1388,1:s:100000007
+update word=8 rows=0:n:1 result=1387 => rows=0:t:1387
+update word=1 rows=0:n:1869f,1:s:100000007 result=100000000 => rows=0:t:100000000,1:s:100000007
+update word=3 rows=0:s:1869f,1:s:ffffffff result=1869f => rows=0:s:1869f,1:s:ffffffff
+update word=8 rows=1:t:ffffffff,0:t:1388,1:s:ffffffff result=0 => rows=1:t:ffffffff,0:t:0,1:s:ffffffff
+update word=0 rows=0:s:1869f result=1869f => rows=0:s:1869f
+update word=8 rows=1:s:100000007,1:t:1,1:s:ffffffff,0:t:0,1:s:1388 result=1389 => rows=1:s:100000007,1:t:1,1:s:ffffffff,0:t:0,1:s:1388
+update word=5 rows=0:n:1388,1:s:ffffffff result=100000000 => rows=0:s:100000000,1:s:ffffffff
+update word=5 rows=0:s:1388,1:t:0,1:s:100000000,1:s:ffffffff result=0 => rows=0:s:1388,1:t:0,1:s:100000000,1:s:ffffffff
+update word=2 rows=1:t:0,1:t:0,1:s:0,0:s:0 result=1 => rows=1:t:0,1:t:0,1:s:0,0:s:1
+update word=3 rows=0:n:1388 result=1 => rows=0:s:1
+update word=1 rows=1:s:1,1:t:1869f,0:t:1388,1:t:100000000,1:s:1388 result=100000000 => rows=1:s:1,1:t:1869f,0:t:1388,1:t:100000000,1:s:1388
+update word=8 rows=0:t:1 result=0 => rows=0:t:0
+update word=8 rows=0:s:0 result=100000000 => rows=0:s:100000000
+update word=3 rows=1:t:100000000,1:s:1388,1:t:0,1:t:ffffffff,0:n:1388 result=1388 => rows=1:t:100000000,1:s:1388,1:t:0,1:t:ffffffff,0:s:1388
+update word=8 rows=0:t:0,1:t:0,1:t:0,1:t:100000007 result=1388 => rows=0:t:0,1:t:0,1:t:0,1:t:100000007
+update word=0 rows=1:s:1388,1:s:100000007,0:t:1388,1:s:100000000,1:t:100000007 result=1389 => rows=1:s:1388,1:s:100000007,0:t:1388,1:s:100000000,1:t:100000007
+update word=0 rows=0:t:ffffffff,1:t:100000007,1:t:1388 result=1869f => rows=0:t:1869f,1:t:100000007,1:t:1388
+update word=3 rows=0:n:100000000 result=0 => rows=0:s:0
+update word=0 rows=1:s:ffffffff,0:t:100000000,1:t:1869f result=1869f => rows=1:s:ffffffff,0:t:1869f,1:t:1869f
+update word=1 rows=1:t:1869f,0:t:ffffffff,1:s:1,1:s:1 result=0 => rows=1:t:1869f,0:t:0,1:s:1,1:s:1
+update word=7 rows=0:s:1,1:t:0 result=1388 => rows=0:s:1388,1:t:0
+update word=0 rows=1:s:1869f,0:s:1388,1:s:100000007,1:t:100000007,1:s:1388 result=1388 => rows=1:s:1869f,0:s:1388,1:s:100000007,1:t:100000007,1:s:1388
+update word=5 rows=0:n:1,1:s:ffffffff,1:t:100000000 result=1387 => rows=0:s:1387,1:s:ffffffff,1:t:100000000
+update word=1 rows=1:s:1,1:s:1388,0:t:1869f result=100000007 => rows=1:s:1,1:s:1388,0:t:1869f
+update word=6 rows=1:s:1388,0:n:ffffffff result=1388 => rows=1:s:1388,0:s:1388
+update word=6 rows=0:t:100000007,1:t:1,1:t:1388,1:t:ffffffff result=1 => rows=0:t:1,1:t:1,1:t:1388,1:t:ffffffff
+update word=5 rows=1:t:100000007,1:t:1869f,1:t:1388,0:t:1869f result=1387 => rows=1:t:100000007,1:t:1869f,1:t:1388,0:t:1387
+update word=2 rows=0:t:1,1:s:1 result=1869f => rows=0:t:1,1:s:1
+update word=6 rows=0:s:1869f result=1 => rows=0:s:1869f
+update word=7 rows=1:t:1388,0:t:ffffffff,1:s:1 result=100000007 => rows=1:t:1388,0:t:ffffffff,1:s:1
+update word=5 rows=1:t:100000000,0:n:1388 result=1388 => rows=1:t:100000000,0:s:1388
+update word=5 rows=0:n:ffffffff,1:t:1388,1:s:ffffffff result=1869f => rows=0:s:1869f,1:t:1388,1:s:ffffffff
+update word=4 rows=0:t:1388,1:s:100000000,1:s:1388,1:s:100000000 result=1388 => rows=0:t:1388,1:s:100000000,1:s:1388,1:s:100000000
+update word=7 rows=0:s:1388,1:s:1,1:t:100000000 result=1388 => rows=0:s:1388,1:s:1,1:t:100000000
+update word=7 rows=0:s:100000000,1:t:1869f result=100000007 => rows=0:s:100000007,1:t:1869f
+update word=5 rows=1:s:1388,0:n:100000007 result=100000000 => rows=1:s:1388,0:s:100000000
+update word=8 rows=0:t:1,1:s:0 result=1389 => rows=0:t:1,1:s:0
+update word=6 rows=1:t:1,1:s:1,1:t:100000000,0:t:0 result=1388 => rows=1:t:1,1:s:1,1:t:100000000,0:t:0
+update word=6 rows=1:s:0,0:s:1,1:t:1388 result=1869f => rows=1:s:0,0:s:1869f,1:t:1388
+update word=4 rows=1:t:1388,0:n:1388 result=1869f => rows=1:t:1388,0:t:1869f
+update word=2 rows=0:s:0 result=ffffffff => rows=0:s:ffffffff
+update word=7 rows=0:t:ffffffff result=1388 => rows=0:t:1388
+update word=8 rows=1:s:ffffffff,0:s:1388,1:t:1869f result=1388 => rows=1:s:ffffffff,0:s:1388,1:t:1869f
+update word=2 rows=0:t:1869f result=1388 => rows=0:t:1388
+update word=8 rows=0:s:0,1:t:1388 result=100000007 => rows=0:s:100000007,1:t:1388
+update word=3 rows=0:s:1388,1:t:1388 result=1869f => rows=0:s:1869f,1:t:1388
+update word=5 rows=0:s:1388 result=1 => rows=0:s:1388
+update word=2 rows=1:t:1388,1:t:0,0:s:0 result=1388 => rows=1:t:1388,1:t:0,0:s:1388
+update word=6 rows=0:s:1388,1:t:1869f,1:s:1388 result=1387 => rows=0:s:1388,1:t:1869f,1:s:1388
+update word=0 rows=1:t:1388,1:t:0,1:s:1869f,1:t:1388,0:t:ffffffff result=1389 => rows=1:t:1388,1:t:0,1:s:1869f,1:t:1388,0:t:1389
+update word=3 rows=0:s:1388 result=100000000 => rows=0:s:100000000
+update word=4 rows=1:s:100000000,1:t:1388,0:s:ffffffff result=100000000 => rows=1:s:100000000,1:t:1388,0:s:100000000
+update word=6 rows=0:n:1388,1:s:100000007 result=0 => rows=0:s:0,1:s:100000007
+update word=2 rows=1:s:1,1:s:1388,0:t:1388 result=0 => rows=1:s:1,1:s:1388,0:t:0
+update word=0 rows=0:s:1 result=1387 => rows=0:s:1387
+update word=0 rows=1:s:0,1:t:1388,0:s:100000000 result=1 => rows=1:s:0,1:t:1388,0:s:100000000
+update word=2 rows=0:t:ffffffff result=0 => rows=0:t:0
+update word=7 rows=1:s:ffffffff,0:t:ffffffff,1:s:1869f,1:t:100000007,1:t:1388 result=1389 => rows=1:s:ffffffff,0:t:1389,1:s:1869f,1:t:100000007,1:t:1388
+update word=1 rows=0:t:1,1:t:1388 result=0 => rows=0:t:0,1:t:1388
+update word=5 rows=1:s:100000000,1:t:100000007,0:t:100000007,1:t:1388,1:t:1388 result=100000007 => rows=1:s:100000000,1:t:100000007,0:t:100000007,1:t:1388,1:t:1388
+update word=5 rows=0:s:100000000 result=100000000 => rows=0:s:100000000
+update word=4 rows=0:n:100000007 result=1388 => rows=0:t:1388
+update word=7 rows=0:n:100000007,1:s:1,1:s:100000007,1:s:1388 result=1389 => rows=0:t:1389,1:s:1,1:s:100000007,1:s:1388
+update word=1 rows=0:s:1 result=100000000 => rows=0:s:100000000
+update word=0 rows=0:n:ffffffff,1:t:ffffffff,1:t:1869f,1:s:ffffffff,1:s:100000000 result=1869f => rows=0:t:1869f,1:t:ffffffff,1:t:1869f,1:s:ffffffff,1:s:100000000
+update word=8 rows=0:s:1388 result=100000000 => rows=0:s:100000000
+update word=4 rows=0:n:1869f,1:s:1388,1:t:0,1:s:ffffffff,1:t:1869f result=1388 => rows=0:t:1388,1:s:1388,1:t:0,1:s:ffffffff,1:t:1869f
+update word=2 rows=0:t:ffffffff,1:s:1388,1:t:1388 result=0 => rows=0:t:0,1:s:1388,1:t:1388
+update word=4 rows=1:t:1388,0:n:1869f,1:s:1869f result=100000007 => rows=1:t:1388,0:t:100000007,1:s:1869f
+update word=8 rows=0:n:1 result=ffffffff => rows=0:t:ffffffff
+update word=7 rows=1:s:1,0:t:100000007,1:s:1 result=1388 => rows=1:s:1,0:t:1388,1:s:1
+update word=8 rows=0:s:1,1:s:1388,1:s:ffffffff,1:t:1,1:s:100000000 result=1387 => rows=0:s:1387,1:s:1388,1:s:ffffffff,1:t:1,1:s:100000000
+update word=7 rows=1:s:100000000,0:s:0 result=1389 => rows=1:s:100000000,0:s:1389
+update word=0 rows=0:s:0,1:s:1869f,1:t:1869f result=1389 => rows=0:s:1389,1:s:1869f,1:t:1869f
+update word=2 rows=1:t:1,0:n:1 result=0 => rows=1:t:1,0:t:0
+update word=4 rows=1:t:1388,0:n:1388 result=100000000 => rows=1:t:1388,0:t:100000000
+update word=3 rows=0:t:1 result=1387 => rows=0:t:1
+update word=3 rows=1:s:ffffffff,0:s:100000000,1:t:1 result=0 => rows=1:s:ffffffff,0:s:100000000,1:t:1
+update word=8 rows=0:n:1869f,1:t:1869f result=ffffffff => rows=0:t:ffffffff,1:t:1869f
+update word=7 rows=1:t:0,0:t:100000000,1:s:0 result=ffffffff => rows=1:t:0,0:t:ffffffff,1:s:0
+update word=5 rows=0:n:1388,1:t:100000007,1:s:100000007,1:s:1388,1:s:0 result=1389 => rows=0:s:1389,1:t:100000007,1:s:100000007,1:s:1388,1:s:0
+update word=2 rows=1:t:ffffffff,0:s:ffffffff result=100000000 => rows=1:t:ffffffff,0:s:100000000
+update word=6 rows=0:s:1,1:s:1869f result=ffffffff => rows=0:s:ffffffff,1:s:1869f
+update word=6 rows=0:n:100000000 result=100000000 => rows=0:s:100000000
+update word=4 rows=1:s:1869f,1:s:1388,0:s:1388,1:s:ffffffff result=1389 => rows=1:s:1869f,1:s:1388,0:s:1389,1:s:ffffffff
+update word=3 rows=0:s:ffffffff result=1389 => rows=0:s:ffffffff
+update word=2 rows=0:t:1 result=100000007 => rows=0:t:1
+update word=4 rows=1:t:1,1:s:100000007,0:n:100000007,1:s:1869f,1:t:1 result=0 => rows=1:t:1,1:s:100000007,0:t:0,1:s:1869f,1:t:1
+update word=8 rows=1:s:100000000,0:s:1388,1:s:0,1:s:1388 result=100000007 => rows=1:s:100000000,0:s:100000007,1:s:0,1:s:1388
+update word=8 rows=1:s:100000007,1:t:0,0:s:100000000,1:t:100000000,1:t:1 result=1387 => rows=1:s:100000007,1:t:0,0:s:100000000,1:t:100000000,1:t:1
+update word=2 rows=0:n:ffffffff result=1388 => rows=0:t:1388
+update word=7 rows=1:t:1388,0:s:1388 result=1389 => rows=1:t:1388,0:s:1389
+update word=0 rows=1:s:1388,1:t:1388,1:s:100000007,0:n:100000000 result=ffffffff => rows=1:s:1388,1:t:1388,1:s:100000007,0:t:ffffffff
+update word=0 rows=0:t:ffffffff,1:t:0 result=1388 => rows=0:t:1388,1:t:0
+update word=2 rows=1:s:1,0:t:ffffffff result=1389 => rows=1:s:1,0:t:1389
+update word=6 rows=1:s:100000000,0:n:100000000,1:s:0,1:t:ffffffff result=1387 => rows=1:s:100000000,0:s:1387,1:s:0,1:t:ffffffff
+update word=1 rows=0:s:ffffffff,1:t:1869f,1:s:100000000,1:t:1388 result=0 => rows=0:s:ffffffff,1:t:1869f,1:s:100000000,1:t:1388
+update word=4 rows=1:s:1388,1:t:1,1:t:0,1:t:0,0:n:1388 result=1387 => rows=1:s:1388,1:t:1,1:t:0,1:t:0,0:t:1387
+update word=1 rows=1:t:0,0:t:1869f,1:s:1 result=1 => rows=1:t:0,0:t:1,1:s:1
+update word=0 rows=1:s:0,1:s:1869f,1:s:ffffffff,0:n:1388,1:s:ffffffff result=1387 => rows=1:s:0,1:s:1869f,1:s:ffffffff,0:t:1387,1:s:ffffffff
+update word=7 rows=1:t:1869f,0:s:ffffffff,1:t:100000007,1:s:ffffffff result=1387 => rows=1:t:1869f,0:s:ffffffff,1:t:100000007,1:s:ffffffff
+update word=2 rows=0:n:100000000,1:s:1388,1:t:1869f,1:s:100000007,1:t:1 result=1387 => rows=0:t:1387,1:s:1388,1:t:1869f,1:s:100000007,1:t:1
+update word=5 rows=1:t:100000007,1:t:0,1:s:100000000,1:s:1388,0:s:1388 result=100000000 => rows=1:t:100000007,1:t:0,1:s:100000000,1:s:1388,0:s:100000000
+update word=2 rows=0:n:ffffffff,1:s:0 result=1869f => rows=0:t:1869f,1:s:0
+update word=0 rows=0:s:ffffffff,1:t:1388,1:t:1869f result=100000007 => rows=0:s:100000007,1:t:1388,1:t:1869f
+update word=5 rows=0:s:1869f result=100000007 => rows=0:s:100000007
+update word=6 rows=1:s:1388,1:s:100000000,0:t:100000000,1:s:0 result=1869f => rows=1:s:1388,1:s:100000000,0:t:1869f,1:s:0
+update word=1 rows=0:s:1388 result=1 => rows=0:s:1388
+update word=0 rows=1:s:1388,1:t:1388,1:s:1,1:t:1,0:s:100000000 result=100000000 => rows=1:s:1388,1:t:1388,1:s:1,1:t:1,0:s:100000000
+update word=0 rows=1:t:100000000,0:t:1869f,1:t:0,1:t:100000007,1:t:ffffffff result=ffffffff => rows=1:t:100000000,0:t:1869f,1:t:0,1:t:100000007,1:t:ffffffff
+update word=8 rows=0:s:100000007 result=ffffffff => rows=0:s:100000007
+update word=3 rows=1:s:1388,1:s:100000007,1:s:1388,0:s:100000007,1:t:ffffffff result=100000000 => rows=1:s:1388,1:s:100000007,1:s:1388,0:s:100000007,1:t:ffffffff
+update word=7 rows=0:t:0 result=100000007 => rows=0:t:0
+update word=1 rows=0:n:1869f,1:t:1,1:s:100000000 result=100000007 => rows=0:t:100000007,1:t:1,1:s:100000000
+update word=1 rows=0:s:1388 result=1388 => rows=0:s:1388
+update word=7 rows=1:t:0,0:n:1388 result=1 => rows=1:t:0,0:t:1
+update word=3 rows=1:s:0,1:s:ffffffff,1:s:ffffffff,0:n:1869f,1:t:1388 result=0 => rows=1:s:0,1:s:ffffffff,1:s:ffffffff,0:s:0,1:t:1388
+update word=6 rows=1:s:ffffffff,1:t:0,0:t:0,1:s:ffffffff,1:s:1 result=1388 => rows=1:s:ffffffff,1:t:0,0:t:0,1:s:ffffffff,1:s:1
+update word=0 rows=1:s:1,1:t:1869f,1:s:100000000,1:t:1869f,0:s:0 result=1388 => rows=1:s:1,1:t:1869f,1:s:100000000,1:t:1869f,0:s:1388
+update word=6 rows=1:t:ffffffff,0:n:0,1:t:100000007,1:t:1388,1:t:0 result=1389 => rows=1:t:ffffffff,0:s:1389,1:t:100000007,1:t:1388,1:t:0
+update word=0 rows=1:t:1388,0:s:0,1:t:100000007,1:t:1388,1:s:0 result=1387 => rows=1:t:1388,0:s:1387,1:t:100000007,1:t:1388,1:s:0
+update word=7 rows=0:t:1,1:s:100000000 result=100000000 => rows=0:t:1,1:s:100000000
+update word=5 rows=1:s:100000007,1:t:1,0:t:1 result=1389 => rows=1:s:100000007,1:t:1,0:t:1
+update word=6 rows=1:s:ffffffff,0:s:1388 result=1389 => rows=1:s:ffffffff,0:s:1389
+update word=7 rows=0:s:1388 result=1388 => rows=0:s:1388
+update word=6 rows=1:s:ffffffff,1:s:1,1:t:1,1:s:ffffffff,0:n:100000000 result=1389 => rows=1:s:ffffffff,1:s:1,1:t:1,1:s:ffffffff,0:s:1389
+update word=3 rows=0:n:0,1:t:1869f result=1869f => rows=0:s:1869f,1:t:1869f
+update word=7 rows=0:n:1869f,1:t:1869f,1:t:0,1:s:100000007 result=1388 => rows=0:t:1388,1:t:1869f,1:t:0,1:s:100000007
+update word=7 rows=0:s:1388,1:t:0,1:t:100000007,1:t:100000000 result=1389 => rows=0:s:1389,1:t:0,1:t:100000007,1:t:100000000
+update word=3 rows=0:t:ffffffff,1:s:1388 result=0 => rows=0:t:0,1:s:1388
+update word=1 rows=1:s:1869f,1:s:0,0:s:1388,1:s:1388 result=1 => rows=1:s:1869f,1:s:0,0:s:1388,1:s:1388
+update word=4 rows=0:s:1388,1:t:0 result=1388 => rows=0:s:1388,1:t:0
+update word=0 rows=0:n:1 result=1388 => rows=0:t:1388
+update word=3 rows=1:s:0,1:t:1388,0:t:1388,1:s:1869f,1:s:1869f result=100000000 => rows=1:s:0,1:t:1388,0:t:1388,1:s:1869f,1:s:1869f
+update word=3 rows=1:s:1,1:s:100000000,1:s:1,0:n:1869f result=1388 => rows=1:s:1,1:s:100000000,1:s:1,0:s:1388
+update word=7 rows=1:t:100000007,0:t:100000007 result=100000000 => rows=1:t:100000007,0:t:100000000
+update word=1 rows=1:t:ffffffff,1:s:1,0:t:1869f result=ffffffff => rows=1:t:ffffffff,1:s:1,0:t:1869f
+update word=6 rows=0:s:100000000 result=1388 => rows=0:s:100000000
+update word=1 rows=0:t:1869f,1:t:1,1:s:100000007,1:t:1388,1:t:100000007 result=ffffffff => rows=0:t:1869f,1:t:1,1:s:100000007,1:t:1388,1:t:100000007
+update word=2 rows=0:t:1388 result=100000000 => rows=0:t:1388
+update word=5 rows=0:s:1,1:s:ffffffff result=1389 => rows=0:s:1389,1:s:ffffffff
+update word=3 rows=0:s:0,1:s:1869f,1:t:1,1:t:1869f,1:t:1 result=100000000 => rows=0:s:100000000,1:s:1869f,1:t:1,1:t:1869f,1:t:1
+update word=1 rows=0:s:100000007,1:t:1388 result=1387 => rows=0:s:100000007,1:t:1388
+update word=1 rows=1:t:0,1:t:100000000,1:t:1869f,1:s:100000007,0:t:1388 result=1387 => rows=1:t:0,1:t:100000000,1:t:1869f,1:s:100000007,0:t:1387
+update word=8 rows=1:s:1,0:n:0,1:t:ffffffff,1:s:100000000 result=1 => rows=1:s:1,0:t:1,1:t:ffffffff,1:s:100000000
+update word=3 rows=1:t:1388,1:t:ffffffff,0:t:1869f result=1869f => rows=1:t:1388,1:t:ffffffff,0:t:1869f
+update word=1 rows=0:s:0 result=0 => rows=0:s:0
+update word=0 rows=0:s:1869f result=100000007 => rows=0:s:100000007
+update word=0 rows=0:s:ffffffff,1:t:0 result=100000007 => rows=0:s:100000007,1:t:0
+update word=0 rows=1:s:1869f,1:s:1388,1:t:1388,0:s:0 result=100000000 => rows=1:s:1869f,1:s:1388,1:t:1388,0:s:100000000
+update word=2 rows=1:t:1388,1:s:ffffffff,0:t:0,1:t:ffffffff,1:s:1388 result=100000000 => rows=1:t:1388,1:s:ffffffff,0:t:0,1:t:ffffffff,1:s:1388
+update word=3 rows=0:s:0 result=0 => rows=0:s:0
+update word=2 rows=1:s:ffffffff,0:n:1869f result=1869f => rows=1:s:ffffffff,0:t:1869f
+update word=6 rows=1:s:1869f,0:n:1388,1:t:ffffffff result=1 => rows=1:s:1869f,0:s:1,1:t:ffffffff
+update word=0 rows=0:s:1,1:s:ffffffff result=100000007 => rows=0:s:100000007,1:s:ffffffff
+update word=5 rows=1:t:1869f,0:n:100000007 result=1389 => rows=1:t:1869f,0:s:1389
+update word=4 rows=1:t:1869f,1:t:1388,1:s:ffffffff,0:t:1388,1:s:1388 result=1388 => rows=1:t:1869f,1:t:1388,1:s:ffffffff,0:t:1388,1:s:1388
+update word=1 rows=1:s:100000000,0:n:100000007,1:t:100000000,1:t:0,1:t:1 result=100000007 => rows=1:s:100000000,0:t:100000007,1:t:100000000,1:t:0,1:t:1
+update word=3 rows=0:s:1 result=1 => rows=0:s:1
+update word=7 rows=0:n:1388,1:s:1388,1:t:1869f result=1388 => rows=0:t:1388,1:s:1388,1:t:1869f
+update word=7 rows=1:t:1869f,0:s:1,1:s:100000000 result=1388 => rows=1:t:1869f,0:s:1388,1:s:100000000
+update word=5 rows=1:s:ffffffff,1:s:1388,1:s:1869f,1:t:1388,0:n:1388 result=100000000 => rows=1:s:ffffffff,1:s:1388,1:s:1869f,1:t:1388,0:s:100000000
+update word=1 rows=1:t:1388,1:s:1,0:s:0,1:t:100000007 result=100000000 => rows=1:t:1388,1:s:1,0:s:100000000,1:t:100000007
+update word=0 rows=0:n:1,1:t:100000007,1:t:0,1:t:100000007 result=1387 => rows=0:t:1387,1:t:100000007,1:t:0,1:t:100000007
+update word=2 rows=0:t:ffffffff,1:s:1 result=1388 => rows=0:t:1388,1:s:1
+update word=8 rows=1:t:1388,1:t:100000007,0:t:1869f,1:t:1388 result=0 => rows=1:t:1388,1:t:100000007,0:t:0,1:t:1388
+update word=8 rows=1:s:1,1:t:1388,1:s:1388,0:t:1869f,1:s:100000007 result=1388 => rows=1:s:1,1:t:1388,1:s:1388,0:t:1388,1:s:100000007
+update word=8 rows=0:s:100000000 result=1387 => rows=0:s:100000000
+update word=7 rows=0:n:100000007,1:t:ffffffff result=0 => rows=0:t:0,1:t:ffffffff
+update word=5 rows=1:t:0,0:t:ffffffff result=100000000 => rows=1:t:0,0:t:ffffffff
+update word=2 rows=1:s:ffffffff,1:s:100000007,0:s:1 result=100000000 => rows=1:s:ffffffff,1:s:100000007,0:s:100000000
+update word=6 rows=0:n:100000000,1:t:0,1:t:100000007,1:t:1869f result=1869f => rows=0:s:1869f,1:t:0,1:t:100000007,1:t:1869f
+update word=5 rows=1:t:1388,1:t:ffffffff,0:s:1388,1:t:100000007 result=100000007 => rows=1:t:1388,1:t:ffffffff,0:s:100000007,1:t:100000007
+update word=1 rows=1:s:100000000,0:n:0,1:s:1869f,1:t:1 result=1869f => rows=1:s:100000000,0:t:1869f,1:s:1869f,1:t:1
+update word=7 rows=1:t:100000000,0:t:1388,1:t:1388 result=1388 => rows=1:t:100000000,0:t:1388,1:t:1388
+update word=2 rows=1:s:1388,0:n:ffffffff,1:t:1388,1:s:100000007 result=1388 => rows=1:s:1388,0:t:1388,1:t:1388,1:s:100000007
+update word=0 rows=1:s:1,0:t:1869f,1:s:1 result=1387 => rows=1:s:1,0:t:1387,1:s:1
+update word=7 rows=0:t:100000000 result=100000000 => rows=0:t:100000000
+update word=5 rows=1:t:0,0:n:100000000,1:t:100000000 result=100000000 => rows=1:t:0,0:s:100000000,1:t:100000000
+update word=8 rows=1:t:1,1:t:1388,0:t:1869f result=0 => rows=1:t:1,1:t:1388,0:t:0
+update word=6 rows=1:t:1,0:s:1,1:s:1388 result=1 => rows=1:t:1,0:s:1,1:s:1388
+update word=1 rows=0:n:0,1:t:1869f,1:t:1388,1:s:1388 result=100000007 => rows=0:t:100000007,1:t:1869f,1:t:1388,1:s:1388
+update word=5 rows=0:t:1388 result=1 => rows=0:t:1
+update word=4 rows=1:t:100000000,0:n:1869f,1:s:100000007 result=1387 => rows=1:t:100000000,0:t:1387,1:s:100000007
+update word=0 rows=1:t:1869f,1:s:1869f,0:n:1388 result=100000000 => rows=1:t:1869f,1:s:1869f,0:t:100000000
+update word=0 rows=1:t:1388,1:t:1869f,1:t:100000007,0:n:0 result=1869f => rows=1:t:1388,1:t:1869f,1:t:100000007,0:t:1869f
+update word=5 rows=0:t:100000000,1:s:1 result=1869f => rows=0:t:1869f,1:s:1
+update word=0 rows=0:s:100000007 result=0 => rows=0:s:100000007
+update word=5 rows=1:s:ffffffff,0:s:1869f result=0 => rows=1:s:ffffffff,0:s:1869f
+update word=8 rows=0:n:1388 result=1387 => rows=0:t:1387
+update word=2 rows=1:s:100000000,1:t:100000007,0:s:1869f,1:t:100000007 result=0 => rows=1:s:100000000,1:t:100000007,0:s:1869f,1:t:100000007
+update word=6 rows=0:s:1388,1:t:ffffffff result=1 => rows=0:s:1388,1:t:ffffffff
+update word=4 rows=0:n:100000000,1:t:1388,1:s:100000000,1:s:1 result=ffffffff => rows=0:t:ffffffff,1:t:1388,1:s:100000000,1:s:1
+update word=5 rows=0:n:1869f,1:t:100000007,1:t:1,1:t:ffffffff result=1388 => rows=0:s:1388,1:t:100000007,1:t:1,1:t:ffffffff
+update word=7 rows=0:s:100000007 result=1388 => rows=0:s:100000007
+update word=1 rows=1:s:1388,1:s:1388,1:t:1388,1:t:1388,0:t:1388 result=1388 => rows=1:s:1388,1:s:1388,1:t:1388,1:t:1388,0:t:1388
+update word=0 rows=1:t:100000007,0:t:100000000 result=1388 => rows=1:t:100000007,0:t:1388
+update word=1 rows=0:n:100000000,1:t:1388 result=1 => rows=0:t:1,1:t:1388
+update word=3 rows=0:s:1388 result=0 => rows=0:s:1388
+update word=1 rows=0:n:ffffffff result=1387 => rows=0:t:1387
+update word=6 rows=1:s:1869f,0:n:0,1:s:100000007 result=100000000 => rows=1:s:1869f,0:s:100000000,1:s:100000007
+update word=2 rows=1:t:1388,1:t:1388,1:t:100000007,1:s:ffffffff,0:n:100000007 result=1388 => rows=1:t:1388,1:t:1388,1:t:100000007,1:s:ffffffff,0:t:1388
+update word=3 rows=1:s:100000000,1:t:1388,1:t:1388,0:s:ffffffff result=1 => rows=1:s:100000000,1:t:1388,1:t:1388,0:s:ffffffff
+update word=0 rows=0:t:1869f result=100000000 => rows=0:t:1869f
+update word=4 rows=1:t:100000000,0:s:100000000,1:s:100000007 result=1389 => rows=1:t:100000000,0:s:100000000,1:s:100000007
+update word=1 rows=0:s:1,1:s:1 result=100000007 => rows=0:s:100000007,1:s:1
+update word=8 rows=1:t:1869f,1:t:100000007,0:s:100000007,1:t:1 result=1388 => rows=1:t:1869f,1:t:100000007,0:s:100000007,1:t:1
+update word=3 rows=0:t:100000007,1:s:1 result=1 => rows=0:t:1,1:s:1
+update word=2 rows=1:t:1,0:s:1388,1:t:1388,1:t:100000007 result=ffffffff => rows=1:t:1,0:s:ffffffff,1:t:1388,1:t:100000007
+update word=2 rows=0:n:1,1:t:ffffffff result=1869f => rows=0:t:1869f,1:t:ffffffff
+update word=3 rows=1:s:1388,1:t:ffffffff,1:t:1388,0:n:1869f,1:s:1869f result=1387 => rows=1:s:1388,1:t:ffffffff,1:t:1388,0:s:1387,1:s:1869f
+update word=7 rows=1:t:1388,1:t:1388,1:t:1869f,0:s:1388,1:t:0 result=ffffffff => rows=1:t:1388,1:t:1388,1:t:1869f,0:s:ffffffff,1:t:0
+update word=6 rows=0:n:1388 result=0 => rows=0:s:0
+update word=7 rows=1:s:100000000,0:s:1,1:s:100000007 result=1388 => rows=1:s:100000000,0:s:1388,1:s:100000007
+update word=4 rows=0:n:1388,1:s:0,1:s:1869f result=1388 => rows=0:t:1388,1:s:0,1:s:1869f
+update word=7 rows=0:n:1869f,1:s:100000000 result=1388 => rows=0:t:1388,1:s:100000000
+update word=4 rows=1:s:100000000,0:n:100000007,1:t:1388,1:s:1388 result=100000007 => rows=1:s:100000000,0:t:100000007,1:t:1388,1:s:1388
+update word=1 rows=1:t:0,1:s:1388,0:s:1388 result=ffffffff => rows=1:t:0,1:s:1388,0:s:ffffffff
+update word=2 rows=1:t:100000007,0:t:100000007 result=1387 => rows=1:t:100000007,0:t:1387
+update word=5 rows=0:n:1 result=1 => rows=0:s:1
+update word=6 rows=0:n:0,1:t:0,1:s:100000000,1:t:1388 result=1 => rows=0:s:1,1:t:0,1:s:100000000,1:t:1388
+update word=1 rows=1:s:0,1:t:ffffffff,1:s:0,1:s:100000007,0:n:1869f result=1389 => rows=1:s:0,1:t:ffffffff,1:s:0,1:s:100000007,0:t:1389
+update word=3 rows=0:s:0,1:s:1388 result=ffffffff => rows=0:s:ffffffff,1:s:1388
+update word=2 rows=0:t:0 result=1869f => rows=0:t:0
+update word=2 rows=0:t:100000000 result=ffffffff => rows=0:t:ffffffff
+update word=1 rows=1:t:ffffffff,0:t:ffffffff result=1 => rows=1:t:ffffffff,0:t:1
+update word=0 rows=0:n:100000007 result=0 => rows=0:t:0
+update word=3 rows=1:t:1388,0:s:1 result=ffffffff => rows=1:t:1388,0:s:ffffffff
+update word=8 rows=1:s:100000007,1:s:1388,1:t:1388,1:s:1,0:t:0 result=1387 => rows=1:s:100000007,1:s:1388,1:t:1388,1:s:1,0:t:0
+update word=0 rows=0:n:ffffffff result=100000000 => rows=0:t:100000000
+update word=3 rows=0:s:ffffffff result=0 => rows=0:s:ffffffff
+update word=2 rows=1:s:100000007,1:s:1869f,0:s:0,1:t:1388 result=1 => rows=1:s:100000007,1:s:1869f,0:s:1,1:t:1388
+update word=0 rows=0:n:1 result=100000007 => rows=0:t:100000007
+update word=4 rows=1:t:0,0:t:ffffffff,1:t:1869f,1:s:1388 result=1388 => rows=1:t:0,0:t:1388,1:t:1869f,1:s:1388
+update word=5 rows=1:t:100000007,0:n:ffffffff result=1388 => rows=1:t:100000007,0:s:1388
+update word=0 rows=1:t:100000000,0:n:1388,1:t:ffffffff result=100000007 => rows=1:t:100000000,0:t:100000007,1:t:ffffffff
+update word=5 rows=1:s:1388,0:n:1,1:t:1388 result=1387 => rows=1:s:1388,0:s:1387,1:t:1388
+update word=6 rows=0:t:1869f result=100000007 => rows=0:t:1869f
+update word=4 rows=1:s:0,0:t:1388,1:t:1869f,1:s:100000007,1:t:1388 result=1 => rows=1:s:0,0:t:1,1:t:1869f,1:s:100000007,1:t:1388
+update word=8 rows=1:t:0,1:s:0,0:s:100000007 result=1388 => rows=1:t:0,1:s:0,0:s:100000007
+update word=2 rows=0:n:100000000 result=1869f => rows=0:t:1869f
+update word=0 rows=1:s:ffffffff,0:s:0 result=100000007 => rows=1:s:ffffffff,0:s:100000007
+update word=5 rows=1:t:1388,1:s:100000007,1:s:1,0:s:1388,1:s:1388 result=100000000 => rows=1:t:1388,1:s:100000007,1:s:1,0:s:100000000,1:s:1388
+update word=3 rows=1:t:1,1:s:1388,0:t:1869f result=1 => rows=1:t:1,1:s:1388,0:t:1
+update word=3 rows=0:s:1869f,1:t:1 result=1869f => rows=0:s:1869f,1:t:1
+update word=1 rows=1:s:1869f,1:t:1388,0:n:ffffffff,1:t:0,1:t:1869f result=1869f => rows=1:s:1869f,1:t:1388,0:t:1869f,1:t:0,1:t:1869f
+update word=0 rows=0:t:ffffffff result=1388 => rows=0:t:1388
+update word=5 rows=0:t:1869f,1:s:1388,1:s:1388,1:s:1 result=100000000 => rows=0:t:1869f,1:s:1388,1:s:1388,1:s:1
+update word=3 rows=1:s:0,0:n:0 result=1389 => rows=1:s:0,0:s:1389
+update word=5 rows=0:t:ffffffff result=0 => rows=0:t:0
+update word=7 rows=1:s:ffffffff,0:n:1388 result=1869f => rows=1:s:ffffffff,0:t:1869f
+update word=8 rows=0:s:ffffffff result=0 => rows=0:s:ffffffff
+update word=4 rows=0:n:0 result=100000007 => rows=0:t:100000007
+update word=7 rows=0:s:0,1:s:1388,1:t:1869f result=1388 => rows=0:s:1388,1:s:1388,1:t:1869f
+update word=0 rows=1:s:1,0:n:1388,1:t:1869f,1:t:100000000,1:t:100000007 result=1388 => rows=1:s:1,0:t:1388,1:t:1869f,1:t:100000000,1:t:100000007
+update word=8 rows=1:t:1,0:s:100000007 result=100000007 => rows=1:t:1,0:s:100000007
+update word=1 rows=1:s:100000007,1:t:100000000,1:t:1,1:t:1869f,0:n:0 result=1 => rows=1:s:100000007,1:t:100000000,1:t:1,1:t:1869f,0:t:1
+update word=6 rows=0:n:100000000,1:t:ffffffff,1:s:100000000 result=1 => rows=0:s:1,1:t:ffffffff,1:s:100000000
+update word=1 rows=0:t:0,1:s:1388 result=1388 => rows=0:t:0,1:s:1388
+update word=6 rows=1:t:1,0:s:1869f,1:s:1869f result=ffffffff => rows=1:t:1,0:s:ffffffff,1:s:1869f
+update word=1 rows=1:t:ffffffff,1:s:1388,1:t:1869f,1:t:1,0:n:1388 result=100000000 => rows=1:t:ffffffff,1:s:1388,1:t:1869f,1:t:1,0:t:100000000
+update word=7 rows=1:s:100000007,1:s:1388,0:t:1388,1:s:0 result=1387 => rows=1:s:100000007,1:s:1388,0:t:1387,1:s:0
+update word=6 rows=1:s:ffffffff,0:s:1,1:t:100000007 result=0 => rows=1:s:ffffffff,0:s:1,1:t:100000007
+update word=5 rows=0:t:1388 result=ffffffff => rows=0:t:1388
+update word=1 rows=0:n:100000007,1:s:1388 result=1387 => rows=0:t:1387,1:s:1388
+update word=1 rows=0:s:0,1:t:1,1:t:1388,1:s:1869f result=1388 => rows=0:s:1388,1:t:1,1:t:1388,1:s:1869f
+update word=3 rows=1:s:1869f,1:t:1869f,0:t:1 result=1387 => rows=1:s:1869f,1:t:1869f,0:t:1
+update word=7 rows=1:s:1869f,0:s:1388,1:s:1388 result=100000007 => rows=1:s:1869f,0:s:100000007,1:s:1388
+update word=2 rows=1:t:0,0:s:ffffffff,1:s:1388,1:s:1388 result=1388 => rows=1:t:0,0:s:ffffffff,1:s:1388,1:s:1388
+update word=2 rows=0:s:1 result=ffffffff => rows=0:s:ffffffff
+update word=4 rows=0:t:1869f result=ffffffff => rows=0:t:1869f
+update word=0 rows=0:n:1869f,1:s:0,1:s:0,1:s:ffffffff result=1869f => rows=0:t:1869f,1:s:0,1:s:0,1:s:ffffffff
+update word=1 rows=0:t:100000007 result=100000007 => rows=0:t:100000007
+update word=8 rows=0:s:0,1:s:ffffffff result=100000007 => rows=0:s:100000007,1:s:ffffffff
+update word=2 rows=0:s:1,1:t:100000007,1:s:100000007,1:t:1869f result=ffffffff => rows=0:s:ffffffff,1:t:100000007,1:s:100000007,1:t:1869f
+update word=4 rows=0:t:1869f,1:s:ffffffff,1:t:100000007 result=1389 => rows=0:t:1389,1:s:ffffffff,1:t:100000007
+update word=7 rows=1:t:ffffffff,0:t:ffffffff,1:t:100000007 result=1388 => rows=1:t:ffffffff,0:t:1388,1:t:100000007
+update word=1 rows=1:s:ffffffff,1:t:1,0:t:1,1:s:1,1:t:ffffffff result=100000000 => rows=1:s:ffffffff,1:t:1,0:t:1,1:s:1,1:t:ffffffff
+update word=0 rows=0:n:100000000,1:t:100000000,1:t:1388,1:t:1388 result=ffffffff => rows=0:t:ffffffff,1:t:100000000,1:t:1388,1:t:1388
+update word=1 rows=1:s:1,1:t:0,1:s:1869f,0:s:1 result=ffffffff => rows=1:s:1,1:t:0,1:s:1869f,0:s:ffffffff
+update word=3 rows=0:s:1388 result=1387 => rows=0:s:1388
+update word=3 rows=0:t:ffffffff,1:t:100000007,1:s:0,1:s:1388 result=1388 => rows=0:t:1388,1:t:100000007,1:s:0,1:s:1388
+update word=6 rows=0:s:100000000,1:t:1,1:s:1869f,1:t:ffffffff,1:t:1869f result=1 => rows=0:s:100000000,1:t:1,1:s:1869f,1:t:ffffffff,1:t:1869f
+update word=3 rows=0:t:100000000 result=0 => rows=0:t:0
+threshold credits=1700 thresholds=150,200,400,550,1100,1150,1250,1550,1650,1700,2050,2550 => 350
+threshold credits=1250 thresholds=150,250,450,900,1050,1100,1250,1450,2100,2150,2650,2850 => 200
+threshold credits=1050 thresholds=400,500,650,700,1050,1100,1300,1400,1900,2050,2400,2750 => 50
+threshold credits=99 thresholds=300,350,400,550,600,950,1800,1900,2050,2100,2150,2350 => 201
+threshold credits=2850 thresholds=700,800,950,1050,1300,1600,1700,1900,1950,2100,2400,2950 => 100
+threshold credits=101 thresholds=100,200,250,500,600,650,750,1600,2000,2250,2300,2550 => 99
+threshold credits=100 thresholds=400,800,850,950,1250,1350,1450,1750,2050,2350,2800,2850 => 300
+threshold credits=5000 thresholds=750,900,1150,1250,1550,1650,2300,2450,2500,2550,2750,2950 => -1
+threshold credits=101 thresholds=300,500,800,900,1300,1650,1900,1950,2000,2200,2400,2750 => 199
+threshold credits=100 thresholds=100,150,550,800,1100,1300,1750,2100,2250,2350,2400,2450 => 50
+threshold credits=2850 thresholds=450,1150,1200,1400,1650,1950,2000,2150,2650,2750,2800,2850 => -1
+threshold credits=350 thresholds=200,350,400,450,500,750,900,1250,2100,2300,2700,2750 => 50
+threshold credits=0 thresholds=350,400,450,500,550,650,800,1400,1550,1650,2850,2900 => 350
+threshold credits=100 thresholds=150,500,650,700,800,1150,1200,1750,2150,2400,2500,2800 => 50
+threshold credits=550 thresholds=200,350,550,650,850,950,1250,2100,2200,2250,2300,2350 => 100
+threshold credits=2850 thresholds=250,350,650,700,1100,1450,1550,1800,2150,2300,2550,2800 => -1
+threshold credits=0 thresholds=450,550,700,1200,1300,1450,1550,1700,1800,2000,2250,2950 => 450
+threshold credits=101 thresholds=200,800,1000,1350,1450,1600,1650,1750,1900,2200,2700,2750 => 99
+threshold credits=1100 thresholds=100,700,900,1050,1100,1250,1400,1450,1700,2050,2150,2250 => 150
+threshold credits=200 thresholds=200,550,650,700,750,800,1100,1500,1550,1850,2000,2300 => 350
+threshold credits=101 thresholds=450,600,800,1100,1250,1350,2000,2050,2200,2250,2500,2700 => 349
+threshold credits=2650 thresholds=300,800,900,1200,1300,1350,1450,1950,2350,2400,2650,2900 => 250
+threshold credits=2550 thresholds=200,300,450,1050,1500,1650,1900,2050,2300,2500,2550,2650 => 100
+threshold credits=2850 thresholds=200,300,550,600,700,900,1000,1600,1800,2500,2600,2800 => -1
+threshold credits=99 thresholds=250,1150,1200,1350,1400,1550,1950,2600,2700,2750,2800,2850 => 151
+threshold credits=400 thresholds=400,450,500,900,1500,1700,1950,2000,2350,2550,2600,2850 => 50
+threshold credits=1700 thresholds=100,200,600,700,900,1050,1550,1650,1700,1850,1900,2250 => 150
+threshold credits=1550 thresholds=150,350,1250,1300,1550,1700,1750,1800,1950,2000,2750,2950 => 150
+threshold credits=1500 thresholds=100,500,650,700,750,900,1500,1600,1900,2050,2250,2700 => 100
+threshold credits=1750 thresholds=450,750,850,1400,1500,1750,1900,2250,2600,2700,2800,2850 => 150
+threshold credits=2900 thresholds=200,350,550,700,750,1000,1300,1450,1500,2100,2900,2950 => 50
+threshold credits=2200 thresholds=250,500,850,900,1000,1250,1700,2200,2400,2550,2800,2900 => 200
+threshold credits=99 thresholds=150,350,400,450,650,700,900,1050,1500,2150,2300,2500 => 51
+threshold credits=700 thresholds=150,700,900,1000,1150,1350,1550,1800,2050,2250,2500,2850 => 200
+threshold credits=1450 thresholds=500,650,750,1200,1450,1550,1650,2050,2450,2550,2750,2800 => 100
+threshold credits=0 thresholds=150,200,700,1300,1800,1950,2000,2150,2200,2250,2750,2800 => 150
+threshold credits=2950 thresholds=550,600,1050,1150,1350,1450,1600,2150,2300,2500,2600,2950 => -1
+threshold credits=99 thresholds=400,450,1150,1500,1550,1650,1800,2150,2250,2550,2650,2700 => 301
+threshold credits=1100 thresholds=600,950,1000,1100,1250,1300,1550,1600,1700,2450,2850,2900 => 150
+threshold credits=1100 thresholds=300,450,600,650,1100,1200,1400,1450,2000,2100,2200,2400 => 100
+threshold credits=950 thresholds=200,800,900,950,1200,1450,1700,1750,2200,2300,2350,2750 => 250
+threshold credits=600 thresholds=250,500,600,700,850,900,1000,1450,1850,1900,2400,2900 => 100
+threshold credits=5000 thresholds=250,300,550,700,750,1450,1600,1700,1800,1900,1950,2000 => -1
+threshold credits=5000 thresholds=300,400,500,750,1350,1550,2450,2500,2550,2650,2750,2800 => -1
+threshold credits=150 thresholds=150,200,500,550,1100,1300,1500,2050,2350,2600,2650,2700 => 50
+threshold credits=0 thresholds=150,200,950,1250,1350,1400,1600,1750,1800,1950,2700,2900 => 150
+threshold credits=100 thresholds=150,950,1150,1350,1400,1700,1800,1850,1950,2200,2300,2450 => 50
+threshold credits=100 thresholds=1300,1650,1800,1900,1950,2000,2300,2400,2550,2700,2800,2900 => 1200
+threshold credits=101 thresholds=250,500,950,1200,1350,1600,1850,1950,2600,2650,2800,2850 => 149
+threshold credits=1700 thresholds=450,1250,1650,1700,1750,2100,2250,2400,2500,2800,2850,2950 => 50
+threshold credits=1850 thresholds=500,550,750,900,1050,1100,1250,1350,1850,2250,2300,2850 => 400
+threshold credits=1550 thresholds=100,200,250,1150,1350,1550,1750,2050,2200,2350,2450,2850 => 200
+threshold credits=0 thresholds=200,450,550,650,1100,1200,1600,1900,2250,2650,2900,2950 => 200
+threshold credits=1000 thresholds=150,400,750,1000,1050,1150,1400,1600,1750,2150,2550,2700 => 50
+threshold credits=1500 thresholds=800,1250,1550,1700,1800,1900,2050,2100,2450,2650,2750,2950 => 50
+threshold credits=0 thresholds=200,1200,1550,1700,1950,2000,2250,2300,2500,2600,2650,2950 => 200
+threshold credits=600 thresholds=100,150,350,450,600,1200,1500,1900,2100,2200,2600,2950 => 600
+threshold credits=1500 thresholds=100,350,400,750,800,1150,1600,1650,2300,2400,2600,2850 => 100
+threshold credits=0 thresholds=250,1100,1650,1750,1900,2050,2350,2500,2600,2650,2700,2950 => 250
+threshold credits=101 thresholds=200,350,550,600,750,1400,1550,1600,1750,2050,2350,2800 => 99
+threshold credits=5000 thresholds=100,150,500,550,1150,1200,1800,2350,2500,2550,2850,2900 => -1
+threshold credits=2800 thresholds=100,350,400,550,650,1250,1350,1650,1800,1950,2700,2800 => -1
+threshold credits=5000 thresholds=250,400,700,750,800,950,1000,1400,2200,2500,2700,2900 => -1
+threshold credits=1300 thresholds=500,650,1000,1150,1300,1350,1750,2050,2100,2150,2400,2750 => 50
+threshold credits=1500 thresholds=400,650,800,950,1200,1500,1900,2000,2250,2350,2850,2900 => 400
+threshold credits=750 thresholds=250,750,1000,1200,1300,1500,1550,1600,1750,2050,2250,2450 => 250
+threshold credits=1200 thresholds=300,450,800,1100,1200,1350,1600,1900,2050,2150,2250,2600 => 150
+threshold credits=2850 thresholds=350,400,450,550,850,900,1350,1450,1550,2000,2600,2700 => -1
+threshold credits=1100 thresholds=550,600,750,1050,1100,1150,1350,1700,1950,2100,2450,2500 => 50
+threshold credits=5000 thresholds=350,550,600,700,1000,1300,1500,1850,1900,1950,2300,2750 => -1
+threshold credits=2000 thresholds=200,250,450,800,1550,1700,1750,2000,2100,2450,2650,2950 => 100
+threshold credits=1450 thresholds=250,650,800,950,1050,1400,1450,1500,2000,2100,2150,2350 => 50
+threshold credits=1250 thresholds=200,350,400,600,750,900,950,1100,1250,1400,1950,2350 => 150
+threshold credits=100 thresholds=1500,1700,1850,1900,2000,2200,2300,2450,2700,2800,2850,2950 => 1400
+threshold credits=2200 thresholds=750,950,1150,1450,1550,1650,1700,1850,1950,2200,2650,2900 => 450
+threshold credits=2350 thresholds=350,550,600,650,700,800,950,1750,1850,2350,2450,2700 => 100
+threshold credits=2350 thresholds=150,450,850,1300,1450,1550,1650,1900,2350,2450,2600,2800 => 100
+threshold credits=0 thresholds=350,400,550,1000,1150,1800,1850,2050,2300,2350,2550,2850 => 350
+threshold credits=500 thresholds=150,300,500,800,1100,1250,1750,2050,2400,2500,2700,2750 => 300
+threshold credits=1000 thresholds=300,550,1000,1100,1200,1300,1350,1400,1800,2350,2500,2950 => 100

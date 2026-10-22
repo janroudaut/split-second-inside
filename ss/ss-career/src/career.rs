@@ -88,7 +88,7 @@ impl Career {
         })
     }
 
-    fn event_credit(&self, ep: usize, ev: usize, locked: bool) -> i32 {
+    pub(crate) fn event_credit(&self, ep: usize, ev: usize, locked: bool) -> i32 {
         let kind = self.event(ep, ev).map(|e| e.kind);
         let pos = self.profile.episodes[ep].events[ev].position;
         if locked || pos < 0 || (kind == Some(EventKind::Championship) && pos >= 3) {

@@ -59,6 +59,8 @@ pub struct Summary {
     pub board: Option<BoardResult>,
     pub new_cars: Vec<String>,
     pub opened_episode: Option<usize>,
+    /// The flags of the exe's result hook `0x773f50` (docs/49 section 9); default outside the season.
+    pub flags: crate::screens::Flags,
 }
 
 impl Career {
@@ -93,6 +95,7 @@ impl Career {
             BoardResult { name, score, previous, improved: now == Some(score) && previous.is_none_or(|b| b < score) }
         });
 
+        let snap = p.event.map(|(e, v)| self.snapshot(e, v));
         let reward = match p.event {
             Some((e, v)) if human_place.is_some() => self.finish_event(e, v, o),
             _ => Reward::default(),
@@ -116,6 +119,11 @@ impl Career {
         };
         let rows = o.order.iter().enumerate().map(|(place, &racer)| Row { place, racer, points: self.season.point_rewards.get(place).copied().unwrap_or(0), score: o.scores.get(racer).copied() }).collect();
         let after = self.unlocked_cars();
+        let new_cars: Vec<String> = after.into_iter().filter(|c| !cars.contains(c)).collect();
+        let flags = match (p.event, snap) {
+            (Some((e, v)), Some(s)) if human_place.is_some() => self.flags(e, v, s, &new_cars),
+            _ => Default::default(),
+        };
         Summary {
             event: p.event,
             rows,
@@ -126,8 +134,9 @@ impl Career {
             championship_written,
             standings,
             board,
-            new_cars: after.into_iter().filter(|c| !cars.contains(c)).collect(),
+            new_cars,
             opened_episode: (0..self.profile.episodes.len()).find(|&e| self.episode_open(e) && !open.get(e).copied().unwrap_or(false)),
+            flags,
         }
     }
 }
