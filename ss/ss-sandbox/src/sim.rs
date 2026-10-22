@@ -374,6 +374,24 @@ impl Sim {
         true
     }
 
+    /// Poses of the Survival drones (AI cars) for the renderer; empty outside a Survival event.
+    pub fn drone_poses(&self) -> Vec<crate::trucks::DronePose> {
+        let (Some(_), Some(ai)) = (&self.survival, &self.ai) else { return Vec::new() };
+        ai.cars
+            .iter()
+            .map(|c| {
+                let t = self.level.world.body(c.car.body).tf;
+                let s = &c.car.spec.settings.suspension;
+                let wheels = std::array::from_fn(|k| {
+                    let l = c.car.sim.susp.local[k];
+                    let radius = if k < 2 { s.front_axle_wheel_radius } else { s.rear_axle_wheel_radius };
+                    crate::visual::WheelPose { centre: [l[0], l[1] - c.car.sim.susp.length[k], l[2]], steer: 0.0, spin: c.car.sim.wheels[k].angle / radius }
+                });
+                crate::trucks::DronePose { model: crate::session::model_matrix([t.pos.x, t.pos.y, t.pos.z], [t.rot.x, t.rot.y, t.rot.z, t.rot.w]), wheels }
+            })
+            .collect()
+    }
+
     /// Poses of the barrels in flight and whether each is red, for the renderer.
     pub fn barrel_poses(&self) -> Vec<(bool, [f32; 16])> {
         self.survival.as_ref().and_then(|s| s.barrels.as_ref()).map_or_else(Vec::new, |b| b.poses(&self.level.world))

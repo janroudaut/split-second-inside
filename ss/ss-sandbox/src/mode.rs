@@ -22,7 +22,7 @@ fn setup(resident: &dyn ArkSource, path: &str) -> Option<Setup> {
 /// The races of the game (plain, Elimination, Time Trial) also run the crash machine and the respot of the human (`Options::wrecks`, docs/51 section 6.18); Survival and the
 /// helicopter events have their own.
 /// The seven drones of a Survival event (`Selection8..14` of `nemesis.params` are `DemolitionTemplate`, whose vehicle is `Musclecar_Drone`).
-const DRONES: usize = 7;
+pub const DRONES: usize = 7;
 const DRONE_VEHICLE: &str = "Musclecar_Drone";
 
 pub fn options(resident: &dyn ArkSource, career: Option<&Career>, event: Option<(usize, usize)>, base: Options) -> Options {

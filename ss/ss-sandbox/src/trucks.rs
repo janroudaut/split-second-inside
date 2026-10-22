@@ -1,6 +1,7 @@
 //! The Nemesis convoy on the GPU (docs/51 section 6.15): the model of `cNemesisVehicleInstanceComponent/Visual model filename` (`NemesisTruck01`) placed on the circuit by the poses
 //! the sim hands over. One scene per truck and part: the constants of a scene carry a single model matrix.
 use crate::archives::{entry, Archives};
+use crate::visual::{wheel_matrix, WheelPose};
 use crate::rig::Rig;
 use crate::textures::Textures;
 use ss_assets::model::{Model, StreamLoc};
@@ -22,8 +23,31 @@ struct Part {
     wheel: Option<([f32; 3], bool)>,
 }
 
+/// Barrels drawn at once per pool kind (blue, red): one scene each, because the constants of a scene carry a single model matrix. The rest of a crowd is not drawn.
+pub const BARRELS_PER_KIND: usize = 10;
+/// Models of the two barrel kinds (`Model name` of the AoE and death pools), in the level archive.
+const BARREL_MODELS: [&str; 2] = ["truckbarrel_physics", "truckbarrel2_physics"];
+/// The Survival drones (`Musclecar_Drone`): body and the two wheel models, in `resident.ark` like the trucks.
+const DRONE: &str = "musclecar_drone";
+
+/// Pose of a drone for the renderer: the car's model matrix and its wheels.
+#[derive(Clone, Copy, Debug)]
+pub struct DronePose {
+    pub model: [f32; 16],
+    pub wheels: [WheelPose; 4],
+}
+
+struct DroneParts {
+    body: Scene,
+    /// Front pair then rear pair; `true` for the right wheel.
+    wheels: Vec<(Scene, bool)>,
+}
+
 pub struct Layer {
     trucks: Vec<Vec<Part>>,
+    /// `BARRELS_PER_KIND` scenes of the blue model then as many of the red one.
+    barrels: Vec<Scene>,
+    drones: Vec<DroneParts>,
 }
 
 /// Pose of a truck at `pos` heading `forward` (unit): rows are the images of the local axes (x lateral, y up, z forward), as `session::model_matrix`.
@@ -59,8 +83,29 @@ async fn part(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex:
     (r.draws > 0).then_some(scene)
 }
 
+/// The body of a drone: a car body as `load_car` builds it (deform points, livery of race number `number`, paint palette), without the reflection map.
+#[allow(clippy::too_many_arguments)]
+async fn drone_body(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, rig: Option<&Rig>, cache: &mut ShaderCache, number: i32) -> Option<Scene> {
+    let dir = format!("vehicles/bodies/{DRONE}");
+    let d = entry(a.resident, &format!("{dir}/{DRONE}_high.model"))?;
+    let m = Model::parse(&d).ok()?;
+    let StreamLoc::Internal(s) = m.stream_loc(&d) else { return None };
+    let points = ss_assets::deform::points(&entry(a.resident, &format!("{dir}/{DRONE}.deform"))?).ok()?;
+    let mut scene = Scene::new(device, queue);
+    scene.swap_shader_cache(cache);
+    scene.set_deform_points(device, queue, &points);
+    if let Some(r) = rig {
+        crate::visual::car_look(&mut scene, device, queue, a, DRONE, r, number);
+    }
+    let scoped = tex.scoped(&format!("{dir}/{DRONE}.textures"));
+    let r = scene.add_model_textured(device, Some((queue, &scoped)), &m, &d[s..], &[lib], 1).await;
+    scene.finish();
+    scene.swap_shader_cache(cache);
+    (r.draws > 0).then_some(scene)
+}
+
 impl Layer {
-    pub async fn load(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, rig: Option<&Rig>) -> Option<Layer> {
+    pub async fn load(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, level_lib: &Library, rig: Option<&Rig>) -> Option<Layer> {
         let mut cache = ShaderCache::default();
         let mut trucks = Vec::new();
         for _ in 0..COUNT {
@@ -74,28 +119,101 @@ impl Layer {
             }
             trucks.push(parts);
         }
-        Some(Layer { trucks })
+        let mut layer = Layer { trucks, barrels: Vec::new(), drones: Vec::new() };
+        layer.load_extras(device, queue, a, tex, lib, level_lib, rig, &mut cache).await;
+        Some(layer)
+    }
+
+    /// The barrel and drone scenes (docs/51 sections 6.20 and 6.21); a model that does not load leaves its kind undrawn.
+    #[allow(clippy::too_many_arguments)]
+    async fn load_extras(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, level_lib: &Library, rig: Option<&Rig>, cache: &mut ShaderCache) {
+        for name in BARREL_MODELS {
+            let mut kind = Vec::new();
+            for _ in 0..BARRELS_PER_KIND {
+                let Some(d) = entry(a.main, &format!("physicsdebris/{name}.model")) else { break };
+                let Ok(m) = Model::parse(&d) else { break };
+                let StreamLoc::Internal(s) = m.stream_loc(&d) else { break };
+                let mut scene = Scene::new(device, queue);
+                scene.swap_shader_cache(cache);
+                scene.set_missing_texture(device, queue, 10, 0, false);
+                if let Some(r) = rig {
+                    scene.set_engine_constant("gbuffer_MotionID", &crate::visual::MOTION_ID);
+                    scene.set_engine_constant("sslighting_reflectionConstants", &crate::visual::reflection(r.light.packing));
+                    scene.set_engine_constant("sslighting_constants1", &ss_scene::lighting::constants1(&r.light));
+                    scene.set_engine_constant("sslighting_radiosityTweaks", &[r.radiosity]);
+                }
+                let r = scene.add_model_textured(device, Some((queue, tex)), &m, &d[s..], &[level_lib], 1).await;
+                scene.finish();
+                scene.swap_shader_cache(cache);
+                if r.draws == 0 {
+                    break;
+                }
+                kind.push(scene);
+            }
+            if kind.len() < BARRELS_PER_KIND {
+                self.barrels.clear();
+                break;
+            }
+            self.barrels.extend(kind);
+        }
+        let dir = format!("vehicles/bodies/{DRONE}");
+        for _ in 0..crate::mode::DRONES {
+            let Some(body) = drone_body(device, queue, a, tex, lib, rig, cache, self.drones.len() as i32 + 2).await else { break };
+            let mut wheels = Vec::new();
+            for k in 0..4 {
+                let axle = if k < 2 { "fw" } else { "bw" };
+                if let Some(scene) = part(device, queue, a, tex, lib, rig, cache, &dir, &format!("{DRONE}_{axle}_high"), &format!("{DRONE}_whls")).await {
+                    wheels.push((scene, k % 2 == 1));
+                }
+            }
+            self.drones.push(DroneParts { body, wheels });
+        }
     }
 
     /// The layer of an Air Strike or Air Revenge event: one helicopter in the place of the convoy, a single static model.
     pub async fn load_heli(device: &wgpu::Device, queue: &wgpu::Queue, a: &Archives<'_>, tex: &Textures<'_>, lib: &Library, rig: Option<&Rig>) -> Option<Layer> {
         let mut cache = ShaderCache::default();
         let scene = part(device, queue, a, tex, lib, rig, &mut cache, HELI_DIR, HELI, HELI).await?;
-        Some(Layer { trucks: vec![vec![Part { scene, wheel: None }]] })
+        Some(Layer { trucks: vec![vec![Part { scene, wheel: None }]], barrels: Vec::new(), drones: Vec::new() })
     }
 
-    /// Sets the constants of the first `poses.len()` trucks for `cam`; `class` is 0 for the camera passes, 1 for the shadow passes.
-    pub fn place(&self, queue: &wgpu::Queue, cam: &Camera, poses: &[[f32; 16]], class: usize) {
+    /// Sets the constants of the first `poses.len()` trucks and of the barrels and drones for `cam`; `class` is 0 for the camera passes, 1 for the shadow passes.
+    pub fn place(&self, queue: &wgpu::Queue, cam: &Camera, poses: &[[f32; 16]], barrels: &[(bool, [f32; 16])], drones: &[DronePose], class: usize) {
         for (parts, p) in self.trucks.iter().zip(poses) {
             for part in parts {
-                let m = part.wheel.map_or(*p, |(c, right)| ss_scene::scene::mul(&crate::visual::wheel_matrix(right, &crate::visual::WheelPose { centre: c, ..Default::default() }), p));
+                let m = part.wheel.map_or(*p, |(c, right)| ss_scene::scene::mul(&wheel_matrix(right, &WheelPose { centre: c, ..Default::default() }), p));
                 part.scene.set_camera_for(queue, cam, &m, class);
+            }
+        }
+        for (scene, pose) in self.barrel_slots(barrels) {
+            scene.set_camera_for(queue, cam, &pose, class);
+        }
+        for (d, pose) in self.drones.iter().zip(drones) {
+            d.body.set_camera_for(queue, cam, &pose.model, class);
+            for (k, (scene, right)) in d.wheels.iter().enumerate() {
+                scene.set_camera_for(queue, cam, &ss_scene::scene::mul(&wheel_matrix(*right, &pose.wheels[k]), &pose.model), class);
             }
         }
     }
 
-    pub fn scenes<'a>(&'a self, cam: &'a Camera, n: usize) -> impl Iterator<Item = (&'a Scene, &'a Camera)> {
-        self.trucks.iter().take(n).flatten().map(move |p| (&p.scene, cam))
+    /// The scene of each barrel that has one: the first `BARRELS_PER_KIND` of each kind.
+    fn barrel_slots<'a>(&'a self, barrels: &'a [(bool, [f32; 16])]) -> impl Iterator<Item = (&'a Scene, [f32; 16])> + 'a {
+        let (mut blue, mut red) = (0, 0);
+        barrels.iter().filter_map(move |(is_red, pose)| {
+            let n = if *is_red { &mut red } else { &mut blue };
+            let slot = usize::from(*is_red) * BARRELS_PER_KIND + *n;
+            (*n < BARRELS_PER_KIND).then(|| {
+                *n += 1;
+                self.barrels.get(slot).map(|s| (s, *pose))
+            })?
+        })
+    }
+
+    pub fn scenes<'a>(&'a self, cam: &'a Camera, n: usize, barrels: &'a [(bool, [f32; 16])], drones: usize) -> impl Iterator<Item = (&'a Scene, &'a Camera)> {
+        let trucks = self.trucks.iter().take(n).flatten().map(move |p| (&p.scene, cam));
+        let barrel = self.barrel_slots(barrels).map(move |(s, _)| (s, cam));
+        let drone = self.drones.iter().take(drones).flat_map(move |d| std::iter::once(&d.body).chain(d.wheels.iter().map(|w| &w.0))).map(move |s| (s, cam));
+        trucks.chain(barrel).chain(drone)
     }
 }
 

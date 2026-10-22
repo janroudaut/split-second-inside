@@ -508,7 +508,7 @@ impl Visual {
         };
         crate::progress::say("trucks");
         let trucks = match o.game_mode.as_deref().and_then(ss_modes::Kind::of_season_mode) {
-            Some(ss_modes::Kind::Survival) => crate::trucks::Layer::load(device, queue, a, &tex, &res_lib, rig.as_ref()).await,
+            Some(ss_modes::Kind::Survival) => crate::trucks::Layer::load(device, queue, a, &tex, &res_lib, &lib, rig.as_ref()).await,
             Some(ss_modes::Kind::AirStrike | ss_modes::Kind::AirRevenge) => crate::trucks::Layer::load_heli(device, queue, a, &tex, &res_lib, rig.as_ref()).await,
             _ => None,
         };
@@ -546,7 +546,7 @@ impl Visual {
             b.set_camera_for(queue, cam, &car.model, class);
         }
         if let Some(t) = &self.trucks {
-            t.place(queue, cam, &car.trucks, class);
+            t.place(queue, cam, &car.trucks, &car.barrels, &car.drones, class);
         }
         for (k, w) in self.wheels.iter().enumerate() {
             let pose = car.wheels.map_or(WheelPose { centre: w.rest, ..Default::default() }, |p| p[k]);
@@ -567,7 +567,7 @@ impl Visual {
             let mut scenes = vec![(&self.level, &c.camera)];
             scenes.extend(self.car_body.iter().map(|b| (b, &c.camera)));
             scenes.extend(self.wheels.iter().map(|w| (&w.scene, &c.camera)));
-            scenes.extend(self.trucks.iter().flat_map(|t| t.scenes(&c.camera, car.trucks.len())));
+            scenes.extend(self.trucks.iter().flat_map(|t| t.scenes(&c.camera, car.trucks.len(), &car.barrels, car.drones.len())));
             scenes.extend(self.powerplay.iter().flat_map(|l| l.scenes(&c.camera)));
             let mut enc = device.create_command_encoder(&Default::default());
             st.render(&mut enc, &scenes, k);
@@ -657,7 +657,7 @@ impl Visual {
         scenes.extend(self.car_body.iter().map(|b| (b, &cam)));
         scenes.extend(self.wheels.iter().map(|w| (&w.scene, &cam)));
         scenes.extend(self.sky.iter().map(|b| (b, &cam)));
-        scenes.extend(self.trucks.iter().flat_map(|t| t.scenes(&cam, car.trucks.len())));
+        scenes.extend(self.trucks.iter().flat_map(|t| t.scenes(&cam, car.trucks.len(), &car.barrels, car.drones.len())));
         scenes.extend(self.powerplay.iter().flat_map(|l| l.scenes(&cam)));
         Scene::render_gbuffer(&mut enc, &self.targets, &scenes, [0.0, 0.0, 1.0, 1.0]);
         if self.prof.is_some() {
@@ -829,6 +829,9 @@ pub struct CarPlacement {
     pub post: crate::post::PostWeights,
     /// Poses of the convoy's trucks (`trucks::pose`); empty outside a Survival event.
     pub trucks: Vec<[f32; 16]>,
+    /// Barrels in flight (red or not, model matrix) and the drones; empty outside a Survival event.
+    pub barrels: Vec<(bool, [f32; 16])>,
+    pub drones: Vec<crate::trucks::DronePose>,
 }
 
 /// Untextured box drawn into the G-buffer where the car body mesh would be (the body model is not renderable yet, docs/39 section 7).
