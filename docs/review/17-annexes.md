@@ -167,7 +167,7 @@ cited in three or more of the chapters 3 to 13 and 15 appears here.
 ## 3. The checks and the claims they lock
 
 Every file of `specs/checks/` is listed with the claim it measures. `specs/README.md` carries a shorter table (17 rows when this annex was written); the
-list below is built from the docstrings of the files themselves and lists the 162 files that existed on 2026-10-21, `check_a40_brush_skid.py` (163) and `check_b40_ai_vehicles.py` (164). The `Ch.` column of the rows added in phase 2 gives the chapter whose subject the check serves, not the number of a `docs/` note. `Ch.` is the chapter the check locks, `—` when it serves a working note.
+list below is built from the docstrings of the files themselves and lists the 165 files that existed on 2026-10-22 (`check_a40_brush_skid.py` is the 163rd, `check_b40_ai_vehicles.py` the 164th). The `Ch.` column of the rows added in phase 2 gives the chapter whose subject the check serves, not the number of a `docs/` note. `Ch.` is the chapter the check locks, `—` when it serves a working note.
 
 | Check | Claim measured | Ch. |
 |---|---|---|
