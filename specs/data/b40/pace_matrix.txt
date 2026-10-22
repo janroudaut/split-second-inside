@@ -1,0 +1,182 @@
+# B40: raw Z37 lines of the probe ss/ss-sandbox/tests/z37_second_lap.rs (7 AI cars, idle human, subtrack a, Z_WRECKS=1; airport 3 laps and 600 s, the others 2 laps and 420 s).
+# file name: <level>_aiw<ai_wrecks>_c<per-driver vehicles>_s<seed index: 0 default, 1 Z_SEED=Z_VSEED=1000, 2 777777>_r<carriers standing>.txt. laps= is each car's lap times in seconds.
+## airport_test_03_aiw0_c0_s0_r0.txt
+Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=28 respots=0 finished=7/7 laps=229.5/110.3/161.2,111.4/154.7/117.1,127.7/128.0/118.3,112.8/196.8/110.1,241.6/109.2/163.8,140.3/114.1/113.9,182.3/159.1/129.6
+## airport_test_03_aiw0_c0_s1_r0.txt
+Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=31 respots=0 finished=7/7 laps=229.6/125.1/172.7,111.4/144.3/113.1,127.7/124.4/139.6,112.8/178.5/148.3,227.9/118.1/145.7,139.6/114.0/140.8,191.7/164.7/137.2
+## airport_test_03_aiw0_c0_s2_r0.txt
+Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=27 respots=0 finished=7/7 laps=229.5/110.9/167.9,111.4/145.1/115.5,127.7/124.4/183.6,112.8/178.5/153.4,241.4/146.4/118.7,139.6/114.0/125.7,191.3/130.6/180.3
+## airport_test_03_aiw0_c1_s0_r0.txt
+Z37CARS Musclecar_03 Musclecar_01 Truck_03 Musclecar_01 Musclecar_03 Musclecar_03 Truck_04
+Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=23 respots=0 finished=6/7 laps=176.2/292.0,200.5/133.9/150.8,137.2/146.1/159.9,181.3/151.3/145.7,179.6/127.3/149.6,129.5/154.1/170.5,136.5/123.2/123.0
+## airport_test_03_aiw0_c1_s1_r0.txt
+Z37CARS Supercar_04 Musclecar_01 Truck_03 Truck_04 Supercar_04 Truck_03 Truck_03
+Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=16 respots=0 finished=7/7 laps=149.7/146.1/168.5,151.7/157.8/149.9,147.8/163.8/149.6,131.4/125.4/106.7,169.0/141.1/159.2,136.9/176.4/152.1,150.8/148.9/151.2
+## airport_test_03_aiw0_c1_s2_r0.txt
+Z37CARS Musclecar_03 Truck_03 Supercar_04 Truck_04 Musclecar_01 Musclecar_01 Supercar_04
+Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=35 respots=0 finished=6/7 laps=134.0/161.5/168.4,138.6/135.0/130.2,249.0/180.8,158.2/161.8/152.3,152.4/174.9/133.3,143.0/143.4/144.9,149.8/192.5/139.7
+## airport_test_03_aiw1_c0_s0_r0.txt
+Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=26 respots=46 finished=7/7 laps=121.6/152.7/121.3,111.2/157.1/142.9,123.4/116.4/117.8,141.3/115.1/133.2,142.5/121.5/331.0,125.2/135.6/259.3,152.2/144.7/119.4
+## airport_test_03_aiw1_c0_s1_r0.txt
+Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=13 respots=34 finished=7/7 laps=126.2/127.7/150.7,111.2/127.1/141.5,123.4/125.8/163.3,139.1/119.8/129.5,137.9/149.3/133.6,124.7/145.1/149.6,140.9/130.4/122.3
+## airport_test_03_aiw1_c0_s2_r0.txt
+Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=10 respots=49 finished=7/7 laps=125.0/136.5/131.6,111.2/151.9/119.5,135.9/129.3/135.5,139.3/205.5/122.3,137.4/135.4/142.8,123.7/130.5/119.6,140.5/158.1/146.9
+## airport_test_03_aiw1_c1_s0_r0.txt
+Z37CARS Musclecar_03 Musclecar_01 Truck_03 Musclecar_01 Musclecar_03 Musclecar_03 Truck_04
+Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=6 respots=52 finished=7/7 laps=194.1/143.4/138.9,143.7/141.1/135.1,140.1/142.9/126.3,141.8/144.0/192.7,146.8/132.4/141.9,137.6/135.7/152.5,128.0/160.7/137.9
+## airport_test_03_aiw1_c1_s1_r0.txt
+Z37CARS Supercar_04 Musclecar_01 Truck_03 Truck_04 Supercar_04 Truck_03 Truck_03
+Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=22 respots=39 finished=7/7 laps=145.6/130.6/157.0,160.7/149.8/141.3,147.0/138.3/144.2,157.5/126.1/129.7,144.1/256.0/161.4,136.4/138.1/125.9,148.7/131.0/150.8
+## airport_test_03_aiw1_c1_s2_r0.txt
+Z37CARS Musclecar_03 Truck_03 Supercar_04 Truck_04 Musclecar_01 Musclecar_01 Supercar_04
+Z37 airport_test_03 wrecks=true pp=false exe=false fires=0 respawns=13 respots=43 finished=7/7 laps=161.2/138.4/135.2,141.5/172.9/131.4,133.2/138.8/171.7,143.9/124.0/150.5,139.9/210.6/128.5,142.9/154.8/146.5,141.1/165.6/175.4
+## docks_aiw0_c0_s0_r0.txt
+Z37 docks wrecks=true pp=false exe=false fires=0 respawns=0 respots=0 finished=7/7 laps=117.1/112.7,118.8/113.1,120.7/113.1,123.8/113.8,125.3/121.7,122.3/113.2,126.8/113.8
+## docks_aiw0_c0_s1_r0.txt
+Z37 docks wrecks=true pp=false exe=false fires=0 respawns=0 respots=0 finished=7/7 laps=117.1/112.7,119.0/125.8,120.7/113.2,122.8/113.2,124.9/113.4,132.1/114.5,126.4/113.8
+## docks_aiw0_c0_s2_r0.txt
+Z37 docks wrecks=true pp=false exe=false fires=0 respawns=1 respots=0 finished=7/7 laps=117.1/112.5,119.0/126.0,120.7/113.2,123.8/113.8,125.5/113.8,122.3/113.6,126.9/114.3
+## docks_aiw0_c1_s0_r0.txt
+Z37CARS Musclecar_03 Musclecar_01 Truck_03 Musclecar_01 Musclecar_03 Musclecar_03 Truck_04
+Z37 docks wrecks=true pp=false exe=false fires=0 respawns=3 respots=0 finished=7/7 laps=138.1/133.6,142.0/136.7,137.3/132.5,144.9/134.6,142.8/133.5,156.7/139.9,139.8/125.3
+## docks_aiw0_c1_s1_r0.txt
+Z37CARS Supercar_04 Musclecar_01 Truck_03 Truck_04 Supercar_04 Truck_03 Truck_03
+Z37 docks wrecks=true pp=false exe=false fires=0 respawns=1 respots=0 finished=7/7 laps=152.4/149.2,140.9/136.9,150.0/131.2,127.9/122.5,144.4/143.2,155.8/143.6,132.9/126.0
+## docks_aiw0_c1_s2_r0.txt
+Z37CARS Musclecar_03 Truck_03 Supercar_04 Truck_04 Musclecar_01 Musclecar_01 Supercar_04
+Z37 docks wrecks=true pp=false exe=false fires=0 respawns=4 respots=0 finished=7/7 laps=144.6/150.2,136.0/130.8,141.1/135.4,137.6/120.0,133.8/134.7,147.9/135.4,144.4/136.6
+## docks_aiw1_c0_s0_r0.txt
+Z37 docks wrecks=true pp=false exe=false fires=0 respawns=0 respots=1 finished=7/7 laps=117.1/112.7,118.8/113.1,120.7/113.1,123.8/113.8,125.3/116.8,122.3/113.2,126.8/113.7
+## docks_aiw1_c0_s1_r0.txt
+Z37 docks wrecks=true pp=false exe=false fires=0 respawns=0 respots=2 finished=7/7 laps=117.1/112.5,119.0/117.0,120.7/113.3,122.8/114.9,124.9/114.2,126.4/114.4,126.9/115.3
+## docks_aiw1_c0_s2_r0.txt
+Z37 docks wrecks=true pp=false exe=false fires=0 respawns=0 respots=1 finished=7/7 laps=117.1/112.5,119.0/118.4,120.7/113.3,123.8/115.0,125.5/114.8,122.3/113.6,126.9/115.1
+## docks_aiw1_c1_s0_r0.txt
+Z37CARS Musclecar_03 Musclecar_01 Truck_03 Musclecar_01 Musclecar_03 Musclecar_03 Truck_04
+Z37 docks wrecks=true pp=false exe=false fires=0 respawns=0 respots=55 finished=7/7 laps=128.4/133.1,134.3/143.0,130.7/128.8,149.1/231.3,136.0/127.3,146.0/138.1,136.9/129.5
+## docks_aiw1_c1_s1_r0.txt
+Z37CARS Supercar_04 Musclecar_01 Truck_03 Truck_04 Supercar_04 Truck_03 Truck_03
+Z37 docks wrecks=true pp=false exe=false fires=0 respawns=0 respots=27 finished=7/7 laps=137.6/133.3,138.9/133.2,148.7/137.4,136.2/126.1,144.5/130.9,134.9/132.4,133.7/131.6
+## docks_aiw1_c1_s2_r0.txt
+Z37CARS Musclecar_03 Truck_03 Supercar_04 Truck_04 Musclecar_01 Musclecar_01 Supercar_04
+Z37 docks wrecks=true pp=false exe=false fires=0 respawns=0 respots=39 finished=7/7 laps=135.1/184.3,136.4/127.2,145.1/136.5,132.9/121.7,190.4/168.3,141.4/140.1,141.1/132.8
+## downtown_aiw0_c0_s0_r0.txt
+Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=2 respots=0 finished=7/7 laps=144.2/140.9,149.1/132.1,133.7/129.0,142.5/149.8,140.4/128.7,146.1/128.6,137.4/127.8
+## downtown_aiw0_c0_s1_r0.txt
+Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=3 respots=0 finished=7/7 laps=155.0/146.1,150.2/129.9,133.8/140.1,142.9/139.1,140.4/128.3,145.3/131.6,137.1/141.2
+## downtown_aiw0_c0_s2_r0.txt
+Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=3 respots=0 finished=7/7 laps=144.4/134.3,150.4/131.0,134.1/135.3,142.6/130.0,141.0/141.9,146.1/131.3,136.9/142.8
+## downtown_aiw0_c1_s0_r0.txt
+Z37CARS Musclecar_03 Musclecar_01 Truck_03 Musclecar_01 Musclecar_03 Musclecar_03 Truck_04
+Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=5 respots=0 finished=7/7 laps=155.2/149.8,168.1/157.5,142.9/148.1,166.1/161.8,151.2/141.0,153.6/149.9,155.8/144.1
+## downtown_aiw0_c1_s1_r0.txt
+Z37CARS Supercar_04 Musclecar_01 Truck_03 Truck_04 Supercar_04 Truck_03 Truck_03
+Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=1 respots=0 finished=7/7 laps=147.4/156.6,154.4/151.8,148.9/138.6,152.3/136.1,151.5/144.4,156.3/142.9,155.7/145.8
+## downtown_aiw0_c1_s2_r0.txt
+Z37CARS Musclecar_03 Truck_03 Supercar_04 Truck_04 Musclecar_01 Musclecar_01 Supercar_04
+Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=2 respots=0 finished=7/7 laps=153.4/159.2,154.9/141.4,149.1/171.8,152.4/129.1,159.0/151.8,170.4/154.8,151.1/145.8
+## downtown_aiw1_c0_s0_r0.txt
+Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=2 respots=15 finished=7/7 laps=153.3/135.5,152.0/134.5,134.1/131.8,150.4/130.6,139.5/128.2,155.9/134.2,154.7/136.1
+## downtown_aiw1_c0_s1_r0.txt
+Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=2 respots=14 finished=7/7 laps=141.8/133.4,149.5/135.9,134.5/132.6,145.4/137.5,139.9/132.5,154.8/129.0,137.9/136.2
+## downtown_aiw1_c0_s2_r0.txt
+Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=2 respots=15 finished=7/7 laps=141.9/135.6,149.3/136.5,134.4/128.8,145.2/129.4,140.4/131.2,154.5/134.6,138.9/129.3
+## downtown_aiw1_c1_s0_r0.txt
+Z37CARS Musclecar_03 Musclecar_01 Truck_03 Musclecar_01 Musclecar_03 Musclecar_03 Truck_04
+Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=0 respots=16 finished=7/7 laps=167.3/146.3,160.1/163.2,143.3/144.4,164.2/154.3,162.3/153.1,151.9/150.7,147.5/130.6
+## downtown_aiw1_c1_s1_r0.txt
+Z37CARS Supercar_04 Musclecar_01 Truck_03 Truck_04 Supercar_04 Truck_03 Truck_03
+Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=0 respots=13 finished=7/7 laps=147.7/145.2,162.9/155.2,147.1/147.1,149.1/128.8,150.4/152.1,155.2/141.8,153.2/146.0
+## downtown_aiw1_c1_s2_r0.txt
+Z37CARS Musclecar_03 Truck_03 Supercar_04 Truck_04 Musclecar_01 Musclecar_01 Supercar_04
+Z37 downtown wrecks=true pp=false exe=false fires=0 respawns=0 respots=11 finished=7/7 laps=152.1/164.0,158.9/138.3,149.1/143.5,149.9/128.0,164.2/152.6,159.6/155.3,156.2/157.6
+## graveyard_aiw0_c0_s0_r0.txt
+Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=3 respots=0 finished=7/7 laps=128.4/107.2,122.3/107.2,112.9/107.2,119.8/107.1,116.8/107.6,124.1/107.5,115.0/107.2
+## graveyard_aiw0_c0_s1_r0.txt
+Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=3 respots=0 finished=7/7 laps=128.4/107.2,122.3/107.2,112.9/107.2,119.8/107.1,116.8/107.6,124.1/107.5,115.0/107.2
+## graveyard_aiw0_c0_s2_r0.txt
+Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=3 respots=0 finished=7/7 laps=128.4/107.2,122.3/107.2,112.9/107.2,119.8/107.1,116.8/107.6,124.1/107.5,115.0/107.2
+## graveyard_aiw0_c1_s0_r0.txt
+Z37CARS Musclecar_03 Musclecar_01 Truck_03 Musclecar_01 Musclecar_03 Musclecar_03 Truck_04
+Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=3 respots=0 finished=7/7 laps=130.1/120.7,134.0/137.6,123.4/120.8,148.8/129.0,128.3/117.3,150.5/118.8,126.9/108.0
+## graveyard_aiw0_c1_s1_r0.txt
+Z37CARS Supercar_04 Musclecar_01 Truck_03 Truck_04 Supercar_04 Truck_03 Truck_03
+Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=1 respots=0 finished=7/7 laps=130.8/131.0,129.2/134.4,124.8/118.3,126.9/130.3,133.4/122.5,132.4/128.0,134.8/124.1
+## graveyard_aiw0_c1_s2_r0.txt
+Z37CARS Musclecar_03 Truck_03 Supercar_04 Truck_04 Musclecar_01 Musclecar_01 Supercar_04
+Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=3 respots=0 finished=7/7 laps=127.9/118.7,129.6/125.2,128.6/122.5,130.7/148.1,134.7/127.2,155.7/161.4,126.9/125.9
+## graveyard_aiw1_c0_s0_r0.txt
+Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=0 respots=3 finished=7/7 laps=116.7/109.8,122.1/109.7,113.0/115.3,120.2/109.8,118.5/116.8,123.8/109.7,115.0/109.7
+## graveyard_aiw1_c0_s1_r0.txt
+Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=0 respots=3 finished=7/7 laps=116.7/109.8,122.1/109.7,113.0/115.3,120.2/109.8,118.5/116.8,123.8/109.7,115.0/109.7
+## graveyard_aiw1_c0_s2_r0.txt
+Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=0 respots=3 finished=7/7 laps=116.7/109.8,122.1/109.7,113.0/115.3,120.2/109.8,118.5/116.8,123.8/109.7,115.0/109.7
+## graveyard_aiw1_c1_s0_r0.txt
+Z37CARS Musclecar_03 Musclecar_01 Truck_03 Musclecar_01 Musclecar_03 Musclecar_03 Truck_04
+Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=2 respots=45 finished=7/7 laps=138.9/145.9,134.8/166.8,123.3/128.2,195.3/140.8,145.1/129.1,164.2/130.8,162.1/110.3
+## graveyard_aiw1_c1_s1_r0.txt
+Z37CARS Supercar_04 Musclecar_01 Truck_03 Truck_04 Supercar_04 Truck_03 Truck_03
+Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=2 respots=14 finished=7/7 laps=129.7/131.2,138.1/141.0,133.2/124.0,137.2/126.6,135.9/123.7,134.5/120.0,131.8/130.6
+## graveyard_aiw1_c1_s2_r0.txt
+Z37CARS Musclecar_03 Truck_03 Supercar_04 Truck_04 Musclecar_01 Musclecar_01 Supercar_04
+Z37 graveyard wrecks=true pp=false exe=false fires=0 respawns=4 respots=23 finished=7/7 laps=124.4/136.1,131.9/121.8,129.8/127.8,125.9/108.2,175.3/142.8,189.7/134.5,128.4/126.8
+## powerplant_aiw0_c0_s0_r0.txt
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=46 respots=0 finished=7/7 laps=120.2/111.1,154.4/108.4,122.6/122.3,130.5/117.4,121.5/108.6,127.9/133.4,140.3/124.2
+## powerplant_aiw0_c0_s0_r1.txt
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=8 respots=0 finished=7/7 laps=141.2/129.7,128.6/110.6,127.3/104.2,113.2/116.8,114.8/128.4,124.4/108.3,116.3/117.9
+## powerplant_aiw0_c0_s1_r0.txt
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=52 respots=0 finished=7/7 laps=129.4/116.5,151.5/120.8,127.0/116.0,131.2/129.1,119.4/124.9,128.4/116.1,125.9/114.7
+## powerplant_aiw0_c0_s1_r1.txt
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=9 respots=0 finished=7/7 laps=124.6/106.2,110.2/127.1,139.9/130.3,111.9/127.2,113.4/101.8,134.8/130.4,115.1/102.0
+## powerplant_aiw0_c0_s2_r0.txt
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=52 respots=0 finished=7/7 laps=129.4/117.0,151.5/120.8,127.0/116.8,131.2/134.5,119.4/125.8,128.4/114.1,125.9/114.7
+## powerplant_aiw0_c0_s2_r1.txt
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=7 respots=0 finished=7/7 laps=134.9/124.3,138.5/122.8,108.7/116.2,110.6/116.5,112.5/101.4,121.2/103.7,114.0/101.9
+## powerplant_aiw0_c1_s0_r0.txt
+Z37CARS Musclecar_03 Musclecar_01 Truck_03 Musclecar_01 Musclecar_03 Musclecar_03 Truck_04
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=46 respots=0 finished=7/7 laps=126.1/125.3,128.1/130.2,124.5/132.3,130.2/125.4,131.5/118.3,142.4/135.5,126.0/117.3
+## powerplant_aiw0_c1_s0_r1.txt
+Z37CARS Musclecar_03 Musclecar_01 Truck_03 Musclecar_01 Musclecar_03 Musclecar_03 Truck_04
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=2 respots=0 finished=7/7 laps=119.3/116.1,128.6/114.8,125.2/121.9,126.3/118.8,122.9/108.9,127.4/132.6,123.9/109.2
+## powerplant_aiw0_c1_s1_r0.txt
+Z37CARS Supercar_04 Musclecar_01 Truck_03 Truck_04 Supercar_04 Truck_03 Truck_03
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=47 respots=0 finished=7/7 laps=135.7/138.3,147.1/132.6,122.7/131.7,129.2/114.5,136.6/138.2,128.0/119.4,131.2/121.4
+## powerplant_aiw0_c1_s1_r1.txt
+Z37CARS Supercar_04 Musclecar_01 Truck_03 Truck_04 Supercar_04 Truck_03 Truck_03
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=3 respots=0 finished=7/7 laps=120.3/119.7,125.9/134.2,117.3/118.9,123.1/114.5,127.7/132.5,129.1/113.2,121.7/112.8
+## powerplant_aiw0_c1_s2_r0.txt
+Z37CARS Musclecar_03 Truck_03 Supercar_04 Truck_04 Musclecar_01 Musclecar_01 Supercar_04
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=39 respots=0 finished=7/7 laps=131.7/122.6,137.1/125.1,130.1/124.7,135.6/120.3,130.4/129.2,134.6/145.4,133.1/127.6
+## powerplant_aiw0_c1_s2_r1.txt
+Z37CARS Musclecar_03 Truck_03 Supercar_04 Truck_04 Musclecar_01 Musclecar_01 Supercar_04
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=0 respots=0 finished=7/7 laps=121.3/114.0,135.6/129.7,124.7/118.2,122.6/113.7,119.7/121.8,126.1/118.2,120.4/119.6
+## powerplant_aiw1_c0_s0_r0.txt
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=43 respots=10 finished=7/7 laps=119.1/111.0,112.7/115.7,120.7/111.0,115.2/111.2,134.1/123.1,117.3/116.0,122.2/117.8
+## powerplant_aiw1_c0_s0_r1.txt
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=2 respots=4 finished=7/7 laps=118.9/104.2,115.8/103.6,110.6/116.8,112.3/113.3,114.4/103.2,113.2/106.1,117.3/103.7
+## powerplant_aiw1_c0_s1_r0.txt
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=46 respots=14 finished=7/7 laps=119.3/117.6,114.3/109.9,121.6/116.9,115.3/121.5,134.1/127.0,120.1/120.0,122.7/118.6
+## powerplant_aiw1_c0_s1_r1.txt
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=1 respots=3 finished=7/7 laps=119.2/104.1,115.8/104.6,108.7/110.0,110.6/102.4,114.1/102.4,112.5/102.3,117.3/104.6
+## powerplant_aiw1_c0_s2_r0.txt
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=37 respots=12 finished=7/7 laps=128.7/112.2,112.7/128.9,120.4/116.6,114.6/111.9,125.7/113.9,118.4/110.0,121.8/114.4
+## powerplant_aiw1_c0_s2_r1.txt
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=2 respots=8 finished=7/7 laps=120.3/105.7,116.8/104.5,108.7/116.7,110.6/101.5,115.0/138.8,118.2/102.4,119.4/103.1
+## powerplant_aiw1_c1_s0_r0.txt
+Z37CARS Musclecar_03 Musclecar_01 Truck_03 Musclecar_01 Musclecar_03 Musclecar_03 Truck_04
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=35 respots=20 finished=7/7 laps=131.0/130.9,128.1/126.7,125.8/119.6,131.6/135.8,132.1/137.2,150.0/137.1,147.4/114.8
+## powerplant_aiw1_c1_s0_r1.txt
+Z37CARS Musclecar_03 Musclecar_01 Truck_03 Musclecar_01 Musclecar_03 Musclecar_03 Truck_04
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=1 respots=13 finished=7/7 laps=120.1/133.0,129.5/134.1,117.1/112.5,123.9/129.6,126.7/118.3,126.5/114.1,121.2/120.2
+## powerplant_aiw1_c1_s1_r0.txt
+Z37CARS Supercar_04 Musclecar_01 Truck_03 Truck_04 Supercar_04 Truck_03 Truck_03
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=45 respots=17 finished=7/7 laps=127.1/131.4,146.2/133.6,122.4/130.2,137.8/137.0,128.6/137.1,136.4/127.2,132.4/129.6
+## powerplant_aiw1_c1_s1_r1.txt
+Z37CARS Supercar_04 Musclecar_01 Truck_03 Truck_04 Supercar_04 Truck_03 Truck_03
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=0 respots=7 finished=7/7 laps=117.6/129.8,125.5/131.6,117.1/123.4,126.6/123.4,123.7/118.3,129.1/119.5,127.9/115.6
+## powerplant_aiw1_c1_s2_r0.txt
+Z37CARS Musclecar_03 Truck_03 Supercar_04 Truck_04 Musclecar_01 Musclecar_01 Supercar_04
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=43 respots=14 finished=7/7 laps=128.8/130.3,144.3/132.8,127.4/137.5,134.3/126.0,125.8/126.1,140.9/148.5,133.5/123.6
+## powerplant_aiw1_c1_s2_r1.txt
+Z37CARS Musclecar_03 Truck_03 Supercar_04 Truck_04 Musclecar_01 Musclecar_01 Supercar_04
+Z37 powerplant wrecks=true pp=false exe=false fires=0 respawns=1 respots=11 finished=7/7 laps=125.8/130.9,129.0/118.4,120.7/116.2,126.7/108.0,134.9/123.9,130.5/122.4,128.3/137.2

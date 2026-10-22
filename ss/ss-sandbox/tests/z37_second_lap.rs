@@ -4,6 +4,8 @@
 //!
 //! `Z_TRACE=1` prints a line per change of an AI car's rider state or crash state (`T car<i> t=<s after the go> rider= crash= respots= speed= pos= link= lap=`), `Z_EVERY=<ticks>` a
 //! line per car every that many ticks (`S`, `Z_CAR=<i>` for one car), `Z_SECS` the time limit (420 s); `Z_DRIVE=1` lets the pilot drive the human's car too (`Z37HUMAN`: its respots and laps); `Z_WALLS=1` prints, per node of the lane, the distance from each lane edge and from the racing point to the first body hit by a ray along the node's lateral axis (`W`).
+//! `Z_REST=1` stands the bodies that carry the open racing line (`all`: every powerplay, else a name part) before the AI is built. `Z_SEED=<n>` seeds the AI's shared generator (the planners' draws); `Z_CARS=1` gives the AI cars the vehicles of `ai_vehicles::roster` (`Z_CHAMP` rivals, `Z_MINSKILL` the episode's
+//! minimum vehicle skill, 0.2, `Z_DCB` the race DCB, 0.55, `Z_VSEED` the pick's seed) and prints them (`Z37CARS`).
 mod common;
 use ss_assets::ark::ArkSource;
 use ss_driving::car::Controls;
@@ -27,17 +29,32 @@ fn lap_times() {
     let pps: Vec<&dyn ArkSource> = pps.iter().map(|p| p as &dyn ArkSource).collect();
     let (_, main, statics, stream) = common::levels(&data).into_iter().find(|l| l.0 == level).unwrap();
     let a = Archives { resident: &resident as &dyn ArkSource, main: &main, statics: &statics, stream: &stream };
+    let num = |k: &str, d: f32| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
+    let cars = if flag("Z_CARS") {
+        let (champ, seed) = (flag("Z_CHAMP"), num("Z_VSEED", ss_ai::drivers::GENERIC_SEED as f32) as u32);
+        let cars = ss_sandbox::ai_vehicles::roster(&resident, champ, &Options::default().car, num("Z_MINSKILL", 0.2), num("Z_DCB", 0.55), 7, seed);
+        println!("Z37CARS {}", cars.join(" "));
+        cars
+    } else {
+        Vec::new()
+    };
     let o = Options {
         level: level.clone(),
         subtrack: 'a',
         race: true,
         laps,
-        ai: Some(AiOptions { file: std::env::var("Z_FILE").ok().and_then(|v| v.parse().ok()).unwrap_or(0), exe_target_speed: flag("Z_EXE"), drive_player: flag("Z_DRIVE"), rubber_band: std::env::var("Z_RB").map_or(true, |v| v != "0"), ..AiOptions::default() }),
+        ai: Some(AiOptions { file: std::env::var("Z_FILE").ok().and_then(|v| v.parse().ok()).unwrap_or(0), exe_target_speed: flag("Z_EXE"), drive_player: flag("Z_DRIVE"), rubber_band: std::env::var("Z_RB").map_or(true, |v| v != "0"), cars, ..AiOptions::default() }),
         wrecks: flag("Z_WRECKS"),
         ai_wrecks: flag("Z_AIW"),
         ..Options::default()
     };
-    let mut sim = Sim::new(&a, &o).unwrap();
+    let mut sim = match std::env::var("Z_REST").ok().filter(|v| v != "0") {
+        Some(v) => Sim::new_with_rest(&a, &o, &pps, (v != "1").then_some(if v == "all" { "" } else { v.as_str() })).unwrap(),
+        None => Sim::new(&a, &o).unwrap(),
+    };
+    if let Some(seed) = std::env::var("Z_SEED").ok().and_then(|v| v.parse::<u32>().ok()) {
+        sim.ai.as_mut().unwrap().shared.rng.state = seed;
+    }
     if flag("Z_WALLS") {
         let lane = &sim.ai.as_ref().unwrap().shared.lane;
         let fi = sim.level.world.body(sim.car.body).filter_info;

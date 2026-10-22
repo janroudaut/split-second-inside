@@ -3,6 +3,7 @@
 //! from archive bytes only. The platform layer (`ss-native`) supplies the archives, the window and the GPU.
 
 pub mod ai;
+pub mod ai_vehicles;
 pub mod archives;
 pub mod audio;
 pub mod chase;

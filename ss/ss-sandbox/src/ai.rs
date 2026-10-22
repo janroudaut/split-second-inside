@@ -52,11 +52,14 @@ pub struct AiOptions {
     /// The destination speed is the follower's (`0x5204c0`) as the control chain `0x524ac0` reads it, with no further skill scaling (docs/44 section 6c);
     /// off: it is also scaled by the speed-multiplier curve, the stand-in of the earlier sandbox.
     pub exe_target_speed: bool,
+    /// Vehicle ids of the AI cars in slot order (`ai_vehicles::roster`): each runs the `AIPhysicsFile` of its vehicle and the turn speeds of its `percarinfo` row. Slots past
+    /// the list keep the player's car.
+    pub cars: Vec<String>,
 }
 
 impl Default for AiOptions {
     fn default() -> Self {
-        AiOptions { count: 7, file: 0, skill: 0.8, drive_player: false, rubber_band: true, close_groundless: true, keep_lane_m: 200.0, exe_target_speed: false }
+        AiOptions { count: 7, file: 0, skill: 0.8, drive_player: false, rubber_band: true, close_groundless: true, keep_lane_m: 200.0, exe_target_speed: false, cars: Vec::new() }
     }
 }
 
@@ -91,6 +94,8 @@ pub struct Pilot {
     sample: Option<[f32; 3]>,
     /// Set by `think` when the car is below the lane by more than `FALL_M` **[inf]**.
     fell: bool,
+    /// Turn speeds of this driver's vehicle; the race's when the car is the player's.
+    turn: Option<TurnSpeeds>,
     /// Skill of the driver (rubber-banded when the option is on).
     pub skill: f32,
     script: Option<DriverScript>,
@@ -177,7 +182,7 @@ impl Pilot {
             box_z: [lo[2], hi[2]],
         };
         let cp = self.planner.valid_position(&sh.lane);
-        let t = self.follower.update(&sh.lane, &self.planner.route, cp, &state, &sh.params, sh.turn, sh.band, desired, around);
+        let t = self.follower.update(&sh.lane, &self.planner.route, cp, &state, &sh.params, self.turn.unwrap_or(sh.turn), sh.band, desired, around);
         self.last = Some((t, desired));
         let drive_in = DriveInput {
             dt: input.dt,
@@ -358,8 +363,13 @@ impl Ai {
         for (k, slot) in grid.iter().enumerate().filter(|(k, _)| k + 1 != player_slot).take(o.count) {
             let (p, r) = (slot.position, slot.rotation);
             let q = frame_from_forward_up(v3(r[0][0], r[0][1], r[0][2]), v3(r[1][0], r[1][1], r[1][2]));
-            let pilot = Pilot::new(o.skill, script(cars.len()));
-            cars.push(AiCar { slot: k + 1, car: Car::spawn(world, spec.clone(), v3(p[0], p[1], p[2]), q), race: Race::new(laps), pilot, finished_at: None, halted: false, wreck: None });
+            let mut pilot = Pilot::new(o.skill, script(cars.len()));
+            let own = o.cars.get(cars.len()).and_then(|id| Some((id, crate::ai_vehicles::ai_spec(a.resident, id)?.0)));
+            if let Some((id, _)) = &own {
+                pilot.turn = percar.as_ref().and_then(|t| t.get(id)).map(|c| TurnSpeeds([c.max_speed_radius_20m, c.max_speed_radius_40m, c.max_speed_radius_60m]));
+            }
+            let spec = own.map_or_else(|| spec.clone(), |x| x.1);
+            cars.push(AiCar { slot: k + 1, car: Car::spawn(world, spec, v3(p[0], p[1], p[2]), q), race: Race::new(laps), pilot, finished_at: None, halted: false, wreck: None });
         }
         let cfg = skill::Config { block: setting.clone(), amplitudes: Default::default(), buffer_m: SKILL_BUFFER_M, human_skill: 1.0 };
         let mut lane = Self::load_lane(a, level, subtrack)?;

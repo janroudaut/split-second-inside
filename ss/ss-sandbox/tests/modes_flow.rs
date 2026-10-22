@@ -80,6 +80,7 @@ fn a_plain_season_race_has_seven_opponents() {
     let (_, o) = pick(&mut menu, &resident, 0, 1, Options::default());
     assert_eq!(menu.career().unwrap().season.episodes[0].events[1].game_mode, "QuickRace");
     assert_eq!((o.game_mode.as_deref(), o.ai.as_ref().map(|a| a.count), o.race), (None, Some(7), true));
+    assert_eq!(o.ai.as_ref().unwrap().cars.len(), 7, "the opponents are the drivers of AssignAIVehicles, not clones of the player's car");
 }
 
 #[test]

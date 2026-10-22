@@ -34,12 +34,14 @@ fn apply(resident: &dyn ArkSource, career: Option<&Career>, event: Option<(usize
         Kind::Race => {
             let count = rules.max_players.saturating_sub(1) as usize;
             let ai = base.ai.clone().map_or(AiOptions { count, ..AiOptions::default() }, |a| AiOptions { count, ..a });
+            let ai = with_roster(resident, career, e, &ev.game_mode, &base.car, ai);
             Options { ai: Some(ai), race: true, ..base }
         }
         Kind::Elimination => {
             let count = rules.max_players.saturating_sub(1) as usize;
             let file = ss_ai::difficulty::FILES.iter().position(|f| *f == "elimination").unwrap_or(0);
             let ai = base.ai.clone().map_or(AiOptions { count, file, ..AiOptions::default() }, |a| AiOptions { count, file, ..a });
+            let ai = with_roster(resident, career, e, &ev.game_mode, &base.car, ai);
             Options { ai: Some(ai), race: true, game_mode: Some(ev.game_mode.clone()), ..base }
         }
         Kind::TimeTrial => {
@@ -86,11 +88,28 @@ fn apply(resident: &dyn ArkSource, career: Option<&Career>, event: Option<(usize
     }
 }
 
+/// The vehicles of the AI cars of a race (`0x517e90`, docs/44 section 5h): the drivers whose vehicle level is near the larger of the player's vehicle level and the episode's
+/// `Min Vehicle Skill` (`[RaceSetup + 0x9ac]`, `0x772ad0`), the championship rivals in `ChampRace` and `FinalChampRace`. Kept as the caller's when `ai.cars` is set.
+fn with_roster(resident: &dyn ArkSource, career: &Career, episode: usize, game_mode: &str, human_car: &str, ai: AiOptions) -> AiOptions {
+    if !ai.cars.is_empty() {
+        return ai;
+    }
+    let champion = file_of(game_mode).to_ascii_lowercase().ends_with("champrace.params");
+    let floor = episode_table(resident, career, episode, |i| &i.min_vehicle_skill);
+    let cars = crate::ai_vehicles::roster(resident, champion, human_car, floor, career.profile.dcb[0], ai.count, ss_ai::drivers::GENERIC_SEED);
+    AiOptions { cars, ..ai }
+}
+
 /// `[RaceSetup + 0x9a4]` (`0x47c340` from the event's getter `0x772ac0`): the `DCB Values per Episode` entry of the episode's play order (`0x7750f0` takes the episode
 /// itself when the order is unset or past the twelve), clamped to the last one (`0x772620`).
 fn episode_modifier(resident: &dyn ArkSource, career: &Career, episode: usize) -> f32 {
+    episode_table(resident, career, episode, |i| &i.per_episode)
+}
+
+/// `table` of `seasondcbinfo.params` at the episode's play order (`0x7750f0` and `0x775120` map the episode, `0x772620` and `0x772640` read the table).
+fn episode_table(resident: &dyn ArkSource, career: &Career, episode: usize, table: fn(&DcbInfo) -> &Vec<f32>) -> f32 {
     let info = entry(resident, "ui/logic/seasondcbinfo.params").map(|b| DcbInfo::parse(&String::from_utf8_lossy(&b))).unwrap_or_default();
     let order = career.profile.episodes.get(episode).map_or(-1, |e| e.play_order);
     let at = if (0..12).contains(&order) { order as usize } else { episode };
-    info.per_episode.get(at.min(11)).copied().unwrap_or(0.0)
+    table(&info).get(at.min(11)).copied().unwrap_or(0.0)
 }

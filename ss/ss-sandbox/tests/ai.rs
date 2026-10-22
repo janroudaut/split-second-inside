@@ -149,7 +149,7 @@ fn race(a: &Archives, level: &str, sub: char, file: usize, skill: f32, rubber_ba
         subtrack: sub,
         race: true,
         laps,
-        ai: Some(AiOptions { count, file, skill, drive_player: idle.is_none(), rubber_band, close_groundless: true, keep_lane_m: std::env::var("AI_KEEP").ok().and_then(|v| v.parse().ok()).unwrap_or(200.0), exe_target_speed: std::env::var_os("AI_EXE_TARGET").is_some() }),
+        ai: Some(AiOptions { count, file, skill, drive_player: idle.is_none(), rubber_band, close_groundless: true, keep_lane_m: std::env::var("AI_KEEP").ok().and_then(|v| v.parse().ok()).unwrap_or(200.0), exe_target_speed: std::env::var_os("AI_EXE_TARGET").is_some(), cars: Vec::new() }),
         ..Options::default()
     };
     let mut s = sim(a, &o);

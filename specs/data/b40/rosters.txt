@@ -1,0 +1,9 @@
+# B40: roster(player car Musclecar_12 (level from vehicledatabase.xml), floor = Min Vehicle Skill, race DCB 0.55, seed 0x29a) as the probe prints it (Z_CARS=1 Z_MINSKILL=<floor> [Z_CHAMP=1])
+champion=0 floor=0.2: Musclecar_03 Musclecar_01 Truck_03 Musclecar_01 Musclecar_03 Musclecar_03 Truck_04
+champion=0 floor=0.4: Supercar_02 Musclecar_02 Musclecar_08 Musclecar_02 Supercar_06 Musclecar_08 Supercar_06
+champion=0 floor=0.6: Truck_02 Truck_02 Supercar_09 Supercar_09 Musclecar_07 Truck_02 Musclecar_07
+champion=0 floor=0.8: Supercar_01 Supercar_08 Musclecar_06 Musclecar_09 Supercar_05 Musclecar_06 Supercar_01
+champion=1 floor=0.2: Unique_17 Unique_17 Unique_18 Unique_20 Unique_20 Unique_19 Unique_18
+champion=1 floor=0.4: Unique_13 Unique_13 Unique_14 Unique_16 Unique_16 Unique_15 Unique_14
+champion=1 floor=0.6: Unique_09 Unique_09 Unique_10 Unique_12 Unique_12 Unique_11 Unique_10
+champion=1 floor=0.8: Unique_05 Unique_05 Unique_06 Unique_08 Unique_08 Unique_07 Unique_06

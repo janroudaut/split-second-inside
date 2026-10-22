@@ -75,7 +75,7 @@ check("select rows cover pick 0 to 3 and lists of one to five actions", {0, 1, 2
 
 ai, sb, ts = rd("ss/ss-sandbox/src/ai.rs"), rd("ss/ss-ai/src/actions.rs"), rd("ss/ss-ai/tests/target_speed.rs")
 check("AiOptions::exe_target_speed defaults to false and is the only switch of the destination-speed scaling in the sandbox",
-      "keep_lane_m: 200.0, exe_target_speed: false }" in ai and ai.count("speed_multiplier_at") == 1 and "if sh.exe_target_speed { t.speed } else { t.speed * sh.setting.speed_multiplier_at(self.skill) }" in ai)
+      "keep_lane_m: 200.0, exe_target_speed: false, cars: Vec::new() }" in ai and ai.count("speed_multiplier_at") == 1 and "if sh.exe_target_speed { t.speed } else { t.speed * sh.setting.speed_multiplier_at(self.skill) }" in ai)
 check("ss-ai actions.rs transcribes 0xabdd50 and the three priorities; the test compares both golden families", all(a in sb for a in ("0xabdd50", "0x52be00", "0x52a3b0", "0x51f2c0")) and "ai-golden-target.tsv" in ts and "action_arbitration" in ts)
 check("ss-ai and ss-sandbox forbid unsafe code", all("#![forbid(unsafe_code)]" in rd(f"ss/{c}/src/lib.rs") for c in ("ss-ai", "ss-sandbox")))
 
