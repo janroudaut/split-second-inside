@@ -80,7 +80,47 @@ impl Barrels {
     }
 }
 
+/// One Survival drone (`cNemesisDemolitionAIComponent`): the truck it tracks (`this+0x9c`, -1 before the first choice) and the clock of its respot test (`this+0x6c`).
+#[derive(Clone, Copy, Debug)]
+struct Drone {
+    truck: i32,
+    clock: f32,
+    pub respots: u32,
+}
+
+/// Distances of `0x4f2a70` (`0xd15fb4`, `0xd15fb0`, `0xbc4a50`, `0xd15fac`) and its speed factors (`0xd15fa0`, `0xd15fa4`, `0xd15fa8`).
+const DRONE_NEAR_M: f32 = 50.0;
+const DRONE_FAR_M: f32 = 80.0;
+const DRONE_HUMAN_M: f32 = 90.0;
+const DRONE_TRUCK_M: f32 = -50.0;
+const DRONE_FACTORS: [f32; 3] = [1.1, 1.15, 0.85];
+
+/// The mode of a drone (`0x4f2a70`): `d_track` and `d_next` are its distances ahead of the truck it tracks and of that truck's successor on the circuit, `d_human` ahead of the human.
+/// 0 follows the human at 1.1 times his speed, 1 the tracked truck at 1.15, 2 the truck at 0.85.
+pub fn drone_mode(d_prev: f32, d_human: f32, d_truck: f32) -> usize {
+    let mut mode = 1;
+    if DRONE_NEAR_M > d_prev {
+        mode = 0;
+    }
+    if d_prev > DRONE_FAR_M {
+        mode = 2;
+    }
+    if DRONE_HUMAN_M > d_human {
+        mode = 0;
+    }
+    if d_truck > DRONE_TRUCK_M {
+        mode = 2;
+    }
+    mode
+}
+
+pub fn drone_speed(mode: usize, human_mph: f32, truck_mph: f32) -> f32 {
+    DRONE_FACTORS[mode] * if mode == 0 { human_mph } else { truck_mph }
+}
+
 pub struct Run {
+    drones: Vec<Drone>,
+    drones_placed: bool,
     pub run: Option<Survival>,
     /// The barrels, built with the run when the template has the `Sequential` mechanic and `barrels_enabled` is set.
     pub barrels: Option<Barrels>,
@@ -106,7 +146,7 @@ impl Run {
     pub fn new(setup: Setup, template: Setup, scores: [f32; 8], crash: Option<&str>) -> Run {
         let wreck = Wreck::new(WreckTimes::from_setup(&setup), ForcedConfig { wrong_way_s: 6.0, manual: false, wrong_way_disabled: false, debug_3a: false });
         let crash = crash.and_then(CrashText::parse).map(|t| Arc::new(t.config().0));
-        Run { run: None, barrels: None, barrels_enabled: true, last: None, setup, template, scores, wreck, crash, rng: None, target: None, respot_now: false }
+        Run { drones: Vec::new(), drones_placed: false, run: None, barrels: None, barrels_enabled: true, last: None, setup, template, scores, wreck, crash, rng: None, target: None, respot_now: false }
     }
 
     /// Starts the crash machine of `car` once (idempotent); false when the run has no crash file.
@@ -234,6 +274,70 @@ impl Run {
             }
         }
         b.live = keep;
+    }
+
+    /// Respots of the drones since the start.
+    pub fn drone_respots(&self) -> u32 {
+        self.drones.iter().map(|d| d.respots).sum()
+    }
+
+    /// One racing tick of the seven drones (docs/51 section 6.21): the first call stands them `Initial distance from racing line` of `Selection8..14` ahead of the human, then each
+    /// follows the lane at the speed `0x4f2a70` chooses and is put back near its truck by `0x4f3a80` when it is more than 100 m behind the human or 500 m ahead.
+    pub fn tick_drones(&mut self, ai: &mut crate::ai::Ai, world: &mut World, track: &crate::race::Track, human: f32, mph: f32) {
+        let Some(run) = self.run.as_ref() else { return };
+        let n = run.convoy.trucks.len() as i32;
+        if n == 0 || ai.cars.is_empty() {
+            return;
+        }
+        let len = track.circuit;
+        let truck_s = |k: i32| run.convoy.trucks[k.rem_euclid(n) as usize].s;
+        let put = |c: &mut crate::ai::AiCar, s: f32, speed: f32, world: &mut World| {
+            let Some((p, d)) = track.at(s) else { return };
+            let fwd = v3(d[0], d[1], d[2]);
+            let q = ss_driving::car::frame_from_forward_up(fwd, v3(0.0, 1.0, 0.0));
+            c.car.respawn(world, v3(p[0], p[1] + crate::race::RESPAWN_HEIGHT, p[2]), q);
+            world.set_velocity(c.car.body, fwd * speed, ss_physics::V3::ZERO);
+            c.race.reseed(track, s);
+        };
+        if !self.drones_placed {
+            self.drones_placed = true;
+            self.drones = vec![Drone { truck: -1, clock: 2.0, respots: 0 }; ai.cars.len()];
+            for (i, c) in ai.cars.iter_mut().enumerate() {
+                let start = self.setup.num("Nemesis/Demolition", &format!("{} Initial distance from racing line", 8 + i)).unwrap_or(300.0);
+                put(c, human + start, 0.0, world);
+                let o = c.car.origin(world);
+                c.pilot.restart_at(&ai.shared, [o.x, o.y, o.z]);
+            }
+        }
+        let ahead_of_human = |k: i32| wrap(len, truck_s(k) - human);
+        let nearest = (0..n).filter(|&k| ahead_of_human(k) > 0.0).min_by(|&a, &b| ahead_of_human(a).total_cmp(&ahead_of_human(b)));
+        for (i, c) in ai.cars.iter_mut().enumerate() {
+            let own = c.race.distance(track);
+            let d = &mut self.drones[i];
+            if let Some(nearest) = nearest {
+                if d.truck < 0 || (d.truck - nearest).rem_euclid(n) > 2 {
+                    d.truck = (nearest + 1 + (i as i32 % 2)).rem_euclid(n);
+                }
+            }
+            if d.truck < 0 {
+                continue;
+            }
+            let (b, a) = (d.truck, (d.truck - 1).rem_euclid(n));
+            let (d_prev, d_human, d_truck) = (wrap(len, own - truck_s(a)), wrap(len, own - human), wrap(len, own - truck_s(b)));
+            let mode = drone_mode(d_prev, d_human, d_truck);
+            let truck_mph = run.convoy.trucks[b as usize].v / ss_modes::convoy::MPH;
+            c.pilot.speed_override = Some(drone_speed(mode, mph, truck_mph));
+            d.clock -= FIXED_DT;
+            if d.clock <= 0.0 {
+                d.clock = 2.0;
+                if -d_human > 100.0 || d_human > 500.0 {
+                    d.respots += 1;
+                    put(c, truck_s(b) - 100.0 - 12.0 * i as f32, truck_mph * ss_modes::convoy::MPH, world);
+                    let o = c.car.origin(world);
+                    c.pilot.restart_at(&ai.shared, [o.x, o.y, o.z]);
+                }
+            }
+        }
     }
 
     pub fn state(&self) -> u32 {

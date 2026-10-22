@@ -21,6 +21,10 @@ fn setup(resident: &dyn ArkSource, path: &str) -> Option<Setup> {
 ///
 /// The races of the game (plain, Elimination, Time Trial) also run the crash machine and the respot of the human (`Options::wrecks`, docs/51 section 6.18); Survival and the
 /// helicopter events have their own.
+/// The seven drones of a Survival event (`Selection8..14` of `nemesis.params` are `DemolitionTemplate`, whose vehicle is `Musclecar_Drone`).
+const DRONES: usize = 7;
+const DRONE_VEHICLE: &str = "Musclecar_Drone";
+
 pub fn options(resident: &dyn ArkSource, career: Option<&Career>, event: Option<(usize, usize)>, base: Options) -> Options {
     let o = apply(resident, career, event, base);
     Options { wrecks: o.race && o.survival.is_none() && o.heli.is_none(), ..o }
@@ -66,8 +70,8 @@ fn apply(resident: &dyn ArkSource, career: Option<&Career>, event: Option<(usize
                 seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                 (seed >> 8) as f32 / (1u32 << 24) as f32
             };
-            let ai = base.ai.clone().map(|a| AiOptions { count: 0, ..a });
-            Options { ai, race: true, game_mode: Some(ev.game_mode.clone()), survival: Some(tables.generate(e as i32, &mut rand)), ..base }
+            let ai = AiOptions { count: DRONES, cars: vec![DRONE_VEHICLE.into(); DRONES], rubber_band: false, ..base.ai.clone().unwrap_or_default() };
+            Options { ai: Some(ai), race: true, game_mode: Some(ev.game_mode.clone()), survival: Some(tables.generate(e as i32, &mut rand)), ..base }
         }
         Kind::AirStrike | Kind::AirRevenge => {
             let overlay = setup(resident, &overlay_path(&ev.track, &ev.sub_track, ev.variation));

@@ -321,6 +321,9 @@ impl Sim {
                 let crash = self.car.sim.f.state != ss_vehicle::sim::NORMAL_STATE;
                 sv.update(&crate::survival::Feed { circuit: track.circuit, distance: race.distance(track), mph: self.last_report.speed_mph, crash, y: origin.y, dt: FIXED_DT });
                 sv.tick_barrels(&mut self.level.world, &mut self.car, track);
+                if let Some(ai) = &mut self.ai {
+                    sv.tick_drones(ai, &mut self.level.world, track, race.distance(track), self.last_report.speed_mph);
+                }
                 respot = sv.respot_now;
                 spot = sv.target();
                 self.halted |= sv.over();
@@ -416,6 +419,9 @@ impl Sim {
 
     /// Race distances of the racers, the human first, while an AI race runs: the input of the proximity messages (docs/43 section 10).
     pub fn racer_distances(&self) -> Option<Vec<f32>> {
+        if self.survival.is_some() {
+            return None;
+        }
         let (race, track, ai) = (self.race.as_ref()?, self.track.as_ref()?, self.ai.as_ref()?);
         Some(std::iter::once(race.distance(track)).chain(ai.cars.iter().map(|c| c.race.distance(track))).collect())
     }

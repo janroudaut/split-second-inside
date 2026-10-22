@@ -212,7 +212,7 @@ fn a_survival_event_from_the_menu_runs_the_convoy_ends_on_the_sudden_death_wreck
     let autopilot = Options { ai: Some(AiOptions { drive_player: true, ..AiOptions::default() }), ..Options::default() };
     let (sel, o) = pick(&mut menu, &resident, ep, ev, autopilot);
     let event = menu.career().unwrap().season.episodes[ep].events[ev].clone();
-    assert_eq!((o.game_mode.as_deref(), o.race, o.ai.as_ref().map(|a| a.count)), (Some("Nemesis"), true, Some(0)), "the mode of the event, the human alone");
+    assert_eq!((o.game_mode.as_deref(), o.race, o.ai.as_ref().map(|a| a.count)), (Some("Nemesis"), true, Some(7)), "the mode of the event, the human and the seven drones");
     let scores = o.survival.expect("the seven generated scores");
     assert!(scores[1..].iter().all(|&s| s >= 10_000.0 && s % 100.0 == 0.0), "{scores:?}");
     let level = common::levels(&data).into_iter().find(|l| l.0 == o.level).unwrap();

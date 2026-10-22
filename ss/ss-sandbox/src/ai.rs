@@ -98,6 +98,8 @@ pub struct Pilot {
     turn: Option<TurnSpeeds>,
     /// Skill of the driver (rubber-banded when the option is on).
     pub skill: f32,
+    /// Destination speed in mph that replaces the follower's (the Survival drones, `0x4f2a70` writes it to `veh+0x21c`).
+    pub speed_override: Option<f32>,
     script: Option<DriverScript>,
     /// Times the pilot was put back on the lane.
     pub respawns: u32,
@@ -195,7 +197,7 @@ impl Pilot {
             is_human: false,
             flag_169c: false,
         };
-        let target = DriveTarget { pos: [t.aim[0], t.aim[2]], dest_speed: if sh.exe_target_speed { t.speed } else { t.speed * sh.setting.speed_multiplier_at(self.skill) }, controls_override: None };
+        let target = DriveTarget { pos: [t.aim[0], t.aim[2]], dest_speed: self.speed_override.unwrap_or(if sh.exe_target_speed { t.speed } else { t.speed * sh.setting.speed_multiplier_at(self.skill) }), controls_override: None };
         let c = self.driver.drive(&drive_in, &target, self.prev_steer);
         self.prev_steer = c.steer;
         let at = input.pos;
