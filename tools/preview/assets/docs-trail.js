@@ -230,9 +230,9 @@
     const tab = (b, f) => () => { for (const t of [mapBtn, radBtn, chapBtn, listBtn]) t.classList.toggle("on", t === b); mode = b === listBtn ? "list" : mode; f(); };
     mapBtn.onclick = tab(mapBtn, drawMap); radBtn.onclick = tab(radBtn, drawRad); chapBtn.onclick = tab(chapBtn, drawChap); listBtn.onclick = tab(listBtn, drawList);
     let lastW = 0;
-    new ResizeObserver(() => { const w = width(); if (Math.abs(w - lastW) < 24 || !box.isConnected) return; lastW = w; radBtn.hidden = w < 700; if (w < 700 && mode === "rad") { mapBtn.click(); return; } if (mode === "map") drawMap(); else if (mode === "rad") drawRad(); else if (mode === "chap") drawChap(); }).observe(body);
+    new ResizeObserver(() => { const w = width(); if (Math.abs(w - lastW) < 24 || !box.isConnected) return; lastW = w; radBtn.hidden = w < 600; if (w < 600 && mode === "rad") { mapBtn.click(); return; } if (mode === "map") drawMap(); else if (mode === "rad") drawRad(); else if (mode === "chap") drawChap(); }).observe(body);
     box.append(head, body);
-    box.start = () => { radBtn.hidden = width() < 700; (radBtn.hidden ? mapBtn : radBtn).click(); };
+    box.start = () => { radBtn.hidden = width() < 600; (radBtn.hidden ? mapBtn : radBtn).click(); };
     return box;
   };
 
