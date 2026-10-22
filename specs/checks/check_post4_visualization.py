@@ -20,7 +20,7 @@ except OSError as e:
 if g:
     computed = {
         "73": len(g["pages"]), "275": len(g["subjects"]), "1,374": len(g["edges"]),
-        "1,231": sum(len(v) for s in ctx.values() for v in s.values()),
+        "1,234": sum(len(v) for s in ctx.values() for v in s.values()),
     }
     check("the graph figures quoted in the post equal the built graph", all(f"{n} " in post and int(n.replace(",", "")) == v for n, v in computed.items()), computed)
     mb = off["bytes"] / 1048576

@@ -79,7 +79,7 @@ The *Refs* tab is where a viewer can lie most convincingly: a plausible link tha
 
 Hundreds of thousands of words is a lot to read and a poor thing to search. The notes needed what the viewer gives the data: a way to **fall in and climb out**.
 
-- **The graph is extracted, not written.** At build time a script finds, for each note, its main subjects (glossary terms, formats, names that keep coming back) and where else each is discussed. Today: 73 notes, 275 subjects, 1,374 links between them **[obs]**, 1,231 saved passages (`check_post4_visualization.py`).
+- **The graph is extracted, not written.** At build time a script finds, for each note, its main subjects (glossary terms, formats, names that keep coming back) and where else each is discussed. Today: 73 notes, 275 subjects, 1,374 links between them **[obs]**, 1,234 saved passages (`check_post4_visualization.py`).
 - **Dig.** Each note shows at most six subjects; each opens the pages that discuss it most, with the sentences where it comes up. Click one and the section is read in a side panel; the map above moves to that page.
 - **Four views of the same graph:** an overview map, a tree of paths, the subjects laid along the chapters, a plain list.
 - **A path you can climb back.** A bar keeps the steps you took and marks the sections you read.
