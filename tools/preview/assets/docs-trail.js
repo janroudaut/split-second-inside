@@ -238,7 +238,7 @@
 
   // ---- the panel: the map and, when you follow a page, the section itself; each step is kept in the stack
   const slugOf = (text, seen) => {
-    let t = text.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*_~]/g, "").replace(/&/g, "&amp;").replace(/'/g, "&#39;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    let t = text.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").split(/`([^`]*)`/).map((c, i) => (i % 2 ? c : c.replace(/[*_~]/g, ""))).join("").replace(/&/g, "&amp;").replace(/'/g, "&#39;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     let sl = t.toLowerCase().trim().replace(/<[^>\d]+>/g, "").replace(/[ -⁯⸀-⹿\\'!"#$%&()*+,./:;<=>?@[\]^`{|}~]/g, "").replace(/\s/g, "-").replace(/-+/g, "-").replace(/^(\d)/, "_$1");
     const n = seen[sl]; seen[sl] = n === undefined ? 0 : n + 1;
     return n === undefined ? sl : `${sl}-${n + 1}`;

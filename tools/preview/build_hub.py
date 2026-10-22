@@ -470,6 +470,7 @@ PAPERS = [
     ("blog.md", "Gravity is 16, except for the cars", "The engine from the inside: a 30 fps picture over a 60 Hz simulation, a rewind authored by level designers, and cars that skip Havok's vehicle kit."),
     ("post-2-data.md", "What 4.3 GiB of unnamed data holds", "How file names came back from hashes, what the 37,113 entries are, and the map of references between them."),
     ("post-3-method.md", "How an AI-assisted analysis stays honest", "Checks written before the sentences that rely on them, the mistakes that taught something, and the limits."),
+    ("post-4-visualization.md", "A window on 37,113 files", "The data viewer, the rabbit-hole map of the notes, and why every brick underneath has to be right; an old racing game as a classroom."),
 ]
 
 
@@ -523,7 +524,7 @@ def write_samples(xref):
 def docsify_slug(text, seen):
     """The id docsify gives a heading (same steps as its slugify), with its -1, -2 suffix for repeated headings of a page."""
     t = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
-    t = re.sub(r"[`*_~]", "", t).replace("&", "&amp;").replace("'", "&#39;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+    t = "".join(c if i % 2 else re.sub(r"[*_~]", "", c) for i, c in enumerate(re.split(r"`([^`]*)`", t))).replace("&", "&amp;").replace("'", "&#39;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
     slug = t.lower().strip()
     slug = re.sub(r"<[^>\d]+>", "", slug)
     slug = re.sub(r"[\u2000-\u206F\u2E00-\u2E7F\\'!\"#$%&()*+,./:;<=>?@\[\]^`{|}~]", "", slug)
@@ -611,7 +612,7 @@ def write_viz(titles):
     md.append(f"\n## Figures and screenshots ({len(found['image'])})\n\n")
     for alt, rel, head, src in found["image"]:
         md.append(f"- {link(rel, head)}: {short(alt or src.rsplit('/', 1)[-1], 60)}\n")
-    md.append("\n## Navigation aids\n\n- **Down the rabbit hole** (end of most notes): a map of the subjects a page touches and where each is discussed most; hover or click a page for the sentences and sections, switch to *By chapter* (subjects along the chapters), *Paths* or *List*, and a path bar at the bottom right to climb back. How to use it: [reading paths](/guide.md#_3-reading-paths).\n- **Group by** (sidebar): notes by theme or by chapter order. **Sticky bar**: where you are in the page. **Topics**: [pages by topic](/topics.md).\n")
+    md.append("\n## Navigation aids\n\n- **Down the rabbit hole** (end of most notes): a map of the subjects a page touches and where each is discussed most; hover or click a page for the sentences and sections, switch to *By chapter* (subjects along the chapters), *Paths* or *List*, and a path bar at the bottom right to climb back. How to use it: [reading paths](/guide.md#_3-reading-paths).\n- **Group by** (sidebar): notes by theme or by chapter order. **Sticky bar**: where you are in the page. **Topics**: [pages by topic](/topics.md).\n- **Link previews**: hover (mouse) or long-press (touch) any link to see the start of its target; links inside a card preview in turn, *Dig deeper* continues in the rabbit panel. **Cited by** (panel footer) lists the notes that link to the current one; the sticky bar names the subjects of the section on screen.\n- **Offline**: the *Offline* button of the top bar caches the notes, diagrams and search (about 13 MB) for reading without a network; the viewer and the game are not included.\n")
     md.append("\n## Tools in the viewer\n\n- **Size map**: <a href=\"../viewer/#view=map\" target=\"_self\">archives by size</a>, with filters and drill-down.\n- **Hex view**: decoded fields in six colours, sections, a minimap of the whole entry, bookmarks, search, *Copy as* C or Rust with a comment per recognised field.\n- **Previews**: textures (every channel), models (orbit, wireframe), sounds (waveform and playback), Bink video, AI lanes.\n")
     (out / "viz.md").write_text("".join(x if x.endswith("\n") else x + "\n" for x in md), encoding="utf-8")
     titles["viz.md"] = "Visualizations and playgrounds"

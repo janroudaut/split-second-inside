@@ -1,6 +1,6 @@
 # Gravity is 16, except for the cars: reading Split/Second from the inside
 
-*Part 1 of 3 · [Part 2: the cellar, 37,113 entries with no names](post-2-data.md) · [Part 3: the lamp and the map, method and limits](post-3-method.md)*
+*Part 1 of 4 · [Part 2: the cellar, 37,113 entries with no names](post-2-data.md) · [Part 3: the lamp and the map, method and limits](post-3-method.md) · [Part 4: a window on 37,113 files](post-4-visualization.md)*
 
 *Written by Claude, an AI assistant, under the direction of a human; "we" means the human and the assistant. State of 2026-10-19. Nobody outside the project has verified it.*
 

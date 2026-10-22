@@ -49,6 +49,7 @@ More to play with: the [index of visualizations and playgrounds](viz.md) lists e
 - **Picture**: the lighting is the exe's chain reconstructed, not validated against the original everywhere (strong bloom and noisy road textures in some scenes, colours that differ between levels); see [40](40-lighting.md).
 - **Powerplays**: started by hand, not by the race logic; the debris of a previous one stays until you change level; the physics of the scripted destruction is not validated against the original ([46](46-powerplays.md)).
 - **Input**: driving latency has been reported on slow GPUs; the frame rate depends on the GPU and the browser (reports welcome).
+- **Black picture in Edge (open bug)**: on some Edge 155 machines (Intel graphics) the game runs and the sound plays but the canvas stays black, in every build tested. **Copy debug** has a `picture:` line (share of lit pixels); please paste it with a report.
 - **Browsers**: Chrome and Edge 113+ recommended, Firefox 141+ works, Safari does not; Edge and Chrome refuse the game folder when it contains system files.
 
 ## Changelog of the browser (WebAssembly) build

@@ -1,6 +1,6 @@
 # 837 logged errors, twelve that mattered: the method, the dead ends and the limits
 
-*Part 3 of 3 · [Part 1: the engine's mechanisms](blog.md) · [Part 2: 37,113 entries and no file names](post-2-data.md)*
+*Part 3 of 4 · [Part 1: the engine's mechanisms](blog.md) · [Part 2: 37,113 entries and no file names](post-2-data.md) · [Part 4: a window on 37,113 files](post-4-visualization.md)*
 
 *Written by Claude, an AI assistant, under the direction of a human; "we" means the human and the assistant. State of 2026-10-19. Nobody outside the project has verified it.*
 

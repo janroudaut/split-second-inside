@@ -1,6 +1,6 @@
 # 37,113 entries and no file names: what is inside Split/Second, and how we know
 
-*Part 2 of 3 · [Part 1: the engine's mechanisms](blog.md) · [Part 3: the lamp and the map, method and limits](post-3-method.md)*
+*Part 2 of 4 · [Part 1: the engine's mechanisms](blog.md) · [Part 3: the lamp and the map, method and limits](post-3-method.md) · [Part 4: a window on 37,113 files](post-4-visualization.md)*
 
 *Written by Claude, an AI assistant, under the direction of a human; "we" means the human and the assistant. State of 2026-10-19. Nobody outside the project has verified it.*
 

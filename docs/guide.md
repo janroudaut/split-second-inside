@@ -97,6 +97,7 @@ At the end of most notes, a 🐰 *Down the rabbit hole* block maps the subjects 
 4. **The path**: a small bar at the bottom right keeps what you went through (👁 marks a section read in the panel, the others are pages); click an earlier step to climb back up, or *End* to stop.
 5. **Peek at any link without leaving the page**: hover a link to another note (mouse), or **long-press** it (phone, tablet), and a card shows the start of the target section; links inside the card peek in turn. *Open ↗* follows the link, *Dig deeper* continues in the panel. The panel header switches previews on and off.
 6. **Cited by** (panel footer) lists the notes that link to the one you are reading; the pills in the sticky bar name the subjects of the section on screen.
+7. **Offline**: the *Offline* button in the top bar saves the notes, diagrams and search (about 13 MB) so you can read on a train; the viewer and the game are not part of it.
 
 **To audit one claim**
 
