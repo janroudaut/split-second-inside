@@ -132,6 +132,19 @@ impl Pool {
         let v = if sudden_death { self.fire_minimum } else { self.fire_initial - level as u32 as f32 * self.fire_decrease_per_level };
         if self.fire_minimum > v { self.fire_minimum } else { v }
     }
+
+    /// `0x502bc0`: the pool may release again when its clock (seconds since its last release) is above the interval; a pool with neither an initial interval nor a decrease never does.
+    pub fn ready(&self, clock: f32, pool_level: i32, sudden_death: bool) -> bool {
+        if self.fire_initial <= 0.0 && self.fire_decrease_per_level <= 0.0 {
+            return false;
+        }
+        clock > self.fire_interval(pool_level, sudden_death)
+    }
+
+    /// `0x503230`: the pool has released its number.
+    pub fn exhausted(&self, thrown: i32, pool_level: i32) -> bool {
+        thrown >= self.number_to_throw(pool_level)
+    }
 }
 
 pub const MPH: f32 = 0.447_04;

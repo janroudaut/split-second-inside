@@ -127,3 +127,42 @@ fn survival_places_match_the_original() {
         assert_eq!(got.map(f32::to_bits), want, "row {n}");
     }
 }
+
+fn pool_of(initial: i32, rate: f32, max: i32, fire: (f32, f32, f32)) -> ss_modes::convoy::Pool {
+    ss_modes::convoy::Pool { initial_amount: initial, increase_per_level: rate, maximum: max, fire_initial: fire.0, fire_decrease_per_level: fire.1, fire_minimum: fire.2 }
+}
+
+#[test]
+fn barrel_counts_match_the_original() {
+    for (n, (i, o)) in rows(include_str!("../../../specs/data/modes-golden-barrelcount.tsv")).iter().enumerate() {
+        let p = pool_of(i["iinit"] as i32, f(i, "frate"), i["imax"] as i32, (0.0, 0.0, 0.0));
+        assert_eq!(p.number_to_throw(i["ilevel"] as i32) as u32, o["onumber"], "row {n}");
+    }
+}
+
+#[test]
+fn barrel_pool_readiness_and_end_match_the_original() {
+    for (n, (i, o)) in rows(include_str!("../../../specs/data/modes-golden-barrelready.tsv")).iter().enumerate() {
+        let p = pool_of(0, 0.0, 0, (f(i, "ffi"), f(i, "ffd"), f(i, "ffm")));
+        let sd = i["isd"] != 0;
+        let level = ss_modes::convoy::Pool::pool_level(i["ilevel"] as i32, i["igain"] as i32, sd);
+        assert_eq!(u32::from(p.ready(f(i, "fclock"), level, sd)), o["oready"], "ready row {n}");
+    }
+    for (n, (i, o)) in rows(include_str!("../../../specs/data/modes-golden-barrelend.tsv")).iter().enumerate() {
+        let p = pool_of(i["iinit"] as i32, f(i, "frate"), i["imax"] as i32, (0.0, 0.0, 0.0));
+        let sd = i["isd"] != 0;
+        let level = ss_modes::convoy::Pool::pool_level(i["ilevel"] as i32, i["igain"] as i32, sd);
+        assert_eq!(u32::from(p.exhausted(i["ithrown"] as i32, level)), o["oend"], "end row {n}");
+    }
+}
+
+#[test]
+fn the_progress_target_test_matches_the_original() {
+    let mut yes = 0;
+    for (n, (i, o)) in rows(include_str!("../../../specs/data/modes-golden-target.tsv")).iter().enumerate() {
+        let got = ss_modes::barrels::target_in_range(i["imode"], f(i, "fp"), f(i, "flen"), f(i, "fmin"), f(i, "fmax"));
+        assert_eq!(u32::from(got), o["ovalid"], "row {n}");
+        yes += usize::from(got);
+    }
+    assert!(yes > 100, "{yes}");
+}
