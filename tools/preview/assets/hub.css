@@ -380,3 +380,21 @@ html.rb-open .rb-tip { z-index: 90; }
 html .hubnav-rb { order: 2; }
 .hubnav:has(.hubnav-offline) .hubnav-rb { margin-left: 0; }
 @media (max-width: 640px) { .hubnav-offline { display: none; } .hubnav:has(.hubnav-offline) .hubnav-rb { margin-left: auto; } }
+
+/* ---- hover previews (docs-trail.js), cited-by row, live subjects ---- */
+.pv { position: fixed; z-index: 120; display: flex; flex-direction: column; max-height: 340px; background: var(--d-bg); color: var(--d-fg); border: 1px solid var(--d-line); border-radius: 2px; box-shadow: 0 8px 28px rgba(0,0,0,.22); font-size: 15px; }
+.pv-h { padding: 8px 12px; border-bottom: 1px solid var(--d-line); font-size: .85em; color: var(--d-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-h b { color: var(--d-fg); }
+.pv .pv-b { padding: 8px 12px 0; margin: 0; max-width: none; font-size: 15px; line-height: 1.55; overflow: hidden; position: relative; flex: 1 1 auto; min-height: 0; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+.pv .pv-b > * { margin: 0 0 .6em; }
+.pv-f { display: flex; gap: 14px; align-items: center; padding: 7px 12px; border-top: 1px solid var(--d-line); font-size: .85em; }
+.pv-f button { margin-left: auto; padding: 3px 10px; font: inherit; font-weight: 600; color: #fff; background: var(--d-acc); border: 0; border-radius: 2px; cursor: pointer; }
+.rb-cited { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 0 0 8px; font-size: .85em; }
+.rb-cited-l { font-weight: 600; color: var(--d-mut); }
+.rb-ppv { margin-left: auto; padding: 0 8px; font: inherit; font-size: .8em; color: var(--d-mut); background: transparent; border: 0; cursor: pointer; }
+.rb-chip.rb-live { background: color-mix(in srgb, var(--d-acc) 22%, transparent); border-color: var(--d-acc); }
+.rb-s.rb-live { filter: drop-shadow(0 0 5px var(--d-acc)); }
+@media (hover: none) { .pv { display: none; } }
+.sb-live { display: inline-flex; gap: 4px; margin-left: auto; }
+.sb-subj { padding: 1px 8px; font: inherit; font-size: .8em; color: var(--d-acc); background: color-mix(in srgb, var(--d-acc) 10%, transparent); border: 1px solid color-mix(in srgb, var(--d-acc) 40%, transparent); border-radius: 999px; cursor: pointer; }
+@media (max-width: 700px) { .sb-live { display: none; } }

@@ -277,6 +277,12 @@
       mapBox.append(h); h.start();
       if (top.subject) setTimeout(() => { [...h.querySelectorAll(".rb-s")].find(g => g.textContent.replace(/[+−\d]+$/, "").trim() === top.subject)?.dispatchEvent(new Event("pointerenter")); hideTip(true); }, 150);
     }
+    const cites = (data.cited || {})[file] || [];
+    if (cites.length) {
+      const row = el("div", "rb-cited"); row.append(el("span", "rb-cited-l", "Cited by"));
+      for (const [from, n] of cites) { const l = el("a", "", data.pages[from] || from); l.href = route(from); l.title = `${n} link${n > 1 ? "s" : ""}`; row.append(l); }
+      foot.append(row);
+    }
     if (hole) return;
     const sec = el("div", "markdown-section rb-psec");
     sec.append(el("p", "rb-pload", "Reading the section…"));
@@ -299,7 +305,10 @@
       const head = el("div", "rb-phead"), back = el("button", "rb-pback", "←"), x = el("button", "rb-px", "✕");
       back.type = x.type = "button"; back.title = "Back"; x.title = "Close (Esc)";
       back.onclick = () => { if (stack.length > 1) { stack.pop(); render(); } }; x.onclick = closePanel;
-      head.append(back, el("span", "rb-pcrumbs"), x);
+      const pv = el("button", "rb-ppv"); pv.type = "button";
+      const paint = () => { pv.textContent = pvOff() ? "👁 previews off" : "👁 previews on"; pv.title = "Hover previews on links of the notes"; };
+      pv.onclick = () => { try { localStorage.setItem("ss-pv-off", pvOff() ? "" : "1"); } catch (e) { /* storage blocked */ } paint(); }; paint();
+      head.append(back, el("span", "rb-pcrumbs"), pv, x);
       panel.append(head, el("div", "rb-pmap"), el("div", "rb-pbody"), el("div", "rb-pfoot"));
       document.body.append(panel); document.documentElement.classList.add("rb-open");
     }
@@ -314,6 +323,85 @@
     stack.push(st); render(); emitStep({ r: file.replace(/\.md$/, ""), id: st.id, t: st.label, s: st.subject, peek: true });
     return true;
   };
+  // ---- hover previews on any internal link, recursive (a link inside a card previews in turn); the section is rendered as in the panel
+  const pvOff = () => { try { return !!localStorage.getItem("ss-pv-off"); } catch (e) { return false; } };
+  let cards = [], pvShow = 0, pvHide = 0, pvOver = null;
+  const closeCards = from => { while (cards.length > from) cards.pop().remove(); };
+  const pvArm = () => { clearTimeout(pvHide); pvHide = setTimeout(() => closeCards(0), 380); };
+  const pvTarget = a => {
+    const h = a.getAttribute("href") || "";
+    if (!h.startsWith("#/") || a.classList.contains("rb-link") || a.closest(".sidebar, .hubnav, .rb-tip, .rabbit, .rb-chips, .sticky-bar, .rb-pcrumbs, .rb-cited, .rb-pfoot, .rb-phead")) return null;
+    const [to, id] = h.slice(2).split("?id=");
+    return to ? { file: to.replace(/\.md$/, "") + ".md", id: id || "" } : null;
+  };
+  const intro = md => { const i = md.search(/\n##\s/); return (i > 0 ? md.slice(0, i) : md).replace(/^---[\s\S]*?---\n/, "").replace(/^>.*$/gm, ""); };
+  const showCard = async (a, t, level) => {
+    const md = await getMd(t.file);
+    if (!md || pvOver !== a || !vmRef?.compiler) return;
+    const part = t.id ? sectionOf(md, t.id) : intro(md);
+    if (!part) return;
+    const card = el("div", "pv"), body = el("div", "markdown-section pv-b");
+    card.dataset.level = level;
+    const heading = /^#{1,6}\s+(.*)$/m.exec(part)?.[1].replace(/\s+:id=\S+$/, "") || "";
+    const head = el("div", "pv-h"); head.append(el("b", "", titleOfPage(t.file)), ...(t.id && heading ? [" › ", el("span", "", cut(heading, 70))] : []));
+    body.innerHTML = vmRef.compiler.compile(part.replace(/^#{1,6}\s+.*\n/, "").slice(0, 2400));
+    body.querySelectorAll(".mermaid, .dg, img, table").forEach(x => x.remove());
+    body.querySelectorAll("a[href]").forEach(x => { const h = x.getAttribute("href"); if (h && !/^(https?:|#\/|mailto:)/.test(h) && !h.startsWith("#")) x.setAttribute("target", "_self"); });
+    const foot = el("div", "pv-f"), open = el("a", "", "Open ↗"), dig = el("button", "", "🐰 Dig deeper");
+    open.href = "#/" + t.file.replace(/\.md$/, "") + (t.id ? "?id=" + t.id : ""); dig.type = "button";
+    dig.onclick = () => { closeCards(0); const f = vmRef.route?.file || ""; if (!panel) openPanel(f, hereOf(document.querySelector(".markdown-section h1")), listFor(f), ""); peek("#/" + t.file, t.id, ""); };
+    foot.append(open, dig);
+    card.append(head, body, foot);
+    closeCards(level);
+    document.body.append(card); cards.push(card);
+    const r = a.getBoundingClientRect(), w = Math.min(460, innerWidth - 16);
+    card.style.width = w + "px";
+    card.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
+    const h = card.offsetHeight, below = innerHeight - r.bottom - 12;
+    card.style.top = (h <= below || below >= r.top ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + "px";
+    card.addEventListener("pointerenter", () => clearTimeout(pvHide));
+    card.addEventListener("pointerleave", pvArm);
+  };
+  if (matchMedia("(hover: hover)").matches) {
+    document.addEventListener("pointerover", e => {
+      const a = e.target.closest?.("a[href^='#/']");
+      if (!a || pvOff()) return;
+      const t = pvTarget(a);
+      if (!t || (t.file === vmRef?.route?.file && !t.id)) return;
+      pvOver = a; clearTimeout(pvHide); clearTimeout(pvShow);
+      const level = a.closest(".pv") ? +a.closest(".pv").dataset.level + 1 : 0;
+      pvShow = setTimeout(() => showCard(a, t, level), 350);
+    });
+    document.addEventListener("pointerout", e => { const a = e.target.closest?.("a[href^='#/']"); if (a && a === pvOver) { pvOver = null; clearTimeout(pvShow); pvArm(); } });
+    addEventListener("hashchange", () => closeCards(0));
+  }
+
+  // ---- with the panel open, the subjects of the section being read light up on the map and in the chips
+  let liveRaf = 0;
+  const live = () => {
+    liveRaf = 0;
+    const file = vmRef?.route?.file;
+    if (!file) return;
+    if (!ctx) return void loadCtx().then(live);
+    const hs = [...document.querySelectorAll(".markdown-section h2[id], .markdown-section h3[id], .markdown-section h4[id]")];
+    const cur = hs.filter(h => h.getBoundingClientRect().top < 140).pop();
+    const up = cur && hs.slice(0, hs.indexOf(cur)).reverse().find(h => h.tagName === "H2");
+    const ids = new Set([cur?.id, up?.id].filter(Boolean));
+    const on = new Set(Object.keys(ctx).filter(t => ((ctx[t] || {})[file] || []).some(c => ids.has(c[0]))));
+    const bar = document.querySelector(".sticky-bar");
+    if (bar && data.byPage[file]) {
+      let box = bar.querySelector(".sb-live");
+      if (!box) { box = el("span", "sb-live"); (bar.querySelector(".sb-rb") || bar.querySelector(".sb-up"))?.before(box); }
+      const names = [...on].filter(t => listFor(file).some(x => x.t === t)).slice(0, 3), key = names.join("|");
+      if (box.dataset.k !== key) {
+        box.dataset.k = key;
+        box.replaceChildren(...names.map(t => { const b = el("button", "sb-subj", t); b.type = "button"; b.title = "Dig into this subject"; b.onclick = () => openPanel(file, hereOf(document.querySelector(".markdown-section h1")), listFor(file), t); return b; }));
+      }
+    }
+    document.querySelectorAll(".rb-s, .rb-chip").forEach(n => n.classList.toggle("rb-live", on.has(n.textContent.replace(/[+−\d]+$/, "").trim())));
+  };
+  addEventListener("scroll", () => { if (!liveRaf) liveRaf = requestAnimationFrame(live); }, true);
+  document.addEventListener("ss-dig-step", () => loadCtx().then(live));
   document.addEventListener("keydown", e => { if (e.key === "Escape" && panel) closePanel(); });
   document.addEventListener("ss-dig-open", e => { if (e.detail && panel) peek("#/" + e.detail.r, e.detail.id, e.detail.s); });
   // links of the map, of the cards and of the panel open the section in the panel

@@ -688,8 +688,14 @@ def write_trails(titles, xref):
         if items:
             res[k] = items
     short = lambda o: re.sub(r"^(?:chapter\s+)?\d+[a-z]?\s*[—:-]\s*", "", titles[o].replace("`", ""), flags=re.I).split(":")[0][:48]
+    cited = {}
+    for src, body in text.items():
+        for m in re.finditer(r"\]\(/?((?:review/)?[0-9][0-9a-z-]*\.md)(?:#[^)]*)?\)", body):
+            if m.group(1) in text and m.group(1) != src:
+                cited.setdefault(m.group(1), Counter())[src] += 1
+    cited = {k: [[p, n] for p, n in c.most_common(8)] for k, c in cited.items()}
     graph = {"pages": {k: short(k) for k in notes}, "subjects": {t: glossary.get(t) or glossary.get(t.lower()) or glossary.get(t.upper()) or "" for t in subjects},
-             "edges": edges, "doc": "edge = [page, subject, mentions, score of the subject for the page, mentions per 6000 chars]; contexts in graph-ctx.json"}
+             "cited": cited, "edges": edges, "doc": "edge = [page, subject, mentions, score of the subject for the page, mentions per 6000 chars]; contexts in graph-ctx.json"}
     (out / "graph.json").write_text(json.dumps(graph, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     sections = {}
     def sections_of(o):
