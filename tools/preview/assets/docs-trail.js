@@ -355,10 +355,13 @@
     closeCards(level);
     document.body.append(card); cards.push(card);
     const r = a.getBoundingClientRect(), w = Math.min(460, innerWidth - 16);
-    card.style.width = w + "px";
-    card.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
-    const h = card.offsetHeight, below = innerHeight - r.bottom - 12;
-    card.style.top = (h <= below || below >= r.top ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + "px";
+    if (innerWidth < 700) { card.classList.add("pv-sheet"); }
+    else {
+      card.style.width = w + "px";
+      card.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
+      const h = card.offsetHeight, below = innerHeight - r.bottom - 12;
+      card.style.top = (h <= below || below >= r.top ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + "px";
+    }
     card.addEventListener("pointerenter", () => clearTimeout(pvHide));
     card.addEventListener("pointerleave", pvArm);
   };
@@ -373,8 +376,21 @@
       pvShow = setTimeout(() => showCard(a, t, level), 350);
     });
     document.addEventListener("pointerout", e => { const a = e.target.closest?.("a[href^='#/']"); if (a && a === pvOver) { pvOver = null; clearTimeout(pvShow); pvArm(); } });
-    addEventListener("hashchange", () => closeCards(0));
   }
+  addEventListener("hashchange", () => closeCards(0));
+  // touch: a long press on a link opens the card (a tap still follows the link); a tap elsewhere closes it
+  let lp = 0, lpHit = false;
+  document.addEventListener("touchstart", e => {
+    lpHit = false; clearTimeout(lp);
+    if (e.target.closest?.(".pv")) return;
+    closeCards(0);
+    const a = e.target.closest?.("a[href^='#/']"), t = a && !pvOff() && pvTarget(a);
+    if (!t || (t.file === vmRef?.route?.file && !t.id)) return;
+    lp = setTimeout(() => { lpHit = true; pvOver = a; showCard(a, t, 0); }, 450);
+  }, { passive: true });
+  for (const ev of ["touchmove", "touchend", "touchcancel"]) document.addEventListener(ev, () => clearTimeout(lp), { passive: true });
+  addEventListener("click", e => { if (lpHit) { lpHit = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener("contextmenu", e => { if (lpHit && e.target.closest?.("a[href^='#/']")) e.preventDefault(); });
 
   // ---- with the panel open, the subjects of the section being read light up on the map and in the chips
   let liveRaf = 0;

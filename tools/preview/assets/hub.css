@@ -394,7 +394,9 @@ html .hubnav-rb { order: 2; }
 .rb-ppv { margin-left: auto; padding: 0 8px; font: inherit; font-size: .8em; color: var(--d-mut); background: transparent; border: 0; cursor: pointer; }
 .rb-chip.rb-live { background: color-mix(in srgb, var(--d-acc) 22%, transparent); border-color: var(--d-acc); }
 .rb-s.rb-live { filter: drop-shadow(0 0 5px var(--d-acc)); }
-@media (hover: none) { .pv { display: none; } }
+@media (hover: none) { .markdown-section a[href^="#/"] { -webkit-touch-callout: none; } }
+.pv.pv-sheet { left: 8px; right: 8px; bottom: 8px; top: auto; width: auto; max-height: 55vh; }
 .sb-live { display: inline-flex; gap: 4px; margin-left: auto; }
 .sb-subj { padding: 1px 8px; font: inherit; font-size: .8em; color: var(--d-acc); background: color-mix(in srgb, var(--d-acc) 10%, transparent); border: 1px solid color-mix(in srgb, var(--d-acc) 40%, transparent); border-radius: 999px; cursor: pointer; }
 @media (max-width: 700px) { .sb-live { display: none; } }
+@media (max-width: 900px) { .hubnav-offline { font-size: 0; padding: 0 9px; } .hubnav-offline::first-letter { font-size: 16px; } }

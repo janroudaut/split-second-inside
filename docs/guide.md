@@ -95,6 +95,8 @@ At the end of most notes, a 🐰 *Down the rabbit hole* block maps the subjects 
 2. **Hover or click a page** to see where the subject comes up there (section titles and the sentence around it). **Click one of those**: the section is read in the lower half of the panel, and the map above moves to that page, so you can pick the next subject and keep digging, without leaving your note. The ← button and the path at the top step back; *Open the page ↗* goes there for real.
 3. **By chapter** lays the same subjects along the chapter numbers, to see when in the story a subject appears; **List** is the plain version. Both open the same card.
 4. **The path**: a small bar at the bottom right keeps what you went through (👁 marks a section read in the panel, the others are pages); click an earlier step to climb back up, or *End* to stop.
+5. **Peek at any link without leaving the page**: hover a link to another note (mouse), or **long-press** it (phone, tablet), and a card shows the start of the target section; links inside the card peek in turn. *Open ↗* follows the link, *Dig deeper* continues in the panel. The panel header switches previews on and off.
+6. **Cited by** (panel footer) lists the notes that link to the one you are reading; the pills in the sticky bar name the subjects of the section on screen.
 
 **To audit one claim**
 
