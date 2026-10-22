@@ -117,7 +117,7 @@ modes = rd("ss/ss-sandbox/src/mode.rs")
 wr = rd("ss/ss-sandbox/src/wrecks.rs")
 fe = rd("ss/ss-driving/src/chassis_feed.rs")
 check("Options::ai_wrecks defaults to false and mode::options does not set it; Wrecks::attach gives every AI car the contact callback and the crash machine only when the option is on",
-      "wrecks: false, ai_wrecks: false }" in sim and "ai_wrecks" not in modes and re.search(r"filter\(\|c\| c\.car\.contacts\.is_none\(\)\) \{\s*if ai_wrecks \{\s*c\.car\.enable_crash", wr) is not None)
+      "wrecks: false, ai_wrecks: false," in sim and "ai_wrecks" not in modes and re.search(r"filter\(\|c\| c\.car\.contacts\.is_none\(\)\) \{\s*if ai_wrecks \{\s*c\.car\.enable_crash", wr) is not None)
 check("the listener reads the material of the contacted triangle from Level::materials; the continuous-collision impacts pass the default", "let material = s.snap.materials.get(&other)" in fe and "judge(&mut s, self.car, e, material)" in fe
       and "DEFAULT_MATERIAL);" in rd("ss/ss-driving/src/car.rs"))
 
