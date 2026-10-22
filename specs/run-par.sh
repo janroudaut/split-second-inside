@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs spec checks, the ones that do not call cargo in parallel (PAR, default 6), then the cargo ones one at a time.
+# Runs spec checks, the ones that do not call cargo in parallel (PAR, default 6), then the cargo ones and the whole-.ark readers (names*, ark_decode, formats_*; ENOMEM in parallel) one at a time.
 #   specs/run-par.sh                      every check
 #   specs/run-par.sh check_a.py check_b.py
 #   specs/changed_checks.py REV..HEAD | specs/run-par.sh -    names on stdin
@@ -12,7 +12,7 @@ if [ "${1:-}" = "-" ]; then mapfile -t names < <(grep -v '^#' | sed '/^$/d'); el
 dir=$(mktemp -d "${TMPDIR:-$PWD/out}/run-par.XXXXXX")
 trap 'rm -rf "$dir"' EXIT
 par=(); seq=()
-for n in "${names[@]}"; do if grep -q cargo "specs/checks/$n"; then seq+=("$n"); else par+=("$n"); fi; done
+for n in "${names[@]}"; do if grep -q cargo "specs/checks/$n" || [[ $n == check_names*.py || $n == check_ark_decode.py || $n == check_formats_*.py ]]; then seq+=("$n"); else par+=("$n"); fi; done
 runone() { if nice python3 "specs/checks/$1" > "$2/$1.log" 2>&1; then echo ok > "$2/$1.rc"; else echo failed > "$2/$1.rc"; fi; }
 export -f runone
 (cd ssark && nice cargo build --release -q 2>&1 | tail -3)
