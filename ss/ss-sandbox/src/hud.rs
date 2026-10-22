@@ -8,7 +8,7 @@ use ss_frontend::dict::Dict;
 use ss_frontend::screens::{load_bank, path, Language, Source};
 use std::rc::Rc;
 use ss_hud::feed::{HudMovies, Labels, Layout, RaceHud, CHASE_AIR_REVENGE, CHASE_ELIMINATION, CHASE_QUICKRACE, CHASE_SURVIVAL, CHASE_TIME_TRIAL, SURVIVAL_LARGE_SCORE, SURVIVAL_MULTIPLIER};
-use ss_hud::messages::{self, id, printf, Fmt, Gap, Proximity, ProximityCfg, Tone};
+use ss_hud::messages::{self, id, printf, Fmt, Gap, PersonalBest, Proximity, ProximityCfg, Tone};
 use ss_hud::{Canvas, FontLib, Options};
 use ss_render::overlay::Overlay;
 
@@ -31,6 +31,8 @@ pub struct HudLayer {
     last_place: Option<u32>,
     /// Air Strike: the last Large Score sent (the points of `heli::Run`).
     strike_score: Option<i32>,
+    /// The stored best of the board of this race (`0x4c3560`), watched for the `0x89` message (`0x4c7570`).
+    best: Option<PersonalBest>,
     /// Seconds since the overlay textures were rasterised, and their size: the movies run at 30 fps, so [`HudLayer::frame`] rasterises at that rate.
     since: f64,
     frames: u32,
@@ -119,7 +121,7 @@ impl HudLayer {
             movies.show_large_score(SURVIVAL_LARGE_SCORE);
         }
         movies.attach_bitmaps(|stem| bank.get(stem).cloned());
-        Ok(HudLayer { movies, overlay: None, layout, countdown, survival: survival_feed, texts, prox: Proximity::new(ProximityCfg::default()), last_lap: None, last_place: None, strike_score: None, since: 0.0, frames: 0, frames_between: 1, uploaded: (0, 0), scratch: None })
+        Ok(HudLayer { movies, overlay: None, layout, countdown, survival: survival_feed, texts, prox: Proximity::new(ProximityCfg::default()), last_lap: None, last_place: None, strike_score: None, best: None, since: 0.0, frames: 0, frames_between: 1, uploaded: (0, 0), scratch: None })
     }
 
     pub fn data(h: &Hud) -> RaceHud {
@@ -162,6 +164,12 @@ impl HudLayer {
                 self.movies.set_large_score(run.points());
             }
         }
+        let points = sim.survival.as_ref().and_then(|s| s.run.as_ref()).map(|r| r.points()).or_else(|| sim.heli.as_ref().filter(|r| r.session.mode == ss_modes::heli::Mode::Strike).map(|r| r.points()));
+        if let (Some(best), Some(points), Some(dict)) = (&mut self.best, points, &self.texts) {
+            if best.on_score(points.max(0) as u32) {
+                self.movies.post_message(id::NEW_PERSONAL_BEST, dict.text("TEXT_NEW_PERSONAL_BEST"), Tone::Positive);
+            }
+        }
         if self.layout.timer.is_some() {
             self.movies.set_race_time(h.race_time);
         }
@@ -199,6 +207,11 @@ impl HudLayer {
             Some(Gap::Behind { seconds, place }) => post(&mut self.movies, id::SECONDS_TO_PLACE, "TEXT_X_SECONDS_TO_POSITION_Y", &[Fmt::F(seconds.into()), Fmt::S(&ordinal(place))], Tone::Negative),
             None => {}
         }
+    }
+
+    /// Arms the `TEXT_NEW_PERSONAL_BEST` message of the points modes with the board value stored before the race (`Career::stored_best`).
+    pub fn set_personal_best(&mut self, stored: Option<u64>) {
+        self.best = Some(PersonalBest::new(stored));
     }
 
     /// The movies, to drive an element by hand (examples and tests).

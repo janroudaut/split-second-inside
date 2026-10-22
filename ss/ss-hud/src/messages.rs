@@ -18,6 +18,7 @@ pub mod id {
     pub const TOOK_PLACE: u32 = 0x3e;
     pub const SECONDS_TO_PLACE: u32 = 0x5b;
     pub const SECONDS_AHEAD: u32 = 0x88;
+    pub const NEW_PERSONAL_BEST: u32 = 0x89;
 }
 
 /// An argument of [`printf`].
@@ -197,6 +198,45 @@ pub fn took_place(old: u32, new: u32, race_s: f32) -> bool {
 /// `[feeder + 0x2c8]` (15, default of `0x4c9af0`): racing time before a position gain is announced.
 pub const MIN_RACE_S: f32 = 15.0;
 
+/// The personal-best watcher of the HUD feeder (`0x4c7570`, state at `+0x2e0 .. +0x2f0`): `stored` is the board value read at the start (`0x4c3560`,
+/// 0 without a record). A points mode posts `0x89` the first time the score is strictly above a stored value; a time mode posts nothing, it only gives
+/// up once the race clock is past the stored time (`(0x5f5e100 - stored) / 100` seconds).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PersonalBest {
+    stored: u64,
+    armed: bool,
+}
+
+impl PersonalBest {
+    pub fn new(stored: Option<u64>) -> PersonalBest {
+        PersonalBest { stored: stored.unwrap_or(0), armed: true }
+    }
+
+    pub fn armed(&self) -> bool {
+        self.armed
+    }
+
+    /// Points branch: true once, on the frame the score passes the stored one.
+    pub fn on_score(&mut self, score: u32) -> bool {
+        let beaten = self.armed && self.stored != 0 && self.stored >> 32 == 0 && u64::from(score) > self.stored;
+        self.armed &= !beaten;
+        beaten
+    }
+
+    /// Time branch (no points stat in the ranking): disarms when the clock has gone past the stored time.
+    pub fn on_clock(&mut self, race_s: f32) {
+        let stored_s = crate::messages::time_of(self.stored);
+        if self.stored != 0 && race_s > stored_s {
+            self.armed = false;
+        }
+    }
+}
+
+/// `(0x5f5e100 - score) x 0.01`: the stored time in seconds (`0xbc07ac`).
+fn time_of(stored: u64) -> f32 {
+    (100_000_000u64.wrapping_sub(stored)) as f32 * 0.01
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -256,6 +296,28 @@ mod tests {
         assert_eq!(printf("\u{c0} %.1fs DE LA %s PLACE", &[Fmt::F(5.26), Fmt::S("7E")]), "\u{c0} 5.3s DE LA 7E PLACE");
         assert_eq!(printf("LAP %d", &[Fmt::I(2)]), "LAP 2");
         assert_eq!(printf("%d%%", &[Fmt::I(9)]), "9%");
+    }
+
+    #[test]
+    fn the_personal_best_posts_once_when_a_stored_score_is_passed() {
+        let mut p = PersonalBest::new(Some(5000));
+        assert!(!p.on_score(5000) && !p.on_score(100));
+        assert!(p.on_score(5001) && !p.armed());
+        assert!(!p.on_score(9000), "once");
+        assert!(!PersonalBest::new(None).on_score(1_000_000), "no record: no message");
+        assert!(!PersonalBest::new(Some(1 << 32)).on_score(u32::MAX), "a stored value above 32 bits cannot be passed");
+    }
+
+    #[test]
+    fn a_time_record_gives_up_when_the_clock_passes_it() {
+        let mut p = PersonalBest::new(Some(100_000_000 - 9000));
+        p.on_clock(89.0);
+        assert!(p.armed());
+        p.on_clock(90.5);
+        assert!(!p.armed());
+        let mut none = PersonalBest::new(None);
+        none.on_clock(1e6);
+        assert!(none.armed());
     }
 
     #[test]
