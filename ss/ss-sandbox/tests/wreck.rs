@@ -118,7 +118,7 @@ fn the_wreck_chain_is_drawn_offscreen_with_the_hud() {
     assert!(out.shots.len() >= 5 && out.shots.iter().all(|s| s.lit > 0.2));
 }
 
-/// How often the autopilot wrecks on its own once the crash machine runs: the crash flag, the causes by crash state, the time of each respot.
+/// How often the autopilot wrecks on its own (barrels off: they wreck it, see tests/barrels.rs) once the crash machine runs: the crash flag, the causes by crash state, the time of each respot.
 #[test]
 fn the_autopilot_wrecks_on_its_own_only_now_and_then() {
     let data = data_or_skip!();
@@ -128,6 +128,7 @@ fn the_autopilot_wrecks_on_its_own_only_now_and_then() {
         let a = Archives { resident: &resident as &dyn ArkSource, main: &main, statics: &statics, stream: &stream };
         let o = Options { ai: Some(ss_sandbox::ai::AiOptions { count: 0, drive_player: true, ..Default::default() }), ..options(level) };
         let mut sim = Sim::new(&a, &o).unwrap();
+        sim.survival.as_mut().unwrap().barrels_enabled = false;
         let (mut wrecks, mut last, mut states) = (0u32, rider::ON_TRACK, Vec::new());
         let mut first_at = None;
         for t in 0..60 * 120u32 {

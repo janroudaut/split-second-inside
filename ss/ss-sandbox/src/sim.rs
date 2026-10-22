@@ -320,6 +320,7 @@ impl Sim {
             if race.phase == crate::race::Phase::Racing && !step.replaying {
                 let crash = self.car.sim.f.state != ss_vehicle::sim::NORMAL_STATE;
                 sv.update(&crate::survival::Feed { circuit: track.circuit, distance: race.distance(track), mph: self.last_report.speed_mph, crash, y: origin.y, dt: FIXED_DT });
+                sv.tick_barrels(&mut self.level.world, &mut self.car, track);
                 respot = sv.respot_now;
                 spot = sv.target();
                 self.halted |= sv.over();
@@ -368,6 +369,11 @@ impl Sim {
         self.car.respawn(&mut self.level.world, v3(p[0], p[1], p[2]), q);
         self.rewind.manager.restart();
         true
+    }
+
+    /// Poses of the barrels in flight and whether each is red, for the renderer.
+    pub fn barrel_poses(&self) -> Vec<(bool, [f32; 16])> {
+        self.survival.as_ref().and_then(|s| s.barrels.as_ref()).map_or_else(Vec::new, |b| b.poses(&self.level.world))
     }
 
     /// Poses of the convoy's trucks on the main route of the circuit (`crate::trucks::pose`), or the helicopter's pose in an Air Strike or Air Revenge run; empty outside both.
