@@ -260,11 +260,12 @@
 
   let panel = null, stack = [];
   const closePanel = () => { panel?.remove(); panel = null; stack = []; hideTip(true); document.documentElement.classList.remove("rb-open"); };
+  const emitTo = st => document.dispatchEvent(new CustomEvent("ss-dig-to", { detail: { r: st.file.replace(/\.md$/, ""), id: st.kind === "hole" ? "" : st.id || "" } }));
   const emitStep = st => document.dispatchEvent(new CustomEvent("ss-dig-step", { detail: st }));
   const render = () => {
     if (!panel) return;
     const top = stack[stack.length - 1];
-    panel.querySelector(".rb-pcrumbs").replaceChildren(...stack.flatMap((e, i) => [...(i ? [el("span", "rb-psep", "›")] : []), (() => { const b = el(i === stack.length - 1 ? "b" : "button", "rb-pstep", e.label); if (i < stack.length - 1) { b.type = "button"; b.onclick = () => { stack = stack.slice(0, i + 1); render(); }; } return b; })()]));
+    panel.querySelector(".rb-pcrumbs").replaceChildren(...stack.flatMap((e, i) => [...(i ? [el("span", "rb-psep", "›")] : []), (() => { const b = el(i === stack.length - 1 ? "b" : "button", "rb-pstep", e.label); if (i < stack.length - 1) { b.type = "button"; b.onclick = () => { stack = stack.slice(0, i + 1); emitTo(stack[i]); render(); }; } return b; })()]));
     panel.querySelector(".rb-pback").hidden = stack.length < 2;
     const mapBox = panel.querySelector(".rb-pmap"), body = panel.querySelector(".rb-pbody"), foot = panel.querySelector(".rb-pfoot");
     mapBox.replaceChildren(); body.replaceChildren(); foot.replaceChildren();
@@ -304,11 +305,13 @@
       panel = el("aside", "rb-panel"); panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "Down the rabbit hole");
       const head = el("div", "rb-phead"), back = el("button", "rb-pback", "←"), x = el("button", "rb-px", "✕");
       back.type = x.type = "button"; back.title = "Back"; x.title = "Close (Esc)";
-      back.onclick = () => { if (stack.length > 1) { stack.pop(); render(); } }; x.onclick = closePanel;
+      back.onclick = () => { if (stack.length > 1) { stack.pop(); emitTo(stack[stack.length - 1]); render(); } }; x.onclick = closePanel;
       const pv = el("button", "rb-ppv"); pv.type = "button";
       const paint = () => { pv.textContent = pvOff() ? "👁 previews off" : "👁 previews on"; pv.title = "Hover previews on links of the notes"; };
       pv.onclick = () => { try { localStorage.setItem("ss-pv-off", pvOff() ? "" : "1"); } catch (e) { /* storage blocked */ } paint(); }; paint();
-      head.append(back, el("span", "rb-pcrumbs"), pv, x);
+      const tr = el("button", "rb-ppv rb-ptree", "🌳 tree"); tr.type = "button"; tr.title = "Every step of this dive, as a tree";
+      tr.onclick = () => document.dispatchEvent(new CustomEvent("ss-tree-toggle"));
+      head.append(back, el("span", "rb-pcrumbs"), tr, pv, x);
       panel.append(head, el("div", "rb-pmap"), el("div", "rb-pbody"), el("div", "rb-pfoot"));
       document.body.append(panel); document.documentElement.classList.add("rb-open");
     }
@@ -330,7 +333,7 @@
   const pvArm = () => { clearTimeout(pvHide); pvHide = setTimeout(() => closeCards(0), 380); };
   const pvTarget = a => {
     const h = a.getAttribute("href") || "";
-    if (!h || h.startsWith("javascript:") || a.classList.contains("rb-link") || a.closest(".rb-tip, .rabbit, .rb-chips, .sticky-bar, .rb-pcrumbs, .rb-cited, .rb-pfoot, .rb-phead, .hubnav, .pv-f")) return null;
+    if (!h || h.startsWith("javascript:") || a.classList.contains("rb-link") || a.closest(".rb-tip, .rabbit, .rb-chips, .sticky-bar, .rb-pcrumbs, .rb-cited, .rb-pfoot, .rb-phead, .rb-pmap, .hubnav, .pv-f")) return null;
     if (h.startsWith("#/")) { const [to, id] = h.slice(2).split("?id="); return to ? { file: to.replace(/\.md$/, "") + ".md", id: id || "" } : null; }
     let u; try { u = new URL(a.href, location.href); } catch (e) { return null; }
     return /^https?:$/.test(u.protocol) ? { other: u, href: u.href } : null;
@@ -402,6 +405,7 @@
     document.addEventListener("pointerout", e => { const a = e.target.closest?.("a[href]"); if (a && a === pvOver) { pvOver = null; clearTimeout(pvShow); pvArm(); } });
   }
   addEventListener("hashchange", () => closeCards(0));
+  document.addEventListener("click", e => { clearTimeout(pvShow); if (!e.target.closest?.(".pv")) closeCards(0); }, true);
   // touch: a long press on a link opens the card (a tap still follows the link); a tap elsewhere closes it
   let lp = 0, lpHit = false;
   document.addEventListener("touchstart", e => {

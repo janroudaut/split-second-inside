@@ -401,3 +401,16 @@ html .hubnav-rb { order: 2; }
 @media (max-width: 700px) { .sb-live { display: none; } }
 @media (max-width: 900px) { .hubnav-offline { font-size: 0; padding: 0 9px; } .hubnav-offline::first-letter { font-size: 16px; } }
 .pv .pv-url { font-size: .8em; color: var(--d-mut); word-break: break-all; }
+
+/* ---- the dive as a tree (docs-hole.js) ---- */
+.rb-hole-tree { padding: 1px 8px; font: 600 11px system-ui, sans-serif; color: var(--d-acc); background: transparent; border: 1px solid var(--d-line); border-radius: 2px; cursor: pointer; }
+.rb-treebox { position: fixed; right: 12px; bottom: 56px; z-index: 41; width: min(420px, calc(100vw - 24px)); max-height: 55vh; overflow: auto; padding: 8px 10px; background: var(--d-bg); color: var(--d-fg); border: 1px solid var(--d-line); border-radius: 2px; box-shadow: 0 8px 28px rgba(0,0,0,.22); font: 13px system-ui, sans-serif; }
+.rb-tree { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 1px solid var(--d-line); }
+.rb-tree.root { padding-left: 0; border-left: 0; }
+.rb-tree li { margin: 2px 0; }
+.rb-tn { max-width: 100%; padding: 2px 6px; font: inherit; text-align: left; color: var(--d-fg); background: transparent; border: 0; border-radius: 2px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-tn:hover { background: color-mix(in srgb, var(--d-acc) 12%, transparent); }
+.rb-tn.on { color: var(--d-acc); font-weight: 600; }
+.rb-tn.cur { color: #fff; background: var(--d-acc); font-weight: 600; }
+html.rb-open .rb-treebox { top: calc(var(--hubnav-h, 46px) + 46px); bottom: auto; z-index: 80; max-height: calc(100vh - var(--hubnav-h, 46px) - 70px); }
+.rb-ptree { margin-left: 0; }
