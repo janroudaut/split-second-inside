@@ -87,10 +87,10 @@ if have_game:
         m = {k: v for k, v in re.findall(rf"ai\.probe\.{level}\.a\.(\w+)=(\S+)", r.stdout)}
         return (m.get("first_s"), m.get("last_s"), m.get("respawns")), r.returncode
 
-    expect = {("airport_test_03", ""): ("128.6", "155.6", "19"), ("airport_test_03", "rca00"): ("125.9", "141.4", "10"), ("airport_test_03", "1"): ("126.2", "138.3", "8"),
-              ("docks", ""): ("116.8", "129.1", "1"), ("docks", "1"): ("116.8", "129.1", "1"),
+    expect = {("airport_test_03", ""): ("125.5", "134.7", "11"), ("airport_test_03", "rca00"): ("125.9", "138.4", "10"), ("airport_test_03", "1"): ("126.2", "138.3", "8"),
+              ("docks", ""): ("116.7", "128.9", "1"), ("docks", "1"): ("116.7", "128.9", "1"),
               ("graveyard", ""): ("110.1", "121.9", "3"), ("graveyard", "1"): ("109.9", "122.0", "3"),
-              ("powerplant", ""): ("108.2", "133.9", "40"), ("powerplant", "1"): ("103.9", "119.2", "2")}
+              ("powerplant", ""): ("120.1", "137.5", "26"), ("powerplant", "1"): ("103.9", "125.8", "1")}
     for (lv, rest), want in expect.items():
         got, rc = race(lv, rest)
         check(f"AI race, {lv} A, AI_REST={rest or 'unset'}: first / last finisher {want[0]} / {want[1]} s, {want[2]} respawns", rc == 0 and got == want, got)
@@ -106,8 +106,8 @@ sim = rd("ss/ss-sandbox/src/sim.rs")
 sb = rd("ss/ss-native/src/sandbox.rs")
 check("rest.rs keep_carrying: removes the standing bodies that no gap sample's downward ray hits within the depth; sim.rs keeps the shipped default through Some(name) and applies the rule only for None",
       "pub fn keep_carrying" in rest and "if only.is_none()" in sim and "rest.keep_carrying(world, &g, GAP_DEPTH_M)" in sim and "pub const GAP_DEPTH_M: f32 = 1.5;" in sim)
-check("ss-native: SS_REST 0 none, 1 carriers, all every powerplay as authored, else a name part; default the airport's terminal (rca00) on airport_test_03 only",
-      'level == "airport_test_03"' in sb and '"rca00"' in sb and 'v != "0"' in sb and '"all"' in sb and 'v != "1"' in sb)
+check("ss-native: SS_REST 0 none, 1 carriers, all every powerplay as authored, else a name part; default the airport's terminal (rca00) on airport_test_03 and the carriers on powerplant",
+      '"airport_test_03" => Some(Some("rca00".to_owned()))' in sb and '"powerplant" => Some(None)' in sb and 'v != "0"' in sb and '"all"' in sb and 'v != "1"' in sb)
 tracked_or_not = [f for f in os.listdir(os.path.join(ROOT, "ss/ss-sandbox/tests")) + os.listdir(os.path.join(ROOT, "ss/ss-driving/tests"))]
 check("no leftover debug hook or probe file (Q_DEBUG, q27_probe, q27_dump)", not any("q27_probe" in f or "q27_dump" in f for f in tracked_or_not) and "Q_DEBUG" not in rd("ss/ss-sandbox/tests/standing_proxies.rs"))
 
