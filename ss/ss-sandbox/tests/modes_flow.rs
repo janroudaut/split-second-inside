@@ -193,6 +193,13 @@ fn a_time_trial_event_from_the_menu_is_a_lap_alone_placed_among_generated_times(
     let place = ss_modes::timetrial::place(lap.time, &times);
     assert_eq!(lap.order.iter().position(|&r| r == 0), Some(place), "the outcome is placed among the generated times");
     let src = ResidentSource(&resident);
+    use ss_career::screens::{format_value, Kind, PreRow};
+    let rows: Vec<PreRow> = (1..8).map(|i| PreRow::new(&format!("RACER {}", i + 1), false, Kind::Time, (times[i] * 100.0) as u64)).chain([PreRow::new("TESTER", true, Kind::None, 0)]).collect();
+    let pre = menu.pre_race_season(&src, (ep, ev), rows, 1).expect("the pre-race screen");
+    assert!(pre.failed.is_empty(), "{:?}", pre.failed);
+    let first = pre.calls.iter().find(|c| c.name == "SetPlayerRowDetails").unwrap();
+    assert_eq!(format!("{:?}", first.args[3]), format!("Str({:?})", format_value(Kind::Time, (times[1] * 100.0) as u64)), "the time to beat leads the target times");
+    assert!(pre.calls.iter().any(|c| c.name == "SetLeaderboardTitle" && format!("{:?}", c.args) == "[Str(\"TARGET TIMES\")]"));
     let s = menu.finish_race(&src, &Played { event: sel.event, track: &sel.track, subtrack: o.subtrack, mode: "QuickRace" }, &lap).expect("results").clone();
     assert_eq!(s.human_place, Some(place));
     let name = format!("{}_{}_TIMETRIAL", event.track.to_ascii_uppercase(), event.sub_track.to_ascii_uppercase());
