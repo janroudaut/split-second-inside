@@ -48,6 +48,9 @@ def unbits(u):
     return struct.unpack("<f", struct.pack("<I", u & 0xFFFFFFFF))[0]
 
 
+INT_OPS = frozenset("add sub cmp adc sbb and or xor test neg not inc dec shl sal shr sar rol ror rcl rcr imul mul div idiv bt bts btr btc".split())
+
+
 class Halt(Exception):
     pass
 
@@ -62,7 +65,7 @@ class Emu:
         self.regs["esp"] = STACK_TOP
         self.xmm = {"xmm%d" % i: bytearray(16) for i in range(8)}
         self.st = []
-        self.zf = self.cf = self.pf = self.sf = self.of = 0
+        self.zf = self.cf = self.pf = self.sf = self.of = self.af = 0
         self.fsw = 0
         self.hooks = {}
         self.cache = {}
@@ -198,20 +201,35 @@ class Emu:
             self.zf = 1
             self.pf = self.cf = 0
 
-    def flags_sub(self, a, b, r, w=32):
-        m = (1 << w) - 1
-        self.zf = int((r & m) == 0)
-        self.sf = (r >> (w - 1)) & 1
-        self.cf = int(a < b)
-        sa, sb, sr = (a >> (w - 1)) & 1, (b >> (w - 1)) & 1, (r >> (w - 1)) & 1
-        self.of = int(sa != sb and sr != sa)
-        self.pf = int(bin(r & 0xFF).count("1") % 2 == 0)
-
-    def flags_logic(self, r, w=32):
+    def flags_szp(self, r, w):
         self.zf = int((r & ((1 << w) - 1)) == 0)
         self.sf = (r >> (w - 1)) & 1
-        self.cf = self.of = 0
         self.pf = int(bin(r & 0xFF).count("1") % 2 == 0)
+
+    def alu(self, add, a, b, c, w):
+        """Hardware flags of a + b + c (add) or a - b - c (sub) on w bits; returns the w-bit result."""
+        m = (1 << w) - 1
+        full = a + b + c if add else a - b - c
+        r = full & m
+        self.flags_szp(r, w)
+        self.af = ((a ^ b ^ r) >> 4) & 1
+        if add:
+            self.cf = int(full > m)
+            self.of = ((a ^ r) & (b ^ r)) >> (w - 1) & 1
+        else:
+            self.cf = int(full < 0)
+            self.of = ((a ^ b) & (a ^ r)) >> (w - 1) & 1
+        return r
+
+    def flags_sub(self, a, b, r, w=32):
+        self.alu(False, a & ((1 << w) - 1), b & ((1 << w) - 1), 0, w)
+
+    def flags_logic(self, r, w=32):
+        self.flags_szp(r, w)
+        self.cf = self.of = self.af = 0
+
+    def eflags(self):
+        return self.cf | 2 | self.pf << 2 | self.af << 4 | self.zf << 6 | self.sf << 7 | self.of << 11
 
     def cond(self, m):
         z, c, s, o, p = self.zf, self.cf, self.sf, self.of, self.pf
@@ -279,99 +297,18 @@ class Emu:
             self.push(self.get(ops[0]) if ops[0].type != X.X86_OP_IMM else ops[0].imm)
         elif mn == "pop":
             self.put(ops[0], self.pop())
-        elif mn in ("add", "sub", "and", "or", "xor", "cmp", "test", "adc", "sbb"):
-            w = ops[0].size * 8
-            m = (1 << w) - 1
-            a = self.get(ops[0])
-            b = self.get(ops[1]) & m if ops[1].type != X.X86_OP_IMM else ops[1].imm & m
-            if mn == "add":
-                r = a + b
-                self.flags_logic(r, w)
-                self.cf = int(r > m)
-                self.of = int(((a ^ r) & (b ^ r)) >> (w - 1) & 1)
-            elif mn in ("sub", "cmp"):
-                r = (a - b) & m
-                self.flags_sub(a, b, r, w)
-            elif mn == "and" or mn == "test":
-                r = a & b
-                self.flags_logic(r, w)
-            elif mn in ("adc", "sbb"):
-                c = self.cf
-                if mn == "adc":
-                    r = (a + b + c) & m
-                    self.flags_logic(r, w)
-                    self.cf = int(a + b + c > m)
-                else:
-                    r = (a - b - c) & m
-                    self.flags_sub(a, b + c, r, w)
-            elif mn == "or":
-                r = a | b
-                self.flags_logic(r, w)
-            elif mn == "xor":
-                r = a ^ b
-                self.flags_logic(r, w)
-            else:
-                raise Halt("unsupported " + mn)
-            if mn not in ("cmp", "test"):
-                self.put(ops[0], r & m)
-        elif mn in ("inc", "dec"):
-            w = ops[0].size * 8
-            a = self.get(ops[0])
-            r = (a + (1 if mn == "inc" else -1)) & ((1 << w) - 1)
-            cf = self.cf
-            self.flags_logic(r, w)
-            self.cf = cf
-            self.put(ops[0], r)
-        elif mn in ("shl", "shr", "sar"):
-            w = ops[0].size * 8
-            a = self.get(ops[0])
-            c = (self.get(ops[1]) if len(ops) > 1 else 1) & 31
-            if mn == "shl":
-                r = (a << c) & ((1 << w) - 1)
-            elif mn == "shr":
-                r = a >> c
-            else:
-                sa = a - (1 << w) if a >> (w - 1) else a
-                r = (sa >> c) & ((1 << w) - 1)
-            self.flags_logic(r, w)
-            self.put(ops[0], r)
-        elif mn == "imul":
-            if len(ops) == 3:
-                a, b = self.get(ops[1]), ops[2].imm
-            elif len(ops) == 2:
-                a, b = self.get(ops[0]), self.get(ops[1])
-            else:
-                a, b = self.getreg("eax"), self.get(ops[0])
-                sa = a - (1 << 32) if a >> 31 else a
-                sb = b - (1 << 32) if b >> 31 else b
-                p = (sa * sb) & 0xFFFFFFFFFFFFFFFF
-                self.setreg("eax", p & 0xFFFFFFFF)
-                self.setreg("edx", p >> 32)
-                return eip + i.size
-            sa = a - (1 << 32) if a >> 31 else a
-            sb = b - (1 << 32) if b >> 31 else b
-            self.put(ops[0], (sa * sb) & 0xFFFFFFFF)
-        elif mn in ("neg", "not"):
-            a = self.get(ops[0])
-            r = (-a if mn == "neg" else ~a) & 0xFFFFFFFF
-            self.put(ops[0], r)
-        elif mn in ("idiv", "div") and ops[0].size == 4:
-            d = self.get(ops[0])
-            num = (self.regs["edx"] << 32) | self.regs["eax"]
-            if mn == "idiv":
-                if d >> 31:
-                    d -= 1 << 32
-                if num >> 63:
-                    num -= 1 << 64
-                q = abs(num) // abs(d) * (1 if (num < 0) == (d < 0) else -1)
-                r_ = num - q * d
-            else:
-                q, r_ = num // d, num % d
-            self.regs["eax"], self.regs["edx"] = q & 0xFFFFFFFF, r_ & 0xFFFFFFFF
+        elif mn in INT_OPS:
+            self.intop(mn, ops)
+        elif mn.startswith("cmov"):
+            if self.cond(mn[4:]):
+                self.put(ops[0], self.get(ops[1]))
         elif mn == "cdq":
             self.regs["edx"] = 0xFFFFFFFF if self.regs["eax"] >> 31 else 0
         elif mn.startswith("set"):
             self.put(ops[0], int(bool(self.cond(mn[3:]))))
+        elif mn == "sahf":
+            ah = self.getreg("ah")
+            self.cf, self.pf, self.af, self.zf, self.sf = ah & 1, ah >> 2 & 1, ah >> 4 & 1, ah >> 6 & 1, ah >> 7 & 1
         elif mn == "jmp":
             if ops[0].type == X.X86_OP_IMM:
                 return ops[0].imm
@@ -388,7 +325,7 @@ class Emu:
                 self.regs["esp"] = (self.regs["esp"] + ops[0].imm) & 0xFFFFFFFF
             return r
         elif mn == "lahf":
-            self.setreg("ah", self.sf << 7 | self.zf << 6 | self.pf << 2 | 2 | self.cf)
+            self.setreg("ah", self.eflags() & 0xFF)
         elif mn in ("nop", "int3"):
             pass
         # ---- SSE scalar
@@ -462,6 +399,131 @@ class Emu:
         else:
             raise Halt("unsupported %s %s at %x" % (mn, i.op_str, i.address))
         return nxt
+
+    def intop(self, mn, ops):
+        """Integer ALU, shift, rotate, multiply, divide and bit-test instructions with the hardware flags; flags the manual calls
+        undefined are left unchanged."""
+        w = ops[0].size * 8
+        m = (1 << w) - 1
+        top = 1 << (w - 1)
+        a = self.get(ops[0]) & m
+        sx = lambda v, n=w: v - (1 << n) if v >> (n - 1) else v
+        imm = lambda o: o.imm & m if o.type == X.X86_OP_IMM else self.get(o) & m
+        if mn in ("add", "sub", "cmp", "adc", "sbb"):
+            b = imm(ops[1])
+            c = self.cf if mn in ("adc", "sbb") else 0
+            r = self.alu(mn in ("add", "adc"), a, b, c, w)
+        elif mn in ("and", "or", "xor", "test"):
+            b = imm(ops[1])
+            r = a & b if mn in ("and", "test") else a | b if mn == "or" else a ^ b
+            self.flags_logic(r, w)
+        elif mn == "neg":
+            r = self.alu(False, 0, a, 0, w)
+        elif mn == "not":
+            r = ~a & m
+        elif mn in ("inc", "dec"):
+            cf = self.cf
+            r = self.alu(mn == "inc", a, 1, 0, w)
+            self.cf = cf
+        elif mn in ("shl", "sal", "shr", "sar"):
+            c = (self.get(ops[1]) if len(ops) > 1 else 1) & 31
+            if c == 0:
+                return
+            if mn in ("shl", "sal"):
+                r = (a << c) & m
+                self.cf = (a >> (w - c)) & 1 if c <= w else 0
+                self.of = (r >> (w - 1) & 1) ^ self.cf
+            elif mn == "shr":
+                r = a >> c
+                self.cf = (a >> (c - 1)) & 1 if c <= w else 0
+                self.of = a >> (w - 1)
+            else:
+                r = (sx(a) >> c) & m
+                self.cf = (sx(a) >> min(c - 1, w - 1)) & 1
+                self.of = 0
+            self.flags_szp(r, w)
+        elif mn in ("rol", "ror", "rcl", "rcr"):
+            c = (self.get(ops[1]) if len(ops) > 1 else 1) & 31
+            if c == 0:
+                return
+            r = a
+            if mn in ("rol", "ror"):
+                k = c % w
+                r = ((a << k) | (a >> (w - k))) & m if mn == "rol" else ((a >> k) | (a << (w - k))) & m
+                self.cf = r & 1 if mn == "rol" else r >> (w - 1)
+            else:
+                cf = self.cf
+                for _ in range(c % (w + 1)):
+                    if mn == "rcl":
+                        cf, r = r >> (w - 1), ((r << 1) | cf) & m
+                    else:
+                        cf, r = r & 1, (r >> 1) | (cf << (w - 1))
+                self.cf = cf
+            self.of = (r >> (w - 1) ^ r >> (w - 2)) & 1 if mn in ("ror", "rcr") else (r >> (w - 1) ^ self.cf) & 1
+        elif mn in ("imul", "mul"):
+            signed = mn == "imul"
+            ext = sx if signed else (lambda v, n=w: v)
+            if len(ops) == 1:
+                reg = {8: "al", 16: "ax", 32: "eax"}[w]
+                p = ext(self.getreg(reg)) * ext(a)
+                if w == 8:
+                    self.setreg("ax", p & 0xFFFF)
+                else:
+                    self.setreg(reg, p & m)
+                    self.setreg("dx" if w == 16 else "edx", (p >> w) & m)
+                r = None
+                self.cf = self.of = int(p != (sx(p & m) if signed else p & m))
+            else:
+                x, y = (a, imm(ops[2])) if len(ops) == 3 else (a, imm(ops[1]))
+                if len(ops) == 3:
+                    x = self.get(ops[1]) & m
+                p = sx(x) * sx(y)
+                r = p & m
+                self.cf = self.of = int(p != sx(r))
+        elif mn in ("div", "idiv"):
+            reg = {8: "ax", 16: "ax", 32: "eax"}[w]
+            hi = 0 if w == 8 else self.getreg("dx" if w == 16 else "edx")
+            num = self.getreg("ax") if w == 8 else (hi << w) | self.getreg(reg)
+            d = a
+            if mn == "idiv":
+                num, d = sx(num, 2 * w), sx(d)
+            if d == 0:
+                raise Halt("#DE divide by zero")
+            q = abs(num) // abs(d) * (1 if (num < 0) == (d < 0) else -1)
+            rem = num - q * d
+            if (mn == "div" and q > m) or (mn == "idiv" and not -top <= q < top):
+                raise Halt("#DE quotient overflow")
+            if w == 8:
+                self.setreg("ax", (rem & 0xFF) << 8 | q & 0xFF)
+            else:
+                self.setreg(reg, q & m)
+                self.setreg("dx" if w == 16 else "edx", rem & m)
+            return
+        elif mn in ("bt", "bts", "btr", "btc"):
+            if ops[1].type == X.X86_OP_IMM:
+                off = ops[1].imm & (w - 1)
+                addr = None
+            else:
+                off = sx(self.get(ops[1]) & m)
+                if ops[0].type == X.X86_OP_MEM:
+                    addr = (self.ea(ops[0]) + (off // w) * (w // 8)) & 0xFFFFFFFF
+                    off %= w
+                else:
+                    off %= w
+                    addr = None
+            if addr is not None:
+                a = int.from_bytes(self.rb(addr, w // 8), "little")
+            self.cf = (a >> off) & 1
+            if mn == "bt":
+                return
+            r = a | 1 << off if mn == "bts" else a & ~(1 << off) if mn == "btr" else a ^ 1 << off
+            if addr is not None:
+                self.wb(addr, (r & m).to_bytes(w // 8, "little"))
+                return
+        else:
+            raise Halt("unsupported " + mn)
+        if mn not in ("cmp", "test") and r is not None:
+            self.put(ops[0], r & m)
 
     def rfm(self, op):
         """Float memory operand of an x87 instruction: binary64 for `qword ptr`, binary32 otherwise."""

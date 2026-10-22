@@ -27,21 +27,8 @@ KINDS = {"n": 0xFFFFFFFF, "t": 0, "s": 1}
 KIND_OF = {v: k for k, v in KINDS.items()}
 
 
-class Cpu(Emu):
-    """The interpreter leaves the flags of `neg` untouched; `0x7d5290` ends on `neg / sbb / neg`."""
-
-    def step(self, i, eip):
-        if i.mnemonic == "neg":
-            a = self.get(i.operands[0])
-            r = -a & 0xFFFFFFFF
-            self.put(i.operands[0], r)
-            self.flags_sub(0, a, r)
-            return eip + i.size
-        return super().step(i, eip)
-
-
 def env():
-    e = Cpu()
+    e = Emu()
     e.hook(0x7D5AD0, lambda m: None, pops=0)
     return e
 
