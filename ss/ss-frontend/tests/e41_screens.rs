@@ -1,7 +1,7 @@
 //! The pre-race screen and the race-end strip on the real movies (docs/49 section 5e), skipped without `out/resident`. `E41_OUT=<dir>` writes the frames
 //! (1280 x 720, CPU rasteriser) as PNG files.
 use ss_career::data::Season;
-use ss_career::screens::{sort_rows, Kind, ModeWord, PreRow, Teaser, Verdict};
+use ss_career::screens::{format_value, sort_rows, Kind, ModeWord, PreRow, Verdict};
 use ss_career::{Boards, Career, Played, Profile};
 use ss_frontend::prerace::{self, PreRace, QuickInput, SeasonInput};
 use ss_frontend::raceend::{self, RaceEnd};
@@ -168,7 +168,7 @@ fn the_race_end_strip_shows_the_position_the_credits_and_the_unlock_messages() {
         total: c.total_credits(),
         verdict: None,
         teasers: Vec::new(),
-        online_best: None,
+        quick_time: None,
     };
 
     // 1. a win in the first qualifier: the credits it paid and the teasers (elite race, next car, bonus event)
@@ -216,13 +216,27 @@ fn the_race_end_strip_shows_the_position_the_credits_and_the_unlock_messages() {
     assert!(r.pages[0].0.starts_with("RETRY THE ELITE RACE"));
     assert!({ r.advance(3.0); frame("raceend_3_dnq", |cv| r.draw(cv)) } > 1500);
 
-    // 4. a Time Trial of the season: no position, the target-time mode hides the position block
-    let mut i = base(&c);
-    (i.mode, i.place, i.teasers) = (ModeWord::TimeTrial, Some(2), vec![Teaser::CarCredits { credits: 40, car: "Musclecar_02".into() }]);
+    // 4. a quick race: the time block with the result and NEW PERSONAL BEST once a stored best is beaten; the first result is no best
+    let mut q = career(&src);
+    let played = Played { event: None, track: "downtown", subtrack: 'a', mode: "QuickRace" };
+    let quick = |q: &mut Career, time: f32| {
+        let s = q.finish_race(&played, &ss_career::Outcome { time, ..o.clone() });
+        let t = Career::centiseconds(time);
+        let best = s.board.as_ref().is_some_and(|b| ss_career::screens::new_best(ModeWord::Race, b.previous, t, false));
+        (format_value(Kind::Time, t), best)
+    };
+    let first = quick(&mut q, 100.0);
+    assert_eq!(first, ("01:40:00".to_string(), false), "the first result is no personal best");
+    let faster = quick(&mut q, 95.5);
+    assert_eq!(faster, ("01:35:50".to_string(), true));
+    let mut i = base(&q);
+    (i.season, i.quick_time) = (false, Some(faster));
     let mut r = RaceEnd::new(&a, &src, &i).unwrap();
     assert!(r.failed.is_empty(), "{:?}", r.failed);
-    assert!(r.pages[0].0.starts_with("GET 40 MORE CREDITS TO WIN THE"));
-    assert!({ r.advance(3.0); frame("raceend_4_timetrial", |cv| r.draw(cv)) } > 1500);
+    assert!(r.calls.iter().any(|c| c.name == "SetTimeText" && format!("{:?}", c.args) == "[Str(\"01:35:50\"), Str(\"TEXT_NEW_PERSONAL_BEST\")]"));
+    assert!(r.calls.iter().all(|c| !matches!(c.name, "SetEventCredits" | "SetTotalCredits" | "ActivateUnlockMessages")), "a quick race has no credits and no unlock messages");
+    r.advance(3.0);
+    assert!(frame("raceend_4_quickrace_best", |cv| r.draw(cv)) > 1500);
 }
 
 #[test]

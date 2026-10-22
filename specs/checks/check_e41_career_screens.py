@@ -8,7 +8,7 @@ Claims:
      `0xa05fe0` / `0xa05390` / `0xa05380`, loops from index 7; the keys of the English table.
   3. Interpreter rows (`tools/career/golden_e41.py`): mode word, comparator `0x7d53f0`, player-row update `0x7d5c40`, `0x775900`; the Rust ports agree.
   4. Exe, personal best: `0x4c7570` (state `+0x2e0`, `+0x2e8`, `+0x2f0`, message `0x89`, base `0x5f5e100`), `0x4c3560`, `0x807730` (mode words 5, 6, 3, flag `+0x810`), `0x799e50`
-     -> `0x7d5c40`; the online form of the strip is behind `+0x800`, never written with a non-zero value.
+     -> `0x7d5c40`; the SetTimeText form of the strip is the quick-race one (`[strip + 0x800]` is the byte `0x808686` stores as `not season`).
   5. Exe, race end: `0x8082d0` (DNQ, DNF, win text, `%d %s` credits), `0x8080b0` (verdict keys), `0x808a10` (teaser order and flags `+0x17..+0x1a`), `0x773f50` (flag
      writes `+0x15..+0x20`), `0x801ec0` (layers `0x62` / `0x63`), the movies `eventobjectives.gfx` and `raceend.gfx` with their functions, the staff-credit list.
   6. Port: `ss_career::screens`, `ss_frontend::{prerace, raceend, credits}`, `Menu::{race_end, pre_race_season, pre_race_quick}`, `PersonalBest`, tests and wasm32.
@@ -93,9 +93,14 @@ if os.path.exists(exe_path) and os.path.exists(db):
           and cstr(0xBA66C8) == "%.2d:%.2d:%.2d" and cstr(0xBAE3E4) == "%d,%03d,%03d" and f32(0xC20628) == -1.0)
     check("0x799e50 (single-player quick race only: 0x7d5880 == 1) calls 0x807730 then, unless flagged, 0x7d5c40; its caller is 0x79a210",
           [x for x in calls(0x799E50, 0x79A1D0) if x in (0x807730, 0x7D5C40)][:2] == [0x807730, 0x7D5C40] and 0x7D5880 in calls(0x799E50, 0x799E70) and c.execute("select count(*) from calls where src between 0x79a210 and 0x79a4d8 and dst=0x799e50").fetchone()[0] == 1)
-    writes800 = [a for a, m, o in c.execute("select addr, mnem, ops from insns where addr between 0x400000 and 0xa00000 and mnem='mov' and ops like 'byte ptr [%+ 0x800], %'")]
-    check("the online form of the strip, [strip + 0x800], is only ever written from a register that is zero at both sites (0x80864d, 0x808f69)", writes800 == [0x80864D, 0x808F69] and all(ins(a, a)[0][2].endswith(", bl") for a in writes800), [hex(a) for a in writes800])
-    check("TEXT_NEW_PERSONAL_BEST is pushed at 0x808573 (0xbcfe24) behind [strip + 0x810] == 1; TEXT_BEST_LAP (0xba997c) has no reference",
+    at = lambda a: ins(a, a)[0][1:]
+    check("the byte [strip + 0x800] of 0x8082d0 is `not season`: 0x808600 sets edi = esi - 4, stores `sete (season == 0)` into [esi + 0x7fc] (0x808686), calls 0x8082d0 with ecx = edi; 0x8082d0 branches on it (0x80840a)",
+          at(0x808622) == ("lea", "edi, [esi - 4]") and at(0x808679) == ("cmp", "byte ptr [ebp + 8], bl") and at(0x808681) == ("sete", "al") and at(0x808686) == ("mov", "byte ptr [esi + 0x7fc], al")
+          and at(0x8087E9) == ("mov", "ecx, edi") and at(0x8087F2)[0] == "jmp" and ins(0x8087F2, 0x8087F2)[0][2] == "0x8082d0" and at(0x80840A) == ("cmp", "byte ptr [esi + 0x800], bl") and at(0x80840A + 6)[0] == "jne")
+    check("the quick-race form skips the message timer (0x808ae6) and the teasers (0x80923c); no other write of [strip + 0x800] than the clear at 0x80864d and the reset at 0x808f69",
+          at(0x808AE6) == ("cmp", "byte ptr [esi + 0x800], 1") and at(0x80923C) == ("cmp", "byte ptr [esi + 0x800], 1")
+          and [a for a, m, o in c.execute("select addr, mnem, ops from insns where addr between 0x800000 and 0x810000 and mnem='mov' and ops like 'byte ptr [%+ 0x800], %'")] == [0x80864D, 0x808F69])
+    check("TEXT_NEW_PERSONAL_BEST is pushed at 0x808573 (0xbcfe24) behind [strip + 0x810] == 1 for SetTimeText; TEXT_BEST_LAP (0xba997c) has no reference",
           cstr(0xBCFE24) == "TEXT_NEW_PERSONAL_BEST" and cstr(0xBA997C) == "TEXT_BEST_LAP" and c.execute("select count(*) from xrefs where dst=0xba997c").fetchone()[0] == 0 and 0xBCFE24 in pushes(0x808573, 0x808575))
 
     # 5. the race end

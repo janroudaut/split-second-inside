@@ -116,6 +116,10 @@ fn an_ai_driven_race_ends_and_updates_the_profile() {
     let q = menu.finish_race(&src, &quick, &faster).expect("results").clone();
     let b = q.board.unwrap();
     assert!(b.improved && b.previous == Some(board.score) && q.reward == Default::default());
+    let strip = menu.race_end().expect("the strip of the quick race");
+    let time_text = strip.calls.iter().find(|c| c.name == "SetTimeText").expect("a quick race shows the time block");
+    assert_eq!(format!("{:?}", time_text.args), format!("[Str({:?}), Str(\"TEXT_NEW_PERSONAL_BEST\")]", ss_frontend::results::race_time(ss_career::Career::centiseconds(faster.time))), "the faster lap is a new personal best");
+    assert!(strip.calls.iter().all(|c| c.name != "SetEventCredits"));
     let pre = menu.pre_race_quick(&src, &quick, 1, 1).expect("the pre-race screen");
     assert!(pre.failed.is_empty(), "{:?}", pre.failed);
     let best = format!("PERSONAL BEST: {}", ss_frontend::results::race_time(ss_career::records::TIME_BASE - b.score));

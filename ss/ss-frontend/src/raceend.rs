@@ -28,8 +28,9 @@ pub struct Input<'a> {
     pub verdict: Option<Verdict>,
     /// `0x808a10`: the teaser lines (none after the finale: `0x772e20`).
     pub teasers: Vec<Teaser>,
-    /// The online form of the strip, `[strip + 0x800]`: nothing in the image sets it, so it is off in the port **[obs]**.
-    pub online_best: Option<(String, bool)>,
+    /// A quick race (`[strip + 0x800]`, the byte `0x808686` stores as "not season"): the result text `0x807730` formats (`[strip + 0x814]`) and whether it is a new
+    /// personal best (`[strip + 0x810]`); `SetTimeText` shows them instead of the credits and the unlock messages.
+    pub quick_time: Option<(String, bool)>,
 }
 
 fn call(name: &'static str, args: Vec<Arg>) -> Call {
@@ -97,20 +98,19 @@ pub fn calls(i: &Input) -> Vec<Call> {
         call("ShowPosition", vec![Arg::Num(i.place.map_or(1.0, |p| (p + 1) as f64))])
     });
     v.push(call("SetWinText", vec![s(if i.place == Some(0) { "TEXT_YOU_WON" } else { "" })]));
-    match &i.online_best {
-        None => {
-            v.push(call("SetEventCredits", vec![s(credits_text(i.dict, i.event_credits))]));
-            v.push(call("SetUnlockMessage", vec![s("")]));
-            v.push(call("SetUnlockMessage2", vec![s("")]));
+    if i.season {
+        v.push(call("SetEventCredits", vec![s(credits_text(i.dict, i.event_credits))]));
+        v.push(call("SetUnlockMessage", vec![s("")]));
+        v.push(call("SetUnlockMessage2", vec![s("")]));
+        v.push(call("SetTotalCredits", vec![Arg::Num(f64::from(i.total_before)), Arg::Bool(false)]));
+        v.push(call("SetTotalCredits", vec![Arg::Num(f64::from(i.total)), Arg::Bool(true)]));
+        if let Some((first, second)) = message_pages(i).into_iter().next() {
+            v.push(call("SetUnlockMessage", vec![s(first)]));
+            v.push(call("SetUnlockMessage2", vec![s(second)]));
+            v.push(call("ActivateUnlockMessages", vec![]));
         }
-        Some((time, best)) => v.push(call("SetTimeText", vec![s(time.as_str()), s(if *best { i.dict.text("TEXT_NEW_PERSONAL_BEST") } else { "" })])),
-    }
-    v.push(call("SetTotalCredits", vec![Arg::Num(f64::from(i.total_before)), Arg::Bool(false)]));
-    v.push(call("SetTotalCredits", vec![Arg::Num(f64::from(i.total)), Arg::Bool(true)]));
-    if let Some((first, second)) = message_pages(i).into_iter().next() {
-        v.push(call("SetUnlockMessage", vec![s(first)]));
-        v.push(call("SetUnlockMessage2", vec![s(second)]));
-        v.push(call("ActivateUnlockMessages", vec![]));
+    } else if let Some((time, best)) = &i.quick_time {
+        v.push(call("SetTimeText", vec![s(time.as_str()), s(if *best { "TEXT_NEW_PERSONAL_BEST" } else { "" })]));
     }
     v
 }

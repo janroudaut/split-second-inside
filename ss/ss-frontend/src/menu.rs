@@ -131,6 +131,7 @@ impl Menu {
     }
 
     fn race_end_input(&self, played: &ss_career::Played, s: &ss_career::Summary) -> Option<raceend::Input<'_>> {
+        use ss_career::screens::Kind;
         let (c, _) = self.career.as_ref()?;
         let event = played.event.and_then(|(e, v)| Some((e, v, c.season.episodes.get(e)?.events.get(v)?)));
         let name = event.map_or(played.mode, |x| x.2.game_mode.as_str());
@@ -148,7 +149,15 @@ impl Menu {
             total,
             verdict: event.and_then(|(e, v, _)| c.verdict(e, v)),
             teasers: event.map_or(Vec::new(), |(e, ..)| c.teasers(e, s.flags)),
-            online_best: None,
+            quick_time: match (event, s.board.as_ref()) {
+                (None, board) => {
+                    let mode = ss_career::screens::ModeWord::from_game_mode(name);
+                    let (kind, result) = if s.points_mode { (Kind::Score, board.map_or(0, |b| b.score)) } else { (Kind::Time, Career::centiseconds(s.time)) };
+                    let best = board.is_some_and(|b| ss_career::screens::new_best(mode, b.previous, if s.points_mode { b.score } else { result }, false));
+                    Some((ss_career::screens::format_value(kind, result), best))
+                }
+                _ => None,
+            },
         })
     }
 
