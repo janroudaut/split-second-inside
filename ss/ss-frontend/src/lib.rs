@@ -3,10 +3,13 @@
 #![forbid(unsafe_code)]
 
 pub mod bank;
+pub mod credits;
 pub mod dict;
 pub mod flow;
 pub mod map;
 pub mod menu;
+pub mod prerace;
+pub mod raceend;
 pub mod results;
 pub mod screens;
 

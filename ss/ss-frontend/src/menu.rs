@@ -5,6 +5,8 @@ use ss_hud::Canvas;
 use ss_settings::{Env, Key, RawEvent, Settings, SettingsScreen, Storage};
 
 use crate::flow::{EpisodeView, EventView, Flow, Selection, Stage};
+use crate::prerace::{self, PreRace};
+use crate::raceend::{self, RaceEnd};
 use crate::results::{self, Results};
 use crate::screens::{Assets, Language, MainMenu, PromptBar, Source, Title};
 
@@ -37,6 +39,7 @@ pub struct Menu {
     settings: Settings,
     screen: Option<SettingsScreen>,
     results: Option<Results>,
+    race_end: Option<RaceEnd>,
     env: Env,
     storage: Box<dyn Storage>,
     shown: Option<Stage>,
@@ -53,7 +56,7 @@ impl Menu {
         let title = Title::new(&assets, src)?;
         let main = MainMenu::new(&assets, src, &PORT_CARDS)?;
         let bar = PromptBar::new(&assets, src)?;
-        Some(Menu { assets, flow, data, title, main, bar, settings, screen: None, results: None, env, storage, shown: None, career: None, warnings: Vec::new(), sounds: Vec::new() })
+        Some(Menu { assets, flow, data, title, main, bar, settings, screen: None, results: None, race_end: None, env, storage, shown: None, career: None, warnings: Vec::new(), sounds: Vec::new() })
     }
 
     /// Attaches the career: the season card appears and the season lists follow its progress. `store` keeps the profile text.
@@ -109,8 +112,100 @@ impl Menu {
         self.refresh_season();
         self.flow.after_race();
         let ctx = results::Context { dict: &self.assets.dict, player: &player, episode_index: played.event.map(|e| e.0), episode, track: &track, mode: &mode };
+        let race_end = self.race_end_input(played, &summary);
+        self.race_end = race_end.and_then(|i| RaceEnd::new(&self.assets, src, &i));
         self.results = Results::new(&self.assets, src, summary, &ctx);
         self.results.as_ref().map(|r| &r.summary)
+    }
+
+    /// The race-end strip of the last race (`0x808600`), drawn by [`Menu::draw_race_end`]; it is not part of the key flow, which goes straight to the
+    /// results **[?]**: the exe shows the strip first, for a time the port does not time.
+    pub fn race_end(&self) -> Option<&RaceEnd> {
+        self.race_end.as_ref()
+    }
+
+    pub fn draw_race_end(&self, c: &mut Canvas) {
+        if let Some(r) = &self.race_end {
+            r.draw(c);
+        }
+    }
+
+    fn race_end_input(&self, played: &ss_career::Played, s: &ss_career::Summary) -> Option<raceend::Input<'_>> {
+        let (c, _) = self.career.as_ref()?;
+        let event = played.event.and_then(|(e, v)| Some((e, v, c.season.episodes.get(e)?.events.get(v)?)));
+        let name = event.map_or(played.mode, |x| x.2.game_mode.as_str());
+        let dnq = event.is_some_and(|(e, v, ev)| ev.kind == ss_career::EventKind::Championship && c.profile.episodes[e].events[v].position > 2);
+        let total = c.total_credits();
+        Some(raceend::Input {
+            dict: &self.assets.dict,
+            season: event.is_some(),
+            mode: ss_career::screens::ModeWord::from_game_mode(name),
+            place: s.human_place,
+            dnf: false,
+            dnq,
+            event_credits: s.reward.credits,
+            total_before: total - s.reward.credits,
+            total,
+            verdict: event.and_then(|(e, v, _)| c.verdict(e, v)),
+            teasers: event.map_or(Vec::new(), |(e, ..)| c.teasers(e, s.flags)),
+            online_best: None,
+        })
+    }
+
+    /// The pre-race screen of a season event (`0x7d5d70` into `0x805920`). `rows` are the results the mode generated for the other racers (Time Trial
+    /// times, Survival and Air scores), the human's row included without a value; a championship event lists the standings instead. `laps` is the race's.
+    pub fn pre_race_season(&self, src: &dyn Source, (ep, ev): (usize, usize), rows: Vec<ss_career::screens::PreRow>, laps: u32) -> Option<PreRace> {
+        use ss_career::screens::{sort_rows, Kind, ModeWord, PreRow};
+        let (c, _) = self.career.as_ref()?;
+        let event = c.season.episodes.get(ep)?.events.get(ev)?;
+        let mode = ModeWord::from_game_mode(&event.game_mode);
+        let championship = event.kind == ss_career::EventKind::Championship;
+        let mut rows = rows;
+        if matches!(mode, ModeWord::Race | ModeWord::Elimination) && championship {
+            rows = c.profile.leaderboard.iter().map(|&(d, points)| PreRow::new(&if d == 0 { c.profile.name.to_uppercase() } else { format!("RACER {}", d + 1) }, d == 0, Kind::Score, points as u64)).collect();
+        }
+        sort_rows(&mut rows);
+        let lines = ["1", "2", "3"].map(|n| match self.assets.dict.text(&format!("TEXT_EPISODE{}_NAME_LINE{n}", ep + 1)) {
+            "BLANK" => String::new(),
+            t => t.to_string(),
+        });
+        let screen = prerace::Screen {
+            dict: &self.assets.dict,
+            mode,
+            track_key: format!("TEXT_{}_{}", event.track, event.sub_track),
+            rows,
+            season: Some(prerace::SeasonInput {
+                episode: ep,
+                week: c.profile.episodes[ep].play_order.max(0) as usize + 1,
+                fresh: c.episode_credits(ep) <= 0,
+                game_mode: event.game_mode.clone(),
+                championship,
+                episode_lines: lines,
+                objective: c.objective(ep, ev),
+                fixed_car: event.fixed_car.clone(),
+                laps,
+            }),
+            quick: None,
+        };
+        PreRace::new(&self.assets, src, &screen)
+    }
+
+    /// The pre-race screen of a quick race (`0x7d6770`): the stored best of the board is the objective line.
+    pub fn pre_race_quick(&self, src: &dyn Source, played: &ss_career::Played, laps: u32, players: u32) -> Option<PreRace> {
+        use ss_career::screens::{Kind, ModeWord};
+        let (c, _) = self.career.as_ref()?;
+        let mode = ModeWord::from_game_mode(played.mode);
+        let board = c.board_for(played);
+        let (kind, value) = c.best_row(&board, mode);
+        let screen = prerace::Screen {
+            dict: &self.assets.dict,
+            mode,
+            track_key: format!("TEXT_{}_{}", played.track, played.subtrack),
+            rows: Vec::new(),
+            season: None,
+            quick: Some(prerace::QuickInput { players, online: false, tutorial: false, laps, personal_best: Some((if matches!(kind, Kind::None) { Kind::None } else { kind }, value)) }),
+        };
+        PreRace::new(&self.assets, src, &screen)
     }
 
     pub fn results(&self) -> Option<&Results> {

@@ -66,6 +66,9 @@ fn an_ai_driven_race_ends_and_updates_the_profile() {
     let season_event = Played { event: Some((0, 1)), track: "", subtrack: 'a', mode: "" };
     let s = menu.finish_race(&src, &season_event, &outcome).expect("results").clone();
     assert_eq!(s.human_place, outcome.order.iter().position(|&r| r == 0));
+    let strip = menu.race_end().expect("the race-end strip");
+    assert!(strip.failed.is_empty(), "{:?}", strip.failed);
+    assert!(strip.calls.iter().any(|c| c.name == "ShowPosition" && format!("{:?}", c.args) == format!("[Num({:?})]", (s.human_place.unwrap() + 1) as f64)));
     assert_eq!(s.rows.iter().map(|r| r.points).collect::<Vec<_>>(), [8, 7, 6, 5, 4, 3, 2, 1]);
     let board = s.board.clone().expect("DOWNTOWN_A_QUICKRACE has a leaderboard");
     assert_eq!((board.name.as_str(), board.previous, board.improved), ("DOWNTOWN_A_QUICKRACE", None, true));
@@ -113,6 +116,10 @@ fn an_ai_driven_race_ends_and_updates_the_profile() {
     let q = menu.finish_race(&src, &quick, &faster).expect("results").clone();
     let b = q.board.unwrap();
     assert!(b.improved && b.previous == Some(board.score) && q.reward == Default::default());
+    let pre = menu.pre_race_quick(&src, &quick, 1, 1).expect("the pre-race screen");
+    assert!(pre.failed.is_empty(), "{:?}", pre.failed);
+    let best = format!("PERSONAL BEST: {}", ss_frontend::results::race_time(ss_career::records::TIME_BASE - b.score));
+    assert!(pre.calls.iter().any(|c| c.name == "SetObjective" && format!("{:?}", c.args[0]) == format!("Str({best:?})")), "{best}");
     assert_eq!(menu.flow.stage, ss_frontend::flow::Stage::MainMenu, "a quick race returns to the main menu");
     menu.key(ss_frontend::flow::Key::Down);
     menu.key(ss_frontend::flow::Key::Accept);
