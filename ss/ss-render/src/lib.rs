@@ -140,6 +140,14 @@ impl Renderer {
         Ok(Self { probe: None, frames: 0, adapter_info: adapter.get_info(), surface, device, queue, config, pipeline, max_dim, depth })
     }
 
+    /// The same surface over a new device; the old one is destroyed. A browser frees the resources wgpu drops only when its garbage collector runs, which is
+    /// not soon enough between two levels (the second level then loads over the first one's memory and the canvas stays black).
+    pub async fn recycled(self, adapter: &wgpu::Adapter, skip: wgpu::Features) -> Result<Self, RenderError> {
+        let (w, h) = self.size();
+        self.device.destroy();
+        Self::from_adapter_without(adapter, self.surface, w, h, Some(self.config.present_mode), true, skip).await
+    }
+
     pub fn resize(&mut self, width: u32, height: u32) {
         if width == 0 || height == 0 {
             return;

@@ -91,7 +91,7 @@ impl MenuHost {
                 let r1 = resident.read_stats();
                 logs.iter().for_each(|l| say("stage", &format!("fe3d: {l}; {:.0} ms in the browser, {} reads / {:.1} MB / {:.0} ms of resident.ark", now_ms() - t, r1.0 - r0.0, (r1.1 - r0.1) as f64 / 1048576.0, r1.2 - r0.2)));
                 MENU.with(|m| {
-                    if let Some(l) = m.borrow_mut().as_mut() {
+                    if let Some(l) = m.borrow_mut().as_mut().filter(|l| Rc::ptr_eq(&l.host.loading, &flag)) {
                         l.host.menu.put_backdrop(b);
                     }
                 });
@@ -236,6 +236,41 @@ pub(crate) struct Pending {
     pub track: String,
     pub subtrack: char,
     pub resident: Rc<BlobArk>,
+    files: Vec<File>,
+    rate: ss_display::RateSetting,
+    tune: String,
+    link: Option<Rc<crate::audio::Link>>,
+}
+
+fn fail(text: &str) {
+    let m = js_sys::Object::new();
+    let _ = js_sys::Reflect::set(&m, &"type".into(), &"error".into());
+    let _ = js_sys::Reflect::set(&m, &"text".into(), &text.into());
+    let _ = scope().post_message(&m);
+}
+
+/// Brings the menu back over the renderer of a finished race: the layer holds the strip and the results, Continue returns to the season menu and another
+/// race starts from there.
+pub(crate) async fn resume(renderer: Renderer, caps: ss_display::Caps, mut p: Pending) {
+    let renderer = match crate::lap::recycle(renderer).await {
+        Ok(r) => r,
+        Err(e) => return fail(&e),
+    };
+    p.layer.rebind(renderer.device(), renderer.format());
+    if !p.tune.split('&').any(|kv| kv == "fe3d=0") {
+        if let Err(e) = p.layer.attach_backdrop(&*p.resident, std::path::PathBuf::new(), renderer.format()) {
+            say("stage", &format!("fe3d: {e}"));
+        }
+    }
+    let host = MenuHost { menu: p.layer, renderer, resident: p.resident, files: p.files, rate: p.rate, pads: Vec::new(), prev: Pad::default(), picked: None, frames: 0, tune: p.tune, loading: Rc::default(), last_ms: now_ms(), link: p.link };
+    let mut lp = Loop { caps, dloop: DisplayLoop::default(), pacer: None, due: 0.0, last: None, frames: 0, host };
+    let plan = lp.apply(p.rate);
+    MENU.with(|m| *m.borrow_mut() = Some(lp));
+    spin();
+    let m = js_sys::Object::new();
+    let _ = js_sys::Reflect::set(&m, &"type".into(), &"menu".into());
+    let _ = js_sys::Reflect::set(&m, &"summary".into(), &format!("{{\"back\":true,\"plan\":{plan:?}}}").into());
+    let _ = scope().post_message(&m);
 }
 
 thread_local! {
@@ -246,7 +281,7 @@ pub(crate) fn take_pending() -> Option<Pending> {
     PENDING.with(|p| p.borrow_mut().take())
 }
 
-async fn start_race(h: MenuHost) {
+async fn start_race(mut h: MenuHost) {
     let sel = h.menu.menu.selection();
     let options = sel.as_ref().map(|s| {
         let request = s.event.and_then(|e| h.menu.menu.career()?.season.rig_request(e).map(|(sub, rig)| (sub.to_ascii_lowercase(), rig.to_owned())));
@@ -255,8 +290,9 @@ async fn start_race(h: MenuHost) {
         super::lap::tune(&mut options, &h.tune);
         ss_sandbox::mode::options(&*h.resident, h.menu.menu.career(), s.event, options)
     });
+    drop(h.menu.take_backdrop());
     if let (Some(s), Some(o)) = (&sel, &options) {
-        PENDING.with(|p| *p.borrow_mut() = Some(Pending { layer: h.menu, event: s.event, track: s.track.clone(), subtrack: o.subtrack, resident: h.resident.clone() }));
+        PENDING.with(|p| *p.borrow_mut() = Some(Pending { layer: h.menu, event: s.event, track: s.track.clone(), subtrack: o.subtrack, resident: h.resident.clone(), files: h.files.clone(), rate: h.rate, tune: h.tune.clone(), link: h.link.take() }));
     }
     let res = async {
         let sel = sel.ok_or("no selection")?;
@@ -267,7 +303,8 @@ async fn start_race(h: MenuHost) {
         let t1 = now_ms();
         say("stage", &format!("race {} {}: tables {:.0} ms", sel.track, sel.car, t1 - t0));
         let options = options.ok_or("no selection")?;
-        launch(h.renderer, [&*h.resident, &main, &statics, &stream], &options, h.rate, [t0, t1, t1]).await.map_err(|e| format!("{e:?}"))
+        let renderer = crate::lap::recycle(h.renderer).await?;
+        launch(renderer, [&*h.resident, &main, &statics, &stream], &options, h.rate, [t0, t1, t1]).await.map_err(|e| format!("{e:?}"))
     }
     .await;
     let m = js_sys::Object::new();

@@ -13,6 +13,7 @@ export async function open(url, { port = 9333, out = ".", init } = {}) {
   const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent("about:blank")}`, { method: "PUT" })).json();
   const ws = new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise((r) => (ws.onopen = r));
+  ws.onclose = () => console.error("cdp: websocket closed");
   let id = 0; const pending = new Map(); const errors = []; const logs = [];
   ws.onmessage = ({ data }) => {
     const m = JSON.parse(data);

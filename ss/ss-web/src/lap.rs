@@ -209,12 +209,16 @@ struct LapHost {
     stamps: Vec<f64>,
     hud: Option<ss_sandbox::hud::HudLayer>,
     audio: crate::audio::Tx, // audio
-    /// The menu layer handed over by the menu: consumed by the result hook when the player finishes (the profile is written; the worker does not
-    /// return to the menu, docs/49 section 5d).
+    /// The menu layer handed over by the menu: it records the result when the player finishes, then comes back with the renderer once the race has run on
+    /// for `RESULTS_DELAY_TICKS` (docs/45 section 16).
     career: Option<crate::menu::Pending>,
+    /// Tick count at which the result was recorded.
+    done_at: Option<u64>,
 }
 
 const WINDOW: usize = 600;
+/// Same delay as `ss-native` between the finish and the race-end strip.
+const RESULTS_DELAY_TICKS: u64 = 240;
 
 impl DisplayHost for LapHost {
     fn sleep_ms(&mut self, _: u32) {}
@@ -235,13 +239,12 @@ impl DisplayHost for LapHost {
                 l.tick(self.renderer.queue(), &mut self.session.sim.level.world, &racers, &[]);
             }
             self.audio.after_tick(&self.session, self.session.sim.last_drive.throttle); // audio
-            if self.career.is_some() {
+            if let (None, Some(p)) = (self.done_at, self.career.as_mut()) {
                 if let Some(o) = self.session.sim.outcome() {
-                    if let Some(mut p) = self.career.take() {
-                        let played = ss_sandbox::menu::Played { event: p.event, track: &p.track, subtrack: p.subtrack, mode: "QuickRace" };
-                        let s = p.layer.finish_race(&*p.resident, &played, &o).cloned();
-                        say("stage", &format!("career: race {:?} finished {:?}, reward {:?}, board {:?}", p.event, o.order, s.as_ref().map(|s| s.reward), s.as_ref().and_then(|s| s.board.clone())));
-                    }
+                    let played = ss_sandbox::menu::Played { event: p.event, track: &p.track, subtrack: p.subtrack, mode: "QuickRace" };
+                    let s = p.layer.finish_race(&*p.resident, &played, &o).cloned();
+                    say("stage", &format!("career: race {:?} finished {:?}, reward {:?}, board {:?}", p.event, o.order, s.as_ref().map(|s| s.reward), s.as_ref().and_then(|s| s.board.clone())));
+                    self.done_at = Some(self.ticks);
                 }
             }
         }
@@ -419,11 +422,38 @@ pub(crate) async fn gpu(canvas: OffscreenCanvas, bc: bool, backend: &str) -> Res
         .request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() })
         .await
         .map_err(|e| JsError::new(&format!("no GPU adapter: {e}")))?;
-    let skip = if bc { wgpu::Features::empty() } else { wgpu::Features::TEXTURE_COMPRESSION_BC };
+    let skip = skip_features(bc);
     let renderer = Renderer::from_adapter_without(&adapter, surface, w, h, None, true, skip).await.map_err(|e| JsError::new(&e.0))?;
-    // a device error that no scope caught is logged for the report instead of stopping the worker
-    renderer.device().on_uncaptured_error(std::sync::Arc::new(|e| say("stage", &format!("GPU error: {e}"))));
+    watch(&renderer);
+    ADAPTER.with(|a| *a.borrow_mut() = Some((adapter, skip)));
     Ok(renderer)
+}
+
+fn skip_features(bc: bool) -> wgpu::Features {
+    if bc { wgpu::Features::empty() } else { wgpu::Features::TEXTURE_COMPRESSION_BC }
+}
+
+/// A device error that no scope caught is logged for the report instead of stopping the worker.
+fn watch(r: &Renderer) {
+    r.device().on_uncaptured_error(std::sync::Arc::new(|e| say("stage", &format!("GPU error: {e}"))));
+    r.device().set_device_lost_callback(|reason, m| {
+        if reason != wgpu::DeviceLostReason::Destroyed {
+            say("stage", &format!("GPU device lost: {reason:?} {m}"));
+        }
+    });
+}
+
+thread_local! {
+    /// The adapter and the skipped features of `gpu`, to build the next device (`recycle`).
+    static ADAPTER: RefCell<Option<(wgpu::Adapter, wgpu::Features)>> = const { RefCell::new(None) };
+}
+
+/// A new device on the same canvas between two phases (menu, race): see `Renderer::recycled`.
+pub(crate) async fn recycle(r: Renderer) -> Result<Renderer, String> {
+    let (adapter, skip) = ADAPTER.with(|a| a.borrow().clone()).ok_or("no adapter kept")?;
+    let r = r.recycled(&adapter, skip).await.map_err(|e| e.0)?;
+    watch(&r);
+    Ok(r)
 }
 
 /// Runs in the worker. `files` is `[resident.ark, <level>.ark, <level>.static.ark, <level>.stream.ark]`; `bc` false drops
@@ -488,7 +518,7 @@ pub(crate) async fn launch(mut renderer: Renderer, arks: [&BlobArk; 4], options:
         h.set_personal_best(options.personal_best);
         h
     }) };
-    let host = LapHost { probe: renderer.enable_probe(), session, visual, renderer, state: InputState::default(), ticks: 0, peak_mph: 0.0, cpu_ms: Vec::new(), stamps: Vec::new(), hud, audio: crate::audio::Tx::new(&a, &options.car), career: crate::menu::take_pending() };
+    let host = LapHost { probe: renderer.enable_probe(), session, visual, renderer, state: InputState::default(), ticks: 0, peak_mph: 0.0, cpu_ms: Vec::new(), stamps: Vec::new(), hud, audio: crate::audio::Tx::new(&a, &options.car), career: crate::menu::take_pending(), done_at: None };
     let mut lp = Loop { caps: web_caps(mhz), dloop: DisplayLoop::default(), pacer: None, due: 0.0, last: None, frames: 0, host };
     let p = lp.apply(rate);
     stats.pop();
@@ -502,19 +532,26 @@ pub(crate) async fn launch(mut renderer: Renderer, arks: [&BlobArk; 4], options:
             STOPPED.with(|s| s.set(true));
             return;
         }
-        LAP.with(|l| {
-            if let Some(l) = l.borrow_mut().as_mut() {
-                let t = now_ms();
-                l.step(t_ms / 1e3);
-                let h = &mut l.host;
-                h.cpu_ms.push(now_ms() - t);
-                h.stamps.push(t_ms);
-                if h.stamps.len() > WINDOW {
-                    h.stamps.remove(0);
-                    h.cpu_ms.remove(0);
-                }
+        let back = LAP.with(|l| {
+            let mut l = l.borrow_mut();
+            let Some(l) = l.as_mut() else { return false };
+            let t = now_ms();
+            l.step(t_ms / 1e3);
+            let h = &mut l.host;
+            h.cpu_ms.push(now_ms() - t);
+            h.stamps.push(t_ms);
+            if h.stamps.len() > WINDOW {
+                h.stamps.remove(0);
+                h.cpu_ms.remove(0);
             }
+            h.career.is_some() && h.done_at.is_some_and(|d| h.ticks >= d + RESULTS_DELAY_TICKS)
         });
+        if back {
+            if let Some(Loop { caps, host: LapHost { renderer, career: Some(p), .. }, .. }) = LAP.with(|l| l.borrow_mut().take()) {
+                wasm_bindgen_futures::spawn_local(super::menu::resume(renderer, caps, p));
+            }
+            return;
+        }
         raf(again.borrow().as_ref().unwrap());
     }));
     raf(slot.borrow().as_ref().unwrap());

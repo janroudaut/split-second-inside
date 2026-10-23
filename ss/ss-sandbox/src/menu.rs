@@ -93,6 +93,13 @@ impl MenuLayer {
         Ok(MenuLayer { menu, overlay: Overlay::new(device, format), backdrop: None, lit: false })
     }
 
+    /// Rebuilds what lives on the GPU for a new device (`Renderer::recycled`), keeping the menu state; the backdrop is gone, attach a new one.
+    pub fn rebind(&mut self, device: &wgpu::Device, format: wgpu::TextureFormat) {
+        self.overlay = Overlay::new(device, format);
+        self.backdrop = None;
+        self.lit = false;
+    }
+
     /// Draws the front-end 3D layers behind the menus (native GPU path); `movies` is `data/movies` of the game folder.
     pub fn attach_backdrop(&mut self, resident: &dyn ArkSource, movies: std::path::PathBuf, format: wgpu::TextureFormat) -> Result<(), String> {
         self.backdrop = Some(crate::frontend3d::Backdrop::new(resident, movies, format)?);

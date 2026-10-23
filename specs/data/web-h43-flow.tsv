@@ -1,0 +1,9 @@
+label	kind	n	picture	fps	cpu_mean_ms	gap_p95_ms	race_wall_s	first	stage_after_continue	paused_frames_delta	resumed_frames_delta	profile_events	console_errors	shot_retries
+en	race	1	990	25.2	37.42	62.7	136.3	0						
+en	race	2	959	26.4	35.82	58.3	149.4	7						
+en	race	3	932	21.8	43.14	79.3								
+en	summary								Event	0	111	1	0	8
+fr	race	1	978	22.9	41.29	70.9	136.4	0						
+fr	race	2	991	27.2	34.81	62.8	149.4	7						
+fr	race	3	930	20.2	46.08	75								
+fr	summary								Event	0	95	1	0	8
