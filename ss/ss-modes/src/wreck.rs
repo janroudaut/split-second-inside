@@ -236,7 +236,7 @@ pub struct ForcedIn {
     pub vehicle_3a: bool,
     pub vehicle_3b: bool,
     pub vehicle_3c: bool,
-    /// Wrong-way component output `+5` and the seconds driven the wrong way (`+0xc`).
+    /// `cTrackLogic` output `+5` (the off-track time above `Off Track Limit`, not read by the port) and `+0xc` (the seconds driven against the link, `wrongway::WrongWay`).
     pub wrong_way_5: bool,
     pub wrong_way_s: f32,
     /// Input 0 `+8`: height of the car.

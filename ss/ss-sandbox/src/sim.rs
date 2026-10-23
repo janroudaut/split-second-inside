@@ -183,9 +183,12 @@ impl Sim {
                 Some(ai) => Some(ai.shared.lane.clone()),
                 None => Ai::load_lane(a, lv, o.subtrack).ok(),
             };
-            let gate = entry(a.resident, "gamelogic/racesetupstatic.params").map(|b| ss_modes::wreck::AiGateConfig::from_static(&ss_modes::Setup::parse(&String::from_utf8_lossy(&b))));
+            let statics = entry(a.resident, "gamelogic/racesetupstatic.params").map(|b| ss_modes::Setup::parse(&String::from_utf8_lossy(&b)));
+            let gate = statics.as_ref().map(ss_modes::wreck::AiGateConfig::from_static);
+            let wrong_way = statics.as_ref().map(ss_modes::wrongway::Config::from_static).unwrap_or_default();
             times.zip(gate).zip(crash).zip(lane).and_then(|(((t, g), c), l)| crate::wrecks::Wrecks::new(t, g, &c, l)).map(|mut w| {
                 w.ai_wrecks = o.ai_wrecks;
+                w.set_wrong_way(wrong_way);
                 w
             })
         } else {
@@ -271,6 +274,11 @@ impl Sim {
         teleported |= step.started;
         if let (Some(wr), Some(race)) = (&mut self.wrecks, &self.race) {
             if race.phase == crate::race::Phase::Racing && !step.replaying {
+                let progress = self.track.as_ref().map(|t| (race.distance(t), t.circuit));
+                if teleported {
+                    wr.teleported();
+                }
+                wr.track_wrong_way(&self.car, &self.level.world, progress, FIXED_DT);
                 let others: Vec<[f32; 3]> = self.ai.as_ref().map_or_else(Vec::new, |ai| ai.cars.iter().map(|c| {
                     let o = c.car.origin(&self.level.world);
                     [o.x, o.y, o.z]
@@ -435,6 +443,12 @@ impl Sim {
             _ => vec![0],
         };
         Some(ss_career::Outcome { order, time, score: -1, stats: [0; 7], scores: Vec::new() })
+    }
+
+    /// `(warning, vehicle in its normal state)` of the human's wrong-way flag (`cRespot` output `+0xd`), when the crash machine runs: what `0x4c56b0` reads.
+    pub fn wrong_way(&self) -> Option<(bool, bool)> {
+        let w = self.wrecks.as_ref()?;
+        Some((w.wrong_way_warning(), !crate::wrecks::Wrecks::crashing(&self.car)))
     }
 
     /// Race distances of the racers, the human first, while an AI race runs: the input of the proximity messages (docs/43 section 10).

@@ -355,6 +355,13 @@ impl HudMovies {
         call(&mut self.info, "NemesisMultiplierSet", &[Arg::Num(1.0)]);
     }
 
+    /// Message `0x79` (`0x56ac40`): each of the `pips` filled (1 to 3) drains (`NemesisMultiplierDrainPip(k)`, the loop of the exe tweening pip `k` out **[inf]**: the function name
+    /// is the movie's; `MULTIPLIER_LOST` plays) and the multiplier returns to 1. False when the movie lacks a function.
+    pub fn clear_pips(&mut self, pips: u32) -> bool {
+        let m = &mut self.info.vm;
+        (1..=pips).fold(true, |ok, k| m.invoke("NemesisMultiplierDrainPip", &[Arg::Num(f64::from(k))]).is_ok() & ok) & m.invoke("NemesisMultiplierSet", &[Arg::Num(1.0)]).is_ok()
+    }
+
     /// Message `0x7a` (`0x56ab30`): pip `n` (1 to 3) of the multiplier fills.
     pub fn fill_pip(&mut self, n: u32) {
         call(&mut self.info, "NemesisMultiplierFillPip", &[Arg::Num(f64::from(n))]);
@@ -386,6 +393,16 @@ impl HudMovies {
     pub fn post_message(&mut self, id: u32, text: &str, tone: Tone) {
         let cmd = self.queue.post(id, text, tone, MESSAGE_S);
         self.run_message(cmd);
+    }
+
+    /// `0x561960`: a message of `id` is queued.
+    pub fn message_has(&self, id: u32) -> bool {
+        self.queue.has(id)
+    }
+
+    /// HUD messages `0x17` / `0x18` (`0x4c2850` on `cWrongWayElement`, drawn by `0x570b20`): `ShowWrongWay`, or `HideWrongWay` after it showed. False when the movie has no such function.
+    pub fn set_wrong_way(&mut self, show: bool) -> bool {
+        self.message.vm.invoke(if show { "ShowWrongWay" } else { "HideWrongWay" }, &[]).is_ok()
     }
 
     fn run_message(&mut self, cmd: Cmd) {

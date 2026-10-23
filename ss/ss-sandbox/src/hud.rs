@@ -33,6 +33,10 @@ pub struct HudLayer {
     strike_score: Option<i32>,
     /// The stored best of the board of this race (`0x4c3560`), watched for the `0x89` message (`0x4c7570`).
     best: Option<PersonalBest>,
+    /// `0x4c56b0`: the wrong-way flag of the human and whether `ShowWrongWay` was sent (the element only acts on a change, `0x4c2850`).
+    wrong_way: (ss_modes::wrongway::Poster, bool),
+    /// `0x4c81a0`: the Elimination feeder's toggle, the danger of the last frame and the racers already announced as out.
+    elim: (messages::ElimPoster, u8, Vec<bool>),
     /// Seconds since the overlay textures were rasterised, and their size: the movies run at 30 fps, so [`HudLayer::frame`] rasterises at that rate.
     since: f64,
     frames: u32,
@@ -51,6 +55,9 @@ struct SurvivalFeed {
     /// `TEXT_SECONDS`, and the countdown of the last frame (`0x4c5110` compares it with the one before).
     seconds: String,
     remaining: Option<f32>,
+    /// The rider was off the track on the last frame.
+    down: bool,
+    wrecked: String,
 }
 
 /// `%.2d:%.2d.%.2d` of the time modes' scores (`0x485c30`, docs/49 section 5c); the HUD's own timer format is not read **[inf]**.
@@ -110,7 +117,7 @@ impl HudLayer {
                 movies.attach_overlay(&gfx(resident, "ui/hud/timeroverlay.gfx")?, &lib);
             }
             if survival {
-                survival_feed = Some(SurvivalFeed { countdown: dict.text("TEXT_COUNTDOWN").to_string(), overtake: dict.text("TEXT_OVERTAKE").to_string(), score: None, awards: 0, seconds: dict.text("TEXT_SECONDS").to_string(), remaining: None });
+                survival_feed = Some(SurvivalFeed { countdown: dict.text("TEXT_COUNTDOWN").to_string(), overtake: dict.text("TEXT_OVERTAKE").to_string(), score: None, awards: 0, seconds: dict.text("TEXT_SECONDS").to_string(), remaining: None, down: false, wrecked: dict.text("TEXT_WRECKED").to_string() });
                 movies.attach_overlay(&gfx(resident, "ui/hud/timeroverlay.gfx")?, &lib);
                 movies.show_large_score(SURVIVAL_LARGE_SCORE);
                 movies.show_multiplier(SURVIVAL_MULTIPLIER);
@@ -121,7 +128,7 @@ impl HudLayer {
             movies.show_large_score(SURVIVAL_LARGE_SCORE);
         }
         movies.attach_bitmaps(|stem| bank.get(stem).cloned());
-        Ok(HudLayer { movies, overlay: None, layout, countdown, survival: survival_feed, texts, prox: Proximity::new(ProximityCfg::default()), last_lap: None, last_place: None, strike_score: None, best: None, since: 0.0, frames: 0, frames_between: 1, uploaded: (0, 0), scratch: None })
+        Ok(HudLayer { movies, overlay: None, layout, countdown, survival: survival_feed, texts, prox: Proximity::new(ProximityCfg::default()), last_lap: None, last_place: None, strike_score: None, best: None, wrong_way: Default::default(), elim: Default::default(), since: 0.0, frames: 0, frames_between: 1, uploaded: (0, 0), scratch: None })
     }
 
     pub fn data(h: &Hud) -> RaceHud {
@@ -138,6 +145,16 @@ impl HudLayer {
         let Some(h) = sim.hud() else { return false };
         self.update(&h, dt);
         self.post_messages(sim, &h, dt);
+        self.post_elimination(sim);
+        if let Some((warning, normal)) = sim.wrong_way() {
+            use ss_modes::wrongway::Post;
+            let (poster, visible) = &mut self.wrong_way;
+            match poster.step(warning, normal, true) {
+                Some(Post::Show) if !*visible => *visible = self.movies.set_wrong_way(true) || *visible,
+                Some(Post::Hide) if *visible => *visible = !self.movies.set_wrong_way(false) && *visible,
+                _ => {}
+            }
+        }
         if let (Some(label), Some(mode)) = (&self.countdown, &sim.elimination) {
             self.movies.set_countdown(label, mode.elim.racers[0].remaining);
         }
@@ -157,6 +174,12 @@ impl HudLayer {
                 self.movies.add_time(&printf("+%d%s", &[Fmt::I((rem - prev).ceil() as i64), Fmt::S(&f.seconds)]));
             }
             f.remaining = Some(rem);
+            let down = sim.survival.as_ref().is_some_and(|s| s.human_down());
+            if down && !f.down {
+                self.movies.post_message(id::WRECKED, &f.wrecked, Tone::Negative);
+                self.movies.clear_pips(f.awards.min(3));
+            }
+            f.down = down;
         }
         if let Some(run) = sim.heli.as_ref().filter(|r| r.session.mode == ss_modes::heli::Mode::Strike) {
             if self.strike_score != Some(run.points()) {
@@ -206,6 +229,37 @@ impl HudLayer {
             Some(Gap::Ahead { seconds }) => post(&mut self.movies, id::SECONDS_AHEAD, "TEXT_YOU_ARE_X_SECONDS_AHEAD", &[Fmt::F(seconds.into())], Tone::Positive),
             Some(Gap::Behind { seconds, place }) => post(&mut self.movies, id::SECONDS_TO_PLACE, "TEXT_X_SECONDS_TO_POSITION_Y", &[Fmt::F(seconds.into()), Fmt::S(&ordinal(place))], Tone::Negative),
             None => {}
+        }
+    }
+
+    /// The Elimination messages of `0x4c81a0` for the human: the countdown to the place and `DANGER` while in the zone, the time to last place on entering the margin, and
+    /// `ELIMINATED` / `X HAS BEEN ELIMINATED` when a racer goes out (the exe reads `cEndGame` output `+9`, the frame an eliminated racer finishes **[inf]**).
+    fn post_elimination(&mut self, sim: &crate::Sim) {
+        let (Some(session), Some(dict)) = (&sim.elimination, self.texts.clone()) else { return };
+        let ordinal = |n: u32| format!("{n}{}", dict.get(&format!("TEXT_POSITION_{n}_SUFFIX")).unwrap_or(""));
+        let me = &session.elim.racers[0];
+        let (ahead, behind) = sim.racer_distances().map_or((messages::NO_CAR, messages::NO_CAR), |d| messages::gaps(&d, 0));
+        let (poster, previous, seen) = &mut self.elim;
+        let danger = me.danger as u8;
+        let post = poster.step(danger, *previous, me.target, ahead, behind, sim.speed_mph(), &|m| self.movies.message_has(m));
+        *previous = danger;
+        match post {
+            Some(messages::Elim::Position { seconds, place }) => self.movies.post_message(id::ELIM_SECONDS_TO_PLACE, &printf(dict.text("TEXT_X_SECONDS_TO_POSITION_Y"), &[Fmt::F(seconds.into()), Fmt::S(&ordinal(place))]), Tone::Negative),
+            Some(messages::Elim::Danger) => self.movies.post_message(id::DANGER, dict.text("TEXT_DANGER"), Tone::Negative),
+            Some(messages::Elim::Last { seconds }) => self.movies.post_message(id::SECONDS_TO_LAST, &printf(dict.text("TEXT_X_SECONDS_TO_LAST_PLACE"), &[Fmt::F(seconds.into())]), Tone::Negative),
+            None => {}
+        }
+        seen.resize(session.elim.racers.len(), false);
+        for (r, racer) in session.elim.racers.iter().enumerate() {
+            if racer.eliminated && !seen[r] {
+                seen[r] = true;
+                if r == 0 {
+                    self.movies.post_message(id::ELIMINATED, dict.text("TEXT_ELIMINATED"), Tone::Negative);
+                } else {
+                    let name = printf(dict.text("TEXT_PLAYER_X"), &[Fmt::I(r as i64 + 1)]);
+                    self.movies.post_message(id::HAS_BEEN_ELIMINATED, &printf(dict.text("TEXT_X_HAS_BEEN_ELIMINATED"), &[Fmt::S(&name)]), Tone::Neutral);
+                }
+            }
         }
     }
 

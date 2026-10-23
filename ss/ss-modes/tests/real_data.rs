@@ -144,3 +144,20 @@ fn the_eleven_time_trial_events_have_an_overlay_with_a_time_to_beat_and_the_same
     beat.sort_by(f32::total_cmp);
     assert_eq!(beat, [69.0, 70.0, 77.0, 81.0, 85.0, 88.0, 89.0, 95.0, 98.0, 109.0, 114.0]);
 }
+
+#[test]
+fn the_game_events_of_the_race_modes_name_the_start_line_powerplays_and_two_and_a_half_seconds() {
+    use ss_modes::gameevents::Config;
+    let Some(statics) = text("out/resident/gamelogic/racesetupstatic.params").map(|t| Setup::parse(&t)) else { return };
+    let Some(race) = setup("QuickRace") else { return };
+    let c = Config::from_setup(&race, Some(&statics));
+    println!("FIG gameevents.quickrace={:?} lap_s={} race_s={}", c.names, c.lap_s, c.race_s);
+    assert_eq!(c.names[1], ["PGE_Start_R_P", "PGE_Start_L_P"]);
+    assert_eq!(c.names[2], ["PGE_Lap_L_P", "PGE_Lap_R_P"]);
+    assert_eq!(c.names[3], ["PGE_End_R_P", "PGE_End_L_P"]);
+    assert_eq!((c.lap_s, c.race_s), (2.5, 2.5));
+    let Some(elim) = setup("Elimination") else { return };
+    let e = Config::from_setup(&elim, Some(&statics));
+    assert_eq!(e.names[1], ["PGE_Start_R_P", "PGE_Start_L_P"]);
+    assert!(e.names[2].is_empty() && e.names[3].is_empty());
+}

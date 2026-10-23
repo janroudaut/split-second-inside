@@ -15,8 +15,14 @@ pub const MESSAGE_S: f32 = 1.0;
 pub mod id {
     pub const LAP_X: u32 = 0xa;
     pub const FINAL_LAP: u32 = 0xc;
+    pub const WRECKED: u32 = 0x21;
     pub const TOOK_PLACE: u32 = 0x3e;
+    pub const HAS_BEEN_ELIMINATED: u32 = 0x55;
+    pub const ELIMINATED: u32 = 0x56;
+    pub const DANGER: u32 = 0x57;
+    pub const ELIM_SECONDS_TO_PLACE: u32 = 0x5a;
     pub const SECONDS_TO_PLACE: u32 = 0x5b;
+    pub const SECONDS_TO_LAST: u32 = 0x5c;
     pub const SECONDS_AHEAD: u32 = 0x88;
     pub const NEW_PERSONAL_BEST: u32 = 0x89;
 }
@@ -103,6 +109,11 @@ impl Queue {
 
     pub fn showing(&self) -> bool {
         self.cur.is_some()
+    }
+
+    /// `0x561960`: a message of this id is queued.
+    pub fn has(&self, id: u32) -> bool {
+        self.cur.as_ref().is_some_and(|c| c.id == id)
     }
 }
 
@@ -326,5 +337,50 @@ mod tests {
         assert_eq!(lap_message(2, 3), Some(id::LAP_X));
         assert_eq!(lap_message(3, 3), Some(id::FINAL_LAP));
         assert!(took_place(5, 3, 30.0) && !took_place(5, 4, 30.0) && !took_place(5, 3, 10.0) && !took_place(3, 3, 30.0));
+    }
+}
+
+/// What `0x4c81a0` posts for a player of an Elimination race.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Elim {
+    /// `0x5a`: seconds to catch the car ahead and reach `place` (the elimination output `+8`).
+    Position { seconds: f32, place: u32 },
+    /// `0x57`.
+    Danger,
+    /// `0x5c`: seconds before the car behind arrives.
+    Last { seconds: f32 },
+}
+
+/// The per-player toggle of `0x4c81a0` (`+0xcc` of the player block): in the zone the feeder alternates the countdown to the place and `DANGER`, each when the other has left the queue.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ElimPoster {
+    flag: bool,
+}
+
+impl ElimPoster {
+    /// One call. `danger` and `previous` are the elimination output `+0x18` and `+0x1c` (0 safe, 1 next to the zone, 2 in it); `target` is `+8`; `ahead` / `behind` the gaps of
+    /// [`gaps`]; `queued(id)` asks the 2D message queue (`0x561960`); a `TEXT_CRASHED` message (`0x16`) holds the countdown back.
+    #[allow(clippy::too_many_arguments)]
+    pub fn step(&mut self, danger: u8, previous: u8, target: i32, ahead: f32, behind: f32, mph: f32, queued: &dyn Fn(u32) -> bool) -> Option<Elim> {
+        let speed = mph * MPH_TO_MS;
+        match danger {
+            2 if !queued(0x16) => {
+                if self.flag {
+                    if queued(id::ELIM_SECONDS_TO_PLACE) {
+                        return None;
+                    }
+                    self.flag = false;
+                    Some(Elim::Danger)
+                } else {
+                    if queued(id::DANGER) {
+                        return None;
+                    }
+                    self.flag = true;
+                    Some(Elim::Position { seconds: (ahead / speed).max(0.1), place: target.max(0) as u32 })
+                }
+            }
+            1 if previous != 1 && previous != 2 => Some(Elim::Last { seconds: (behind / speed).max(0.1) }),
+            _ => None,
+        }
     }
 }

@@ -8,6 +8,7 @@ use ss_ai::respot::{self, Pick, Probe};
 use ss_driving::car::{frame_from_forward_up, Car};
 use ss_driving::chassis_feed::Materials;
 use ss_driving::crash_params::CrashText;
+use ss_modes::wrongway::{self, Follower, WrongWay};
 use ss_modes::wreck::{arrival, camera, near_player, rider, AiGate, AiGateConfig, AiGateIn, ForcedConfig, ForcedIn, Frame, Mover, Other, Rider, RiderIn, Viewer, Wreck, WreckTimes};
 use ss_physics::{filter, v3, BodyId, World, V3};
 use ss_vehicle::crash_ctx::Lcg;
@@ -48,6 +49,12 @@ pub struct Wrecks {
     gate: AiGateConfig,
     /// `CurvatureVsSpeed` (`0xd6b070`).
     curve: Curve,
+    /// `cTrackLogic` output `+0xc` of the human (docs/51 section 6.19) and the tweaks that read it.
+    pub wrong_way: WrongWay,
+    pub wrong_way_cfg: wrongway::Config,
+    follower: Option<Follower>,
+    /// The human was just put back (the applier's `+0x49`): the next tick clears the wrong-way time and restarts the follower.
+    placed: bool,
 }
 
 /// The crash machine and respot of one AI car: its rider machine, the gate of `0x43a450` and the place found when the respot starts.
@@ -129,7 +136,7 @@ impl Wrecks {
         let crash = Arc::new(CrashText::parse(crash)?.config().0);
         let cfg = ForcedConfig { wrong_way_s: 6.0, manual: false, wrong_way_disabled: false, debug_3a: false };
         let curve = Curve::new(gate.curve.clone(), gate.curve_max, gate.curve_scale);
-        Some(Wrecks { wreck: Wreck::new(times, cfg), lane, crash, rng: Lcg::AT_START, attached: false, ai_wrecks: false, last: None, crash_at: None, target: None, respots: 0, since_respot_s: 0.0, gate, curve })
+        Some(Wrecks { wreck: Wreck::new(times, cfg), lane, crash, rng: Lcg::AT_START, attached: false, ai_wrecks: false, last: None, crash_at: None, target: None, respots: 0, since_respot_s: 0.0, gate, curve, wrong_way: WrongWay::default(), wrong_way_cfg: wrongway::Config::default(), follower: None, placed: false })
     }
 
     /// Starts the crash machine and the chassis listener of the human's car and of every AI car, once each.
@@ -151,6 +158,52 @@ impl Wrecks {
         if !cars.is_empty() {
             Car::enable_contacts_for(&mut cars, world, materials);
         }
+    }
+
+    /// `RaceSetupStatic` `Wrong way respot`: the forced respot reads the same two tweaks.
+    pub fn set_wrong_way(&mut self, cfg: wrongway::Config) {
+        self.wrong_way_cfg = cfg;
+        self.wreck.cfg.wrong_way_s = cfg.respot_s;
+        self.wreck.cfg.wrong_way_disabled = cfg.disabled;
+    }
+
+    /// `cTrackLogic` (`0x437ae0`) for the human: the link under the car, its forward axis and velocity and the follower's progress `(route distance, circuit)` feed the time
+    /// driven against the link. Run each racing tick before [`Wrecks::update`].
+    pub fn track_wrong_way(&mut self, car: &Car, world: &World, progress: Option<(f32, f32)>, dt: f32) {
+        let o = car.origin(world);
+        let pos = [o.x, o.y, o.z];
+        let (near, far) = self.lane.search(pos, 10.0, 1.5, true);
+        let link = near.or(far).filter(|&l| self.open(l)).or(self.last);
+        let b = world.body(car.body);
+        let (fwd, vel) = (b.tf.rot.rotate(v3(0.0, 0.0, 1.0)), b.lin_vel);
+        let follower = progress.map(|(d, circuit)| {
+            let d = d.rem_euclid(circuit);
+            let f = self.follower.get_or_insert_with(|| Follower::new(circuit, d));
+            if self.placed {
+                f.reset(d);
+            } else {
+                f.step(d);
+            }
+            *f
+        });
+        let input = wrongway::Input {
+            link: link.map(|l| (self.lane.nodes[self.lane.links[l].start].pos, self.lane.nodes[self.lane.links[l].end].pos)),
+            forward: [fwd.x, fwd.y, fwd.z],
+            velocity: [vel.x, vel.y, vel.z],
+            idle: self.placed,
+        };
+        self.placed = false;
+        self.wrong_way.step(dt, &input, follower.as_ref());
+    }
+
+    /// The car was put somewhere by something else than the respot (the respawn button, a rewind): the applier's `+0x49` of the same frame.
+    pub fn teleported(&mut self) {
+        self.placed = true;
+    }
+
+    /// `cRespot` output `+0xd` and the vehicle's normal state: what `0x4c56b0` reads.
+    pub fn wrong_way_warning(&self) -> bool {
+        self.wrong_way.warning(&self.wrong_way_cfg)
     }
 
     pub fn crashing(car: &Car) -> bool {
@@ -177,7 +230,7 @@ impl Wrecks {
         if crash && self.crash_at.is_none() {
             self.crash_at = Some(pos);
         }
-        let frame = Frame { dt, crash, racing: true, rank: 0, forced: ForcedIn { y: o.y, ..ForcedIn::default() }, lives_gate: false, lives_out: false };
+        let frame = Frame { dt, crash, racing: true, rank: 0, forced: ForcedIn { y: o.y, wrong_way_s: self.wrong_way.seconds, ..ForcedIn::default() }, lives_gate: false, lives_out: false };
         let out = self.wreck.update(&frame);
         if out.started {
             let mut cars = vec![pos];
@@ -192,6 +245,7 @@ impl Wrecks {
         }
         let Some(t) = self.target.take() else { return false };
         put_back(car, world, &t);
+        self.placed = true;
         self.crash_at = None;
         self.respots += 1;
         self.since_respot_s = 0.0;

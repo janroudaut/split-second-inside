@@ -149,6 +149,11 @@ impl Run {
         Run { drones: Vec::new(), drones_placed: false, run: None, barrels: None, barrels_enabled: true, last: None, setup, template, scores, wreck, crash, rng: None, target: None, respot_now: false }
     }
 
+    /// The human's rider has left the track (a wreck, then the respot): the edge posts `WRECKED` and clears the multiplier pips (`0x4c43f0`, messages `0x21` and `0x79`).
+    pub fn human_down(&self) -> bool {
+        self.wreck.rider.state != wreck::rider::ON_TRACK
+    }
+
     /// Starts the crash machine of `car` once (idempotent); false when the run has no crash file.
     pub fn attach(&mut self, car: &mut Car, world: &mut World, materials: &Materials) -> bool {
         let Some(cfg) = self.crash.clone() else { return false };

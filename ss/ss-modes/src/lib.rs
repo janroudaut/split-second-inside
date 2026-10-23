@@ -5,6 +5,7 @@
 pub mod barrels;
 pub mod convoy;
 pub mod elimination;
+pub mod gameevents;
 pub mod heli;
 pub mod rank;
 pub mod results;
@@ -15,6 +16,7 @@ pub mod setup;
 pub mod survival;
 pub mod timetrial;
 pub mod wreck;
+pub mod wrongway;
 
 pub use elimination::{Config as EliminationConfig, Danger, Elimination, Racer};
 pub use rank::{rank_of, Key, Order, Row};
