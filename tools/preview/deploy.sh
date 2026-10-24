@@ -39,6 +39,7 @@ chmod 700 $PROXY_CERTS; chmod 600 $PROXY_CERTS/ss-preview.key; chmod 644 $PROXY_
 
 docker rm -f ss-preview >/dev/null 2>&1 || true
 docker run -d --name ss-preview --restart unless-stopped --network kamal \
+  --log-driver journald --log-opt tag=ss-preview \
   -v $REMOTE/site:/usr/share/nginx/html:ro \
   -v $REMOTE/nginx.conf:/etc/nginx/conf.d/default.conf:ro nginx:alpine >/dev/null
 
