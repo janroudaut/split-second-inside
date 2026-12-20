@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish out/preview/ to ss.preview.research.philament.club (VPN only) on cmos.
+# Publish out/preview/ on cmos: ss.research.philament.club (public, viewer behind a password) and ss.preview.research.philament.club (VPN only).
 #   tools/preview/deploy.sh          sync the site, (re)create the container and the proxy route
 #   SITE_ONLY=1 tools/preview/deploy.sh   sync the site only
 # Certificate: DNS-01 wildcard issued with lego, see CERT_DIR. Never copied into a repo.
@@ -7,6 +7,7 @@ set -euo pipefail
 
 SERVER="${SERVER:-root@philament.club}"
 HOST=ss.preview.research.philament.club
+PUBLIC_HOST=ss.research.philament.club
 REMOTE=/opt/ss-preview
 CERT_DIR="${CERT_DIR:-$HOME/.local/share/ss-preview-certs/prod/certificates}"
 CERT_NAME=_.preview.research.philament.club
@@ -37,11 +38,13 @@ set -euo pipefail
 chown -R 1001:1001 $PROXY_CERTS
 chmod 700 $PROXY_CERTS; chmod 600 $PROXY_CERTS/ss-preview.key; chmod 644 $PROXY_CERTS/ss-preview.crt
 
+[ -s $REMOTE/viewer.htpasswd ] || { echo "missing $REMOTE/viewer.htpasswd (viewer password, kept on the server only)" >&2; exit 1; }
 docker rm -f ss-preview >/dev/null 2>&1 || true
 docker run -d --name ss-preview --restart unless-stopped --network kamal \
   --log-driver journald --log-opt tag=ss-preview \
   -v $REMOTE/site:/usr/share/nginx/html:ro \
-  -v $REMOTE/nginx.conf:/etc/nginx/conf.d/default.conf:ro nginx:alpine >/dev/null
+  -v $REMOTE/nginx.conf:/etc/nginx/conf.d/default.conf:ro \
+  -v $REMOTE/viewer.htpasswd:/etc/nginx/viewer.htpasswd:ro nginx:alpine >/dev/null
 
 # the route lives only in the kamal-proxy-config volume: replay this script if it is ever recreated
 docker exec kamal-proxy kamal-proxy deploy ss-preview \
@@ -49,5 +52,8 @@ docker exec kamal-proxy kamal-proxy deploy ss-preview \
   --health-check-path /healthz --tls \
   --tls-certificate-path /home/kamal-proxy/.config/kamal-proxy/custom-certs/ss-preview.crt \
   --tls-private-key-path /home/kamal-proxy/.config/kamal-proxy/custom-certs/ss-preview.key
+docker exec kamal-proxy kamal-proxy deploy ss-public \
+  --target ss-preview:80 --host $PUBLIC_HOST \
+  --health-check-path /healthz --tls
 docker exec kamal-proxy kamal-proxy list
 EOF

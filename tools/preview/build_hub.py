@@ -1128,6 +1128,7 @@ summary {{ cursor:pointer; padding:14px 18px; font-weight:600 }} details > div {
 .archive .feat {{ border-color:var(--acc); grid-column:span 2 }} @media (max-width:520px) {{ .archive .feat {{ grid-column:auto }} }}
 .archive .nat {{ border:1px solid var(--line); border-radius:6px; padding:10px 12px }} .nat span {{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px }} .nat span a {{ font-size:.85rem; padding:2px 10px; border:1px solid var(--line); border-radius:2px }} .nat span a:hover {{ border-color:var(--acc); text-decoration:none }} .nat span a:visited {{ border-color:var(--vis-line) }}
 .note {{ color:var(--mut); font-size:.85rem; margin-top:40px }}
+.repo {{ margin:-4px 0 22px; font-size:.95rem }}
 .duo {{ display:grid; grid-template-columns:2fr 1fr; gap:32px; align-items:start }} @media (max-width:760px) {{ .duo {{ grid-template-columns:1fr }} }}
 ul.trivia {{ padding-left:1.1em }} ul.trivia li {{ margin:0 0 .55em; line-height:1.5 }}
 </style>
@@ -1136,6 +1137,7 @@ ul.trivia {{ padding-left:1.1em }} ul.trivia li {{ margin:0 0 .55em; line-height
 <main>
 <h1>Split/Second, read from the inside</h1>
 <p class="lead">An experience shared: reverse engineering a 2010 racing game with an AI assistant, with no source code, and rebuilding it in Rust. Three short papers tell it; everything else on this site is the evidence behind them.</p>
+<p class="repo">Source code, notes and tools: <a href="https://github.com/janroudaut/split-second-inside">github.com/janroudaut/split-second-inside</a></p>
 <div class="papers">{paper_cards}</div>
 <h2>What the work produced</h2>
 <div class="numrow">{strip}</div>
@@ -1157,7 +1159,7 @@ ul.trivia {{ padding-left:1.1em }} ul.trivia li {{ margin:0 0 .55em; line-height
 <h2>Review chapters</h2><ul class="cols">{ch}</ul>
 <h2>All notes</h2><div class="cols">{sections}</div>
 </div></details>
-<p class="note">{n_pages} pages, {n_diag} diagrams. Private preview for peer review: the viewer shows data extracted from the original game and is reachable over the VPN only.</p>
+<p class="note">{n_pages} pages, {n_diag} diagrams. The data viewer shows material extracted from the original game: it is password protected, no game data is published here.</p>
 </main>
 </body>
 </html>
